@@ -1,0 +1,569 @@
+{
+  "slug": "cdl-exam-final",
+  "moduleSlug": "cdl-exam-preparation",
+  "title": "Final Exam: CDL Theory — All Modules",
+  "type": "exam",
+  "durationMinutes": 240,
+  "hourCategory": "CDL Skills & Knowledge Exam Preparation",
+  "objectives": [
+    "Demonstrate integrated mastery of the full ELDT theory curriculum across all eleven modules",
+    "Integrate rules across modules in single scenarios that cross domains",
+    "Demonstrate readiness for the state knowledge battery at the program standard"
+  ],
+  "keyTerms": [
+    {
+      "term": "Final exam",
+      "definition": "44 questions sampled across all modules in rough proportion to module hours; no question reuses a lesson quiz question verbatim. Passing score 80%."
+    },
+    {
+      "term": "Integrated mastery",
+      "definition": "The ability to apply rules across domains — a grade decision that is simultaneously an HOS, weather, and stopping-distance decision."
+    },
+    {
+      "term": "Fresh-form testing",
+      "definition": "Exam questions that test the same rules in new wording, as the state battery does."
+    },
+    {
+      "term": "Two-record doctrine",
+      "definition": "The program's certification rests on the theory record and the observed BTW record together; neither substitutes for the other."
+    },
+    {
+      "term": "Domain sampling",
+      "definition": "The exam draws questions from every module in rough proportion to module hours, so no domain can be skipped in preparation."
+    }
+  ],
+  "contentHtml": "<p>This is the program's final theory examination: 44 questions sampled across all eleven modules in rough proportion to their hours — orientation and the ELDT rule; vehicle systems and the pre-trip inspection; basic control and shifting; safe driving and hazard perception; hours of service; cargo, weight, and securement; special conditions and emergencies; health, testing, and driver rights; trip planning and documentation; behind-the-wheel standards; and exam preparation itself. No question repeats a lesson quiz question verbatim; each tests the same rules in a fresh form, because the BMV's questions will also be fresh forms of the same rules. The passing score is 80%. A note of honesty to close the course: this exam, like every quiz before it, measures knowledge. Your competence was measured on the range and the road, by an instructor, in a truck. Both records together — this score and your proficiency sheet — are what this program certifies, and neither substitutes for the other. Answer from the rules. Show the standard.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "ELDT theory completion requires an overall assessment score of at least what?",
+        "choices": [
+          "70%",
+          "80%",
+          "85%",
+          "60%"
+        ],
+        "answerIndex": 1,
+        "rationale": "Appendix A sets the 80% theory floor.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A CLP must be held at least how long before the skills test?",
+        "choices": [
+          "7 days",
+          "14 days",
+          "30 days",
+          "No minimum"
+        ],
+        "answerIndex": 1,
+        "rationale": "14 calendar days.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Testing in a vehicle without air brakes earns which restriction?",
+        "choices": [
+          "E",
+          "K",
+          "L",
+          "O"
+        ],
+        "answerIndex": 2,
+        "rationale": "L: no air-brake vehicles.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Maximum applied-test air loss for a combination vehicle is what?",
+        "choices": [
+          "2 psi/min",
+          "3 psi/min",
+          "4 psi/min",
+          "5 psi/min"
+        ],
+        "answerIndex": 1,
+        "rationale": "3 psi per minute for combinations.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Governor cut-out should occur at about what pressure?",
+        "choices": [
+          "100 psi",
+          "110 psi",
+          "120–125 psi",
+          "135 psi"
+        ],
+        "answerIndex": 2,
+        "rationale": "Cut-out 120–125 psi.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Spring brakes should pop out between which pressures?",
+        "choices": [
+          "90–60 psi",
+          "60–45 psi",
+          "45–20 psi",
+          "15–0 psi"
+        ],
+        "answerIndex": 2,
+        "rationale": "Roughly 45 down to 20 psi.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Minimum tread depth on non-steer tires is what?",
+        "choices": [
+          "4/32\"",
+          "3/32\"",
+          "2/32\"",
+          "1/32\""
+        ],
+        "answerIndex": 2,
+        "rationale": "2/32 inch outside the steers.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A gap between trailer apron and fifth wheel after coupling indicates what?",
+        "choices": [
+          "Normal settling",
+          "A high hook / false coupling",
+          "Low air pressure",
+          "Worn tires"
+        ],
+        "answerIndex": 1,
+        "rationale": "No gap is permitted; re-couple.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "At what pressure must the low-air warning already be sounding as pressure falls?",
+        "choices": [
+          "80 psi",
+          "70 psi",
+          "60 psi",
+          "50 psi"
+        ],
+        "answerIndex": 2,
+        "rationale": "The warning must activate before the gauge passes 60 psi.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Coasting in neutral is prohibited chiefly because it removes what?",
+        "choices": [
+          "Fuel economy",
+          "Engine braking and immediate power",
+          "Air pressure",
+          "Steering assist"
+        ],
+        "answerIndex": 1,
+        "rationale": "A disconnected driveline cannot brake or pull.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In a double-clutch downshift, rpm in neutral must do what?",
+        "choices": [
+          "Fall to idle",
+          "Rise to match the lower gear",
+          "Stay constant",
+          "Double"
+        ],
+        "answerIndex": 1,
+        "rationale": "Rev-match upward for the lower gear.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Snub braking cuts speed by about how much per application?",
+        "choices": [
+          "2 mph",
+          "5 mph",
+          "10 mph",
+          "To zero"
+        ],
+        "answerIndex": 1,
+        "rationale": "About 5 mph, then release.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Before backing, when the destination cannot be fully seen, the driver must do what?",
+        "choices": [
+          "Back slowly and hope",
+          "GOAL — get out and look",
+          "Rely on the passenger mirror",
+          "Honk continuously"
+        ],
+        "answerIndex": 1,
+        "rationale": "Get Out And Look.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Total stopping distance at 55 mph for a loaded combination is about what?",
+        "choices": [
+          "250 ft",
+          "319 ft",
+          "419 ft",
+          "619 ft"
+        ],
+        "answerIndex": 2,
+        "rationale": "≈419 ft: 142 + 61 + 32 + 184.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Perception distance at 55 mph (1.75 s) is about what?",
+        "choices": [
+          "61 ft",
+          "100 ft",
+          "142 ft",
+          "184 ft"
+        ],
+        "answerIndex": 2,
+        "rationale": "1.75 × 81 ≈ 142 ft.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Doubling speed multiplies braking distance by about what factor?",
+        "choices": [
+          "2",
+          "3",
+          "4",
+          "8"
+        ],
+        "answerIndex": 2,
+        "rationale": "Square law: 2² = 4.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A stale green light should prompt the driver to do what?",
+        "choices": [
+          "Accelerate",
+          "Cover the brake and pre-decide the stop point",
+          "Ignore it",
+          "Change lanes"
+        ],
+        "answerIndex": 1,
+        "rationale": "Anticipate the change.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Texting while driving a CMV is what?",
+        "choices": [
+          "Allowed hands-free",
+          "Banned outright under 49 CFR 392.80",
+          "Allowed under 35 mph",
+          "A state option"
+        ],
+        "answerIndex": 1,
+        "rationale": "Texting is banned outright.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The visual lead standard is how many seconds ahead?",
+        "choices": [
+          "4–6",
+          "8–10",
+          "12–15",
+          "20–25"
+        ],
+        "answerIndex": 2,
+        "rationale": "12–15 seconds.",
+        "type": "recall"
+      },
+      {
+        "prompt": "After 8 cumulative driving hours, a driver must do what before driving again?",
+        "choices": [
+          "Take 10 hours off",
+          "Take a break of at least 30 consecutive minutes",
+          "Fuel the vehicle",
+          "Call dispatch"
+        ],
+        "answerIndex": 1,
+        "rationale": "The 30-minute break rule.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Seven prior days total 61 on-duty hours. Under 70/8, today's on-duty room is what?",
+        "choices": [
+          "7 hours",
+          "9 hours",
+          "11 hours",
+          "70 hours"
+        ],
+        "answerIndex": 1,
+        "rationale": "70 − 61 = 9 hours.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The adverse-conditions extension may add up to 2 hours to which limits?",
+        "choices": [
+          "Weekly only",
+          "The 11 and 14, when the condition was unforeseeable",
+          "All limits including weekly",
+          "The 30-minute break"
+        ],
+        "answerIndex": 1,
+        "rationale": "11 and 14 only, never the weekly.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Federal limits are: gross 80,000; single axle ___; tandem ___.",
+        "choices": [
+          "20,000 / 34,000",
+          "22,000 / 34,000",
+          "20,000 / 36,000",
+          "18,000 / 32,000"
+        ],
+        "answerIndex": 0,
+        "rationale": "20,000 single, 34,000 tandem.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Cargo of 18,000 lbs requires aggregate WLL of at least what?",
+        "choices": [
+          "4,500 lbs",
+          "9,000 lbs",
+          "18,000 lbs",
+          "27,000 lbs"
+        ],
+        "answerIndex": 1,
+        "rationale": "50% of 18,000 = 9,000 lbs.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A 27-foot article requires at least how many tie-downs?",
+        "choices": [
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "answerIndex": 2,
+        "rationale": "2 + 2: the additional 17 feet count as two 10-foot fractions, so 2 + 2 = 4.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Table 2 hazmat requires placards at what aggregate gross weight?",
+        "choices": [
+          "500 lbs",
+          "1,000 lbs",
+          "1,001 lbs",
+          "5,001 lbs"
+        ],
+        "answerIndex": 2,
+        "rationale": "1,001 lbs or more.",
+        "type": "recall"
+      },
+      {
+        "prompt": "On low beams at night (≈250 ft of light), a safe speed must satisfy what?",
+        "choices": [
+          "The posted limit",
+          "Stopping distance must fit within the visible distance",
+          "Whatever traffic does",
+          "55 mph maximum by law"
+        ],
+        "answerIndex": 1,
+        "rationale": "Never overdrive your headlights.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Hydroplaning recovery begins with what action?",
+        "choices": [
+          "Hard braking",
+          "Easing off the throttle with no sudden inputs",
+          "Sharp steering",
+          "Accelerating"
+        ],
+        "answerIndex": 1,
+        "rationale": "Bleed speed until tires bite.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The descent gear must be selected when?",
+        "choices": [
+          "Mid-grade",
+          "Before the descent begins",
+          "When brakes smoke",
+          "At the escape ramp"
+        ],
+        "answerIndex": 1,
+        "rationale": "At the top, using the climb-gear rule.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In a trailer swing under braking, the driver should do what?",
+        "choices": [
+          "Apply the trailer hand brake",
+          "Release the service brake so trailer wheels roll straight",
+          "Steer sharply",
+          "Accelerate hard"
+        ],
+        "answerIndex": 1,
+        "rationale": "Rolling wheels track straight.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An alcohol concentration of 0.04 or more means the driver may do what?",
+        "choices": [
+          "Drive after 8 hours regardless",
+          "Not perform safety-sensitive functions; it is a program violation",
+          "Drive intrastate only",
+          "Drive with a co-driver"
+        ],
+        "answerIndex": 1,
+        "rationale": "0.04+ prohibits safety-sensitive work.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Coercion by a shipper is prohibited by which rule?",
+        "choices": [
+          "49 CFR 392.3",
+          "49 CFR 390.13",
+          "49 CFR 395.3",
+          "49 USC 31105 only"
+        ],
+        "answerIndex": 1,
+        "rationale": "390.13 reaches carriers, shippers, receivers, and intermediaries.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Planning a 500-mile trip at a realistic 50 mph average gives how much wheel time?",
+        "choices": [
+          "8 hours",
+          "9 hours",
+          "10 hours",
+          "12.5 hours"
+        ],
+        "answerIndex": 2,
+        "rationale": "500 ÷ 50 = 10 hours.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A count discrepancy at pickup is handled how?",
+        "choices": [
+          "Sign clean and report later",
+          "Note the exception on the bill of lading before signing",
+          "Refuse all future loads",
+          "Correct the bill at delivery"
+        ],
+        "answerIndex": 1,
+        "rationale": "Exceptions are written at the dock.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Parking for the rest period should be what?",
+        "choices": [
+          "Found at the end of the window",
+          "Planned in advance with a fallback, reachable inside the window",
+          "Always at the receiver",
+          "On a ramp if necessary"
+        ],
+        "answerIndex": 1,
+        "rationale": "Parking is planned, not found.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Behind-the-wheel hours in this program are earned how?",
+        "choices": [
+          "Online with quizzes",
+          "Supervised, in person, on range and public road",
+          "Self-reported practice",
+          "By watching demonstrations"
+        ],
+        "answerIndex": 1,
+        "rationale": "BTW is in-person and instructor-observed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Proficiency sign-off is based on what?",
+        "choices": [
+          "Attendance",
+          "Observed performance to standard on consecutive attempts",
+          "A written exam",
+          "Student confidence"
+        ],
+        "answerIndex": 1,
+        "rationale": "Repeatable observed performance.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During a mock road test, the instructor does what?",
+        "choices": [
+          "Coaches continuously",
+          "Gives directions only and scores on the state rubric",
+          "Drives the difficult parts",
+          "Skips scoring"
+        ],
+        "answerIndex": 1,
+        "rationale": "Directions only; rubric scoring.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A pull-up during a backing maneuver is what?",
+        "choices": [
+          "An automatic failure",
+          "A normal correction, counted but not fatal",
+          "Prohibited",
+          "Only allowed once per test"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pull-ups are expected corrections.",
+        "type": "recall"
+      },
+      {
+        "prompt": "If the mirrors lose the picture during a back, the driver must do what?",
+        "choices": [
+          "Continue carefully",
+          "Stop and GOAL before moving again",
+          "Back faster",
+          "Ask traffic to wait"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stop; get out and look.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The Air Brakes knowledge test requires how many correct of 25 to pass?",
+        "choices": [
+          "15",
+          "18",
+          "20",
+          "22"
+        ],
+        "answerIndex": 2,
+        "rationale": "80% of 25 = 20.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "An automatic skills-test failure results from what?",
+        "choices": [
+          "Losing two points on turns",
+          "A moving violation or unsafe act",
+          "One pull-up",
+          "Asking for a repeated direction"
+        ],
+        "answerIndex": 1,
+        "rationale": "Violations and unsafe acts end the test.",
+        "type": "recall"
+      },
+      {
+        "prompt": "After failing one skills segment, passed segments are what?",
+        "choices": [
+          "Voided",
+          "Banked under state rules while the CLP remains valid",
+          "Retested anyway",
+          "Converted to endorsements"
+        ],
+        "answerIndex": 1,
+        "rationale": "Banked; retest the failed segment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Testing in an automatic earns which restriction?",
+        "choices": [
+          "L",
+          "O",
+          "E",
+          "Z"
+        ],
+        "answerIndex": 2,
+        "rationale": "E: no manual-transmission CMVs.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-cutting-03-uniform-long-layer-clipper-razor",
+  "moduleSlug": "cosmetology-haircutting-styling",
+  "title": "Uniform and Long-Layer Cuts, Clipper Work, Texturizing and Razor Cutting",
+  "type": "lesson",
+  "durationMinutes": 260,
+  "hourCategory": "Haircutting & Hair Styling",
+  "objectives": [
+    "Execute uniform-layer and long-layer cuts with correct guide strategy for each",
+    "Select clipper guards by the length they leave and blend clipper work into shear work",
+    "Choose texturizing techniques — point cutting, notching, slithering, razor — by the effect and hair type"
+  ],
+  "keyTerms": [
+    {
+      "term": "Clipper guard lengths",
+      "definition": "Guard numbers correspond to length left: #1 = 1/8 inch, #2 = 1/4 inch, #3 = 3/8 inch, #4 = 1/2 inch, #8 = 1 inch — each number adds 1/8 inch."
+    },
+    {
+      "term": "Clipper-over-comb",
+      "definition": "The technique of lifting hair with a comb and cutting the protruding length with clippers, used to blend and to cut where fingers cannot hold the hair."
+    },
+    {
+      "term": "Point cutting and notching",
+      "definition": "Texturizing with shear tips into the ends of a section: point cutting (shallow, softens a line) and notching (deeper, removes more weight and adds separation)."
+    },
+    {
+      "term": "Slithering (effilating)",
+      "definition": "Sliding partially open shears down the shaft to thin and taper — a weight-removal technique used with restraint, mainly on thick hair."
+    },
+    {
+      "term": "Razor cutting",
+      "definition": "Cutting with a guarded razor at an angle, producing a tapered, softer edge; requires wet hair and a fresh blade, and is avoided on very curly, coarse or fragile hair."
+    },
+    {
+      "term": "Freehand clipper cutting",
+      "definition": "Clippers used without a guard attachment, guided visually — the blending technique for short work and tapers."
+    }
+  ],
+  "contentHtml": "<h2>Uniform and Long-Layer Cuts, Clipper Work, Texturizing and Razor Cutting</h2><p>The uniform layer cut is Module 4's traveling-guide discipline at 90°. Establish the guide at the top — a section at the crown cut to the target layer length — then work outward in sections, holding each at 90° to the head's own surface (straight out from wherever you are standing on the curve) and cutting to the visible piece of the previous section carried in your fingers. The errors are consistent: dropping below 90° at the sides leaves heavy, unlayered corners; pulling sections across the head instead of out from it overdirects and shortens the far side. The long-layer cut reverses the logic — one stationary guide at the top, everything overdirected up to 180° and cut there, sides and nape traveling the greatest distance and therefore falling longest. Its error is incomplete overdirection: hair that never reaches the guide gets cut long in the wrong place and the layer pattern breaks.</p><p>Clipper work is length arithmetic plus blending. Guards are numbered in eighths of an inch: #1 leaves 1/8 inch, #2 leaves 1/4, #3 leaves 3/8, #4 leaves 1/2, and the scale runs to #8 at a full inch. State the number and the inches together in consultation — 'a number 2' means nothing to a client; 'a quarter inch on the sides' does. Blend by stepping through guard lengths and by clipper-over-comb, where the comb becomes the guide: lift the hair at the angle of the head, cut what protrudes, and the transition smooths because the comb follows the skull's curve. Work against the growth direction for an even cut with guards, keep the clipper flat to the head for the stated length, and rock it out at the top of each stroke to feather the blend line rather than carving a step.</p><p>Texturizing is controlled weight removal after the shape exists. Point cutting angles the shear tips a short distance into the ends — it softens a blunt line and is the gentlest texturizer. Notching cuts deeper points and removes more weight, adding separation in thick hair. Slithering slides the shears down the shaft to taper and thin — effective on heavy hair, destructive on fine or fragile hair, and never a shortcut for a shape that was not built. Thinning shears remove a percentage of hair in the tooth pattern and can create frizz and short regrowth spikes if used near the surface or on curly hair. Razor cutting, done wet with a fresh guarded blade held at an angle, gives the softest, most tapered edge of all — and is the wrong tool for very curly, coarse, or damaged hair, where it frays the cuticle instead of slicing it.</p><p>Selection is the lesson: match the tool to the hair in front of you. Fine hair gets shape from the cut itself and minimal texturizing; thick straight hair can absorb notching and slithering; curly hair is texturized dry, visibly, and conservatively, because its weight hides until it dries. Every texturizing choice is also a regrowth choice — the client lives with the short pieces you create for months.</p><h3>Procedure — work through it in this order</h3><ol><li>Uniform layer: set the crown guide, then travel section by section at a true 90° from each point of the head's curve, carrying the previous section as the visible measure.</li><li>Long layer: set one stationary top guide; overdirect every section fully to 180° before cutting; verify the nape traveled the full distance.</li><li>Clipper work: state guard number and inches in consultation; cut against growth; rock the clipper out at the top of the stroke; finish transitions with clipper-over-comb.</li><li>Texturize only after the shape checks: point cut to soften, notch for weight in thick hair, slither sparingly, razor only on suitable wet hair with a fresh blade.</li><li>Dry-check the finished shape and texture in natural fall before refining further.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A client asks for 'a number 3 on the sides.' How much hair does a #3 guard leave?",
+        "choices": [
+          "3/8 inch",
+          "3/4 inch",
+          "1/4 inch",
+          "3 millimeters"
+        ],
+        "answerIndex": 0,
+        "rationale": "Guards run in eighths: #1 = 1/8\", #2 = 1/4\", #3 = 3/8\", #4 = 1/2\".",
+        "type": "recall"
+      },
+      {
+        "prompt": "In a uniform layer cut, the sides come out heavy and underlayered. The most likely error is:",
+        "choices": [
+          "The guide traveled too slowly",
+          "Elevation dropped below 90° at the sides, or sections were pulled across the head instead of straight out from the surface",
+          "The hair was too wet",
+          "Point cutting was skipped"
+        ],
+        "answerIndex": 1,
+        "rationale": "Uniform layering demands a true 90° from each point of the curve; dropping or overdirecting breaks the uniformity.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which hair is the POOREST candidate for razor cutting?",
+        "choices": [
+          "Straight, medium-textured hair",
+          "Very curly, coarse or fragile hair — the razor frays rather than slices it",
+          "Thick wavy hair",
+          "Hair that will be worn straight"
+        ],
+        "answerIndex": 1,
+        "rationale": "Razor work needs suitable, wet, resilient hair; curly/coarse/fragile hair frays under a razor.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Clipper-over-comb blends effectively because:",
+        "choices": [
+          "The comb is faster than fingers",
+          "The comb follows the curve of the head, lifting hair to a consistent protruding length for the clipper",
+          "It removes the need for guards entirely in all cuts",
+          "It cuts closer than a bare blade"
+        ],
+        "answerIndex": 1,
+        "rationale": "The comb acts as a curved guide, which is why its transitions blend smoothly over the skull's shape.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Thinning shears used close to the surface on curly hair commonly cause:",
+        "choices": [
+          "Faster growth",
+          "Frizz and short regrowth pieces that stick out as the cut grows",
+          "Permanent straightening",
+          "A heavier perimeter"
+        ],
+        "answerIndex": 1,
+        "rationale": "Near-surface thinning on curls creates short pieces that spring out — a regrowth problem designed in at the appointment.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

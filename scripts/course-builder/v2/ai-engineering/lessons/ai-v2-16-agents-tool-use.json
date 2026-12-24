@@ -1,0 +1,106 @@
+{
+  "slug": "ai-v2-16-agents-tool-use",
+  "moduleSlug": "agents-automation",
+  "title": "Agents and Tool Use: Planning, Function Calling, and Control Loops",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "Agents, Tooling & Workflow Automation",
+  "objectives": [
+    "Describe the agent loop (observe, reason, act, observe) and the failure modes each turn adds",
+    "Define a tool with a strict schema, least-privilege permissions, and validated arguments",
+    "Compute the compounding success rate of a multi-step agent plan and set a step budget from it",
+    "Add the control machinery: step caps, spend caps, timeouts, and a human gate on irreversible tools"
+  ],
+  "keyTerms": [
+    {
+      "term": "Agent",
+      "definition": "A system that loops a model with tools: it plans, calls a tool, reads the result, and decides the next step. Each loop adds capability and a new chance to go wrong."
+    },
+    {
+      "term": "Function calling (tool use)",
+      "definition": "The model emits a structured call \u2014 tool name plus arguments matching a declared schema \u2014 which your code validates and executes. The model proposes; your code disposes."
+    },
+    {
+      "term": "Tool schema",
+      "definition": "The contract for a tool: name, description, argument types, required fields, allowed values. Precise schemas are the difference between tool use and tool chaos."
+    },
+    {
+      "term": "Compounding error",
+      "definition": "Per-step success multiplies: a 95% reliable step run 10 times succeeds 0.95^10 \u2248 60% end-to-end. Long agent chains need verification steps, not optimism."
+    },
+    {
+      "term": "Step budget",
+      "definition": "A hard cap on loop iterations (and spend) per task. An agent that cannot finish within budget stops and reports, instead of wandering expensively."
+    },
+    {
+      "term": "Least privilege",
+      "definition": "Tools get the minimum permissions the task needs: read before write, one table before the database, a sandbox before production."
+    }
+  ],
+  "contentHtml": "<p>An agent is an LLM in a loop with tools: observe the state, reason about the next step, act by calling a tool, observe the result, repeat until done or stopped. The loop is genuinely powerful \u2014 it is how a system can research, compute, write, and verify in one task \u2014 and every turn of it spends money, adds latency, and opens a new failure surface. Engineering an agent is therefore mostly engineering the loop's constraints: which tools exist, what each may do, how arguments are validated, when the loop must stop, and which actions it may never take alone.</p><p>Do the arithmetic that governs agent design. If each step succeeds 95% of the time \u2014 optimistic for real tool calls on real data \u2014 a 5-step plan succeeds 0.95^5 \u2248 77% end-to-end, a 10-step plan \u2248 60%, and a 20-step plan \u2248 36%. Three design consequences follow. Keep plans short: prefer one capable tool call over five fragile ones. Verify at milestones: a cheap check after step 3 that catches a wrong turn is worth more than a brilliant step 9 built on it. And budget the loop: a step cap and a spend cap per task, with the agent required to stop and report its state when the budget is spent \u2014 an agent that wanders is not being thorough, it is being unpriced.</p><p>Tools are contracts. Each tool gets a name that says what it does, a description the model can reason about, a schema with types and allowed values, and arguments your code validates exactly as you validated model output in Module 4 \u2014 because tool arguments are model output. Permissions follow least privilege: a research agent's search tool is read-only; a booking agent's calendar tool can create but not delete; a data agent queries a view, not the raw tables. Destructive tools \u2014 delete, send, pay, publish \u2014 are either absent, gated behind a human checkpoint, or wrapped with confirmation tokens your code issues only after approval. The model proposes every action; your code, holding the schemas, the permissions, and the gates, disposes.</p><p>Finally, observe the loop like you mean it: log every step \u2014 the model's stated plan, the tool called, the validated arguments, the result summary, the running cost. Agent failures are otherwise undebuggable: a wrong final answer could come from a bad plan, a misread observation, a tool error swallowed silently, or an argument subtly wrong at step 2. The log is also the audit trail Module 7 requires when an agent touches anything that matters. Build the log first; it is the difference between an agent you operate and an agent you merely release.</p><ol><li>List the tools before writing the prompt; each tool gets a schema, a permission scope, and a destructive flag.</li><li>Compute the end-to-end success estimate from per-step reliability; shorten the plan or add milestone checks until the number is acceptable.</li><li>Set the step budget and spend cap in code, with a stop-and-report behaviour when either is hit.</li><li>Log every step \u2014 plan, validated arguments, result summary, running cost \u2014 from the first run.</li></ol><pre><code>def run_agent(task: str, tools: dict, call_llm, max_steps: int = 8,\n              spend_cap: float = 0.50) -&gt; dict:\n    state, spent = {&quot;task&quot;: task, &quot;history&quot;: []}, 0.0\n    for step in range(max_steps):                       # step budget enforced\n        plan = call_llm(agent_prompt(state))            # model proposes\n        spent += plan[&quot;cost&quot;]\n        if spent &gt; spend_cap:\n            return {&quot;status&quot;: &quot;budget_exceeded&quot;, &quot;state&quot;: state}\n        if plan[&quot;action&quot;] == &quot;finish&quot;:\n            return {&quot;status&quot;: &quot;done&quot;, &quot;result&quot;: plan[&quot;result&quot;], &quot;state&quot;: state}\n        tool = tools[plan[&quot;tool&quot;]]                      # must exist\n        args = validate_args(tool.schema, plan[&quot;args&quot;]) # Module 4 discipline\n        if tool.destructive and not plan.get(&quot;human_approved&quot;):\n            return {&quot;status&quot;: &quot;awaiting_human&quot;, &quot;pending&quot;: plan, &quot;state&quot;: state}\n        result = tool.run(**args)                       # code disposes\n        state[&quot;history&quot;].append({&quot;step&quot;: step, &quot;tool&quot;: plan[&quot;tool&quot;],\n                                 &quot;args&quot;: args, &quot;result&quot;: summarise(result)})\n    return {&quot;status&quot;: &quot;step_budget_exceeded&quot;, &quot;state&quot;: state}\n# 0.95^10 = 0.60: verify at milestones, keep plans short, price the loop.</code></pre><p>A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Per-step reliability is 90%. A 7-step plan's end-to-end success is about\u2026",
+        "choices": [
+          "90%",
+          "63%",
+          "48%",
+          "30%"
+        ],
+        "answerIndex": 2,
+        "rationale": "0.90^7 \u2248 0.478 \u2248 48%. Compounding is why plans stay short and milestones get verified.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The model emits a tool call to delete records with arguments that fail schema validation. Correct behaviour?",
+        "choices": [
+          "Execute anyway \u2014 the model knows the task",
+          "Reject the call: arguments are model output and get validated like any other; a destructive tool additionally requires the human gate",
+          "Retry the same call until it validates",
+          "Log and execute"
+        ],
+        "answerIndex": 1,
+        "rationale": "The model proposes; code validates and disposes. Destructive tools are gated.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Least privilege for a reporting agent that reads sales data is\u2026",
+        "choices": [
+          "Full database admin, for flexibility",
+          "Read-only access to the specific reporting view it needs \u2014 no writes, no raw tables",
+          "Write access so it can fix errors it finds",
+          "The owner's personal credentials"
+        ],
+        "answerIndex": 1,
+        "rationale": "Minimum permissions for the stated task: read the view, nothing more.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "An agent has looped 40 times on a task designed for 6 steps. The missing machinery?",
+        "choices": [
+          "A bigger context window",
+          "Step and spend budgets with stop-and-report behaviour",
+          "More tools",
+          "A warmer temperature"
+        ],
+        "answerIndex": 1,
+        "rationale": "Budgets convert wandering from an expense surprise into a handled state.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why log every agent step, not only the final result?",
+        "choices": [
+          "For billing only",
+          "Agent failures are otherwise undebuggable \u2014 plan, tool error, misread observation, and bad argument look identical from the outcome; the step log is also the audit trail",
+          "Logs improve the model",
+          "Regulations require exactly this"
+        ],
+        "answerIndex": 1,
+        "rationale": "The log is the debugging surface and the audit trail in one.",
+        "type": "recall"
+      }
+    ]
+  }
+}

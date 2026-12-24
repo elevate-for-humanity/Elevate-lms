@@ -1,0 +1,143 @@
+{
+  "key": "cdl",
+  "newSlug": "cdl-v2-20261224",
+  "title": "Commercial Driver License Training (Class A & B) — ELDT",
+  "programSlug": "cdl-training",
+  "oldCourseSlugs": [
+    "cdl-training"
+  ],
+  "requiredHours": 160,
+  "hoursBasis": "Program total 160h; theory curriculum per FMCSA ELDT, 49 CFR 380 Appendix A",
+  "modules": [
+    {
+      "slug": "cdl-orientation",
+      "title": "Orientation, CDL Requirements & the ELDT Rule",
+      "subjectHours": 8,
+      "lessonSlugs": [
+        "cdl-orientation-01-welcome-program-roadmap",
+        "cdl-orientation-02-cdl-classes-endorsements",
+        "cdl-orientation-03-eldt-rule-eligibility",
+        "cdl-orientation-checkpoint"
+      ]
+    },
+    {
+      "slug": "cdl-vehicle-systems-pretrip",
+      "title": "Vehicle Systems & Pre-Trip Inspection",
+      "subjectHours": 20,
+      "lessonSlugs": [
+        "cdl-pretrip-01-vehicle-systems-overview",
+        "cdl-pretrip-02-engine-compartment-front",
+        "cdl-pretrip-03-cab-controls-in-cab",
+        "cdl-pretrip-04-walkaround-wheels-brakes-coupling-area",
+        "cdl-pretrip-05-air-brake-tests",
+        "cdl-pretrip-06-coupling-trailer-inspection",
+        "cdl-pretrip-checkpoint"
+      ]
+    },
+    {
+      "slug": "cdl-basic-control-shifting",
+      "title": "Basic Vehicle Control & Shifting",
+      "subjectHours": 14,
+      "lessonSlugs": [
+        "cdl-control-01-starting-stopping-clutch",
+        "cdl-control-02-shifting-patterns-double-clutch",
+        "cdl-control-03-turning-space-mirrors",
+        "cdl-control-04-backing-fundamentals",
+        "cdl-control-checkpoint"
+      ]
+    },
+    {
+      "slug": "cdl-safe-driving-hazard-perception",
+      "title": "Safe Driving Practices & Hazard Perception",
+      "subjectHours": 18,
+      "lessonSlugs": [
+        "cdl-safe-01-visual-search-hazard-perception",
+        "cdl-safe-02-speed-space-management",
+        "cdl-safe-03-stopping-distance-math",
+        "cdl-safe-04-intersections-turns-lane-changes",
+        "cdl-safe-05-distracted-impaired-defensive",
+        "cdl-safe-checkpoint"
+      ]
+    },
+    {
+      "slug": "cdl-hours-of-service",
+      "title": "Hours of Service & Fatigue Management",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "cdl-hos-01-limits-11-14-break",
+        "cdl-hos-02-logs-eld-worked-examples",
+        "cdl-hos-03-weekly-limits-exceptions",
+        "cdl-hos-04-fatigue-management",
+        "cdl-hos-checkpoint"
+      ]
+    },
+    {
+      "slug": "cdl-cargo-weight-securement",
+      "title": "Cargo Handling, Weight & Securement",
+      "subjectHours": 12,
+      "lessonSlugs": [
+        "cdl-cargo-01-weight-limits-axles-bridge",
+        "cdl-cargo-02-securement-rules-tiedowns",
+        "cdl-cargo-03-loading-distribution-inspection",
+        "cdl-cargo-04-hazmat-awareness",
+        "cdl-cargo-checkpoint"
+      ]
+    },
+    {
+      "slug": "cdl-special-conditions",
+      "title": "Driving in Special Conditions (Night, Weather, Mountains, Emergencies)",
+      "subjectHours": 14,
+      "lessonSlugs": [
+        "cdl-conditions-01-night-driving",
+        "cdl-conditions-02-weather-fog-ice",
+        "cdl-conditions-03-mountain-grade-driving",
+        "cdl-conditions-04-emergencies-skids",
+        "cdl-conditions-checkpoint"
+      ]
+    },
+    {
+      "slug": "cdl-health-wellness-rights",
+      "title": "Health, Wellness & Whistleblower/Coercion Rules",
+      "subjectHours": 6,
+      "lessonSlugs": [
+        "cdl-health-01-medical-wellness",
+        "cdl-health-02-drugs-alcohol-testing",
+        "cdl-health-03-whistleblower-coercion",
+        "cdl-health-checkpoint"
+      ]
+    },
+    {
+      "slug": "cdl-trip-planning-documentation",
+      "title": "Trip Planning, Maps & Documentation",
+      "subjectHours": 8,
+      "lessonSlugs": [
+        "cdl-trip-01-route-planning-maps",
+        "cdl-trip-02-paperwork-bol-shipping",
+        "cdl-trip-03-fuel-stops-communication",
+        "cdl-trip-checkpoint"
+      ]
+    },
+    {
+      "slug": "cdl-behind-the-wheel",
+      "title": "Behind-the-Wheel Range & Public Road (Supervised, In-Person)",
+      "subjectHours": 40,
+      "lessonSlugs": [
+        "cdl-btw-01-range-backing-maneuvers",
+        "cdl-btw-02-range-pretrip-coupling-practice",
+        "cdl-btw-03-public-road-city-highway",
+        "cdl-btw-04-public-road-advanced",
+        "cdl-btw-checkpoint"
+      ]
+    },
+    {
+      "slug": "cdl-exam-preparation",
+      "title": "CDL Skills & Knowledge Exam Preparation",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "cdl-exam-01-knowledge-test-prep",
+        "cdl-exam-02-skills-test-day",
+        "cdl-exam-final"
+      ]
+    }
+  ]
+}

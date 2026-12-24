@@ -1,0 +1,109 @@
+{
+  "slug": "cdl-pretrip-05-air-brake-tests",
+  "moduleSlug": "cdl-vehicle-systems-pretrip",
+  "title": "The Air Brake Test: Leaks, Warnings, and Spring Brakes (Simulation Lab)",
+  "type": "simulation",
+  "durationMinutes": 180,
+  "hourCategory": "Vehicle Systems & Pre-Trip Inspection",
+  "objectives": [
+    "Perform the complete air brake test in sequence: governor, leak tests, warning, spring-brake pop-out, and tug tests",
+    "State the legal pressure-loss limits: 2 psi per minute for a single vehicle, 3 psi per minute for a combination, after the initial drop",
+    "Interpret test failures and state the correct response for each"
+  ],
+  "keyTerms": [
+    {
+      "term": "Applied-pressure leak test",
+      "definition": "With the engine off, brakes released, and air at cut-out, apply and hold the service brake for one minute. Pressure loss after the initial drop must not exceed 2 psi (single) or 3 psi (combination)."
+    },
+    {
+      "term": "Static leak test",
+      "definition": "Engine off, brakes released, one minute: loss must not exceed 2 psi (single) or 3 psi (combination)."
+    },
+    {
+      "term": "Low-air warning",
+      "definition": "A visual and audible warning that must activate before pressure drops below 60 psi, tested by fanning the brake pedal with the engine off."
+    },
+    {
+      "term": "Spring brake pop-out",
+      "definition": "As air is fanned down, the parking-brake valves pop out and spring brakes apply between roughly 20 and 45 psi — the emergency system proving itself."
+    },
+    {
+      "term": "Governor cut-out test",
+      "definition": "Run the engine at fast idle and confirm the compressor stops building at 120–125 psi; cut-in should occur around 100 psi as pressure is used."
+    },
+    {
+      "term": "Tug test",
+      "definition": "With parking brakes set individually, a gentle pull in gear confirms the tractor and trailer parking brakes each hold."
+    }
+  ],
+  "contentHtml": "<p>This lesson teaches the air brake test — and its companion simulation, the Pre-Trip Inspection Lab, lets you rehearse the sequence until the order and the numbers are automatic. The test is a story told in pressure: build it, prove it holds, spend it deliberately, and watch the safety systems wake up as it falls. Examiners score the sequence and the numbers together; a driver who performs the steps but cannot state the limits has not passed the standard this lesson sets.</p><p><strong>Step 1 — Build and govern.</strong> Engine running at fast idle, brakes released. Watch the gauges climb and note the governor cut-out: the needle stops at 120–125 psi. If it builds past 130 or stalls below 100, the compressor or governor is defective. <strong>Step 2 — Static leak test.</strong> Engine off, wheels chocked, all brakes released, pressure at cut-out. Watch the gauge for one full minute: loss may not exceed 2 psi on a single vehicle or 3 psi on a combination. <strong>Step 3 — Applied leak test.</strong> Press the brake pedal firmly and hold. There is an initial drop as the chambers fill — ignore it — then time one minute: again, no more than 2 psi (single) or 3 psi (combination) of additional loss. A combination losing 4 psi in the applied test has a leak that will only grow under road demand; it fails, full stop.</p><p><strong>Step 4 — Low-air warning.</strong> Engine off, key on. Fan the pedal — repeated firm applications — and watch the gauge fall. Before it passes 60 psi, the warning light and buzzer must be active. No warning by 55–60 psi is a failed test and a truck that cannot warn you of the emergency it is about to have. <strong>Step 5 — Spring brake pop-out.</strong> Keep fanning. Between about 45 and 20 psi the parking-brake control pops out (and the trailer supply valve with it on a combination), and the spring brakes apply. This is the fail-safe from Lesson 1 proving it works on your truck, today. <strong>Step 6 — Rebuild and tug.</strong> Restart, rebuild to cut-out, then test the parking brakes one at a time: trailer brake set, tractor released, gentle tug; then tractor set, trailer released, gentle tug; finally the service brake check — roll forward at about 5 mph and apply the brakes firmly: the truck stops straight, without pull or delay, and the steering wheel does not fight you.</p><p>Read failures like a diagnostician. Fails the applied test but passes static: the leak is in the service side — a chamber, a valve, a line that only opens under application pressure. Warning late: switch or lamp circuit. Pop-out above 45 psi: the valve is set wrong and will strand you early; below 20: it may never protect you. Each result points at a system, and on the job each result ends the same way — written on the DVIR, truck held if safe operation is affected. In the simulation lab you will run this sequence against trucks with planted faults; your job there is the same as here: right order, right numbers, right call.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In the applied-pressure test on a combination vehicle, the maximum allowable loss after the initial drop is what?",
+        "choices": [
+          "1 psi in one minute",
+          "2 psi in one minute",
+          "3 psi in one minute",
+          "5 psi in one minute"
+        ],
+        "answerIndex": 2,
+        "rationale": "Combination vehicles: 3 psi per minute applied (and static); single vehicles: 2 psi per minute.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "While fanning the brakes down, the low-air warning must activate before pressure falls below what?",
+        "choices": [
+          "100 psi",
+          "80 psi",
+          "60 psi",
+          "40 psi"
+        ],
+        "answerIndex": 2,
+        "rationale": "The warning must come on before 60 psi.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The parking-brake valve should pop out and spring brakes apply in which pressure range?",
+        "choices": [
+          "100–120 psi",
+          "60–80 psi",
+          "45–20 psi",
+          "Below 5 psi only"
+        ],
+        "answerIndex": 2,
+        "rationale": "Pop-out occurs roughly between 45 and 20 psi as air is depleted.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A truck passes the static test but loses 5 psi in the applied test. Where is the leak most likely?",
+        "choices": [
+          "In the air tanks",
+          "In the service-brake side — chambers, valves, or lines pressurized only on application",
+          "In the tires",
+          "There is no leak; the test is invalid"
+        ],
+        "answerIndex": 1,
+        "rationale": "A loss that appears only under application points to service-side components.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The service brake check at about 5 mph shows the truck pulling hard to the right. Correct action?",
+        "choices": [
+          "Compensate with steering and report it Friday",
+          "Stop — a brake imbalance is a defect; report it and do not operate until corrected",
+          "It is normal for combinations",
+          "Pump the pedal to even it out"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pulling under braking means unequal brake force — a safety defect, not a driving technique problem.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "scenario-sim",
+    "simId": "cdl-pre-trip-inspection-lab"
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "slug": "cdl-trip-checkpoint",
+  "moduleSlug": "cdl-trip-planning-documentation",
+  "title": "Checkpoint: Trip Planning & Documentation",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Trip Planning, Maps & Documentation",
+  "objectives": [
+    "Confirm planning, documentation, and communication competence",
+    "Build a legal trip plan with an HOS proof from raw facts",
+    "Apply bill-of-lading verification and exception-notation rules at both docks"
+  ],
+  "keyTerms": [
+    {
+      "term": "Planning speed",
+      "definition": "The realistic average used for time math — never the speed limit."
+    },
+    {
+      "term": "Exception notation",
+      "definition": "The dock-written record that decides claims."
+    },
+    {
+      "term": "Combined stop",
+      "definition": "One halt, many purposes."
+    },
+    {
+      "term": "HOS proof",
+      "definition": "The written arithmetic showing a trip plan fits the driver's actual remaining hours."
+    },
+    {
+      "term": "Trip envelope",
+      "definition": "The ordered document set for a run: bill, papers, scale tickets, permits, receipts."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers Module 9: atlas-based route planning with restrictions and clearances, time math at realistic average speeds, parking planned against the HOS window, bill-of-lading verification and exception notations, hazmat and vehicle document discipline, combined stops, ETA computation, detention documentation, and breakdown notification. Score at least 80%. Module 10 now takes everything from Modules 1–9 onto the range and the road, where these plans become driving.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A 460-mile trip planned at 46 mph average needs how much wheel time?",
+        "choices": [
+          "8 hours",
+          "9 hours",
+          "10 hours",
+          "12 hours"
+        ],
+        "answerIndex": 2,
+        "rationale": "460 ÷ 46 = 10 hours.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Your vehicle's height is 13'6\"; a route offers a 13'9\" bridge and a longer route with 14'6\". Professional choice?",
+        "choices": [
+          "The 13'9\" bridge — 3 inches is enough",
+          "Take the longer route; margins of inches are no margins after repaving and bounce",
+          "The shortcut at low speed",
+          "Measure it yourself at the bridge"
+        ],
+        "answerIndex": 1,
+        "rationale": "Inches are not a margin.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The bill shows 24 pallets; you count 22. The notation goes where and when?",
+        "choices": [
+          "On the delivery receipt, later",
+          "On the bill of lading at pickup, before signing",
+          "In your notebook only",
+          "Nowhere — counts are the shipper's job"
+        ],
+        "answerIndex": 1,
+        "rationale": "At pickup, on the bill, before signature.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which document set must ride in the cab?",
+        "choices": [
+          "Only the BOL",
+          "Registration, insurance, IFTA, annual inspection records, and load permits as applicable",
+          "The carrier's safety manual only",
+          "Nothing — digital copies at the office suffice"
+        ],
+        "answerIndex": 1,
+        "rationale": "The vehicle's legal document set.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An ETA must be revised when?",
+        "choices": [
+          "Only at arrival",
+          "As soon as the underlying facts change, with the new math communicated",
+          "Weekly",
+          "Never — stand by the first number"
+        ],
+        "answerIndex": 1,
+        "rationale": "Proactive revision is the standard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Parking for the night should be selected when?",
+        "choices": [
+          "At hour 13.5 of the window",
+          "During planning, with a fallback, inside the window with margin",
+          "Wherever the truck stops",
+          "At the receiver, always"
+        ],
+        "answerIndex": 1,
+        "rationale": "Planned, not found.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Detention documentation requires which timestamps?",
+        "choices": [
+          "Arrival and departure only",
+          "Arrival, appointment, door, and departure",
+          "Appointment only",
+          "None"
+        ],
+        "answerIndex": 1,
+        "rationale": "Four timestamps.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A breakdown call that says 'I'm broke down on I-70' fails because it lacks what?",
+        "choices": [
+          "Politeness",
+          "Exact location, vehicle identification, symptoms, and load/safety impact",
+          "A photo",
+          "The consignee's approval"
+        ],
+        "answerIndex": 1,
+        "rationale": "The four facts.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The Motor Carriers' Road Atlas is preferred over consumer apps because it shows what?",
+        "choices": [
+          "Faster routes",
+          "Truck restrictions, low clearances, and grades for your vehicle's dimensions",
+          "Cheaper fuel",
+          "Weather radar"
+        ],
+        "answerIndex": 1,
+        "rationale": "Vehicle-specific restrictions.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A plan that cannot fit the driver's actual remaining hours should be what?",
+        "choices": [
+          "Driven anyway, carefully",
+          "Revised and re-communicated before departure with legal math",
+          "Started, then reassessed at the limit",
+          "Delegated to the driver silently"
+        ],
+        "answerIndex": 1,
+        "rationale": "Plans are legal before they are driven.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

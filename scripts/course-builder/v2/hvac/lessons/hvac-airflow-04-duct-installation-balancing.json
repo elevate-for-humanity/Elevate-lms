@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-airflow-04-duct-installation-balancing",
+  "moduleSlug": "hvac-airflow-duct-systems-ventilation",
+  "title": "Duct Installation, Sealing, and Air Balancing",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Airflow, Duct Systems & Ventilation",
+  "objectives": [
+    "Install duct to standard: supported, sealed with mastic at every joint, insulated to the required R-value in unconditioned space, and flex pulled to full extension",
+    "Balance a system room by room with damper adjustments and delivered-CFM measurements against the room loads",
+    "Verify the finished system with TESP and register readings and record the as-left airflow evidence"
+  ],
+  "keyTerms": [
+    {
+      "term": "Manual D",
+      "definition": "The ACCA duct-design method that sizes ducts by friction rate from the blower's available static — the design companion to Manual J's loads."
+    },
+    {
+      "term": "Friction rate",
+      "definition": "The pressure drop per 100 feet of equivalent length used to size ducts (a common residential design works out near 0.08–0.10 in. w.c. per 100 ft)."
+    },
+    {
+      "term": "Balancing damper",
+      "definition": "An adjustable blade in a branch (at the trunk take-off, not the register face) used to set each run's delivered CFM."
+    },
+    {
+      "term": "Equivalent length",
+      "definition": "The straight-duct length a fitting 'acts like' — elbows and take-offs add feet to a run's total for friction calculations."
+    },
+    {
+      "term": "Duct insulation R-value",
+      "definition": "Ducts in unconditioned space are insulated (commonly R-6 to R-8 by code) and their vapor jacket sealed, or they sweat in summer and hemorrhage heat in winter."
+    },
+    {
+      "term": "As-left airflow record",
+      "definition": "The measured TESP and per-register CFM after balancing — the deliverable that proves the duct system, not just the equipment, works."
+    }
+  ],
+  "contentHtml": "<p>Duct design begins where Manual J ends: room loads become room CFM targets (from the sensible-heat relationship and the home's total), and Manual D turns those targets into sizes by spending the blower's static budget deliberately. The design friction rate — often near 0.08 to 0.10 inches of water column per 100 feet of equivalent length — comes from dividing the static actually available for the ducts (after the filter, coil, and registers take their shares) by the longest run's equivalent length, fittings converted to feet. That is why the install module and this one are the same subject at two ends: a system whose TESP was never budgeted arrives pre-failed, and the balancing dampers become apologies. Install to protect the design: every joint sealed with mastic or listed tape systems, ducts supported so bellies cannot form, flex pulled to full extension and cut to length (the coil of 'spare' flex installers leave in an attic is a friction bomb), and insulation — R-6 to R-8 in unconditioned space with a sealed vapor jacket — intact, because a torn jacket in a humid attic grows condensation on the cold duct inside it.</p><p>Balancing is the adjustment ritual that turns design into delivery, and it is done with instruments, not fingertips. Start with all dampers open and the blower set to deliver design CFM at the measured TESP. Measure each register with a flow hood (or the traverse method on accessible runs) and compare to the room's target. Adjust at the branch damper near the trunk — not at the register face, whose vanes are for direction, and whose closure adds noise — trimming the over-delivering runs first, which raises the share available to the starved ones, then re-measure: balancing is iterative because every damper moves every other room's number a little. Targets are practical, not precious: within about 10–15% of design CFM per room is honest residential work, with the temperature test as the court of appeal — after balancing, rooms should hold within roughly 2°F of the thermostat under a steady call.</p><p>The failure gallery is familiar from the diagnosis lessons, now seen from the install side: flex compressed over a joist, a take-off punched into the end cap of a trunk (the dead-air spot where pressure goes to die), a return added 'wherever it fit' instead of where the air is, and panned joist cavities used as ducts that leak into the framing. Each has the same epitaph: nobody measured. Your as-left record closes that loop on your own work — TESP, blower setting, per-register CFM against targets, and the damper positions marked — filed with the commissioning record from the installation module. A duct system handed over with numbers is a system the next technician can maintain; one handed over with 'it feels good' is a future argument.</p><p>One more install truth: ducts outlive equipment two or three times over. The air handler you set today will be replaced twice while your trunk line still serves, which makes duct decisions the longest-lived decisions in the house — and makes the case, at replacement time, for fixing the duct faults you find (the starved return, the crushed run) while the equipment is already being changed. Sell that honestly with the static-pressure evidence in hand: the new equipment's efficiency rating was measured on a test stand with perfect ducts, and your TESP reading is the difference between the brochure and the house.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Balancing adjustments are made at:",
+        "choices": [
+          "The register face vanes",
+          "The branch damper near the trunk take-off",
+          "The thermostat",
+          "The blower motor only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Branch dampers set volume; register vanes set direction.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Spare flex duct coiled in an attic 'for later' is:",
+        "choices": [
+          "Good practice",
+          "A friction bomb — flex must be pulled to full extension and cut to length",
+          "Required by code",
+          "An insulation upgrade"
+        ],
+        "answerIndex": 1,
+        "rationale": "Compressed flex multiplies resistance; extension is the standard.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A take-off punched into the trunk's end cap underperforms because:",
+        "choices": [
+          "End caps are thinner metal",
+          "The end of the trunk is a low-velocity dead-air zone where pressure cannot drive the branch properly",
+          "It is illegal everywhere",
+          "It makes the trunk too quiet"
+        ],
+        "answerIndex": 1,
+        "rationale": "Take-offs belong on the trunk's sides where pressure lives.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Honest residential balancing lands each room within about:",
+        "choices": [
+          "Exactly 0% of design",
+          "10–15% of design CFM, verified by room temperatures within ~2°F under a steady call",
+          "50% is fine",
+          "Whatever the hood says once"
+        ],
+        "answerIndex": 1,
+        "rationale": "Iterative measurement to a practical tolerance, proven by temperature.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The as-left airflow record contains:",
+        "choices": [
+          "The installer's initials only",
+          "TESP, blower setting, per-register CFM against targets, and damper positions",
+          "The customer's signature only",
+          "The sales price"
+        ],
+        "answerIndex": 1,
+        "rationale": "Numbers are the deliverable.",
+        "type": "recall"
+      }
+    ]
+  }
+}

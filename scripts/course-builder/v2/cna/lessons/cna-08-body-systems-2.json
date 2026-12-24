@@ -1,0 +1,102 @@
+{
+  "slug": "cna-08-body-systems-2",
+  "moduleSlug": "cna-anatomy",
+  "title": "Cardiovascular, Respiratory, and Circulatory Changes to Report",
+  "type": "lesson",
+  "durationMinutes": 200,
+  "hourCategory": "Anatomy, Body Systems & Common Conditions",
+  "objectives": [
+    "Explain the key principles of cardiovascular, respiratory, and circulatory changes to report in your own words",
+    "Perform the step sequence for cardiovascular and respiratory warning signs with weight-gain thresholds in the correct order without omitting a safety step",
+    "State the numeric standards, ranges, or thresholds that govern cardiovascular and respiratory warning signs with weight-gain thresholds and act on values outside them",
+    "Identify changes in this topic area that must be reported to the charge nurse, and report them with facts and times"
+  ],
+  "keyTerms": [
+    {
+      "term": "Heart failure",
+      "definition": "The heart's inability to pump enough blood, causing fluid backup into lungs or legs."
+    },
+    {
+      "term": "Cyanosis",
+      "definition": "Bluish discoloration of lips, nail beds, or skin signaling low oxygen."
+    },
+    {
+      "term": "Orthopnea",
+      "definition": "Breathlessness when lying flat, relieved by sitting up."
+    },
+    {
+      "term": "Edema",
+      "definition": "Swelling from excess fluid in tissues, often in ankles and feet in heart failure."
+    },
+    {
+      "term": "COPD",
+      "definition": "Chronic obstructive pulmonary disease — long-term airflow limitation, commonly emphysema/chronic bronchitis."
+    }
+  ],
+  "contentHtml": "<h2>Cardiovascular, Respiratory, and Circulatory Changes to Report</h2><p>The heart pumps oxygenated blood through arteries to the body and returns it through veins to be re-oxygenated in the lungs. With age and disease this system works harder: heart failure means the pump cannot keep up, so fluid backs up — into the lungs (shortness of breath, worse lying flat) or into the legs (swelling, rapid weight gain). Learn the numbers that trigger a report: a weight gain of 2 pounds in a day or 5 pounds in a week for a heart-failure resident, new ankle swelling, needing extra pillows to breathe at night, or lips and nail beds turning dusky or blue (cyanosis).</p><h3>Procedure — step by step</h3><ol><li>Learn each resident&#x27;s breathing and color baseline on your first rounds.</li><li>Weigh heart-failure residents at the same time daily, same clothing, same scale, and report gains of 2 lb/day or 5 lb/week.</li><li>Observe ankles and feet for new or increased swelling at every care task.</li><li>Count respirations for a full minute when they look abnormal.</li><li>Stop activity and call the nurse at once for chest pain, severe breathlessness, or blue lips.</li><li>Document what you observed and measured, and who you told, with times.</li></ol><p>The respiratory system moves air in and out about 12–20 times a minute in a resting adult. Report breathing that is labored, noisy, or faster than 24 or slower than 10 per minute, a resident who must sit bolt upright to breathe (orthopnea), or a cough producing pink, frothy sputum — a heart-failure warning. COPD residents may chronically breathe faster and use accessory muscles; your baseline knowledge of each resident is what makes a change visible. Chest pain or pressure is always an emergency report: stop activity, sit or lie the resident down, and call the nurse immediately — never &#x27;wait and see&#x27; with chest pain.</p><h3>Scope and reporting</h3><p>Work only inside CNA scope on the tasks in this lesson: observe carefully, record exactly what you saw and measured, and report changes to the charge nurse promptly. A quiz score in this lesson shows knowledge of the material; it does not by itself establish hands-on competence. Practical skills in this program are verified in person, under a licensed instructor, in lab and clinical practicum. When a situation in this lesson's topic falls outside your training — a value far outside range, a resident whose condition has suddenly changed, a task you have not been signed off to perform — stop, keep the resident safe, and get the nurse. That judgment, repeated every shift, is what safe CNA practice is built on.</p><h3>Common errors to avoid</h3><ul><li>Weighing at different times in different clothing — the trend becomes meaningless.</li><li>Walking a resident with new chest pain to the nurse&#x27;s station — stop, position, call.</li><li>Assuming a COPD resident&#x27;s fast breathing is &#x27;just normal for him&#x27; without comparing to his baseline.</li></ul><p>Document your work on the same shift, in the resident's record, using facts and measurements rather than opinions: what you did, what you observed, the amounts and values involved, and who you reported to, with times. If it was not charted, it was not done — and charting care you did not give is falsification. Close every encounter the same way: resident safe and comfortable, belongings and call light within reach, bed in its lowest position, and your hands washed before the next resident.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A heart-failure resident weighs 182 lb today; yesterday she weighed 179 lb in the same clothing at the same time. You should…",
+        "choices": [
+          "Report the 3-pound one-day gain to the nurse today",
+          "Recheck next week",
+          "Chart it without reporting — 3 pounds is small",
+          "Encourage her to skip fluids all day on your own"
+        ],
+        "answerIndex": 0,
+        "rationale": "A gain over 2 pounds in a day signals fluid retention in heart failure and is reported the same day.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A resident presses his fist to his sternum and says his chest 'feels like an elephant is sitting on it.' You…",
+        "choices": [
+          "Stop all activity, help him sit, and call the nurse immediately",
+          "Walk him to his room to lie down",
+          "Get him a glass of water and antacid",
+          "Reassure him it is probably heartburn and continue rounds"
+        ],
+        "answerIndex": 0,
+        "rationale": "Chest pressure is treated as a cardiac emergency until the nurse and provider rule it out.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Cyanosis is best observed on the…",
+        "choices": [
+          "Lips and nail beds",
+          "Hair and eyebrows",
+          "Back and shoulders only",
+          "Palms in all skin tones"
+        ],
+        "answerIndex": 0,
+        "rationale": "Mucous membranes and nail beds show oxygen-related color change most reliably.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A resident who normally breathes 16 times a minute is now at 28, using neck muscles, and cannot finish a sentence. This is…",
+        "choices": [
+          "A significant change — report to the nurse immediately",
+          "Normal after lunch",
+          "A sign he wants attention",
+          "Charted and checked again tomorrow"
+        ],
+        "answerIndex": 0,
+        "rationale": "Rate well above baseline plus accessory-muscle use and speech difficulty means respiratory distress.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Daily weights for heart failure are valid only when taken…",
+        "choices": [
+          "At the same time, on the same scale, in the same amount of clothing",
+          "Whenever convenient",
+          "After breakfast on weekdays only",
+          "With shoes on one day, off the next"
+        ],
+        "answerIndex": 0,
+        "rationale": "Consistency is what makes a 2-pound change meaningful.",
+        "type": "recall"
+      }
+    ]
+  }
+}

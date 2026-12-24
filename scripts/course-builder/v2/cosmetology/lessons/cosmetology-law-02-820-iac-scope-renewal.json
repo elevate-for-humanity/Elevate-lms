@@ -1,0 +1,101 @@
+{
+  "slug": "cosmetology-law-02-820-iac-scope-renewal",
+  "moduleSlug": "cosmetology-indiana-laws-rules",
+  "title": "820 IAC Salon Rules, Scope of Practice, Renewal and Reinstatement",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Indiana Laws & Rules",
+  "objectives": [
+    "Summarize the sanitation and establishment requirements 820 IAC places on salons and licensees",
+    "State the cosmetology scope of practice and the services outside it",
+    "Distinguish license renewal from reinstatement and state the consequences of practicing on a lapsed license"
+  ],
+  "keyTerms": [
+    {
+      "term": "820 IAC sanitation rules",
+      "definition": "The Board's administrative rules requiring, among other things, disinfected implements, clean linens and capes per client, proper storage, and sanitary facilities — the regulatory basis of Module 1's procedures."
+    },
+    {
+      "term": "Scope of practice (cosmetology)",
+      "definition": "Services on the hair, skin and nails of the type taught in this course — cutting, coloring, chemical services, facials, makeup, manicures and pedicures — performed on intact skin and within the limits this course has drawn."
+    },
+    {
+      "term": "Practices outside scope",
+      "definition": "Diagnosing or treating skin/nail conditions, services on broken or infected skin, cutting living tissue, invasive procedures (injections, laser, deep peels), and any service the license does not name — regardless of client request."
+    },
+    {
+      "term": "Renewal vs. reinstatement",
+      "definition": "Renewal keeps a current license active at its regular cycle (Indiana cosmetology licenses renew on a four-year cycle). Reinstatement is the process for a license that has lapsed/expired — a different, heavier process, and the license is not valid in between."
+    },
+    {
+      "term": "Practicing on a lapsed license",
+      "definition": "Performing licensed services while a license is expired is unlicensed practice, with legal and disciplinary exposure for the individual and the establishment — there is no grace-period practice."
+    }
+  ],
+  "contentHtml": "<h2>820 IAC Salon Rules, Scope of Practice, Renewal and Reinstatement</h2><p>The Board's rules at 820 IAC turn Module 1's good practice into legal obligation. The sanitation provisions require what this course already taught as craft: implements disinfected between clients, single-use items discarded, linens and capes clean for each client, implements stored in clean closed containers, work areas maintained sanitary, and establishments meeting facility requirements. The point of learning them as rules, not habits, is accountability: an inspector does not grade intentions, and 'we usually disinfect' is a citation in progress. Establishment licensing parallels personal licensing — the salon itself operates under state requirements, and a licensee working in an unlicensed or non-compliant establishment shares the exposure.</p><p>Scope of practice is the legal form of the line this course has drawn in every module. A cosmetology license covers services on hair, skin and nails of the kinds taught here, on intact skin, with cosmetic intent. Outside it: diagnosing or treating any condition; services over broken, infected or inflamed skin; cutting living tissue (the cuticle rule and the credo-blade rule are scope rules, not preferences); invasive or medical procedures — injections, laser services, deep chemical peels and anything that enters living tissue; and services the license simply does not name. Client request, client waiver and client payment do not move the line — a license is the state's permission, and only the state can widen it. Working outside scope risks the license itself, which is the asset the entire program exists to build.</p><p>Licenses are maintained, not owned outright. Indiana cosmetology licenses renew on a four-year cycle: the licensee renews through the PLA, keeping contact and employment information current, and the renewed license continues without interruption. Letting a license lapse changes the legal picture completely: an expired license authorizes nothing, practicing on it is unlicensed practice, and returning to good standing is reinstatement — a distinct process with its own requirements and possible additional steps depending on how long the license has been expired — not a late renewal. The professional habit is calendared, not remembered: renewal dates are tracked the way this course tracks patch tests and basin logs, with the same attitude — the document is the evidence, and the date is not negotiable after it passes.</p><h3>Procedure — work through it in this order</h3><ol><li>Audit your training salon against three 820 IAC sanitation requirements and write pass/fix for each.</li><li>Sort ten described services into in-scope / out-of-scope with the reason for each out-of-scope call.</li><li>Calendar your own future license events: initial issuance, first renewal date (four-year cycle), and the reinstatement consequence if it lapses.</li><li>Write the response you would give a client requesting an out-of-scope service, including the in-scope alternative or referral.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A client offers to sign a waiver for a service outside cosmetology scope. The waiver's legal effect on your scope is:",
+        "choices": [
+          "It extends your scope for that client",
+          "None — scope is set by the state; a client's waiver cannot authorize unlicensed practice",
+          "It works if notarized",
+          "It works if the salon owner agrees"
+        ],
+        "answerIndex": 1,
+        "rationale": "Scope is the state's permission. Private waivers cannot widen it.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A cosmetology license that has expired is restored by:",
+        "choices": [
+          "Renewal, paid late with a small fee, practicing in the meantime",
+          "Reinstatement — a distinct process — and the license authorizes no practice until it is reinstated",
+          "Working under another licensee's license",
+          "Automatic grace of 90 days"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lapsed = reinstatement process, and no practice in between. Renewal applies to current licenses on their cycle.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Indiana cosmetology licenses renew on what cycle?",
+        "choices": [
+          "Annually",
+          "Every two years",
+          "Every four years",
+          "Every ten years"
+        ],
+        "answerIndex": 2,
+        "rationale": "Indiana cosmetology licenses renew on a four-year cycle through the PLA.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which service is WITHIN cosmetology scope?",
+        "choices": [
+          "Treating a fungal nail infection",
+          "A facial on intact skin with cosmetic products",
+          "Cutting callus with a credo blade",
+          "A deep chemical peel entering living tissue"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cosmetic services on intact skin are the scope. Treatment, cutting living tissue and invasive peels are outside it.",
+        "type": "recall"
+      },
+      {
+        "prompt": "820 IAC's sanitation rules matter to a working stylist chiefly because they:",
+        "choices": [
+          "Are suggestions for good salons",
+          "Make Module 1's procedures legal obligations — inspectors grade compliance, not intentions",
+          "Apply only to salon owners",
+          "Are enforced only after a complaint"
+        ],
+        "answerIndex": 1,
+        "rationale": "The rules convert craft standards into enforceable obligations for every licensee.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "slug": "nail-v2-31-nail-art-foils",
+  "moduleSlug": "nail-v2-m07-nail-art-specialty-services",
+  "title": "Nail Art & Foils (Competency F-Art)",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "Nail Art & Specialty Services",
+  "objectives": [
+    "Apply core nail-art techniques: dots, lines, marbling, French variations, foils and chrome effects",
+    "Sequence art within gel and lacquer systems without compromising cure or wear",
+    "Price and time art honestly: design menus, per-nail pricing, appointment length"
+  ],
+  "keyTerms": [
+    {
+      "term": "Dotting tool",
+      "definition": "A ball-ended tool for dots and flower petals; dot size follows ball size and product load."
+    },
+    {
+      "term": "Striping brush",
+      "definition": "A long, fine brush for lines and French smiles; kept loaded lightly and pulled in one motion."
+    },
+    {
+      "term": "Transfer foil",
+      "definition": "A film whose pattern transfers to a tacky gel layer (foil gel or the inhibition layer) when pressed firmly."
+    },
+    {
+      "term": "Chrome powder",
+      "definition": "A fine pigment burnished over a cured no-wipe top coat to create mirror effects, then sealed."
+    },
+    {
+      "term": "Design menu",
+      "definition": "A priced, timed list of offered designs \u2014 the business tool that keeps art profitable."
+    }
+  ],
+  "contentHtml": "<p>Competency F's second half \u2014 <em>nail art, repairs and foils</em> \u2014 is where technique becomes signature. Core methods, with their working rules:</p>\n<ul>\n<li><strong>Dots and petals:</strong> a dotting tool loaded once makes one full dot; reload every dot or they shrink across the nail. Petals are dots pulled to a point with the tool's tip.</li>\n<li><strong>Lines and French:</strong> a striping brush, lightly loaded, pulled toward you in one confident stroke; the French smile line is built by placing two side points first, then connecting with a shallow arc \u2014 or by the 'swipe' method with the polish brush's corner. Practice on tips until the line is one stroke, not five corrections.</li>\n<li><strong>Marbling:</strong> wet-into-wet color dragged with a fine brush or needle before curing/drying; in gel, work one nail at a time and flash-cure 5\u201310 seconds to freeze a design before it spreads.</li>\n<li><strong>Foils:</strong> cure the foil gel (or use the tacky inhibition layer per product), press the foil matte-side down firmly with full contact \u2014 rocking leaves gaps \u2014 and peel sharply. Patch misses with a second press; seal with top coat, wrapping the edge.</li>\n<li><strong>Chrome:</strong> over a fully cured no-wipe top, burnish powder with an applicator until mirror, dust off excess, and seal \u2014 chrome that is not sealed wears off the free edge within days.</li>\n</ul>\n<p><strong>System discipline.</strong> Art sits inside the system's rules: gel art layers cure per label (thin art layers, 30\u201360 seconds LED), lacquer art must dry between layers or colors bleed, and every design is sealed by the system's top coat. Art over an uncured or contaminated base fails with the base, not with the art.</p>\n<p><strong>The business of art.</strong> Art is priced time. Build a design menu with three tiers (accent nail, partial set, full set), a per-nail price for each (salons commonly charge a few dollars per nail for simple art, more for hand-painted work \u2014 set your salon's prices deliberately), and booked minutes per tier. The apprentice error is free art that doubles the appointment; the professional move is a menu that makes 'yes' easy to say and easy to deliver.</p><p>Care for the art tools as deliberately as the art. Striping brushes are cleaned in monomer or brush cleaner per product guidance and stored with their caps or shaped to a point \u2014 a splayed striping brush draws splayed lines. Dotting tools are wiped between colors without exception; a contaminated white dot in a red design is a two-minute error that costs a twenty-minute redo. Foils and chrome are stored flat, dry and out of lamp light. And keep a practice-tip habit: ten minutes of line and dot drills at the start of a shift keeps the hand honest the way scales keep a musician honest. Art skill is perishable; the menu you sell should never promise more than your current drills can deliver.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Dots shrink in size across the nail because:",
+        "choices": [
+          "The tool is cold",
+          "The tool is not reloaded \u2014 reload product for every dot",
+          "The polish is old",
+          "The nail is curved"
+        ],
+        "answerIndex": 1,
+        "rationale": "One load, one full dot; reload each time for consistent size.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Foil transfer fails in patches most often because:",
+        "choices": [
+          "The foil is expired",
+          "Contact was incomplete \u2014 press firmly with full contact, matte side down, peel sharply",
+          "The top coat was too glossy",
+          "The client moved days later"
+        ],
+        "answerIndex": 1,
+        "rationale": "Full firm contact is the transfer variable.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Chrome powder is burnished over:",
+        "choices": [
+          "Wet base coat",
+          "A fully cured no-wipe top coat, then sealed",
+          "The natural nail",
+          "Uncured color"
+        ],
+        "answerIndex": 1,
+        "rationale": "Chrome goes over cured no-wipe top and must be sealed to wear.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In gel marbling, a 5\u201310 second flash cure is used to:",
+        "choices": [
+          "Finish the service",
+          "Freeze a design in place before it spreads",
+          "Dry the natural nail",
+          "Warm the gel"
+        ],
+        "answerIndex": 1,
+        "rationale": "Flash-curing locks a wet design before moving on.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A design menu's purpose is to:",
+        "choices": [
+          "Show off",
+          "Price and time art in tiers so it is profitable and bookable",
+          "Replace consultation",
+          "List every possible design"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tiered, priced, timed art keeps appointments on schedule and paid.",
+        "type": "recall"
+      }
+    ]
+  }
+}

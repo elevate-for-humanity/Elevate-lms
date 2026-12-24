@@ -1,0 +1,105 @@
+{
+  "slug": "tax-v2-foundations-03-dependents",
+  "moduleSlug": "tax-foundations",
+  "title": "Dependents: Qualifying Child and Qualifying Relative Tests",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Tax Foundations: Filing Status, Dependents & Income",
+  "objectives": [
+    "Apply the five qualifying child tests: relationship, age, residency, support, and joint return",
+    "Apply the qualifying relative tests, including the gross income and support tests",
+    "Resolve tie-breaker situations and explain who may claim a child when more than one taxpayer could"
+  ],
+  "keyTerms": [
+    {
+      "term": "Qualifying child",
+      "definition": "A child meeting the relationship, age, residency, support, and joint-return tests; can support the child tax credit, EIC, and head of household status."
+    },
+    {
+      "term": "Qualifying relative",
+      "definition": "A person who is not a qualifying child, meets the relationship-or-member-of-household test, the gross income test, and the support test."
+    },
+    {
+      "term": "Support test",
+      "definition": "For a qualifying child, the child must not provide more than half of their own support; for a qualifying relative, the taxpayer must provide more than half."
+    },
+    {
+      "term": "Residency test",
+      "definition": "A qualifying child must live with the taxpayer for more than half the year, counting temporary absences such as school or medical care as time at home."
+    },
+    {
+      "term": "Tie-breaker rules",
+      "definition": "The ordered rules (parent over non-parent, longer residency, higher AGI) that decide who claims a child when tests overlap."
+    },
+    {
+      "term": "Gross income test",
+      "definition": "A qualifying relative's gross income must be below the exemption amount set for the year (verify the current figure in the IRS annual guidance)."
+    }
+  ],
+  "contentHtml": "<p>A dependent is worth money in four different places on a return — the child tax credit, the credit for other dependents, the earned income credit, and head of household status — and each of those places uses the dependent definition differently. The preparer's core skill is running the tests in order and writing down the answers. For a qualifying child there are five: relationship (child, stepchild, foster child, sibling, or a descendant of any of them), age (under 19, under 24 if a full-time student, or any age if permanently and totally disabled), residency (more than half the year with the taxpayer, with school, medical care, and military service counting as temporary absences), support (the child did not provide more than half of their own support), and joint return (the child does not file a joint return except only to claim a refund). Fail one test and the child is not a qualifying child — full stop — though the person might still be a qualifying relative.</p><p>Qualifying relative status has its own four tests, and two of them are traps. The person cannot be anyone's qualifying child. The relationship test is met either by a listed relative or by living in the taxpayer's home the entire year as a member of the household. The gross income test caps the person's gross income below the year's exemption amount — verify the current figure in IRS guidance for the filing season rather than relying on memory. And the taxpayer must provide more than half of the person's total support, counting everything: housing at fair rental value, food, medical care, and money from all other sources, including the person's own benefits spent on support. When divorced or separated parents both could claim a child, Form 8332 (or the noncustodial parent rules) and the tie-breakers decide — the preparer asks who the child lived with the most nights and documents the count.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>For each claimed dependent, ask and record: relationship, date of birth, months lived in the home, who paid the person's support, and the person's own income.</li><li>Run the qualifying child tests first; only if one fails, test qualifying relative status.</li><li>Count nights for children of separated parents and ask whether Form 8332 exists.</li><li>Ask whether anyone else (another parent, a grandparent, a former spouse) will claim the same person, and resolve it before filing.</li><li>Match the dependent to each benefit separately: a qualifying relative can bring the credit for other dependents but never the EIC.</li><li>Keep the interview answers in the workpapers — they are the due-diligence record.</li></ol><p><strong>Worked example.</strong> A grandmother raises her 8-year-old grandson, who lives with her all year; his mother lives elsewhere and provides no support. The grandson is the grandmother's qualifying child (descendant of her child, age and residency met, he provides none of his own support). Now change one fact: the boy is 20, not a student, and earns $9,000 he spends on himself. He fails the qualifying child age test, and because his gross income exceeds the qualifying relative limit and he provides more than half his own support, he is not her dependent at all — one fact pattern, two different answers, decided entirely by the tests.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Apply the five qualifying child tests: relationship, age, residency, support, and joint return; Apply the qualifying relative tests, including the gross income and support tests; Resolve tie-breaker situations and explain who may claim a child when more than one taxpayer could. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Qualifying child — A child meeting the relationship, age, residency, support, and joint-return tests; can support the child tax credit, EIC, and head of household status.; Qualifying relative — A person who is not a qualifying child, meets the relationship-or-member-of-household test, the gross income test, and the support test.; Support test — For a qualifying child, the child must not provide more than half of their own support; for a qualifying relative, the taxpayer must provide more than half.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>Professional boundary: when a fact pattern exceeds the material taught here — a complex entity, a multi-state business, a contested examination — the correct professional act is to say so, document the referral, and bring in a credentialed practitioner whose scope covers it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A 22-year-old full-time student lives with her parents 10 months a year and earns $4,000 she saves. Qualifying child?",
+        "choices": [
+          "Yes — under 24 and a full-time student, residency met, and she did not provide more than half her own support",
+          "No — anyone over 19 fails",
+          "No — any earnings disqualify her",
+          "Only if she files no return"
+        ],
+        "answerIndex": 0,
+        "rationale": "Age, student status, residency, and support tests are all met.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which test applies only to qualifying relatives, not qualifying children?",
+        "choices": [
+          "The gross income test",
+          "The residency test",
+          "The relationship test",
+          "The support concept"
+        ],
+        "answerIndex": 0,
+        "rationale": "A qualifying relative's gross income must be under the year's limit; a qualifying child's income is not capped that way.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A child lived 200 nights with his mother and 165 with his father; no Form 8332. Who generally claims him?",
+        "choices": [
+          "The mother, as the parent with whom he lived longer",
+          "The father, if his AGI is higher",
+          "Whoever files first",
+          "Both, splitting the credits"
+        ],
+        "answerIndex": 0,
+        "rationale": "Residency count decides between parents before AGI is considered.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A dependent parent lives in her own apartment that the taxpayer fully pays for. Can she still support the taxpayer's head of household claim?",
+        "choices": [
+          "Yes — a dependent parent need not live with the taxpayer if the taxpayer maintains the parent's home",
+          "No — the qualifying person must always share the home",
+          "Only if the parent is under 65",
+          "Only for joint filers"
+        ],
+        "answerIndex": 0,
+        "rationale": "The dependent-parent exception allows a separate maintained home.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A taxpayer provides 40% of his adult brother's support; their parents provide 60%. The brother earned $2,000. Can the taxpayer claim him as a qualifying relative?",
+        "choices": [
+          "No — the taxpayer must provide more than half of the support",
+          "Yes — siblings always qualify",
+          "Yes — the income test is met",
+          "Only with a multiple support agreement signed by the taxpayer alone"
+        ],
+        "answerIndex": 0,
+        "rationale": "The support test fails at 40%; a multiple support agreement needs the group together to exceed half and each contributor over 10%.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

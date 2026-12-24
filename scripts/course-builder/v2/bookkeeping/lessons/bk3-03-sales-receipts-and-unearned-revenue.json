@@ -1,0 +1,105 @@
+{
+  "slug": "bk3-03-sales-receipts-and-unearned-revenue",
+  "moduleSlug": "bk-m03-receivables",
+  "title": "Sales Receipts, Deposits, and Unearned Revenue",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Accounts Receivable & Revenue",
+  "objectives": [
+    "Distinguish a sale on account (invoice) from an immediate sale (sales receipt)",
+    "Record customer deposits as unearned revenue and recognize them as work is performed",
+    "Reconcile undeposited funds to actual bank deposits"
+  ],
+  "keyTerms": [
+    {
+      "term": "Sales receipt",
+      "definition": "The record of a sale paid in full at the time of delivery; no receivable is created."
+    },
+    {
+      "term": "Undeposited funds",
+      "definition": "A holding account for payments received but not yet taken to the bank; it should clear to zero with each deposit."
+    },
+    {
+      "term": "Unearned revenue",
+      "definition": "Customer money held for work not yet performed; a liability until earned."
+    },
+    {
+      "term": "Deferred revenue schedule",
+      "definition": "A list of deposits by customer showing amounts earned and remaining by period."
+    },
+    {
+      "term": "Retainer",
+      "definition": "An upfront payment held against future services, drawn down as services are delivered."
+    },
+    {
+      "term": "Progress billing",
+      "definition": "Invoicing in stages as portions of a job are completed."
+    }
+  ],
+  "contentHtml": "<p>Not every sale creates a receivable. When a customer pays on the spot, the document is a sales receipt: debit Cash (or Undeposited Funds) and credit Revenue, and no invoice ever opens. The trap is the opposite case \u2014 money arriving before the work. A deposit, retainer, or prepaid package is not revenue on the day it arrives, however good it feels. It is unearned revenue, a liability, because the business now owes work. Revenue is recognized piece by piece as the work is performed. Bookkeepers who book deposits as income overstate the current month, understate the month the work is done, and can push an owner into spending money that is already spoken for.</p><h3>How it works</h3><p>Work a retainer draw-down. A consultant collects a $3,000 retainer on April 1: debit Cash $3,000, credit Unearned Revenue $3,000. During April she performs $1,150 of work for that client: debit Unearned Revenue $1,150, credit Service Revenue $1,150. The liability now stands at $3,000 \u2212 $1,150 = $1,850, which is exactly the work still owed. In May she performs $1,850 more: debit Unearned Revenue $1,850, credit Service Revenue $1,850, and the liability reaches zero \u2014 the retainer is fully earned and it is time to bill or request a new retainer before doing more work. Working past a zero balance without billing converts a prepaid client into an unsecured loan from you to them.</p><h3>Worked example \u2014 follow the numbers</h3><p>Keep undeposited funds honest. Three checks arrive Monday totaling $2,190 ($940 + $815 + $435) and are recorded to Undeposited Funds. Tuesday they go to the bank as one deposit of $2,190: debit Cash \u2014 Checking $2,190, credit Undeposited Funds $2,190, and the holding account returns to zero. When the bank statement later shows a $2,190 deposit, it matches one book entry exactly. If instead each check were posted straight to the bank account, the books would show three deposits the statement never shows, and every bank reconciliation would carry three permanent 'differences.' A balance sitting in undeposited funds for more than a few days always means one of two things: money was recorded but never deposited, or a deposit was recorded twice.</p><h3>Procedure</h3><ol><li>Ask of every receipt: is the work done (revenue), partly done (split), or not started (unearned revenue)?</li><li>Record spot sales on sales receipts, never as invoices that are instantly 'paid.'</li><li>Maintain a deferred revenue schedule by customer and draw it down only with performed work.</li><li>Route all receipts through undeposited funds and clear it with each physical deposit.</li><li>Investigate any undeposited funds balance older than one week.</li></ol><h3>Common errors and how to catch them</h3><p>The classic error is the December deposit: a customer prepays $5,000 on December 28 for January work, the bookkeeper books it as December income, and the owner is taxed on money for work not yet done while January looks falsely weak. Under cash-basis tax filing the deposit may indeed be taxable when received \u2014 which is exactly why you must know which basis the tax return uses and keep the books able to show both views. The second error is drawing down a retainer by the hours you meant to work rather than the work actually delivered and documented.</p><p><strong>Scope and honesty:</strong> this lesson teaches the bookkeeping procedure and the arithmetic behind it. Passing the quiz shows you understand the procedure on paper; it does not by itself establish practical competence on a live set of books. Competence is proven when you complete the workbook drills and the module simulations accurately, with source documents, under the same rules you would follow for a real client or employer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A $3,000 retainer is collected April 1 and $1,150 of work is performed in April. Unearned revenue at April 30 is:",
+        "choices": [
+          "$3,000",
+          "$1,150",
+          "$1,850",
+          "$0"
+        ],
+        "answerIndex": 2,
+        "rationale": "$3,000 \u2212 $1,150 earned = $1,850 still owed as work.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A customer pays in full at the time of service. The correct document and entry use:",
+        "choices": [
+          "An invoice; debit Receivables, credit Revenue",
+          "A sales receipt; debit Cash, credit Revenue, with no receivable created",
+          "A credit memo; debit Revenue, credit Cash",
+          "A deposit slip only, no entry"
+        ],
+        "answerIndex": 1,
+        "rationale": "Immediate payment is a sales receipt sale; no receivable ever opens.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Undeposited Funds shows a $640 balance from three weeks ago. This most likely means:",
+        "choices": [
+          "The bank made an error",
+          "A payment was recorded but never deposited, or a deposit was double-recorded",
+          "Interest has accrued",
+          "Nothing; balances are normal there"
+        ],
+        "answerIndex": 1,
+        "rationale": "Undeposited funds is a clearing account; stale balances signal a deposit problem.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why is a deposit for next month's work not revenue today under accrual accounting?",
+        "choices": [
+          "The IRS forbids it",
+          "The business owes the work, so the amount is a liability until performed",
+          "Cash has not cleared the bank",
+          "Deposits are equity"
+        ],
+        "answerIndex": 1,
+        "rationale": "Obligation to perform makes it unearned revenue, a liability.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checks of $940, $815, and $435 are deposited together. The bank account entry is:",
+        "choices": [
+          "Three debits matching each check",
+          "One debit of $2,190 to Checking and a $2,190 credit to Undeposited Funds",
+          "One debit of $2,190 to Revenue",
+          "A credit of $2,190 to Checking"
+        ],
+        "answerIndex": 1,
+        "rationale": "$940 + $815 + $435 = $2,190 deposited as one item, clearing undeposited funds.",
+        "type": "calculation"
+      }
+    ]
+  }
+}

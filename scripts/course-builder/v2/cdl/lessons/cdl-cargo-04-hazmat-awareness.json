@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-cargo-04-hazmat-awareness",
+  "moduleSlug": "cdl-cargo-weight-securement",
+  "title": "Hazardous Materials Awareness for Every Driver",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "Cargo Handling, Weight & Securement",
+  "objectives": [
+    "Recognize hazmat shipping papers, placards, and labels, and state what a non-endorsed driver may and may not haul",
+    "Apply the basic rules: papers within reach, placard verification, segregation awareness, and no smoking or unattended risks near placarded loads",
+    "State the immediate actions for a hazmat incident: stop, secure, warn, and call with the shipping-paper information ready"
+  ],
+  "keyTerms": [
+    {
+      "term": "Hazardous materials endorsement (H)",
+      "definition": "The CDL endorsement, with TSA threat assessment, required to haul placarded hazmat loads. Without it, a driver may haul only materials that do not require placards."
+    },
+    {
+      "term": "Shipping papers",
+      "definition": "The document identifying hazmat by proper shipping name, hazard class, ID number, and quantity. For a driver, they must be within immediate reach (seat belt on, papers reachable) and the page tabbed or the hazmat distinguished."
+    },
+    {
+      "term": "Placards",
+      "definition": "Diamond signs identifying the hazard class on all four sides of the vehicle. The driver verifies the correct placards are displayed before moving a placarded load."
+    },
+    {
+      "term": "Table 1 / Table 2 materials",
+      "definition": "Table 1 materials (e.g., explosives 1.1, poison gas) require placards at any quantity; Table 2 materials require placards at 1,001 lbs or more aggregate gross weight."
+    },
+    {
+      "term": "Segregation",
+      "definition": "Certain classes may not be loaded together or near foodstuffs; the segregation table in 49 CFR 177.848 governs. Awareness duty: never accept mixed hazmat without verification."
+    },
+    {
+      "term": "Emergency Response Guidebook (ERG)",
+      "definition": "The first-responder guide keyed to ID numbers and names. A copy belongs with hazmat operations; the driver provides the ID number and shipping name to responders first."
+    }
+  ],
+  "contentHtml": "<p>You do not need the H endorsement to need hazmat awareness — you need it the first day a dock offers you freight with diamonds on the boxes. The dividing line is <strong>placards</strong>: if the load requires placards, the driver must hold the hazmat endorsement (and the carrier must be authorized). Materials below placarding thresholds — most Table 2 freight under 1,001 lbs aggregate — may be hauled without the endorsement, but never without the paperwork discipline this lesson teaches. When in doubt, the shipping paper decides: it must show the proper shipping name, hazard class or division, the four-digit ID number, packing group where applicable, and total quantity, in the prescribed order and format.</p><p><strong>Papers and placards.</strong> While driving, hazmat shipping papers ride within your immediate reach with your seat belt on — in the door pouch or on the seat, never in the trailer or the sleeper — and when you leave the cab, they go on the driver's seat or stay in the door pocket where responders are trained to look. Placards are verified before movement: correct class, all four sides, readable from 50 feet, and matching the papers exactly. A mismatch between paper and placard is a stop-and-fix, because in a crash the placard is what the fire department believes. Table 1 materials — explosives 1.1/1.2/1.3, poison gases, dangerous-when-wet, poison inhalation hazards, and radioactive Yellow III among them — placard at <em>any</em> quantity; Table 2 materials placard at 1,001 lbs aggregate gross weight of the load.</p><p><strong>Handling rules that bind every driver:</strong> no smoking or open flame within 25 feet of placarded explosives or flammables; never accept leaking packages; never load incompatible classes together (the segregation table is the carrier's planning tool, but a driver who sees oxidizers stacked against flammables says so before the door closes); and fuel and park with the placarded-load rules in mind — attended parking, distance from crowds and tunnels per routing rules. If you lack the endorsement, your duty is recognition and refusal: placarded freight offered to you is declined, documented, and reported, however urgent the dock insists it is.</p><p><strong>When something goes wrong:</strong> stop in the safest available place, set brakes, and keep people away. Do not become a casualty: approach nothing leaking or burning. Warn others, then call 911 and your carrier with the shipping paper in hand — the ID number and shipping name are the two facts responders need first, and the ERG translates them into isolation distances and actions. Your cargo knowledge in that moment is a public-safety contribution no one else on the scene can make. That is why this lesson is in the course for every driver, endorsed or not.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A Table 2 hazmat load reaches what aggregate gross weight before placards are required?",
+        "choices": [
+          "100 lbs",
+          "500 lbs",
+          "1,001 lbs",
+          "5,000 lbs"
+        ],
+        "answerIndex": 2,
+        "rationale": "Table 2: placards at 1,001 lbs or more. Table 1: any quantity.",
+        "type": "recall"
+      },
+      {
+        "prompt": "While driving, hazmat shipping papers must be kept where?",
+        "choices": [
+          "In the trailer with the freight",
+          "Within the driver's immediate reach while belted (door pouch or seat)",
+          "In the sleeper berth",
+          "At the carrier's office"
+        ],
+        "answerIndex": 1,
+        "rationale": "Papers ride within reach; when the driver leaves, they stay visible on the seat or door pocket.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The placards on the trailer say FLAMMABLE but the papers describe a corrosive load. Correct action?",
+        "choices": [
+          "Drive — papers govern",
+          "Stop and resolve the mismatch before moving; responders will trust the placards",
+          "Remove the placards",
+          "Cover the placards until delivery"
+        ],
+        "answerIndex": 1,
+        "rationale": "Paper and placard must agree exactly before movement.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Without the H endorsement, a driver may haul what?",
+        "choices": [
+          "Any hazmat if the carrier approves",
+          "Only hazmat that does not require placards",
+          "Placarded loads under 100 miles",
+          "Empty placarded tanks"
+        ],
+        "answerIndex": 1,
+        "rationale": "Placarded loads require the endorsement, period.",
+        "type": "recall"
+      },
+      {
+        "prompt": "At a hazmat incident, the first two facts responders need from you are what?",
+        "choices": [
+          "Your name and carrier",
+          "The product ID number and proper shipping name from the papers",
+          "The consignee's phone number",
+          "Your hours remaining"
+        ],
+        "answerIndex": 1,
+        "rationale": "ID number + shipping name unlock the ERG guidance.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

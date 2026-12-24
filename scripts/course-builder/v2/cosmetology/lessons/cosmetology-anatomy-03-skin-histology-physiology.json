@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-anatomy-03-skin-histology-physiology",
+  "moduleSlug": "cosmetology-anatomy-physiology-electricity",
+  "title": "Skin Histology and Physiology: Layers, Glands and Functions",
+  "type": "lesson",
+  "durationMinutes": 200,
+  "hourCategory": "Anatomy & Physiology incl. Electricity & Light Therapy",
+  "objectives": [
+    "Name the layers of the epidermis and dermis and the structures each contains",
+    "Explain the functions of the sebaceous and sudoriferous glands and the arrector pili muscle",
+    "Describe the skin's six functions and connect each to a salon service decision"
+  ],
+  "keyTerms": [
+    {
+      "term": "Epidermis",
+      "definition": "The thin, outermost skin layer with no blood vessels; its deepest layer, the stratum germinativum (basal layer), produces new cells, and its surface layer, the stratum corneum, is the barrier you exfoliate."
+    },
+    {
+      "term": "Dermis",
+      "definition": "The thick 'true skin' beneath the epidermis containing collagen, elastin, blood vessels, nerves, glands and hair follicles; it gives skin strength and elasticity."
+    },
+    {
+      "term": "Sebaceous glands",
+      "definition": "Oil glands attached to hair follicles that secrete sebum, lubricating skin and hair; overactivity contributes to oily skin and acne conditions."
+    },
+    {
+      "term": "Sudoriferous glands",
+      "definition": "Sweat glands that regulate body temperature and excrete waste; eccrine glands cover most of the body, apocrine glands concentrate in underarm and groin."
+    },
+    {
+      "term": "Arrector pili",
+      "definition": "The small muscle attached to each follicle that contracts in cold or emotion, raising the hair — goosebumps."
+    },
+    {
+      "term": "Subcutaneous layer",
+      "definition": "The fatty layer beneath the dermis that cushions, insulates and anchors skin to the body."
+    }
+  ],
+  "contentHtml": "<h2>Skin Histology and Physiology: Layers, Glands and Functions</h2><p>Skin is the largest organ of the body and the working surface of half your services, so its histology — its microscopic structure — is core knowledge, not enrichment. It has two main divisions. The epidermis is thin and has no blood supply of its own; its deepest layer, the stratum germinativum or basal layer, is where new skin cells are born and where melanocytes produce the melanin that colors skin. Cells push upward through the epidermis, flattening and hardening, until they reach the stratum corneum — the surface of dead, keratinized cells that forms the skin's barrier and sheds continuously. A full epidermal turnover takes roughly four weeks in a young adult, which is why exfoliation results and home-care changes are judged in weeks, not days.</p><p>Beneath it, the dermis — the 'true skin' — is 25 times thicker and holds the machinery: collagen for strength, elastin for stretch, blood vessels that nourish (the epidermis feeds by diffusion from them), nerve endings, hair follicles, and both gland types. Sebaceous glands hang on the follicles and secrete sebum, the skin's own oil; they are densest on the face and scalp and absent from palms and soles. Sudoriferous (sweat) glands regulate temperature: eccrine glands open directly onto the skin over most of the body, while apocrine glands open into follicles in the underarm and groin and activate at puberty. The subcutaneous layer beneath the dermis is fat and cushion — it is why the skin over the shin bruises differently from the skin over the cheek, and why massage depth is judged by the tissue stack at each site.</p><p>The skin performs six functions the examination loves: protection (barrier against organisms and UV), sensation (nerve endings), heat regulation (sweat and blood flow), excretion (sweat carries small amounts of waste), secretion (sebum), and absorption (limited, but real — the route by which some topical products and, relevantly, some chemical exposures act). Each function drives a service rule. Absorption is why gloves protect you from daily chemical exposure. Protection is why you never perform a facial over broken or inflamed skin. Secretion is why an oily-skinned client's makeup and home care differ from a dry-skinned client's. Histology questions on the examination are rarely trivia; they ask which layer or gland a described situation involves — reason from structure to function and you can answer them.</p><h3>Procedure — work through it in this order</h3><ol><li>Draw the skin in cross-section and label: epidermis (with basal layer and corneum), dermis, subcutaneous layer, follicle, sebaceous gland, sweat gland, arrector pili.</li><li>For each of the six skin functions, write one service decision it controls.</li><li>Trace a new skin cell's journey from the basal layer to shedding and state the approximate turnover time.</li><li>Explain to a partner, in plain language, why palms have no sebaceous glands and what that means for hand care in winter.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "New skin cells are produced in which layer?",
+        "choices": [
+          "Stratum corneum",
+          "Stratum germinativum (basal layer) of the epidermis",
+          "Subcutaneous layer",
+          "Dermis papillary layer only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cell production happens in the basal/germinative layer; cells migrate up and shed from the corneum.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A facial client has very oily T-zone skin with enlarged pores. Which structure's overactivity is most directly involved?",
+        "choices": [
+          "Sudoriferous glands",
+          "Sebaceous glands",
+          "Arrector pili muscles",
+          "Melanocytes"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sebaceous glands secrete sebum; overactivity produces oily skin and contributes to congestion.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why does the epidermis depend on the dermis for nourishment?",
+        "choices": [
+          "The epidermis has no blood vessels and receives nutrients by diffusion from the dermis",
+          "The epidermis is dead throughout",
+          "The dermis produces keratin for it",
+          "It does not — the epidermis has its own arteries"
+        ],
+        "answerIndex": 0,
+        "rationale": "The epidermis is avascular; dermal blood vessels feed it by diffusion.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Goosebumps are produced by contraction of the:",
+        "choices": [
+          "Sebaceous glands",
+          "Arrector pili muscles",
+          "Sweat glands",
+          "Corrugator muscle"
+        ],
+        "answerIndex": 1,
+        "rationale": "The arrector pili, attached to each follicle, raises the hair in cold or emotion.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which skin function is the direct reason cosmetologists wear gloves for daily chemical work?",
+        "choices": [
+          "Sensation",
+          "Absorption — skin can take in substances, so a barrier limits your exposure",
+          "Excretion",
+          "Heat regulation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Absorption is limited but real; gloves are the barrier control for repeated chemical contact.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

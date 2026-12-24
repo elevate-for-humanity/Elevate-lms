@@ -1,0 +1,105 @@
+{
+  "slug": "welding-gmaw-03-technique",
+  "moduleSlug": "gmaw-mig",
+  "title": "GMAW Technique: Gun Angle, Travel, and Fusion Discipline",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "objectives": [
+    "Apply forehand (push) technique with correct gun angles for GMAW",
+    "Control the leading edge of the puddle to prevent cold lap and lack of fusion",
+    "Weld fillets and grooves in flat/horizontal with GMAW-specific pass placement"
+  ],
+  "keyTerms": [
+    {
+      "term": "Forehand (push) technique",
+      "definition": "Pointing the gun in the direction of travel (10–15° push angle); standard for GMAW — flatter bead, better gas coverage ahead, clearer puddle view."
+    },
+    {
+      "term": "Backhand (drag) technique",
+      "definition": "Dragging the gun; deeper penetration and narrower bead — used for some flux-core and thick spray work."
+    },
+    {
+      "term": "Cold lap",
+      "definition": "Weld metal that flows over a surface without fusing — GMAW's signature hidden defect, caused by low heat, wrong angle, or outrunning the puddle's leading edge."
+    },
+    {
+      "term": "Leading edge",
+      "definition": "The front of the puddle where the arc must stay to guarantee fusion; if the arc rides in the middle of the puddle, the toes go unfused."
+    },
+    {
+      "term": "Wash / tie-in",
+      "definition": "The blending of the bead into the base metal at the toes; smooth tie-in without overlap or undercut is the visual goal."
+    },
+    {
+      "term": "Stringer discipline (GMAW)",
+      "definition": "Straight, steady travel with minimal gun manipulation; wide weaves with GMAW invite lack of fusion at the edges."
+    }
+  ],
+  "contentHtml": "<p>GMAW technique inverts two SMAW habits: the gun <strong>pushes</strong> (forehand, 10–15° from perpendicular toward the direction of travel) instead of dragging, and the welder's eye stays glued to the <strong>leading edge of the puddle</strong>, because that is where fusion happens or fails to.</p>\n<p><strong>Why push:</strong> a forehand angle directs the arc force and gas shield ahead of the puddle, preheating and cleaning the joint line, flattening the bead, and giving the welder a clear view of the seam. Dragging with solid wire buries the arc in the puddle, narrows the bead, and can trap contaminants — the reverse of the SMAW rule, because here there is no slag to manage (with flux-cored wire the rule flips back to drag; Module 5).</p>\n<p><strong>The cold-lap problem.</strong> Short-circuit GMAW's small, fast-freezing puddle can roll over cold base metal without fusing, especially on plate over 1/4 in., at the toes of fillets, and whenever the welder weaves wide or travels so the arc plays in the puddle instead of on solid metal ahead of it. The bead can look perfect — smooth, shiny, well-shaped — and peel off with a hammer tap. Defenses: keep the arc on the leading edge; use a slight pause or small triangular motion at fillet toes; keep travel speed low enough that the puddle wets out; raise voltage/WFS within the chart for thicker material; and on anything structural over 3/8 in., consider whether spray or FCAW is the honest process choice.</p>\n<p><strong>Numbers for the hands:</strong> gun work angle bisects the joint (45° on a T-fillet); travel angle 10–15° push; stickout steady at 3/8 in. (short-arc) — letting stickout wander is letting amperage wander, since longer stickout resistance-heats the wire and drops current at the arc. Travel speed for a 1/4-in. fillet in one pass at short-arc settings runs about 10–14 in./min; the bead tells you — ropey and high means slow down or add heat, wide and undercut means move faster or trim voltage.</p>\n<p><strong>Multi-pass GMAW</strong> follows SMAW sequencing (root, low, high) with one difference: no slag to chip with solid wire, but mill scale and silicon islands (the glassy brown spots on the bead) must be brushed off between passes or the next pass rides over them. Grind starts/stops on roots, feather tie-ins, and never start a pass on top of a crater without remelting it.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Standard gun technique for solid-wire GMAW is:",
+        "choices": [
+          "Drag at 25°",
+          "Push (forehand) at 10–15°",
+          "Perpendicular with wide weaves",
+          "Drag like SMAW always"
+        ],
+        "answerIndex": 1,
+        "rationale": "GMAW solid wire pushes at 10–15° forehand for gas coverage and puddle visibility.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Cold lap in short-circuit GMAW is best prevented by:",
+        "choices": [
+          "Weaving wider",
+          "Keeping the arc on the leading edge of the puddle with adequate heat and controlled travel",
+          "Increasing stickout to 1 inch",
+          "Lowering voltage"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fusion happens at the leading edge; riding in the puddle or weaving wide leaves toes unfused.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Letting stickout grow from 3/8 in. to 3/4 in. during a short-arc weld will:",
+        "choices": [
+          "Increase penetration",
+          "Drop effective current at the arc (wire resistance-heats) and cool the weld",
+          "Improve gas coverage",
+          "Have no effect"
+        ],
+        "answerIndex": 1,
+        "rationale": "Longer stickout preheats the wire electrically and reduces current delivered to the arc.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Between GMAW passes, the glassy silicon islands on the bead must be:",
+        "choices": [
+          "Left — they add strength",
+          "Brushed/ground off so the next pass fuses to metal, not glass",
+          "Painted over",
+          "Melted with a torch"
+        ],
+        "answerIndex": 1,
+        "rationale": "Silicon islands are non-metallic; welding over them blocks fusion.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A ropey, high-crowned GMAW bead at chart settings most likely needs:",
+        "choices": [
+          "Faster travel",
+          "Slower travel or slightly more heat (voltage/WFS) so the puddle wets out",
+          "More gas flow",
+          "A longer stickout"
+        ],
+        "answerIndex": 1,
+        "rationale": "Ropey profile = puddle not wetting: slow down or add heat within the chart.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "GMAW (MIG) Theory & Lab"
+}

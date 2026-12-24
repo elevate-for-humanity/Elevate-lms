@@ -1,0 +1,105 @@
+{
+  "slug": "emt-10-ambulance-ops",
+  "moduleSlug": "emt-ems-operations",
+  "title": "Ambulance Operations, Transport, and Communications",
+  "type": "lesson",
+  "durationMinutes": 160,
+  "hourCategory": "EMS Operations",
+  "objectives": [
+    "Operate within safe ambulance driving principles, including the limited time value and real risks of lights and sirens.",
+    "Perform the phases of an EMS call from dispatch readiness through documentation and return to service.",
+    "Communicate effectively with dispatch, hospitals, and other agencies using radio discipline."
+  ],
+  "keyTerms": [
+    {
+      "term": "Due regard",
+      "definition": "The legal standard for emergency vehicle operation: privileges (exceeding speed limits, proceeding through signals) are exercised only with due regard for the safety of all persons \u2014 the privileges never transfer the duty of care."
+    },
+    {
+      "term": "Lights-and-sirens risk",
+      "definition": "Emergency driving multiplies crash risk \u2014 most seriously at intersections \u2014 while saving, on average, only a few minutes; use is reserved for genuinely time-critical calls per protocol."
+    },
+    {
+      "term": "Phases of a call",
+      "definition": "Preparation, dispatch, en route, arrival/scene, patient care, transport, arrival at hospital, post-run (documentation, cleaning, restock, readiness)."
+    },
+    {
+      "term": "Radio discipline",
+      "definition": "Brevity, plain language, structured reports, and read-backs \u2014 no codes that the receiving end may not share."
+    },
+    {
+      "term": "Staging",
+      "definition": "Waiting at a safe location for law-enforcement clearance on violent or potentially violent scenes."
+    },
+    {
+      "term": "Transfer of care report",
+      "definition": "The verbal and written handoff to the receiving facility that legally and clinically transfers responsibility."
+    }
+  ],
+  "contentHtml": "<p>Operations is where clinical skill meets the road, the radio, and the clock. This lesson covers the call's full arc and the driving that more reliably injures EMTs and patients than any procedure in this course.</p>\n<p><strong>Driving and due regard.</strong> The law grants emergency vehicles privileges \u2014 and conditions them on <em>due regard</em>: you may exceed the speed limit and proceed cautiously through a red signal, but you are never granted the right to collide. Intersections are where ambulances die: approach every red light and stop sign prepared to stop, clear the lanes one at a time, make eye contact where possible, and remember that sirens are routinely unheard inside modern sealed cars. The evidence is unkind to bravado: lights-and-sirens responses save, on average, only a few minutes (often under 2\u20134 minutes in urban studies) while multiplying crash risk several-fold \u2014 which is why modern protocols reserve lights and sirens for genuinely time-critical calls and why the return trip with a stable patient is a routine drive. Everyone rides restrained \u2014 crew, patient (stretcher straps plus shoulder harness), and equipment secured, because an unrestrained monitor is a missile in a crash. The driver who is fatigued, distracted, or navigating a phone is an impaired driver regardless of what is in their bloodstream; route planning happens before the wheels roll.</p>\n<p><strong>The phases of the call.</strong> <em>Preparation</em> is the shift's foundation: vehicle and equipment checks (including the suction and oxygen checks of Module 3), personal readiness, and local knowledge. <em>Dispatch</em> gives you the nature, location, and hazards \u2014 begin the size-up (Module 4) from it. <em>En route</em>: confirm the address, plan the approach and the exit (park for departure, not for arrival \u2014 nose out when the scene allows), and assign roles. <em>Arrival</em>: position the vehicle to protect the scene (fend-off positioning on roadways, upstream of the incident with wheels turned away), size up, stage when the call demands it. <em>Care and transport</em>: the clinical modules, with the destination chosen by the patient's needs (trauma center, stroke center, STEMI center, pediatric capability \u2014 Modules 7\u20139) rather than by habit or proximity alone. <em>Hospital arrival</em>: transfer of care with a complete report, and no abandonment of the patient in a hallway (Module 1). <em>Post-run</em>: documentation completed before the next call when humanly possible, cleaning and decontamination (bloodborne discipline from Module 1), restocking to the checklist, and reporting any equipment failure immediately \u2014 the next crew's readiness is your work product.</p>\n<p><strong>Communications.</strong> Radio traffic is short, plain, and structured: identify, state, confirm. Hospital notification follows the format of Module 4 (age/sex, complaint, findings, vitals, treatment, ETA), with alerts (trauma, stroke, STEMI, sepsis per local system) called by their activation names so the receiving team assembles before you arrive. Read back orders \u2014 especially medication orders from online medical direction \u2014 word for word. Document times as you go: dispatch, en route, on scene, patient contact, departure, hospital arrival; the PCR (Module 4) is built from them. Interagency scenes run on a command structure (next lesson) in which your communications route through your supervisor rather than around them. The radio is a legal record: professional language is not courtesy, it is evidence hygiene.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "'Due regard' means:",
+        "choices": [
+          "Emergency vehicles are exempt from traffic law",
+          "Driving privileges are conditional on exercising them with regard for everyone's safety \u2014 they never grant a right to collide",
+          "Other drivers bear all responsibility at intersections",
+          "Lights and sirens guarantee the right of way"
+        ],
+        "answerIndex": 1,
+        "rationale": "Due regard conditions every privilege on safety; the EMT driver remains liable for careless operation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Evidence on lights-and-sirens use shows:",
+        "choices": [
+          "It saves 15\u201320 minutes on most calls",
+          "It saves only a few minutes on average while multiplying crash risk, so protocols reserve it for time-critical calls",
+          "It carries no added risk",
+          "It should be used on every call for consistency"
+        ],
+        "answerIndex": 1,
+        "rationale": "Small average time savings, several-fold crash risk \u2014 a risk-benefit calculation, not a default.",
+        "type": "recall"
+      },
+      {
+        "prompt": "On a roadway scene, the ambulance should be positioned:",
+        "choices": [
+          "Downstream, in the traffic lane closest to patients",
+          "Upstream as a shield (fend-off), wheels turned away from the scene",
+          "On the opposite shoulder facing traffic",
+          "Wherever is closest to the patient regardless of traffic"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fend-off positioning uses the vehicle as a barrier between traffic and the work area.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A medication order received by radio from medical direction should be:",
+        "choices": [
+          "Written down later from memory",
+          "Read back word for word for confirmation before administration",
+          "Delegated to the newest crew member",
+          "Questioned publicly on an open channel"
+        ],
+        "answerIndex": 1,
+        "rationale": "Read-back is the standard defense against misheard orders \u2014 especially doses and drug names.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Post-run responsibilities include all EXCEPT:",
+        "choices": [
+          "Completing documentation",
+          "Cleaning, decontamination, and restocking to the checklist",
+          "Reporting equipment failures",
+          "Leaving restocking for the next crew when tired"
+        ],
+        "answerIndex": 3,
+        "rationale": "Readiness for the next call is this crew's work product \u2014 restock and report before you clear.",
+        "type": "recall"
+      }
+    ]
+  }
+}

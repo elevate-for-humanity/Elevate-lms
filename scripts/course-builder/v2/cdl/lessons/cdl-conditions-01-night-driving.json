@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-conditions-01-night-driving",
+  "moduleSlug": "cdl-special-conditions",
+  "title": "Night Driving: Vision, Glare, and Fatigue Discipline",
+  "type": "lesson",
+  "durationMinutes": 150,
+  "hourCategory": "Driving in Special Conditions",
+  "objectives": [
+    "Explain how night changes perception distance and adjust speed so you can stop within the distance your headlights illuminate",
+    "Use lights lawfully and effectively: dimming distances, fog lamps, and signaling",
+    "Apply night-specific space and scanning rules, including glare recovery and the overdriving-headlights trap"
+  ],
+  "keyTerms": [
+    {
+      "term": "Overdriving headlights",
+      "definition": "Traveling so fast that your stopping distance exceeds your visible distance. Low beams illuminate roughly 250 feet — less than the 419 feet needed to stop from 55 mph."
+    },
+    {
+      "term": "Dimming rule",
+      "definition": "Dim high beams within 500 feet of an oncoming vehicle and within 500 feet when following another vehicle (state rules vary slightly; 500 is the working standard)."
+    },
+    {
+      "term": "Glare recovery",
+      "definition": "After bright-light exposure, vision takes several seconds to recover. Look toward the right edge line, slow, and let the line guide you."
+    },
+    {
+      "term": "Night following distance",
+      "definition": "Increase beyond daytime minimums; darkness hides the cues (brake lights of vehicles beyond the one ahead, road edges, animals) that daytime gaps rely on."
+    },
+    {
+      "term": "Fatigue at night",
+      "definition": "Night hours overlap the circadian trough; the Module 5 fatigue protocol applies with doubled force."
+    },
+    {
+      "term": "Road hypnosis",
+      "definition": "The trance-like state from monotonous night driving that lengthens perception time; broken by scanning discipline, stops, and rest."
+    }
+  ],
+  "contentHtml": "<p>Night driving is a stopping-distance problem wearing a visibility costume. Your low beams light roughly <strong>250 feet</strong> of road; your loaded truck needs about <strong>419 feet</strong> to stop from 55 mph. Do the subtraction and the rule writes itself: <strong>at night, on low beams, 55 mph is overdriving your headlights</strong> — you are committed to striking anything in the road that you first see at the edge of your light. The professional's speed at night is the speed at which stopping distance fits inside visible distance — on low beams, that means roughly 45 mph or less in truly dark conditions, with high beams (which extend usable light to about 350–500 feet) used whenever no traffic is near enough to be blinded.</p><p><strong>Light discipline.</strong> Dim high beams within 500 feet of oncoming traffic and within 500 feet behind a vehicle you follow — sooner if your lights are lighting up their mirrors on a curve. Use the right edge line as your guide when meeting bright traffic: a brief glance to the fog line keeps your lane without staring into the glare, and your vision recovers in seconds if you never looked directly at the source. Keep the windshield clean inside and out (a filmed windshield turns every oncoming light into a starburst), keep dash lights low so your eyes stay adapted to the dark, and never wear sunglasses or tinted 'night' lenses. Every light on the truck gets checked at the pre-trip with fresh respect at night: a marker light out is how the car behind misjudges your length.</p><p><strong>Space and scanning at night.</strong> Increase following distance — the cues that make daytime gaps safe (the brake lights of the third car ahead, the shimmer of a deer at the shoulder) are gone. Scan wider and more often: animals' eyes reflect before their bodies are visible, unlit vehicles and pedestrians in dark clothing appear at half the daytime distance, and the drunk driver you cannot see weaving is announced by headlights that move wrong. Rest areas and exits demand a decision made early — lane position and signal well before the gore point — because the tired brain at 3 a.m. makes late decisions badly.</p><p><strong>Fatigue is the night module's co-author.</strong> Everything in Module 5's fatigue lesson applies with the circadian trough underneath it. Plan night runs backward from sleep, not forward from dispatch: a driver who slept badly in daylight and launches at midnight is borrowing alertness at loan-shark rates. The nap protocol, the caffeine timing, and the absolute stop rule for memory gaps and lane drift are not daytime courtesies; at night they are the whole game. If you take one sentence from this lesson: at night, your headlights define your world — never drive faster than the edge of it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Low beams light about 250 feet; stopping from 55 mph takes about 419 feet. The conclusion is what?",
+        "choices": [
+          "55 mph at night is safe on any road",
+          "On low beams in darkness, speed must come down until stopping distance fits visible distance (roughly 45 mph or less)",
+          "Headlights are underrated",
+          "Following distance fixes everything"
+        ],
+        "answerIndex": 1,
+        "rationale": "Never overdrive your headlights: visible distance must exceed stopping distance.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "High beams must be dimmed within what distance of oncoming or followed traffic?",
+        "choices": [
+          "100 feet",
+          "250 feet",
+          "500 feet",
+          "1,000 feet"
+        ],
+        "answerIndex": 2,
+        "rationale": "500 feet is the working standard both ways.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Blinded by oncoming glare, the correct technique is what?",
+        "choices": [
+          "Close your eyes briefly",
+          "Look toward the right edge/fog line, slow down, and let the line guide you",
+          "Flash your high beams repeatedly",
+          "Look directly at the lights to adapt faster"
+        ],
+        "answerIndex": 1,
+        "rationale": "Edge-line guidance plus reduced speed during the seconds of recovery.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Dash lights at night should be kept how, and why?",
+        "choices": [
+          "Bright, to stay awake",
+          "Low, to preserve your eyes' dark adaptation",
+          "Off entirely",
+          "Colored red only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Bright interior light destroys night vision adaptation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A pedestrian in dark clothing at night is typically first visible at about what fraction of daytime distance?",
+        "choices": [
+          "The same distance",
+          "About half the distance or less",
+          "Twice the distance",
+          "Only at 10 feet"
+        ],
+        "answerIndex": 1,
+        "rationale": "Low-contrast targets appear far later at night — one reason night speed comes down.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

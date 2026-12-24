@@ -1,0 +1,101 @@
+{
+  "slug": "nail-v2-03-history-of-nail-technology",
+  "moduleSlug": "nail-v2-m02-history-overview",
+  "title": "History & Overview of Nail Technology",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "History & Overview of Nail Technology",
+  "objectives": [
+    "Trace nail care from ancient grooming to the modern licensed salon",
+    "Identify the developments that created today's product systems (acrylic, gel, dip)",
+    "Explain how licensure and registered apprenticeship professionalized the trade"
+  ],
+  "keyTerms": [
+    {
+      "term": "Cosmetology",
+      "definition": "The art and science of beautifying hair, skin and nails; nail technology sits inside it."
+    },
+    {
+      "term": "Liquid-and-powder (acrylic)",
+      "definition": "Enhancement system from liquid monomer and polymer powder, adapted from dental acrylic techniques in the 20th century."
+    },
+    {
+      "term": "UV/LED gel",
+      "definition": "Enhancement and polish systems cured with light, commercialized from the 1980s onward."
+    },
+    {
+      "term": "Licensure",
+      "definition": "State permission to practice for pay, granted after required training and examination; in Indiana through the Professional Licensing Agency."
+    },
+    {
+      "term": "Guild tradition",
+      "definition": "The historical model of master-to-apprentice training that registered apprenticeship formalizes today."
+    }
+  ],
+  "contentHtml": "<p>Nail care is one of the oldest grooming practices on record. Egyptian elites stained nails with henna roughly 5,000 years ago, and color signaled rank \u2014 deeper reds for the highest status. In Ming-dynasty China, aristocrats wore long nail guards of gold and silver to show their hands did no labor. For most of history, nail care was a servant's or family task: trimming, cleaning, and buffing with chamois and powders.</p>\n<p>The modern trade forms in the 19th and 20th centuries. The orangewood stick, cuticle care and the emery board were popularized in Europe in the 1800s; Mary Cobb opened an early American manicure business in New York in 1878 and sold her own implements and enamel. The 1920s brought nitrocellulose nail polish adapted from automotive paint technology \u2014 the ancestor of the lacquer you will apply in Module 6. Cutex and Revlon built mass-market nail products in the early 1900s, and the French manicure style was popularized in the 1970s.</p>\n<p>Enhancement chemistry came from dentistry. Acrylic (liquid-and-powder) systems were adapted from dental acrylics in the 1950s\u20131970s; a dentist, Dr. Frederick Slack, is credited with an early nail repair using dental materials in 1957. Light-cured gels followed in the 1980s, gel-polish (soak-off color) transformed salons after about 2010, and dip-powder systems spread widely in the 2010s. Each system in Module 7 exists because a material problem \u2014 strength, wear time, removal \u2014 pushed the industry to a new chemistry.</p>\n<p>Professionalization came with licensure: states began licensing nail practitioners to protect the public from infection and chemical injury, and Indiana licenses manicurists through the Professional Licensing Agency under the State Board of Cosmetology and Barber Examiners. Registered apprenticeship is the modern form of the old guild model \u2014 a signed standard, a mentor, paid on-the-job learning, and structured related instruction. You are in the version of this trade that has a contract, a wage schedule, and a state license at the end of it. Overview to carry forward: the services change with materials, but the professional constants \u2014 sanitation, consultation, and scope honesty \u2014 have only grown stricter, and they are what the rest of this course teaches.</p><p>One more thread ties the history together: every era's advance created the next era's regulation. Lacquer brought flammable solvents into salons and produced ventilation and storage rules. Acrylics brought monomer sensitization and produced product-handling and skin-contact rules. Foot spas brought whirlpool infections in the early 2000s \u2014 documented outbreaks of bacterial skin infection traced to poorly disinfected pedicure tubs \u2014 and produced the written foot-bath disinfection procedures you will learn in Module 3. When you study a rule later in this course, ask which chapter of this history wrote it; the rule will make more sense, and you will remember it longer, than any rule learned as a bare command.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Acrylic nail systems were adapted from which field's materials?",
+        "choices": [
+          "Automotive paint",
+          "Dentistry",
+          "Textile dyeing",
+          "Photography"
+        ],
+        "answerIndex": 1,
+        "rationale": "Liquid-and-powder acrylics were adapted from dental acrylic techniques in the mid-20th century.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Nitrocellulose nail polish of the 1920s borrowed technology from:",
+        "choices": [
+          "Dental fillings",
+          "Automotive paint",
+          "Shipbuilding",
+          "Printing ink"
+        ],
+        "answerIndex": 1,
+        "rationale": "Early modern lacquer adapted automotive paint chemistry.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In Indiana, manicurists are licensed through:",
+        "choices": [
+          "The Department of Labor",
+          "The Professional Licensing Agency",
+          "The county health department",
+          "RAPIDS"
+        ],
+        "answerIndex": 1,
+        "rationale": "Licensure runs through the Indiana Professional Licensing Agency; RAPIDS registers the apprenticeship, not the license.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Gel-polish (soak-off color) transformed salon services beginning around:",
+        "choices": [
+          "1950",
+          "1980",
+          "2010",
+          "2020"
+        ],
+        "answerIndex": 2,
+        "rationale": "Soak-off gel polish spread widely after about 2010.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Registered apprenticeship is the modern formalized version of which training model?",
+        "choices": [
+          "Correspondence school",
+          "Guild master-to-apprentice training",
+          "Self-study",
+          "Franchise training"
+        ],
+        "answerIndex": 1,
+        "rationale": "A signed standard, mentor, paid OJL and structured RTI formalize the guild model.",
+        "type": "recall"
+      }
+    ]
+  }
+}

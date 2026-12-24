@@ -1,0 +1,161 @@
+{
+  "slug": "cna-infection-safety-checkpoint",
+  "moduleSlug": "cna-infection-safety",
+  "title": "Checkpoint: Infection Control & Safety",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Infection Control & Safety",
+  "objectives": [
+    "Demonstrate recall of the core terms and thresholds from Infection Control & Safety",
+    "Apply the safety and reporting rules from Infection Control & Safety to short scenarios",
+    "Identify any weak area in this module to review before moving on"
+  ],
+  "keyTerms": [
+    {
+      "term": "Chain of infection",
+      "definition": "The six linked steps — agent, reservoir, exit, transmission, entry, host — that an infection needs to spread."
+    },
+    {
+      "term": "Standard precautions",
+      "definition": "Treating all blood and body fluids from every resident as potentially infectious, every time."
+    },
+    {
+      "term": "PPE",
+      "definition": "Personal protective equipment: gloves, gowns, masks, and eye protection used as barriers."
+    },
+    {
+      "term": "C. difficile",
+      "definition": "A spore-forming bacterium causing severe diarrhea; its spores resist alcohol rub and require soap-and-water washing."
+    },
+    {
+      "term": "Nosocomial / healthcare-associated infection",
+      "definition": "An infection a resident acquires during care in a facility."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint reviews Infection Control &amp; Safety before you move forward. It draws on every lesson in the module: the vocabulary, the numeric standards, the step sequences, and the reporting duties. Answer from the standards taught in the module — normal ranges, required frequencies, correct sequences, and the rule that the CNA observes, records, and reports. A passing score is 80%. If you miss questions, return to the lesson that taught that material and review it before continuing; the state examination and, more importantly, your residents assume this material is secure. This checkpoint is a knowledge check only: it does not establish practical competence, which is verified in person by your instructor during lab and clinical practicum.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Module checkpoint — Infection Control & Safety: which statement best defines 'Chain of infection'?",
+        "choices": [
+          "The six linked steps — agent, reservoir, exit, transmission, entry, host — that an infection needs to spread.",
+          "A spore-forming bacterium causing severe diarrhea; its spores resist alcohol rub and require soap-and-water washing.",
+          "Gown and gloves for all entry, used for infections spread by touch such as MRSA and C. difficile.",
+          "Fit-tested respirator and negative-pressure room for infections carried on small airborne particles, such as TB."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Chain of infection' is defined as: The six linked steps — agent, reservoir, exit, transmission, entry, host — that an infection needs to spread.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Infection Control & Safety: which statement best defines 'Standard precautions'?",
+        "choices": [
+          "Treating all blood and body fluids from every resident as potentially infectious, every time.",
+          "An infection a resident acquires during care in a facility.",
+          "Surgical mask within about 6 feet for infections spread by large respiratory droplets, such as influenza.",
+          "Microorganisms in blood that cause disease — hepatitis B and C and HIV are the key examples."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Standard precautions' is defined as: Treating all blood and body fluids from every resident as potentially infectious, every time.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Infection Control & Safety: which statement best defines 'PPE'?",
+        "choices": [
+          "Personal protective equipment: gloves, gowns, masks, and eye protection used as barriers.",
+          "Gown and gloves for all entry, used for infections spread by touch such as MRSA and C. difficile.",
+          "Fit-tested respirator and negative-pressure room for infections carried on small airborne particles, such as TB.",
+          "A puncture-resistant, labeled container for used needles and blades, replaced at about three-quarters full."
+        ],
+        "answerIndex": 0,
+        "rationale": "'PPE' is defined as: Personal protective equipment: gloves, gowns, masks, and eye protection used as barriers.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Infection Control & Safety: which statement best defines 'C. difficile'?",
+        "choices": [
+          "A spore-forming bacterium causing severe diarrhea; its spores resist alcohol rub and require soap-and-water washing.",
+          "Surgical mask within about 6 feet for infections spread by large respiratory droplets, such as influenza.",
+          "Microorganisms in blood that cause disease — hepatitis B and C and HIV are the key examples.",
+          "The scored evaluation of a resident's likelihood of falling, driving the care-plan interventions."
+        ],
+        "answerIndex": 0,
+        "rationale": "'C. difficile' is defined as: A spore-forming bacterium causing severe diarrhea; its spores resist alcohol rub and require soap-and-water washing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Infection Control & Safety: which statement best defines 'Nosocomial / healthcare-associated infection'?",
+        "choices": [
+          "An infection a resident acquires during care in a facility.",
+          "Fit-tested respirator and negative-pressure room for infections carried on small airborne particles, such as TB.",
+          "A puncture-resistant, labeled container for used needles and blades, replaced at about three-quarters full.",
+          "Fire response sequence: Rescue, Activate alarm, Contain, Extinguish."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Nosocomial / healthcare-associated infection' is defined as: An infection a resident acquires during care in a facility.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Infection Control & Safety: which statement best defines 'Contact precautions'?",
+        "choices": [
+          "Gown and gloves for all entry, used for infections spread by touch such as MRSA and C. difficile.",
+          "Microorganisms in blood that cause disease — hepatitis B and C and HIV are the key examples.",
+          "The scored evaluation of a resident's likelihood of falling, driving the care-plan interventions.",
+          "Extinguisher use: Pull the pin, Aim at the base, Squeeze, Sweep side to side."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Contact precautions' is defined as: Gown and gloves for all entry, used for infections spread by touch such as MRSA and C. difficile.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Infection Control & Safety: which statement best defines 'Droplet precautions'?",
+        "choices": [
+          "Surgical mask within about 6 feet for infections spread by large respiratory droplets, such as influenza.",
+          "A puncture-resistant, labeled container for used needles and blades, replaced at about three-quarters full.",
+          "Fire response sequence: Rescue, Activate alarm, Contain, Extinguish.",
+          "The factual, same-shift report of a fall, injury, or unusual occurrence used for prevention review."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Droplet precautions' is defined as: Surgical mask within about 6 feet for infections spread by large respiratory droplets, such as influenza.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Infection Control & Safety: which statement best defines 'Airborne precautions'?",
+        "choices": [
+          "Fit-tested respirator and negative-pressure room for infections carried on small airborne particles, such as TB.",
+          "The scored evaluation of a resident's likelihood of falling, driving the care-plan interventions.",
+          "Extinguisher use: Pull the pin, Aim at the base, Squeeze, Sweep side to side.",
+          "Shoes or socks with tread that reduce slipping during transfers and walking."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Airborne precautions' is defined as: Fit-tested respirator and negative-pressure room for infections carried on small airborne particles, such as TB.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Infection Control & Safety: which statement best defines 'Bloodborne pathogens'?",
+        "choices": [
+          "Microorganisms in blood that cause disease — hepatitis B and C and HIV are the key examples.",
+          "Fire response sequence: Rescue, Activate alarm, Contain, Extinguish.",
+          "The factual, same-shift report of a fall, injury, or unusual occurrence used for prevention review.",
+          "The six linked steps — agent, reservoir, exit, transmission, entry, host — that an infection needs to spread."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Bloodborne pathogens' is defined as: Microorganisms in blood that cause disease — hepatitis B and C and HIV are the key examples.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Infection Control & Safety: which statement best defines 'Sharps container'?",
+        "choices": [
+          "A puncture-resistant, labeled container for used needles and blades, replaced at about three-quarters full.",
+          "Extinguisher use: Pull the pin, Aim at the base, Squeeze, Sweep side to side.",
+          "Shoes or socks with tread that reduce slipping during transfers and walking.",
+          "Treating all blood and body fluids from every resident as potentially infectious, every time."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Sharps container' is defined as: A puncture-resistant, labeled container for used needles and blades, replaced at about three-quarters full.",
+        "type": "recall"
+      }
+    ]
+  }
+}

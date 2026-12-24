@@ -1,0 +1,105 @@
+{
+  "slug": "emt-05-pharm-principles",
+  "moduleSlug": "emt-pharmacology",
+  "title": "Pharmacology Principles and the EMT Medication List",
+  "type": "lesson",
+  "durationMinutes": 200,
+  "hourCategory": "Pharmacology & Medication Administration",
+  "objectives": [
+    "Define pharmacology terms \u2014 indication, contraindication, dose, route, action, side effect \u2014 and apply them to any medication.",
+    "List the medications an EMT may administer or assist with, with each drug's indication and dose.",
+    "Distinguish medications the EMT carries from medications the EMT assists the patient in taking."
+  ],
+  "keyTerms": [
+    {
+      "term": "Indication",
+      "definition": "The condition or sign for which a medication is appropriately given."
+    },
+    {
+      "term": "Contraindication",
+      "definition": "A condition in which a medication should not be given because it would harm the patient."
+    },
+    {
+      "term": "Pharmacodynamics",
+      "definition": "What the drug does to the body; pharmacokinetics is what the body does to the drug \u2014 absorption, distribution, metabolism, excretion."
+    },
+    {
+      "term": "Agonist / antagonist",
+      "definition": "An agonist stimulates a receptor (albuterol on beta-2 receptors); an antagonist blocks one (naloxone on opioid receptors)."
+    },
+    {
+      "term": "Enteral / parenteral",
+      "definition": "Enteral routes use the GI tract (oral, sublingual); parenteral routes bypass it (intramuscular, intravenous, intranasal)."
+    },
+    {
+      "term": "Standing order",
+      "definition": "A protocol authorization to give a medication when defined criteria are met, without calling for a live order first."
+    }
+  ],
+  "contentHtml": "<p>EMTs give few medications, which is exactly why each one must be known completely \u2014 dose, route, indication, contraindication, action, and side effects, from memory, at 3 a.m. This lesson builds the framework; the next lesson puts the drugs in your hands.</p>\n<p><strong>The framework.</strong> For every medication, answer six questions before it leaves the bag. What is it (generic name \u2014 trade names vary)? Why give it (indication)? When must I not give it (contraindications)? How much and by what route (dose and administration)? What does it do (action \u2014 the receptor-level story in plain language)? What can go wrong (side effects, and what I do about them)? Two vocabulary pairs carry most of pharmacology: an <em>agonist</em> turns a receptor on, an <em>antagonist</em> blocks it; and <em>enteral</em> routes (swallowed, sublingual, buccal) are slower but needle-free, while <em>parenteral</em> routes (intramuscular auto-injector, intranasal, inhaled) act faster. EMT scope is enteral plus a short parenteral list \u2014 no IV medications, which are AEMT and paramedic territory.</p>\n<p><strong>The EMT medication list</strong> (typical national-scope list; your state and medical director's protocol is the final authority): <strong>Oxygen</strong> \u2014 the drug of Module 3. <strong>Oral glucose</strong> \u2014 15 g of gel or equivalent, orally, for the conscious hypoglycemic patient who can swallow and protect the airway. <strong>Aspirin</strong> \u2014 162\u2013324 mg chewed (typically four 81-mg tablets), for suspected cardiac chest pain. <strong>Nitroglycerin</strong> \u2014 0.3\u20130.4 mg sublingual, assisting the patient's own prescribed tablets or spray, for chest pain with adequate blood pressure. <strong>Epinephrine auto-injector</strong> \u2014 0.3 mg intramuscular (adult; 0.15 mg pediatric) for anaphylaxis. <strong>Naloxone</strong> \u2014 typically 0.4\u20132 mg intranasal or intramuscular (commonly 2 mg/2 mL intranasal, split between nostrils, or a 4-mg nasal spray unit) for opioid overdose with respiratory depression. <strong>Albuterol</strong> \u2014 metered-dose inhaler (2 puffs typical assist) or nebulized 2.5 mg, for bronchospasm. <strong>Activated charcoal</strong> \u2014 1 g/kg, only in the shrinking number of systems that still carry it and only on medical-direction order. <strong>Ipratropium</strong> and <strong>metered-dose bronchodilators</strong> appear in some protocols as assists. Notice the two categories: drugs <em>you carry and give</em> (oxygen, glucose, aspirin, epinephrine, naloxone) and drugs you <em>assist the patient with</em> because they are the patient's own prescription (nitroglycerin, inhalers). The distinction matters legally and on the exam.</p>\n<p><strong>Names and safety.</strong> Chart generic names. Check every medication's expiration date and appearance before use \u2014 a cloudy or expired drug goes back, and the check is documented. Pediatric doses are weight-based; when in doubt, the length-based tape and medical direction are your safeguards. And one scope line in red: if it is not on your protocol's EMT list, you do not give it \u2014 not the patient's insulin, not a bystander's pain pills, not the paramedic's drugs while she is busy. The next lesson turns this list into administration technique.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "An antagonist drug works by:",
+        "choices": [
+          "Stimulating a receptor",
+          "Blocking a receptor",
+          "Speeding up metabolism",
+          "Coating the stomach"
+        ],
+        "answerIndex": 1,
+        "rationale": "Naloxone is the classic EMT antagonist \u2014 it blocks opioid receptors and reverses opioid effects.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which medication does the EMT typically ASSIST the patient with (patient's own prescription) rather than carry?",
+        "choices": [
+          "Oral glucose",
+          "Nitroglycerin",
+          "Aspirin",
+          "Epinephrine auto-injector"
+        ],
+        "answerIndex": 1,
+        "rationale": "Nitroglycerin is usually the patient's own prescribed medication that the EMT assists with; glucose, aspirin, and epinephrine are carried on the unit in most systems.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The standard adult epinephrine auto-injector dose for anaphylaxis is:",
+        "choices": [
+          "0.15 mg IM",
+          "0.3 mg IM",
+          "1 mg IV",
+          "0.5 mg subcutaneous"
+        ],
+        "answerIndex": 1,
+        "rationale": "Adult auto-injector: 0.3 mg IM into the lateral thigh. The 0.15 mg device is the pediatric dose.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Aspirin for suspected cardiac chest pain is given as:",
+        "choices": [
+          "325 mg swallowed whole with water only",
+          "162\u2013324 mg chewed",
+          "81 mg once a week",
+          "650 mg rectally"
+        ],
+        "answerIndex": 1,
+        "rationale": "Chewed aspirin (typically four 81-mg tablets = 324 mg) is absorbed faster and inhibits platelets promptly.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Before giving any medication, the EMT must verify all of the following EXCEPT:",
+        "choices": [
+          "Expiration date",
+          "The patient's insurance coverage",
+          "Correct patient, drug, dose, and route",
+          "Indications and contraindications"
+        ],
+        "answerIndex": 1,
+        "rationale": "Insurance is never part of a medication decision. Verification of patient, drug, dose, route, expiration, indication, and contraindication is.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

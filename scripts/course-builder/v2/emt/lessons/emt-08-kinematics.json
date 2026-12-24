@@ -1,0 +1,105 @@
+{
+  "slug": "emt-08-kinematics",
+  "moduleSlug": "emt-trauma",
+  "title": "Trauma Kinematics and Multisystem Trauma",
+  "type": "lesson",
+  "durationMinutes": 260,
+  "hourCategory": "Trauma Emergencies",
+  "objectives": [
+    "Predict injury patterns from mechanisms: falls, vehicle collisions, penetrating trauma, and blasts.",
+    "Apply the field triage criteria \u2014 physiologic, anatomic, and mechanism \u2014 to destination decisions.",
+    "Describe the trimodal distribution of trauma death and the EMT's role in the second peak."
+  ],
+  "keyTerms": [
+    {
+      "term": "Kinematics",
+      "definition": "The study of energy and motion in trauma \u2014 predicting injuries from the forces involved before the patient declares them."
+    },
+    {
+      "term": "Blunt trauma",
+      "definition": "Injury from compression or deceleration without penetration \u2014 steering-wheel, dashboard, and fall injuries."
+    },
+    {
+      "term": "Penetrating trauma",
+      "definition": "Injury from an object piercing the body \u2014 gunshot and stab wounds whose damage follows the tract and the energy transferred."
+    },
+    {
+      "term": "Coup-contrecoup",
+      "definition": "Brain injury at the impact point (coup) and the opposite side (contrecoup) as the brain strikes the skull interior."
+    },
+    {
+      "term": "Field triage criteria",
+      "definition": "The CDC stepwise scheme \u2014 physiologic signs, anatomic injuries, mechanism, and special considerations \u2014 that routes patients to trauma centers."
+    },
+    {
+      "term": "Golden period",
+      "definition": "The principle that definitive trauma care is time-critical; EMT scene time for the critical trauma patient is targeted at 10 minutes or less (the 'platinum ten')."
+    }
+  ],
+  "contentHtml": "<p>Trauma is physics applied to anatomy. The energy that hit your patient predicts the injuries you cannot see, and this lesson teaches you to read the wreck, the fall, and the wound as a preview of the exam.</p>\n<p><strong>Energy and its patterns.</strong> Kinetic energy rises with the square of velocity (KE = \u00bdmv\u00b2) \u2014 doubling speed quadruples energy, which is why a 60-mph crash is not twice a 30-mph crash but four times it. <em>Falls:</em> injury scales with height (adult falls over 20 feet and child falls over 10 feet or 2\u20133\u00d7 body height are high-risk), the surface, and the body part that lands first \u2014 feet-first falls drive energy up the legs into the pelvis and spine (the calcaneus\u2013femur\u2013pelvis\u2013spine chain); head-first falls concentrate it in the skull and cervical spine. <em>Vehicle collisions:</em> read the five patterns \u2014 frontal (dashboard and steering injuries: knee\u2192femur\u2192hip, chest\u2192aorta and lungs, head\u2192windshield), rear (whiplash and cervical strain), lateral/T-bone (the deadliest per inch of intrusion: clavicle, ribs, spleen or liver by side, pelvis), rotational, and rollover (unrestrained occupants, ejection \u2014 ejection multiplies death risk several-fold). Vehicle clues that raise your index of suspicion: intrusion of 12 inches at the occupant site or 18 inches anywhere, a bent steering wheel, windshield starring, a deformed dashboard, and death of another occupant in the same compartment. <em>Penetrating trauma:</em> damage follows energy \u2014 handguns wound along their tract with temporary cavitation, rifles and shotguns at close range devastate, and stab wounds injure what the blade reached; the entrance wound tells you little about the internal path, so treat the anatomy in the line of fire, not the hole. <em>Blast:</em> primary (pressure wave \u2014 ears, lungs, bowel), secondary (fragments), tertiary (body thrown), quaternary (collapse, burns).</p>\n<p><strong>Multisystem trauma and the death peaks.</strong> Trauma deaths cluster in three peaks: seconds-to-minutes (brain, cord, heart, great vessels \u2014 largely unsurvivable), minutes-to-hours (epidural and subdural bleeding, hemopneumothorax, ruptured spleen, liver lacerations, pelvic fractures \u2014 the peak your care exists to attack), and days-to-weeks (sepsis and organ failure). The second peak is the EMT's argument for the golden period: control bleeding, protect the airway, oxygenate, and deliver the patient to a trauma center inside the hour, with scene time for the critical patient held to about 10 minutes. Everything else \u2014 the splint, the full secondary, the detailed history \u2014 happens in the moving ambulance or not at all.</p>\n<p><strong>Triage to destination.</strong> The CDC field triage scheme steps down: <em>physiologic</em> criteria (GCS \u226413, systolic under 90, respiratory rate under 10 or over 29) go to the highest-level trauma center available; <em>anatomic</em> criteria (penetrating torso injury, flail chest, two or more long-bone fractures, crushed or pulseless extremity, amputation, pelvic fracture, open skull) do the same; <em>mechanism</em> criteria (the fall heights, intrusion, ejection, death at scene listed above) route to a trauma center; and <em>special considerations</em> (age extremes, anticoagulants, burns, pregnancy, provider judgment) lower the threshold further. Undertriage kills quietly; overtriage costs the system little. When the mechanism argues with the patient's smile, believe the mechanism \u2014 the exam in Module 4 is how you check, and the trauma center is where you check the rest.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Doubling a vehicle's speed multiplies kinetic energy by:",
+        "choices": [
+          "2",
+          "3",
+          "4",
+          "8"
+        ],
+        "answerIndex": 2,
+        "rationale": "KE = \u00bdmv\u00b2 \u2014 energy rises with the square of velocity, so 2\u00d7 speed = 4\u00d7 energy.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Feet-first falls classically injure which chain of structures?",
+        "choices": [
+          "Skull and cervical spine only",
+          "Calcanei, legs, pelvis, and lumbar spine as energy travels upward",
+          "Ribs and clavicle",
+          "Wrists and elbows"
+        ],
+        "answerIndex": 1,
+        "rationale": "Axial loading drives energy from the heels through the legs, pelvis, and spine.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The trauma death peak the EMT most influences is:",
+        "choices": [
+          "The first peak (seconds)",
+          "The second peak (minutes to hours \u2014 bleeding, airway, treatable injuries)",
+          "The third peak (weeks \u2014 sepsis)",
+          "All peaks equally"
+        ],
+        "answerIndex": 1,
+        "rationale": "Second-peak deaths \u2014 hemorrhage, hemopneumothorax, expanding intracranial bleeding \u2014 are the preventable ones your speed and care address.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which finding is a physiologic triage criterion for the highest-level trauma center?",
+        "choices": [
+          "Systolic BP 110",
+          "GCS 12",
+          "Respiratory rate 16",
+          "Pulse 88"
+        ],
+        "answerIndex": 1,
+        "rationale": "Physiologic criteria: GCS \u226413, systolic <90, RR <10 or >29.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Scene time target for the critical trauma patient is about:",
+        "choices": [
+          "30 minutes",
+          "20 minutes",
+          "10 minutes or less \u2014 interventions en route",
+          "As long as the secondary exam takes"
+        ],
+        "answerIndex": 2,
+        "rationale": "The 'platinum ten': life-threat care on scene, everything else in the moving ambulance.",
+        "type": "recall"
+      }
+    ]
+  }
+}

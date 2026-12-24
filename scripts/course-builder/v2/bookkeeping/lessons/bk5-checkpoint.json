@@ -1,0 +1,165 @@
+{
+  "slug": "bk5-checkpoint",
+  "moduleSlug": "bk-m05-payroll",
+  "title": "Checkpoint: Payroll Fundamentals (wages, withholdings, FICA, filings)",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Payroll Fundamentals (wages, withholdings, FICA, filings)",
+  "objectives": [
+    "Demonstrate mastery of the core procedures in Payroll Fundamentals (wages, withholdings, FICA, filings)",
+    "Apply the module's calculations accurately to restated figures",
+    "Identify the module's characteristic errors and their corrections"
+  ],
+  "keyTerms": [
+    {
+      "term": "Gross pay",
+      "definition": "Total earnings before any deductions: wages, overtime, bonuses, and commissions."
+    },
+    {
+      "term": "Overtime premium",
+      "definition": "The extra half-time paid for hours over 40 in a workweek under the Fair Labor Standards Act: 0.5 \u00d7 regular rate for those hours."
+    },
+    {
+      "term": "Workweek",
+      "definition": "A fixed, recurring 168-hour period (seven consecutive days) used to measure the 40-hour overtime threshold."
+    },
+    {
+      "term": "Regular rate",
+      "definition": "The hourly rate used for overtime math; for a simple hourly worker it is the stated wage."
+    },
+    {
+      "term": "Exempt employee",
+      "definition": "A salaried employee who meets duties and salary tests and is not owed overtime; most rank-and-file workers are non-exempt."
+    },
+    {
+      "term": "Piece rate",
+      "definition": "Pay per unit produced or task completed, still subject to minimum wage and overtime rules."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers <strong>Payroll Fundamentals (wages, withholdings, FICA, filings)</strong>. It draws ten questions from the module's lessons \u2014 the worked examples, the procedures, and the error patterns \u2014 and it is the gate you pass before the next module builds on this material. Answer from the arithmetic and the rules, not from recognition: several questions restate the module's numbers in new combinations, so a memorized answer pattern will not carry you. If you miss a question, the rationale names the lesson concept to revisit; rework that concept's worked example with different numbers before retaking the checkpoint, because the next module assumes this material is settled \u2014 journals assume the equation, payroll assumes debits and credits, and the close assumes reconciliations. A checkpoint score shows readiness to proceed with the course. It does not by itself establish practical competence on live books; that evidence comes from the workbook drills, the simulations, and reviewed real-world practice.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "An employee at $16.50/hour works 46 hours in one workweek. Gross pay is:",
+        "choices": [
+          "$759.00",
+          "$808.50",
+          "$742.50",
+          "$1,138.50"
+        ],
+        "answerIndex": 1,
+        "rationale": "46 \u00d7 $16.50 = $759.00 plus 6 \u00d7 $8.25 premium = $49.50; total $808.50.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "An employee works 44 hours in week one and 36 in week two of a pay period. Overtime hours owed are:",
+        "choices": [
+          "0 \u2014 the period totals 80",
+          "4",
+          "8",
+          "2"
+        ],
+        "answerIndex": 1,
+        "rationale": "Overtime is measured per workweek, never averaged across the period.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A salaried non-exempt worker paid $780/week works 44 hours. Gross pay is:",
+        "choices": [
+          "$780.00",
+          "$819.00",
+          "$858.00",
+          "$795.50"
+        ],
+        "answerIndex": 1,
+        "rationale": "Regular rate $780 \u00f7 40 = $19.50; premium 4 \u00d7 $9.75 = $39.00; gross $819.00.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A piece-rate worker earns $512.30 for 34 hours of work. The minimum-wage check is:",
+        "choices": [
+          "Not required for piece rate",
+          "$512.30 \u00f7 34 = $15.07/hour, which exceeds the $7.25 federal minimum",
+          "$512.30 \u00f7 40 = $12.81, which fails",
+          "Based on units per hour only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Piece-rate pay must still average at least minimum wage for hours worked.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The overtime premium for one hour at a $19.50 regular rate is:",
+        "choices": [
+          "$19.50",
+          "$29.25",
+          "$9.75",
+          "$39.00"
+        ],
+        "answerIndex": 2,
+        "rationale": "The premium is the extra half: 0.5 \u00d7 $19.50 = $9.75 (the full overtime rate is $29.25).",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Gross pay is $808.50. Total employee FICA withheld (below the wage base) is:",
+        "choices": [
+          "$50.13",
+          "$11.72",
+          "$61.85",
+          "$123.70"
+        ],
+        "answerIndex": 2,
+        "rationale": "$808.50 \u00d7 7.65% = $61.85 ($50.13 Social Security + $11.72 Medicare).",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Using the lesson's figures (FICA $61.85, federal $74.00, state $28.30, insurance $25.00), net pay on $808.50 gross is:",
+        "choices": [
+          "$619.35",
+          "$644.35",
+          "$670.35",
+          "$558.50"
+        ],
+        "answerIndex": 0,
+        "rationale": "$808.50 \u2212 $61.85 \u2212 $74.00 \u2212 $28.30 \u2212 $25.00 = $619.35.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The employer's total FICA cost for this paycheck is:",
+        "choices": [
+          "$0 \u2014 FICA is employee-only",
+          "$61.85, matching the employee share",
+          "$123.70",
+          "$50.13"
+        ],
+        "answerIndex": 1,
+        "rationale": "The employer matches employee FICA dollar for dollar: another $61.85.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An employee passes the Social Security wage base mid-year. Correct handling is:",
+        "choices": [
+          "Stop all FICA",
+          "Stop the 6.2% Social Security withholding; continue 1.45% Medicare",
+          "Continue both; the cap is a myth",
+          "Refund all Social Security withheld that year"
+        ],
+        "answerIndex": 1,
+        "rationale": "The cap applies only to Social Security; Medicare has no cap.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A payroll liability account grows every month with no deposits posting. This signals:",
+        "choices": [
+          "Healthy growth",
+          "Withheld trust money is not being remitted \u2014 the most dangerous payroll condition",
+          "Too many employees",
+          "A rounding difference"
+        ],
+        "answerIndex": 1,
+        "rationale": "Withholdings are held in trust; unremitted balances expose the owner to trust-fund penalties.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

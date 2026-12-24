@@ -1,0 +1,101 @@
+{
+  "slug": "cosmetology-exam-01-theory-exam-strategy",
+  "moduleSlug": "cosmetology-state-board-exam-prep",
+  "title": "The Indiana Theory Examination: Format, Content Map and Study System",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "State Board Exam Preparation",
+  "objectives": [
+    "Describe the Indiana cosmetology licensing examination accurately — a theory (written) examination — and correct the practical-exam myth",
+    "Map the examination's content areas to this course's modules and weight study time accordingly",
+    "Build a spaced study plan with retrieval practice in the weeks before the examination"
+  ],
+  "keyTerms": [
+    {
+      "term": "Indiana theory (written) examination",
+      "definition": "The licensing examination administered by the state's vendor (PSI) after PLA eligibility approval: a multiple-choice, computer-based test of cosmetology theory — safety, science, services and law. Indiana does not administer a separate state practical (hands-on) examination for cosmetology."
+    },
+    {
+      "term": "Practical demonstration (program-level)",
+      "definition": "The hands-on skills demonstration administered within the training program/school setting as part of training completion — distinct from the state licensing examination and not a PSI event."
+    },
+    {
+      "term": "Content weighting",
+      "definition": "Examination blueprints weight safety/infection control and chemical services heavily; this course's module hours (Infection Control 16, Chemical Services 32 of 154) mirror that emphasis."
+    },
+    {
+      "term": "Retrieval practice",
+      "definition": "Studying by recalling — practice questions answered from memory with feedback — which outperforms re-reading for examination retention."
+    },
+    {
+      "term": "Spaced repetition",
+      "definition": "Distributing review of material across increasing intervals over weeks, rather than massing it into one pre-exam session."
+    }
+  ],
+  "contentHtml": "<h2>The Indiana Theory Examination: Format, Content Map and Study System</h2><p>Begin with the fact this module exists to fix in memory: Indiana licenses cosmetologists by a theory (written) examination. There is no separate state practical examination for Indiana cosmetology — no trip to a test center with a mannequin and a kit bag for a state-scored hands-on test. The hands-on demonstration candidates hear about is the program-level practical: a final practical demonstration administered within the training setting as part of completing training. Confusing the two produces two kinds of harm — candidates who under-prepare theory because they are rehearsing for a practical that does not exist, and candidates who dismiss hands-on training because 'the state doesn't test it,' when their program completion depends on it. This course's final lessons therefore prepare both, in their correct places: this module for the state's theory examination, and the next lessons for applying theory under timed conditions and demonstrating practical readiness for the program demonstration.</p><p>The theory examination is multiple-choice and computer-based, taken at the vendor's test center after the PLA authorizes eligibility. Its content spans the whole course — infection control and safety, anatomy and physiology including electricity, hair theory and services, chemical services, skin and nails, business and Indiana law — weighted toward safety and chemical services, which is why this course's hours are weighted the same way (32 of 154 hours on chemical services; 16 on infection control). The vendor's candidate information materials give the current content outline, timing and identification requirements; read the current version when you schedule, because logistics change and this lesson's job is the durable part: what the test measures and how to prepare for it.</p><p>Preparation that works is retrieval, spaced. Re-reading lessons produces familiarity, which feels like knowledge and evaporates under test conditions; answering questions from memory, with feedback, produces the recall the examination actually demands. The system: work module by module through this course's quizzes and checkpoints, logging every miss by topic; re-study the lesson behind each miss; re-test the missed topics after two days, then a week, then two weeks. In the final two weeks, shift to mixed timed sets — questions drawn across modules in examination proportions — because the test interleaves topics and your retrieval must interleave too. The final examination in this module is built to that pattern: 48 questions sampled across all ten modules in rough proportion to their hours, none of them copied from the lesson quizzes you have already seen.</p><h3>Procedure — work through it in this order</h3><ol><li>Write the two-examination map correctly: state theory examination (vendor, after PLA authorization) vs. program practical demonstration (training completion) — and what each one decides.</li><li>Build your content map: list the ten modules with their hours and mark your two weakest by checkpoint scores.</li><li>Schedule spaced retrieval: module quizzes this week, missed-topic re-tests at +2 days, +1 week, +2 weeks; mixed timed sets in the final two weeks.</li><li>Read the current vendor candidate information when scheduling: identification, timing, and test-center rules — from the official source.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Indiana's cosmetology licensing examination is:",
+        "choices": [
+          "A theory and a practical examination, both at the test center",
+          "A theory (written) multiple-choice examination; Indiana has no separate state practical examination for cosmetology",
+          "An oral examination by the Board",
+          "Administered by the training program"
+        ],
+        "answerIndex": 1,
+        "rationale": "Indiana = theory examination only at the state level. The practical demonstration is a program-level completion requirement.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The hands-on final practical demonstration a candidate completes is administered:",
+        "choices": [
+          "By PSI at a test center, scored for licensure",
+          "Within the training program/school setting as part of training completion — separate from the state licensing examination",
+          "By the PLA at its office",
+          "It does not exist in any form"
+        ],
+        "answerIndex": 1,
+        "rationale": "Program-level practical demonstration ≠ state examination. Both matter; they are different events by different bodies.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The study method with the strongest evidence for examination performance is:",
+        "choices": [
+          "Re-reading lessons until they feel familiar",
+          "Retrieval practice — answering questions from memory with feedback — spaced over weeks",
+          "Highlighting the textbook in one sitting",
+          "Watching videos at double speed the night before"
+        ],
+        "answerIndex": 1,
+        "rationale": "Recall under feedback, spaced, is what builds test-day retrieval. Familiarity is not recall.",
+        "type": "recall"
+      },
+      {
+        "prompt": "This course weights Chemical Services at 32 of 154 hours and Infection Control at 16 chiefly because:",
+        "choices": [
+          "The instructor prefers chemistry",
+          "The examination blueprint weights safety and chemical services heavily; course hours mirror the tested emphasis",
+          "Those modules were cheapest to build",
+          "State law fixes those exact numbers for every course"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hour weighting follows the examination's content weighting.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In the final two weeks before the examination, study sets should be:",
+        "choices": [
+          "Single-module only, to keep topics pure",
+          "Mixed across modules in examination proportions, timed — because the test interleaves topics",
+          "Skipped, to rest the brain",
+          "Only the easiest module, for confidence"
+        ],
+        "answerIndex": 1,
+        "rationale": "Interleaved, timed retrieval matches the test's actual demand.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

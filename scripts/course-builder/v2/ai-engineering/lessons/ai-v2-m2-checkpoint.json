@@ -1,0 +1,165 @@
+{
+  "slug": "ai-v2-m2-checkpoint",
+  "moduleSlug": "python-for-ai",
+  "title": "Checkpoint: Python for AI Engineering",
+  "type": "checkpoint",
+  "durationMinutes": 150,
+  "hourCategory": "Python for AI Engineering",
+  "objectives": [
+    "Demonstrate retained understanding of every lesson in this module",
+    "Apply module concepts to new scenarios, not only recall definitions",
+    "Identify personal gaps to revisit before continuing"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A scored review covering one full module; the passing score is 80%."
+    },
+    {
+      "term": "Mastery",
+      "definition": "Demonstrated ability to apply a concept to a new case, not merely recognise a definition."
+    },
+    {
+      "term": "Remediation",
+      "definition": "Re-studying the specific lesson tied to each missed question before retaking."
+    },
+    {
+      "term": "Golden set",
+      "definition": "The fixed evaluation set used across this course to judge changes honestly."
+    },
+    {
+      "term": "Governing metric",
+      "definition": "The metric chosen from error costs that decides whether a system passes."
+    },
+    {
+      "term": "Evidence",
+      "definition": "Artefacts \u2014 runs, counts, logs \u2014 that support a claim; assertions without artefacts are not evidence."
+    }
+  ],
+  "contentHtml": "<p><p>This checkpoint covers Module 2: Python core structures and defensive transformation, NumPy/pandas profiling and groupby reporting, API calling discipline (keys, timeouts, status codes, backoff), and pytest testing. Several questions present short code or error situations; read them as production incidents, not trivia.</p></p><p><p>Passing is 80%. Missed questions name their lesson in the rationale \u2014 re-study there and retake. A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "d = {'text': 'ok'}; d['score'] raises which exception?",
+        "choices": [
+          "ValueError",
+          "KeyError",
+          "TypeError",
+          "IndexError"
+        ],
+        "answerIndex": 1,
+        "rationale": "Missing dict key raises KeyError \u2014 the reason .get() with validation is the pipeline pattern.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A numeric column arrives as object dtype. First move?",
+        "choices": [
+          "Drop the column",
+          "Inspect the offending values, clean them, convert with pd.to_numeric(errors='coerce'), and count resulting NaNs",
+          "Convert the whole frame to strings",
+          "Ignore it; pandas will cope"
+        ],
+        "answerIndex": 1,
+        "rationale": "Explicit conversion plus accounting for coerced values.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Status 503 from a provider. Correct handling?",
+        "choices": [
+          "Fail fast \u2014 server errors are fatal",
+          "Retry with exponential backoff and jitter, a capped number of attempts",
+          "Rotate the API key",
+          "Send the request twice simultaneously"
+        ],
+        "answerIndex": 1,
+        "rationale": "5xx is transient: backoff, cap attempts, then surface the failure.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which test is the boundary case for a filter keeping score >= 0.5?",
+        "choices": [
+          "score 0.9 kept",
+          "score exactly 0.5 \u2014 kept or dropped decides the boundary",
+          "Empty string text",
+          "Missing score key"
+        ],
+        "answerIndex": 1,
+        "rationale": "Boundary tests pin down the exact edge behaviour.",
+        "type": "recall"
+      },
+      {
+        "prompt": "np.array([10, 20, 30])[np.array([True, False, True])] returns\u2026",
+        "choices": [
+          "[10 30]",
+          "[20]",
+          "[True False True]",
+          "An error"
+        ],
+        "answerIndex": 0,
+        "rationale": "Boolean masks select the elements where the mask is True.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The purpose of stratify=labels in train_test_split is\u2026",
+        "choices": [
+          "Faster splitting",
+          "Keeping the class proportions the same in train and test sets",
+          "Sorting the data",
+          "Removing duplicates"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stratification protects small classes from vanishing from one side of the split (Module 3 uses this).",
+        "type": "recall"
+      },
+      {
+        "prompt": "A key is found in a screenshot in a shared ticket. Action?",
+        "choices": [
+          "Crop the screenshot",
+          "Rotate the key \u2014 it has been exposed to everyone with ticket access",
+          "Nothing, screenshots are not code",
+          "Ask the poster to delete it next sprint"
+        ],
+        "answerIndex": 1,
+        "rationale": "Exposure is exposure, whatever the medium.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "groupby('segment')['correct'].mean() gives\u2026",
+        "choices": [
+          "One overall accuracy",
+          "Mean correctness per segment \u2014 the per-group report",
+          "The count of segments",
+          "A sorted list of predictions"
+        ],
+        "answerIndex": 1,
+        "rationale": "Split-apply-combine: one aggregate per group.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why does clean() return a dropped count instead of silently skipping bad rows?",
+        "choices": [
+          "To slow the pipeline down usefully",
+          "Silent drops hide data problems; the count is evidence that feeds data-quality decisions",
+          "pytest requires a tuple",
+          "So the caller can re-add the bad rows"
+        ],
+        "answerIndex": 1,
+        "rationale": "Dropped counts are data-quality evidence, not noise.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A function works interactively but fails on a fresh laptop with ModuleNotFoundError for a package you installed months ago. Root cause?",
+        "choices": [
+          "The laptop is too old",
+          "The dependency was never recorded in requirements.txt / the environment was not reproduced from it",
+          "Python versions never matter",
+          "The package was renamed globally"
+        ],
+        "answerIndex": 1,
+        "rationale": "Unrecorded dependencies are unreproducible environments.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

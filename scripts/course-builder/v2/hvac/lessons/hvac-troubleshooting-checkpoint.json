@@ -1,0 +1,161 @@
+{
+  "slug": "hvac-troubleshooting-checkpoint",
+  "moduleSlug": "hvac-troubleshooting-diagnostics",
+  "title": "Checkpoint: Troubleshooting & Diagnostics",
+  "type": "checkpoint",
+  "durationMinutes": 260,
+  "hourCategory": "Troubleshooting & Diagnostics",
+  "objectives": [
+    "Demonstrate the systematic method and the module's fault patterns across electrical, refrigeration, heating, and airflow calls",
+    "Score at least 80%; review the lesson behind any missed question before retaking",
+    "Refuse the three shortcuts — parts cannon, top-off, jumpered safety — and state the measurement that replaces each"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A module gate of at least 10 questions drawn from the whole module; 80% is required to proceed."
+    },
+    {
+      "term": "Convicting measurement",
+      "definition": "The single number that proves the fault; every verdict in this module requires one."
+    },
+    {
+      "term": "Half-splitting",
+      "definition": "Midpoint testing that halves the suspect set with every reading in a series chain."
+    },
+    {
+      "term": "Standing pressure test",
+      "definition": "Equalized pressure compared to the PT chart at a known temperature; excess proves non-condensables."
+    },
+    {
+      "term": "As-found / as-left",
+      "definition": "The measured pair that proves both the diagnosis and the cure."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers the Troubleshooting & Diagnostics module: the interview-inspect-measure-prove method, half-splitting, electrical patterns and capacitor discipline, the superheat/subcooling fault separations, compressor verdicts with their exhibits, the five worked scenarios, and field hazard discipline. Below 80%, return to the lesson behind each miss and retake.</p> Every question on this gate is drawn from the module's stated numbers and procedures, and the remediation path for a miss is the lesson that taught it — return there first, then retake.",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Gauges attach at which point in the method?",
+        "choices": [
+          "First, always",
+          "After airflow and electrical are cleared",
+          "Only on callbacks",
+          "Never"
+        ],
+        "answerIndex": 1,
+        "rationale": "Airflow, electrical, then refrigeration.",
+        "type": "recall"
+      },
+      {
+        "prompt": "High superheat + low subcooling + low amps (piston) is:",
+        "choices": [
+          "Overcharge",
+          "Low charge — with a leak to find",
+          "Restriction",
+          "Low airflow"
+        ],
+        "answerIndex": 1,
+        "rationale": "The low-charge pattern.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The filter-drier drop that convicts it is over about:",
+        "choices": [
+          "0.5°F",
+          "3°F",
+          "15°F",
+          "25°F"
+        ],
+        "answerIndex": 1,
+        "rationale": "More than ~3°F across the drier.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Pressures equalizing (suction high, head low) with low amps means the compressor:",
+        "choices": [
+          "Is overcharged",
+          "Is not pumping — internal valve failure",
+          "Has a weak capacitor",
+          "Is fine"
+        ],
+        "answerIndex": 1,
+        "rationale": "The pumping-failure signature.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A safety device that trips repeatedly is most often:",
+        "choices": [
+          "Defective",
+          "Reporting a real condition that must be found",
+          "Too sensitive by design",
+          "In need of a jumper"
+        ],
+        "answerIndex": 1,
+        "rationale": "Messengers report; find the condition.",
+        "type": "recall"
+      },
+      {
+        "prompt": "As-found/as-left documentation exists to:",
+        "choices": [
+          "Fill the ticket",
+          "Prove the diagnosis and the cure with measurements",
+          "Satisfy the dispatcher only",
+          "Replace testing"
+        ],
+        "answerIndex": 1,
+        "rationale": "The measured pair is the proof.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An intermittent fault that will not reproduce gets:",
+        "choices": [
+          "A confident guess billed as repair",
+          "Honest documentation of what verified healthy plus a monitoring plan",
+          "A compressor",
+          "No ticket"
+        ],
+        "answerIndex": 1,
+        "rationale": "Honesty plus a plan beats a guess.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Heat stroke signs (confusion, hot dry skin) require:",
+        "choices": [
+          "Water and a slower pace",
+          "Immediate removal, aggressive cooling, and a 911 call",
+          "A fan break",
+          "Finishing the call first"
+        ],
+        "answerIndex": 1,
+        "rationale": "Heat stroke is a life threat.",
+        "type": "recall"
+      },
+      {
+        "prompt": "One room cold with a healthy system points to:",
+        "choices": [
+          "The compressor",
+          "That room's duct branch — measure its delivered CFM",
+          "Refrigerant charge",
+          "The thermostat only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Measure the branch before touching equipment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A welded sequencer is proven by:",
+        "choices": [
+          "Warm ducts in summer",
+          "Amp draw on a strip stage with NO heat call",
+          "High gas pressure",
+          "A blinking light"
+        ],
+        "answerIndex": 1,
+        "rationale": "Amps without a call convict it.",
+        "type": "recall"
+      }
+    ]
+  }
+}

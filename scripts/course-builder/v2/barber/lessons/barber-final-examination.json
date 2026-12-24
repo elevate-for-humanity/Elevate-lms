@@ -1,0 +1,617 @@
+{
+  "slug": "barber-final-examination",
+  "moduleSlug": "barber-licensing-exam-prep",
+  "title": "Barber Apprenticeship v2 — Final Examination",
+  "type": "exam",
+  "durationMinutes": 180,
+  "hourCategory": "Licensing Exam Preparation",
+  "objectives": [
+    "Demonstrate integrated mastery of all eight RTI subjects in a single examination",
+    "Answer 48 freshly authored questions sampled across all modules, weighted toward the 60-hour subjects",
+    "Score at least 80% to complete the course's examination requirement"
+  ],
+  "keyTerms": [
+    {
+      "term": "final examination",
+      "definition": "The course's closing 48-question assessment, freshly authored for this version and sampled across all eight modules."
+    },
+    {
+      "term": "passing score",
+      "definition": "80% is required on this examination, consistent with every quiz and checkpoint in the course."
+    },
+    {
+      "term": "sampling plan",
+      "definition": "Questions are distributed roughly in proportion to module hours: anatomy 11, hair/scalp 11, cutting 11, infection control 7, history 2, law 2, business 2, exam preparation 2."
+    },
+    {
+      "term": "academic integrity",
+      "definition": "The examination is taken without notes, assistance or unauthorised materials; violations are treated as professional-conduct failures."
+    },
+    {
+      "term": "remediation",
+      "definition": "A score below 80% routes the student to the error-log process and a module-weighted review before retake."
+    }
+  ],
+  "contentHtml": "<p>This is the closing examination of the Barber Apprenticeship v2 course. It contains 48 questions, every one of them written for this examination — none is copied from the lesson quizzes or checkpoints you have already taken, so it measures what you know rather than what you remember being asked. The sampling follows the registered RTI outline: the two 60-hour science subjects and the 60-hour cutting subject carry the largest shares, infection control follows at 40 hours, and history, law, business and examination preparation complete the paper.</p><p>Take it under examination conditions: one sitting, no notes, no assistance, at a steady pace of about a minute per question. Answer every question — where you are unsure, eliminate the options you can and commit to the best remaining answer. The pass mark is 80%, the same standard as every assessment in this course. If you fall short, the result is a study prescription, not a verdict: your misses, classified through the error log, will point at the modules to repair before a retake.</p><p>A note on what this examination is and is not. Passing it completes this course's examination requirement and is strong evidence of readiness for the Indiana licensing theory examination — it is not itself a licence, a competency verification, or a substitute for either. Your competencies are verified by your mentor's observation; your licence is issued by the state. This paper's job is narrower and still important: to prove, on fresh questions across the whole syllabus, that the knowledge base those two judgements rest on is actually in place.</p><h3>The procedure</h3><ol><li>Confirm your environment: quiet, timed, no notes or assistance.</li><li>Work through all 48 questions at roughly one minute each; flag and return rather than stall.</li><li>Answer every question — eliminate, then commit.</li><li>Review flagged questions if time remains; change an answer only for a definite reason.</li><li>Submit, then route any score below 80% through the error-log and remediation process.</li></ol><h3>Worked example</h3><p>Worked example — pacing. At question 24 you should be near the halfway time. If you are at question 18, you are spending too long per question: tighten by answering flagged items with your best current judgement and moving on, returning only if the end of the paper leaves time. Marks live in the questions you reach; a perfect answer to question 10 cannot pay for an unanswered question 48.</p><h3>Safety and scope</h3><p>Academic integrity is professional conduct. Unauthorised materials or assistance in this examination are recorded and treated as a conduct failure under the program's standards — the same honesty this course has required in records, reconciliation and reporting applies to its final paper.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The barber pole's stripes are a survival from the era when barbers also:",
+        "choices": [
+          "Sold hair products",
+          "Performed bloodletting and minor surgery as barber-surgeons",
+          "Worked in hospitals as nurses",
+          "Made wigs for royalty"
+        ],
+        "answerIndex": 1,
+        "rationale": "Red/white recall blood and bandages from the barber-surgeon period.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An apprentice has verified 10 competencies. Under the signed wage schedule the rate is:",
+        "choices": [
+          "$8.00",
+          "$9.00",
+          "$9.50",
+          "$10.00"
+        ],
+        "answerIndex": 1,
+        "rationale": "10 is past the 7-competency step ($9.00) and short of 14 ($9.50).",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Which cranial bone forms the back and base of the skull and shapes the nape area?",
+        "choices": [
+          "Frontal",
+          "Parietal",
+          "Occipital",
+          "Sphenoid"
+        ],
+        "answerIndex": 2,
+        "rationale": "The occipital bone rounds the back/base of the skull.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The chewing muscle that fans across the temple and carries tension in clients who clench is the:",
+        "choices": [
+          "Masseter",
+          "Temporalis",
+          "Frontalis",
+          "Platysma"
+        ],
+        "answerIndex": 1,
+        "rationale": "The temporalis fans over the temporal bone; clenching loads it and the masseter.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which nerve provides most sensory input from the face?",
+        "choices": [
+          "Facial (VII)",
+          "Trigeminal (V)",
+          "Glossopharyngeal (IX)",
+          "Accessory (XI)"
+        ],
+        "answerIndex": 1,
+        "rationale": "The trigeminal's three branches serve forehead, cheek and jaw.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A scalp that is warm, pink and heals nicks quickly is showing healthy function of which system?",
+        "choices": [
+          "Lymphatic only",
+          "Circulatory",
+          "Endocrine",
+          "Skeletal"
+        ],
+        "answerIndex": 1,
+        "rationale": "Blood delivery produces warmth, colour and healing speed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The oil-producing gland attached to the hair follicle is the:",
+        "choices": [
+          "Eccrine gland",
+          "Apocrine gland",
+          "Sebaceous gland",
+          "Sudoriferous gland"
+        ],
+        "answerIndex": 2,
+        "rationale": "Sebaceous glands secrete sebum into the follicle.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A thickened, yellow, crumbling nail is most consistent with:",
+        "choices": [
+          "Paronychia",
+          "Onychomycosis",
+          "A bruised nail",
+          "Normal aging in all cases"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fungal nail infection thickens, yellows and crumbles the nail — refer, never treat.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which skin layer contains collagen, elastin, vessels and nerve endings?",
+        "choices": [
+          "Stratum corneum",
+          "Epidermis",
+          "Dermis",
+          "Stratum germinativum"
+        ],
+        "answerIndex": 2,
+        "rationale": "The dermis is the living working layer beneath the epidermis.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: A client's skin bruises under light clipper pressure and tears easily; he is 74. The best explanation and response is:",
+        "choices": [
+          "His skin is dirty; scrub first",
+          "Dermal collagen weakens with age; reduce pressure and friction and proceed gently",
+          "Refuse all services to older clients",
+          "Press on — bruising is normal at any pressure"
+        ],
+        "answerIndex": 1,
+        "rationale": "Aging dermis is fragile; lighten pressure and friction.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The thin sheet muscle covering the front of the neck, crossed by neck shave strokes, is the:",
+        "choices": [
+          "Platysma",
+          "Trapezius",
+          "SCM",
+          "Digastric"
+        ],
+        "answerIndex": 0,
+        "rationale": "The platysma sheets the front of the neck.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Lymph nodes that are swollen and tender behind a client's ear should be:",
+        "choices": [
+          "Massaged firmly to drain them",
+          "Left alone; noted factually, with medical review suggested if new or persistent",
+          "Squeezed",
+          "Ignored entirely"
+        ],
+        "answerIndex": 1,
+        "rationale": "Swollen nodes are an immune response in progress — observe and suggest review.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The part of the cell that houses its genetic instructions is the:",
+        "choices": [
+          "Mitochondrion",
+          "Nucleus",
+          "Membrane",
+          "Cytoplasm"
+        ],
+        "answerIndex": 1,
+        "rationale": "The nucleus carries the cell's instructions.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The pigment that colours hair is located mainly in the:",
+        "choices": [
+          "Cuticle",
+          "Medulla",
+          "Cortex (melanin)",
+          "Follicle wall"
+        ],
+        "answerIndex": 2,
+        "rationale": "Melanin sits in the cortex.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Hair in the resting phase of the growth cycle is in:",
+        "choices": [
+          "Anagen",
+          "Catagen",
+          "Telogen",
+          "Exogen growth"
+        ],
+        "answerIndex": 2,
+        "rationale": "Telogen is the resting phase before shedding.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Porosity is best tested by:",
+        "choices": [
+          "Weighing the hair",
+          "Sliding fingers from tip toward root and feeling for roughness",
+          "Counting hairs",
+          "Stretching to breaking"
+        ],
+        "answerIndex": 1,
+        "rationale": "The slide test reads cuticle condition: smooth = low, grabbing = high porosity.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A clarifying shampoo is the correct first lather when:",
+        "choices": [
+          "The hair is freshly washed",
+          "Heavy product build-up (e.g., daily wax) must be removed before cleansing or chemical work",
+          "The client has an oily scalp only",
+          "Never — it is a marketing term"
+        ],
+        "answerIndex": 1,
+        "rationale": "Clarifying removes build-up; it is also the pre-chemical cleanse.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Scalp massage for a shampoo service is timed at:",
+        "choices": [
+          "30 seconds",
+          "5–10 minutes at client-confirmed pressure",
+          "20–30 minutes",
+          "As long as the client wants, unlimited"
+        ],
+        "answerIndex": 1,
+        "rationale": "The sequenced massage runs 5–10 minutes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "To neutralise unwanted orange tones in lifted hair, the toner family is:",
+        "choices": [
+          "Violet",
+          "Blue",
+          "Green",
+          "Yellow"
+        ],
+        "answerIndex": 1,
+        "rationale": "Blue opposes orange on the colour wheel.",
+        "type": "recall"
+      },
+      {
+        "prompt": "20-volume developer is the standard choice for:",
+        "choices": [
+          "Deposit only",
+          "Up to about 2 levels of lift and standard grey coverage",
+          "4 levels of lift",
+          "High-lift blonde on fragile hair"
+        ],
+        "answerIndex": 1,
+        "rationale": "20 vol ≈ 6% peroxide: ~2 levels of lift, the grey-coverage standard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "No-lye relaxer systems are associated with which long-term management issue?",
+        "choices": [
+          "Protein overload only",
+          "Calcium build-up that dries the hair, needing chelating care",
+          "Permanent colour change",
+          "Scalp cooling"
+        ],
+        "answerIndex": 1,
+        "rationale": "Calcium hydroxide systems deposit calcium; manage with chelating/clarifying care.",
+        "type": "recall"
+      },
+      {
+        "prompt": "CALCULATION: A retouch client was last relaxed 8 weeks ago; growth is ½ inch per month. The new-growth zone is about:",
+        "choices": [
+          "¼ inch",
+          "½ inch",
+          "1 inch",
+          "2 inches"
+        ],
+        "answerIndex": 2,
+        "rationale": "8 weeks ≈ 2 months × ½ inch = ~1 inch of new growth.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Before a relaxer, protective base cream is applied to:",
+        "choices": [
+          "The mid-shafts",
+          "The hairline, ears and (as directed) the scalp in partings",
+          "The ends only",
+          "The cape"
+        ],
+        "answerIndex": 1,
+        "rationale": "Basing shields skin — hairline, ears, scalp partings.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: During a texturiser service the client reports escalating burning at minute 6 of a planned 12. You:",
+        "choices": [
+          "Reassure and continue to 12",
+          "Rinse immediately and fully, neutralise, inspect and record",
+          "Add base cream over the product",
+          "Cut the time to 9 minutes"
+        ],
+        "answerIndex": 1,
+        "rationale": "Escalating burning ends the process regardless of the plan.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The chain-of-infection link broken by using a fresh disposable blade per client is:",
+        "choices": [
+          "Susceptibility",
+          "Transmission via a contaminated fomite (the reused blade)",
+          "The reservoir in the client's skin",
+          "Pathogen creation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Single-use removes the fomite link entirely.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An EPA-registered disinfectant's required wet contact time is found:",
+        "choices": [
+          "On the shop's poster",
+          "On the product label — it is the legal instruction for that product",
+          "In the lease",
+          "From the manufacturer of the tools"
+        ],
+        "answerIndex": 1,
+        "rationale": "The label carries dilution, contact time and EPA registration.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Contaminated laundry must be:",
+        "choices": [
+          "Sorted and rinsed at the shop sink",
+          "Bagged at the point of use and handled with gloves, with no on-site sorting or rinsing",
+          "Taken home by staff",
+          "Shaken out outdoors"
+        ],
+        "answerIndex": 1,
+        "rationale": "OSHA housekeeping: bag at point of use, gloved handling.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The written exposure control plan must be reviewed and updated at least:",
+        "choices": [
+          "Every 5 years",
+          "Annually",
+          "When an inspector visits",
+          "Never after writing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Annual review/update is required, and after changes in tasks or personnel.",
+        "type": "recall"
+      },
+      {
+        "prompt": "CALCULATION: A surface disinfectant dilutes at 2 fl oz per gallon. A quart (¼ gallon) spray bottle needs:",
+        "choices": [
+          "2 fl oz",
+          "1 fl oz",
+          "½ fl oz",
+          "¼ fl oz"
+        ],
+        "answerIndex": 2,
+        "rationale": "¼ of the gallon dose = ½ fl oz.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Head lice discovered mid-service require:",
+        "choices": [
+          "Finishing quickly",
+          "Stopping the service, private factual explanation, full tool/station disinfection, recording, and directing the client to treatment before rebooking",
+          "Picking them out and continuing",
+          "Spraying the client with disinfectant"
+        ],
+        "answerIndex": 1,
+        "rationale": "Contagious discovery runs the full stop-and-disinfect protocol.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "GFCI protection is required thinking at the shampoo bowl because:",
+        "choices": [
+          "It makes water hotter",
+          "It cuts power in milliseconds if current leaks through water, protecting against shock",
+          "It disinfects appliances",
+          "It is decorative"
+        ],
+        "answerIndex": 1,
+        "rationale": "GFCI interrupts ground faults — the wet-station electrical safeguard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client asks for sides at 3/8 inch. The guard is:",
+        "choices": [
+          "#2",
+          "#3",
+          "#4",
+          "#6"
+        ],
+        "answerIndex": 1,
+        "rationale": "#3 = 3/8 inch (10 mm).",
+        "type": "recall"
+      },
+      {
+        "prompt": "Cutting hair pulled straight up from the top of the head and cut across is which elevation family?",
+        "choices": [
+          "0°",
+          "45°",
+          "90° from the head surface at the top — creating layered length",
+          "Natural fall"
+        ],
+        "answerIndex": 2,
+        "rationale": "High elevation at the top creates layers; the reference is always the head surface beneath the section.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A hole appears in a fade over a bony prominence. It was most likely caused by:",
+        "choices": [
+          "A dull blade",
+          "Dwelling/pressing in one spot over the prominence",
+          "The wrong shampoo",
+          "Lever position"
+        ],
+        "answerIndex": 1,
+        "rationale": "Dwelling over a prominence cuts one spot shorter than its field.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Scissor-over-comb is preferred over clipper-over-comb when:",
+        "choices": [
+          "Speed is the only goal",
+          "A softer, more gradual finish is wanted, as in classic tapers",
+          "The hair is wet",
+          "Guards are missing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Shears over comb give the classic soft finish at a craftsman's pace.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During the shave, the free hand's job is to:",
+        "choices": [
+          "Hold the towel",
+          "Stretch the skin taut in the opposite direction of the stroke",
+          "Wipe the blade on the towel",
+          "Hold the mirror"
+        ],
+        "answerIndex": 1,
+        "rationale": "Opposite-direction stretch presents a flat, taut surface to the blade.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Cheek lines for a full, strong beard design are generally placed:",
+        "choices": [
+          "As low as possible",
+          "Higher, running from sideburn toward the mouth corner, for a defined frame",
+          "Below the nose",
+          "At the ear"
+        ],
+        "answerIndex": 1,
+        "rationale": "Higher cheek lines define a strong beard; lower reads natural.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In the 3D station lab, the blend for a mid fade must be complete at the:",
+        "choices": [
+          "Nape",
+          "Parietal ridge",
+          "Crown whorl",
+          "Sideburn"
+        ],
+        "answerIndex": 1,
+        "rationale": "The ridge is the blend ceiling; the top is married by over-comb.",
+        "type": "recall"
+      },
+      {
+        "prompt": "CALCULATION: A classic cut is booked at 35 minutes plus a 10-minute reset buffer, starting at 9:00. The next client can be booked at:",
+        "choices": [
+          "9:30",
+          "9:35",
+          "9:45",
+          "10:00"
+        ],
+        "answerIndex": 2,
+        "rationale": "35 + 10 = 45 minutes → 9:45.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The travelling guide in sectioned cutting is:",
+        "choices": [
+          "The first client of the day",
+          "The previously cut subsection, carried along so each new subsection is checked against it",
+          "A printed chart",
+          "The comb"
+        ],
+        "answerIndex": 1,
+        "rationale": "Each subsection is measured against the last — that is what makes sides match.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A flat top that reads higher on the left is corrected by:",
+        "choices": [
+          "Adding product to the right",
+          "Re-checking the plane from front and side sight-lines and levelling the high side with the flat-top comb",
+          "Cutting the whole top shorter blindly",
+          "Tilting the client's head"
+        ],
+        "answerIndex": 1,
+        "rationale": "Level is verified from two sight-lines and corrected at the high side.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "SCENARIO: At the mirror check, a client says the fade is higher than the mid fade he confirmed. The professional response is:",
+        "choices": [
+          "Argue that it suits him",
+          "Acknowledge specifically, explain what can be adjusted now (detailing, top balance) and what needs growth, agree the plan, and record his preference for next time",
+          "Offer a full refund and end the relationship",
+          "Blame the photo he brought"
+        ],
+        "answerIndex": 1,
+        "rationale": "Listen, adjust what is adjustable, agree the grow-out plan, record the preference.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A barber's licence has expired and reinstatement is pending. The barber may:",
+        "choices": [
+          "Practise for regulars only",
+          "Not practise until the licence is reinstated",
+          "Practise if the shop owner agrees",
+          "Practise under a colleague's licence"
+        ],
+        "answerIndex": 1,
+        "rationale": "No current licence, no practice — reinstatement first.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Indiana barber sanitation rules a student should read in full are in:",
+        "choices": [
+          "820 IAC Article 3",
+          "The Federal Register",
+          "The shop lease",
+          "IC 25-8's title page only"
+        ],
+        "answerIndex": 0,
+        "rationale": "820 IAC Article 3 carries the barber rules including sanitation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "CALCULATION: A chair's week: 28 services averaging $38. Gross service revenue is:",
+        "choices": [
+          "$950",
+          "$1,064",
+          "$1,140",
+          "$864"
+        ],
+        "answerIndex": 1,
+        "rationale": "28 × 38 = $1,064.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A booth renter should reserve for taxes:",
+        "choices": [
+          "Nothing until April",
+          "A fixed percentage of each week's net (commonly 20–30% combined) into a separate account, paying quarterly estimates",
+          "Only self-employment tax",
+          "Whatever is left over"
+        ],
+        "answerIndex": 1,
+        "rationale": "Weekly reserve + quarterly estimates is the self-employed system.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The most efficient repair for a cluster of 'misread' errors in practice tests is:",
+        "choices": [
+          "Re-reading all lessons",
+          "A technique rule: identify and mark reversing words ('except', 'first', 'most') before answering",
+          "More caffeine",
+          "Skipping hard questions"
+        ],
+        "answerIndex": 1,
+        "rationale": "Misreads are technique failures; the fix is a reading protocol, not more content.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A practical demonstration is best prepared by:",
+        "choices": [
+          "Watching videos only",
+          "Performing the full service sequences to time, with safety steps performed visibly and narrated, until the sequence is automatic",
+          "Memorising the price list",
+          "Buying new tools"
+        ],
+        "answerIndex": 1,
+        "rationale": "Timed, visible, narrated performance is the readiness standard.",
+        "type": "recall"
+      }
+    ]
+  }
+}

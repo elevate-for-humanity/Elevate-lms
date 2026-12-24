@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-heating-01-gas-furnaces-sequence",
+  "moduleSlug": "hvac-heating-systems-gas-oil-electric",
+  "title": "Gas Furnaces: Components and the Sequence of Operation",
+  "type": "lesson",
+  "durationMinutes": 280,
+  "hourCategory": "Heating Systems: Gas, Oil & Electric",
+  "objectives": [
+    "Trace the gas-furnace sequence of operation from thermostat call through inducer, pressure switch, igniter, gas valve, flame sensor, and blower delays",
+    "Distinguish 80% AFUE from condensing 90%+ furnaces by venting, heat exchangers, and condensate handling",
+    "State the gas pressures a manometer must verify — inlet (supply) and manifold — against the rating plate for natural gas and propane"
+  ],
+  "keyTerms": [
+    {
+      "term": "AFUE",
+      "definition": "Annual Fuel Utilization Efficiency: an 80% furnace turns 80 of every 100 BTU of gas into delivered heat; condensing furnaces reach 90–98%."
+    },
+    {
+      "term": "Sequence of operation",
+      "definition": "The ordered chain — call, inducer pre-purge, pressure-switch proof, ignition, flame proof, main burner, blower on-delay, shutdown, blower off-delay — each step gating the next."
+    },
+    {
+      "term": "Inducer (draft inducer)",
+      "definition": "The small fan that purges the heat exchanger and establishes draft before ignition, proved by the pressure switch."
+    },
+    {
+      "term": "Pressure switch",
+      "definition": "A safety that proves inducer draft by sensing negative pressure; an open switch stops ignition."
+    },
+    {
+      "term": "Manifold pressure",
+      "definition": "Gas pressure at the burners, set at the valve regulator: typically 3.5 in. w.c. for natural gas, 10–11 in. w.c. for propane."
+    },
+    {
+      "term": "Flame sensor (flame rectification)",
+      "definition": "A rod in the flame that passes a microamp DC current through the flame to ground, proving flame to the board; dirty sensors read low and cause short-cycling."
+    }
+  ],
+  "contentHtml": "<p>A gas furnace is a chain of proofs, and diagnosis is finding which proof failed. The sequence, in order: 1) the thermostat calls for heat (W energized with 24V). 2) The board starts the INDUCER motor for a pre-purge, typically 15–60 seconds, clearing the heat exchanger. 3) The PRESSURE SWITCH closes, proving draft — if it does not close, nothing downstream happens, by design. 4) The igniter energizes — a hot-surface igniter glows to roughly 1,800–2,500°F (silicon carbide or nitride), or a spark igniter snaps. 5) The gas valve opens its main stage; manifold pressure delivers gas — 3.5 in. w.c. for natural gas, 10–11 in. w.c. for propane, verified with a manometer at the valve's outlet tap, never assumed. 6) Burners light across (carryover from burner to burner) and the FLAME SENSOR proves flame within seconds via flame rectification — a healthy signal is typically 2–6 microamps DC; below the board's threshold (often ~1 µA), the board shuts the valve and retries, then locks out. 7) After a blower on-delay (30–60 seconds, or temperature-based on older controls), the blower delivers air; at call end, burners stop and the blower runs an off-delay to harvest residual heat.</p><p>Efficiency classes change the hardware around that chain. An 80% AFUE furnace vents hot flue gas (400°F+) through metal venting and uses one heat exchanger. A condensing furnace (90–98% AFUE) adds a secondary heat exchanger that squeezes flue gas below its dew point (~115–135°F), venting cool exhaust through PVC and producing condensate — roughly a gallon per hour per 100,000 BTU on a cold day — that must be trapped and drained, and in an unconditioned space, protected from freezing. That condensate is acidic (pH ~3–5), which is why some jurisdictions and manufacturers require neutralizers before it hits cast-iron drains or septic systems. A '90% furnace with a frozen condensate trap' is a no-heat call every January; you will meet it in the troubleshooting module.</p><p>Gas pressure is a measurement, not a vibe. Inlet (supply) pressure for natural gas typically runs 5–7 in. w.c. static and must not fall below the rating plate minimum (often 4.5–5 in. w.c.) with all gas appliances firing — a sagging inlet under load points to an undersized line, a failing meter regulator, or a competing appliance. Manifold pressure is set at the gas valve regulator to the plate value (3.5 in. w.c. natural gas): overfired burners (high manifold pressure) soot, overheat the exchanger, and make CO; underfired burners under-deliver and can light unreliably. Clocking the meter — timing one cubic foot on the test dial and comparing to the expected seconds for the burner's input rating — verifies actual firing rate when you suspect the plate and the flame disagree. Propane conversions change orifices AND manifold pressure (10–11 in. w.c.); a furnace converted by orifice alone is a hazard with a paperwork trail.</p><p>Safety framing for everything in this module: gas work layers three protections — the sequence's own safeties (pressure switch, limits, rollout switches, flame proof), your instruments (manometer, combustion analyzer, CO detector), and code (venting, clearances, gas-line sizing). A limit or rollout that trips is reporting a condition — overheated exchanger, blocked vent, failed blower — and resetting it repeatedly without finding the cause is how cracked exchangers get missed. The next lesson takes up combustion and carbon monoxide directly.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The correct order after the thermostat calls for heat is:",
+        "choices": [
+          "Gas valve opens, then inducer starts",
+          "Inducer pre-purge, pressure switch proves draft, igniter energizes, gas valve opens, flame is proven, then blower after its on-delay",
+          "Blower first, then ignition",
+          "Igniter first, then inducer"
+        ],
+        "answerIndex": 1,
+        "rationale": "Each step gates the next; draft is proven before any ignition attempt.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Manifold pressure for a natural-gas furnace is typically set to:",
+        "choices": [
+          "10.5 in. w.c.",
+          "3.5 in. w.c.",
+          "7 in. w.c.",
+          "0.5 in. w.c."
+        ],
+        "answerIndex": 1,
+        "rationale": "3.5 in. w.c. natural gas; 10–11 in. w.c. is propane.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A flame sensor reading 0.6 µA against a board threshold near 1 µA causes:",
+        "choices": [
+          "Normal operation",
+          "Burners light, then the board shuts the valve and retries/locks out — clean the sensor rod with fine abrasive and retest",
+          "The inducer to stop",
+          "High manifold pressure"
+        ],
+        "answerIndex": 1,
+        "rationale": "Flame rectification below threshold reads as 'no flame' to the board.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A condensing furnace differs from an 80% furnace by:",
+        "choices": [
+          "Burning propane only",
+          "A secondary heat exchanger that condenses flue gas, PVC venting, and acidic condensate that must be trapped and drained",
+          "Having no inducer",
+          "Using spark ignition only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Condensing = secondary exchanger + PVC vent + condensate management.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Inlet gas pressure that is fine with the furnace off but sags below minimum when all appliances fire indicates:",
+        "choices": [
+          "A bad gas valve in the furnace",
+          "A supply problem — undersized line or failing meter regulator",
+          "A dirty flame sensor",
+          "High manifold pressure"
+        ],
+        "answerIndex": 1,
+        "rationale": "Load-dependent sag lives upstream of the appliance valve.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

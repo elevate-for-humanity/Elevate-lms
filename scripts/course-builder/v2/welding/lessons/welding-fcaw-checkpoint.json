@@ -1,0 +1,161 @@
+{
+  "slug": "welding-fcaw-checkpoint",
+  "moduleSlug": "fcaw",
+  "title": "Checkpoint: FCAW Theory & Lab",
+  "type": "checkpoint",
+  "durationMinutes": 360,
+  "objectives": [
+    "Demonstrate mastery of FCAW families, settings, technique, and slag management",
+    "State both reference setting windows with polarity and stickout",
+    "Defend process selection for wind exposure and deposition demands"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A module mastery assessment; 80% or better is required to proceed."
+    },
+    {
+      "term": "Mastery",
+      "definition": "Demonstrated command of the module's rules and numbers."
+    },
+    {
+      "term": "Remediation",
+      "definition": "Targeted re-study of missed topics, then a re-attempt."
+    },
+    {
+      "term": "Process selection",
+      "definition": "Choosing among SMAW/GMAW/FCAW by environment, thickness, and deposition."
+    },
+    {
+      "term": "Slag discipline",
+      "definition": "The cleaning standard that prevents interpass inclusions."
+    }
+  ],
+  "contentHtml": "<p>Checkpoint for Module 5: FCAW-S vs. FCAW-G (shield source, polarity, applications), wire classification, the two reference setting windows, tubular-wire feeding and storage, drag technique and stickout, and slag management between passes. Ten questions, 80% to pass; lab sign-offs remain separate.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "E71T-1 is a ____ wire running ____.",
+        "choices": [
+          "Self-shielded; DCEN",
+          "Gas-shielded (dual shield); DCEP",
+          "Solid; AC",
+          "Submerged arc; DCEP"
+        ],
+        "answerIndex": 1,
+        "rationale": "T-1 class wires are gas-shielded, DCEP.",
+        "type": "recall"
+      },
+      {
+        "prompt": "FCAW's deposition advantage over SMAW is roughly:",
+        "choices": [
+          "Equal",
+          "3–4× (8–15 lb/hr vs. 2–4 lb/hr in flat work)",
+          "Half",
+          "Only theoretical"
+        ],
+        "answerIndex": 1,
+        "rationale": "Continuous feeding plus high current density multiplies deposition.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The first response to bridged slag found in a sectioned coupon is:",
+        "choices": [
+          "Change wire brands",
+          "Fix the interpass cleaning procedure, then re-weld",
+          "Raise amperage",
+          "Add gas"
+        ],
+        "answerIndex": 1,
+        "rationale": "Inclusions are procedural defects.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Knurled rolls are used for FCAW because:",
+        "choices": [
+          "They are cheaper",
+          "They grip tubular wire without the crushing force smooth rolls would need",
+          "They increase WFS",
+          "They polish the wire"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tubular wire crushes under smooth-roll pressure.",
+        "type": "recall"
+      },
+      {
+        "prompt": "FCAW stickout for 0.045 dual shield is typically:",
+        "choices": [
+          "3/8 in.",
+          "3/4 in.",
+          "2 in.",
+          "Flush with the tip"
+        ],
+        "answerIndex": 1,
+        "rationale": "Dual shield runs ~3/4-in. extension.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Outdoor structural erection in wind points to:",
+        "choices": [
+          "GMAW short-arc",
+          "FCAW-S (self-shielded)",
+          "GTAW",
+          "Dual shield without a shelter"
+        ],
+        "answerIndex": 1,
+        "rationale": "Flux-generated shielding is wind-immune.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Worm tracks on E71T-8 indicate:",
+        "choices": [
+          "Correct settings",
+          "Voltage high for WFS or damp wire",
+          "Too little stickout only",
+          "Wrong gas"
+        ],
+        "answerIndex": 1,
+        "rationale": "Classic FCAW-S surface symptom.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A wire wheel used alone on FCAW slag can:",
+        "choices": [
+          "Remove everything",
+          "Burnish slag into a metal-looking film that then gets buried",
+          "Cause spray transfer",
+          "Harden the weld"
+        ],
+        "answerIndex": 1,
+        "rationale": "Chip first; wheels smear thin slag.",
+        "type": "recall"
+      },
+      {
+        "prompt": "FCAW drag angle is:",
+        "choices": [
+          "10–20°",
+          "45° push",
+          "0°",
+          "30° push"
+        ],
+        "answerIndex": 0,
+        "rationale": "Slag processes drag at 10–20°.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An open FCAW spool left in a damp shop for weeks should be treated like:",
+        "choices": [
+          "Fresh wire",
+          "Damp low-hydrogen electrodes — a porosity/hydrogen risk",
+          "Solid wire (immune)",
+          "Preheated wire"
+        ],
+        "answerIndex": 1,
+        "rationale": "Core moisture = hydrogen and porosity risk.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "FCAW Theory & Lab"
+}

@@ -1,0 +1,161 @@
+{
+  "slug": "cdl-safe-checkpoint",
+  "moduleSlug": "cdl-safe-driving-hazard-perception",
+  "title": "Checkpoint: Safe Driving & Hazard Perception",
+  "type": "checkpoint",
+  "durationMinutes": 180,
+  "hourCategory": "Safe Driving Practices & Hazard Perception",
+  "objectives": [
+    "Confirm hazard perception, speed/space rules, and stopping mathematics",
+    "Recompute total stopping distance at any speed from its four components",
+    "Apply hazard-perception and defensive-driving doctrine to new scenarios"
+  ],
+  "keyTerms": [
+    {
+      "term": "Visual lead",
+      "definition": "12–15 seconds ahead."
+    },
+    {
+      "term": "Square law",
+      "definition": "Braking distance and energy scale with speed squared."
+    },
+    {
+      "term": "Point of no return",
+      "definition": "Where stopping for a changing light becomes the more dangerous choice."
+    },
+    {
+      "term": "Commentary driving",
+      "definition": "Narrating hazards and decisions aloud to make perception visible and trainable."
+    },
+    {
+      "term": "Conflict dissolution",
+      "definition": "Adjusting speed or position early so a developing conflict never matures."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers Module 4: the 12–15 second visual lead and see–decide–act, rail/work-zone/school/emergency-scene rules, the four inputs to safe speed, following-distance rules by length and speed, the four components of stopping distance with the 419-foot worked example at 55 mph, intersection and lane-change sequences, merge doctrine, and the distraction, impairment, and aggression rules including 49 CFR 392.80/392.82. Score at least 80%. These are the judgment lessons the on-road exam grades continuously — there is no section break in real driving, and there is none here either.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "At 65 mph a truck covers about how many feet per second?",
+        "choices": [
+          "65",
+          "81",
+          "95",
+          "120"
+        ],
+        "answerIndex": 2,
+        "rationale": "65 × 1.47 ≈ 95 ft/s.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Perception distance at 55 mph is about what?",
+        "choices": [
+          "61 ft",
+          "100 ft",
+          "142 ft",
+          "200 ft"
+        ],
+        "answerIndex": 2,
+        "rationale": "1.75 s × 81 ft/s ≈ 142 ft.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which component of stopping distance do cars essentially not have?",
+        "choices": [
+          "Perception",
+          "Reaction",
+          "Brake lag",
+          "Braking"
+        ],
+        "answerIndex": 2,
+        "rationale": "Air brake lag ≈ 0.5 s.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A green light you have watched stay green for your whole approach is called what?",
+        "choices": [
+          "A fresh green",
+          "A stale green",
+          "A protected green",
+          "A trap light"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stale green: anticipate the change.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The second look in the left–right–left scan is to the left because what?",
+        "choices": [
+          "Traffic from the left reaches you first and may have been hidden on the first look",
+          "It is tradition",
+          "Right-side traffic is slower",
+          "Mirrors cover the right"
+        ],
+        "answerIndex": 0,
+        "rationale": "Nearest threat gets the last look.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Doubling following distance is the standard adjustment for what condition?",
+        "choices": [
+          "Daylight",
+          "Rain",
+          "Empty trailer on dry road",
+          "Rural roads"
+        ],
+        "answerIndex": 1,
+        "rationale": "Rain roughly doubles braking need.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Texting while driving a CMV is governed by what rule?",
+        "choices": [
+          "It is allowed hands-free",
+          "Banned outright under 49 CFR 392.80",
+          "Allowed under 35 mph",
+          "A state matter only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Texting is banned outright.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In a merge race developing beside your trailer, the professional action is what?",
+        "choices": [
+          "Hold speed and position no matter what",
+          "Adjust early — ease off or change lanes when safe — to dissolve the conflict",
+          "Accelerate to win the space",
+          "Brake hard at the merge point"
+        ],
+        "answerIndex": 1,
+        "rationale": "Dissolve conflicts early with space.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Total stopping distance at 55 mph (good conditions, loaded) is about what?",
+        "choices": [
+          "250 ft",
+          "350 ft",
+          "419 ft",
+          "525 ft"
+        ],
+        "answerIndex": 2,
+        "rationale": "≈419 ft at 55 mph.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An escape route should be what?",
+        "choices": [
+          "Planned only on highways",
+          "Identified at all times in all traffic",
+          "The shoulder by default",
+          "Improvised when needed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Always identified, always available.",
+        "type": "recall"
+      }
+    ]
+  }
+}

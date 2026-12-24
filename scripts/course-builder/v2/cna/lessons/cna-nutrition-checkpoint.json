@@ -1,0 +1,161 @@
+{
+  "slug": "cna-nutrition-checkpoint",
+  "moduleSlug": "cna-nutrition",
+  "title": "Checkpoint: Nutrition, Hydration & Elimination",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Nutrition, Hydration & Elimination",
+  "objectives": [
+    "Demonstrate recall of the core terms and thresholds from Nutrition, Hydration & Elimination",
+    "Apply the safety and reporting rules from Nutrition, Hydration & Elimination to short scenarios",
+    "Identify any weak area in this module to review before moving on"
+  ],
+  "keyTerms": [
+    {
+      "term": "NPO",
+      "definition": "Nothing by mouth — no food, fluid, ice, or oral medication unless the order changes."
+    },
+    {
+      "term": "Mechanical soft diet",
+      "definition": "Foods ground or chopped to require minimal chewing."
+    },
+    {
+      "term": "Thickened liquids",
+      "definition": "Fluids thickened to nectar or honey consistency to slow swallowing for dysphagia."
+    },
+    {
+      "term": "Aspiration (meals)",
+      "definition": "Entry of food or liquid into the airway during swallowing."
+    },
+    {
+      "term": "Fluid restriction",
+      "definition": "A physician-ordered daily fluid limit, common in heart and kidney failure."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint reviews Nutrition, Hydration &amp; Elimination before you move forward. It draws on every lesson in the module: the vocabulary, the numeric standards, the step sequences, and the reporting duties. Answer from the standards taught in the module — normal ranges, required frequencies, correct sequences, and the rule that the CNA observes, records, and reports. A passing score is 80%. If you miss questions, return to the lesson that taught that material and review it before continuing; the state examination and, more importantly, your residents assume this material is secure. This checkpoint is a knowledge check only: it does not establish practical competence, which is verified in person by your instructor during lab and clinical practicum.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Module checkpoint — Nutrition, Hydration & Elimination: which statement best defines 'NPO'?",
+        "choices": [
+          "Nothing by mouth — no food, fluid, ice, or oral medication unless the order changes.",
+          "Entry of food or liquid into the airway during swallowing.",
+          "All fluid entering the body that can be measured, recorded in milliliters.",
+          "A calibrated measuring container used to measure fluid volumes accurately."
+        ],
+        "answerIndex": 0,
+        "rationale": "'NPO' is defined as: Nothing by mouth — no food, fluid, ice, or oral medication unless the order changes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Nutrition, Hydration & Elimination: which statement best defines 'Mechanical soft diet'?",
+        "choices": [
+          "Foods ground or chopped to require minimal chewing.",
+          "A physician-ordered daily fluid limit, common in heart and kidney failure.",
+          "All measurable fluid leaving the body: urine, vomitus, drainage, liquid stool.",
+          "Ice chips count as half their volume in water (120 mL of chips ≈ 60 mL)."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Mechanical soft diet' is defined as: Foods ground or chopped to require minimal chewing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Nutrition, Hydration & Elimination: which statement best defines 'Thickened liquids'?",
+        "choices": [
+          "Fluids thickened to nectar or honey consistency to slow swallowing for dysphagia.",
+          "All fluid entering the body that can be measured, recorded in milliliters.",
+          "A calibrated measuring container used to measure fluid volumes accurately.",
+          "Abnormally low urine output — under about 30 mL per hour in an adult."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Thickened liquids' is defined as: Fluids thickened to nectar or honey consistency to slow swallowing for dysphagia.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Nutrition, Hydration & Elimination: which statement best defines 'Aspiration (meals)'?",
+        "choices": [
+          "Entry of food or liquid into the airway during swallowing.",
+          "All measurable fluid leaving the body: urine, vomitus, drainage, liquid stool.",
+          "Ice chips count as half their volume in water (120 mL of chips ≈ 60 mL).",
+          "A low-profile bedpan used for residents with hip fractures or very limited mobility."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Aspiration (meals)' is defined as: Entry of food or liquid into the airway during swallowing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Nutrition, Hydration & Elimination: which statement best defines 'Fluid restriction'?",
+        "choices": [
+          "A physician-ordered daily fluid limit, common in heart and kidney failure.",
+          "A calibrated measuring container used to measure fluid volumes accurately.",
+          "Abnormally low urine output — under about 30 mL per hour in an adult.",
+          "A tube draining the bladder continuously into a closed collection bag."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Fluid restriction' is defined as: A physician-ordered daily fluid limit, common in heart and kidney failure.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Nutrition, Hydration & Elimination: which statement best defines 'Intake'?",
+        "choices": [
+          "All fluid entering the body that can be measured, recorded in milliliters.",
+          "Ice chips count as half their volume in water (120 mL of chips ≈ 60 mL).",
+          "A low-profile bedpan used for residents with hip fractures or very limited mobility.",
+          "A urine specimen collected after perineal cleaning, catching the middle of the stream."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Intake' is defined as: All fluid entering the body that can be measured, recorded in milliliters.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Nutrition, Hydration & Elimination: which statement best defines 'Output'?",
+        "choices": [
+          "All measurable fluid leaving the body: urine, vomitus, drainage, liquid stool.",
+          "Abnormally low urine output — under about 30 mL per hour in an adult.",
+          "A tube draining the bladder continuously into a closed collection bag.",
+          "The sealed catheter-and-bag circuit that is never opened except by protocol."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Output' is defined as: All measurable fluid leaving the body: urine, vomitus, drainage, liquid stool.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Nutrition, Hydration & Elimination: which statement best defines 'Graduate'?",
+        "choices": [
+          "A calibrated measuring container used to measure fluid volumes accurately.",
+          "A low-profile bedpan used for residents with hip fractures or very limited mobility.",
+          "A urine specimen collected after perineal cleaning, catching the middle of the stream.",
+          "Inability to empty the bladder — no void in 6–8 hours is reported."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Graduate' is defined as: A calibrated measuring container used to measure fluid volumes accurately.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Nutrition, Hydration & Elimination: which statement best defines 'Ice chip rule'?",
+        "choices": [
+          "Ice chips count as half their volume in water (120 mL of chips ≈ 60 mL).",
+          "A tube draining the bladder continuously into a closed collection bag.",
+          "The sealed catheter-and-bag circuit that is never opened except by protocol.",
+          "Nothing by mouth — no food, fluid, ice, or oral medication unless the order changes."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Ice chip rule' is defined as: Ice chips count as half their volume in water (120 mL of chips ≈ 60 mL).",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Nutrition, Hydration & Elimination: which statement best defines 'Oliguria'?",
+        "choices": [
+          "Abnormally low urine output — under about 30 mL per hour in an adult.",
+          "A urine specimen collected after perineal cleaning, catching the middle of the stream.",
+          "Inability to empty the bladder — no void in 6–8 hours is reported.",
+          "Foods ground or chopped to require minimal chewing."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Oliguria' is defined as: Abnormally low urine output — under about 30 mL per hour in an adult.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "slug": "hvac-business-checkpoint",
+  "moduleSlug": "hvac-customer-service-codes-business-practices",
+  "title": "Checkpoint: Customer Service, Codes & Business Practices",
+  "type": "checkpoint",
+  "durationMinutes": 160,
+  "hourCategory": "Customer Service, Codes & Business Practices",
+  "objectives": [
+    "Demonstrate evidence-based communication, documentation, and code/permit fluency across the module",
+    "Score at least 80%; review the lesson behind any missed question before retaking",
+    "Write the decline, the scope change, and the condemnation exactly as they would appear on the service record"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A module gate of at least 10 questions drawn from the whole module; 80% is required to proceed."
+    },
+    {
+      "term": "Professional standard",
+      "definition": "Work that survives inspection — by the city, the EPA, the customer, and the next technician."
+    },
+    {
+      "term": "MCA / MOP",
+      "definition": "Nameplate values that size the wire (MCA) and cap the breaker (MOP) for HVAC equipment."
+    },
+    {
+      "term": "Documented decline",
+      "definition": "A refused recommendation recorded with date and acknowledgment; protection for customer and company."
+    },
+    {
+      "term": "No-surprise rule",
+      "definition": "Scope and price changes are shown, priced, and approved before the additional work is done."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers the Customer Service, Codes & Business Practices module: the evidence-options-silence presentation, the no-surprise rule, documented declines and safety condemnations, callback ownership, permits and inspections, the code hierarchy, MCA/MOP sizing, EPA record retention, and warranty registration. Below 80%, return to the lesson behind each miss and retake.</p> Every question on this gate is drawn from the module's stated numbers and procedures, and the remediation path for a miss is the lesson that taught it — return there first, then retake.",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A scope change discovered mid-job requires:",
+        "choices": [
+          "Silent addition to the bill",
+          "Stop, show, price, approve — then proceed",
+          "A note after payment",
+          "Absorbing it always"
+        ],
+        "answerIndex": 1,
+        "rationale": "The no-surprise rule.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A declined safety repair is handled by:",
+        "choices": [
+          "A waiver and a running furnace",
+          "Shutdown, tag, documented evidence and decline, safe options presented",
+          "Ignoring it",
+          "A phone call only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Document and disable; waivers do not neutralize CO.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Permits on a furnace replacement are:",
+        "choices": [
+          "Optional paperwork",
+          "Typically required, with inspection verifying the safety skeleton of the install",
+          "Only for commercial work",
+          "The customer's problem alone"
+        ],
+        "answerIndex": 1,
+        "rationale": "Permit + inspection are part of the product.",
+        "type": "recall"
+      },
+      {
+        "prompt": "MCA on a nameplate sizes the:",
+        "choices": [
+          "Breaker",
+          "Conductors (wire)",
+          "Thermostat wire",
+          "Line set"
+        ],
+        "answerIndex": 1,
+        "rationale": "MCA → wire; MOP → breaker.",
+        "type": "recall"
+      },
+      {
+        "prompt": "EPA refrigerant records are retained:",
+        "choices": [
+          "1 year",
+          "3 years",
+          "Until the truck is cleaned",
+          "10 years"
+        ],
+        "answerIndex": 1,
+        "rationale": "Three years.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The previous tech's error is discussed by:",
+        "choices": [
+          "Naming his motives",
+          "Stating the measurement and the correct specification",
+          "Refusing to comment",
+          "Posting it online"
+        ],
+        "answerIndex": 1,
+        "rationale": "Measurements, not motives.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Warranty registration matters because unregistered coverage commonly:",
+        "choices": [
+          "Improves",
+          "Shrinks (e.g., 10-year parts to 5)",
+          "Is identical",
+          "Transfers automatically"
+        ],
+        "answerIndex": 1,
+        "rationale": "Registration delivers the promised term.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A callback opens with:",
+        "choices": [
+          "A new diagnostic fee",
+          "Ownership and a fresh diagnosis that includes your own work as a suspect",
+          "Blame for the part",
+          "A different tech hiding the history"
+        ],
+        "answerIndex": 1,
+        "rationale": "Ownership first.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Manufacturer instructions carry force because:",
+        "choices": [
+          "Marketing wrote them",
+          "Codes adopt them by reference",
+          "They are laminated",
+          "They do not"
+        ],
+        "answerIndex": 1,
+        "rationale": "Adopted by reference = code for that appliance.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Pressure language ('today only') is rejected because:",
+        "choices": [
+          "It is illegal everywhere",
+          "It trades one sale for the trust that produces every future call",
+          "Customers enjoy it",
+          "It slows the sale"
+        ],
+        "answerIndex": 1,
+        "rationale": "Trust compounds; pressure spends it.",
+        "type": "recall"
+      }
+    ]
+  }
+}

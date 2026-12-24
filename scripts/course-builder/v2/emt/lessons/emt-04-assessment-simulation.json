@@ -1,0 +1,105 @@
+{
+  "slug": "emt-04-assessment-simulation",
+  "moduleSlug": "emt-patient-assessment",
+  "title": "Patient Assessment Laboratory: The Full Sequence Under Pressure",
+  "type": "simulation",
+  "durationMinutes": 240,
+  "hourCategory": "Patient Assessment",
+  "objectives": [
+    "Run the complete assessment sequence \u2014 size-up, primary assessment, history, secondary assessment, reassessment \u2014 on a simulated patient without prompting.",
+    "Make and verbalize a transport priority decision from primary assessment findings within the scenario.",
+    "Adapt the sequence when the simulated patient's condition changes mid-scenario."
+  ],
+  "keyTerms": [
+    {
+      "term": "Scenario simulation",
+      "definition": "A branching, scored practice case in which your choices drive a virtual patient's course; it builds decision speed but does not replace hands-on skills sign-off."
+    },
+    {
+      "term": "Branch point",
+      "definition": "A moment in the scenario where your action changes what happens next \u2014 the simulation's way of teaching consequence."
+    },
+    {
+      "term": "Debrief",
+      "definition": "The structured review after a scenario: what you found, what you did, what you missed, and what you will change."
+    },
+    {
+      "term": "Cueing",
+      "definition": "Information the patient or environment gives you; learning to notice cues without an instructor pointing at them is the lab's central skill."
+    },
+    {
+      "term": "Time-critical diagnosis",
+      "definition": "A condition \u2014 stroke, STEMI, sepsis, major trauma \u2014 where minutes to definitive care change the outcome."
+    }
+  ],
+  "contentHtml": "<p>This lesson is the teaching companion to the <strong>Patient Assessment Lab</strong> scenario simulation (simulator: scenario-sim, simId: emt-patient-assessment-lab). The simulation puts you at the door of a call and lets the patient evolve according to what you do and what you miss. This page teaches the exact sequence the lab rehearses, so your practice time goes to judgment, not to guessing the order.</p>\n<p><strong>The sequence the lab scores.</strong> (1) <em>Size-up from the doorway:</em> name the safety threats, the mechanism or nature of illness, and the patient count before you cross the room. (2) <em>General impression:</em> state it in one sentence \u2014 age, sex, position, distress level. (3) <em>Responsiveness:</em> introduce yourself, grade AVPU, and check glucose on any patient who is not fully alert. (4) <em>Airway:</em> open, clear, adjunct if needed, suction ready. (5) <em>Breathing:</em> rate, depth, SpO\u2082, lung sounds if indicated; oxygen or ventilation matched to the numbers. (6) <em>Circulation:</em> bleeding control, pulse, skin, capillary refill in the young. (7) <em>Priority decision:</em> say it out loud \u2014 high or low \u2014 with the destination and the reason. (8) <em>History:</em> SAMPLE and OPQRST from Module 4's next lesson, from the patient, family, and the room itself. (9) <em>Secondary assessment:</em> focused or full-body per the patient's stability, with a complete vital-sign set. (10) <em>Reassessment:</em> repeat the primary and vitals at the protocol interval \u2014 every 5 minutes for the unstable patient, every 15 for the stable \u2014 and after every intervention.</p>\n<p><strong>How the lab will challenge you.</strong> The scenario is built to punish three habits. First, <em>sequence drift</em>: taking a blood pressure while the airway is still snoring. The lab's patient deteriorates during delays, exactly as real patients do. Second, <em>fixation</em>: falling in love with the first finding \u2014 the dramatic laceration \u2014 while the quiet abdomen bleeds internally. Third, <em>failure to reassess</em>: the patient who was stable at minute two is the lab's minute-nine arrest if nobody rechecked. Counter all three with the discipline of the loop: primary first, treat as found, decide priority out loud, and set a mental reassessment timer that no conversation overrides.</p>\n<p><strong>Honest limits.</strong> A simulation builds pattern recognition and sequence fluency; it does not establish practical competence. Your hands still have to pass the manikin and field skills \u2014 mask seal, suction timing, splinting, lifting \u2014 under an instructor's eye, and the NREMT psychomotor stations test the same sequence on physical equipment. Use the lab for what it is: unlimited low-stakes repetitions of the thinking, so the thinking is free when your hands are busy. Run it more than once \u2014 the case branches, and the second run, where you deliberately choose the road not taken, teaches as much as the first.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In the assessment lab, the FIRST thing you verbalize at the doorway is:",
+        "choices": [
+          "The blood pressure",
+          "The scene size-up: safety, mechanism/nature of illness, patient count",
+          "The SAMPLE history",
+          "The transport destination"
+        ],
+        "answerIndex": 1,
+        "rationale": "Size-up precedes contact in the lab exactly as in the field.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Your simulated patient is snoring with a respiratory rate of 6. A blood pressure cuff is already in your hand. The correct move is:",
+        "choices": [
+          "Finish the blood pressure for a complete set",
+          "Drop the cuff, open the airway, and assist ventilation",
+          "Start the SAMPLE history",
+          "Apply a nasal cannula and reassess in 15 minutes"
+        ],
+        "answerIndex": 1,
+        "rationale": "Airway and breathing threats are fixed as found; vitals never outrank a failing airway.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Reassessment intervals are:",
+        "choices": [
+          "Every 5 minutes unstable, every 15 minutes stable",
+          "Only when the patient complains",
+          "Once, at the hospital door",
+          "Every 30 minutes regardless"
+        ],
+        "answerIndex": 0,
+        "rationale": "Unstable patients are reassessed at least every 5 minutes; stable patients every 15 \u2014 and after every intervention.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The simulation's deterioration when you delay airway care is designed to teach:",
+        "choices": [
+          "That the software is unfair",
+          "That sequence drift has physiologic consequences, as it does in real patients",
+          "That vitals are unimportant",
+          "That speed matters more than accuracy"
+        ],
+        "answerIndex": 1,
+        "rationale": "The lab models real physiology: untreated airway problems progress while you do other tasks.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A scenario simulation's proper role is:",
+        "choices": [
+          "Replacing hands-on skills sign-off",
+          "Building decision sequence and pattern recognition; psychomotor competence is still verified hands-on",
+          "A substitute for the NREMT exam",
+          "Entertainment between lessons"
+        ],
+        "answerIndex": 1,
+        "rationale": "Simulations train thinking. Hands-on competence is verified on equipment by instructors and the NREMT psychomotor exam.",
+        "type": "recall"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "scenario-sim",
+    "simId": "emt-patient-assessment-lab"
+  }
+}

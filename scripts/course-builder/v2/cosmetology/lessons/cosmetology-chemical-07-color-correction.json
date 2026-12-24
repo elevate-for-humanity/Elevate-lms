@@ -1,0 +1,101 @@
+{
+  "slug": "cosmetology-chemical-07-color-correction",
+  "moduleSlug": "cosmetology-chemical-services",
+  "title": "Color Correction: Diagnosis, Removal, Filling and Re-Coloring",
+  "type": "lesson",
+  "durationMinutes": 160,
+  "hourCategory": "Chemical Services — Color, Perm, Relaxer",
+  "objectives": [
+    "Diagnose the four common correction cases — too dark, banding, unwanted warmth, uneven porosity — to their causes",
+    "Choose between color removal, lightening and direct re-formulation by case, with realistic level expectations",
+    "Sequence a correction safely across one or multiple visits with strand tests at each stage"
+  ],
+  "keyTerms": [
+    {
+      "term": "Color remover vs. lightener",
+      "definition": "A remover shrinks or dissolves artificial dye molecules so they rinse out (gentler, no lift of natural pigment, no effect on lightened hair); lightener (bleach) destroys both artificial and natural pigment and is the stronger, more damaging tool."
+    },
+    {
+      "term": "Banding",
+      "definition": "Horizontal stripes of differing level or tone caused by overlapping applications, uneven timing or differing porosity zones — diagnosed by reading the hair's history in its lengths."
+    },
+    {
+      "term": "Corrective expectations",
+      "definition": "Professional correction commonly recovers 1–3 levels per visit safely; black box color to pale blonde is a multi-visit project, and promising otherwise is the first error of the correction."
+    },
+    {
+      "term": "Double-process",
+      "definition": "Two chemical steps in one service — lightening then toning, or removal then re-coloring — each with its own timing and condition checks."
+    },
+    {
+      "term": "Porosity equalizer / filler in correction",
+      "definition": "Products or diluted color applied to porous zones before or within a correction formula so all zones accept pigment at the same rate."
+    }
+  ],
+  "contentHtml": "<h2>Color Correction: Diagnosis, Removal, Filling and Re-Coloring</h2><p>Correction begins with the rule that governs all of it: you cannot formulate until you can explain, in Module 5 language, exactly how the hair got this way. Read the head as history. Bands at regular intervals are overlapping retouches. A dark band a half-inch from the scalp is color applied to roots that then overlapped the previous application. Overall too-dark with grabbed, muddy ends is porous lengths drinking deposit color at full strength. Greenish blonde is ash over yellow without enough warmth — or chlorine and minerals. Orange roots with dark lengths is the hot-roots pattern from tint asked to lift color. Each pattern names its cause, and the cause names the tool.</p><p>Tool selection follows a ladder of increasing aggression, and professionals start as low on it as the case allows. A color remover dissolves or shrinks artificial dye molecules so they rinse away; it does not lift natural pigment, does not touch hair that was lightened (there is no dye molecule to remove), and is the gentlest first move for too-dark artificial color. Lightener destroys pigment — artificial and natural — and can take hair lighter, at a real condition cost that compounds with every pass. Direct re-formulation (toning, lowlighting, filling and re-coloring) solves tone problems without level change. The strand test decides between them on evidence: one strand through the planned removal or lightening tells you the achievable level, the tone that will be exposed, and whether the hair's elasticity survives the plan — before the plan touches the whole head.</p><p>Expectation-setting is a technical step, not a sales step. State the arithmetic honestly: a safe correction visit typically recovers one to three levels; level 1 box-black to level 9 blonde is several visits spaced weeks apart with conditioning and trimming between, and the hair that arrives at the target may be shorter than the hair that started, because damaged length is removed as part of the project. Price and time are quoted as a project with stages. Within a visit, sequence defensively: remove or lighten first, rinse and assess condition, fill if the new target needs pigment the process removed, then apply the target formula — often at a level lighter and warmer than the goal on porous hair, because porous hair will grab it darker and cooler. Every stage gets its own record, so the next stylist — or you, in three weeks — inherits a map instead of a mystery.</p><h3>Procedure — work through it in this order</h3><ol><li>Diagnose by pattern: name the cause (overlap banding, grabbed ends, hot roots, missing fill) before selecting any product; confirm with the client's history.</li><li>Strand test the planned path (remover or lightener) and read achievable level, exposed tone and elasticity.</li><li>Choose the lowest effective tool: remover for artificial dye, lightener only where pigment must be destroyed, re-formulation for tone-only problems.</li><li>Sequence the visit: remove/lighten → rinse and condition-check → fill if needed → target formula adjusted for porosity (often one level lighter/warmer on porous zones).</li><li>Record every stage with products and times; quote multi-visit corrections as staged projects with honest level-per-visit expectations.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Hair colored too dark with permanent dye needs to go two levels lighter. The gentlest first tool is:",
+        "choices": [
+          "40-volume tint",
+          "A color remover, which dissolves artificial dye molecules without lifting natural pigment",
+          "Straight lightener over the whole head",
+          "A clarifying shampoo left on for an hour"
+        ],
+        "answerIndex": 1,
+        "rationale": "Removers target artificial pigment only and spare the hair lightener's damage — the first rung of the correction ladder.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A color remover will have NO effect on which hair?",
+        "choices": [
+          "Hair colored darker than natural",
+          "Hair that was lightened — there is no artificial dye molecule in it to remove",
+          "Hair with demi-permanent color",
+          "Box-colored hair"
+        ],
+        "answerIndex": 1,
+        "rationale": "Removers act on artificial dye molecules. Lightened hair's problem is missing pigment, not added dye.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client with level 1 box color demands level 9 blonde today. The professional response is:",
+        "choices": [
+          "Agree and use 40 volume twice",
+          "Explain the staged reality — roughly 1–3 levels per visit safely, strand test first, weeks between stages — and propose the project plan",
+          "Refuse to ever help her",
+          "Use a remover and promise level 9 by closing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Correction expectations are arithmetic: multi-level recovery from black is a multi-visit project, strand-tested at each stage.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Regular horizontal bands of darker color down the lengths most likely record:",
+        "choices": [
+          "The client's shampoo",
+          "Overlapping retouch applications — each visit's color overlapped the previous one, double-processing a band",
+          "Hard water alone",
+          "Sun exposure"
+        ],
+        "answerIndex": 1,
+        "rationale": "Banding is application history written in the hair: overlapping retouches double-deposit at the overlap.",
+        "type": "recall"
+      },
+      {
+        "prompt": "After lightening a correction case, the target formula on the porous lengths is typically adjusted:",
+        "choices": [
+          "Stronger and cooler",
+          "One level lighter and slightly warmer than the goal, because porous hair grabs pigment darker and cooler",
+          "Identical to the root formula",
+          "Skipped entirely"
+        ],
+        "answerIndex": 1,
+        "rationale": "Porosity grabs: the porous-zone formula compensates lighter and warmer to land on target.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

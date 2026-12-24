@@ -1,0 +1,105 @@
+{
+  "slug": "culinary-veg-grains-03-legumes-plant-proteins",
+  "moduleSlug": "culinary-vegetables-grains-pasta-legumes",
+  "title": "Legumes and Plant Proteins",
+  "type": "lesson",
+  "durationMinutes": 1200,
+  "hourCategory": "Vegetables, Grains, Pasta & Legumes",
+  "objectives": [
+    "Sort, soak and cook dried beans, lentils and peas to tenderness with correct timing for salt and acid",
+    "State protein-complementing principles for plant-based menus and cook tofu and tempeh to standard",
+    "Cost legume dishes using dried-versus-canned yield math"
+  ],
+  "keyTerms": [
+    {
+      "term": "Soaking",
+      "definition": "Hydrating dried beans 8–12 hours (or a 1-hour quick soak from a boil) to shorten cooking and improve texture and digestibility."
+    },
+    {
+      "term": "Lentils (no-soak legumes)",
+      "definition": "Lentils and split peas cook in 20–40 minutes without soaking; red lentils dissolve into purées and dals."
+    },
+    {
+      "term": "Acid rule for beans",
+      "definition": "Acid (tomato, vinegar, wine) added early keeps bean skins tough and stretches cooking; acid goes in after the beans are tender."
+    },
+    {
+      "term": "Complementary proteins",
+      "definition": "Combining legume and grain proteins (beans with rice, lentils with wheat) so the amino acid profile of the meal is complete."
+    },
+    {
+      "term": "Tempeh",
+      "definition": "Fermented whole soybeans pressed into a firm cake; slices and crumbles, takes marinades, and fries to a crisp edge."
+    },
+    {
+      "term": "Aquafaba",
+      "definition": "The cooking liquid from chickpeas, which whips like egg white and serves as a binder and foaming agent in plant-based baking."
+    }
+  ],
+  "contentHtml": "<p>Legumes are the kitchen's protein economics: the cheapest complete cooking in the program, and the most schedule-sensitive. Dried beans need sorting (stones and shriveled beans out), rinsing, and soaking — 8–12 hours cold, or the quick soak: boil 2 minutes, rest covered 1 hour. Soaking shortens cooking, evens it, and improves digestibility; the soak water is discarded and the beans start in fresh water. Cooking times after soaking run 45–90 minutes by variety — black beans about 60, chickpeas 60–90, pintos 60–75 — while lentils and split peas skip the soak entirely and finish in 20–40. Two seasoning rules govern the pot: salt timing is debated, but in this program beans are salted when nearly tender so seasoning penetrates without any risk of toughening; acid is not debated — tomatoes, vinegar or wine added early keep skins stubbornly firm, so acid waits until the beans are tender. Plant proteins beyond the bean pot follow texture logic: tofu must be pressed (15–30 minutes under weight) and dried before it can sear, because a wet surface steams instead of browning — the dry-heat module's rule again — and tempeh takes a marinade, a steam to open its texture, and a hard fry. A menu built on legumes and grains together is nutritionally complete: the amino acids legumes lack, grains supply, and vice versa.</p><h3>Scope and supervision</h3><p>This is supervised, in-person kitchen training. The reading and quiz in this lesson prepare you for the lab; they do not, by themselves, establish cooking competence and they never replace the instructor sign-off on your station log. Your program chef instructor watches the actual work — grip, temperature, timing, taste — and signs only what was demonstrated in the kitchen, in person, to standard. If a step here conflicts with what your instructor demonstrates on the day, stop and ask: the instructor in the room governs the lab, and this text governs the theory you are tested on.</p><h3>Procedure — step by step</h3><ol><li>Sort beans on a sheet pan, rinse, and soak 8–12 hours (or quick-soak); discard soak water and start in fresh water at about 3 parts water to 1 part beans.</li><li>Simmer — never hard-boil — beans with aromatics (onion, bay, garlic) and skim early foam; top up with hot water to keep beans submerged.</li><li>Test tenderness by tasting three beans from different parts of the pot; salt when nearly tender; add any acid ingredient only after full tenderness.</li><li>Cook lentils unsoaked: red 15–20 minutes to a purée, green and brown 25–35 holding their shape, black (beluga) about 25 — salt near the end.</li><li>Press tofu 15–30 minutes, dry the surface, season or marinate, and sear in a hot, uncrowded pan exactly as for a protein from the meat module.</li><li>Steam tempeh slices 10 minutes to open the texture, marinate at least 20 minutes, then fry or bake to crisp edges.</li><li>Cost the dish both ways before the menu meeting: dried beans yield about 2 1/2–3 times their dry volume cooked; a 15-ounce can yields about 1 1/2 cups drained — price per cooked cup decides.</li></ol><h3>The numbers that govern this work</h3><p>Yield and time numbers: 1 cup dried beans cooks to about 2 1/2–3 cups; 1 pound dried beans is about 2 cups dry, 5–6 cups cooked. Canned equivalence: a 15-ounce can, drained, gives about 1 1/2 cups — so a recipe needing 6 cups of beans means about 2 1/2 cups dry or 4 cans. Protein content for menu claims: cooked lentils about 18 grams of protein per cup, black beans about 15, chickpeas about 14–15, tofu about 10 grams per 1/2 cup (varies by firmness), tempeh about 15–16 per 1/2 cup. Cooked beans hold 3–4 days refrigerated and freeze well in their liquid — the cheapest insurance a kitchen carries.</p><h3>Common errors and how a chef corrects them</h3><p>The bean errors are impatience in three forms: unsoaked old beans cooked forever and still firm at the center (age matters — beans older than a year may never soften evenly, and the fix is sourcing, not cooking); acid in the pot from the first minute because the recipe 'looked fine'; and a rolling boil that splits skins and turns the pot to mush while the centers stay chalky. Tofu's error is skipping the press and then blaming the product for steaming. The costing error is comparing dry price per pound to canned price per can without converting both to cost per cooked cup — the exact AP/EP discipline the costing module formalizes. Log your yields in training so your costing later is measured, not guessed.</p><h3>Supervised lab assignment</h3><p>In the supervised lab you will cook a soaked black bean batch and an unsoaked lentil batch to their different finishes, press and sear tofu to a crust, and produce a per-cup cost comparison of dried versus canned chickpeas from your own weighed yields — all logged for instructor review and sign-off.</p><p>Before you leave the station, complete the workbook section for Legumes and Plant Proteins, record every temperature, weight, and time the assignment asks for, and present the station log to your instructor for sign-off. Work that is not logged did not happen; work that is not signed was not verified.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Acid ingredients (tomato, vinegar) are added to a bean pot:",
+        "choices": [
+          "At the start, to flavor the beans",
+          "Only after the beans are fully tender — early acid keeps skins tough and stretches cooking",
+          "Never — beans cannot contain acid",
+          "After draining only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Acid firms bean skins; it waits until tenderness is achieved, then flavors freely.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A recipe needs 6 cups of cooked chickpeas. Using cans (1 1/2 cups drained each) you need:",
+        "choices": [
+          "2 cans",
+          "3 cans",
+          "4 cans",
+          "6 cans"
+        ],
+        "answerIndex": 2,
+        "rationale": "6 ÷ 1.5 = 4 cans. From dry: about 2–2 1/2 cups dried chickpeas at a 2.5–3× yield.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Tofu steams instead of searing in the pan. The missed step was:",
+        "choices": [
+          "Marinating",
+          "Pressing 15–30 minutes and drying the surface — wet tofu cannot brown",
+          "Freezing it first",
+          "Cutting it thicker"
+        ],
+        "answerIndex": 1,
+        "rationale": "The dry-surface rule from the dry-heat module applies to plant proteins identically.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which legumes cook correctly with no soak?",
+        "choices": [
+          "Chickpeas",
+          "Black beans",
+          "Lentils and split peas",
+          "Kidney beans"
+        ],
+        "answerIndex": 2,
+        "rationale": "Lentils (20–40 min) and split peas are the no-soak legumes; the bean varieties need soaking.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Beans with rice form a complete protein meal because:",
+        "choices": [
+          "Rice adds fat",
+          "Legumes and grains supply the amino acids the other lacks — complementary proteins",
+          "Cooking them together creates protein",
+          "Beans alone have no protein"
+        ],
+        "answerIndex": 1,
+        "rationale": "Complementing is about the amino acid profile across the meal, the basis of plant-based menu design.",
+        "type": "recall"
+      }
+    ]
+  }
+}

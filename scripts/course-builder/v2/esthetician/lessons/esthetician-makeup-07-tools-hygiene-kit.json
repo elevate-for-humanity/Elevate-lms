@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-makeup-07-tools-hygiene-kit",
+  "moduleSlug": "makeup-fundamentals",
+  "title": "Makeup Tools, Hygiene, and Kit Building",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "Makeup Fundamentals",
+  "objectives": [
+    "Select and maintain brushes and tools by function, with cleaning and disinfection schedules",
+    "Apply makeup-station hygiene: disposables, sharpening, decanting, and no shared applicators",
+    "Build a working kit by service type with a costed inventory"
+  ],
+  "keyTerms": [
+    {
+      "term": "Disposable applicator",
+      "definition": "Single-client wands, sponges, and spatulas that are discarded after one use — never returned to a product."
+    },
+    {
+      "term": "Decanting (makeup)",
+      "definition": "Removing product to a palette with a clean spatula so applicators never enter retail or kit containers."
+    },
+    {
+      "term": "Brush care",
+      "definition": "Washing brushes with brush cleanser or gentle soap, reshaping, and drying flat; frequency rises with cream-product use."
+    },
+    {
+      "term": "Testers",
+      "definition": "Retail display products handled under hygiene rules — scraped, not touched directly — or replaced by single-use samples."
+    },
+    {
+      "term": "Kit inventory",
+      "definition": "The costed list of tools and products a practitioner maintains, with replacement dates for perishables."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Makeup hygiene is infection control wearing different clothes, and the safety module's rules translate directly. Mascara wands and lip applicators are disposable, one per client, never re-dipped. Pencils are sharpened before each client, shaving a fresh surface. Creams and foundations are decanted to a palette with a disinfected spatula; fingers and used brushes never enter a jar. Brushes are washed after cream or liquid use and on a fixed schedule for powder-only use, dried flat to protect the ferrule glue, and replaced when they shed or splay. Sponges for clients are single-use. Testers at retail are scraped or pumped, never applied from the display surface to skin.</p><h2>In Depth</h2><p>Kit building is a business decision from the business module in miniature: list by service (complexion, eyes, lips, occasion), cost each item, date the perishables (mascara replaced about every 3 months, sponges and disposables continuously, creams per their PAO), and keep the kit audit on the same rhythm as backbar inventory. A professional kit is smaller than a social-media kit and more deliberate: three foundation depth ranges with undertone variants cover more clients honestly than forty shades in one undertone, and a missing shade is mixed from what you own — the color lesson's two-axis skill — before it is purchased.</p><h2>Procedure and Practice Sequence</h2><ol><li>Audit a practice kit against the hygiene rules: disposables present, decanting tools present, brushes scheduled, perishables dated. Write the findings.</li><li>Set a brush schedule: cream-use brushes washed after each client day, powder brushes weekly — and state the drying rule.</li><li>Cost a starter complexion kit: list items, prices, and the 3-month replacement items flagged.</li><li>Mix a missing foundation shade from two owned shades and record the ratio that worked (for example 2:1) on the practice chart.</li></ol><h2>Safety, Scope, and Correction</h2><p>A beautiful kit with dirty tools is a contaminated kit. Hygiene state, not brand count, is what an inspector — or an observant client — reads as professionalism.</p><h2>Worked Example</h2><p>A trainee applies mascara with the tube's own wand on two clients in a row 'because they are friends.' You stop the practice, restock disposables at the station, and add the wand rule to the station checklist — friendship is not a disinfection method.</p><h2>Supervised Practice</h2><p>Complete the kit audit and the costed starter-kit list; demonstrate decanting and pencil sharpening for trainer observation.</p><h2>Key Terms Review</h2><ul><li><strong>Disposable applicator</strong> — Single-client wands, sponges, and spatulas that are discarded after one use — never returned to a product.</li><li><strong>Decanting (makeup)</strong> — Removing product to a palette with a clean spatula so applicators never enter retail or kit containers.</li><li><strong>Brush care</strong> — Washing brushes with brush cleanser or gentle soap, reshaping, and drying flat; frequency rises with cream-product use.</li><li><strong>Testers</strong> — Retail display products handled under hygiene rules — scraped, not touched directly — or replaced by single-use samples.</li><li><strong>Kit inventory</strong> — The costed list of tools and products a practitioner maintains, with replacement dates for perishables.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Mascara for clients is applied with:",
+        "choices": [
+          "The tube's wand if wiped",
+          "A brush rinsed in water",
+          "A disposable wand per client, never re-dipped",
+          "The tube's wand for regulars"
+        ],
+        "answerIndex": 2,
+        "rationale": "Disposable, single-client applicators are the eye-area rule.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Mascara in a working kit is replaced about every:",
+        "choices": [
+          "Never — it is shelf-stable",
+          "3 months",
+          "12 months",
+          "When it smells sweet"
+        ],
+        "answerIndex": 1,
+        "rationale": "Perishable dating is part of kit discipline.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Two clients who are friends are booked back to back. Hygiene rules change how?",
+        "choices": [
+          "Disposables are optional",
+          "Brushes can skip washing",
+          "They do not change — every client gets the full standard",
+          "Friends may share applicators"
+        ],
+        "answerIndex": 2,
+        "rationale": "The standard is per client, not per relationship.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Disposable applicator\"?",
+        "choices": [
+          "Removing product to a palette with a clean spatula so applicators never enter retail or kit containers.",
+          "Washing brushes with brush cleanser or gentle soap, reshaping, and drying flat; frequency rises with cream-product use.",
+          "Retail display products handled under hygiene rules — scraped, not touched directly — or replaced by single-use samples.",
+          "Single-client wands, sponges, and spatulas that are discarded after one use — never returned to a product."
+        ],
+        "answerIndex": 3,
+        "rationale": "Disposable applicator: Single-client wands, sponges, and spatulas that are discarded after one use — never returned to a product.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Decanting (makeup)\"?",
+        "choices": [
+          "Washing brushes with brush cleanser or gentle soap, reshaping, and drying flat; frequency rises with cream-product use.",
+          "Retail display products handled under hygiene rules — scraped, not touched directly — or replaced by single-use samples.",
+          "Removing product to a palette with a clean spatula so applicators never enter retail or kit containers.",
+          "Single-client wands, sponges, and spatulas that are discarded after one use — never returned to a product."
+        ],
+        "answerIndex": 2,
+        "rationale": "Decanting (makeup): Removing product to a palette with a clean spatula so applicators never enter retail or kit containers.",
+        "type": "recall"
+      }
+    ]
+  }
+}

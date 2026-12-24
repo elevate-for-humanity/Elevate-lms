@@ -1,0 +1,101 @@
+{
+  "slug": "nail-v2-22-massage-exfoliation",
+  "moduleSlug": "nail-v2-m06-manicure-pedicure-techniques",
+  "title": "Hand, Foot & Lower-Leg Massage and Exfoliation Boundaries",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "Manicure & Pedicure Techniques",
+  "objectives": [
+    "Perform basic cosmetic massage movements for hands, feet and lower legs with correct direction and pressure",
+    "State massage contraindications and pressure limits",
+    "Apply exfoliation within cosmetic scope: products, pressure and frequency limits"
+  ],
+  "keyTerms": [
+    {
+      "term": "Effleurage",
+      "definition": "Long, gliding strokes \u2014 the opening and closing movement of cosmetic massage, always toward the heart on limbs."
+    },
+    {
+      "term": "Petrissage",
+      "definition": "Kneading/lifting movements that work muscle tissue gently in hand and leg massage."
+    },
+    {
+      "term": "Friction",
+      "definition": "Small circular movements with the thumbs or fingertips, used sparingly over specific areas."
+    },
+    {
+      "term": "Cosmetic massage",
+      "definition": "Massage for relaxation, product application and appearance within cosmetology scope \u2014 never therapeutic or medical treatment."
+    },
+    {
+      "term": "Exfoliation",
+      "definition": "Removal of surface dead skin cells by product (scrubs, enzymes) or gentle mechanical action \u2014 cosmetic depth only."
+    }
+  ],
+  "contentHtml": "<p>Massage is inside competencies O and P \u2014 assess the hands, remove dead skin, massage \u2014 and it is where clients decide a service felt 'professional.' Technique, with direction and pressure:</p>\n<ul>\n<li><strong>Effleurage first and last:</strong> long gliding strokes with the full palm, moderate even pressure, on limbs always directed toward the heart (up the forearm, up the lower leg) to work with venous return.</li>\n<li><strong>Petrissage:</strong> gentle kneading of the palm, the thenar pad (thumb mound), the calf \u2014 lifting and rolling tissue between fingers and palm. Pressure scale for cosmetic work: firm enough to move tissue, never enough to make the client tense or guard. Ask once ('How's this pressure?') and believe the answer.</li>\n<li><strong>Friction:</strong> small thumb circles around \u2014 never grinding on \u2014 joints and along tendon lines, a few passes only.</li>\n<li><strong>Hands:</strong> support the hand fully; work palm, each finger with gentle traction and rotation within comfort, and the forearm flexors where tension lives. <strong>Feet/legs:</strong> plantar surface with thumb walking pressure the client rates comfortable; calf effleurage and petrissage; never deep pressure behind the knee or over varicose veins.</li>\n</ul>\n<p><strong>Contraindications and limits.</strong> No massage over broken skin, rashes, warts, inflamed joints, recent injuries, varicose veins, or a swollen/hot leg (Module 6's clot warning). Arthritis: support, warmth, gentle \u2014 never force range of motion. This is cosmetic massage: you do not treat pain conditions, 'work out' injuries, or claim circulation cures.</p>\n<p><strong>Exfoliation boundaries.</strong> Scrubs and enzyme products remove surface dead cells \u2014 that is the whole claim. Work with moderate pressure, one direction on feet, check skin response as you go, and stop at smooth and pink, never raw. Frequency: a pedicure exfoliation every 4\u20136 weeks is a service rhythm, not a daily home instruction \u2014 daily aggressive scrubbing thins the barrier you are paid to protect. Dead-skin removal in scope means surface cells loosened by soak and product; cutting or shaving skin is never the manicurist's version of it.</p><p>Sequence inside the service matters here too. Massage belongs after the messy work (filing, soaking, cuticle care) and before polish \u2014 lotion on the plate is the adhesion failure from Module 6, which is why the manicure procedure strips the plate after massage. In the pedicure, exfoliation precedes massage so the massage lotion is the final product on the skin. And watch your own mechanics while you work: your thumbs are tools with a service life \u2014 use palm and finger pads where the movement allows, alternate hands, and keep your wrists neutral. A technician who injures her own hands performing relaxation has misunderstood the assignment at the deepest level.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Effleurage on a limb is directed:",
+        "choices": [
+          "Away from the heart",
+          "Toward the heart",
+          "In circles only",
+          "Across the limb"
+        ],
+        "answerIndex": 1,
+        "rationale": "Limb strokes move toward the heart, working with venous return.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Deep pressure behind the knee and over varicose veins is:",
+        "choices": [
+          "Recommended for circulation",
+          "Prohibited in cosmetic massage",
+          "Fine if the client requests it",
+          "Required in pedicures"
+        ],
+        "answerIndex": 1,
+        "rationale": "No deep pressure behind the knee or over varicose veins \u2014 ever.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A client asks you to 'really work on' her arthritic thumb joint to loosen it. You:",
+        "choices": [
+          "Use deep friction on the joint",
+          "Support the hand, use gentle surrounding strokes, and do not force or treat the joint",
+          "Crack the joint for her",
+          "Refuse the entire service"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cosmetic scope: gentle, supportive, no joint treatment or forced motion.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Exfoliation stops at:",
+        "choices": [
+          "Raw and red",
+          "Smooth and pink \u2014 surface cells removed, barrier intact",
+          "Bleeding slightly",
+          "When the product runs out"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stop at smooth; raw skin means the barrier was breached.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Cosmetic massage may claim to:",
+        "choices": [
+          "Cure poor circulation",
+          "Treat arthritis",
+          "Relax the client and aid product application as part of the service",
+          "Replace medical care"
+        ],
+        "answerIndex": 2,
+        "rationale": "Scope claims are relaxation and service experience \u2014 never treatment.",
+        "type": "recall"
+      }
+    ]
+  }
+}

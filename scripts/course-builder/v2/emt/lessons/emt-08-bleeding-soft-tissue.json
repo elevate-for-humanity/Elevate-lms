@@ -1,0 +1,105 @@
+{
+  "slug": "emt-08-bleeding-soft-tissue",
+  "moduleSlug": "emt-trauma",
+  "title": "Bleeding Control and Soft-Tissue Injuries",
+  "type": "lesson",
+  "durationMinutes": 260,
+  "hourCategory": "Trauma Emergencies",
+  "objectives": [
+    "Control external hemorrhage using the escalation sequence: direct pressure, tourniquet, wound packing, and hemostatic dressings.",
+    "Classify wounds and burns of soft tissue and provide correct field care for each, including amputations and impaled objects.",
+    "Recognize and manage internal bleeding and its shock progression."
+  ],
+  "keyTerms": [
+    {
+      "term": "Tourniquet",
+      "definition": "A constricting band applied 2\u20133 inches above a limb wound (never over a joint) and tightened until bleeding stops \u2014 the first-line tool for life-threatening limb hemorrhage."
+    },
+    {
+      "term": "Wound packing",
+      "definition": "Filling a deep wound cavity with gauze (hemostatic if available) and applying firm pressure \u2014 the technique for junctional wounds where a tourniquet cannot go."
+    },
+    {
+      "term": "Hemostatic dressing",
+      "definition": "Gauze impregnated with a clotting agent (e.g., kaolin or chitosan) used with packing and pressure."
+    },
+    {
+      "term": "Avulsion / amputation",
+      "definition": "An avulsion tears tissue partially or completely away; an amputation is complete separation \u2014 amputated parts are wrapped in moist sterile gauze, bagged, and kept cool (never on ice directly, never frozen)."
+    },
+    {
+      "term": "Impaled object",
+      "definition": "An object embedded in the body \u2014 stabilized in place and removed only if it obstructs the airway or CPR, or per medical direction."
+    },
+    {
+      "term": "Compartment syndrome",
+      "definition": "Rising pressure inside a muscle compartment strangling its own circulation \u2014 pain out of proportion, tense swelling, pain on stretch; a hospital emergency the EMT recognizes and reports."
+    }
+  ],
+  "contentHtml": "<p>Bleeding is the most preventable cause of trauma death, and its control is a sequence with no skipped steps. This lesson teaches the ladder, the wound taxonomy, and the internal bleeding you must infer.</p>\n<p><strong>The hemorrhage ladder.</strong> (1) <em>Direct pressure</em> with a gloved hand and dressing \u2014 immediate, while equipment comes to you. (2) For life-threatening limb bleeding that pressure cannot control \u2014 or that you cannot maintain \u2014 a <em>tourniquet</em>: place it 2\u20133 inches above the wound (not over a joint; if the wound's location is unclear or high, go 'high and tight'), tighten until the bleeding <em>stops</em> and the distal pulse is gone, note the time on the tourniquet and the chart, and never loosen it in the field. A second tourniquet above the first answers continued bleeding. Pain from a correct tourniquet is expected \u2014 warn the patient, do not back off. (3) For junctional wounds (groin, axilla, neck base) where no tourniquet fits: <em>pack the wound</em> \u2014 feed gauze (hemostatic if carried) deep into the cavity against the bleeding source, then press hard for at least 3 minutes and bandage under pressure. (4) Dress and bandage everything else, splint fractures (a reduced, splinted femur bleeds less), and treat for shock per Module 6. Arterial bleeding spurts and is bright red; venous flows dark and steady; capillary oozes \u2014 but in the field, volume and rate matter more than the classification: a wound that soaks dressings is a tourniquet conversation, not a bandage conversation.</p>\n<p><strong>Soft-tissue taxonomy and care.</strong> <em>Abrasions</em> (superficial scrapes) and <em>lacerations</em> (cuts \u2014 linear or stellate) get irrigation only in hospital; field care is control and cover. <em>Punctures</em> hide depth behind a small hole \u2014 the chest and abdomen rules of later lessons apply. <em>Avulsions</em>: replace a flap if it is clean and perfused, cover, and transport the tissue with the patient when detached. <em>Amputations</em>: control the stump (tourniquet threshold is low), and care for the part \u2014 rinse gross contamination only, wrap in sterile gauze moistened with saline, seal in a plastic bag, and place the bag on ice or cold packs (never directly on ice, never dry ice, never submerged). <em>Impaled objects</em> are stabilized with bulky dressings and removed only when they block the airway, prevent CPR, or medical direction orders it \u2014 the object may be the plug in the hole it made. <em>Bites</em> (human and animal) are infection emergencies dressed and transported; a human bite over the knuckles is a surgical problem. Evisceration \u2014 abdominal organs protruding \u2014 is covered with a moist sterile dressing and a non-adherent cover; never push organs back.</p>\n<p><strong>Internal bleeding.</strong> No bandage reaches it, so infer it: mechanism (Module 8, first lesson), pain and rigidity, distention, bruising patterns (seat-belt sign, flank ecchymosis), blood from any orifice, and the shock trend that has no external explanation. The five reservoirs are the chest, the abdomen, the retroperitoneum/pelvis, the long bones, and the street (external loss) \u2014 'blood on the floor and four more' is the trauma mnemonic. Your treatment is the Module 6 protocol at speed: oxygen, warmth, minimal scene time, gentle handling of the pelvis (a pelvic binder per protocol for the unstable fractured pelvis), and early trauma-center notification with the mechanism and the trend. The patient bleeding internally is the purest load-and-go in EMS.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A tourniquet is correctly applied when:",
+        "choices": [
+          "It is snug but the distal pulse remains",
+          "Bleeding has stopped and the distal pulse is absent, with the time noted",
+          "It is placed over the knee joint for a thigh wound",
+          "It is loosened every 15 minutes to check the wound"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tighten until bleeding stops and the distal pulse disappears; note the time; never loosen it in the field.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A deep groin wound that a tourniquet cannot reach is managed by:",
+        "choices": [
+          "Direct pressure only, however long it takes",
+          "Wound packing with gauze (hemostatic if available) plus at least 3 minutes of firm pressure",
+          "A pressure point held indefinitely",
+          "Elevation alone"
+        ],
+        "answerIndex": 1,
+        "rationale": "Junctional wounds are packed deep against the source and pressed hard \u2014 the junctional answer to the tourniquet problem.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Care of an amputated hand includes:",
+        "choices": [
+          "Placing the part directly on ice",
+          "Wrapping it in moist sterile gauze, bagging it, and keeping the bag cool \u2014 never frozen or submerged",
+          "Discarding it; reattachment is impossible",
+          "Warming it to body temperature"
+        ],
+        "answerIndex": 1,
+        "rationale": "Moist, bagged, cooled \u2014 not frozen, not soaked, not on bare ice.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An impaled knife in the abdomen should be:",
+        "choices": [
+          "Removed to inspect the wound depth",
+          "Stabilized in place with bulky dressings and transported",
+          "Pushed deeper to stop bleeding",
+          "Removed only if the patient requests it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Impaled objects are stabilized, not removed \u2014 exceptions are airway obstruction, CPR interference, or medical-direction order.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The five places internal bleeding hides are summarized as:",
+        "choices": [
+          "Head, neck, chest, arms, legs",
+          "Chest, abdomen, retroperitoneum/pelvis, long bones, and the floor (external)",
+          "Brain, heart, lungs, liver, spleen",
+          "Arteries, veins, capillaries, bone, skin"
+        ],
+        "answerIndex": 1,
+        "rationale": "'Blood on the floor and four more': chest, abdomen, pelvis/retroperitoneum, and long-bone fractures.",
+        "type": "recall"
+      }
+    ]
+  }
+}

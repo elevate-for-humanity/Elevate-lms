@@ -1,0 +1,161 @@
+{
+  "slug": "cosmetology-nails-04-checkpoint",
+  "moduleSlug": "cosmetology-nail-care-basics",
+  "title": "Checkpoint: Nail Care Basics",
+  "type": "checkpoint",
+  "durationMinutes": 80,
+  "hourCategory": "Nail Care Basics",
+  "objectives": [
+    "Verify nail-unit anatomy, growth arithmetic and disorder recognition",
+    "Verify manicure and pedicure procedures and scope lines in scenarios",
+    "Hold the nail scope prohibitions against client request, waiver and time pressure in scenarios"
+  ],
+  "keyTerms": [
+    {
+      "term": "Onychophagy",
+      "definition": "Chronic nail biting — a habit condition managed in the salon with gentle service and care advice, not a refer-out disorder by itself."
+    },
+    {
+      "term": "Pterygium",
+      "definition": "Abnormal growth of cuticle tissue adhering to and extending over the plate — observed, handled gently, never forcibly removed."
+    },
+    {
+      "term": "Seal integrity",
+      "definition": "The untested-but-absolute rule that the cuticle and hyponychium seals are never cut or broken by technique."
+    },
+    {
+      "term": "Basin log",
+      "definition": "The dated, initialed record that the between-client foot-spa disinfection cycle ran — the pedicure's evidence document."
+    },
+    {
+      "term": "Scope prohibition list",
+      "definition": "Credo blades, callus cutting, living-cuticle cutting and ingrown-nail excavation — the nail services' never list."
+    }
+  ],
+  "contentHtml": "<h2>Checkpoint: Nail Care Basics</h2><p>Module 7's checkpoint is short because the module is short — and strict because its scope lines are the kind that injure clients when they bend. The questions move between anatomy vocabulary, growth arithmetic, procedure order and the two great prohibitions of nail services: never cut the living seal at the manicure table, and never take a blade to a foot at the pedicure station. If a scenario offers you a client's request or a waiver as a reason to cross a line, the line wins — that pattern is the examination's favorite and the profession's rule.</p><p>Hold the numbers and terms: matrix and lunula; hyponychium as the free-edge seal; growth at 1/8 inch a month for fingernails, half that for toenails, four to six months for a fingernail to replace; 240-grit-or-finer filing, one direction, on a dry nail; straight-across toenails; warm five-to-ten-minute soaks; onychomycosis, onychia and paronychia on the refer side of the line, leukonychia on the serve side. Eighty percent passes; a miss on a scope question is restudied regardless of the total score, because those are the questions with clients attached to them.</p><h3>Guided review — work these aloud before you begin</h3><p>Point to the unit on your own hand and name it whole: plate, bed, matrix, lunula, cuticle, hyponychium, free edge — then state which two of those are seals and what every technique rule in the module exists to protect about them. Do the growth arithmetic aloud: a fingernail's monthly rate and replacement span, a toenail's halved rate and its year-plus span, and date a Beau's line sitting a quarter-inch from the cuticle. Sort the disorder deck: onychomycosis, onychia, paronychia, leukonychia and a new dark band into refer, pause and serve, with the appearance that earns each call. Run the manicure in order — polish off, analyze bare, shape dry at 240-grit-or-finer in one direction, soften and push, trim only the dead, polish in its four layers — and then the pedicure with its stricter rules: basin cycle logged, warm soak, straight-across trim, smoothing without blades, and the diabetic protocol's five elements recited whole. This module is short because its content is mostly lines; the review exists to confirm the lines are memorized at the depth where a client's request cannot talk you across them.</p><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The seal under the free edge of the nail is the:",
+        "choices": [
+          "Lunula",
+          "Hyponychium",
+          "Eponychium",
+          "Matrix"
+        ],
+        "answerIndex": 1,
+        "rationale": "The hyponychium seals the underside of the free edge.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A toenail damaged in January will take approximately how long to fully replace?",
+        "choices": [
+          "6 weeks",
+          "3 months",
+          "12–18 months — toenails grow about half the fingernail rate",
+          "Toenails do not regrow"
+        ],
+        "answerIndex": 2,
+        "rationale": "Toenails: ~1/16 inch/month, full replacement 12–18 months.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Redness, swelling and tenderness in the skin fold beside a nail, after a torn hangnail, is consistent with:",
+        "choices": [
+          "Leukonychia — serve normally",
+          "Paronychia — pause service on that digit and refer if it does not settle",
+          "Normal cuticle — trim it away",
+          "Onychophagy"
+        ],
+        "answerIndex": 1,
+        "rationale": "Paronychia is fold inflammation: pause and refer as needed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which grit is appropriate for filing a natural nail?",
+        "choices": [
+          "100 grit for speed",
+          "240 grit or finer, in one direction",
+          "Any grit if the nail is wet",
+          "A metal file"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fine grit (240+), one direction, dry nail.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client on blood thinners is booked for a pedicure. The consultation should trigger:",
+        "choices": [
+          "Automatic refusal",
+          "Extra care: no cutting of tissue, gentle technique, and heightened attention to any nick — with blood-exposure procedure ready",
+          "A credo blade ban only",
+          "No changes at all"
+        ],
+        "answerIndex": 1,
+        "rationale": "Blood thinners raise the stakes of any nick: gentleness and preparedness, not refusal.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Polish is peeling from natural nails within two days. The most likely service cause is:",
+        "choices": [
+          "The color brand",
+          "The plate was not cleansed/dehydrated before base coat, or coats were applied thick — adhesion failed",
+          "The client used her hands",
+          "Top coat was applied"
+        ],
+        "answerIndex": 1,
+        "rationale": "Adhesion is built at plate prep and thin coats; failure there is a two-day peel.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Cutting living cuticle tissue is prohibited because the cuticle is:",
+        "choices": [
+          "Unsightly when cut",
+          "The nail unit's seal — cutting it invites infection such as paronychia and produces ragged regrowth",
+          "Too tough to cut safely",
+          "Required for nail growth speed"
+        ],
+        "answerIndex": 1,
+        "rationale": "The living cuticle seals the matrix area; cutting it opens the door it exists to close.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The basin cleaning log exists because:",
+        "choices": [
+          "Inspectors enjoy paperwork",
+          "It is the evidence that the between-client disinfection cycle actually ran — a claim without a log is unverifiable",
+          "It tracks product usage",
+          "It is optional when the salon is busy"
+        ],
+        "answerIndex": 1,
+        "rationale": "Logs turn a hygiene claim into verifiable evidence.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A hangnail may be handled by:",
+        "choices": [
+          "Pulling it off with fingers",
+          "Clipping it cleanly at its base with disinfected nippers, without tearing surrounding skin",
+          "Biting it off for the client",
+          "Leaving it to catch on clothing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Clean clipping of dead hangnail tissue only — never tearing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which client is served normally at the nail table?",
+        "choices": [
+          "Suspected onychomycosis on two nails",
+          "Leukonychia (white spots) with intact seals and no inflammation",
+          "Paronychia on the thumb",
+          "A new dark band in one nail that appeared last month"
+        ],
+        "answerIndex": 1,
+        "rationale": "Leukonychia is the harmless finding; the others are refer/pause cases.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "welding-safety-03-fumes-ventilation-respiratory",
+  "moduleSlug": "welding-safety-ppe",
+  "title": "Welding Fumes, Ventilation, and Respiratory Protection",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "objectives": [
+    "State the exposure concern for hexavalent chromium, manganese, and zinc fumes and their sources",
+    "Position local exhaust ventilation correctly relative to the arc and the welder's breathing zone",
+    "Explain when air-purifying respirators are sufficient and when supplied air is required"
+  ],
+  "keyTerms": [
+    {
+      "term": "Hexavalent chromium (Cr(VI))",
+      "definition": "A carcinogenic fume component produced when welding stainless steel and chrome alloys; OSHA PEL is 5 µg/m³ as an 8-hour TWA (1910.1026)."
+    },
+    {
+      "term": "Manganese",
+      "definition": "A fume component of mild-steel electrodes and wires; overexposure attacks the nervous system. ACGIH TLV is 0.02 mg/m³ respirable."
+    },
+    {
+      "term": "Metal fume fever",
+      "definition": "A flu-like illness caused by inhaling zinc oxide fumes, typically from galvanized steel; onset 4–10 hours after exposure."
+    },
+    {
+      "term": "Local exhaust ventilation (LEV)",
+      "definition": "A hood or fume-extraction arm that captures fume at or near the arc before it reaches the breathing zone."
+    },
+    {
+      "term": "Breathing zone",
+      "definition": "The air within roughly 12 inches of the welder's nose and mouth — the zone ventilation must keep clean."
+    },
+    {
+      "term": "PEL / TLV",
+      "definition": "Permissible Exposure Limit (OSHA, legally enforceable) and Threshold Limit Value (ACGIH guideline) for airborne contaminants."
+    }
+  ],
+  "contentHtml": "<p>Welding fume is a mixture of metal oxides fine enough (most particles under 1 micron) to reach the deep lung. What is in the fume depends on what you are welding and what is on it — and the differences matter:</p>\n<ol>\n<li><strong>Mild steel (SMAW/GMAW/FCAW):</strong> mostly iron oxide plus <strong>manganese</strong> from the electrode. Chronic manganese overexposure damages the nervous system (a Parkinson's-like syndrome). The ACGIH respirable TLV is 0.02 mg/m³ — far below what an unventilated booth produces.</li>\n<li><strong>Stainless steel:</strong> adds <strong>hexavalent chromium</strong>, a known lung carcinogen with its own OSHA standard (1910.1026): PEL 5 µg/m³, action level 2.5 µg/m³ triggering exposure monitoring and medical surveillance.</li>\n<li><strong>Galvanized steel:</strong> zinc oxide fume causes <strong>metal fume fever</strong> — fever, chills, and muscle aches 4–10 hours after exposure, resolving in 24–48 hours but a warning you were overexposed.</li>\n<li><strong>Coatings and contaminants:</strong> lead paint, cadmium plating, and degreaser residues (chlorinated solvents like trichloroethylene) are worse than the base metal — arc UV converts chlorinated solvent vapor to <strong>phosgene gas</strong>. Never weld near solvent degreasing, and strip unknown coatings back at least 4 inches from the weld zone or test them first.</li>\n</ol>\n<p><strong>Ventilation hierarchy.</strong> OSHA 1910.252(c) requires mechanical ventilation when welding in a space with ceiling under 16 feet, in confined spaces, or where barriers block natural airflow. The practical standard in this shop:</p>\n<ol>\n<li>Position the fume-extraction arm or hood so its inlet is <strong>within about 12–18 inches of the arc</strong>, drawing fume <em>away</em> from your face — never across it. Capture velocity at the arc should be at least <strong>100 feet per minute</strong> (1910.252(c) specifies airflow sufficient to maintain at least 100 fpm velocity away from the welder).</li>\n<li>Keep your head <strong>out of the plume</strong>. The rising fume column goes straight up from the arc; position your body upwind of the extraction flow and lean back, not over, the joint.</li>\n<li>General dilution ventilation supplements but never replaces source capture in booths.</li>\n<li>In confined spaces, ventilation is continuous, the attendant monitors it, and failure of ventilation means exit immediately.</li>\n</ol>\n<p><strong>Respiratory protection</strong> follows 1910.134: voluntary use of a filtering facepiece (N95/P100 disposable) for nuisance-level mild-steel fume requires only the Appendix D information sheet; a tight-fitting half-mask respirator (P100 filters are standard for welding fume) requires medical evaluation, fit testing, and training. Facial hair that breaks the seal means the respirator does not work — this is physics, not policy. Supplied-air respirators are required where ventilation cannot keep exposures below limits, in oxygen-deficient atmospheres, and for beryllium-containing work. In this program: if the extraction arm is down, the arc stays off — you report it, you do not \"just finish the bead.\"</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Welding stainless steel produces which contaminant with its own OSHA standard and a PEL of 5 µg/m³?",
+        "choices": [
+          "Zinc oxide",
+          "Hexavalent chromium",
+          "Iron oxide",
+          "Carbon monoxide"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stainless fume contains hexavalent chromium, regulated by 1910.1026 with a PEL of 5 µg/m³ (8-hr TWA).",
+        "type": "recall"
+      },
+      {
+        "prompt": "Metal fume fever, with flu-like symptoms 4–10 hours after the shift, is caused by fumes from:",
+        "choices": [
+          "Aluminum",
+          "Stainless steel",
+          "Galvanized steel (zinc oxide)",
+          "Copper"
+        ],
+        "answerIndex": 2,
+        "rationale": "Zinc oxide from galvanized coatings causes metal fume fever.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Correct placement of a fume-extraction arm is:",
+        "choices": [
+          "As far from the arc as possible so it doesn't disturb the gas shield",
+          "Within roughly 12–18 inches of the arc, drawing fume away from the welder's face",
+          "Behind the welder, pulling fume past the face",
+          "Only needed outdoors"
+        ],
+        "answerIndex": 1,
+        "rationale": "Source capture works close to the arc (about 12–18 in.) and must move fume away from the breathing zone at ≥100 fpm.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why must chlorinated degreaser never be used near welding?",
+        "choices": [
+          "It makes the metal slippery",
+          "Arc UV converts its vapor to phosgene gas",
+          "It stains the weld",
+          "It rusts the electrode"
+        ],
+        "answerIndex": 1,
+        "rationale": "Ultraviolet from the arc decomposes chlorinated solvent vapors into phosgene, a chemical-warfare-grade lung toxin.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The extraction arm in your booth stops working mid-shift. The correct action is:",
+        "choices": [
+          "Finish the current bead quickly, then report it",
+          "Open the shop door and continue",
+          "Stop welding and report it — no source capture, no arc",
+          "Switch to a paper dust mask and continue"
+        ],
+        "answerIndex": 2,
+        "rationale": "Program rule and sound practice: ventilation failure means the arc stays off until capture is restored.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "Welding Safety & PPE (OSHA, Fumes, Electrical)"
+}

@@ -1,0 +1,117 @@
+{
+  "slug": "barber-anatomy-03-muscular-scalp-face-neck",
+  "moduleSlug": "barber-anatomy-physiology",
+  "title": "Muscles of the Scalp, Face and Neck: Massage, Expression and Control",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "hourCategory": "Anatomy, Physiology & Skin/Nail Disorders",
+  "objectives": [
+    "Name the scalp and face muscles a barber contacts: epicranius (frontalis/occipitalis), temporalis, orbicularis oculi/oris, masseter, platysma, sternocleidomastoid and trapezius",
+    "Explain how muscle tension changes massage technique, shave skin-tautness and client comfort",
+    "Apply massage pressure rules that respect muscle and joint anatomy"
+  ],
+  "keyTerms": [
+    {
+      "term": "epicranius",
+      "definition": "The broad scalp muscle with two bellies — frontalis (forehead) and occipitalis (back of head) — joined by the aponeurosis tendon sheet."
+    },
+    {
+      "term": "temporalis",
+      "definition": "The fan-shaped chewing muscle over the temporal bone; a common site of tension clients feel as scalp tightness at the temples."
+    },
+    {
+      "term": "masseter",
+      "definition": "The powerful jaw-clenching muscle between cheekbone and jaw angle; tension here changes beard-line symmetry when the jaw is clenched vs relaxed."
+    },
+    {
+      "term": "sternocleidomastoid (SCM)",
+      "definition": "The neck muscle running from behind the ear to the collarbone/sternum; it turns the head and must never receive deep massage pressure because major vessels run beneath it."
+    },
+    {
+      "term": "platysma",
+      "definition": "The thin sheet muscle over the front of the neck; shaving strokes on the neck cross it, so skin must be held taut with light pressure."
+    },
+    {
+      "term": "effleurage / petrissage",
+      "definition": "Massage manipulations: effleurage is gliding strokes; petrissage is kneading. Scalp massage uses both within pressure the client confirms as comfortable."
+    }
+  ],
+  "contentHtml": "<p>Muscles are why faces move, scalps feel tight, and necks must be handled with knowledge. The scalp itself is a muscle system: the epicranius, whose frontalis belly raises the eyebrows and wrinkles the forehead and whose occipitalis belly anchors the back, joined across the crown by a tendon sheet, the aponeurosis. When you perform the scalp massage of competency-level service in Module 3, your fingertips move this system — which is why massage uses gliding and kneading strokes that follow the muscle, at pressures the client confirms, typically in the range of a firm but comfortable touch sustained over a 5-to-10-minute service, never a grinding pressure on the crown.</p><p>The face muscles you cut around are muscles of expression and chewing. The temporalis fans over the temple — clients who clench carry tension there and feel it as tightness exactly where your clipper passes. The masseter, the jaw's engine, bulges when clenched and flattens when relaxed; check beard symmetry with the jaw relaxed, because a clenched jaw pulls the line. The orbicularis oculi and oris ring the eyes and mouth — skin over them moves constantly, so edging near the mouth and working around the eyes demands a still, relaxed face and your lightest touch.</p><p>The neck carries the lesson's safety core. The sternocleidomastoid turns the head and is easy to find — it stands out when the head turns against resistance — but the carotid artery and jugular vein run in its neighbourhood, so deep or sustained pressure on the front and side of the neck is prohibited in massage, full stop. The platysma sheets the front of the neck: thin, close to the surface, and crossed by every neck shave stroke, which is why neck shaving uses skin held taut and strokes kept light and with the grain first. The trapezius spreads across the back of the neck and shoulders and happily receives the firmer pressure of a shoulder-level massage finish — pressure belongs on muscle bellies built for it, never on the front of the neck.</p><h3>The procedure</h3><ol><li>Locate on yourself, in a mirror: frontalis (raise your eyebrows), temporalis (clench and feel the temple), masseter (clench and feel the jaw angle), SCM (turn your head and feel the cord stand out).</li><li>Practise scalp-massage strokes on a mannequin: effleurage glides from front hairline to crown, then petrissage kneading in small circles, 5 minutes timed.</li><li>Ask your practice partner to rate pressure 1–10 and adjust to stay at their stated comfortable level; record the rating.</li><li>Check a beard line twice — jaw clenched and jaw relaxed — and note how the line shifts; state which check governs the final line.</li><li>Mark the no-pressure zone on a neck diagram: front and sides of the neck over the SCM/carotid area.</li></ol><h3>Worked example</h3><p>Worked example — the tight-temple client. A client winces as your clipper passes the temple and says his head 'feels like a helmet.' Palpation finds a hard, tender temporalis — a clencher. The service adapts: lighter clipper pressure at the temples, a slower pass, and at the shampoo bowl a scalp massage weighted toward the temples with kneading strokes at the client's confirmed pressure. You have not treated his jaw problem — if it persists you suggest he mention it to his dentist or doctor — but anatomy told you where the tenderness lived and how to work around it.</p><h3>Safety and scope</h3><p>Absolute rule: no deep or sustained pressure on the front or sides of the neck — the carotid artery and jugular vein run there. Massage pressure is always client-confirmed, reduced over bony landmarks, and stopped for pain, dizziness or numbness. Massage is a grooming comfort service, not therapy for muscle or joint conditions.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The scalp muscle whose two bellies are joined by the aponeurosis is the:",
+        "choices": [
+          "Temporalis",
+          "Epicranius",
+          "Masseter",
+          "Platysma"
+        ],
+        "answerIndex": 1,
+        "rationale": "Epicranius = frontalis + occipitalis joined by the aponeurosis tendon sheet.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why is deep pressure on the front and side of the neck prohibited during massage?",
+        "choices": [
+          "It is merely impolite",
+          "The carotid artery and jugular vein run there, beneath and beside the SCM",
+          "The platysma tears easily",
+          "It makes clients sleepy"
+        ],
+        "answerIndex": 1,
+        "rationale": "Major vessels run in the SCM's neighbourhood — no deep or sustained pressure on the front/sides of the neck.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Beard symmetry should be finally checked with the jaw:",
+        "choices": [
+          "Clenched hard",
+          "Relaxed, because the masseter changes the line when clenched",
+          "Open wide",
+          "Turned to one side"
+        ],
+        "answerIndex": 1,
+        "rationale": "A clenched masseter pulls the beard line; judge symmetry with the jaw relaxed.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "SCENARIO: During scalp massage a client reports dizziness. You should:",
+        "choices": [
+          "Press more gently and continue",
+          "Stop the massage, sit the client upright slowly, and check how they feel before continuing any service",
+          "Finish quickly",
+          "Offer a hot towel and continue"
+        ],
+        "answerIndex": 1,
+        "rationale": "Dizziness stops the service; sit the client up slowly and assess before anything continues.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Effleurage is best described as:",
+        "choices": [
+          "Kneading with the fingertips",
+          "Gliding strokes",
+          "Percussion tapping",
+          "Friction rubs"
+        ],
+        "answerIndex": 1,
+        "rationale": "Effleurage = gliding; petrissage = kneading.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client who clenches his jaw most likely carries tension in the temporalis and:",
+        "choices": [
+          "Frontalis",
+          "Masseter",
+          "Occipitalis",
+          "Trapezius only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Clenching works the temporalis and masseter — expect tenderness at temple and jaw angle.",
+        "type": "recall"
+      }
+    ]
+  }
+}

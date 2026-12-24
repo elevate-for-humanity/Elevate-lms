@@ -1,0 +1,165 @@
+{
+  "slug": "culinary-stocks-soups-sauces-checkpoint",
+  "moduleSlug": "culinary-stocks-soups-sauces",
+  "title": "Stocks, Soups & Sauces — Module Checkpoint",
+  "type": "checkpoint",
+  "durationMinutes": 600,
+  "hourCategory": "Stocks, Soups & Sauces",
+  "objectives": [
+    "Demonstrate consolidated command of Stocks, Soups & Sauces across all of the module's lessons",
+    "Apply the module's temperatures, dimensions, ratios and standards under checkpoint conditions",
+    "Identify personal gaps in this module and record a correction plan in the station log"
+  ],
+  "keyTerms": [
+    {
+      "term": "Stock",
+      "definition": "A flavorful liquid produced by simmering bones, meat, vegetables and aromatics in water; the foundation of soups and sauces."
+    },
+    {
+      "term": "Mirepoix",
+      "definition": "The aromatic base of onion, carrot and celery in a 2:1:1 ratio by weight — 50 percent onion, 25 percent carrot, 25 percent celery."
+    },
+    {
+      "term": "Sachet d'épices",
+      "definition": "A cheesecloth bundle of herbs and spices — bay, thyme, parsley stems, peppercorn — tied to the pot handle for easy removal."
+    },
+    {
+      "term": "Remouillage",
+      "definition": "A second, weaker stock made by re-simmering bones once more with fresh water and mirepoix; used in place of water, never sold as full stock."
+    },
+    {
+      "term": "Depouillage",
+      "definition": "Skimming the surface of a simmering stock to remove fat and impurities as they rise."
+    },
+    {
+      "term": "Fumet",
+      "definition": "A concentrated fish stock, simmered only 30–45 minutes so the delicate bones do not turn it bitter or cloudy."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint closes the Stocks, Soups & Sauces module. It is taken under supervised conditions and draws on every lesson in the module; a passing score is 80 percent, and any missed standard is re-studied and re-checked with the instructor before the next module's lab work begins. The checkpoint does not replace the instructor's in-person sign-off on your station logs — it verifies the knowledge those sign-offs rest on.</p><p>Module review: Stocks: White, Brown, Vegetable and Fish: A stock is an extraction, and every decision in this lesson is about extracting flavor and gelatin without extracting trouble. The formula is consistent: bones for body (gelatin from connective tissue), mirepoix at 2:1:1. Soups: Clear, Thickened and Cream: Soup is where stock becomes a dish, and the families are defined by how they are built and thickened. Clear soups — broths and consommés — depend on the stock itself; a consommé is clarified stock, and its raft of ground. The Mother Sauces and Their Derivatives: The five mother sauces are a filing system for nearly every sauce in the classical kitchen, and each is defined by its liquid and its thickening method. Béchamel: milk plus white roux. Velouté: white stock plus blond rou.</p><p>Before you begin, rebuild the module's key numbers from memory — temperatures, dimensions, ratios and times — and compare them against your station log. Answer from the standards, show calculation work where a question asks for it, and record your result and your correction plan in the workbook section for this checkpoint.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Stocks, Soups & Sauces checkpoint: Which term is defined as follows? \"Brown stock thickened with brown roux, with mirepoix and tomato; the base of demi-glace and the brown sauce family.\"",
+        "choices": [
+          "Espagnole",
+          "Purée soup",
+          "Depouillage",
+          "Fumet"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Espagnole in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Stocks, Soups & Sauces checkpoint: Which term is defined as follows? \"Skimming the surface of a simmering stock to remove fat and impurities as they rise.\"",
+        "choices": [
+          "Depouillage",
+          "Raft",
+          "Purée soup",
+          "Béchamel"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Depouillage in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Stocks, Soups & Sauces checkpoint: Which term is defined as follows? \"White stock (chicken, veal or fish) thickened with a blond roux; mother of suprême and allemande.\"",
+        "choices": [
+          "Remouillage",
+          "Hollandaise",
+          "Purée soup",
+          "Velouté"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Velouté in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Stocks, Soups & Sauces checkpoint: Which term is defined as follows? \"A soup thickened by puréeing its main ingredient — legumes, squash, potato — rather than by a roux or starch slurry.\"",
+        "choices": [
+          "Bisque",
+          "Purée soup",
+          "Consommé",
+          "Espagnole"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Purée soup in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Stocks, Soups & Sauces checkpoint: Which term is defined as follows? \"The floating mat of coagulated protein and vegetables that filters a consommé as it simmers; it must never be boiled or broken carelessly.\"",
+        "choices": [
+          "Roux",
+          "Sachet d'épices",
+          "Raft",
+          "Consommé"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Raft in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Stocks, Soups & Sauces checkpoint: Which term is defined as follows? \"A rich shellfish soup, classically thickened with rice and finished with cream, built on shellfish stock and shells.\"",
+        "choices": [
+          "Bisque",
+          "Roux",
+          "Sachet d'épices",
+          "Consommé"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Bisque in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Stocks, Soups & Sauces checkpoint: Which term is defined as follows? \"A hearty, chunky soup — classically with potatoes and dairy, as in New England clam chowder — served unstrained.\"",
+        "choices": [
+          "Consommé",
+          "Fumet",
+          "Chowder",
+          "Raft"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Chowder in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Stocks, Soups & Sauces checkpoint: Which term is defined as follows? \"Cooked equal parts fat and flour by weight, in white, blond and brown stages, used to thicken béchamel, velouté and espagnole.\"",
+        "choices": [
+          "Depouillage",
+          "Fumet",
+          "Roux",
+          "Chowder"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Roux in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Stocks, Soups & Sauces checkpoint: Which term is defined as follows? \"A concentrated fish stock, simmered only 30–45 minutes so the delicate bones do not turn it bitter or cloudy.\"",
+        "choices": [
+          "Purée soup",
+          "Fumet",
+          "Remouillage",
+          "Velouté"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Fumet in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Stocks, Soups & Sauces checkpoint: Which term is defined as follows? \"Milk thickened with a white roux, seasoned with onion piquet (bay-studded onion) and nutmeg; mother of Mornay and cream sauces.\"",
+        "choices": [
+          "Mirepoix",
+          "Bisque",
+          "Espagnole",
+          "Béchamel"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Béchamel in this program.",
+        "type": "recall"
+      }
+    ]
+  }
+}

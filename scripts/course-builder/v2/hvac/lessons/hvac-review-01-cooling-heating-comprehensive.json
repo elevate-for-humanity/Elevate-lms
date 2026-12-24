@@ -1,0 +1,101 @@
+{
+  "slug": "hvac-review-01-cooling-heating-comprehensive",
+  "moduleSlug": "hvac-certification-review-final-assessment",
+  "title": "Comprehensive Review: Cooling and Heating Systems",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Certification Review & Final Assessment",
+  "objectives": [
+    "Re-derive the course's core calculations from memory: Ohm's law, superheat/subcooling, CFM, temperature rise, COP, and electric-heat conversions",
+    "Walk one complete cooling call and one complete heating call aloud, in method order, naming every measurement and its healthy range",
+    "Identify personal weak topics from the module checkpoints and close them before the final exam"
+  ],
+  "keyTerms": [
+    {
+      "term": "Core calculation set",
+      "definition": "Ohm's/Watt's law; superheat and subcooling from the PT chart; CFM = ft² × FPM and CFM = BTU ÷ (1.08 × ΔT); temperature rise vs nameplate; COP; kW ↔ BTU/hr and amps."
+    },
+    {
+      "term": "Healthy ranges crib",
+      "definition": "Cooling ΔT ~18–22°F; superheat per chart (piston) or valve spec (TXV ~8–15°F); subcooling per nameplate (~8–15°F); TESP ≤ 0.5 in. w.c.; flame signal 2–6 µA; manifold 3.5 in. w.c. NG / 10–11 LP."
+    },
+    {
+      "term": "Method order (final form)",
+      "definition": "Interview → visual → airflow → electrical → refrigeration → prove (as-found/as-left)."
+    },
+    {
+      "term": "Weak-topic audit",
+      "definition": "Reviewing checkpoint misses by module and restudying the source lessons before the exam — the review's actual work."
+    },
+    {
+      "term": "Number discipline",
+      "definition": "Every claim in the review is attached to its formula or range; ranges quoted without sources are treated as unlearned."
+    }
+  ],
+  "contentHtml": "<p>This review compresses the technical course into the calculations and ranges you must carry without notes. ELECTRICAL: V = I × R in all three forms, P = V × I, R = V² ÷ P for elements, a 40 VA transformer budgeting 1.67 A at 24V, capacitor condemnation at ~10% under rating, and the winding sum rule (R–C + S–C = R–S). REFRIGERATION: the PT anchors (R-410A 118 psig ↔ 40°F; R-22 57 psig ↔ 40°F; R-454B dew 101 psig ↔ 40°F), superheat = suction-line temp − saturation temp, subcooling = saturation temp − liquid-line temp, TXV charged by subcooling to nameplate, piston by superheat to chart, and the five pair patterns from the troubleshooting module. AIRFLOW: 400 CFM/ton, CFM = ft² × FPM, CFM = BTU ÷ (1.08 × ΔT), TESP against 0.5 in. w.c., cooling ΔT 18–22°F. HEATING: sequence in order, manifold 3.5 in. w.c. natural gas and 10–11 propane, flame 2–6 µA, air-free CO ceiling ~400 ppm, oil's square-root rule and 138,500 BTU/gal, electric heat at 3,412 BTU per kW with amps = watts ÷ volts. HEAT PUMPS: COP = BTU out ÷ (kW × 3,412), balance point, defrost initiation/termination values, valve ΔT limit ~3°F.</p><p>Now run the two capstone calls aloud, in order, the way the exam's scenario questions will demand. COOLING CALL, 'weak cooling, second floor hot': interview (gradual, worse on hot afternoons), visual (filter clean, coil clean), airflow (TESP 0.68 — high; filter drop 0.28 — the first fault; corrected TESP 0.46, CFM verified), electrical (capacitor in spec, amps 13.8 vs RLA 15.2), refrigeration (pair: superheat 19°F vs 14 target, subcooling 4°F on a piston system... wait — piston systems are judged by superheat: 19 vs 14 says undercharge AFTER airflow is corrected, and the leak search finds the Schrader core weeping; core replaced, charge trimmed to 14°F superheat, as-left ΔT 20°F). HEATING CALL, 'furnace starts and stops': sequence walk (inducer, switch, igniter, burners light, blower, shutdown at 90 seconds), flame signal measured DURING the run at 0.7 µA — the sensor cleans to 3.4 µA and the furnace runs full cycles; rise verified 48°F in range; as-left recorded. In both calls the verdict was a number found in method order — that is the whole course in two stories.</p><p>Use the checkpoint record honestly: list every module where you needed a retake or scored under 90%, and restudy those lessons' weak topics first — the final exam samples all twelve modules roughly in proportion to their hours, so a skipped topic is a guaranteed donation of points. The exam's scenario questions are built from this course's scenarios: the frozen condensate trap, the fallen defrost sensor, the welded sequencer, the power-stealing thermostat, the restriction's high-high pair. If you can narrate those five stories with their numbers, you are ready. If you cannot, the stories — not the whole textbook — are your study list.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A piston system after airflow correction shows superheat 19°F against a 14°F target. The verdict is:",
+        "choices": [
+          "Overcharge",
+          "Undercharge — leak-search, repair, and trim to target",
+          "Restriction (needs high subcooling too)",
+          "Normal"
+        ],
+        "answerIndex": 1,
+        "rationale": "Piston judged by superheat; 19 > 14 after airflow is proven means charge is low.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which set is a healthy cooling system's vitals?",
+        "choices": [
+          "ΔT 20°F, TESP 0.46, amps near RLA, pair on target",
+          "ΔT 9°F, TESP 0.9, amps double RLA",
+          "Superheat 0°F, subcooling 0°F",
+          "Rise 90°F on a 40–70 plate"
+        ],
+        "answerIndex": 0,
+        "rationale": "The healthy set matches every range in the crib.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A furnace dies 90 seconds into every heat call, burners lit. First measurement:",
+        "choices": [
+          "Manifold pressure",
+          "Flame-sensor microamps during the run",
+          "Blower amps",
+          "Static pressure"
+        ],
+        "answerIndex": 1,
+        "rationale": "Light-then-die is the flame-proof pattern; measure the signal live.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "R–C reads 1.0 Ω and S–C reads 3.0 Ω on a compressor. R–S should read:",
+        "choices": [
+          "2.0 Ω",
+          "4.0 Ω",
+          "3.0 Ω",
+          "0 Ω"
+        ],
+        "answerIndex": 1,
+        "rationale": "The sum rule: 1.0 + 3.0 = 4.0 Ω.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The review's study priority is set by:",
+        "choices": [
+          "The longest modules",
+          "Your own checkpoint misses and sub-90% modules",
+          "Alphabetical order",
+          "Whatever the exam 'probably' skips"
+        ],
+        "answerIndex": 1,
+        "rationale": "Your evidence about yourself outranks guesses about the exam.",
+        "type": "recall"
+      }
+    ]
+  }
+}

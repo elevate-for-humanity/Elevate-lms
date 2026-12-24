@@ -1,0 +1,1051 @@
+{
+  "title": "Prestige Elevation Cosmetology Apprenticeship Workbook v2",
+  "slug": "cosmetology-workbook-v2",
+  "sections": [
+    {
+      "sectionNumber": 1,
+      "title": "Microbiology Foundations: Bacteria, Viruses, Fungi and Parasites",
+      "unit": "Infection Control & Safety",
+      "pdfPage": 1,
+      "lessonSlug": "cosmetology-infection-01-microbiology-foundations",
+      "teaching": "Infection control starts with knowing the enemy by name. Bacteria are single-celled and come in three shapes — cocci (round), bacilli (rod) and spirilla (spiral); only a minority are pathogenic, and staphylococci, which grow in clusters, are behind boils and MRSA. Viruses are not cells at all and ignore antibiotics, so the salon controls them with disinfection, single-use items and barriers. Fungi cause the tinea infections you must recognize on sight and refer out, and parasites such as head lice end a service before it starts. Every one of these organisms needs the full chain of infection — agent, reservoir, exit, transmission, entry, susceptible host — and every rule in this module exists to break one named link in that chain.",
+      "prompts": {
+        "explain": "Explain, using the chain of infection, why a disinfected comb stored on an open counter under a used towel can still infect the next client: name each link that remains unbroken in that setup.",
+        "checklist": [
+          "Name the three bacterial shapes and one disease example for each",
+          "List two viral, two fungal and one parasitic condition that require deferring service",
+          "State the 20-second hand-washing rule and the four moments it applies",
+          "Write the factual, non-diagnostic sentence you would put in a client record for a deferred service"
+        ],
+        "practice": "Under good light, perform a pre-service inspection on a mannequin head or a classmate (no service): list everything you observe about scalp and skin, mark each item 'serve', 'serve with precautions', or 'defer and refer', and have your instructor check your calls.",
+        "scenario": "A walk-in client mentions her child was sent home from school with head lice yesterday, and you then see movement at her hairline during the inspection. She asks you to 'just do the cut anyway, quickly.' Write exactly what you say and do, and which link of the chain your response breaks."
+      }
+    },
+    {
+      "sectionNumber": 2,
+      "title": "Cleaning, Disinfection and Sterilization: Levels, Dilutions and Contact Time",
+      "unit": "Infection Control & Safety",
+      "pdfPage": 2,
+      "lessonSlug": "cosmetology-infection-02-cleaning-disinfection-sterilization",
+      "teaching": "Cleaning, disinfection and sterilization are three different levels, and mixing them up is the most-tested error in this subject. Cleaning removes soil with soap and water — and it must come first, because soil inactivates disinfectant. Disinfection with an EPA-registered product destroys most pathogens on nonporous surfaces and is the level Indiana requires for implements; a standard quat solution mixes at 1:64 (2 ounces per gallon) and needs a full 10 minutes of wet contact time. Sterilization destroys spores too, belongs to medical instruments, and is not what a UV cabinet or a blue jar does. Porous items cannot be disinfected at all — they are used once and discarded.",
+      "prompts": {
+        "explain": "Explain why 'I disinfected it' is a false statement for each of these: a comb sprayed and wiped dry in one minute, a comb dropped unwashed into the quat jar, and an emery board sprayed after a pedicure. Name the specific rule each case breaks.",
+        "checklist": [
+          "Write the quat mixing math for 1 gallon, 1/2 gallon and 1 quart at 1:64",
+          "State the 10-minute contact-time rule and what restarts the clock",
+          "List three porous items that are discarded after one client",
+          "Record where the EPA registration number and contact time appear on your salon's disinfectant label"
+        ],
+        "practice": "Mix a practice batch of quat solution at 1:64 for one quart using water and a food-coloring stand-in concentrate: measure exactly 0.5 ounce, label the container with contents, dilution and date, and have your instructor verify the measurement.",
+        "scenario": "Your jar solution was mixed Monday and it is now Thursday; it looks slightly cloudy and a coworker says 'it still smells strong, it's fine.' Using the label-first rule and the fresh-solution practice from this section, write your response and the steps you take before the first client sits down."
+      }
+    },
+    {
+      "sectionNumber": 3,
+      "title": "Blood Exposure, OSHA Standards and Safety Data Sheets",
+      "unit": "Infection Control & Safety",
+      "pdfPage": 3,
+      "lessonSlug": "cosmetology-infection-03-blood-exposure-osha-sds",
+      "teaching": "A nick that draws blood triggers a fixed sequence, and the order is the test: stop the service, glove up, clean and bandage the client, then clean and disinfect implements and surfaces with a product effective against bloodborne pathogens, dispose of contaminated items in the sharps/biohazard container, wash hands, and log the incident. OSHA stands behind the sequence twice — the Bloodborne Pathogens Standard requires an exposure control plan, training and standard precautions (treat all blood as infectious), and the Hazard Communication Standard requires a labeled container and an accessible 16-section Safety Data Sheet for every chemical, with Section 4 holding the first-aid steps you need mid-incident.",
+      "prompts": {
+        "explain": "Explain why the blood-exposure procedure puts the client's bandage before the shears' disinfection, and what standard precautions add to that reasoning — specifically, why the client's answer to 'are you healthy?' must never change the procedure.",
+        "checklist": [
+          "Write the blood-exposure sequence in order, from 'stop' to 'log'",
+          "Name the two OSHA standards in this section and one requirement of each",
+          "List SDS Sections 2, 4, 7 and 8 and what each answers",
+          "State where your salon's SDS library and sharps container are located"
+        ],
+        "practice": "Find the SDS for your salon's relaxer or developer (paper or digital): time yourself locating Section 4, then write out its eye-contact and skin-contact first-aid steps in your own words and note the total time it took you to find them.",
+        "scenario": "Mid-manicure, you push a cuticle and the client's finger bleeds onto the table and your file. A coworker reaches to wipe the table with a towel and keep working. Narrate your next five actions in order, including what happens to the file and why it cannot be disinfected for reuse."
+      }
+    },
+    {
+      "sectionNumber": 4,
+      "title": "Salon Safety, Ergonomics and Emergency Response",
+      "unit": "Infection Control & Safety",
+      "pdfPage": 4,
+      "lessonSlug": "cosmetology-infection-04-salon-safety-emergencies",
+      "teaching": "Salon safety is three habits running in parallel. Hazard control is a standing routine — dry floors, routed cords, holstered thermal tools, ventilation for chemical vapors, and an opening walk-through that treats every station as an inspection. Ergonomics is the slow hazard: work held between hip and chest height, elbows in, wrists neutral, light tools and rotated tasks are what keep a ten-year career possible. Emergencies run on scripts — fainting means recline, loosen, elevate and monitor; an eye splash means 15 minutes of flushing and SDS Section 4; swelling with wheezing after a product means 911 before anything else. And every incident closes with a factual same-day report.",
+      "prompts": {
+        "explain": "Explain the reasoning behind 'nothing by mouth until fully recovered' for a fainting client, and behind '911 before rinsing decisions' when swelling and wheezing follow a color application — what risk is each rule managing?",
+        "checklist": [
+          "List the five opening walk-through checks from this section",
+          "State the 15-minute eyewash rule and the SDS section that confirms it",
+          "Name three ergonomic controls for cutting work and the injury each prevents",
+          "Write the five fields a same-day incident report must contain"
+        ],
+        "practice": "Set up a cutting station for a classmate of a different height than your last client: adjust the chair so the mannequin's work zone sits between your hip and chest, route the dryer cord, holster the thermal tools, then photograph or sketch the setup and note each ergonomic choice.",
+        "scenario": "Halfway through a perm, your client says the room is spinning and her hands feel tingly; at the same moment you notice a strong chemical smell and realize the ventilation fan is off. Write your ordered response — client first, environment second, documentation last — with the exact decision point at which you call 911."
+      }
+    },
+    {
+      "sectionNumber": 5,
+      "title": "Checkpoint: Infection Control & Safety",
+      "unit": "Infection Control & Safety",
+      "pdfPage": 5,
+      "lessonSlug": "cosmetology-infection-05-checkpoint",
+      "teaching": "This checkpoint closes Module 1 by testing the module as one system rather than four lessons: the organisms and the chain they travel, the three decontamination levels and their numbers (1:64, 10 minutes, 20 seconds, 15 minutes), the blood-exposure sequence, the two OSHA standards, and the emergency scripts. A miss on this checkpoint is diagnostic — each question maps back to one lesson in the module, and the honest response to a score under 80 is to restudy that lesson, not to retake until the answers feel familiar. Infection control is also the subject most likely to appear inside other subjects' questions on the state examination, because every service question quietly assumes it.",
+      "prompts": {
+        "explain": "Explain how one weak habit — reusing a 'disinfected' porous file — defeats three separate controls taught in this module at once: the porous-item rule, the clean-before-disinfect rule, and standard precautions.",
+        "checklist": [
+          "Write the module's five load-bearing numbers from memory",
+          "Sequence the seven blood-exposure steps without looking",
+          "Name the organism group for: MRSA, hepatitis B, tinea pedis, head lice",
+          "State which SDS section answers: first aid, hazards, PPE, storage"
+        ],
+        "practice": "Run a timed station audit: in ten minutes, inspect a classmate's station against this module's rules (jar date and clarity, clean-container storage, porous items, cord and floor hazards, eyewash access) and write the violation list with the rule each item breaks.",
+        "scenario": "At 4:40 p.m. a stylist nicks a client, wipes the shears on a towel, and finishes the cut because the next client is waiting. Reconstruct the incident as it should have run, minute by minute, and identify every rule broken in the version that actually happened."
+      }
+    },
+    {
+      "sectionNumber": 6,
+      "title": "Skeletal and Muscular Systems for the Cosmetologist",
+      "unit": "Anatomy & Physiology incl. Electricity & Light Therapy",
+      "pdfPage": 6,
+      "lessonSlug": "cosmetology-anatomy-01-skeletal-muscular",
+      "teaching": "The skull is the cosmetologist's map: frontal, parietal, occipital and temporal bones give cutting its landmarks — the parietal ridge above all — while the maxilla stays fixed and the mandible moves. Muscles are read in threes: origin (fixed), insertion (moving) and action. The epicranius moves the scalp as one sheet joined by the aponeurosis; the masseter and temporalis do the chewing and hold the jaw's tension; the sternocleidomastoid turns the head; the trapezius carries the shoulders. Massage follows fiber direction and anatomy, and stays light over the front of the neck, where thin platysma covers vessels and the thyroid.",
+      "prompts": {
+        "explain": "Explain, in origin–insertion–action terms, why turning a client's head to rinse the far side of the nape at the shampoo bowl engages the sternocleidomastoid, and why a scalp massage can move the whole scalp at once.",
+        "checklist": [
+          "Label the four cranium bones and the parietal ridge on a head diagram",
+          "Give origin, insertion and action for the masseter and the sternocleidomastoid",
+          "Name the muscle that closes the eye and the one that puckers the lips",
+          "State the front-of-neck pressure rule and the anatomy behind it"
+        ],
+        "practice": "On a mannequin head, mark the frontal, parietal, temporal and occipital bones and the parietal ridge with removable tape labels; then trace the epicranius, masseter, temporalis and trapezius on a classmate (over clothing, no pressure) and have your instructor verify each location.",
+        "scenario": "During a scalp massage a client asks you to 'press really hard right here' and points to the front of her throat, saying it feels tight. Write your response — what you will not do, the anatomy reason in plain language, and what you can offer instead."
+      }
+    },
+    {
+      "sectionNumber": 7,
+      "title": "Nervous and Circulatory Systems: Nerves of the Head and Blood Supply",
+      "unit": "Anatomy & Physiology incl. Electricity & Light Therapy",
+      "pdfPage": 7,
+      "lessonSlug": "cosmetology-anatomy-02-nervous-circulatory",
+      "teaching": "The nervous system divides into the central system (brain and cord) and the peripheral nerves, which are sensory (to the brain), motor (from the brain) or mixed. The trigeminal nerve is the face's chief sensory nerve in three branches; the facial nerve runs the expression muscles. Pain and burning during a service are sensory data, and the trained response is to stop and assess — never to push through for timing. The heart is a double pump: right side to the lungs, left side to the body. The scalp is fed by the external carotid artery, which explains both its brisk bleeding and the temporary rise in local blood flow from massage — an effect you may describe but never inflate into a regrowth promise.",
+      "prompts": {
+        "explain": "Explain why 'the product is supposed to tingle' is a dangerous sentence during a chemical service, using sensory-nerve function — and write the replacement sentence a professional uses when a client reports burning.",
+        "checklist": [
+          "Trace the blood path from right atrium to scalp in order",
+          "Name the three trigeminal branches and the face region each serves",
+          "Distinguish sensory, motor and mixed nerves with one salon example each",
+          "State the massage claim you may make about blood flow and the one you may not"
+        ],
+        "practice": "Draw and label a two-loop circulation diagram (pulmonary and systemic) and a face map of the trigeminal branches; then find your carotid pulse with one light fingertip and write down why deep neck pressure is prohibited.",
+        "scenario": "A client with a diagnosed nerve condition asks whether your scalp massage can 'fix the numbness' in her scalp. Write your answer: what massage can and cannot do, in plain language, and the referral you offer."
+      }
+    },
+    {
+      "sectionNumber": 8,
+      "title": "Skin Histology and Physiology: Layers, Glands and Functions",
+      "unit": "Anatomy & Physiology incl. Electricity & Light Therapy",
+      "pdfPage": 8,
+      "lessonSlug": "cosmetology-anatomy-03-skin-histology-physiology",
+      "teaching": "Skin is two divisions over a cushion: the epidermis — avascular, born in the basal layer where melanocytes also sit, and shed from the stratum corneum on roughly a four-week cycle — and the dermis, thick with collagen, elastin, vessels, nerves, follicles and glands, resting on subcutaneous fat. Sebaceous glands oil the follicle's world; eccrine sweat glands cool the whole body while apocrine glands wake at puberty in the underarm and groin. The arrector pili raises goosebumps. And the six functions — protection, sensation, heat regulation, excretion, secretion, absorption — each translate directly into a service rule, from glove discipline to why broken skin cancels a facial.",
+      "prompts": {
+        "explain": "Explain why judging a new home-care routine after four days contradicts epidermal physiology, and why the same physiology makes 'instant resurfacing' claims for a single facial misleading.",
+        "checklist": [
+          "Draw and label the seven structures named in this section's practice task",
+          "Match each of the six skin functions to one service decision",
+          "State the approximate epidermal turnover time and where cells are born and shed",
+          "Name which gland type is absent from palms and soles and one consequence"
+        ],
+        "practice": "Build a labeled skin cross-section model or drawing from memory, then check it against the lesson: correct every misplaced structure in a different color and list what you corrected.",
+        "scenario": "A client with chronically dry, flaking hands asks why her palms 'never get oily like her face.' Answer using gland distribution — and recommend the in-scope hand-care adjustment that follows from it."
+      }
+    },
+    {
+      "sectionNumber": 9,
+      "title": "Electricity for Cosmetologists: Currents, Circuits and Safety",
+      "unit": "Anatomy & Physiology incl. Electricity & Light Therapy",
+      "pdfPage": 9,
+      "lessonSlug": "cosmetology-anatomy-04-electricity-currents-modalities",
+      "teaching": "Electricity has two currents — DC, steady and one-directional from batteries and galvanic machines, and AC, reversing, from the wall — translated by rectifiers (AC to DC), converters (DC to AC) and transformers (voltage up or down). Four units answer nearly every question: volt (pressure), ampere (flow), ohm (resistance) and watt (power = volts × amps, so a 1,875 W dryer on 120 V draws about 15.6 A and owns its circuit). Conductors carry current, insulators block it, breakers and fuses open overloaded circuits, grounding gives stray current a safe path, and a GFCI trips in milliseconds when current leaks — a report of a fault, never a nuisance.",
+      "prompts": {
+        "explain": "Explain, using watts = volts × amps, why a station running two 1,500 W dryers and a 1,000 W heater on one 120 V / 20 A circuit will keep tripping its breaker — show the arithmetic and state the fix that respects the protection.",
+        "checklist": [
+          "Compute the amp draw of a 900 W steamer and a 1,600 W dryer on 120 V",
+          "Define volt, ampere, ohm and watt in one line each",
+          "State what a rectifier, converter and transformer each do",
+          "List the five station electrical rules from this section"
+        ],
+        "practice": "Do a station electrical audit: list every powered device and its wattage, total the load on your circuit, inspect every cord, test the nearest GFCI, and write the audit up with any tag-outs.",
+        "scenario": "A coworker dries a client's hair while standing in a puddle from a leaking bowl hose, using a dryer whose cord is frayed and taped. Identify every electrical hazard in the scene, the rule each breaks, and your first three actions."
+      }
+    },
+    {
+      "sectionNumber": 10,
+      "title": "Light Therapy and Electrical Modalities: Galvanic, High Frequency and Light",
+      "unit": "Anatomy & Physiology incl. Electricity & Light Therapy",
+      "pdfPage": 10,
+      "lessonSlug": "cosmetology-anatomy-05-light-therapy-electrical-modalities",
+      "teaching": "Galvanic current does chemistry: the negative pole's alkaline reaction softens sebum for desincrustation, and iontophoresis uses like-charge repulsion to push water-soluble products into the skin — pick the pole by the product's charge. High-frequency (Tesla) current trades places: alternating, high frequency, low voltage through a glowing glass electrode, briefly applied, with hard contraindications — pacemaker, metal implants, pregnancy, broken skin, and no alcohol-based product near its spark. Light sorts by wavelength: visible LED for cosmetic claims only, infrared for heat at about 30 inches with a timer and an attendant, and ultraviolet — germicidal but damaging, and never a substitute for disinfection, whatever the cabinet claims.",
+      "prompts": {
+        "explain": "Explain iontophoresis to a client in plain language — why the machine's pole must match her serum's charge — and then explain why the same matching logic makes the negative pole correct for desincrustation instead.",
+        "checklist": [
+          "State the pole and purpose for desincrustation and for a negatively charged iontophoresis product",
+          "List four high-frequency contraindications",
+          "Give the infrared lamp distance and the two attendance rules",
+          "Write the one-sentence correction for the UV-cabinet sterilization claim"
+        ],
+        "practice": "On a mannequin or classmate (machine off or on the lowest training setting per your instructor), rehearse the full screening script and setup for desincrustation and for high frequency, narrating each contraindication check aloud.",
+        "scenario": "A client with a pacemaker asks for 'that violet light facial she saw online' and offers to sign a waiver. Write your refusal and alternative: the contraindication, why a waiver does not change it, and the in-scope service you offer instead."
+      }
+    },
+    {
+      "sectionNumber": 11,
+      "title": "Checkpoint: Anatomy, Physiology, Electricity and Light Therapy",
+      "unit": "Anatomy & Physiology incl. Electricity & Light Therapy",
+      "pdfPage": 11,
+      "lessonSlug": "cosmetology-anatomy-06-checkpoint",
+      "teaching": "Module 2's checkpoint spans the whole foundation: skull landmarks and the origin–insertion rule, the trigeminal and facial nerves, the heart's double circuit and the external carotid's scalp supply, the skin's layers and glands, the four electrical units and the watts-to-amps calculation, and the modality rules — negative pole for desincrustation, like-charge repulsion for iontophoresis, high-frequency contraindications, infrared distance, and the truth about UV. These are the facts the rest of the course quietly assumes: cutting reads the skull, massage reads the muscles, chemical safety reads the nerves' warnings, and facials read the skin's layers.",
+      "prompts": {
+        "explain": "Explain how a single facial service touches all five systems in this module in sequence — bones, muscles, nerves, blood and skin — naming one decision in the service that each system controls.",
+        "checklist": [
+          "Give origin/insertion/action for one muscle and the blood path to the scalp",
+          "Compute amps for a 1,100 W tool on 120 V (show the division)",
+          "Match gland to secretion for sebaceous, eccrine and apocrine",
+          "Write the polarity rule for iontophoresis in one sentence"
+        ],
+        "practice": "From memory, draw the three maps of this module — skull landmarks, trigeminal branches, skin cross-section — then grade each against the lessons and log every correction.",
+        "scenario": "A study partner insists anatomy is 'just memorization' that real stylists never use. Write a three-example rebuttal drawn from this module: one cutting decision, one massage decision and one modality decision that anatomy changes."
+      }
+    },
+    {
+      "sectionNumber": 12,
+      "title": "Hair Structure and Chemistry: Cortex, Medulla, Bonds and the pH Scale",
+      "unit": "Hair Theory, Scalp & Hair Analysis",
+      "pdfPage": 12,
+      "lessonSlug": "cosmetology-hair-01-structure-chemistry-ph",
+      "teaching": "Hair is three layers and three bond types. The cuticle is the protective scale shell, the cortex is the working layer — keratin, pigment and strength — and the medulla is an optional core. Peptide bonds run lengthwise; hydrogen and salt bonds are the weak physical cross-links that water and heat reset, which is all a blowout or wet set ever rearranges; disulfide bonds are the strong chemical cross-links that only perms and relaxers may rearrange, at the price of structural strength when they are mistimed. The pH scale is logarithmic: hair lives at 4.5–5.5, color works near 9–10, hydroxide relaxers reach 12–14, and acid closes what alkali opens.",
+      "prompts": {
+        "explain": "Explain to a client — accurately, in plain words — why her blowout 'fell out' in the rain but her perm did not, using the bond map; then explain why that same map means a relaxer can never be 'undone,' only grown out.",
+        "checklist": [
+          "Label the three shaft layers and state where pigment and strength live",
+          "Name the three side-bond types and one service that changes each",
+          "Place water, acid-balanced shampoo, permanent color and hydroxide relaxer on the pH scale",
+          "State the tenfold rule for pH steps and compute the difference between pH 5 and pH 11"
+        ],
+        "practice": "Test three salon products with pH strips or a meter (per your instructor's setup), record the readings, and write one sentence for each on what its pH predicts it will do to the cuticle.",
+        "scenario": "A client asks you to perm her hair one week after a hydroxide relaxer 'since both are chemical, it should be fine.' Use bond chemistry to explain the refusal: what each service did to the disulfide bonds and what a second rearrangement risks."
+      }
+    },
+    {
+      "sectionNumber": 13,
+      "title": "Growth Cycle and Hair Properties: Texture, Density, Porosity, Elasticity",
+      "unit": "Hair Theory, Scalp & Hair Analysis",
+      "pdfPage": 13,
+      "lessonSlug": "cosmetology-hair-02-growth-texture-porosity",
+      "teaching": "Hair cycles through anagen (growth, 2–6 years, ~90% of hairs), catagen (a 2–3 week transition) and telogen (rest, ~3 months, then shedding — 50 to 100 hairs a day is normal). Four measured properties drive design: texture (strand diameter), density (hairs per square inch), wave pattern (read dry and natural), porosity (the cuticle's openness, read by the slide test) and elasticity (wet stretch up to ~50% with return). Texture and density are independent — fine-and-much is a different head from coarse-and-little — and porosity and elasticity, re-measured every visit, are the inputs that decide whether a chemical service proceeds and on what timing.",
+      "prompts": {
+        "explain": "Explain why 'she has thick hair' is a professionally useless sentence: restate it as two independent measurements, and give one cutting decision and one color decision that change depending on which measurement is actually high.",
+        "checklist": [
+          "Write the three growth phases with durations and scalp percentages",
+          "State the slide-test result for low vs. high porosity",
+          "Give the healthy wet-elasticity standard in numbers",
+          "Record the normal daily shedding range and two referral triggers"
+        ],
+        "practice": "Perform a full five-property analysis on a classmate or mannequin: wave pattern, texture in three zones, density, slide test in two zones, wet elasticity on a shed strand — and file it as a completed client analysis record.",
+        "scenario": "A returning client's new growth reads average porosity, but her previously lightened lengths catch hard on the slide test and a strand snaps when stretched. Write the chemical-service decision this analysis forces, and the sentence you say to the client."
+      }
+    },
+    {
+      "sectionNumber": 14,
+      "title": "Scalp and Hair Analysis: Disorders, Conditions and Referral Lines",
+      "unit": "Hair Theory, Scalp & Hair Analysis",
+      "pdfPage": 14,
+      "lessonSlug": "cosmetology-hair-03-scalp-analysis-disorders",
+      "teaching": "Analysis runs in a fixed order — consult, observe zone by zone under light, palpate and test, classify, record factually — and the record describes rather than diagnoses. The vocabulary of findings: pityriasis in its dry simplex and greasy steatoides forms, seborrheic dermatitis at the oil-rich margins, psoriasis as non-contagious silvery plaques, alopecia in areata, pattern and traction forms, and the shaft defects trichoptilosis and trichorrhexis nodosa. The referral line never moves: contagious, inflamed, oozing, painful, unidentified or suddenly changing findings stop the service and go to a medical professional; the rest is recorded and monitored across visits.",
+      "prompts": {
+        "explain": "Explain why a cosmetologist's record must say 'smooth round patch of hair loss, left crown' and never 'alopecia areata' — what legal and client-care work does that wording discipline do?",
+        "checklist": [
+          "Write the five-step analysis sequence in order",
+          "Contrast pityriasis simplex and steatoides by flake appearance",
+          "Name the three alopecia patterns in this section and one visible sign of each",
+          "List four findings that trigger stop-and-refer"
+        ],
+        "practice": "Run a full recorded analysis on a classmate: complete the consult questions, the zone-by-zone observation, and a factual record entry for anything you find (or a clean-bill entry), and have your instructor grade the wording for diagnostic language.",
+        "scenario": "A long-time client develops a red, weeping patch behind one ear between visits and asks you to 'just color around it.' Write your response: the service decision, the factual record entry, and the referral language you use."
+      }
+    },
+    {
+      "sectionNumber": 15,
+      "title": "Shampooing, Conditioning and Scalp Massage: Procedure and Product Selection",
+      "unit": "Hair Theory, Scalp & Hair Analysis",
+      "pdfPage": 15,
+      "lessonSlug": "cosmetology-hair-04-shampoo-condition-scalp-massage",
+      "teaching": "The shampoo bowl is an analysis station with a procedure. Selection is analytical: clarifying for buildup before chemicals, chelating for minerals, moisturizing and acid-balanced for fragile or colored hair — because surfactant strength is a dial, not a default. The procedure has fixed standards: drape first, water warm and wrist-tested, hair fully wet before product, manipulations with finger cushions and never nails, rinse to clean-running water, conditioner at pH 4.5–5.5 from mid-shaft to ends with its contact time honored, detangling from the ends up. Scalp massage is a named sequence — stroking, kneading, rotational — over the epicranius sheet, at confirmed pressure, and never over broken or inflamed skin.",
+      "prompts": {
+        "explain": "Explain why 'two lathers, always' is as wrong as 'one lather, always': state the actual decision rule for a second lather and the hair states that argue each way.",
+        "checklist": [
+          "Match shampoo type to: pre-perm buildup, swimmer's minerals, fresh color, dry fragile hair",
+          "State the water-temperature rule and its three reasons",
+          "Name the three scalp manipulations and the body part that performs them",
+          "Give the conditioner pH band and application zone"
+        ],
+        "practice": "Perform a complete shampoo and conditioning service on a classmate or mannequin narrating each standard as you meet it — selection reason, wrist test, manipulations, rinse test, conditioner timing — while your instructor checks the narration against the procedure.",
+        "scenario": "A client complains her color 'washed out in two weeks' and you learn she shampoos daily in very hot water with a clarifying shampoo 'because it feels cleaner.' Write the home-care correction you give her, grounded in surfactants, temperature and pH."
+      }
+    },
+    {
+      "sectionNumber": 16,
+      "title": "Checkpoint: Hair Theory, Scalp & Hair Analysis",
+      "unit": "Hair Theory, Scalp & Hair Analysis",
+      "pdfPage": 16,
+      "lessonSlug": "cosmetology-hair-05-checkpoint",
+      "teaching": "Module 3's checkpoint verifies the analyst's toolkit as one instrument: the shaft's three layers and the bond map, the logarithmic pH scale with its service landmarks (4.5–5.5 hair, 9–10 color, 12–14 hydroxide relaxer), the growth cycle's percentages and the normal shedding arithmetic, the five measured properties with their tests, the disorder vocabulary from pityriasis to trichoptilosis, and the referral line that turns observation into professional action. Every later module spends what this one earns — a formulation, a rod choice or a cutting plan is only as good as the analysis underneath it.",
+      "prompts": {
+        "explain": "Explain why two clients can receive the same color formula on paper and need different services in practice: trace the difference through porosity and elasticity readings to the formulation decisions they change.",
+        "checklist": [
+          "State anagen/telogen durations and percentages and the shedding range",
+          "Give the pH landmarks: hair, permanent color, hydroxide relaxer",
+          "Name the test and healthy standard for elasticity",
+          "Define trichoptilosis and trichorrhexis nodosa in one line each"
+        ],
+        "practice": "Complete a blind analysis drill: your instructor presents three described or mannequin heads; for each, produce the five-property record, the disorder observations in factual language, and a serve / serve-with-precautions / refer decision with reasons.",
+        "scenario": "A client books 'the same perm as last year,' but this year's analysis shows high porosity and a strand that stretches and stays limp. Write the consultation: what changed, what it means, and the redesigned plan you propose instead."
+      }
+    },
+    {
+      "sectionNumber": 17,
+      "title": "Cutting Theory: Elevation, Guidelines and the Four Named Cuts",
+      "unit": "Haircutting & Hair Styling",
+      "pdfPage": 17,
+      "lessonSlug": "cosmetology-cutting-01-elevation-named-cuts",
+      "teaching": "Cutting is elevation applied consistently. At 0° hair is cut at natural fall — the blunt cut, maximum weight, one solid line. At 45° lengths stack into graduation, the wedge of weight behind the classic bob. At 90° from every point of the curved head, equal finger lengths become uniform layers. At 180° overdirection to a stationary guide, the hair that travels furthest falls longest — the long-layer cut. Guidelines make it repeatable (stationary for overdirected cuts, traveling for uniform and graduated work), cross-checking in the opposite direction verifies it, and wave-pattern shrinkage plus the rule 'cut less first' protect the result.",
+      "prompts": {
+        "explain": "Explain why the same 90° elevation produces equal layers on a curved head but would produce a flat shelf on a flat board — what role does the head's curvature play in the uniform layer cut?",
+        "checklist": [
+          "State the elevation and weight result for blunt, graduated, uniform and long-layer cuts",
+          "Distinguish stationary from traveling guidelines with one cut that uses each",
+          "Write the cross-check definition and when it is performed",
+          "State the shrinkage rule for curly hair and the conservative-cutting rule"
+        ],
+        "practice": "On a mannequin, execute just the guideline and first two sections of each of the four cuts (eight starts total), labeling each with its elevation; have your instructor verify the angles with a visual check before you continue each.",
+        "scenario": "A fine-haired client asks for 'lots of layers to make it look thicker.' Using weight logic, explain why heavy layering works against her goal and which named cut you recommend instead — and what you would do if she still insists."
+      }
+    },
+    {
+      "sectionNumber": 18,
+      "title": "Blunt and Graduated Cuts: Full Procedure",
+      "unit": "Haircutting & Hair Styling",
+      "pdfPage": 18,
+      "lessonSlug": "cosmetology-cutting-02-blunt-graduated-procedure",
+      "teaching": "The blunt cut is 0° discipline: four sections, half-inch horizontal subsections, fingers parallel to the floor, light even tension (because wet hair under tension rebounds shorter), each subsection cut to a visible guide, and the perimeter judged in the client's mirror. The graduated cut is 45° discipline: a low-elevation nape guide, then angled fingers making each subsection slightly longer than the one below so the stack — and its visible weight line — builds smoothly. Errors are diagnosed to their variable: a shelf means elevation collapsed toward 0°, a wispy perimeter means it crept toward 90°, and an uneven line usually means tension or subsection control failed. Every cut finishes dry, in natural fall, or it is not finished.",
+      "prompts": {
+        "explain": "Explain why a graduated cut can fail in two opposite directions — shelf and wisp — from a single variable, and why the corrections are opposite even though the symptom location looks similar.",
+        "checklist": [
+          "State subsection thickness and finger position for the blunt perimeter",
+          "Give the elevation sequence for graduation from nape guide to stack",
+          "Write the diagnosis-and-fix pairs for shelf, wisp and uneven perimeter",
+          "State the dry-finish completion standard in one sentence"
+        ],
+        "practice": "On a mannequin, cut one side blunt and one side graduated to the same perimeter length; photograph both profiles, label the weight line on the graduated side, and write a two-paragraph comparison of where weight sits and why.",
+        "scenario": "Mid-graduation you realize the weight line has shelved at the occipital on the left side only. Write your correction sequence — what you check first, what you re-cut and at what elevation, and what you say to the client about the extra five minutes."
+      }
+    },
+    {
+      "sectionNumber": 19,
+      "title": "Uniform and Long-Layer Cuts, Clipper Work, Texturizing and Razor Cutting",
+      "unit": "Haircutting & Hair Styling",
+      "pdfPage": 19,
+      "lessonSlug": "cosmetology-cutting-03-uniform-long-layer-clipper-razor",
+      "teaching": "The two layer cuts are opposite guide strategies: uniform layer travels a guide at a true 90° from every point of the curved head, while long layer holds one stationary guide and overdirects everything to 180°, so distance traveled becomes length fallen. Clipper work is arithmetic — guards in eighths of an inch, #3 leaving 3/8 inch — plus blending by guard steps, rocking out, and clipper-over-comb, where the comb's curve does the blending. Texturizing is restrained weight removal matched to hair type: point cutting softens, notching separates thick hair, slithering tapers, thinning shears near a curly surface manufacture frizz, and the razor gives the softest edge on the right hair and frays the wrong hair.",
+      "prompts": {
+        "explain": "Explain why incomplete overdirection in a long-layer cut produces a specific, predictable error pattern — and how you would locate the offending sections during the cross-check.",
+        "checklist": [
+          "Convert guards #1, #2, #4 and #8 to inches",
+          "Contrast the guide strategy of uniform layer vs. long layer in one sentence each",
+          "Match texturizing technique to effect: soften a line, remove bulk, taper a shaft, softest edge",
+          "State the razor-cutting exclusions"
+        ],
+        "practice": "On a mannequin, blend a clipper side panel from a #2 at the bottom to shear-length at the top using guard steps and clipper-over-comb; photograph the blend line before and after and annotate what removed it.",
+        "scenario": "A thick-haired client asks you to 'thin it a lot, everywhere, right up to the roots' with thinning shears. Explain the regrowth consequence in plain language and propose the texturizing plan you will actually perform."
+      }
+    },
+    {
+      "sectionNumber": 20,
+      "title": "Thermal Styling: Blow-Drying, Marcel and Electric Irons, Pressing",
+      "unit": "Haircutting & Hair Styling",
+      "pdfPage": 20,
+      "lessonSlug": "cosmetology-cutting-04-thermal-styling",
+      "teaching": "Thermal styling is hydrogen-bond management with a temperature budget. The bands are numbers: fine or fragile hair at 250–300°F, medium at 300–350°F, coarse and resistant up to 400–450°F only when condition allows — and condition always outranks texture, so lightened hair drops a band. Shape sets on cooling, not on heating, which is why sections cool in shape and a hot-brushed curl falls. The blowout runs on airflow down the shaft and brush diameter as the design dial; irons work dry hair in barrel-width sections; a pressing comb proves itself on white paper before it touches a head; and a client's 'too hot' is a sensor reading that ends the pass instantly.",
+      "prompts": {
+        "explain": "Explain the full causal chain from 'the client brushed her curls while they were still warm' to 'the style fell by noon,' using hydrogen bonds — and state the two procedural steps that prevent it.",
+        "checklist": [
+          "Write the three temperature bands and the condition-override rule",
+          "State brush-diameter logic for smooth vs. curly blowout results",
+          "Define single press and double press",
+          "Give the paper-test result that means 'too hot' and the response"
+        ],
+        "practice": "Perform a full blowout on a mannequin at the correct band for its (assigned) condition, narrating temperature choice, airflow direction, section size and cool-down; then flat-iron one panel in a single smooth pass and log the settings used.",
+        "scenario": "A client with fine, lightened hair demands 450°F 'because that's what works at home' and shows you breakage at her front hairline. Write the consultation: the damage evidence, the band you will use, and what result you can honestly promise."
+      }
+    },
+    {
+      "sectionNumber": 21,
+      "title": "Wet Styling, Finger Waves, Roller Sets and Updos",
+      "unit": "Haircutting & Hair Styling",
+      "pdfPage": 21,
+      "lessonSlug": "cosmetology-cutting-05-wet-styling-updos",
+      "teaching": "Wet styling sets hydrogen bonds by placement and diameter. Placement is the volume dial — on-base for maximum lift, half-base for medium, off-base for calm movement — and roller diameter is counted in wraps: about 2.5 wraps dry as a curl, 1.5 as a wave, 1 as body. Pincurl bases are shaped to their location, triangular at the hairline so the front does not split. Finger waves teach directional control underneath everything. An updo is construction: backcombed foundation, pins driven against the pull and crossed to lock, every pin hidden, silhouette judged in the mirror, and the whole structure movement-tested before the client stands up.",
+      "prompts": {
+        "explain": "Explain why 'the set had no body' is a diagnosis problem with two candidate causes in this section — placement and wrap count — and how you would determine which one failed from the dried result.",
+        "checklist": [
+          "State the volume result for on-base, half-base and off-base placement",
+          "Give wrap counts for curl, wave and body results",
+          "Name the three pincurl base shapes and where each belongs",
+          "Write the four updo anchoring rules"
+        ],
+        "practice": "Set one side of a mannequin on-base and the other off-base with the same rollers, dry fully, release, and photograph: annotate the volume difference and the placement that caused it.",
+        "scenario": "Thirty minutes before a wedding, your updo client shakes her head and two sections slide. Write your repair sequence — what you check, how you re-anchor differently, and the movement test you repeat before she leaves."
+      }
+    },
+    {
+      "sectionNumber": 22,
+      "title": "Simulation: Styling Station 3D — Sectioning and Station Work",
+      "unit": "Haircutting & Hair Styling",
+      "pdfPage": 22,
+      "lessonSlug": "cosmetology-cutting-06-station-3d-simulation",
+      "teaching": "This simulation rehearses the physical grammar of Modules 3 and 4 at a 3D station: read the landmarks first (parietal ridges bounding the top, occipital bounding the nape, the crown's whorl read before it is fought), part into top, sides, crown and nape, lay the station in service order, and call each zone's thermal target and temperature band before heat is applied — because fragile ends never inherit the roots' setting. The top section is the client's mirror view, the nape is the perimeter's proof and the last check, and the decision order — analyze, section, organize, heat — is the skill being built.",
+      "prompts": {
+        "explain": "Explain why sectioning is a measurement system and not tidiness: name one error that a sectioned service catches at the cross-check that an unsectioned service discovers only on the client's way out.",
+        "checklist": [
+          "Name the landmarks bounding the top and nape sections",
+          "State the station layout order in four stages",
+          "Give the three thermal target zones and what each accomplishes",
+          "Write the reverse-order finish check and why nape is last"
+        ],
+        "practice": "At a real station, set up for a full cut-and-finish service from an empty surface in under five minutes: sections ready, station in service order, thermal tools holstered — then have your instructor audit the layout against this section's sequence.",
+        "scenario": "In the simulation your crown sections keep collapsing toward the whorl and your ends panel is set to the roots' temperature. Write the two corrections — one design, one safety — and the order you apply them in."
+      }
+    },
+    {
+      "sectionNumber": 23,
+      "title": "Checkpoint: Haircutting & Hair Styling",
+      "unit": "Haircutting & Hair Styling",
+      "pdfPage": 23,
+      "lessonSlug": "cosmetology-cutting-07-checkpoint",
+      "teaching": "Module 4's checkpoint tests diagnosis over choreography: a shelf is collapsed elevation, a wisp is elevation crept toward layering, a body-only set is a wrap-count error, a too-short dry cut is shrinkage ignored, and a single iron setting across two conditions is the override rule broken. The numbers under all of it — 0/45/90/180 degrees, guards in eighths, three temperature bands, 2.5/1.5/1 wraps, on/half/off base — are the vocabulary in which every future correction you make will be thought and spoken. The checkpoint also guards the module's professional habit: no correction begins until the diagnosis is spoken, because every unnecessary millimeter cut in the name of fixing is a millimeter the client wears for six weeks.",
+      "prompts": {
+        "explain": "Explain why 'cut more off' is the wrong first response to both a shelf and an uneven blunt perimeter — what must happen before the shears reopen in each case?",
+        "checklist": [
+          "Convert #2, #5 and #8 guards to inches",
+          "State the wrap counts and placements for a firm curl with maximum volume",
+          "Give the temperature band for coarse virgin hair and for the same client's lightened ends",
+          "Name the variable behind: shelf, wisp, fallen set, short dry length"
+        ],
+        "practice": "Diagnosis drill: your instructor presents four mannequin results (shelf, wisp, collapsed layer, frizzed thinning-shear surface). For each, write the variable, the evidence, and the correction sequence — no cutting until all four are graded.",
+        "scenario": "A client returns saying her graduated bob 'has a step in the back' after another stylist 'fixed' it by cutting the shelf level, and now it is two inches shorter with the step still visible. Explain what happened mechanically and lay out your repair plan."
+      }
+    },
+    {
+      "sectionNumber": 24,
+      "title": "Cosmetic Chemistry: pH in Practice, Oxidation and Reduction",
+      "unit": "Chemical Services — Color, Perm, Relaxer",
+      "pdfPage": 24,
+      "lessonSlug": "cosmetology-chemical-01-cosmetic-chemistry-ph",
+      "teaching": "Chemical services are two reactions and a pH dial. Oxidation — peroxide's work — develops dye precursors into permanent color molecules and lifts melanin through its red-to-pale-yellow stages. Reduction — thioglycolate's work — breaks disulfide bonds so hair can be reshaped, and the neutralizer's oxidation re-forms them in place; a perm is reduction then oxidation, in that order. pH opens and closes the door: color at 9–10, alkaline waves at 9.0–9.5, acid-balanced waves at 7.8–8.2 for fragile hair, hydroxide relaxers at 12–14, and acid-balanced finishing at 4.5–5.5. Ammonia-free changes the alkalizer, not the alkaline chemistry.",
+      "prompts": {
+        "explain": "Explain why reversing a perm's two steps — neutralizer chemistry first, waving lotion second — cannot produce a perm at all, in terms of what each reaction does to a disulfide bond.",
+        "checklist": [
+          "Classify developer, thio lotion, neutralizer and ammonia by reaction role",
+          "Give pH bands for permanent color, alkaline wave, acid-balanced wave, hydroxide relaxer",
+          "State what the alkalizer does and what peroxide does, separately",
+          "Name the hidden cause of spotty processing with correct timing"
+        ],
+        "practice": "Build a color-bar chemistry chart: list every chemical product at your station with its reaction role and pH band, verify two with pH strips, and correct any product you had misclassified.",
+        "scenario": "A client requests an 'all-natural, chemical-free permanent color.' Write the honest, respectful correction — what permanent color must do chemically, what ammonia-free actually means, and the genuinely gentler options (and their limits) you can offer."
+      }
+    },
+    {
+      "sectionNumber": 25,
+      "title": "Color Theory: The Level System, the Color Wheel and Contributing Pigment",
+      "unit": "Chemical Services — Color, Perm, Relaxer",
+      "pdfPage": 25,
+      "lessonSlug": "cosmetology-chemical-02-color-theory-level-system",
+      "teaching": "Formulation is prediction from three inputs. Level (1 black to 10 palest blonde) sets the distance: target darker is deposit, target lighter is lift. The wheel sets tone control: blue cancels orange, violet cancels yellow, green cancels red — neutralization mutes, never lightens, and over-neutralizing drags pale hair dull and dark. Contributing pigment sets the trap and the plan: hair lightens through red (levels 1–4), orange (5–7), yellow-gold (8) and yellow to pale yellow (9–10), so you formulate against the pigment exposed at the target level. Porosity filters everything — porous lengths grab tone darker and cooler than roots, and usually get their own formula.",
+      "prompts": {
+        "explain": "Explain why a swatch chart cannot predict a result on its own: walk one example (natural 5 to target 8, gold result wanted) through all three inputs and show where the swatch's assumption fails.",
+        "checklist": [
+          "Write the level names for 1, 4, 5, 6, 8 and 10",
+          "Give the neutralizer for orange, yellow and red casts",
+          "List contributing pigment exposed at levels 3, 6, 7, 9",
+          "State the deposit-vs-lift classification rule"
+        ],
+        "practice": "Formulate on paper for three described heads (starting level, target level/tone, porosity notes): for each, state the contributing pigment at target, the base family chosen and why, and whether lengths get a separate formula.",
+        "scenario": "A level 8 client shows you a photo of a level 10 icy blonde and asks for 'that color today, in one visit.' Using level distance and contributing pigment, explain what stands between her hair and the photo and propose the honest staged plan."
+      }
+    },
+    {
+      "sectionNumber": 26,
+      "title": "Color Formulation: Developer Volumes, Mixing Ratios and Processing Times",
+      "unit": "Chemical Services — Color, Perm, Relaxer",
+      "pdfPage": 26,
+      "lessonSlug": "cosmetology-chemical-03-formulation-developers-ratios-timing",
+      "teaching": "Developer volume is lift in levels: 10 deposits, 20 lifts 1–2 levels and covers gray, 30 lifts 2–3, 40 lifts 3–4 on suitable virgin hair — and no volume lifts artificial color, because color does not lift color. Ratios are measured, not splashed: 1:1, 1:1.5 and 1:2 each change the chemistry, and the full formula is recorded or it cannot be repeated. Timing is read against the hair: permanent color 30–45 minutes with gray taking the full time and at least half natural series in the formula, demi 20–25, lightener checked every 5–10 minutes and stopped at target pigment or the manufacturer's maximum. Patch tests (24–48 hours) and strand tests stand in front of all of it.",
+      "prompts": {
+        "explain": "Explain the hot-roots disaster as a formulation error: which rule was broken, what the roots and lengths each did, and why no developer volume could have prevented it once tint was chosen for the lengths.",
+        "checklist": [
+          "Match developer volume to: deposit-only, standard gray coverage, 3 levels of lift",
+          "Compute developer for 45 g of color at 1:1, 1:1.5 and 1:2",
+          "State processing ranges for demi, permanent gray coverage and lightener (with its check interval)",
+          "Give the gray-coverage formula rule (series share, volume, application order, time)"
+        ],
+        "practice": "Mix three measured practice batches (colored water as stand-in) at 1:1, 1:1.5 and 1:2 for a 40 g base, weigh each component, and log the weights — then state how each ratio change would alter a real formula's behavior.",
+        "scenario": "A walk-in with 80% resistant gray wants a level 6 fashion copper 'with no natural in it, naturals look dull.' Write the consultation: the coverage consequence of her request, the formula compromise you propose (series share, volume, timing), and what you record either way."
+      }
+    },
+    {
+      "sectionNumber": 27,
+      "title": "Simulation: Color Formulation Lab",
+      "unit": "Chemical Services — Color, Perm, Relaxer",
+      "pdfPage": 27,
+      "lessonSlug": "cosmetology-chemical-04-color-formulation-simulation",
+      "teaching": "The Formulation Lab turns the last three lessons into reps: read the analysis, name the contributing pigment at target, choose the base family, dose the developer by levels, measure the ratio, set the application order — virgin applications mid-shaft first against scalp heat, retouches on new growth only, gray areas first for coverage, fillers before going darker over lightened hair — and write the whole thing as a formula record another stylist could run. The simulation's failures are the curriculum: hot roots, hollow browns and unchanged lengths each trace to one broken rule, and diagnosing the rule is the skill.",
+      "prompts": {
+        "explain": "Explain why the simulation grades the formula record and not just the color result: what professional failures does an unwritten formula cause over a client's next three visits?",
+        "checklist": [
+          "State the virgin-application order and the scalp-heat reason",
+          "Give the retouch rule for lengths and when a refresh is allowed",
+          "Define 'fill' and the level-drop situation that requires it",
+          "List the eight fields of a complete formula record from this section"
+        ],
+        "practice": "Run three lab scenarios end to end and file their formula records; for any scenario whose simulated result missed the target, write the diagnosis (which input was wrong) and the corrected formula beneath it.",
+        "scenario": "Your simulated client loves her result and rebooks in six weeks with a different stylist on your day off. Write the formula record entry for this visit so completely that the other stylist reproduces the color exactly — then list what would go wrong if any two fields were missing."
+      }
+    },
+    {
+      "sectionNumber": 28,
+      "title": "Single-Process Color and Gray Coverage: Application Procedure",
+      "unit": "Chemical Services — Color, Perm, Relaxer",
+      "pdfPage": 28,
+      "lessonSlug": "cosmetology-chemical-05-single-process-gray-coverage",
+      "teaching": "Single-process work is formulation executed by hand: four sections, quarter-inch subsections, saturation you can see, and an application order that follows the service — virgin work mid-shaft first against scalp heat, retouches confined to the half-inch-a-month new growth with lengths refreshed only in the last minutes, gray coverage applied grayest-first after pre-softening resistant areas with developer for 10–15 minutes. The finish is chemical too: emulsify at the bowl, rinse clear, acid-balance to close what alkali opened, dry-check the crown, hairline and nape, and record the result honestly enough that next visit's formula is better than this one's.",
+      "prompts": {
+        "explain": "Explain why 'the color didn't cover' is usually three separate failures wearing one name — formula (series share), application (order/saturation) and timing — and how the client record tells you which one to fix.",
+        "checklist": [
+          "State subsection size and the saturation standard",
+          "Give virgin vs. retouch application orders",
+          "Write the pre-softening step with its timing",
+          "List the dry-check zones and the five record fields"
+        ],
+        "practice": "Perform a full retouch application on a mannequin with tinted gel as product: time your subsection work, check saturation under light, emulsify and rinse at the bowl, and file the completed formula-and-result record.",
+        "scenario": "A client's temples sparkle with gray after every visit although the crown covers fully. Diagnose the two most likely causes from this section and write the changed protocol for her next appointment."
+      }
+    },
+    {
+      "sectionNumber": 29,
+      "title": "Foiling: Highlights, Lowlights, Weaving, Slicing and Balayage Placement",
+      "unit": "Chemical Services — Color, Perm, Relaxer",
+      "pdfPage": 29,
+      "lessonSlug": "cosmetology-chemical-06-foiling-highlights-lowlights",
+      "teaching": "Dimension is placement first: weaving blends, slicing bolds, balayage sun-kisses — and foils lift more than open-air painting because they trap heat and hold saturation. Execution is measured: eighth-to-quarter-inch subsections so lightener saturates, 20–30 volume in foils because scalp heat accelerates the reaction, clean folds that lock without leaking, and a pattern that follows the part the client actually wears. Processing is by pigment level per zone — front foils pulled while the back still climbs — followed by a complementary-base toner at the achieved level and a record detailed enough (pattern, formulas, pull times by zone) to reproduce the most complicated service in the salon.",
+      "prompts": {
+        "explain": "Explain why two heads can receive the same lightener and developer and need different pull times zone by zone — and why 'process everything 30 minutes' fails both heads in opposite directions.",
+        "checklist": [
+          "Contrast weave, slice and balayage by effect and lift",
+          "State foil subsection thickness and developer range with the heat reason",
+          "Give the lightener check schedule and pull rule",
+          "Write the toner selection rule (level + complementary base)"
+        ],
+        "practice": "Foil a full mannequin quadrant in a brick-lay weave pattern with gel product: photograph your folds, check for leaks and bands, then write the placement plan you would use for the remaining three quadrants.",
+        "scenario": "A client's front foils hit pale yellow while her back is still at orange and she is due at work in 40 minutes. Write your decision sequence — what you pull, what continues, how you tone a two-level result honestly, and what you record for the correction visit."
+      }
+    },
+    {
+      "sectionNumber": 30,
+      "title": "Color Correction: Diagnosis, Removal, Filling and Re-Coloring",
+      "unit": "Chemical Services — Color, Perm, Relaxer",
+      "pdfPage": 30,
+      "lessonSlug": "cosmetology-chemical-07-color-correction",
+      "teaching": "Correction is diagnosis before chemistry. The head is read as history — overlap bands, grabbed muddy ends, hot roots, hollow greens each name a cause — and the tool ladder starts gentle: removers dissolve artificial dye without touching natural pigment or lightened hair, lightener destroys all pigment at a compounding condition cost, and tone-only problems are re-formulated rather than re-processed. Strand tests price every plan in achievable levels and surviving elasticity. Expectations are part of the technique: one to three levels per visit, staged weeks apart, quoted as a project — and every stage recorded so the correction remains a map instead of becoming the next stylist's mystery.",
+      "prompts": {
+        "explain": "Explain why a remover is powerless on lightened hair and powerful on dyed-dark hair, using the dye-molecule mechanism — and what that asymmetry tells you about which questions to ask in a correction consultation.",
+        "checklist": [
+          "Name the cause behind: overlap bands, grabbed ends, hot roots, hollow green",
+          "State the safe levels-per-visit expectation and the strand test's three readings",
+          "Give the porous-zone formula adjustment (level and tone direction)",
+          "Order the five stages of a correction visit"
+        ],
+        "practice": "Write a full correction plan for a described case (level 2 box color, banded lengths, target level 6 warm brown): diagnosis, strand-test plan, tool choice, stage sequence, formula adjustments, visit schedule and price framing.",
+        "scenario": "A client cries at the mirror: her home color came out 'black with green ends' and she has photos tomorrow. Write the honest triage — what can genuinely be improved in one visit, what cannot, and the exact words you use to set the expectation before any product is mixed."
+      }
+    },
+    {
+      "sectionNumber": 31,
+      "title": "Permanent Waving I: Chemistry, Rod Selection and Wrapping Patterns",
+      "unit": "Chemical Services — Color, Perm, Relaxer",
+      "pdfPage": 31,
+      "lessonSlug": "cosmetology-chemical-08-perm-chemistry-rods-wrapping",
+      "teaching": "A perm is reduction, geometry, then oxidation. Lotion follows the analysis: alkaline thio at pH 9.0–9.5 for resistant and normal hair and the firmest curl; acid-balanced at about 7.8–8.2 for fragile and tinted hair and a softer result; exothermic where extra energy is needed. Rods convert a photograph into a diameter through wrap arithmetic — about 2.5 wraps to take the curl, relaxing larger, so choose one size smaller than the target — with concave rods tightening the ends and straight rods evening the curl. Patterns organize the work: the 9-section basic wrap, bricklay to kill parting splits, piggyback to process long hair evenly, end papers flat so no end fishhooks.",
+      "prompts": {
+        "explain": "Explain why lotion selection is an analysis decision and not a speed decision: trace what an alkaline lotion does inside fragile, tinted hair that an acid-balanced lotion does not — and name the moment (before mixing) when the mistake is still free to fix.",
+        "checklist": [
+          "Match lotion type and pH to: resistant virgin hair, fine tinted hair, hair needing extra processing energy",
+          "State the wrap-count rule and the one-size-smaller rule for rod choice",
+          "Contrast concave and straight rods by curl profile",
+          "Name the three wrapping patterns and the problem each solves"
+        ],
+        "practice": "Wrap a full basic 9-section perm on a mannequin with water only: end papers on every rod, bands flat, base placement consistent; have your instructor inspect the structure and log every defect found before you unwrap.",
+        "scenario": "A client with waist-length hair wants a perm and the last salon 'couldn't get the ends to curl.' Using piggyback logic and wrap arithmetic, explain what likely happened and describe your wrapping plan for her."
+      }
+    },
+    {
+      "sectionNumber": 32,
+      "title": "Permanent Waving II: Processing, Test Curls, Rinsing and Neutralizing",
+      "unit": "Chemical Services — Color, Perm, Relaxer",
+      "pdfPage": 32,
+      "lessonSlug": "cosmetology-chemical-09-perm-processing-neutralizing",
+      "teaching": "Processing is read, not timed: the test curl at the resistant zone — a firm, rod-sized S that holds — ends processing, and a soft expanding S buys five more minutes, because over-processing cannot be undone. The finishing order is chemical: rinse rods-in for about five minutes so lotion does not dilute the neutralizer, blot every rod for the same reason, neutralize about five minutes to oxidize the bonds shut around the rod shape, and remove rods without stretching the newborn curl. Failures map to steps: weak curl to under-processing, big rods or diluted neutralizer; frizz to over-processing or fishhooked ends; band-line breakage to tight bands and tension. The 48-hour no-shampoo rule closes the service.",
+      "prompts": {
+        "explain": "Explain the dilution logic that connects two seemingly fussy steps — rinsing before neutralizing and blotting after rinsing — into one chemical argument, and predict the exact result of skipping each.",
+        "checklist": [
+          "State the test-curl standard (what a done S looks and feels like)",
+          "Give typical processing ranges for alkaline and acid-balanced waves",
+          "Write the rinse–blot–neutralize times in order",
+          "Match four perm failures to their step of origin"
+        ],
+        "practice": "Process a water-wrapped mannequin perm through the full finishing sequence with a timer: test-curl checks narrated, five-minute rinse, blot, five-minute mock neutralize — and log the times you actually hit against the standard.",
+        "scenario": "A client's perm 'fell out in a week.' Her record shows: alkaline lotion, correct rods, processing stopped at the clock's low end with no test curl noted, neutralizer applied immediately after a quick rinse without blotting. Reconstruct the two most likely failure points and write the corrected protocol for her redo."
+      }
+    },
+    {
+      "sectionNumber": 33,
+      "title": "Chemical Relaxers: Thio and Hydroxide, Application, Timing and Neutralizing Shampoo",
+      "unit": "Chemical Services — Color, Perm, Relaxer",
+      "pdfPage": 33,
+      "lessonSlug": "cosmetology-chemical-10-relaxers",
+      "teaching": "Relaxers are two incompatible chemistries sharing a name. Thio relaxers (pH ~9–10) reduce disulfide bonds like a perm and stay in the thio family forever; hydroxide relaxers (pH 12–14, sodium 'lye' or calcium/lithium/guanidine 'no-lye') lanthionize bonds permanently, can never be permed, and destroy hair that later meets thio — or vice versa. Strength is prescribed by texture: mild for fine, fragile or treated hair, regular for normal medium, super only for very coarse and resistant. Application protects the scalp with base, respects scalp heat (virgin work starts off the scalp), confines retouches to new growth, smooths without combing tension over 10–20 watched minutes, and finishes with neutralizing shampoo until the indicator shows the alkali is gone.",
+      "prompts": {
+        "explain": "Explain the overlap line as a chemistry problem: what has already happened to the bonds in previously relaxed hair, and why a second full processing — even of a 'mild' product — breaks hair exactly at that line weeks later.",
+        "checklist": [
+          "Contrast thio and hydroxide by pH, bond action and future-service compatibility",
+          "Match mild/regular/super to hair types",
+          "State the virgin-application scalp-heat rule and the retouch zone",
+          "Give the neutralizing-shampoo completion evidence (indicator, lather count)"
+        ],
+        "practice": "On a mannequin with previously 'relaxed' (marked) lengths, perform a retouch application with gel product confined to a half-inch new-growth zone; photograph the line and have your instructor measure any overlap.",
+        "scenario": "A new client says her last relaxer was 'the no-lye kind, so it wasn't really chemicals' and now wants a thio-based curl reformation. Write the consultation: the chemistry correction, the compatibility verdict, and the options that remain open to her."
+      }
+    },
+    {
+      "sectionNumber": 34,
+      "title": "Checkpoint: Chemical Services — Color, Perm, Relaxer",
+      "unit": "Chemical Services — Color, Perm, Relaxer",
+      "pdfPage": 34,
+      "lessonSlug": "cosmetology-chemical-11-checkpoint",
+      "teaching": "Module 5's checkpoint interleaves the chemical families the way a real appointment book does: developer-by-levels and ratio arithmetic beside contributing-pigment prediction; gray coverage protocol beside virgin-application order; test curls beside clocks; rinse–blot–neutralize beside indicator shampoo; and over everything, the compatibility law that thio and hydroxide never share a head of hair. The checkpoint's standard is the salon's standard — a number you cannot derive or a sequence you cannot order is a service you are not yet ready to sell, and the missed family, not the whole module, is the restudy assignment.",
+      "prompts": {
+        "explain": "Explain why this checkpoint interleaves families instead of testing them in blocks — what real salon situation it simulates, and which two rules from different families most often collide on the same client.",
+        "checklist": [
+          "Compute: level 6→8 developer choice; developer grams for 50 g color at 1:1.5",
+          "State the perm finishing sequence with its two times",
+          "Give the gray-coverage protocol in four elements",
+          "Write the thio/hydroxide compatibility law in one sentence"
+        ],
+        "practice": "Build a one-page chemical-services quick reference from memory — developer ladder, ratio table, timing table, pH bands, compatibility law — then grade it line by line against the module and correct it in a second color.",
+        "scenario": "One client, one visit, three requests: gray coverage at the roots, a perm through the lengths, and lightened ends she wants kept. Sequence what can and cannot happen today, using at least three module rules, and write the staged plan you offer her."
+      }
+    },
+    {
+      "sectionNumber": 35,
+      "title": "Skin Analysis and the Fitzpatrick Scale",
+      "unit": "Skin, Facials & Makeup Basics",
+      "pdfPage": 35,
+      "lessonSlug": "cosmetology-skin-01-analysis-fitzpatrick",
+      "teaching": "Skin analysis classifies before it treats: the five types read by pore size, oil pattern and surface (with combination as a zone answer), and the Fitzpatrick scale I–VI layered over them to predict sun response, visible reactivity and — for types IV–VI — post-inflammatory hyperpigmentation risk that moderates your pressure and product strength. Findings stay in observation language: comedones open and closed, milia that are never squeezed, inflamed lesions worked around, and the contraindication screen — recent procedures, isotretinoin, sunburn, an active cold sore — run fresh at every visit, because skin changes faster than client records do.",
+      "prompts": {
+        "explain": "Explain why two clients with the same 'oily' skin type can need opposite facial plans once Fitzpatrick type and contraindications are layered in — give one concrete variable that changes for each.",
+        "checklist": [
+          "Write the five skin types with one identifying sign each",
+          "State Fitzpatrick I, III and VI by burn/tan response",
+          "Name the hyperpigmentation consideration for types IV–VI",
+          "List four contraindication-screen items for a facial"
+        ],
+        "practice": "Perform a full recorded skin analysis on a classmate: type by zone, Fitzpatrick estimate with reasoning, findings in factual language, and a product/pressure plan that follows from the record.",
+        "scenario": "A Fitzpatrick VI client with a history of dark marks after breakouts requests 'the strongest peel-type facial you have' before a wedding in ten days. Write the consultation: the risk in her own history, what you will and will not do, and the plan you propose."
+      }
+    },
+    {
+      "sectionNumber": 36,
+      "title": "The Facial Procedure and Massage Manipulations",
+      "unit": "Skin, Facials & Makeup Basics",
+      "pdfPage": 36,
+      "lessonSlug": "cosmetology-skin-02-facial-procedure-massage",
+      "teaching": "The facial is a chain: cleanse, analyze on clean skin, exfoliate by condition, soften with steam at 12–18 inches for 5–10 minutes, extract only what softening made ready, massage, mask by type (clay to absorb oil, gel or cream to hydrate and calm), tone, moisturize and protect. Massage is five named manipulations — effleurage gliding, petrissage kneading, tapotement tapping, friction circling, vibration trembling — worked upward and outward along fibers and lymph flow, off the throat and eyes. Extraction is restraint with a rule: wrapped fingers or a disinfected extractor, gentle pressure, two attempts at most, inflamed lesions never — because a forced comedone is tomorrow's inflammation and mark.",
+      "prompts": {
+        "explain": "Explain why the facial sequence cannot be reordered freely — pick two adjacent pairs (cleanse/analyze and soften/extract) and state what each earlier step makes possible for the later one.",
+        "checklist": [
+          "Write the nine-step facial sequence in order",
+          "Match the five manipulations to their motions",
+          "Give the steam distance/time standard and the extraction attempt limit",
+          "Match mask type to oily vs. dry/sensitive skin"
+        ],
+        "practice": "Perform the full facial sequence on a classmate or training manikin with the manipulations narrated by name as you use them; your instructor checks sequence order, stroke direction and extraction restraint on a cooperative comedone model.",
+        "scenario": "Mid-facial, a client urges you to 'really get' a deep closed comedone that has resisted two gentle attempts: 'I don't care if it hurts, I want it gone.' Write your refusal, the tissue reason in plain language, and what you do instead for that spot."
+      }
+    },
+    {
+      "sectionNumber": 37,
+      "title": "Makeup Application and Color Selection",
+      "unit": "Skin, Facials & Makeup Basics",
+      "pdfPage": 37,
+      "lessonSlug": "cosmetology-skin-03-makeup-application-color",
+      "teaching": "Makeup is color theory plus hygiene plus anatomy. Selection begins at the undertone — warm, cool or neutral — and is proven on the jawline in natural light, never on the hand under salon lamps. Correction is the wheel at face scale: green over redness, peach deepening to orange over blue-purple shadow (at the client's own depth, or it turns to ash), lavender over sallowness; contour is shadow placed where shadow falls and highlight is light placed where light lands, blended to invisibility. Hygiene is Module 1 miniaturized — palette, single-use wands and sponges, pencils sharpened fresh — and shade names go on the client record so a loved look can be repeated on request.",
+      "prompts": {
+        "explain": "Explain why a corrector can be the right hue and still fail on a client — the depth variable — using the under-eye example; then state the general rule it teaches about every product range in the salon.",
+        "checklist": [
+          "State the three-part foundation match standard",
+          "Match corrector to: redness, under-eye shadow on deep skin, sallowness",
+          "List four makeup hygiene rules",
+          "Give the mature-skin adjustments (texture, powder, placement)"
+        ],
+        "practice": "Perform a full match-and-application on a classmate: jawline test in natural light, correction where needed, contour/highlight placed and blended, then photograph under salon light and daylight and compare the two honestly.",
+        "scenario": "A client brings a viral makeup tutorial using shades chosen for a much lighter influencer and asks you to 'do exactly that.' Write the consultation: what translates, what must be re-matched to her undertone and depth, and how you show her the difference on her own jawline."
+      }
+    },
+    {
+      "sectionNumber": 38,
+      "title": "Checkpoint: Skin, Facials & Makeup Basics",
+      "unit": "Skin, Facials & Makeup Basics",
+      "pdfPage": 38,
+      "lessonSlug": "cosmetology-skin-04-checkpoint",
+      "teaching": "Module 6's checkpoint runs the treatment room end to end: zone-based skin typing, Fitzpatrick reasoning with its hyperpigmentation caution, contraindication screening, the nine-step facial chain, the five manipulations by name and motion, extraction restraint as a hard rule, mask-by-type selection, jawline-proven foundation matching, depth-matched color correction, and single-use hygiene throughout. The through-line is that analysis governs everything downstream — a facial or makeup chosen before the skin was read is a guess wearing a procedure's clothes. It also guards the record habit: every facial and makeup in this module ends with findings, products and deferrals written down, because the next treatment — possibly by another pair of hands — is only as good as the record it starts from.",
+      "prompts": {
+        "explain": "Explain how one analysis finding — 'Fitzpatrick V, combination, one inflamed lesion at the chin' — changes at least four separate decisions later in the same facial and makeup service.",
+        "checklist": [
+          "Give the nine-step facial sequence and the steam standard",
+          "Name all five manipulations with their motions",
+          "State corrector matches for redness and under-eye shadow",
+          "Write the extraction rules (attempts, lesions, tools)"
+        ],
+        "practice": "Run a checkpoint practical: analyze a classmate, announce the plan the analysis dictates (products, mask, extraction decisions, makeup corrections), and have your instructor score the plan against the skin actually in front of you.",
+        "scenario": "A client books 'a facial and full makeup' for tonight and arrives sunburned from the weekend. Write the service redesign: what is cancelled, what gentle service (if any) replaces it, how the makeup plan changes, and the record entry."
+      }
+    },
+    {
+      "sectionNumber": 39,
+      "title": "Nail Anatomy and Disorders: Structure, Growth and Recognition",
+      "unit": "Nail Care Basics",
+      "pdfPage": 39,
+      "lessonSlug": "cosmetology-nails-01-anatomy-disorders",
+      "teaching": "The nail unit is a plate of dead keratin produced by the living matrix (its visible edge, the lunula), riding a vascular bed, sealed at the base by cuticle and under the free edge by the hyponychium — two seals that manicuring technique exists to protect. Growth runs about 1/8 inch a month for fingernails and half that for toenails, so a fingernail's six-month replacement makes the plate a dated diary of past stress (Beau's lines) and injury (leukonychia). Disorders sort by the standing line: onychomycosis, onychia and paronychia are referred or paused; a new dark band is always recommended for evaluation; hangnails, biting and brittle splitting are managed gently in the salon.",
+      "prompts": {
+        "explain": "Explain how the nail's growth rate turns a Beau's line into a date: if a groove sits halfway along a fingernail plate, roughly when did the stress occur — show the arithmetic and its assumptions.",
+        "checklist": [
+          "Label the six parts of the nail unit and the two seals",
+          "Give fingernail and toenail growth rates and full replacement times",
+          "Define onychomycosis, onychia, paronychia and leukonychia by appearance",
+          "State the rule for a new dark band in the nail"
+        ],
+        "practice": "Examine your own ten fingernails under light and write a factual unit-by-unit record: plate condition, seals intact or broken, any findings with their terms, and a serve/gentle/refer decision for each digit as if you were the client.",
+        "scenario": "A pedicure client asks you to 'just file down and polish' a thick yellow toenail so it 'looks fine for sandals.' Write the refusal, the factual explanation, and the referral — including why polish over it would be a professional failure, not a favor."
+      }
+    },
+    {
+      "sectionNumber": 40,
+      "title": "Manicure Services: Procedure, Shaping and Polish Application",
+      "unit": "Nail Care Basics",
+      "pdfPage": 40,
+      "lessonSlug": "cosmetology-nails-02-manicure-procedure",
+      "teaching": "The manicure's order is its logic: polish off and analyze bare, shape dry with a fine file in one direction (wet nails tear, sawing splits the plate's layers), soften and push back the dead cuticle film while never cutting the living seal, then polish as a layered system — plate cleansed, base coat for adhesion and stain protection, two thin color coats in three strokes with the edge sealed, top coat for wear. Shape is prescribed like everything else in this course: square, squoval, round, oval or almond, matched to the hand and the client's actual work. Findings observed at the table go in the record the same day.",
+      "prompts": {
+        "explain": "Explain the two different ways a manicure can cause the problem it claims to fix — peeling nails from sawing, and 'worse cuticles' from cutting the seal — tracing each to the technique error that produces it.",
+        "checklist": [
+          "Write the nine-step manicure sequence in order",
+          "State the filing rule (grit, direction, dry/wet)",
+          "Define what may and may not be trimmed at the cuticle",
+          "Give the polish system layers with each layer's job"
+        ],
+        "practice": "Perform a full manicure on a classmate (or practice hand) narrating the rule behind each step; your instructor checks filing direction, cuticle restraint and the three-stroke application on at least two nails.",
+        "scenario": "A client asks you to cut her cuticles 'right back, like my old salon did — it looked so clean' and her eponychium shows redness from past cutting. Write the consultation: what the seal does, what the redness suggests, and the care you will perform instead."
+      }
+    },
+    {
+      "sectionNumber": 41,
+      "title": "Pedicure Services: Procedure, Foot Care Scope and Safety",
+      "unit": "Nail Care Basics",
+      "pdfPage": 41,
+      "lessonSlug": "cosmetology-nails-03-pedicure-procedure",
+      "teaching": "The pedicure is the manicure's discipline under stricter rules, because feet bear weight, hide findings and carry fungal risk. The basin is disinfected by the full procedure for its type — piped systems' plumbing included — and logged before the client sits. Soaks are warm and brief; toenails are cut straight across; callus is only ever softened and smoothed, because razors and credo blades are prohibited outright. The diabetic protocol — lukewarm tested water, no cutting, gentle filing, thorough drying, and referral of any sore — protects clients whose feet cannot report injury or heal quickly. Ingrown and inflamed nails are referred, never excavated.",
+      "prompts": {
+        "explain": "Explain why the pedicure's scope lines are stricter than the manicure's, using two facts about feet (sensation/healing in the diabetic population, and fungal exposure) — and why 'the client asked for it' never moves either line.",
+        "checklist": [
+          "Write the basin rule including the log requirement",
+          "State the diabetic protocol in five elements",
+          "Give soak temperature/time and toenail trim shape with reasons",
+          "Name the prohibited tools and the permitted callus method"
+        ],
+        "practice": "Run a pedicure station setup audit: basin log current, single-use separators stocked, files and buffers only at the callus station, water temperature verified with a thermometer — and write the audit as a checklist with pass/fail per item.",
+        "scenario": "A diabetic client with a small non-healing sore on one heel begs you to 'just do the pedicure anyway, it's my only outing this week.' Write the response: the service decision for each foot, the reasoning in plain language, and the referral you make."
+      }
+    },
+    {
+      "sectionNumber": 42,
+      "title": "Checkpoint: Nail Care Basics",
+      "unit": "Nail Care Basics",
+      "pdfPage": 42,
+      "lessonSlug": "cosmetology-nails-04-checkpoint",
+      "teaching": "Module 7's checkpoint guards the nail unit's seals and scope lines: matrix and lunula, cuticle and hyponychium as barriers; growth arithmetic (1/8 inch a month, half for toes) that dates injuries and sets expectations; disorder vocabulary that sorts serve from refer — leukonychia served, onychomycosis and paronychia referred, dark bands always evaluated; and procedures that hold their order under pressure, from one-direction dry filing to the credo-blade prohibition and the basin log. In nail services the distance between a beauty treatment and a medical problem is one cut too deep, and this checkpoint exists to keep that distance intact.",
+      "prompts": {
+        "explain": "Explain why nail scope lines are drawn at cutting — of cuticle, of callus, of nail grooves — rather than at products or pressure: what single mechanism makes every one of those cuts a medical act?",
+        "checklist": [
+          "Give both growth rates and both replacement times",
+          "Define onychia vs. paronychia by location",
+          "State the filing standard (grit, direction, nail state)",
+          "List the pedicure's three absolute prohibitions"
+        ],
+        "practice": "Audit a nail station against the module: implement disinfection state, file grits in use, single-use stock, basin log, nipper condition — and write the audit with a pass/fix line for each item.",
+        "scenario": "A client insists her previous salon 'always cut the callus off' and offers to sign anything. Write the refusal that keeps the client: the scope explanation, the smoothing service you will perform, and the result she can expect from it."
+      }
+    },
+    {
+      "sectionNumber": 43,
+      "title": "Client Consultation, Communication and Service Records",
+      "unit": "Business, Professional Development & Client Care",
+      "pdfPage": 43,
+      "lessonSlug": "cosmetology-business-01-consultation-records",
+      "teaching": "The consultation is a six-territory structure — history, current condition, desired result, lifestyle and maintenance, limitations, and a specific agreement on service, price, time and upkeep — run with open questions, reflective listening and teach-back, so the plan is verified in the client's own words before it is executed. Photographs start conversations; they never sign promises. The service record makes it durable: dated analysis, full formulas and protocols, honest results, reactions, advice and next steps, written factually, kept confidential, and never carrying payment credentials or diagnoses. In a dispute or a reaction review, the record — not memory — is what speaks.",
+      "prompts": {
+        "explain": "Explain why the lifestyle territory is a technical input and not rapport-building: trace one service (your choice) from a skipped lifestyle question to a predictable at-home failure.",
+        "checklist": [
+          "List the six consultation territories in order",
+          "Define teach-back and reflective listening with one line each",
+          "Name the eight fields of a complete service record",
+          "State the two confidentiality rules (access; photographs)"
+        ],
+        "practice": "Run a full recorded consultation on a classmate playing a client with a photograph, a chemical history and a tight maintenance budget: complete all six territories, teach-back the plan, and file the service card your instructor grades.",
+        "scenario": "A client discloses a medical condition in consultation and later learns a coworker-stylist mentioned it in the break room 'because it affected scheduling.' Write what went wrong against this section's rules and what the record should and should not have contained."
+      }
+    },
+    {
+      "sectionNumber": 44,
+      "title": "Retail Recommendations and Home-Care Prescriptions",
+      "unit": "Business, Professional Development & Client Care",
+      "pdfPage": 44,
+      "lessonSlug": "cosmetology-business-02-retail-recommendations",
+      "teaching": "Retail is the service continued at home. A home-care prescription is built from the analysis, the chemical footprint of the service just performed and the client's real routine and budget; it is explained in benefit-and-use terms — what it does for her hair, how much, how often, in what order — with amounts demonstrated at the station; and it is written down with what she took and declined. Claim discipline is absolute: cosmetics cleanse, condition, protect and style, and no recommendation may borrow a medical promise — regrowth, cure, repair — to close a sale. When budget forces a choice, products are ranked by how directly they protect the service she just paid for.",
+      "prompts": {
+        "explain": "Explain why a home-care mismatch is usually recorded as a salon failure ('my color faded,' 'my perm fell') — and how the written prescription, with amounts demonstrated, prevents the two most common mismatches.",
+        "checklist": [
+          "Name the three documents a prescription is built from",
+          "Write a benefit-and-use sentence for a heat protectant (benefit, amount, frequency)",
+          "List four claims a cosmetic product may never be sold with",
+          "State the budget-priority rule for staged recommendations"
+        ],
+        "practice": "Write three complete home-care prescriptions for three described clients (fresh color, fresh perm, fragile lightened hair), each with products, amounts, frequencies, order, total cost and a priority ranking — then swap with a classmate and audit each other's claim discipline.",
+        "scenario": "A client says the salon across town promised a shampoo would 'heal her split ends in a month.' Write your correction — what split ends actually are, what products can and cannot do for them, and the honest service (trim plus care) you offer."
+      }
+    },
+    {
+      "sectionNumber": 45,
+      "title": "Salon Business Practices: Pricing, Booking, Money and Marketing",
+      "unit": "Business, Professional Development & Client Care",
+      "pdfPage": 45,
+      "lessonSlug": "cosmetology-business-03-salon-business-practices",
+      "teaching": "Salon business is arithmetic plus systems. A price must recover product, the value of the time, an overhead share and a margin — a worked $85 color with $12 of product and two hours of time shows how thin the contribution can be, and why a 30-minute overrun silently re-prices a service. Break-even scales the same math: fixed costs divided by the contribution margin ratio ($4,800 ÷ 0.40 = $12,000) is the month's survival line, and an empty chair contributes nothing toward it. Systems protect the math: deposits and a written 24-hour cancellation window, day-before confirmations, a waitlist worked the hour a slot opens, and daily three-way reconciliation of book, receipts and payments with business and personal funds kept apart.",
+      "prompts": {
+        "explain": "Explain why a fully booked salon can still lose money, using the pricing formula and the break-even equation — name the two 'busy but broke' mechanisms (thin per-service contribution; time overruns) and the metric that exposes each.",
+        "checklist": [
+          "Write the four components a service price must recover",
+          "Compute break-even for $6,000 fixed costs at a 50% margin",
+          "State the booking-discipline elements (deposit, window, confirmation, waitlist)",
+          "List the three records matched in daily reconciliation"
+        ],
+        "practice": "Price three services from your salon's real (or assigned) numbers — a haircut, a single-process color and a perm — showing product, time value, overhead share and margin for each, then compute the contribution of a full booked day of them.",
+        "scenario": "Your salon's no-show rate is climbing and a coworker proposes charging 'annoying clients' double deposits while regulars skip them. Write the policy you would actually adopt — written, even and enforceable — and the waitlist procedure that recovers the chairs that still empty."
+      }
+    },
+    {
+      "sectionNumber": 46,
+      "title": "Simulation: Salon Client Lab — Consultation to Checkout",
+      "unit": "Business, Professional Development & Client Care",
+      "pdfPage": 46,
+      "lessonSlug": "cosmetology-business-04-salon-client-simulation",
+      "teaching": "The Salon Client Lab rehearses the appointment as the client lives it — one continuous visit. Consultation in six territories, analysis in observation language, a plan with price and time; then service decisions drawn from every module at once; then the complication that real appointments always contain — a tingle, a drift, a disclosure that rewrites the chemistry — met with the course's standing response: stop, assess, explain plainly, redesign or refer, record honestly. Checkout is a professional act too: aftercare verified by teach-back, a prescription matched to the service actually performed, and a rebooking offered at the interval the service itself dictates, with its reason attached.",
+      "prompts": {
+        "explain": "Explain why the simulation scores the response to the complication more heavily than the smoothness of the planned service — what does that weighting say about where professional risk actually lives?",
+        "checklist": [
+          "List the six consultation territories as the visit's opening checklist",
+          "Write the five-step complication response in order",
+          "State the rebooking-interval rule with the retouch example",
+          "Name the four checkout elements (aftercare, record, prescription, rebooking)"
+        ],
+        "practice": "Run the lab scenario twice: once performing the visit as booked, once with the complication card your instructor hands you mid-service; after each run, write the client record exactly as it should exist in the salon's system.",
+        "scenario": "Your simulated client is delighted with a result that required changing her booked service after a disclosure. She asks why she was not 'just given what she booked.' Write the explanation you give at the mirror — and the record entry that protects the next stylist from rebooking the original mistake."
+      }
+    },
+    {
+      "sectionNumber": 47,
+      "title": "Checkpoint: Business, Professional Development & Client Care",
+      "unit": "Business, Professional Development & Client Care",
+      "pdfPage": 47,
+      "lessonSlug": "cosmetology-business-05-checkpoint",
+      "teaching": "Module 8's checkpoint verifies the practice as a system: consultation in six territories closed by teach-back; records that are factual, confidential and free of payment data and diagnoses; retail claims held to cosmetic truth; pricing built from product, time, overhead and margin; break-even computed and compared with reality; booking protected by written, evenly applied deposit and cancellation rules with a waitlist behind them; and money reconciled daily in three directions. The professional through-line is that systems, not memory or goodwill, are what make honesty and consistency survive a busy Saturday.",
+      "prompts": {
+        "explain": "Explain the connection between two apparently separate rules in this module — 'records contain no payment data' and 'policies are applied evenly' — as expressions of one professional principle.",
+        "checklist": [
+          "Compute break-even for $5,400 fixed costs at a 60% margin",
+          "Write the pricing formula with all four components",
+          "List the record's permitted contents vs. its two prohibitions",
+          "State the booking system's four elements"
+        ],
+        "practice": "Build a one-page salon systems sheet for a fictional salon: price build-up for two services, the month's break-even, the booking policy text, and the daily reconciliation checklist — all numbers shown, all policies written as a client would read them.",
+        "scenario": "A salon owner tells you, 'We're fully booked for three weeks — business has never been better,' while the salon is behind on rent. Using this module's arithmetic, write the three questions you ask her and the calculation you run first."
+      }
+    },
+    {
+      "sectionNumber": 48,
+      "title": "Indiana Cosmetology Licensing Law: IC 25-8 and the PLA/PSI Pathway",
+      "unit": "Indiana Laws & Rules",
+      "pdfPage": 48,
+      "lessonSlug": "cosmetology-law-01-licensing-ic-25-8",
+      "teaching": "Indiana licensure runs on IC 25-8-9-3: 17 years old, tenth grade completed, good moral character, and the required training completed — either 1,500 hours in a licensed school or this program's registered 2,000–2,500-hour hybrid term with 154 RTI hours, both leading to the same examination and the identical license. Three institutions divide the pathway and must not be confused: the Board makes the rules (820 IAC), the PLA administers applications, eligibility and issuance, and the contracted vendor (PSI) schedules and administers the theory examination. Admission to a program is not eligibility for a license, and the statute — never a brochure — is the authority quoted to students.",
+      "prompts": {
+        "explain": "Explain why 'the program admitted me, so the state must license me' is a category error, using the two-gates structure — and why a program has an ethical duty to teach the statute's numbers at enrollment, not at graduation.",
+        "checklist": [
+          "State the four IC 25-8-9-3 eligibility elements",
+          "Assign: rules, applications/eligibility, exam administration — to Board, PLA, vendor",
+          "Give both routes' hour structures and the license each produces",
+          "Write the application sequence in five steps"
+        ],
+        "practice": "Build your own licensure file checklist: every document and fact your application will need, where each comes from, and its current status (in hand / requested / pending) — reviewed and initialed by your instructor.",
+        "scenario": "An applicant's mother asks why her 16-year-old daughter, admitted last month, 'can't just take the test when she finishes.' Write the answer: the two gates, the statute's numbers, and the timeline that actually applies to her daughter."
+      }
+    },
+    {
+      "sectionNumber": 49,
+      "title": "820 IAC Salon Rules, Scope of Practice, Renewal and Reinstatement",
+      "unit": "Indiana Laws & Rules",
+      "pdfPage": 49,
+      "lessonSlug": "cosmetology-law-02-820-iac-scope-renewal",
+      "teaching": "820 IAC makes the course's craft rules into law: disinfected implements, clean linens per client, closed clean storage and sanitary facilities are obligations an inspector grades, not habits a salon advertises. Scope is the same line in legal form — cosmetic services on intact hair, skin and nails are in; diagnosis, treatment, work over broken or infected skin, cutting living tissue and invasive procedures are out, and no client request or waiver moves the line because the license is the state's permission. Licenses are maintained on a four-year renewal cycle through the PLA; a lapsed license authorizes nothing, practicing on it is unlicensed practice, and the way back is reinstatement, not a late renewal.",
+      "prompts": {
+        "explain": "Explain why 'the client signed a waiver' fails as a defense in both directions this module covers — scope and lapsed practice — using the principle of who grants the permission in each case.",
+        "checklist": [
+          "Name four 820 IAC sanitation obligations",
+          "Sort: facial on intact skin, credo-blade callus cutting, fungal treatment, lash tinting per product rules — in or out of scope, with reasons",
+          "Contrast renewal and reinstatement in three elements",
+          "State the renewal cycle length and the administering agency"
+        ],
+        "practice": "Draft your personal license-maintenance calendar from today through your first renewal: training completion, application, examination, issuance, renewal date, and the two reminder points you set before the renewal deadline.",
+        "scenario": "A salon owner asks you to keep working 'a few weeks' on your expired license while reinstatement processes, saying everyone does it. Write your refusal, the legal characterization of what is being asked, and what you do with your booked clients instead."
+      }
+    },
+    {
+      "sectionNumber": 50,
+      "title": "Checkpoint: Indiana Laws & Rules",
+      "unit": "Indiana Laws & Rules",
+      "pdfPage": 50,
+      "lessonSlug": "cosmetology-law-03-checkpoint",
+      "teaching": "Module 9's checkpoint fixes the legal skeleton of the license: IC 25-8-9-3's four eligibility elements (17, tenth grade, good moral character, required training), the two routes that converge on one license (1,500 school hours; the 2,000–2,500-hour hybrid term with 154 RTI hours), the three institutions in their lanes (Board rules at 820 IAC, PLA applications and eligibility, the vendor's examination), and the maintenance law (four-year renewal; lapse means reinstatement and zero practice in between). Over it all sits scope — the state's permission, unmoved by requests, waivers or payment — which this checkpoint weights as heavily as the examination will.",
+      "prompts": {
+        "explain": "Explain why this module insists on naming the institution for every question (Board, PLA, vendor): what practical failures — weeks lost, applications stalled — does the confusion of the three produce for real candidates?",
+        "checklist": [
+          "Recite the four IC 25-8-9-3 elements and both routes' hours",
+          "Assign five functions to Board / PLA / vendor correctly",
+          "State the renewal cycle and the lapsed-license rule",
+          "Give three out-of-scope services with the reason each is out"
+        ],
+        "practice": "Write your personal pathway map from today to a renewed license: every step, institution, document and date (including your first renewal), as a single page you could hand to a new apprentice.",
+        "scenario": "A coworker's license lapsed and the owner schedules her anyway 'until the paperwork clears.' You are asked to 'cover' by signing her work under your license. Write your response — to the owner and to the coworker — grounded in this module's rules."
+      }
+    },
+    {
+      "sectionNumber": 51,
+      "title": "The Indiana Theory Examination: Format, Content Map and Study System",
+      "unit": "State Board Exam Preparation",
+      "pdfPage": 51,
+      "lessonSlug": "cosmetology-exam-01-theory-exam-strategy",
+      "teaching": "Indiana's licensing examination is a theory examination — multiple-choice, computer-based, vendor-administered after PLA authorization — and there is no separate state practical examination for cosmetology; the hands-on demonstration belongs to program completion, in the training setting. The two events must never be merged in a candidate's mind, because each punishes the confusion differently. Preparation follows the evidence: retrieval practice with feedback, spaced at widening intervals, with misses logged by topic and re-tested at two days, one week and two weeks — and mixed, timed sets in the final fortnight, weighted the way the blueprint weights the course itself, heaviest on safety and chemical services.",
+      "prompts": {
+        "explain": "Explain the two opposite preparation errors the theory/practical confusion produces — and how a candidate can be simultaneously over-prepared and under-prepared for licensure by making just that one mistake.",
+        "checklist": [
+          "State the examination's format, administrator and authorization path",
+          "Write the two-event map (state theory vs. program practical) with what each decides",
+          "Give the spaced re-test intervals for missed topics",
+          "Name the two heaviest-weighted content areas and this course's hours for each"
+        ],
+        "practice": "Build your personal study plan for the next four weeks on one page: module order by your checkpoint weaknesses, retrieval sessions scheduled, re-test dates for misses, and the two mixed timed sets in the final fortnight.",
+        "scenario": "A classmate says she is 'not studying theory much — the practical is what really counts for the license.' Write the correction, kindly and completely: what the state actually tests, what the program demonstration decides, and the study reallocation you recommend."
+      }
+    },
+    {
+      "sectionNumber": 52,
+      "title": "Timed Practice and Error Review: Working the Whole Course Under the Clock",
+      "unit": "State Board Exam Preparation",
+      "pdfPage": 52,
+      "lessonSlug": "cosmetology-exam-02-timed-practice-review",
+      "teaching": "Timed practice trains the skill the examination actually measures — retrieval at about a minute a question, with flag-and-return protecting the set from any single item. The error review is where scores are made: every miss classified as a knowledge gap, a misread, a calculation slip or a scope confusion, and cured by the matched remedy — lesson, reading discipline, written arithmetic, or re-derivation from the governing source. The cumulative log across sets is the study plan's evidence base: the topic that recurs is the next hour you study. Worked honestly, three classified sets teach a candidate more about her readiness than thirty unexamined ones.",
+      "prompts": {
+        "explain": "Explain why an unclassified wrong answer is nearly useless for improvement — walk one miss through two different classifications and show how the cure, and the prognosis, change with the class.",
+        "checklist": [
+          "State the pacing budget and the flag-and-return rule",
+          "Name the four miss causes and one cure for each",
+          "Give the operative words a reader underlines before answering",
+          "State what the cumulative log decides"
+        ],
+        "practice": "Sit one 25-question mixed set from earlier modules' quizzes at examination pace, classify every miss, apply each cure in writing, and file the classified log — your instructor checks the classifications, not just the score.",
+        "scenario": "Your practice scores plateau at 78% across three sets and your log shows most misses are misreads on NOT/EXCEPT questions. Write the two-week intervention you design for yourself, and the evidence you will accept that it worked."
+      }
+    },
+    {
+      "sectionNumber": 53,
+      "title": "Program Practical Demonstration Readiness",
+      "unit": "State Board Exam Preparation",
+      "pdfPage": 53,
+      "lessonSlug": "cosmetology-exam-03-practical-demonstration-readiness",
+      "teaching": "The program practical demonstration is training's own examination: core services performed in the training setting, under instructor observation, against an observed / needs-practice / not-observed rubric — deciding program completion, and entirely separate from the state's theory examination, which decides licensure and contains no hands-on work at all. Preparation is Module 1 made visible: a kit packed as an infection-control argument, a station in service order, safety steps narrated because observers credit only what is shown or said, dropped implements replaced from clean supply without drama, and the service closed with mirror check and correct breakdown. Hands are trained in supervised practice; this lesson removes every other variable.",
+      "prompts": {
+        "explain": "Explain why confusing the demonstration with a state practical harms a candidate twice — once in theory preparation and once in hands-on preparation — and state the one-sentence map that keeps them separate.",
+        "checklist": [
+          "State what the demonstration decides and who scores it, in one sentence each",
+          "List the kit-packing standards (four elements)",
+          "Give the dropped-implement rule as performed in the demonstration",
+          "Name the rubric's three rating categories"
+        ],
+        "practice": "Pack a full demonstration kit and set a station from scratch while narrating every safety step aloud; your instructor inspects the kit as evidence and grades the narration against the rubric categories.",
+        "scenario": "A classmate plans to skip demonstration practice because 'the state doesn't test hands-on anyway.' Write the correction: what the demonstration decides, what happens to her completion without it, and the practice plan you propose for the week."
+      }
+    },
+    {
+      "sectionNumber": 54,
+      "title": "Checkpoint: Exam Readiness Review",
+      "unit": "State Board Exam Preparation",
+      "pdfPage": 54,
+      "lessonSlug": "cosmetology-exam-04-module-checkpoint",
+      "teaching": "This checkpoint audits the readiness system rather than any single subject: the two-event map (program demonstration for completion, state theory examination for licensure) held without confusion; a spaced retrieval plan actually scheduled; an error log in which every miss carries a classification and a cure; and demonstration standards — kit, narration, dropped-implement rule — understood before they are performed. Readiness is defined as a standard, not a feeling: mixed timed sets consistently above the pass line with margin, no recurring unclassified topic, and every rubric category observed in practice. Whatever this checkpoint exposes as unbuilt is the week's assignment.",
+      "prompts": {
+        "explain": "Explain why readiness is defined here as a system state (scores with margin, clean log, rubric observed) rather than a confidence level — what failure mode does each element of the definition guard against?",
+        "checklist": [
+          "State the readiness standard in its three elements",
+          "Give the two-event map in one sentence",
+          "List the spaced re-test intervals",
+          "Name the four error classes the log must carry"
+        ],
+        "practice": "Audit your own readiness file: study plan present and current, error log classified to date, demonstration practice record — and write the gap list with a dated fix for each gap.",
+        "scenario": "A candidate feels 'totally ready' but has one practice set at 81%, no error log and no demonstration practice. Write the readiness conversation: the standard, her evidence against it, and the two weeks that would close the gap."
+      }
+    },
+    {
+      "sectionNumber": 55,
+      "title": "Cosmetology Final Examination (Comprehensive)",
+      "unit": "State Board Exam Preparation",
+      "pdfPage": 55,
+      "lessonSlug": "cosmetology-exam-05-final-examination",
+      "teaching": "The final examination is the course measuring itself against its own design: 48 freshly written questions sampled across all ten modules in rough proportion to their hours — heaviest where the course and the state blueprint are heaviest, on chemical services and safety — and none of them copied from the quizzes you have already answered. Its purpose is diagnostic as much as evaluative: every miss is classified (gap, misread, slip, scope) and routed to the lesson and the cure that match it, so the examination you sit after this one — the state's — meets a candidate whose weaknesses have already been found once, on paper that did not count against a license.",
+      "prompts": {
+        "explain": "Explain how this final differs from the production course's old final assessment — which drew 20 recycled questions from only 3 of 41 lessons — in sampling, freshness and diagnostic value, and why each difference changes what a passing score actually proves.",
+        "checklist": [
+          "Confirm your examination logistics from the current official PLA/vendor materials",
+          "Bring the classified error log from this final, with a cure assigned to every miss",
+          "Verify the pacing plan: about one minute per question, flag-and-return",
+          "Confirm the program demonstration status separately — it is a different event with its own readiness"
+        ],
+        "practice": "Sit this final under full examination discipline — timed, uninterrupted, no references — then classify every miss, assign each its cure in writing, and file the classified paper as the last entry in your study log.",
+        "scenario": "Your final returns at 79% — one point under this course's pass line — with misses clustered in chemical timing and Indiana law. Write the honest readiness verdict, the two-week cure plan by cluster, and the evidence you will require before re-sitting."
+      }
+    }
+  ]
+}

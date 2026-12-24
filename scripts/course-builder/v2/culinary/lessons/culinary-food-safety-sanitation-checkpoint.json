@@ -1,0 +1,165 @@
+{
+  "slug": "culinary-food-safety-sanitation-checkpoint",
+  "moduleSlug": "culinary-food-safety-sanitation",
+  "title": "Food Safety & Sanitation (ServSafe) — Module Checkpoint",
+  "type": "checkpoint",
+  "durationMinutes": 600,
+  "hourCategory": "Food Safety & Sanitation (ServSafe)",
+  "objectives": [
+    "Demonstrate consolidated command of Food Safety & Sanitation (ServSafe) across all of the module's lessons",
+    "Apply the module's temperatures, dimensions, ratios and standards under checkpoint conditions",
+    "Identify personal gaps in this module and record a correction plan in the station log"
+  ],
+  "keyTerms": [
+    {
+      "term": "Pathogen",
+      "definition": "A microorganism that causes illness; in food service the four types are bacteria, viruses, parasites and fungi."
+    },
+    {
+      "term": "Cross-contamination",
+      "definition": "The transfer of pathogens from one surface or food to another — for example, using the same board for raw chicken and ready-to-eat lettuce."
+    },
+    {
+      "term": "FAT TOM",
+      "definition": "The six conditions bacteria need to grow: Food, Acidity, Time, Temperature, Oxygen and Moisture."
+    },
+    {
+      "term": "Ready-to-eat food",
+      "definition": "Food that can be eaten without further preparation or cooking, such as salads, fruit and cooked items; it must never contact bare hands."
+    },
+    {
+      "term": "TCS food",
+      "definition": "Food requiring Time/Temperature Control for Safety — milk, eggs, meat, poultry, seafood, cooked rice and cut melons among them."
+    },
+    {
+      "term": "Carrier",
+      "definition": "A person who carries a pathogen and can pass it to food or surfaces without showing symptoms themselves."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint closes the Food Safety & Sanitation (ServSafe) module. It is taken under supervised conditions and draws on every lesson in the module; a passing score is 80 percent, and any missed standard is re-studied and re-checked with the instructor before the next module's lab work begins. The checkpoint does not replace the instructor's in-person sign-off on your station logs — it verifies the knowledge those sign-offs rest on.</p><p>Module review: Pathogens, Contamination and the Flow of Food: Most foodborne illness is not caused by bad ingredients; it is caused by good ingredients handled badly. In this lesson you learn what actually makes people sick — bacteria, viruses, parasites and fungi — and the route f. Temperature Control and the Danger Zone — Food Safety Judgment Lab (Simulation): Temperature is the single control that decides most food-safety outcomes, and it is measured, never guessed. This lesson teaches the judgment the accompanying simulation lab rehearses: given a product, a temperature and . Personal Hygiene, Cleaning and Sanitizing: Clean is a process, not an appearance. This lesson covers the two systems that keep a kitchen safe between cooks: the hygiene of the people and the sanitation of the surfaces. Personal hygiene starts with the handwash si.</p><p>Before you begin, rebuild the module's key numbers from memory — temperatures, dimensions, ratios and times — and compare them against your station log. Answer from the standards, show calculation work where a question asks for it, and record your result and your correction plan in the workbook section for this checkpoint.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Food Safety & Sanitation (ServSafe) checkpoint: Which term is defined as follows? \"Reheating previously cooked TCS food for hot holding to 165°F within 2 hours, one time only.\"",
+        "choices": [
+          "Contact time",
+          "Reheating standard",
+          "Cross-contamination",
+          "Cleaning"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Reheating standard in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Food Safety & Sanitation (ServSafe) checkpoint: Which term is defined as follows? \"A person who carries a pathogen and can pass it to food or surfaces without showing symptoms themselves.\"",
+        "choices": [
+          "Carrier",
+          "Restriction",
+          "Cold holding",
+          "Pathogen"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Carrier in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Food Safety & Sanitation (ServSafe) checkpoint: Which term is defined as follows? \"Limiting a worker to duties away from food — for example with a sore throat and fever — until cleared to return.\"",
+        "choices": [
+          "Reheating standard",
+          "Carrier",
+          "Restriction",
+          "FAT TOM"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Restriction in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Food Safety & Sanitation (ServSafe) checkpoint: Which term is defined as follows? \"The time a sanitizer must stay wet on a surface to work — for chlorine, at least 7 seconds at the correct ppm and pH.\"",
+        "choices": [
+          "Restriction",
+          "Minimum internal cooking temperature",
+          "Reheating standard",
+          "Contact time"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Contact time in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Food Safety & Sanitation (ServSafe) checkpoint: Which term is defined as follows? \"Cooling hot TCS food from 135°F to 70°F within 2 hours, then from 70°F to 41°F within the next 4 hours.\"",
+        "choices": [
+          "Concentration (ppm)",
+          "Carrier",
+          "TCS food",
+          "Two-stage cooling"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Two-stage cooling in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Food Safety & Sanitation (ServSafe) checkpoint: Which term is defined as follows? \"A microorganism that causes illness; in food service the four types are bacteria, viruses, parasites and fungi.\"",
+        "choices": [
+          "Two-stage cooling",
+          "Pathogen",
+          "Carrier",
+          "Cross-contamination"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Pathogen in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Food Safety & Sanitation (ServSafe) checkpoint: Which term is defined as follows? \"Keeping a food worker out of the operation entirely — required for vomiting, diarrhea, jaundice or a diagnosed illness such as norovirus or hepatitis A.\"",
+        "choices": [
+          "Minimum internal cooking temperature",
+          "TCS food",
+          "Exclusion",
+          "Cross-contamination"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Exclusion in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Food Safety & Sanitation (ServSafe) checkpoint: Which term is defined as follows? \"The strength of a sanitizer solution in parts per million; too weak fails, too strong can leave chemical residue and is itself a hazard.\"",
+        "choices": [
+          "Ice-point calibration",
+          "Reheating standard",
+          "Ready-to-eat food",
+          "Concentration (ppm)"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Concentration (ppm) in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Food Safety & Sanitation (ServSafe) checkpoint: Which term is defined as follows? \"Food that can be eaten without further preparation or cooking, such as salads, fruit and cooked items; it must never contact bare hands.\"",
+        "choices": [
+          "Restriction",
+          "TCS food",
+          "Cold holding",
+          "Ready-to-eat food"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Ready-to-eat food in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Food Safety & Sanitation (ServSafe) checkpoint: Which term is defined as follows? \"The range 41°F to 135°F in which pathogens grow rapidly in TCS food; time inside it is cumulative and capped at four hours.\"",
+        "choices": [
+          "Exclusion",
+          "Cold holding",
+          "Carrier",
+          "Temperature danger zone"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Temperature danger zone in this program.",
+        "type": "recall"
+      }
+    ]
+  }
+}

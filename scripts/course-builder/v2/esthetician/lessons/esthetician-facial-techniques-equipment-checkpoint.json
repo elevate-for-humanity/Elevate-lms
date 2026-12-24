@@ -1,0 +1,189 @@
+{
+  "slug": "esthetician-facial-techniques-equipment-checkpoint",
+  "moduleSlug": "facial-techniques-equipment",
+  "title": "Checkpoint: Facial Techniques & Equipment Usage",
+  "type": "checkpoint",
+  "durationMinutes": 300,
+  "hourCategory": "Facial Techniques & Equipment Usage",
+  "objectives": [
+    "Demonstrate recall of the core terms and figures from Facial Techniques & Equipment Usage",
+    "Apply the safety and scope rules of Facial Techniques & Equipment Usage to new situations",
+    "Identify personal weak areas in this module and restudy them before proceeding"
+  ],
+  "keyTerms": [
+    {
+      "term": "Double cleanse",
+      "definition": "A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type."
+    },
+    {
+      "term": "Treatment plan",
+      "definition": "The service design chosen from analysis findings — products, steps, timing — recorded before the service begins."
+    },
+    {
+      "term": "Finishing care",
+      "definition": "The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime."
+    },
+    {
+      "term": "Aftercare instructions",
+      "definition": "The client's home guidance for the hours and days after a service, including what to avoid and for how long."
+    },
+    {
+      "term": "Bolster",
+      "definition": "The support placed under the knees during treatment to relieve lower-back pressure."
+    },
+    {
+      "term": "Draping",
+      "definition": "Arranging towels and coverings to protect the client's clothing and hair and to keep her warm and modest during treatment."
+    }
+  ],
+  "contentHtml": "<h2>Module Checkpoint: Facial Techniques &amp; Equipment Usage</h2><p>This checkpoint verifies recall and judgment across every lesson in Facial Techniques &amp; Equipment Usage before you move on. Work through the lesson summaries below, then answer at least 10 questions drawn from this module. A checkpoint score does not establish practical competence; your trainer's observation signs off live skills.</p><h3>The Full Facial Sequence and Professional Cleansing (Competency C)</h3><p>A professional facial is a sequence, and the sequence is the quality system. One: consultation and update screen (5 minutes). Two: skin analysis under the lamp (5–8 minutes). Three: cleansing — the competency C core. Four: the treatment steps analysis selected — exfoliation, steam, extraction, massage, mask. Five: finishing care. Six: aftercare teaching and rebooking. Total chair time for a standard facial is 60 minutes, with a 90-minute extended format adding treatment steps, never consultation shortcuts. Every step's product and timing is chosen from the analysis you just performed; a facial performed from habit instead of findings is a ritual, not a treatment.</p><h3>SIMULATION: Facial Treatment Sequence at the 3D Treatment Station</h3><p>This simulation places you in a 3D treatment room (beauty-station-3d, simId esthetician-station-3d) and scores the facial sequence where it actually happens: at the station. Before the client reclines, the room must already think for you — products in order of use, implements sterile or single-use and within reach, the magnifying lamp positioned, draping ready. Setup is not housekeeping; it is the difference between a flowing 60-minute service and a practitioner who leaves the client, breaks the contact rhythm, and hunts for a mask brush mid-treatment.</p><h3>Steaming, Exfoliation Methods, and Conservative Extraction (Competencies C, E)</h3><p>Steam softens, warms, and hydrates the surface so cleansing and extraction work with less force. The working figures: vapor at roughly 45–60 cm from the face — follow your unit's manufacturer distance — for about 8–12 minutes, checking the client at intervals. Steam is modified or skipped for rosacea patterns, dense telangiectasia, asthma or respiratory sensitivity, and claustrophobia; heat is a drug with a dose, not a default. Exfoliation choice follows the same logic. Enzymes are the gentle default for sensitive and first-time skin. Mechanical methods dose by grit, pressure, and passes and are the easiest to overdo. Chemical exfoliation follows its own protocol lesson and is never improvised.</p><h3>Cosmetic Massage: Movements, Draping, and Client Comfort (Competency Q)</h3><p>Competency Q covers facial and body massage, and massage is where anatomy becomes touch. The five movements form your vocabulary. Effleurage: long glides that open and close every area and spread product. Petrissage: kneading for muscle bellies — masseter, trapezius, shoulders. Tapotement: brisk, light percussion for stimulation, kept off the orbit, throat, and bony ridges. Friction: small deep circles on a tension point, seconds not minutes. Vibration: fine trembling contact for finishing. Direction follows the anatomy lesson: strokes travel with muscle fiber orientation and toward lymph node groups, with neck drainage last. Pressure grades by structure — feather over the orbit, light-moderate over cheeks, moderate on masseter and shoulders — and the client's feedback outranks your plan.</p><h3>Masks, Treatment Equipment, and Electrical Modalities</h3><p>Masks finish what earlier steps started, and each type has a job. Clay absorbs oil for congested skin and comes off before it fully dries and cracks. Gel cools and hydrates — the reactive and post-exfoliation choice. Cream nourishes dry presentations. Alginate/setting masks are mixed to a smooth, thick consistency (powder into water, fast, to avoid lumps), applied in a thick, even layer including edges, set in about 10–15 minutes, and lift off in one piece — they occlude and cool while delivering a professional finish clients remember. Sheet masks are single-use and hygienic by design. Selection rule: the mask treats the condition you found in analysis, not the one the product display promotes.</p><h3>SIMULATION: Treatment Room Turnover and Contamination Control Lab</h3><p>This simulation (scenario-sim, simId esthetician-treatment-room-lab) replays the highest-risk minutes of the treatment day: the turnover between clients. The scenario presents a room after a facial with waxing — used linens, implements in mixed states, a disinfectant clock to respect, a small blood spot from a nicked brow area, and a cracked treatment-bed surface. Every decision is scored against the same rules the live room enforces: single-use items are discarded, never 'cleaned for reuse'; reusable implements are cleaned then disinfected or sterilized per their class; surfaces stay wet for the label contact time (plan on roughly 10 minutes for typical salon disinfectants and read your actual label); linens go to the soiled stream; and anything that cannot be cleaned — cracked, porous, torn — leaves service.</p><h2>Module Glossary</h2><ul><li><strong>Double cleanse</strong> — A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type.</li><li><strong>Treatment plan</strong> — The service design chosen from analysis findings — products, steps, timing — recorded before the service begins.</li><li><strong>Finishing care</strong> — The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime.</li><li><strong>Aftercare instructions</strong> — The client's home guidance for the hours and days after a service, including what to avoid and for how long.</li><li><strong>Bolster</strong> — The support placed under the knees during treatment to relieve lower-back pressure.</li><li><strong>Draping</strong> — Arranging towels and coverings to protect the client's clothing and hair and to keep her warm and modest during treatment.</li><li><strong>T-zone</strong> — The forehead, nose, and chin area, typically oilier and more congested than the cheeks.</li><li><strong>Station setup</strong> — Arranging products, implements, and equipment in the order of use before the service begins.</li><li><strong>Magnifying lamp positioning</strong> — Placing the lamp close enough for examination without heat or glare on the client's eyes, with eye protection in place.</li><li><strong>Treatment order</strong> — The fixed sequence of facial steps; products and tools are laid out to match it.</li><li><strong>Facial steamer</strong> — A device producing warm vapor that softens surface debris and warms skin; typically used at about 45–60 cm (roughly 18 inches or per manufacturer) for about 8–12 minutes.</li><li><strong>Enzyme exfoliation</strong> — Exfoliation by protein-digesting enzymes (papain, bromelain) that loosen surface corneocytes; among the gentlest professional options.</li><li><strong>Mechanical exfoliation</strong> — Physical removal of surface cells by scrubs, brushes, or devices; dose is pressure × passes × grit.</li><li><strong>Extraction</strong> — Manual removal of comedone contents using wrapped fingers or a comedone extractor with gentle, controlled pressure (competency E).</li><li><strong>Milia</strong> — Small, hard, white keratin cysts under the surface; they are not comedones and are not extracted by pressure.</li><li><strong>Effleurage</strong> — Long, gliding strokes used to begin, connect, and end massage areas; the movement that applies product and reads tension.</li><li><strong>Petrissage</strong> — Kneading and lifting of muscle tissue, used on fuller areas such as the cheeks' masseter region and shoulders.</li><li><strong>Tapotement</strong> — Light, rhythmic tapping or hacking movements that stimulate; used sparingly and never over bony or delicate areas.</li><li><strong>Friction</strong> — Small, deep circular movements on specific points, used briefly for tension spots.</li><li><strong>Draping</strong> — The arrangement of linens protecting client modesty and warmth; only the area being worked is uncovered.</li><li><strong>Alginate (setting) mask</strong> — A rubberizing mask mixed with water to a working consistency, applied thickly, setting in about 10–15 minutes and peeled off in one piece.</li><li><strong>High frequency</strong> — A glass-electrode device producing a mild oscillating current, used per manufacturer protocol for its purported germicidal and stimulating effects.</li><li><strong>Galvanic current</strong> — A direct current used in desincrustation (softening sebum) and iontophoresis (product penetration) modes, per protocol.</li><li><strong>LED light therapy</strong> — Non-thermal light at specific wavelengths (for example blue around 415 nm, red around 630 nm) applied per device protocol with eye protection.</li><li><strong>Clay mask</strong> — An oil-absorbing mask for oily and congested presentations; removed before it cracks and over-dries the surface.</li><li><strong>Room turnover</strong> — The full between-client reset: strip, clean, disinfect, reset with clean linens and verified implements.</li><li><strong>Contact time</strong> — The minutes a disinfectant must remain wet on a surface to work — the label's figure, commonly around 10 minutes for salon disinfectants.</li><li><strong>Single-use item</strong> — An item designed for one client and discarded: cotton, applicators, wax sticks, files, gloves.</li><li><strong>Exposure incident</strong> — Contact with blood or body fluid, handled by the facility's OSHA exposure-control procedure.</li><li><strong>Nonporous surface</strong> — A surface that can be cleaned and disinfected; cracked or porous surfaces that cannot must be removed from service.</li></ul><p>Review any term or summary you cannot explain in your own words by returning to its lesson before attempting the checkpoint a second time.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Double cleanse\"?",
+        "choices": [
+          "The client's home guidance for the hours and days after a service, including what to avoid and for how long.",
+          "A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type.",
+          "The service design chosen from analysis findings — products, steps, timing — recorded before the service begins.",
+          "The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime."
+        ],
+        "answerIndex": 1,
+        "rationale": "Double cleanse: A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Treatment plan\"?",
+        "choices": [
+          "The service design chosen from analysis findings — products, steps, timing — recorded before the service begins.",
+          "A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type.",
+          "The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime.",
+          "The client's home guidance for the hours and days after a service, including what to avoid and for how long."
+        ],
+        "answerIndex": 0,
+        "rationale": "Treatment plan: The service design chosen from analysis findings — products, steps, timing — recorded before the service begins.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Finishing care\"?",
+        "choices": [
+          "The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime.",
+          "A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type.",
+          "The service design chosen from analysis findings — products, steps, timing — recorded before the service begins.",
+          "The client's home guidance for the hours and days after a service, including what to avoid and for how long."
+        ],
+        "answerIndex": 0,
+        "rationale": "Finishing care: The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Aftercare instructions\"?",
+        "choices": [
+          "The client's home guidance for the hours and days after a service, including what to avoid and for how long.",
+          "A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type.",
+          "The service design chosen from analysis findings — products, steps, timing — recorded before the service begins.",
+          "The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime."
+        ],
+        "answerIndex": 0,
+        "rationale": "Aftercare instructions: The client's home guidance for the hours and days after a service, including what to avoid and for how long.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Bolster\"?",
+        "choices": [
+          "The service design chosen from analysis findings — products, steps, timing — recorded before the service begins.",
+          "The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime.",
+          "The support placed under the knees during treatment to relieve lower-back pressure.",
+          "A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type."
+        ],
+        "answerIndex": 2,
+        "rationale": "Bolster: The support placed under the knees during treatment to relieve lower-back pressure.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Draping\"?",
+        "choices": [
+          "The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime.",
+          "Arranging towels and coverings to protect the client's clothing and hair and to keep her warm and modest during treatment.",
+          "A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type.",
+          "The service design chosen from analysis findings — products, steps, timing — recorded before the service begins."
+        ],
+        "answerIndex": 1,
+        "rationale": "Draping: Arranging towels and coverings to protect the client's clothing and hair and to keep her warm and modest during treatment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"T-zone\"?",
+        "choices": [
+          "The forehead, nose, and chin area, typically oilier and more congested than the cheeks.",
+          "A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type.",
+          "The service design chosen from analysis findings — products, steps, timing — recorded before the service begins.",
+          "The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime."
+        ],
+        "answerIndex": 0,
+        "rationale": "T-zone: The forehead, nose, and chin area, typically oilier and more congested than the cheeks.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Station setup\"?",
+        "choices": [
+          "A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type.",
+          "The service design chosen from analysis findings — products, steps, timing — recorded before the service begins.",
+          "The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime.",
+          "Arranging products, implements, and equipment in the order of use before the service begins."
+        ],
+        "answerIndex": 3,
+        "rationale": "Station setup: Arranging products, implements, and equipment in the order of use before the service begins.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Magnifying lamp positioning\"?",
+        "choices": [
+          "A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type.",
+          "The service design chosen from analysis findings — products, steps, timing — recorded before the service begins.",
+          "The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime.",
+          "Placing the lamp close enough for examination without heat or glare on the client's eyes, with eye protection in place."
+        ],
+        "answerIndex": 3,
+        "rationale": "Magnifying lamp positioning: Placing the lamp close enough for examination without heat or glare on the client's eyes, with eye protection in place.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Treatment order\"?",
+        "choices": [
+          "The service design chosen from analysis findings — products, steps, timing — recorded before the service begins.",
+          "The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime.",
+          "The fixed sequence of facial steps; products and tools are laid out to match it.",
+          "A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type."
+        ],
+        "answerIndex": 2,
+        "rationale": "Treatment order: The fixed sequence of facial steps; products and tools are laid out to match it.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Facial steamer\"?",
+        "choices": [
+          "A device producing warm vapor that softens surface debris and warms skin; typically used at about 45–60 cm (roughly 18 inches or per manufacturer) for about 8–12 minutes.",
+          "A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type.",
+          "The service design chosen from analysis findings — products, steps, timing — recorded before the service begins.",
+          "The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime."
+        ],
+        "answerIndex": 0,
+        "rationale": "Facial steamer: A device producing warm vapor that softens surface debris and warms skin; typically used at about 45–60 cm (roughly 18 inches or per manufacturer) for about 8–12 minutes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Enzyme exfoliation\"?",
+        "choices": [
+          "The service design chosen from analysis findings — products, steps, timing — recorded before the service begins.",
+          "The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime.",
+          "Exfoliation by protein-digesting enzymes (papain, bromelain) that loosen surface corneocytes; among the gentlest professional options.",
+          "A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type."
+        ],
+        "answerIndex": 2,
+        "rationale": "Enzyme exfoliation: Exfoliation by protein-digesting enzymes (papain, bromelain) that loosen surface corneocytes; among the gentlest professional options.",
+        "type": "recall"
+      }
+    ]
+  }
+}

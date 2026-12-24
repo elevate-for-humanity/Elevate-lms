@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-chemical-01-cosmetic-chemistry-ph",
+  "moduleSlug": "cosmetology-chemical-services",
+  "title": "Cosmetic Chemistry: pH in Practice, Oxidation and Reduction",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Chemical Services — Color, Perm, Relaxer",
+  "objectives": [
+    "Explain oxidation and reduction as they operate in haircolor and perm chemistry",
+    "Predict the effect of a product's pH on the cuticle and match pH to service stage",
+    "Identify the roles of alkalizing agents, oxidizers and reducing agents in salon products"
+  ],
+  "keyTerms": [
+    {
+      "term": "Oxidation and reduction",
+      "definition": "Oxidation adds oxygen or removes hydrogen/electrons (what developer does to color molecules and to hair in lightening); reduction removes oxygen or adds hydrogen (what waving lotion does to disulfide bonds)."
+    },
+    {
+      "term": "Alkalizing agent (ammonia / MEA)",
+      "definition": "The ingredient that swells the hair and lifts the cuticle so color or waving lotion can enter the cortex; ammonia and monoethanolamine (MEA) are the common agents."
+    },
+    {
+      "term": "Hydrogen peroxide (developer)",
+      "definition": "The oxidizer in haircolor: it develops artificial pigment and can lift natural pigment; its strength is measured in volume — 10, 20, 30, 40."
+    },
+    {
+      "term": "Reducing agent (thioglycolate)",
+      "definition": "The active ingredient in alkaline and many acid-balanced waving lotions that breaks disulfide bonds by reduction so hair can be reshaped on rods."
+    },
+    {
+      "term": "Emulsion",
+      "definition": "A stable mixture of oil and water phases — the physical form of most creams, conditioners and color products — held together by emulsifiers."
+    },
+    {
+      "term": "Surfactant chemistry in chemicals",
+      "definition": "Wetting agents in chemical products that let liquids spread evenly over hair; uneven wetting is uneven processing."
+    }
+  ],
+  "contentHtml": "<h2>Cosmetic Chemistry: pH in Practice, Oxidation and Reduction</h2><p>Chemical services run on two reactions, and this lesson names them before Module 5 asks you to dose them. Oxidation is the gain of oxygen or loss of electrons/hydrogen. In haircolor, the oxidizer — hydrogen peroxide developer — oxidizes small colorless dye precursors inside the cortex so they join into large colored molecules too big to wash out, and simultaneously oxidizes some of the hair's natural melanin, which is the lift. In lightening, oxidation is the whole service: peroxide breaks melanin down, through the visible stages from red through orange to yellow and pale yellow. Reduction is oxidation's mirror — the loss of oxygen or gain of hydrogen. A perm's waving lotion is a reducing agent: ammonium thioglycolate donates hydrogen across disulfide bonds and breaks them so the hair can take the rod's shape; the neutralizer then oxidizes those bonds back together in their new position. A perm is reduction followed by oxidation, in that order, and confusing the two steps is not a vocabulary slip — it is a ruined service.</p><p>pH is the second control, already introduced in Module 3 and now used as a working tool. Nothing enters the cortex until the cuticle opens, and alkali opens it: permanent color works at pH 9–10, alkaline waving lotions near 9.0–9.5, acid-balanced waves lower at about 7.8–8.2 (gentler, slower, suited to fragile hair), thio relaxers around 9–10, and hydroxide relaxers at 12–14 — the extreme that permanently lanthionizes bonds instead of rearranging them. Every alkaline opening must be closed back down: neutralizers, acid-balanced shampoos and conditioners at 4.5–5.5 restore the hair toward its natural state, and 'neutralizing' in each service family means a specific chemistry, not a generic rinse — a distinction the next lessons make concrete service by service.</p><p>The supporting cast matters at the color bar. Alkalizing agents — ammonia, or MEA in ammonia-free lines — swell the shaft and lift the cuticle; 'ammonia-free' changes the agent, not the pH requirement, and an ammonia-free permanent color still works alkaline. Wetting agents and emulsifiers decide whether a product spreads evenly, and uneven spread is the hidden cause of many 'mystery' bands and spots that get blamed on timing. Finally, chemistry sets the safety frame for the whole module: these are reactive products used in sequence, so patch tests, strand tests, scalp inspection and timing discipline are not bureaucracy — they are how reactive chemistry is kept inside its intended reaction and off the client's skin.</p><h3>Procedure — work through it in this order</h3><ol><li>Classify each product on your color bar by reaction (oxidizer, reducer, alkalizer) and pH band; label any you cannot classify and look it up before use.</li><li>Trace one perm and one color service on paper as reaction sequences: reduction then oxidation; alkali-open, oxidize/develop, acid-close.</li><li>Test the pH of a waving lotion, a permanent color mixture and an acid-balanced shampoo with strips; record against the expected bands.</li><li>Write the one-sentence explanation of 'ammonia-free' you would give a client who believes it means 'chemical-free.'</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A perm's waving lotion and neutralizer perform, in order:",
+        "choices": [
+          "Oxidation, then reduction",
+          "Reduction (breaking disulfide bonds), then oxidation (re-forming them in the new shape)",
+          "Two oxidations",
+          "Alkalizing, then more alkalizing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Thio lotion reduces (breaks) disulfide bonds; neutralizer oxidizes them back together around the rod shape.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In permanent haircolor, hydrogen peroxide developer does all of the following EXCEPT:",
+        "choices": [
+          "Develops dye precursors into large colored molecules in the cortex",
+          "Lifts (oxidizes) some natural melanin",
+          "Opens the cuticle by itself — that is the alkalizing agent's job",
+          "Determines, by its volume, how much lift is available"
+        ],
+        "answerIndex": 2,
+        "rationale": "The alkalizer (ammonia/MEA) swells and opens; peroxide develops color and lifts. The jobs are distinct.",
+        "type": "recall"
+      },
+      {
+        "prompt": "'Ammonia-free' permanent color is accurately described as:",
+        "choices": [
+          "pH neutral and chemical-free",
+          "Using a different alkalizing agent (such as MEA) while still working at an alkaline pH to open the cuticle",
+          "Unable to lift",
+          "A temporary color"
+        ],
+        "answerIndex": 1,
+        "rationale": "Ammonia-free swaps the alkalizer, not the chemistry: permanent color still works around pH 9–10.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Acid-balanced waves at about pH 7.8–8.2 compared with alkaline waves at 9.0–9.5 are:",
+        "choices": [
+          "Stronger and faster",
+          "Gentler and slower-processing, suited to fragile or delicate hair",
+          "Not really perms",
+          "Used only on resistant hair"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lower-pH (acid-balanced) waves trade speed for gentleness — a fragile-hair choice.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Uneven, spotty processing with correct timing most often traces to:",
+        "choices": [
+          "The client's water intake",
+          "Uneven product spread — wetting/emulsion failure — so some areas never received full product contact",
+          "The phase of the moon",
+          "Developer volume alone"
+        ],
+        "answerIndex": 1,
+        "rationale": "Chemistry only acts where it touches: saturation and even spread are chemical controls, not cosmetics.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

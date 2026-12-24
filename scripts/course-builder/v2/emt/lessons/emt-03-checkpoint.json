@@ -1,0 +1,185 @@
+{
+  "slug": "emt-03-checkpoint",
+  "moduleSlug": "emt-airway-ventilation",
+  "title": "Module 3 Checkpoint: Airway and Ventilation",
+  "type": "checkpoint",
+  "durationMinutes": 200,
+  "hourCategory": "Airway Management & Ventilation",
+  "objectives": [
+    "Demonstrate mastery of airway assessment, oxygen therapy, ventilation, and suctioning from Module 3.",
+    "Calculate oxygen cylinder duration and delivered concentration for the common delivery devices.",
+    "Choose the correct airway adjunct, ventilation rate, and obstruction sequence for the patient's age and condition."
+  ],
+  "keyTerms": [
+    {
+      "term": "Reservoir bag",
+      "definition": "The bag on a nonrebreather mask or BVM that stores oxygen so the patient (or your squeeze) draws near-100% oxygen rather than room air."
+    },
+    {
+      "term": "Minute ventilation",
+      "definition": "Rate \u00d7 tidal volume; too little starves the patient, too much (hyperventilation) drops cardiac output and fills the stomach."
+    },
+    {
+      "term": "Aspiration",
+      "definition": "Entry of foreign material \u2014 vomit, blood, food \u2014 into the lungs; a leading preventable harm in airway management."
+    },
+    {
+      "term": "Carina",
+      "definition": "The ridge where the trachea divides into the two mainstem bronchi."
+    },
+    {
+      "term": "Hypoventilation",
+      "definition": "Breathing too slowly or shallowly to clear CO\u2082, even when the airway is open and oxygen is supplied."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint verifies Module 3: opening and holding an airway, dosing oxygen by device and target, ventilating at rates that help rather than harm, and clearing obstructions by age-specific protocol. Expect calculations \u2014 cylinder duration and delivered concentration \u2014 because airway competence is partly arithmetic done calmly. Expect also the judgment calls: which adjunct for which patient, which maneuver for which mechanism, and when the number on the oximeter should be ignored in favor of the patient in front of you. Passing shows knowledge of the standard; the skills themselves are signed off hands-on in lab.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "An OPA is correctly sized from:",
+        "choices": [
+          "Nose tip to earlobe",
+          "Corner of the mouth to the angle of the jaw",
+          "Center of the lips to the chin",
+          "It does not need sizing"
+        ],
+        "answerIndex": 1,
+        "rationale": "OPA: corner of mouth to angle of jaw (or earlobe). NPA: nostril to earlobe.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A patient with a gag reflex needs an adjunct. Choose:",
+        "choices": [
+          "OPA",
+          "NPA (if no suspected basilar skull fracture)",
+          "Neither; gag means no airway problem",
+          "An oral endotracheal tube"
+        ],
+        "answerIndex": 1,
+        "rationale": "The NPA is tolerated with a gag reflex; the OPA is not.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A D cylinder (0.16) at 1,400 psi runs a cannula at 2 L/min. Duration is about:",
+        "choices": [
+          "48 minutes",
+          "96 minutes",
+          "150 minutes",
+          "192 minutes"
+        ],
+        "answerIndex": 1,
+        "rationale": "(1,400 \u2212 200) \u00d7 0.16 \u00f7 2 = 1,200 \u00d7 0.16 \u00f7 2 = 192 \u00f7 2 = 96 minutes.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "During CPR with an advanced airway placed by ALS, ventilations are given:",
+        "choices": [
+          "Every 3 seconds",
+          "At 10 per minute without pausing compressions",
+          "Only when the SpO\u2082 falls",
+          "At 20 per minute"
+        ],
+        "answerIndex": 1,
+        "rationale": "With an advanced airway: continuous compressions, ventilations at 10/min.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which patient gets a nonrebreather at 15 L/min?",
+        "choices": [
+          "Alert patient, SpO\u2082 97% room air, sprained ankle",
+          "Shocky trauma patient, SpO\u2082 89%",
+          "Patient requesting oxygen 'just in case' with normal vitals",
+          "COPD patient at his baseline 90%"
+        ],
+        "answerIndex": 1,
+        "rationale": "Significant hypoxia with shock or major trauma warrants high-flow oxygen by nonrebreather.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The most common cause of airway obstruction in the unresponsive patient is:",
+        "choices": [
+          "A foreign body",
+          "The tongue",
+          "Laryngeal edema",
+          "Bronchospasm"
+        ],
+        "answerIndex": 1,
+        "rationale": "Loss of muscle tone lets the tongue fall against the pharynx \u2014 the snoring obstruction.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Maximum suction pass for a child is:",
+        "choices": [
+          "5 seconds",
+          "10 seconds",
+          "15 seconds",
+          "20 seconds"
+        ],
+        "answerIndex": 1,
+        "rationale": "Child: 10 seconds (adult 15, infant 5).",
+        "type": "recall"
+      },
+      {
+        "prompt": "A responsive pregnant patient is choking and cannot speak. Use:",
+        "choices": [
+          "Abdominal thrusts",
+          "Chest thrusts",
+          "Back slaps only",
+          "Finger sweeps"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pregnancy (and marked obesity) calls for chest thrusts instead of abdominal thrusts.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Signs of adequate bag-mask ventilation include all EXCEPT:",
+        "choices": [
+          "Visible chest rise and fall",
+          "Improving SpO\u2082",
+          "Progressive abdominal swelling",
+          "Improving heart rate toward normal"
+        ],
+        "answerIndex": 2,
+        "rationale": "Abdominal swelling signals gastric distention \u2014 a complication, not a success sign.",
+        "type": "recall"
+      },
+      {
+        "prompt": "You cannot ventilate and cannot intubate is NOT an EMT situation because:",
+        "choices": [
+          "EMTs always succeed at ventilation",
+          "EMTs do not intubate; the EMT response is repositioning, adjuncts, suction, two-rescuer technique, and rapid ALS/transport",
+          "Ventilation is optional",
+          "Oxygen by cannula replaces ventilation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Intubation is ALS scope. The EMT escalates through positioning, adjuncts, suction, better seal, and rapid transport/ALS.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "An infant's airway differs from an adult's in that the infant has:",
+        "choices": [
+          "A proportionally larger tongue and a higher, more anterior larynx",
+          "A smaller occiput",
+          "A trachea that is wider relative to body size",
+          "No epiglottis"
+        ],
+        "answerIndex": 0,
+        "rationale": "Infants have proportionally larger tongues, larger occiputs (flexing the neck), and higher larynges \u2014 hence shoulder padding and gentle positioning.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Oxygen should be titrated to maintain SpO\u2082 of at least ___ in most patients:",
+        "choices": [
+          "88%",
+          "90%",
+          "94%",
+          "100% at all times"
+        ],
+        "answerIndex": 2,
+        "rationale": "Target \u226594% for most patients; 88\u201392% for chronic CO\u2082 retainers per protocol.",
+        "type": "recall"
+      }
+    ]
+  }
+}

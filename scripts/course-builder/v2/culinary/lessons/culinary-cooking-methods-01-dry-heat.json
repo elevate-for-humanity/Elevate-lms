@@ -1,0 +1,105 @@
+{
+  "slug": "culinary-cooking-methods-01-dry-heat",
+  "moduleSlug": "culinary-cooking-methods",
+  "title": "Dry-Heat Methods: Sauté, Grill, Roast, Broil",
+  "type": "lesson",
+  "durationMinutes": 2100,
+  "hourCategory": "Cooking Methods: Dry Heat, Moist Heat, Combination",
+  "objectives": [
+    "Execute sauté, pan-fry, grill, roast and broil with correct pan, temperature and product preparation for each",
+    "Manage the Maillard reaction — dry surface, adequate heat, no crowding — and deglaze a pan into a sauce",
+    "Judge doneness by internal temperature and touch standards, and rest proteins correctly"
+  ],
+  "keyTerms": [
+    {
+      "term": "Maillard reaction",
+      "definition": "The browning reaction between proteins and sugars at high surface temperatures (from about 285°F at the surface), creating the flavor and crust of dry-heat cooking."
+    },
+    {
+      "term": "Sauté",
+      "definition": "Cooking quickly in a small amount of hot fat in a shallow pan over high heat; the product is usually small or thin and is moved or tossed."
+    },
+    {
+      "term": "Deglazing",
+      "definition": "Adding liquid — wine, stock — to a hot pan to dissolve the fond, the browned bits stuck to the pan, into a sauce base."
+    },
+    {
+      "term": "Fond",
+      "definition": "The caramelized, browned residue left in a pan after searing; the flavor foundation of pan sauces."
+    },
+    {
+      "term": "Carryover cooking",
+      "definition": "The rise in internal temperature — typically 5–10°F in a roast — after a product leaves the heat, during resting."
+    },
+    {
+      "term": "Resting",
+      "definition": "Holding a cooked protein before cutting so juices redistribute; cutting early drains them onto the board."
+    }
+  ],
+  "contentHtml": "<p>Dry-heat cooking is the management of one reaction: Maillard browning, which needs a dry surface and serious heat. Water is the enemy at the start — a wet chicken breast steams in its own moisture at 212°F until the water boils off, and only then can the surface climb past 285°F and brown. That is why the sequence never changes: pat dry, season, hot pan, fat at temperature, product in with space around it, and then — discipline — leave it alone until the crust releases. Crowding is the most common service error: each piece of product drops the pan temperature and releases moisture, so a crowded pan steams gray meat no matter how hot the burner started. Sautéing is quick cooking in little fat for small or thin items; grilling and broiling cook by radiant heat from one side, which is why grill marks are a matter of a hot, clean, oiled grate and a quarter-turn, not of pressing the product down (pressing squeezes out juice and creates flare-ups, not marks). Roasting cooks larger items in surrounding hot air, and its two numbers are oven temperature and internal temperature — the second one decides, with carryover adding 5–10°F during the rest. Every dry-heat method ends the same way: the fond in the pan is an asset. Deglaze it, reduce it, mount it, and the pan sauce is the difference between a cooked protein and a finished plate.</p><h3>Scope and supervision</h3><p>Work in this lesson is performed in a supervised kitchen lab with an instructor present. Treat every time, temperature, and dimension in this lesson as a working standard you will be measured against with a thermometer, a ruler, a scale, and a clock — not as trivia. A passing quiz score shows you know the standard; the signed station log shows you met it with your hands. Both are required, and neither substitutes for the other. When you are unsure whether a product is safe or a cut is to size, the professional move is to ask before service, never after.</p><h3>Procedure — step by step</h3><ol><li>Dry the product thoroughly and season it just before cooking; bring refrigerated proteins out only long enough to take the deep chill off, within food-safety time limits.</li><li>Preheat the pan or grill fully before fat or product touches it; test the sauté pan by the fat&#x27;s behavior — it shimmers and just begins to smoke at sauté temperature.</li><li>Lay product in away from you, in a single layer with space between pieces; if the pan cannot hold it with space, cook in batches and hold in a low oven.</li><li>Leave the product undisturbed until a crust forms and releases; then turn once. For grill crosshatch, quarter-turn (10 o&#x27;clock to 2 o&#x27;clock) on the first side before flipping.</li><li>Verify doneness with a probe in the thickest part — poultry 165°F, ground meats 155°F, steaks and seafood 145°F standards apply here exactly as in the food-safety module.</li><li>Rest proteins on a warm rack — steaks roughly half their cooking time, roasts 15–30 minutes tented — accounting for 5–10°F of carryover, so pull large roasts 5–10°F early.</li><li>Deglaze the hot pan with wine or stock, scrape the fond fully loose, reduce by about half, finish with stock or sauce, and mount with cold butter off the boil if the sauce calls for it.</li></ol><h3>The numbers that govern this work</h3><p>Working temperatures: sauté pans run surface temperatures of 350–450°F; grills 400–550°F at the grate; roasting commonly 325–450°F depending on the product (delicate items lower, skin-crisping finishes higher); broilers 500–550°F+ with the product 3–6 inches from the element, timed in minutes. Resting math: a steak rests about 5–10 minutes; a whole chicken 15–20; a large roast 20–30, gaining 5–10°F. Pan-sauce reduction standard: deglazing liquid reduced by roughly half concentrates flavor without turning salty; butter mounting uses about 1 ounce of cold butter per cup of sauce, whisked in off the boil so the emulsion holds.</p><h3>Common errors and how a chef corrects them</h3><p>Gray meat is a moisture report: wet product, cold pan, or a crowded pan — usually all three by the second batch, because the cook got impatient. The correction is procedural: dry, preheat, batch. The second error is constant flipping and pressing, which prevents crust formation and squeezes juices; the correction is to turn once, on evidence of release. The third is cutting a roast at the oven door to 'check' — that check costs the juices the rest was protecting; probe instead, and trust carryover arithmetic. Grill errors are maintenance errors: a dirty, cold, dry grate tears product and erases marks, so the grate is cleaned hot, heated fully and oiled before the first item ever touches it.</p><h3>Supervised lab assignment</h3><p>In the supervised lab you will sauté chicken breasts to a deglazed pan sauce, grill steaks to ordered temperatures with crosshatch, and roast a whole chicken to a probe-verified 165°F in the thigh with a timed rest — logging pan temperatures, internal temperatures and resting times for each, for instructor sign-off.</p><p>Before you leave the station, complete the workbook section for Dry-Heat Methods: Sauté, Grill, Roast, Broil, record every temperature, weight, and time the assignment asks for, and present the station log to your instructor for sign-off. Work that is not logged did not happen; work that is not signed was not verified.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A sauté pan loaded edge-to-edge with chicken produces pale, steamed meat. The causes are:",
+        "choices": [
+          "The burner is broken",
+          "Crowding dropped the pan temperature and trapped moisture, so the surface never passed steaming temperature to brown",
+          "The chicken was too fresh",
+          "Salt was added too late"
+        ],
+        "answerIndex": 1,
+        "rationale": "Maillard browning needs a dry surface above ~285°F; crowding keeps the surface at steaming temperature. Cook in batches.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Deglazing means:",
+        "choices": [
+          "Wiping the pan clean before saucing",
+          "Adding liquid to a hot pan to dissolve the fond into a sauce base",
+          "Covering the pan to steam the product",
+          "Removing fat with a paper towel"
+        ],
+        "answerIndex": 1,
+        "rationale": "The fond is dissolved with wine or stock, scraped fully loose and reduced — that is the pan sauce's foundation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A roast reads 150°F at the oven and the target serving temperature is 158°F. Carryover of 5–10°F means you should:",
+        "choices": [
+          "Cook it to exactly 158°F in the oven",
+          "Pull it now, rest it tented, and let carryover bring it to target",
+          "Rest it uncovered in the cooler",
+          "Slice it to check the center"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pull large roasts 5–10°F below target; resting redistributes juices and carryover finishes the temperature.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Proper grill marks (crosshatch) are produced by:",
+        "choices": [
+          "Pressing the product hard onto the grate",
+          "A hot, clean, oiled grate and a quarter-turn on the first side before flipping",
+          "Flipping every 30 seconds",
+          "Cooking on a cold grate so the product does not stick"
+        ],
+        "answerIndex": 1,
+        "rationale": "Quarter-turn from 10 o'clock to 2 o'clock on side one, flip once. Pressing squeezes juice and causes flare-ups.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why is product patted dry before searing?",
+        "choices": [
+          "To help seasoning stick only",
+          "Surface water must boil off at 212°F before the surface can exceed ~285°F and brown; drying starts the browning immediately",
+          "Dry product weighs less",
+          "It prevents all sticking in any pan"
+        ],
+        "answerIndex": 1,
+        "rationale": "Water caps surface temperature at boiling until it evaporates; a dry surface browns at once.",
+        "type": "recall"
+      }
+    ]
+  }
+}

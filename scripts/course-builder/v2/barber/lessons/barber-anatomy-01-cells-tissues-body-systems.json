@@ -1,0 +1,117 @@
+{
+  "slug": "barber-anatomy-01-cells-tissues-body-systems",
+  "moduleSlug": "barber-anatomy-physiology",
+  "title": "Cells, Tissues and Body Systems: The Foundation Under Every Service",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "hourCategory": "Anatomy, Physiology & Skin/Nail Disorders",
+  "objectives": [
+    "Describe the structure of a cell and the four tissue types with one barbering example of each",
+    "Name the 11 body systems and state the function of the five a barber uses daily",
+    "Explain why anatomy knowledge changes service decisions (pressure, referral, product choice)"
+  ],
+  "keyTerms": [
+    {
+      "term": "cell",
+      "definition": "The basic unit of life; groups of similar cells form tissues, tissues form organs, organs form systems."
+    },
+    {
+      "term": "epithelial tissue",
+      "definition": "Tissue that covers surfaces and lines cavities — the skin's outer layer is epithelial tissue."
+    },
+    {
+      "term": "connective tissue",
+      "definition": "Tissue that supports and binds: bone, cartilage, blood and the dermis are connective tissues."
+    },
+    {
+      "term": "muscle tissue",
+      "definition": "Tissue that contracts to produce movement; scalp and face muscles move the skin you work on."
+    },
+    {
+      "term": "nerve tissue",
+      "definition": "Tissue that carries signals; it is why a nick, heat or pressure is felt instantly."
+    },
+    {
+      "term": "anatomy / physiology",
+      "definition": "Anatomy studies structure; physiology studies how those structures function. A barber needs both: where things are, and what they do."
+    }
+  ],
+  "contentHtml": "<p>Every service you perform happens on living tissue, and this lesson gives you the map. The body is organised in levels: cells combine into tissues, tissues into organs, organs into systems. A human cell carries its instructions in the nucleus, produces energy in mitochondria, and is bounded by a membrane that decides what enters and leaves. When you apply a chemical service, massage a scalp or judge whether skin looks healthy, you are interacting with that membrane-level reality — products act on cells, and cells respond.</p><p>Four tissue types cover everything you will touch. Epithelial tissue forms the epidermis, the surface you see and shave. Connective tissue supports: the dermis beneath, the cartilage of the ear you fold down during a fade, the bone of the skull that decides head shape. Muscle tissue moves the face and scalp — expression, tension, the raised eyebrow that changes a hairline. Nerve tissue reports: it is why a client feels a too-hot towel in a fraction of a second and why a light touch reassures while a heavy hand alarms.</p><p>Of the 11 body systems, five run your working day. The integumentary system (skin, hair, nails) is your canvas. The skeletal system gives the head its shape. The muscular system moves scalp and face. The nervous system carries sensation and controls the small muscles of expression. The circulatory system delivers blood to the scalp — visible in how a healthy scalp is pink and warm, and in why a cut, though small, must be handled under bloodborne-pathogen procedure. The remaining systems — respiratory, digestive, endocrine, urinary, reproductive and lymphatic/immune — matter most when they are unwell: a client whose systems are compromised heals slowly, reacts more, and may need referral rather than a service.</p><h3>The procedure</h3><ol><li>Draw the levels of organisation in order — cell, tissue, organ, system, organism — and write one barbering example beside each level.</li><li>For each of the four tissue types, name one place on the head, face or neck where you contact it during a haircut or shave.</li><li>List the five barber-critical systems and one observation each system lets you make (for example, circulatory: scalp colour and warmth).</li><li>Write the sentence you would say to a client that turns an anatomy observation into a referral without making a diagnosis.</li></ol><h3>Worked example</h3><p>Worked example — tissue knowledge at the chair. During a fade you notice the skin behind the client's ear is thin, shiny and tears at a light clipper pass. Epithelial tissue there is fragile; connective support beneath is reduced. The anatomy-informed response: stop clipper pressure over the area, switch to a gentler technique, finish without further trauma, note the observation factually on the card ('skin behind left ear thin and fragile; clipper pressure reduced'), and suggest the client mention the fragile skin to their doctor if it is new. You observed and adapted; you did not diagnose a condition.</p><h3>Safety and scope</h3><p>Anatomy knowledge widens your observation, never your scope. You may describe what you see in plain factual words; you may not name diseases, predict causes or recommend treatment. Observation plus referral is the professional pair — one without the other is either silence or overreach.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The correct order of organisation in the body is:",
+        "choices": [
+          "Tissue → cell → organ → system",
+          "Cell → tissue → organ → system → organism",
+          "System → organ → tissue → cell",
+          "Cell → organ → tissue → system"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cells form tissues, tissues form organs, organs form systems, systems form the organism.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The cartilage of the ear, which you fold during a fade, is which tissue type?",
+        "choices": [
+          "Epithelial",
+          "Muscle",
+          "Connective",
+          "Nerve"
+        ],
+        "answerIndex": 2,
+        "rationale": "Cartilage is connective tissue — the supporting/binding family that also includes bone and the dermis.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which system includes skin, hair and nails — the barber's working canvas?",
+        "choices": [
+          "Circulatory",
+          "Integumentary",
+          "Endocrine",
+          "Respiratory"
+        ],
+        "answerIndex": 1,
+        "rationale": "The integumentary system is skin, hair, nails and their glands.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: A client's scalp looks pale, cool and heals very slowly from a small nick. Which system is most directly implicated in what you observe, and what is your correct action?",
+        "choices": [
+          "Nervous system; increase massage pressure",
+          "Circulatory system; note it factually and suggest the client raise slow healing with their doctor",
+          "Muscle system; stretch the skin tighter",
+          "Digestive system; recommend a supplement"
+        ],
+        "answerIndex": 1,
+        "rationale": "Blood delivery is circulatory; slow healing is an observation to record and refer, never to treat.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Physiology differs from anatomy in that physiology studies:",
+        "choices": [
+          "Only bones",
+          "How structures function",
+          "Latin word roots",
+          "Diseases only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Anatomy = structure; physiology = function.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why does nerve tissue matter in a hot-towel service?",
+        "choices": [
+          "It makes the towel hotter",
+          "It carries the sensation signal, so a client feels excessive heat almost instantly and you must test temperature first",
+          "It disinfects the towel",
+          "It controls hair growth"
+        ],
+        "answerIndex": 1,
+        "rationale": "Nerve tissue reports sensation fast — test towel temperature on your inner wrist before it touches the client.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

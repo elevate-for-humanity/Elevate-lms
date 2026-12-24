@@ -1,0 +1,101 @@
+{
+  "slug": "cosmetology-hair-04-shampoo-condition-scalp-massage",
+  "moduleSlug": "cosmetology-hair-theory-scalp-analysis",
+  "title": "Shampooing, Conditioning and Scalp Massage: Procedure and Product Selection",
+  "type": "lesson",
+  "durationMinutes": 100,
+  "hourCategory": "Hair Theory, Scalp & Hair Analysis",
+  "objectives": [
+    "Select shampoo and conditioner by hair and scalp condition, including pH and surfactant strength",
+    "Execute the shampoo procedure with correct water temperature, manipulation and rinsing standards",
+    "Perform the standard scalp-manipulation sequence and state its contraindications"
+  ],
+  "keyTerms": [
+    {
+      "term": "Surfactants",
+      "definition": "The cleansing agents in shampoo that surround oil and soil so water can rinse them away; stronger surfactants clarify and strip, gentler ones suit dry, fine or chemically treated hair."
+    },
+    {
+      "term": "Clarifying vs. moisturizing vs. chelating shampoo",
+      "definition": "Clarifying removes product buildup; moisturizing cleanses gently and adds conditioning agents; chelating removes mineral and chemical deposits (e.g., after swimming) — chosen by what is on the hair, not by habit."
+    },
+    {
+      "term": "Scalp manipulations",
+      "definition": "The massage movements of the shampoo and scalp treatment: stroking, kneading and rotational movements applied with the cushion of the fingers, never the nails."
+    },
+    {
+      "term": "Water temperature standard",
+      "definition": "Warm, not hot — hot water strips sebum, irritates scalp and fades color; the bowl is tested on your inner wrist before the client's head goes back."
+    },
+    {
+      "term": "Conditioner function",
+      "definition": "Acid-balanced (pH ~4.5–5.5) products that close the cuticle, reduce friction and tangling, and add manageability; scalp conditioners and leave-ins are selected by the same analysis as shampoo."
+    }
+  ],
+  "contentHtml": "<h2>Shampooing, Conditioning and Scalp Massage: Procedure and Product Selection</h2><p>The shampoo is the first technical service a client judges you by, and it is more analytical than it looks. Selection starts from the previous lessons: what is on this hair (product buildup, minerals, fresh color), what is its condition (porosity, elasticity, chemical history), and what service follows (a clarifying shampoo before a chemical service; a gentle, acid-balanced one after color). Surfactants do the cleaning — they surround oil so water can carry it away — and their strength is the selection dial: clarifying formulas strip buildup and are wrong for fragile or freshly colored hair; moisturizing formulas cleanse mildly; chelating formulas remove mineral deposits from hard water or pool chemicals. pH closes the logic: cleansing leaves the cuticle raised, and an acid-balanced conditioner at pH 4.5–5.5 restores the flat cuticle, shine and combability.</p><p>The procedure has standards, not vibes. Drape and protect clothing first. Water is warm — tested on your inner wrist — never hot: hot water strips sebum, irritates the scalp and is a leading cause of early color fade. Wet the hair thoroughly before product touches it; most 'the shampoo didn't work' complaints are under-wetting. Work shampoo with the cushions of your fingers in stroking and kneading manipulations — never the nails, which scratch the scalp you just analyzed. Rinse until the water runs clean and the hair feels clean rather than coated; a second lather is for genuinely soiled or build-up-laden hair, not a ritual. Blot — never wring — apply conditioner from mid-shaft to ends (scalp only if the product is a scalp conditioner), give it its contact time, detangle with a wide-tooth comb from the ends up, and rinse cool-to-warm.</p><p>Scalp massage is a defined sequence, not improvisation: stroking movements to spread product and relax, kneading and rotational movements with the finger cushions to move the scalp over the skull — the epicranius anatomy from Module 2 is why the scalp moves as a sheet — working front to back and side to side in a repeatable pattern, at pressure the client confirms is comfortable. Contraindications are the same referral line as always: no massage over broken, inflamed or contagious skin, and reduced pressure where the client reports sensitivity. Finish by recording products used and any scalp observations — the shampoo bowl is an analysis station, and what you notice there belongs in the record.</p><h3>Procedure — work through it in this order</h3><ol><li>Analyze and select: match shampoo type (clarifying, moisturizing, chelating, acid-balanced) to what is on the hair and what service follows.</li><li>Drape, then test water temperature on your inner wrist; wet hair thoroughly before applying product.</li><li>Lather with finger cushions — stroking and kneading manipulations, no nails — and rinse to clean-running water.</li><li>Apply acid-balanced conditioner mid-shaft to ends, observe its contact time, detangle ends-up with a wide-tooth comb.</li><li>Perform the scalp-manipulation sequence front-to-back and side-to-side at client-confirmed pressure; blot dry and record products and observations.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Before a perm service, a client with heavy styling-product buildup needs which shampoo?",
+        "choices": [
+          "A moisturizing shampoo to protect the hair",
+          "A clarifying shampoo to remove buildup that would block even processing",
+          "No shampoo — buildup protects the hair",
+          "A chelating shampoo for minerals only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Buildup blocks even chemical action; clarifying first is the standard pre-chemical preparation when buildup is present.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why is the shampoo worked with the cushions of the fingers rather than the nails?",
+        "choices": [
+          "Nails wear out faster",
+          "Nails scratch and can break the scalp skin you are responsible for protecting — manipulations are a finger-cushion technique",
+          "It is purely tradition",
+          "Nails make the shampoo foam less"
+        ],
+        "answerIndex": 1,
+        "rationale": "Manipulations are defined as finger-cushion movements; nails risk breaking the skin barrier.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Hot water at the shampoo bowl is a problem because it:",
+        "choices": [
+          "Dissolves the shampoo",
+          "Strips sebum, irritates the scalp and accelerates color fade",
+          "Makes conditioner ineffective at any pH",
+          "Causes the hair to absorb too much protein"
+        ],
+        "answerIndex": 1,
+        "rationale": "Warm water is the standard; hot water over-strips, irritates and fades color.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An acid-balanced conditioner at pH 5.0 improves combability mainly by:",
+        "choices": [
+          "Coating hair in oil",
+          "Closing the cuticle raised during cleansing, reducing friction between strands",
+          "Breaking salt bonds",
+          "Adding surfactants"
+        ],
+        "answerIndex": 1,
+        "rationale": "Acidic pH flattens the cuticle; flat cuticles slide past each other instead of catching.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During the shampoo you notice a weeping, inflamed patch you did not see at consultation. You should:",
+        "choices": [
+          "Increase massage pressure to work around it",
+          "Stop manipulations over the area, finish gently without aggravating it, record the finding factually and refer the client for evaluation",
+          "Apply extra conditioner to soothe it and say nothing",
+          "Cancel the appointment mid-shampoo and send her away without explanation"
+        ],
+        "answerIndex": 1,
+        "rationale": "New inflamed findings change the service: avoid the area, record factually, refer. The referral line applies at the bowl too.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

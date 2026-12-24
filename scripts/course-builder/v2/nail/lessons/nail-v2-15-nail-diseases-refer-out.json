@@ -1,0 +1,101 @@
+{
+  "slug": "nail-v2-15-nail-diseases-refer-out",
+  "moduleSlug": "nail-v2-m04-nail-anatomy-disorders",
+  "title": "Nail & Skin Diseases and the Refer-Out Rules",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "hourCategory": "Nail Anatomy & Disorders",
+  "objectives": [
+    "Recognize signs of nail/skin disease: onychomycosis, paronychia, tinea, warts, psoriasis indicators",
+    "Apply the refer-out rules: no service on infected, inflamed or undiagnosed conditions",
+    "Communicate a referral to a client without diagnosing or alarming"
+  ],
+  "keyTerms": [
+    {
+      "term": "Onychomycosis",
+      "definition": "Fungal nail infection: thickened, yellow-brown, crumbly plate; a disease \u2014 referred to a physician, never serviced over with enhancements."
+    },
+    {
+      "term": "Paronychia",
+      "definition": "Inflammation/infection of the nail fold: red, swollen, tender, sometimes with pus; acute cases follow a break in the skin seal."
+    },
+    {
+      "term": "Tinea pedis / manus",
+      "definition": "Fungal skin infection (athlete's foot / hand): scaling, itching, cracking \u2014 contagious and a defer-and-refer."
+    },
+    {
+      "term": "Psoriasis (nail)",
+      "definition": "Pitting, discoloration and lifting from an autoimmune condition; not contagious, but fragile \u2014 gentle service only with mentor/medical guidance."
+    },
+    {
+      "term": "Refer-out rule",
+      "definition": "Infected, inflamed, painful or undiagnosed conditions are not serviced; the client is referred to a physician or podiatrist."
+    }
+  ],
+  "contentHtml": "<p>Diseases are where scope discipline becomes client protection. The rule is absolute: <strong>no service on infected, inflamed, painful or undiagnosed tissue</strong> \u2014 not 'carefully,' not 'just polish.' Recognize the presentations:</p>\n<ul>\n<li><strong>Onychomycosis (fungal nail)</strong> \u2014 thickened, yellow-brown, opaque, crumbly plate, often with debris under the free edge; most common in toenails. It is contagious within the salon if you file it and spread dust/debris, it does not respond to any cosmetic product, and covering it with enhancement hides progression. Refer to a physician; oral/topical antifungals are medical treatment.</li>\n<li><strong>Paronychia</strong> \u2014 a red, swollen, tender fold, sometimes with visible pus, often after a hangnail tear or aggressive cuticle work broke the seal. Acute paronychia is an infection: no service on that digit; refer if it throbs, spreads, or the client is diabetic (then it is urgent).</li>\n<li><strong>Tinea (athlete's foot/hand)</strong> \u2014 scaling, itching, cracking skin, especially between toes. A pedicure over tinea seeds the foot bath and the next client. Defer and refer.</li>\n<li><strong>Warts (verruca)</strong> \u2014 viral, contagious, rough cauliflower-like growths; do not file over or work around them on hands or feet.</li>\n<li><strong>Nail psoriasis</strong> \u2014 pitting, oil-drop discoloration, lifting. Not contagious \u2014 but the nail is fragile and the client usually has a physician; gentle natural-nail care only, with mentor judgment, and any sudden change is referred.</li>\n</ul>\n<p><strong>The referral conversation</strong> is a skill, not an apology: 'I can see the fold is red and swollen and the nail looks thickened and yellow. I'm not able to diagnose it, and state rules don't allow me to work on it \u2014 the right next step is a doctor (for feet, a podiatrist), who can tell you exactly what it is and treat it. When they've cleared it, I'll be glad to do your service, and I'll note today factually in your record.' You describe, you decline, you direct, you leave the door open. You never name a disease as fact, never recommend a specific drug, and never let embarrassment talk you into 'just this once' \u2014 the one exception is how salons end up in board complaints.</p><p>Protect the salon while you protect the client: after a deferred service, the station and any tools that contacted the area are processed before the next client, the foot bath \u2014 if the feet entered it before a finding was spotted \u2014 runs its full disinfection cycle, and the deferral is recorded factually in the client record with the referral noted. None of this is announced to the room or entered anywhere a client could read as a diagnosis. Quiet, complete, documented: that is what professional infection control looks like from the outside. From the inside it is simply Module 3 and Module 4 shaking hands.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A thickened, yellow-brown, crumbly toenail is presented for a pedicure and polish. You:",
+        "choices": [
+          "File it thin and polish it",
+          "Apply an enhancement to hide it",
+          "Do not service it; describe factually and refer to a physician/podiatrist",
+          "Soak it longer to soften it"
+        ],
+        "answerIndex": 2,
+        "rationale": "The presentation matches fungal disease: no service, factual description, referral.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Paronychia is:",
+        "choices": [
+          "A harmless white spot",
+          "Inflammation/infection of the nail fold \u2014 red, swollen, tender",
+          "A groove from illness",
+          "Dry cuticle skin"
+        ],
+        "answerIndex": 1,
+        "rationale": "Paronychia = infected/inflamed fold; that digit is not serviced.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A diabetic client has a red, swollen, tender toe fold. The referral urgency is:",
+        "choices": [
+          "Routine \u2014 mention it next visit",
+          "Prompt/urgent \u2014 diabetic foot infections escalate fast",
+          "None \u2014 soak it in the pedicure bath",
+          "Only if she asks"
+        ],
+        "answerIndex": 1,
+        "rationale": "In a diabetic client, foot infection signs are urgent referrals.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement is a correct referral phrasing?",
+        "choices": [
+          "'You have nail fungus; buy this drug'",
+          "'I can't diagnose it, and I'm not permitted to work on it \u2014 a doctor can identify and treat it, and I'll gladly serve you once cleared'",
+          "'It's probably nothing, let's polish it'",
+          "'Come back when it looks better' with no explanation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Describe, decline within scope, direct to a physician, keep the door open.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Nail psoriasis is:",
+        "choices": [
+          "Contagious like fungus",
+          "Not contagious, but the nail is fragile \u2014 gentle care with mentor judgment",
+          "Treated with salon antifungal polish",
+          "A reason to refuse all future service"
+        ],
+        "answerIndex": 1,
+        "rationale": "Psoriasis is autoimmune, not infectious; fragility and medical guidance govern service.",
+        "type": "recall"
+      }
+    ]
+  }
+}

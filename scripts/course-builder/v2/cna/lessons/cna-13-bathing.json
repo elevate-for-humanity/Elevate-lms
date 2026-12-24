@@ -1,0 +1,102 @@
+{
+  "slug": "cna-13-bathing",
+  "moduleSlug": "cna-personal-care",
+  "title": "Bathing and Skin Care: Complete and Partial Baths",
+  "type": "lesson",
+  "durationMinutes": 210,
+  "hourCategory": "Personal Care Skills",
+  "objectives": [
+    "Explain the key principles of bathing and skin care: complete and partial baths in your own words",
+    "Perform the step sequence for bed-bath sequence, water temperature, and skin observation in the correct order without omitting a safety step",
+    "State the numeric standards, ranges, or thresholds that govern bed-bath sequence, water temperature, and skin observation and act on values outside them",
+    "Identify changes in this topic area that must be reported to the charge nurse, and report them with facts and times"
+  ],
+  "keyTerms": [
+    {
+      "term": "Complete bed bath",
+      "definition": "A full-body bath given in bed to a resident who cannot use tub or shower."
+    },
+    {
+      "term": "Perineal care",
+      "definition": "Cleaning of the genital and anal area, always with clean strokes front to back for women."
+    },
+    {
+      "term": "Bath blanket",
+      "definition": "A light blanket covering the resident during a bath, exposing only the area being washed."
+    },
+    {
+      "term": "Skin fold care",
+      "definition": "Washing and thoroughly drying areas where skin touches skin, where moisture causes breakdown."
+    },
+    {
+      "term": "Scald",
+      "definition": "A burn from hot liquid — prevented by verifying bath water at 100–105°F."
+    }
+  ],
+  "contentHtml": "<h2>Bathing and Skin Care: Complete and Partial Baths</h2><p>Bathing cleans skin, prevents infection, and gives you your best daily look at the resident&#x27;s whole body. Water temperature for a bath or shower is 100–105°F (test with a thermometer or your inner wrist — water that feels &#x27;nice and hot&#x27; to you can scald thin, insensitive skin; residents with diabetes or poor circulation cannot judge temperature reliably, so you judge it for them). Work from cleanest to dirtiest — face, arms, chest, legs, back, then perineal area last — changing water when it cools or becomes soapy. Wash, rinse, and dry each area before moving on, paying attention to skin folds under breasts, in the groin, and between toes, where moisture breeds breakdown.</p><h3>Procedure — step by step</h3><ol><li>Gather all supplies before starting; knock, explain, provide privacy.</li><li>Test water at 100–105°F; change it when cool or soapy.</li><li>Wash cleanest to dirtiest, perineal care last, with a bath blanket for warmth and dignity.</li><li>Use separate cloth areas for each eye and each perineal stroke, front to back.</li><li>Dry thoroughly, especially skin folds and between toes.</li><li>Apply lotion to dry intact skin; dress the resident in a clean gown.</li><li>Lower the bed, call light in reach, report and document skin findings.</li></ol><p>A complete bed bath follows a set sequence: explain, gather everything first (basin, soap, two washcloths, towels, clean gown, gloves), provide privacy, raise the bed to working height, and keep the resident covered with a bath blanket, exposing only the area being washed. Use one mitt corner per eye, wiping inner to outer canthus without soap on the face unless requested. Perineal care is done with a clean cloth area per stroke, front to back for women. After the bath: lotion on dry intact skin (never between the toes of a diabetic resident), clean gown, position comfortably, bed lowered, call light in reach. Report anything you saw — redness, tears, rashes, bruises — while it is fresh.</p><h3>Scope and reporting</h3><p>Work only inside CNA scope on the tasks in this lesson: observe carefully, record exactly what you saw and measured, and report changes to the charge nurse promptly. A quiz score in this lesson shows knowledge of the material; it does not by itself establish hands-on competence. Practical skills in this program are verified in person, under a licensed instructor, in lab and clinical practicum. When a situation in this lesson's topic falls outside your training — a value far outside range, a resident whose condition has suddenly changed, a task you have not been signed off to perform — stop, keep the resident safe, and get the nurse. That judgment, repeated every shift, is what safe CNA practice is built on.</p><h3>Common errors to avoid</h3><ul><li>Leaving a resident alone in a tub or shower &#x27;for a minute&#x27; — drowning and falls take seconds.</li><li>Using water hot enough to steam — thin skin scalds at temperatures healthy skin tolerates.</li><li>Reusing one washcloth section for all perineal strokes — each stroke gets a clean area.</li></ul><p>Document your work on the same shift, in the resident's record, using facts and measurements rather than opinions: what you did, what you observed, the amounts and values involved, and who you reported to, with times. If it was not charted, it was not done — and charting care you did not give is falsification. Close every encounter the same way: resident safe and comfortable, belongings and call light within reach, bed in its lowest position, and your hands washed before the next resident.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Safe bath water temperature is…",
+        "choices": [
+          "100–105°F",
+          "115–120°F",
+          "85–90°F",
+          "As hot as the resident likes"
+        ],
+        "answerIndex": 0,
+        "rationale": "100–105°F cleans comfortably without scald risk for thin or insensitive skin.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During perineal care for a female resident, strokes go…",
+        "choices": [
+          "Front to back, with a clean cloth area for each stroke",
+          "Back to front for thoroughness",
+          "In circles with one cloth section",
+          "Either direction if soap is used"
+        ],
+        "answerIndex": 0,
+        "rationale": "Front-to-back strokes keep rectal bacteria away from the urethra and reduce UTI risk.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The correct bathing order is…",
+        "choices": [
+          "Face and body first, perineal area last",
+          "Perineal area first to get it over with",
+          "Legs, then face, then perineum in the middle",
+          "Any order if the water is changed at the end"
+        ],
+        "answerIndex": 0,
+        "rationale": "Cleanest-to-dirtiest protects cleaner areas; perineal care is always last.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A resident with diabetes needs special care with…",
+        "choices": [
+          "Feet — wash, dry between toes, no lotion between toes, and report any cut or sore at once",
+          "Hair washing frequency",
+          "Water temperature only",
+          "Nothing different"
+        ],
+        "answerIndex": 0,
+        "rationale": "Diabetic feet heal poorly; small injuries become serious. Inspect daily and report findings.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Mid-bath you find a 3 cm purple area on a resident's hip that she says 'just appeared.' You should…",
+        "choices": [
+          "Finish care keeping pressure off it, report to the nurse, and document size, color, and location",
+          "Rub it to check if it hurts more",
+          "Chart 'bruise, resident clumsy'",
+          "Cover it and mention it next shift"
+        ],
+        "answerIndex": 0,
+        "rationale": "Unexplained discoloration is described factually and reported the same shift.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

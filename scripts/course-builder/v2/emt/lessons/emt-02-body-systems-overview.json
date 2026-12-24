@@ -1,0 +1,105 @@
+{
+  "slug": "emt-02-body-systems-overview",
+  "moduleSlug": "emt-anatomy-physiology",
+  "title": "Body Systems Overview: Organization, Cavities, and Homeostasis",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Anatomy, Physiology & Medical Terminology",
+  "objectives": [
+    "Describe the organization of the body from cells to organ systems and the function of each major system.",
+    "Locate the major body cavities and the organs each contains.",
+    "Explain homeostasis and give two examples of negative feedback relevant to EMS care."
+  ],
+  "keyTerms": [
+    {
+      "term": "Homeostasis",
+      "definition": "The body's maintenance of a stable internal environment \u2014 temperature, pH, glucose, and fluid balance \u2014 through feedback mechanisms."
+    },
+    {
+      "term": "Anatomy",
+      "definition": "The study of body structure; physiology is the study of how those structures function."
+    },
+    {
+      "term": "Thoracic cavity",
+      "definition": "The chest cavity containing the heart, lungs, great vessels, esophagus, and trachea, separated from the abdomen by the diaphragm."
+    },
+    {
+      "term": "Abdominal cavity",
+      "definition": "The cavity below the diaphragm containing the stomach, liver, spleen, intestines, kidneys, and pancreas, divided into four quadrants for assessment."
+    },
+    {
+      "term": "Perfusion",
+      "definition": "The circulation of blood through tissues in adequate amounts to meet cellular oxygen and nutrient needs."
+    },
+    {
+      "term": "Negative feedback",
+      "definition": "A control loop in which a change triggers responses that reverse the change, such as shivering to reverse falling temperature."
+    }
+  ],
+  "contentHtml": "<p>You cannot assess what you cannot locate, and you cannot recognize abnormal until normal is automatic. This lesson builds the map: how the body is organized, where the organs live, and how the systems hold the internal environment steady until illness or injury overwhelms them.</p>\n<p><strong>Organization.</strong> Life is organized in layers: cells form tissues, tissues form organs, organs form organ systems, and the systems together form the organism. The systems you will assess daily are the respiratory system (airway, lungs, and the muscles of breathing), the cardiovascular system (heart, blood, and vessels), the nervous system (brain, spinal cord, and nerves), the musculoskeletal system (bones, muscles, joints), the integumentary system (skin \u2014 your largest organ and your first assessment surface), the digestive system, the urinary system, the endocrine system (hormones, including the insulin and adrenaline that drive several emergencies in Module 7), the reproductive system, and the lymphatic/immune system. No system fails alone: a respiratory failure starves the brain within minutes, and a failing heart empties every tissue downstream.</p>\n<p><strong>Cavities and quadrants.</strong> The <em>cranial cavity</em> holds the brain; the <em>spinal cavity</em> holds the cord. The <em>thoracic cavity</em> holds the heart, lungs, great vessels, trachea, and esophagus, and is divided by the mediastinum. Below the diaphragm, the <em>abdominal cavity</em> is charted in four quadrants drawn through the umbilicus: right upper (liver, gallbladder, right kidney), left upper (stomach, spleen, left kidney), right lower (appendix, right ovary), and left lower (sigmoid colon, left ovary). The retroperitoneal organs \u2014 kidneys, pancreas, aorta, vena cava \u2014 sit behind the abdominal lining, which is why their bleeding hides until shock declares it. The <em>pelvic cavity</em> holds the bladder, rectum, and reproductive organs, protected by the pelvic ring \u2014 a fractured pelvis can bleed liters into spaces you cannot compress.</p>\n<p><strong>Homeostasis and feedback.</strong> Homeostasis is the steady state your patients are losing when you meet them. Core temperature is held near 98.6\u00b0F (37\u00b0C), blood pH between 7.35 and 7.45, and blood glucose roughly 70\u2013180 mg/dL across the day. Negative feedback reverses deviations: falling temperature triggers shivering and vasoconstriction; rising blood CO\u2082 triggers faster, deeper breathing. Positive feedback amplifies a change and is rarer \u2014 blood clotting and childbirth contractions are the classic examples. Shock, the central villain of this course, is failed homeostasis: perfusion falls, feedback loops strain (racing heart, constricted vessels, rapid breathing), and when compensation exhausts, the loops collapse. Recognizing a body mid-compensation \u2014 cool clammy skin, tachycardia, narrowed pulse pressure \u2014 is recognizing homeostasis fighting and starting to lose.</p>\n<p><strong>Position language.</strong> The anatomical position \u2014 standing, facing forward, palms forward \u2014 anchors every directional term in the next lesson. Learn the map now; assessment, splinting, and documentation all speak it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The diaphragm separates which two cavities?",
+        "choices": [
+          "Cranial and spinal",
+          "Thoracic and abdominal",
+          "Abdominal and pelvic",
+          "Pleural and mediastinal"
+        ],
+        "answerIndex": 1,
+        "rationale": "The diaphragm is the floor of the thoracic cavity and the roof of the abdominal cavity.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Pain and tenderness in the right lower quadrant most directly suggests pathology of the:",
+        "choices": [
+          "Spleen",
+          "Appendix",
+          "Gallbladder",
+          "Stomach"
+        ],
+        "answerIndex": 1,
+        "rationale": "The appendix sits in the right lower quadrant; the gallbladder is right upper, spleen left upper, stomach left upper/epigastric.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Shivering in response to cold is an example of:",
+        "choices": [
+          "Positive feedback",
+          "Negative feedback",
+          "Homeostatic failure",
+          "Perfusion"
+        ],
+        "answerIndex": 1,
+        "rationale": "Shivering generates heat to reverse the deviation \u2014 the definition of negative feedback.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A patient in early shock has a racing heart and constricted blood vessels. Physiologically, these are:",
+        "choices": [
+          "Signs the body has stopped compensating",
+          "Compensatory mechanisms defending perfusion",
+          "Unrelated to homeostasis",
+          "Caused by the ambulance ride"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tachycardia and vasoconstriction are feedback responses defending blood pressure and perfusion \u2014 compensation in action.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which organs lie retroperitoneally, explaining why their bleeding can hide?",
+        "choices": [
+          "Liver and spleen",
+          "Kidneys and pancreas",
+          "Appendix and gallbladder",
+          "Bladder and rectum"
+        ],
+        "answerIndex": 1,
+        "rationale": "The kidneys, pancreas, aorta, and vena cava are retroperitoneal; bleeding there is concealed until shock appears.",
+        "type": "recall"
+      }
+    ]
+  }
+}

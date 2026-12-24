@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-hos-01-limits-11-14-break",
+  "moduleSlug": "cdl-hours-of-service",
+  "title": "Hours of Service I: The 11, 14, and 30-Minute Rules",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "Hours of Service & Fatigue Management",
+  "objectives": [
+    "State the property-carrying driver limits: 11-hour driving, 14-hour window, 30-minute break, and the 10-hour off-duty requirement",
+    "Compute the latest legal driving time from any start time, including how non-driving work consumes the 14-hour window",
+    "Explain what counts as on-duty time and why all work for any employer counts"
+  ],
+  "keyTerms": [
+    {
+      "term": "11-hour driving limit",
+      "definition": "After 10 consecutive hours off, a property-carrying driver may drive a maximum of 11 hours before another 10-hour break is required."
+    },
+    {
+      "term": "14-hour window",
+      "definition": "Driving is prohibited after the 14th consecutive hour from coming on duty following 10 hours off. The window never pauses — breaks and waiting count against it."
+    },
+    {
+      "term": "30-minute break",
+      "definition": "After 8 cumulative hours of driving time, a driver may not drive until taking a break of at least 30 consecutive minutes — off duty, on duty not driving, or in the sleeper berth."
+    },
+    {
+      "term": "On-duty time",
+      "definition": "All time working for any motor carrier or other employer, plus driving, loading, inspecting, fueling, and waiting under responsibility for the vehicle."
+    },
+    {
+      "term": "10-hour reset (daily)",
+      "definition": "The 10 consecutive off-duty hours that restore the 11 and 14. Sleeper time counts when properly logged."
+    },
+    {
+      "term": "Off-duty",
+      "definition": "Time when the driver is relieved of all duty and responsibility and is free to pursue activities of their choosing."
+    }
+  ],
+  "contentHtml": "<p>Hours of service is where a driver's honesty meets arithmetic. The rules live at 49 CFR Part 395, and for property-carrying drivers they reduce to four numbers you will use every working day: <strong>10, 11, 14, and 30</strong>. Ten consecutive hours off duty restore you. After that reset you may drive at most <strong>11 hours</strong>. All driving must happen inside a <strong>14-hour window</strong> that starts the moment you come on duty and never pauses — not for lunch, not for a shipper's delay, not for a nap in the cab unless it qualifies as a proper split-sleeper pairing. And after <strong>8 cumulative hours of driving</strong>, you may not drive again until you take a break of at least <strong>30 consecutive minutes</strong>.</p><p><strong>Worked example.</strong> You come on duty at 06:00 after 10 hours off. Your window closes at 20:00 — after 20:00 you may not drive, no matter how little you have driven. You pre-trip (on duty, not driving) for 30 minutes, drive 4 hours, spend 1 hour being loaded (on duty), drive 3 more hours. At 13:30 you have driven 7 hours and been on duty 8.5 hours. You drive one more hour — now 8 cumulative driving hours at 14:30 — and the 30-minute break rule stops you: no more driving until a 30-minute qualifying break is taken. You take 30 minutes off duty (14:30–15:00). You now have 3 driving hours left (11 − 8) and your window still closes at 20:00, so the most you can drive is 3 hours, ending by 18:00 with driving or 20:00 at the latest — the window, not the driving total, is now your binding limit. Notice what the example teaches: shipper delays and loading time are paid for out of your window, which is why experienced drivers guard on-duty time like money.</p><p><strong>What counts as on-duty</strong> is broader than new drivers expect: all time at a carrier's or shipper's facility waiting to load (unless you are formally relieved of responsibility), inspecting, fueling, paperwork, and — the one that surprises people — <em>all compensated work for any employer</em>, trucking or not. A weekend job on a warehouse dock counts against the same body that holds the CDL. Logging off duty while actually working is falsification, a serious violation for you and a coercion problem for anyone who asks you to do it (Module 8 takes up your protections). The log is a legal document; treat every line as testimony.</p><p>Two disciplines make the rules livable. First, <strong>plan backward from the window</strong>: when you accept a load, compute your closing time before you roll, and identify where you will park when it arrives — parking found at hour 13.5 is luck, not planning. Second, <strong>log as you go</strong>: duty changes recorded when they happen are accurate by construction, while a log reconstructed at day's end is fiction with timestamps. The next lesson puts the log itself — paper and electronic — under the microscope.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "You come on duty at 05:00 after a full reset. What is the latest time you may be driving?",
+        "choices": [
+          "16:00",
+          "17:00",
+          "19:00",
+          "21:00"
+        ],
+        "answerIndex": 2,
+        "rationale": "The 14-hour window closes at 19:00; driving after that is prohibited regardless of hours driven.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "After how many cumulative hours of driving must the 30-minute break be taken before driving again?",
+        "choices": [
+          "6 hours",
+          "8 hours",
+          "10 hours",
+          "11 hours"
+        ],
+        "answerIndex": 1,
+        "rationale": "8 cumulative driving hours triggers the 30-minute break requirement.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which activity counts as on-duty time?",
+        "choices": [
+          "Sleeping at home",
+          "Waiting at a shipper while responsible for the load",
+          "A day off",
+          "Watching TV in the sleeper while relieved of duty"
+        ],
+        "answerIndex": 1,
+        "rationale": "Time spent responsible for the vehicle/load at a facility is on-duty unless formally relieved.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your window closes at 20:00; you have driven only 6 of 11 hours because of a long loading delay. At 20:30 you may do what?",
+        "choices": [
+          "Drive — you still have driving hours left",
+          "Not drive; the 14-hour window controls even when driving hours remain",
+          "Drive if the load is light",
+          "Drive with a note on the log"
+        ],
+        "answerIndex": 1,
+        "rationale": "The 14-hour limit is absolute: unused driving hours do not extend the window.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A part-time weekend warehouse job's hours count how?",
+        "choices": [
+          "They do not count — different industry",
+          "They count as on-duty time against your HOS limits",
+          "They count only if you drive there",
+          "They count double"
+        ],
+        "answerIndex": 1,
+        "rationale": "All compensated work for any employer is on-duty time.",
+        "type": "recall"
+      }
+    ]
+  }
+}

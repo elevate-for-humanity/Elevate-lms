@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-safe-04-intersections-turns-lane-changes",
+  "moduleSlug": "cdl-safe-driving-hazard-perception",
+  "title": "Intersections, Turns, and Lane Changes on the Road",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Safe Driving Practices & Hazard Perception",
+  "objectives": [
+    "Clear intersections correctly: scan left-right-left, cover the brake, and never enter without an exit for the full combination",
+    "Execute lane changes with the signal–mirror–head-check sequence and gradual movement",
+    "Handle merges, ramps, and railroad-grade crossings as planned events rather than surprises"
+  ],
+  "keyTerms": [
+    {
+      "term": "Blocking the box",
+      "definition": "Entering an intersection or crossing without room to clear it completely. With a 70-foot combination, your exit must fit the whole truck before you enter."
+    },
+    {
+      "term": "Left-right-left scan",
+      "definition": "The intersection clearing sequence: look left, right, then left again — the last look catches the vehicle that was hidden or speeding."
+    },
+    {
+      "term": "SMITH-style lane change",
+      "definition": "Signal early, check flat mirror, check convex, head-check the no-zone, move gradually, cancel signal — in that order, every time."
+    },
+    {
+      "term": "Merge courtesy and duty",
+      "definition": "Traffic on the ramp must yield, but the professional on the highway manages speed or lane early to open a gap when it is safe to do so."
+    },
+    {
+      "term": "Stale green light",
+      "definition": "A light that has been green long enough that it will likely change as you arrive. Anticipate it: cover the brake and decide your stop point early."
+    },
+    {
+      "term": "Point of no return",
+      "definition": "The point at which stopping for a changing light would require braking hard enough to risk control or a rear-end crash; beyond it, proceeding through a fresh yellow is safer."
+    }
+  ],
+  "contentHtml": "<p>Intersections are where trucks and cars most often occupy the same space at the same time, and the defense is procedural. <strong>Approach:</strong> cover the brake, read the light's age (a stale green is a yellow waiting to happen), and scan left–right–left. <strong>Commit only with an exit:</strong> before your front bumper enters, confirm the space beyond the intersection fits your entire combination — a truck stopped across a cross street or, worse, across tracks, is a catastrophe assembled from a small optimism. <strong>Through:</strong> keep scanning; the red-light runner arrives from the side you checked first, which is why the second left look exists. <strong>Turns</strong> apply Module 3's geometry at road speed: set up early, signal 100+ feet ahead in town (longer on the highway), keep the trailer's path in the mirror through the whole turn, and finish in the correct lane without rushing — a slow, exact turn beats a fast, wide one every time.</p><p><strong>Lane changes</strong> are a six-beat rhythm: signal (early enough to be information, not decoration), flat mirror (judge distance), convex mirror (detect the no-zone occupant), head check toward the move (the last blind wedge beside the cab), move gradually — a lane change should take several seconds, giving the car you somehow missed time to be somewhere else — and cancel the signal. On the test, a lane change without the head check is a scored error; on the road, it is how cars beside the cab get squeezed. Never change lanes in an intersection, never change two lanes in one movement, and never let another driver's impatience set your tempo.</p><p><strong>Merges and ramps</strong> are negotiations conducted at closing speed. On the ramp, your job is to arrive at the merge point at highway speed, matched to a gap you selected early — the accelerator is the merging tool, the brake is the confession that planning failed. On the highway, the professional reads ramps early and, when safe, opens a gap by easing off or moving left for a merging truck or a struggling car; the law gives you the right of way, and professionalism often gives it back. What neither driver may do is race the merge point: two vehicles arriving at one space at one time is a coin flip with 80,000 pounds on one side of the coin.</p><p><strong>Crossings and special cases</strong> close the lesson: never shift on tracks, never stop on them, and always leave an exit length beyond the far rail before committing. At uncontrolled rural intersections, treat every approach as a yield — sight lines lie, and the car you cannot see is the one doing 60 on the cross road. In school and residential areas, the speed that feels embarrassingly slow is approximately correct. The through-line of this lesson: every conflict point gets a plan made early, at low workload, so that the moment itself is merely execution.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Before entering an intersection, a combination driver must confirm what?",
+        "choices": [
+          "That the light is green",
+          "That there is room beyond the intersection for the entire vehicle to clear",
+          "That no police are present",
+          "That the trailer brakes are released"
+        ],
+        "answerIndex": 1,
+        "rationale": "Never block the box — your exit must fit the whole combination.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The correct lane-change sequence is what?",
+        "choices": [
+          "Mirror, signal, move quickly",
+          "Signal, flat mirror, convex mirror, head check, gradual move, cancel signal",
+          "Head check, then signal after moving",
+          "Move first, signal if needed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Signal–mirrors–head check–gradual move–cancel, every time.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A stale green light should be treated as what?",
+        "choices": [
+          "A guarantee it will stay green",
+          "A light likely to change: cover the brake and pick your stop point early",
+          "A reason to accelerate",
+          "Irrelevant to trucks"
+        ],
+        "answerIndex": 1,
+        "rationale": "Anticipate the change; decide the point of no return early.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "On a highway on-ramp in a combination vehicle, the primary merging tool is what?",
+        "choices": [
+          "The brake",
+          "The accelerator — match highway speed and a selected gap before the merge point",
+          "The horn",
+          "The shoulder, for as long as needed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Merges are made at speed, into a gap chosen early.",
+        "type": "recall"
+      },
+      {
+        "prompt": "While crossing railroad tracks you must never do what?",
+        "choices": [
+          "Look both ways",
+          "Shift gears or stop on the tracks",
+          "Slow down",
+          "Use the mirrors"
+        ],
+        "answerIndex": 1,
+        "rationale": "No shifting and no stopping on tracks, ever.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

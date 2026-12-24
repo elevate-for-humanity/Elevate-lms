@@ -1,0 +1,105 @@
+{
+  "slug": "welding-fcaw-03-technique-slag",
+  "moduleSlug": "fcaw",
+  "title": "FCAW Technique and Slag Management",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "objectives": [
+    "Apply drag technique, stickout control, and travel discipline for flux-cored wires",
+    "Remove slag completely between passes, including the toe lines where inclusions start",
+    "Control starts, stops, and craters in a slag process across multi-pass joints"
+  ],
+  "keyTerms": [
+    {
+      "term": "Drag angle (FCAW)",
+      "definition": "10–20° backhand; dragging keeps slag behind the arc and the arc force digging at the leading edge."
+    },
+    {
+      "term": "Slag inclusion (FCAW pattern)",
+      "definition": "Inclusions form at pass toes and in valleys between passes where slag was not fully removed or the next pass did not remelt the edge."
+    },
+    {
+      "term": "Valley trapping",
+      "definition": "Leaving a deep valley between stringer passes gives slag a pocket the next pass bridges over instead of melting out."
+    },
+    {
+      "term": "Chipping and brushing standard",
+      "definition": "Slag removed to bright metal along the full pass, with special attention to toes; a wire wheel alone can smear thin slag instead of removing it."
+    },
+    {
+      "term": "Crater fill (FCAW)",
+      "definition": "Pause-and-backstep at stops; FCAW craters crack like SMAW craters and trap slag at restarts."
+    },
+    {
+      "term": "Pass placement (FCAW)",
+      "definition": "Slightly overlapping stringers with flat or slightly convex profiles so each pass remelts the previous toe."
+    }
+  ],
+  "contentHtml": "<p>FCAW technique is SMAW discipline at wire-feed speed: drag the gun, mind the slag, and place passes so the next one can fuse instead of bridge. The differences are matters of degree that matter.</p>\n<p><strong>Gun work.</strong> Drag angle 10–20°, work angle bisecting the joint, stickout pinned at the wire's spec (3/4 in. dual shield) — stickout drift is the FCAW welder's silent setting change, because the long extension makes resistance heating a bigger share of the system than in GMAW. Travel steady; FCAW's fluid puddle forgives minor speed variation but punishes hesitation with buildup and slag folds. On vertical-up, use small stringers or a tight triangular weave, pausing at the toes; dual-shield wires are formulated for position work, but gravity still collects its tax in slag that wants to run ahead — keep the puddle small enough that the slag stays behind the arc where it belongs.</p>\n<p><strong>Slag management is the process.</strong> FCAW slag is generally cooperative — a well-run bead sheds it in sheets — but the failure mode is specific: slag hides in the <strong>toe lines</strong> and in <strong>valleys between passes</strong>. The next pass, arriving at production speed, bridges the valley and seals the slag inside: a textbook slag inclusion, invisible from the surface, waiting for the bend test or the radiograph. Prevention is procedural:</p>\n<ol>\n<li>Chip first, then brush — a wire wheel alone can burnish a thin slag film until it looks like metal. If it shines like glass, it is glass: chip it.</li>\n<li>Run passes flat or slightly convex, overlapping so each pass remelts the previous toe. Never leave a valley deeper than the arc can remelt.</li>\n<li>Inspect the toes with a light at an angle before the next pass — raking light shows slag lines the overhead light hides.</li>\n<li>Grind starts, stops, and any crater; restart ahead of the crater and remelt back into it.</li>\n</ol>\n<p><strong>Multi-pass economics:</strong> FCAW's speed tempts welders to lay oversized passes. Resist: a pass thicker than the wire's design (for 0.045 dual shield, beads beyond ~3/8 in. wide in position work) cools slowly, traps slag at its edges, and cooks the HAZ. Two honest passes beat one heroic one — the same rule as SMAW, at twice the travel speed.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The classic FCAW slag inclusion forms:",
+        "choices": [
+          "On the surface where everyone sees it",
+          "At pass toes and in valleys between passes where slag was bridged over",
+          "Only in the root",
+          "In the gas bottle"
+        ],
+        "answerIndex": 1,
+        "rationale": "Inclusions hide where the next pass seals slag in — toes and valleys.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A wire wheel alone is insufficient for interpass cleaning because it can:",
+        "choices": [
+          "Overheat the plate",
+          "Burnish thin slag into a shiny film that looks like metal",
+          "Remove too much weld",
+          "Magnetize the joint"
+        ],
+        "answerIndex": 1,
+        "rationale": "Chip first, then brush; burnished slag masquerades as clean metal.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Pass profiles for multi-pass FCAW should be:",
+        "choices": [
+          "Deeply crowned with valleys between",
+          "Flat to slightly convex, overlapping so each pass remelts the previous toe",
+          "As wide as possible",
+          "Concave"
+        ],
+        "answerIndex": 1,
+        "rationale": "Flat overlapping passes deny slag a pocket to hide in.",
+        "type": "recall"
+      },
+      {
+        "prompt": "FCAW drag angle is:",
+        "choices": [
+          "10–20° backhand (drag)",
+          "15° push",
+          "45° push",
+          "90° always"
+        ],
+        "answerIndex": 0,
+        "rationale": "Slag processes drag at 10–20°.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Stickout drift matters more in FCAW than GMAW because:",
+        "choices": [
+          "The wire is colored differently",
+          "The longer extension makes resistance preheat a larger part of flux activation and current delivery",
+          "Tips are cheaper",
+          "Gas flow changes"
+        ],
+        "answerIndex": 1,
+        "rationale": "Long stickout = bigger electrical/chemical role; drift changes the weld.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "FCAW Theory & Lab"
+}

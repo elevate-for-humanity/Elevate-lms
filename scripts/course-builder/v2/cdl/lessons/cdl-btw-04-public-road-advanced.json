@@ -1,0 +1,101 @@
+{
+  "slug": "cdl-btw-04-public-road-advanced",
+  "moduleSlug": "cdl-behind-the-wheel",
+  "title": "BTW Public Road II: Advanced Conditions and Test Routes (Supervised, In-Person)",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "hourCategory": "Behind-the-Wheel Range & Public Road",
+  "objectives": [
+    "Drive supervised routes in complex conditions: heavy traffic, commercial/industrial districts, and reduced-light sessions where scheduled",
+    "Handle railroad crossings, work zones, emergency vehicles, and incidents encountered on route to the legal standard",
+    "Complete full mock road tests scored on the state rubric, with consecutive passing performances"
+  ],
+  "keyTerms": [
+    {
+      "term": "Mock road test",
+      "definition": "A full-length practice drive scored exactly as the state examiner scores, without coaching during the drive. Debrief follows the state rubric line by line."
+    },
+    {
+      "term": "Complex traffic",
+      "definition": "Dense multi-lane flow, commercial driveways, delivery activity, and pedestrian presence — the highest hazard-density environment in training."
+    },
+    {
+      "term": "Incident response (live)",
+      "definition": "Coming upon a crash, a disabled vehicle, or an emergency scene while driving: space, signaling, move-over compliance, and instructor-directed decisions in real time."
+    },
+    {
+      "term": "Test-route readiness",
+      "definition": "Consecutive mock tests at passing standard across varied routes — the program's gate for scheduling the state skills test."
+    },
+    {
+      "term": "Professional conduct on route",
+      "definition": "Interaction with other road users, customers' facilities, and the public while in a marked training vehicle: the student's driving is the school's reputation."
+    }
+  ],
+  "contentHtml": "SUPERVISED IN-PERSON PRACTICE: This lesson is taught and assessed behind the wheel, on the range or the public road, with a qualified instructor in the vehicle. The reading below prepares you for the session; it does not complete it. No behind-the-wheel hour in this program is earned online, and no proficiency is signed off from a quiz. <p>The final eight road hours raise every variable at once. Routes run through the environments your first job will actually contain: industrial parks with dock traffic spilling into the street, retail corridors with a driveway every hundred feet, highway segments in genuine rush-hour density, and — where the training calendar allows — sessions in rain or fading light so that Module 7's doctrines are practiced, not just recited. Railroad crossings, work zones, and emergency scenes are handled as they are encountered, to the legal standard, with the instructor grading the encounter as the examiner would.</p><p><strong>Mock road tests</strong> anchor this lesson. A mock test is driven in silence from the instructor — directions only, no coaching — and scored on the state rubric: automatic failures (a moving violation, an unsafe act, a missed railroad procedure) distinguished from accumulated point errors (turns, lane position, observation, speed). One passing mock is encouraging; <strong>consecutive</strong> passing mocks on varied routes are the program's readiness standard, because the state test will not offer your best day — it will offer a day, and your preparation must make an ordinary day sufficient.</p><p>The debriefs in this lesson change character: less 'what to do' and more 'what did you see, and when.' At this level your vehicle control should be quiet enough that perception is the remaining variable, and the instructor's questions pursue it — the hazard you caught late, the mirror you skipped under load, the gap you accepted because the route was familiar. Familiarity is itself a hazard in these sessions: test-area routes breed prediction, and prediction breeds the skipped check that the actual examiner, on an actual unfamiliar morning, will be watching for.</p><p>When the readiness standard is met, your instructor signs the BTW completion and Module 11 schedules the state examinations. What this lesson certifies is narrower and more valuable than a test prediction: that across conditions, routes, and ordinary days, your driving holds the program's standard without a coach in the seat. That is the driver the license is supposed to describe.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A mock road test differs from a coached drive how?",
+        "choices": [
+          "It is shorter",
+          "Directions only, no coaching, scored on the state rubric including automatic failures",
+          "It is driven on the range",
+          "It has no scoring"
+        ],
+        "answerIndex": 1,
+        "rationale": "Silence plus the real rubric is what makes it a mock test.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The readiness standard for scheduling the state test is what?",
+        "choices": [
+          "One passing mock test",
+          "Consecutive passing mocks across varied routes and conditions",
+          "Attendance at all sessions",
+          "The student's confidence"
+        ],
+        "answerIndex": 1,
+        "rationale": "Repeatability across routes is the gate.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "An emergency vehicle approaches from behind on your route. The trained response is what?",
+        "choices": [
+          "Speed up to stay ahead",
+          "Signal, move right safely, and stop clear of intersections until it passes",
+          "Follow it through traffic",
+          "Block the lane to help"
+        ],
+        "answerIndex": 1,
+        "rationale": "Yield right and stop clear — the Module 4 doctrine, performed live.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Familiarity with test-area routes creates which specific risk?",
+        "choices": [
+          "None — familiarity only helps",
+          "Prediction replacing observation: skipped checks the examiner will catch on an unfamiliar day",
+          "Better scores",
+          "Faster completion"
+        ],
+        "answerIndex": 1,
+        "rationale": "Driving the expectation instead of the road is the trap.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In a work zone on route, your speed and lane discipline follow what standard?",
+        "choices": [
+          "Posted limit regardless",
+          "Reduced speed for workers and lane shifts, lane centered with offtrack awareness, watching for the flagger",
+          "Whatever traffic does",
+          "Shoulder use permitted"
+        ],
+        "answerIndex": 1,
+        "rationale": "Work zones: slow early, center the lane, watch the people.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

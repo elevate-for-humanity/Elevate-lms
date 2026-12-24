@@ -1,0 +1,161 @@
+{
+  "slug": "nail-v2-16-checkpoint-anatomy-disorders",
+  "moduleSlug": "nail-v2-m04-nail-anatomy-disorders",
+  "title": "Checkpoint: Nail Anatomy & Disorders",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Nail Anatomy & Disorders",
+  "objectives": [
+    "Verify nail-unit structure and growth numbers",
+    "Verify disorder/disease recognition and refer-out rules",
+    "Verify growth-rate math used in service timelines"
+  ],
+  "keyTerms": [
+    {
+      "term": "Proximal nail fold",
+      "definition": "The fold of skin at the base covering the matrix; its seal protects the growth zone."
+    },
+    {
+      "term": "Free edge",
+      "definition": "The portion of the plate extending past the fingertip \u2014 the part shaped in service."
+    },
+    {
+      "term": "Onychoschizia",
+      "definition": "Splitting/peeling of the plate layers at the free edge, usually from water, solvents and age."
+    },
+    {
+      "term": "Observation language",
+      "definition": "Factual description of what is seen and what the client reports \u2014 the only language permitted in records."
+    },
+    {
+      "term": "Podiatrist",
+      "definition": "The physician specialist for feet \u2014 the referral target for toenail disease."
+    }
+  ],
+  "contentHtml": "<p>Checkpoint anchors for the anatomy subject: matrix makes the plate; plate \u2248100 keratin layers; bed is living and vascular; eponychium is living and never cut; cuticle is dead and may be lifted; hyponychium seals the tip. Growth: fingernails ~3 mm/month, full replacement 4\u20136 months; toenails ~1 mm/month, 12\u201318 months. Disorders (modify/proceed with judgment): onycholysis, leukonychia, Beau's lines, ridging, brittle splitting, hangnail (dead strip only). Diseases (refer, never service): fungal nails, paronychia, tinea, warts. Dark single-nail band: always refer. Records describe; physicians diagnose.</p><p><strong>How to use this checkpoint.</strong> Anatomy questions divide into three families, and each family has a different repair. Structure questions (what is the lunula, what does the matrix do) are repaired by re-drawing the nail unit from the structure lesson until the drawing is complete from memory. Number questions (growth rates, replacement times) are repaired by using them: compute the grow-out time for a defect at the cuticle and at mid-plate, for a finger and a toe, until the arithmetic is fluent. Judgment questions (disorder or disease, proceed or refer) are repaired by re-running the sorting drill in the workbook sections \u2014 those are the questions that predict your behavior at the table, and they are the ones this checkpoint weights most heavily in spirit, whatever the score says.</p>\n<p><strong>The line this module exists to draw.</strong> Everything in Modules 6 and 7 \u2014 every service, every system \u2014 is performed on the structures named here, on clients whose nails will present the conditions named here. A technician who cannot tell cuticle from eponychium will eventually cut living tissue; a technician who cannot tell a disorder from a disease will eventually service an infection. The checkpoint is pass/fail at 80% like the others, but treat the disorder/disease questions as a gate within it: any miss there is re-studied regardless of your total score.</p><p>Close the module with the habit that makes anatomy permanent: narrate structures while you work. 'I'm supporting the finger at the joint; this is the free edge; I'm staying off the living fold.' The narration costs nothing, reassures the client, reminds your own hands of the map, and \u2014 not incidentally \u2014 is exactly what a practical examiner listens for. Technicians who can name what they are touching make fewer errors on it, because naming forces seeing. Take that habit into Module 6, where the anatomy stops being drawn on diagrams and starts being the living hand in yours, ten times a day, with a service clock running.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A fingernail injured at the matrix today will carry the mark until it grows out \u2014 approximately:",
+        "choices": [
+          "2 weeks",
+          "4\u20136 months for full plate replacement",
+          "1 month",
+          "It never grows out"
+        ],
+        "answerIndex": 1,
+        "rationale": "At ~3 mm/month, full fingernail replacement takes 4\u20136 months.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The pink color of a healthy nail comes from:",
+        "choices": [
+          "The plate's pigment",
+          "Blood in the nail bed showing through the translucent plate",
+          "The lunula",
+          "Keratin itself"
+        ],
+        "answerIndex": 1,
+        "rationale": "The vascular bed under the translucent plate gives the pink color.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Scaling, itching, cracking skin between a pedicure client's toes means:",
+        "choices": [
+          "Proceed \u2014 it is just dry skin",
+          "Defer the pedicure and refer \u2014 presentation matches tinea",
+          "Soak extra long",
+          "Apply extra exfoliant"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tinea presentation = defer and refer; soaking seeds the bath.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Vertical ridging on an older client's nails is:",
+        "choices": [
+          "A disease requiring referral",
+          "A common age/dryness disorder \u2014 buff gently, never file flat",
+          "Caused by polish",
+          "A sign to stop all services"
+        ],
+        "answerIndex": 1,
+        "rationale": "Age ridging is a disorder; gentle buffing only \u2014 filing flat thins the plate.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The lunula is:",
+        "choices": [
+          "A disease",
+          "The visible front edge of the matrix",
+          "The seal under the free edge",
+          "Dead tissue to remove"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lunula = visible matrix front; treat the thin plate over it gently.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which may a nail technician write in a client record?",
+        "choices": [
+          "'Fungal infection, moderate'",
+          "'Thickened yellow-brown great toenail; client reports it has been changing for months'",
+          "'Paronychia \u2014 advised antibiotics'",
+          "'Melanoma suspected'"
+        ],
+        "answerIndex": 1,
+        "rationale": "Observations and client reports only; no diagnoses or drug advice.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Pitting and oil-drop discoloration with lifting, in a client with a known psoriasis diagnosis, calls for:",
+        "choices": [
+          "Refusal of all service forever",
+          "Gentle natural-nail care with mentor judgment; sudden changes referred",
+          "Enhancements to strengthen",
+          "Filing the pits smooth"
+        ],
+        "answerIndex": 1,
+        "rationale": "Psoriasis is not contagious; fragility governs \u2014 gentle care, mentor judgment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The structure damaged by aggressive under-free-edge cleaning is the:",
+        "choices": [
+          "Matrix",
+          "Hyponychium",
+          "Lunula",
+          "Eponychium"
+        ],
+        "answerIndex": 1,
+        "rationale": "Breaking the hyponychium seal opens the bed to pathogens.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Beau's lines record:",
+        "choices": [
+          "A current infection",
+          "A past temporary interruption of matrix growth (illness/injury/stress)",
+          "Polish damage",
+          "A fungal stage"
+        ],
+        "answerIndex": 1,
+        "rationale": "Grooves are a growth diary entry from the matrix.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A wart on a client's finger during a manicure means:",
+        "choices": [
+          "File around it carefully",
+          "Do not file over or work on it; it is viral and contagious \u2014 refer/cover per mentor direction",
+          "Remove it with nippers",
+          "It is not contagious"
+        ],
+        "answerIndex": 1,
+        "rationale": "Warts are viral and contagious; no filing over them.",
+        "type": "recall"
+      }
+    ]
+  }
+}

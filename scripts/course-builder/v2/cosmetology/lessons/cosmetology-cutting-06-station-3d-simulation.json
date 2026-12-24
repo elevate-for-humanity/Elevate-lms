@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-cutting-06-station-3d-simulation",
+  "moduleSlug": "cosmetology-haircutting-styling",
+  "title": "Simulation: Styling Station 3D — Sectioning and Station Work",
+  "type": "simulation",
+  "durationMinutes": 100,
+  "hourCategory": "Haircutting & Hair Styling",
+  "objectives": [
+    "Divide a head into the standard top, side, crown and nape sections and name the landmarks that bound each",
+    "Organize a styling station so product, tools and thermal equipment follow the service sequence",
+    "Judge thermal-tool target zones and temperatures by section before beginning a styled finish"
+  ],
+  "keyTerms": [
+    {
+      "term": "Four-section parting",
+      "definition": "The standard division — center part front to back and ear-to-ear part — producing front/top, two side, crown and nape working zones used across cutting and styling."
+    },
+    {
+      "term": "Nape section",
+      "definition": "The zone below the occipital bone; the starting zone for blunt and graduated cuts and the last zone checked in a finished style."
+    },
+    {
+      "term": "Top section",
+      "definition": "The zone between the front hairline and the crown, bounded by the parietal ridges; it carries the part, the fringe decision and most of what the client sees in the mirror."
+    },
+    {
+      "term": "Station mise en place",
+      "definition": "Arranging the station in service order — consultation tools, then cutting tools, then product in application order, thermal tools holstered on the dominant side — so no step requires leaving the client."
+    },
+    {
+      "term": "Thermal target zones",
+      "definition": "The sections where heat is applied in a finish: roots for lift, mid-shaft for shape, ends for polish — each at the section's temperature band, never one setting for the whole head by default."
+    }
+  ],
+  "contentHtml": "<h2>Simulation: Styling Station 3D — Sectioning and Station Work</h2><p>This simulation places you at a three-dimensional styling station and asks you to run the setup the way Modules 3 and 4 taught it: analysis first, sections second, tools third, heat last. The head in front of you is divided by landmarks you already know — the parietal ridges bound the top section, the occipital bone bounds the nape, and the ear-to-ear part separates front work from back work. Sectioning is not tidiness; it is how a service stays measurable. A cut checked section by section can be cross-checked. A style whose top, sides, crown and nape were each finished deliberately can be diagnosed when one zone disagrees with the others.</p><p>Work the top section as the client's mirror view: it carries the part line and the fringe, and errors there cannot be hidden by good nape work. Work the nape as the foundation: it is where blunt and graduated cuts begin, where the perimeter is proven, and where a finish is checked last because it is where collars and necklines expose mistakes. The crown is the growth-pattern zone — whorls live there — and sections that fight the whorl will fight the client at home every morning; the simulation will ask you to notice the pattern before you style against it.</p><p>Station organization follows the same logic as sectioning: the service in order. Consultation and analysis tools first; cutting tools next; product laid out in application order so a wet hand never searches a drawer; thermal tools holstered on your dominant side with cords routed behind, at the temperature band of the section you are about to work — roots, mid-shaft and ends are different target zones with different jobs, and fragile ends do not get the coarse-hair setting just because the roots did. In the simulation you will set the station, section the head, and call the thermal target and temperature for each zone before you are allowed to 'apply heat' — because in the salon, that call is the service.</p><p>A quiz does not establish practical competence, and neither does a simulation: what this rehearsal establishes is the decision sequence — analyze, section, organize, then heat — performed in the right order under no time pressure, so that the order is there on the day the chair is full and the clock is not kind.</p><h3>Procedure — work through it in this order</h3><ol><li>Read the head first: identify the parietal ridges, occipital bone, crown whorl and hairline before touching a tool.</li><li>Part into the standard zones — top, two sides, crown, nape — and clip each zone separately.</li><li>Lay the station in service order: analysis, cutting, product in application order, thermal tools holstered dominant-side.</li><li>For each zone, state the thermal target (roots/mid-shaft/ends) and the temperature band for that zone's condition before applying heat.</li><li>Finish by checking zones in reverse order — nape last — in natural fall and in the mirror.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The top section is bounded on the sides by which landmark?",
+        "choices": [
+          "The occipital bone",
+          "The parietal ridges",
+          "The mastoid processes",
+          "The jaw line"
+        ],
+        "answerIndex": 1,
+        "rationale": "The top section sits between the parietal ridges, from hairline to crown.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why does the nape get checked last in a finished style?",
+        "choices": [
+          "It is the least important zone",
+          "It is where the perimeter was proven and where collars and necklines expose errors the mirror view hides",
+          "It dries last",
+          "State rules require it"
+        ],
+        "answerIndex": 1,
+        "rationale": "The nape carries the perimeter and is exposed by collars/necklines — the final check zone.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client's ends are previously lightened but her roots are virgin and coarse. One iron setting for the whole head is wrong because:",
+        "choices": [
+          "Irons cannot change temperature mid-service",
+          "Thermal targets differ by zone: fragile ends take the fragile band even when resistant roots take a higher one",
+          "Ends should always get the highest heat",
+          "Roots should never be heated"
+        ],
+        "answerIndex": 1,
+        "rationale": "Temperature follows each zone's condition — the condition-override rule applied section by section.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The crown whorl should be identified before styling because:",
+        "choices": [
+          "It changes the hair's color",
+          "Styling against the growth pattern builds a style the client cannot reproduce and that fights back daily",
+          "It is a sign of a scalp disorder",
+          "Whorls must be cut out"
+        ],
+        "answerIndex": 1,
+        "rationale": "Growth patterns are design inputs: work with the whorl or the style fails at home.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Station product is laid out in application order primarily so that:",
+        "choices": [
+          "The station photographs well",
+          "No step requires searching or leaving the client mid-service, keeping sequence and timing intact",
+          "Products stay warmer",
+          "It satisfies the state inspector's aesthetic rules"
+        ],
+        "answerIndex": 1,
+        "rationale": "Mise en place protects sequence and timing — a workflow control, not decoration.",
+        "type": "recall"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "beauty-station-3d",
+    "simId": "cosmetology-station-3d"
+  }
+}

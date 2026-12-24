@@ -1,0 +1,106 @@
+{
+  "slug": "ai-v2-06-apis-and-structured-code",
+  "moduleSlug": "python-for-ai",
+  "title": "Calling APIs and Writing Structured, Tested Python",
+  "type": "lesson",
+  "durationMinutes": 450,
+  "hourCategory": "Python for AI Engineering",
+  "objectives": [
+    "Make an authenticated HTTP API call with requests, handling status codes, timeouts, and JSON parsing",
+    "Keep API keys in environment variables and explain why keys never enter source code or version control",
+    "Retry transient failures with exponential backoff and distinguish retryable (429, 5xx) from fatal (4xx) errors",
+    "Write and run unit tests with pytest for a data-transformation function, including a malformed-input case"
+  ],
+  "keyTerms": [
+    {
+      "term": "API key",
+      "definition": "A secret credential identifying your account to a provider. Stored in an environment variable or secret manager \u2014 never in code, never in git, never in a screenshot."
+    },
+    {
+      "term": "Status code",
+      "definition": "The HTTP result class: 2xx success, 4xx your request is wrong (do not retry blindly), 429 rate-limited (back off), 5xx provider error (retryable)."
+    },
+    {
+      "term": "Timeout",
+      "definition": "A ceiling you set on how long a call may take. Code without timeouts hangs forever on a stuck connection."
+    },
+    {
+      "term": "Exponential backoff",
+      "definition": "Retrying after increasing delays (1s, 2s, 4s, 8s\u2026) so a struggling service gets room to recover instead of a hammering client."
+    },
+    {
+      "term": "Unit test",
+      "definition": "A small automated check that a function returns the right output for a given input \u2014 including the malformed inputs production will eventually send."
+    },
+    {
+      "term": "Rate limit",
+      "definition": "The provider's cap on calls per time window. Respect it in design (batching, caching), not only in retries."
+    }
+  ],
+  "contentHtml": "<p>Every AI feature you build is, mechanically, an HTTP client: your code sends a JSON request with a key, and parses a JSON response. The requests library makes the happy path five lines long. Professional code is defined by everything around the happy path: a timeout on every call (10 seconds is a sane default for a chat completion; a hung call with no timeout hangs your whole feature), a status-code check before parsing, and a JSON parse that expects the response to occasionally not be JSON at all.</p><p>Keys are the highest-stakes detail in this lesson. An API key in source code will be committed, pushed, scraped by bots within minutes, and run up a bill in someone else's name \u2014 this happens to experienced engineers every week. The rule has no exceptions: keys live in environment variables (os.environ) or a secret manager, the .env file that holds them locally is listed in .gitignore, and a key that has ever been pasted into a repo, a chat, or a ticket is treated as compromised and rotated. You will configure keys this way in every lab from here on.</p><p>Failures sort into two buckets. Fatal errors \u2014 400 bad request, 401 bad key, 404 wrong endpoint \u2014 mean your request is wrong; retrying changes nothing, so fail fast and log the body. Transient errors \u2014 429 rate limit, 500/502/503 provider faults, network timeouts \u2014 deserve retries with exponential backoff and jitter: wait 1s, then 2s, then 4s, capped, for a small number of attempts. The code below implements exactly that policy; it is the skeleton of every provider client you will write in this course, including the LLM clients in Module 4.</p><p>Tests close the lesson. A transformation function without tests is a rumour; pytest makes the test nearly as short as the function. Test the happy path, the boundary (empty list, score exactly 0.5), and the malformed input you already know production sends. When Module 3 builds evaluation harnesses, the same discipline scales up: the harness is just a test suite whose subject is a model's behaviour instead of a function's.</p><ol><li>Load the key from the environment; confirm .env is in .gitignore before the first commit.</li><li>Set a timeout on every request and check the status code before touching the body.</li><li>Sort failures: fatal 4xx fails fast with the body logged; 429/5xx/timeout retries with backoff.</li><li>Write the pytest cases \u2014 happy path, boundary, malformed \u2014 before calling the function done.</li></ol><pre><code>import os, time, random\nimport requests\n\nAPI_KEY = os.environ[&quot;EXAMPLE_API_KEY&quot;]          # env var \u2014 never hard-code a key\nURL = &quot;https://api.example.com/v1/summarize&quot;\n\ndef call_api(payload: dict, max_attempts: int = 4) -&gt; dict:\n    delay = 1.0\n    for attempt in range(max_attempts):\n        try:\n            r = requests.post(URL, json=payload, timeout=10,\n                              headers={&quot;Authorization&quot;: f&quot;Bearer {API_KEY}&quot;})\n        except requests.Timeout:\n            r = None                              # transient: fall through to retry\n        if r is not None:\n            if r.status_code == 200:\n                return r.json()\n            if r.status_code in (400, 401, 404):  # fatal: your request is wrong\n                raise RuntimeError(f&quot;fatal {r.status_code}: {r.text[:200]}&quot;)\n            # 429 / 5xx: transient, retry below\n        if attempt &lt; max_attempts - 1:\n            time.sleep(delay + random.uniform(0, 0.5))   # backoff + jitter\n            delay *= 2\n    raise RuntimeError(&quot;API unavailable after retries&quot;)\n\n# tests (pytest): happy path, boundary, malformed input\ndef test_clean_drops_bad_rows():\n    from clean_module import clean\n    kept, dropped = clean([{&quot;text&quot;: &quot;ok&quot;, &quot;score&quot;: 0.5}, {&quot;text&quot;: &quot;bad&quot;}])\n    assert kept == [{&quot;text&quot;: &quot;ok&quot;, &quot;score&quot;: 0.5}] and dropped == 1</code></pre><p>A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "An API key was pasted into a public repo for six minutes before deletion. Correct action?",
+        "choices": [
+          "Nothing \u2014 it was deleted quickly",
+          "Treat it as compromised: revoke and rotate it immediately; git history and scrapers keep copies",
+          "Change the repo to private next week",
+          "Rename the variable"
+        ],
+        "answerIndex": 1,
+        "rationale": "Any exposed key is a compromised key. Rotate first, investigate second.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Your client receives 401 Unauthorized. Retry policy?",
+        "choices": [
+          "Retry with backoff \u2014 auth errors are transient",
+          "Fail fast: the key or permissions are wrong and retrying cannot fix them; log and surface the error",
+          "Retry forever",
+          "Switch to a different endpoint each retry"
+        ],
+        "answerIndex": 1,
+        "rationale": "401 is fatal. Backoff is for 429, 5xx, and timeouts.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why does backoff include jitter (a small random addition)?",
+        "choices": [
+          "It makes logs prettier",
+          "It stops many clients from retrying in lockstep and re-crushing the recovering service",
+          "Providers require random sleeps",
+          "It reduces the bill"
+        ],
+        "answerIndex": 1,
+        "rationale": "Synchronised retries recreate the spike that caused the 429.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A requests.post call has no timeout argument. The risk?",
+        "choices": [
+          "Slightly slower code",
+          "A stuck connection hangs the feature indefinitely; every call needs an explicit ceiling",
+          "The provider blocks the account",
+          "JSON parsing fails"
+        ],
+        "answerIndex": 1,
+        "rationale": "No timeout, no bound on failure. Set one on every call.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which pytest case set is complete for a cleaning function?",
+        "choices": [
+          "One happy-path case",
+          "Happy path, a boundary value (score exactly 0.5), and a malformed record (missing key)",
+          "Only malformed cases",
+          "A test that calls the live API"
+        ],
+        "answerIndex": 1,
+        "rationale": "Boundaries and known-bad inputs are where functions actually break.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-refrigeration-05-compressors-accessories-oil",
+  "moduleSlug": "hvac-refrigeration-cycle-refrigerants",
+  "title": "Compressors, Accumulators, Filter-Driers, and Oil",
+  "type": "lesson",
+  "durationMinutes": 260,
+  "hourCategory": "Refrigeration Cycle & Refrigerants",
+  "objectives": [
+    "Distinguish reciprocating, scroll, and rotary compressors by mechanism, tolerance for liquid, and typical application",
+    "State the jobs of the accumulator, liquid-line filter-drier, sight glass, and crankcase heater, and the failure each prevents",
+    "Explain oil's role, why POE and mineral oil must never be mixed carelessly, and how oil return shapes piping decisions"
+  ],
+  "keyTerms": [
+    {
+      "term": "Scroll compressor",
+      "definition": "Two interleaved spirals compress vapor in a continuous motion; tolerant of brief liquid, quiet, and the residential standard — identified by its tall dome shell."
+    },
+    {
+      "term": "Reciprocating compressor",
+      "definition": "Pistons and valves pump vapor in strokes; valves are fragile against liquid slugging, which is why older recip systems guard superheat carefully."
+    },
+    {
+      "term": "Accumulator",
+      "definition": "A suction-line vessel that traps liquid refrigerant and meters it back as vapor with a small oil-return orifice; standard protection on heat pumps."
+    },
+    {
+      "term": "Filter-drier",
+      "definition": "A liquid-line canister of desiccant that traps moisture and debris; replaced whenever the system is opened, sized to the system, and installed with its flow arrow toward the metering device."
+    },
+    {
+      "term": "Crankcase heater",
+      "definition": "A small heater that keeps the compressor sump warm during off cycles so refrigerant does not migrate into the oil and foam out on start-up."
+    },
+    {
+      "term": "POE vs mineral oil",
+      "definition": "R-410A/R-454B systems use POE oil (miscible with HFCs, very hygroscopic — it absorbs moisture from air quickly); R-22 legacy systems used mineral or alkylbenzene oil. The wrong oil pairing will not circulate and return."
+    }
+  ],
+  "contentHtml": "<p>The compressor family tree has three branches you will meet. The RECIPROCATING compressor pumps with pistons and reed valves — mechanically honest, and fragile in one specific way: its valves cannot survive liquid slugging, so recip systems live and die by their superheat. The SCROLL squeezes vapor between two spiral plates in a smooth continuous motion; it tolerates the occasional sip of liquid that would bend a recip's reeds, runs quieter, and owns the modern residential market. The ROTARY (rolling-piston) serves most mini-splits and window units, compact and efficient at small tonnages. All three share the same enemies — overheating from high compression ratios and low suction cooling, liquid floodback washing oil off bearings, and contaminated oil — and the same vital signs you already know: amps against RLA, the winding sum rule, and discharge temperature kept in check (sustained discharge-line temperatures approaching 220°F cook oil into acid and varnish).</p><p>The accessories are the compressor's bodyguards, and each has a named enemy. The ACCUMULATOR sits in the suction line before the compressor, catches liquid that boils off inside it, and returns oil through a tiny screened orifice at its base — heat pumps wear one because defrost terminations send slugs down the line. The FILTER-DRIER guards the metering device and the oil: its desiccant absorbs the moisture that a sloppy evacuation left behind and its screens catch the debris of a burnout — which is why the rule is absolute: any time the system is opened, the drier is replaced, because a saturated drier is a moisture reservoir with a flow arrow. A SIGHT GLASS after the drier shows bubbles (flash gas: undercharge or restriction upstream) — useful evidence, never a charging instrument by itself. The CRANKCASE HEATER fights refrigerant migration: in the off cycle, refrigerant vapor condenses into the cold oil sump; at start-up the pressure drop foams that oil out of the compressor in seconds. The heater keeps the sump the warmest point in the system so refrigerant condenses elsewhere — a heater found dead in January explains a compressor that 'just wore out' at five years.</p><p>Oil is the system's blood and its chemistry is unforgiving. Refrigerant and oil must be MISCIBLE — traveling together around the loop and returning — which is why refrigerant generations carry oil generations: mineral oil with R-22, POE with R-410A and R-454B. POE's virtue is its flaw: it is hygroscopic, pulling moisture from room air so aggressively that oil containers are opened for minutes, not left uncapped on the truck, and systems are never left open to atmosphere while you 'run to the supply house.' Moisture plus POE plus heat makes organic acids, and acids eat motor insulation from inside the hermetic shell — the burnout that 'came from nowhere' usually has a moisture history. Oil return also shapes metal: suction risers sized to keep vapor velocity high enough to carry oil upward (roughly 500 FPM minimum in vertical risers is the classic planning figure), traps at the base of long risers, and no sags in horizontal runs where oil and liquid can pool.</p><p>Read together, this lesson is why the refrigeration module's rules exist: superheat discipline protects valves and bearings, evacuation protects oil chemistry, the drier protects the TXV, the accumulator protects against the slug, and the crankcase heater protects the first five seconds of every start. When you diagnose, interrogate the bodyguards first — a failed heater, a saturated drier, a missing accumulator on a system that needed one — because compressors rarely die of old age; they are killed by the conditions these parts were hired to prevent.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A scroll compressor's advantage over a reciprocating unit is:",
+        "choices": [
+          "It needs no oil",
+          "Its continuous spiral motion tolerates brief liquid exposure that would damage recip reed valves, and it runs quieter",
+          "It uses no electricity",
+          "It cannot overheat"
+        ],
+        "answerIndex": 1,
+        "rationale": "Scrolls forgive small sips; recips' valves do not.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The filter-drier must be replaced whenever the system is opened because:",
+        "choices": [
+          "It is cheap",
+          "A saturated drier becomes a moisture reservoir; its desiccant capacity is spent protecting the system it already served",
+          "Code requires a shiny one",
+          "It expires monthly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Desiccant capacity is finite; an open system gets a fresh drier, always.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A dead crankcase heater leads to compressor wear because:",
+        "choices": [
+          "The compressor runs cold",
+          "Refrigerant migrates into the oil during off cycles and foams the oil out of the sump at start-up, starving bearings",
+          "It raises head pressure",
+          "It stops defrost"
+        ],
+        "answerIndex": 1,
+        "rationale": "Migration plus start-up foaming is the silent bearing killer.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "POE oil demands which handling discipline?",
+        "choices": [
+          "Leave the container open for convenience",
+          "Minimize air exposure — POE is hygroscopic and forms acids with moisture and heat; cap containers and never leave systems open to atmosphere",
+          "Mix it freely with mineral oil",
+          "Store it outdoors"
+        ],
+        "answerIndex": 1,
+        "rationale": "POE drinks moisture; exposure time is measured in minutes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Suction risers are sized to keep vapor velocity up (roughly 500 FPM minimum in risers) in order to:",
+        "choices": [
+          "Reduce noise",
+          "Carry oil up the riser back to the compressor",
+          "Increase superheat",
+          "Lower head pressure"
+        ],
+        "answerIndex": 1,
+        "rationale": "Slow vapor drops its oil; velocity is the oil-return mechanism.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "esthetician-safety-04-hair-removal",
+  "moduleSlug": "methods-safety",
+  "title": "Hair Removal: Waxing, Tweezing, and Dermaplaning Boundaries (Competency G)",
+  "type": "lesson",
+  "durationMinutes": 350,
+  "hourCategory": "Methods & Safety",
+  "objectives": [
+    "Perform soft- and hard-wax services with correct temperature discipline, application direction, and no-double-dip hygiene (competency G)",
+    "Tweeze stray hairs safely and state when tweezing replaces waxing",
+    "State the scope boundary for dermaplaning and the screening that governs any blade-adjacent service"
+  ],
+  "keyTerms": [
+    {
+      "term": "Soft wax",
+      "definition": "A resin wax applied thinly and removed with a strip; suited to large areas such as legs and brows with strip technique."
+    },
+    {
+      "term": "Hard wax",
+      "definition": "A wax applied thicker, allowed to set, and removed without a strip; suited to sensitive and coarse-hair areas."
+    },
+    {
+      "term": "No double-dipping",
+      "definition": "The rule that a wax applicator touches the wax pot once; a used applicator never re-enters the pot."
+    },
+    {
+      "term": "Wax temperature",
+      "definition": "Working ranges are manufacturer-set, commonly around 55–65°C (about 130–150°F) for many soft waxes; the label and a wrist test govern, never habit."
+    },
+    {
+      "term": "Tweezing",
+      "definition": "Hair removal by grasping individual hairs with disinfected tweezers and removing them in the direction of growth."
+    },
+    {
+      "term": "Dermaplaning",
+      "definition": "Exfoliation with a guarded blade; in this course it is taught as a scope-and-screening topic — performed only where current Indiana scope, facility policy, and specific training all allow."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Competency G names waxing; this lesson covers the full removal family with its boundaries stated plainly. Waxing fundamentals: test temperature on your inner wrist and per the manufacturer's range (many soft waxes work around 55–65°C), apply soft wax thinly in the direction of growth, press the strip, hold skin taut, and remove quickly against growth, parallel to the skin — never straight up. Hard wax goes on thicker, sets, and lifts off without a strip, gripping hair more than skin, which suits sensitive areas. Hygiene is absolute: one applicator, one dip; a stick that touched skin never re-enters the pot. Pre-wax screening repeats the contraindication list — retinoids, isotretinoin, sunburn, broken or inflamed skin, recent exfoliation — because wax removes surface cells along with hair, and on thinned skin it removes more than that.</p><h2>In Depth</h2><p>Tweezing is the precision instrument: disinfected tweezers, hairs grasped near the root, removed singly in the growth direction, skin held taut — the correct substitute when wax is contraindicated for a few stray hairs, provided the skin itself is intact and calm. Dermaplaning is taught here as a boundary lesson: it uses a blade, it is regulated differently across jurisdictions, and in this program it is performed only if current Indiana scope, facility policy, and documented device-specific training all align — when any one is missing, the service is not offered, and exfoliation alternatives (enzyme, per-protocol options) take its place. Knowing where a service stops is part of performing the services that remain.</p><h2>Procedure and Practice Sequence</h2><ol><li>Run the pre-wax screen on a practice client and state the go / modify / defer decision with reasons.</li><li>Demonstrate soft-wax technique on a practice area: temperature test, thin application with growth, strip removal against growth and parallel, skin taut throughout.</li><li>A retinoid user needs three stray brow hairs managed today. State the substitution: tweezing on intact, calm skin, and document.</li><li>Write the three-part dermaplaning gate: current scope, facility policy, documented training — all three required.</li></ol><h2>Safety, Scope, and Correction</h2><p>Skin lifting is the waxing injury that screening prevents. A lifted patch means the service stops, the area is soothed and protected, the incident is documented, and waxing does not resume on that skin until it has fully healed — and the screening question that missed the cause gets added to your intake habit.</p><h2>Worked Example</h2><p>A client who 'forgot' her nightly retinoid asks for a lip wax before an event. You decline the wax — retinoid-thinned skin lifts — offer tweezing for the few hairs present if the skin is calm, explain the healing timeline honestly, and document the screening catch.</p><h2>Supervised Practice</h2><p>Perform the wax demonstration and the screening decision for trainer observation; recite the never-double-dip rule and the dermaplaning gate from memory.</p><h2>Key Terms Review</h2><ul><li><strong>Soft wax</strong> — A resin wax applied thinly and removed with a strip; suited to large areas such as legs and brows with strip technique.</li><li><strong>Hard wax</strong> — A wax applied thicker, allowed to set, and removed without a strip; suited to sensitive and coarse-hair areas.</li><li><strong>No double-dipping</strong> — The rule that a wax applicator touches the wax pot once; a used applicator never re-enters the pot.</li><li><strong>Wax temperature</strong> — Working ranges are manufacturer-set, commonly around 55–65°C (about 130–150°F) for many soft waxes; the label and a wrist test govern, never habit.</li><li><strong>Tweezing</strong> — Hair removal by grasping individual hairs with disinfected tweezers and removing them in the direction of growth.</li><li><strong>Dermaplaning</strong> — Exfoliation with a guarded blade; in this course it is taught as a scope-and-screening topic — performed only where current Indiana scope, facility policy, and specific training all allow.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A wax applicator that has touched skin may re-enter the pot:",
+        "choices": [
+          "Never — one applicator, one dip",
+          "If the wax is hot enough",
+          "Once per client",
+          "If wiped first"
+        ],
+        "answerIndex": 0,
+        "rationale": "Double-dipping contaminates the pot for every later client.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A nightly retinoid user requests a lip wax. You should:",
+        "choices": [
+          "Apply extra powder and proceed",
+          "Decline the wax for lifting risk and offer tweezing for stray hairs if skin is calm",
+          "Wax quickly at low temperature",
+          "Wax after a waiver"
+        ],
+        "answerIndex": 1,
+        "rationale": "Retinoid-thinned skin lifts under wax; screening exists to catch this.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Soft wax is removed:",
+        "choices": [
+          "Slowly upward at 90 degrees",
+          "In the direction of growth",
+          "After it fully hardens",
+          "Quickly against the direction of growth, parallel to the skin"
+        ],
+        "answerIndex": 3,
+        "rationale": "Parallel, against-growth removal with taut skin is the technique standard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Soft wax\"?",
+        "choices": [
+          "A resin wax applied thinly and removed with a strip; suited to large areas such as legs and brows with strip technique.",
+          "A wax applied thicker, allowed to set, and removed without a strip; suited to sensitive and coarse-hair areas.",
+          "The rule that a wax applicator touches the wax pot once; a used applicator never re-enters the pot.",
+          "Working ranges are manufacturer-set, commonly around 55–65°C (about 130–150°F) for many soft waxes; the label and a wrist test govern, never habit."
+        ],
+        "answerIndex": 0,
+        "rationale": "Soft wax: A resin wax applied thinly and removed with a strip; suited to large areas such as legs and brows with strip technique.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Hard wax\"?",
+        "choices": [
+          "A wax applied thicker, allowed to set, and removed without a strip; suited to sensitive and coarse-hair areas.",
+          "A resin wax applied thinly and removed with a strip; suited to large areas such as legs and brows with strip technique.",
+          "The rule that a wax applicator touches the wax pot once; a used applicator never re-enters the pot.",
+          "Working ranges are manufacturer-set, commonly around 55–65°C (about 130–150°F) for many soft waxes; the label and a wrist test govern, never habit."
+        ],
+        "answerIndex": 0,
+        "rationale": "Hard wax: A wax applied thicker, allowed to set, and removed without a strip; suited to sensitive and coarse-hair areas.",
+        "type": "recall"
+      }
+    ]
+  }
+}

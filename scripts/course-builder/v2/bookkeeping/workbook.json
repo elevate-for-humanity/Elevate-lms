@@ -1,0 +1,776 @@
+{
+  "title": "Bookkeeping Workbook v2 \u2014 Journal Drills, Reconciliations & Close Practice",
+  "slug": "bookkeeping-workbook-v2",
+  "sections": [
+    {
+      "sectionNumber": 1,
+      "title": "The Accounting Equation and Why Every Entry Must Balance",
+      "unit": "Accounting Fundamentals & the Accounting Equation",
+      "pdfPage": 1,
+      "lessonSlug": "bk1-01-the-accounting-equation",
+      "teaching": "Every set of books you will ever keep rests on one sentence: what the business owns equals what it owes to others plus what it owes to its owner. Assets = Liabilities + Equity. This is not a slogan; it is an arithmetic test you can run after every single entry. If the two sides do not agree, an entry is wrong, incomplete, or posted to the wrong place, and no report built on those books can be trusted. In this lesson you learn to classify accounts, solve for a missing element, and predict the effect of a transaction before you touch a journal, because a bookkeeper who predicts first and records second catches most errors before they happen.How it worksAssets are listed in order of liquidity: cash first, then accounts receivable (money customers owe you), then inventory, prepaid expenses, equipment, and vehicles. Liabilities are listed by due date: accounts payable and credit cards first,  Workbook focus: equation drill: a supply store shows Cash $6,275, Receivables $3,840, Inventory $11,460, a loan of $9,000 and payables of $2,575. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Compute total assets, total liabilities, and equity for the supply store in the drill, showing each addition before you subtract.",
+        "checklist": [
+          "List every resource the business controls and total them as assets.",
+          "List every amount owed to outsiders and total them as liabilities.",
+          "Subtract liabilities from assets to find equity; never guess equity directly.",
+          "For each new transaction, write its effect on both sides before recording it.",
+          "After recording, re-add both sides and confirm they agree to the penny."
+        ],
+        "practice": "Hands-on drill \u2014 equation drill: a supply store shows Cash $6,275, Receivables $3,840, Inventory $11,460, a loan of $9,000 and payables of $2,575. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "Recompute the supply store's equity after it pays $2,575 of payables in cash and state, in one sentence, why equity did or did not move."
+      }
+    },
+    {
+      "sectionNumber": 2,
+      "title": "Building a Chart of Accounts That Produces Clean Reports",
+      "unit": "Accounting Fundamentals & the Accounting Equation",
+      "pdfPage": 2,
+      "lessonSlug": "bk1-02-chart-of-accounts",
+      "teaching": "The chart of accounts decides what your reports can say. If every supply purchase lands in one account called 'Expenses,' the owner can never learn what cleaning chemicals cost versus fuel. If you create a new account for every vendor, the profit and loss statement runs to four pages and nobody reads it. The craft is in the middle: one account per kind of activity the owner actually manages. In this lesson you build a numbered chart for a small service business, place each account in report order, and learn the test for when a new account is justified \u2014 the owner will make a different decision because this number exists separately.How it worksNumbering follows the financial statements. Assets are 1000\u20131999, liabilities 2000\u20132999, equity 3000\u20133999, income 4000\u20134999, cost of goods sold 5000\u20135999, operating expenses 6000\u20136999, and other income/expense 7000\u20137999. Within a type, leave gaps \u2014  Workbook focus: chart-building drill for a dog-grooming salon with a checking account, one credit card, grooming revenue, shampoo inventory, wages, rent, and sales tax collected. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Draft a numbered chart of accounts for the grooming salon in the drill, using the standard ranges and leaving gaps between numbers.",
+        "checklist": [
+          "List the accounts the business needs by walking through a month of real transactions.",
+          "Sort them into the five types and assign numbers with gaps, in statement order.",
+          "Give every bank account and credit card its own account for reconciliation.",
+          "Separate money held for others (sales tax, withholdings) into liability accounts.",
+          "Review the draft P&L layout the chart produces and merge accounts the owner will never manage separately."
+        ],
+        "practice": "Hands-on drill \u2014 chart-building drill for a dog-grooming salon with a checking account, one credit card, grooming revenue, shampoo inventory, wages, rent, and sales tax collected. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "A groomer buys $86 of shampoo on the salon credit card. Name the exact two accounts this purchase touches in your new chart and explain why the card needs its own account."
+      }
+    },
+    {
+      "sectionNumber": 3,
+      "title": "Cash Basis vs Accrual Basis: Recording the Same Month Two Ways",
+      "unit": "Accounting Fundamentals & the Accounting Equation",
+      "pdfPage": 3,
+      "lessonSlug": "bk1-03-cash-vs-accrual",
+      "teaching": "Two bookkeepers can record the same month for the same business and report two different profits \u2014 and both can be right. The difference is timing. Under cash basis, a $4,000 job finished on March 30 but paid April 12 is April income. Under accrual, it is March income, because that is when it was earned. Neither basis changes how much money the business ultimately makes; they change which period gets credit for it. Most small service businesses file taxes on the cash basis because it is simpler and defers tax until cash arrives, while lenders and the certification exams expect you to think in accrual terms. You must be fluent in both and able to convert between them.How it worksWork through one month both ways. A training company (1) completes $9,000 of classes and collects $6,500, with $2,500 still owed by students; (2) receives a $1,200 deposit for next month's class; (3) is billed $1, Workbook focus: basis-conversion drill: a tutoring center collected $11,300 in June, earned $13,050, paid $4,620 of bills, and was billed $5,410. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Compute the tutoring center's June profit under cash basis and under accrual basis from the drill figures, showing both subtractions.",
+        "checklist": [
+          "Identify the basis the books are kept on before recording anything; check the prior tax return if unsure.",
+          "For each transaction ask: has cash moved (cash basis test) and has the work been done or the cost incurred (accrual test)?",
+          "Record deposits for future work as unearned revenue under accrual, never as income.",
+          "At period end, list receivables and payables and reconcile cash-basis to accrual-basis profit.",
+          "Keep the basis consistent period to period; switching mid-year distorts every comparison."
+        ],
+        "practice": "Hands-on drill \u2014 basis-conversion drill: a tutoring center collected $11,300 in June, earned $13,050, paid $4,620 of bills, and was billed $5,410. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "The center's owner wants to spend the 'extra' cash from a $2,000 deposit for July classes. Using the drill's basis rules, explain in two sentences why that deposit is not June income under accrual."
+      }
+    },
+    {
+      "sectionNumber": 4,
+      "title": "Checkpoint: Accounting Fundamentals & the Accounting Equation",
+      "unit": "Accounting Fundamentals & the Accounting Equation",
+      "pdfPage": 4,
+      "lessonSlug": "bk1-checkpoint",
+      "teaching": "This checkpoint covers Accounting Fundamentals & the Accounting Equation. It draws ten questions from the module's lessons \u2014 the worked examples, the procedures, and the error patterns \u2014 and it is the gate you pass before the next module builds on this material. Answer from the arithmetic and the rules, not from recognition: several questions restate the module's numbers in new combinations, so a memorized answer pattern will not carry you. If you miss a question, the rationale names the lesson concept to revisit; rework that concept's worked example with different numbers before retaking the checkpoint, because the next module assumes this material is settled \u2014 journals assume the equation, payroll assumes debits and credits, and the close assumes reconciliations. A checkpoint score shows readiness to proceed with the course. It does not by itself establish practical competence on live  Workbook focus: checkpoint review for Accounting Fundamentals & the Accounting Equation. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Before retaking any missed checkpoint item on Accounting Fundamentals & the Accounting Equation, rework the module's central worked example with new numbers of your own choosing and write out every step.",
+        "checklist": [
+          "Complete the drill in writing",
+          "Show every calculation step",
+          "Tie totals back to the lesson",
+          "File the finished work with this section"
+        ],
+        "practice": "Hands-on drill \u2014 checkpoint review for Accounting Fundamentals & the Accounting Equation. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "Write a one-paragraph self-assessment of your weakest topic inside Accounting Fundamentals & the Accounting Equation, naming the exact lesson and worked example you will redo first."
+      }
+    },
+    {
+      "sectionNumber": 5,
+      "title": "Debit and Credit Rules: The Normal Balance of Every Account",
+      "unit": "Recording Transactions: Journals, Ledgers & the Trial Balance",
+      "pdfPage": 5,
+      "lessonSlug": "bk2-01-debit-credit-rules",
+      "teaching": "Debit does not mean increase and credit does not mean decrease. Debit means left, credit means right, and what each side does depends entirely on the account type. Assets and expenses grow on the debit side. Liabilities, equity, and revenue grow on the credit side. Learn it as one picture: draw a line, put Assets and Expenses on the debit-increase side, and Liabilities, Equity, and Revenue on the credit-increase side. Every journal entry in this course \u2014 and in the certification exams \u2014 is just this rule applied carefully. If you hesitate on a new account, ask one question: is this something the business owns or spent (debit-normal), or something it owes, owns as a claim, or earned (credit-normal)?How it worksTrace a week through T-accounts. Start: Cash has a $5,000 debit balance. Monday, the business performs $1,800 of services on account: debit Accounts Receivable $1,800, credit Servic Workbook focus: normal-balance drill listing twelve accounts: Cash, Sales Tax Payable, Owner Draws, Service Revenue, Rent Expense, Notes Payable, Inventory, Wages Expense, Accounts Receivable, Retained Earnings, Interest Income, Equipment. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "For each of the twelve accounts in the drill, write its account type and whether a debit increases or decreases it.",
+        "checklist": [
+          "Name each account affected and state its type before choosing a side.",
+          "Write the debit lines first, then the credit lines, indenting credits.",
+          "Add each column and confirm total debits equal total credits before posting.",
+          "Re-check the accounting equation after any entry touching three or more accounts.",
+          "When an entry will not balance, re-derive each account's normal balance instead of forcing a plug figure."
+        ],
+        "practice": "Hands-on drill \u2014 normal-balance drill listing twelve accounts: Cash, Sales Tax Payable, Owner Draws, Service Revenue, Rent Expense, Notes Payable, Inventory, Wages Expense, Accounts Receivable, Retained Earnings, Interest Income, Equipment. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "A clerk credited Cash $1,440 and debited Insurance Expense $1,440 for a 12-month policy. Write the correcting entry and state the correct expense for the first month."
+      }
+    },
+    {
+      "sectionNumber": 6,
+      "title": "Writing Journal Entries: Eight Transactions, Fully Worked",
+      "unit": "Recording Transactions: Journals, Ledgers & the Trial Balance",
+      "pdfPage": 6,
+      "lessonSlug": "bk2-02-journal-entries-worked",
+      "teaching": "A journal entry is a translation: you read a source document and restate it in debit-and-credit language. The discipline is always the same \u2014 what did the business get, what did it give up or come to owe, and what are the exact amounts on the document? Dates come from the document, not from the day you happen to do the books. Amounts come from the document total, never from memory. In this lesson you write eight complete entries for one business in one week, including the entries beginners most often reverse: a sale on account and a purchase paid partly in cash. By the end, entry-writing should feel mechanical \u2014 that is the point. Judgment goes into classification; the format never changes.How it worksMonday: the business performs $2,400 of services on account for a customer, invoice #1042. Debit Accounts Receivable $2,400; credit Service Revenue $2,400. Tuesday: it buys $875 of supplies Workbook focus: journal drill with five documents: a $1,275 sale on account (invoice #221), a $640 vendor bill for repairs, a $640 payment of that bill, a $900 collection on invoice #221, and $150 of fuel bought with cash. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Write all five journal entries from the drill documents with accounts, debits, credits, amounts, and a memo line for each.",
+        "checklist": [
+          "Read the source document fully: date, parties, amounts, terms.",
+          "Decide what the business received and what it gave or owes; name the accounts.",
+          "Assign debits and credits using each account's normal balance.",
+          "Verify debits equal credits, then add the memo line with the document number.",
+          "Post to the ledger the same day; never let journal pages accumulate unposted."
+        ],
+        "practice": "Hands-on drill \u2014 journal drill with five documents: a $1,275 sale on account (invoice #221), a $640 vendor bill for repairs, a $640 payment of that bill, a $900 collection on invoice #221, and $150 of fuel bought with cash. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "After your five drill entries, state the Accounts Receivable balance and the Accounts Payable balance, and show the addition or subtraction that produced each."
+      }
+    },
+    {
+      "sectionNumber": 7,
+      "title": "Posting to the Ledger and Proving the Trial Balance",
+      "unit": "Recording Transactions: Journals, Ledgers & the Trial Balance",
+      "pdfPage": 7,
+      "lessonSlug": "bk2-03-posting-and-trial-balance",
+      "teaching": "Posting is where individual entries become account balances, and the trial balance is your first proof that the mechanics worked. Prepare it by listing every account with a balance, debit balances in the left column and credit balances in the right, then footing both columns. If they agree, you have proven exactly one thing: for every debit posted there was an equal credit. You have NOT proven the books are right. A transaction omitted entirely, an entry posted to the wrong account, or two equal and opposite errors all leave a trial balance in perfect balance. Treat a balanced trial balance as permission to proceed to the next check, never as a certificate of correctness \u2014 and treat an out-of-balance trial balance as a gift, because it tells you an error exists and roughly where to look.How it worksUse the difference to hunt. Suppose debit balances total $86,430 and credit balances total Workbook focus: trial-balance drill: Cash $5,480 Dr, Receivables $2,260 Dr, Supplies $390 Dr, Equipment $9,000 Dr, Payables $1,715 Cr, Capital $14,500 Cr, Revenue $3,600 Cr, Rent Expense $1,200 Dr, Wages Expense $1,485 Dr. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Foot the debit and credit columns of the drill trial balance, state whether it balances, and show both column totals.",
+        "checklist": [
+          "Post each journal entry completely before starting the next; half-posted entries cause most imbalances.",
+          "Write the posting reference on both the journal line and the ledger line.",
+          "Foot each ledger account and carry its balance \u2014 not its total activity \u2014 to the trial balance.",
+          "If out of balance, apply the divide-by-2 and divide-by-9 tests before re-adding anything.",
+          "Investigate every suspense balance to zero; a suspense account with a balance at month end is unfinished work."
+        ],
+        "practice": "Hands-on drill \u2014 trial-balance drill: Cash $5,480 Dr, Receivables $2,260 Dr, Supplies $390 Dr, Equipment $9,000 Dr, Payables $1,715 Cr, Capital $14,500 Cr, Revenue $3,600 Cr, Rent Expense $1,200 Dr, Wages Expense $1,485 Dr. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "Assume the drill trial balance is out of balance by $72 after you add a $720 supplies purchase posted as $648. Use the divisible-by-9 test on $72 and explain what kind of error you are hunting."
+      }
+    },
+    {
+      "sectionNumber": 8,
+      "title": "Checkpoint: Recording Transactions: Journals, Ledgers & the Trial Balance",
+      "unit": "Recording Transactions: Journals, Ledgers & the Trial Balance",
+      "pdfPage": 8,
+      "lessonSlug": "bk2-checkpoint",
+      "teaching": "This checkpoint covers Recording Transactions: Journals, Ledgers & the Trial Balance. It draws ten questions from the module's lessons \u2014 the worked examples, the procedures, and the error patterns \u2014 and it is the gate you pass before the next module builds on this material. Answer from the arithmetic and the rules, not from recognition: several questions restate the module's numbers in new combinations, so a memorized answer pattern will not carry you. If you miss a question, the rationale names the lesson concept to revisit; rework that concept's worked example with different numbers before retaking the checkpoint, because the next module assumes this material is settled \u2014 journals assume the equation, payroll assumes debits and credits, and the close assumes reconciliations. A checkpoint score shows readiness to proceed with the course. It does not by itself establish practical compete Workbook focus: checkpoint review for Recording Transactions: Journals, Ledgers & the Trial Balance. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Before retaking any missed checkpoint item on Recording Transactions: Journals, Ledgers & the Trial Balance, rework the module's central worked example with new numbers of your own choosing and write out every step.",
+        "checklist": [
+          "Complete the drill in writing",
+          "Show every calculation step",
+          "Tie totals back to the lesson",
+          "File the finished work with this section"
+        ],
+        "practice": "Hands-on drill \u2014 checkpoint review for Recording Transactions: Journals, Ledgers & the Trial Balance. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "Write a one-paragraph self-assessment of your weakest topic inside Recording Transactions: Journals, Ledgers & the Trial Balance, naming the exact lesson and worked example you will redo first."
+      }
+    },
+    {
+      "sectionNumber": 9,
+      "title": "Invoicing Customers and Managing Accounts Receivable",
+      "unit": "Accounts Receivable & Revenue",
+      "pdfPage": 9,
+      "lessonSlug": "bk3-01-invoicing-and-receivables",
+      "teaching": "Accounts receivable is money the business has already earned but does not yet have. Every day an invoice sits unpaid, the business is lending money to its customer for free, so receivables work is a rhythm: invoice immediately when work is complete, state terms plainly, apply payments to the correct invoice, and review the aging every week. An invoice needs five things to be collectible without argument: the seller's and buyer's names, a unique invoice number, the date, a clear description of what was delivered, and the amount with its due date. Missing any one of them gives a slow payer a reason to ask questions instead of paying. Record the sale when the invoice is issued \u2014 debit Accounts Receivable, credit Revenue \u2014 because under accrual accounting the earning, not the collection, creates the income.How it worksWork the discount terms. An invoice for $2,850 is issued March 3 with term Workbook focus: receivables drill: invoice #502 for $3,475 issued with terms 2/10 Net 30, invoice #503 for $860 at Net 30, and a $500 partial payment received for #503. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Compute what the customer pays if #502 is settled on day 9, and state the journal entry including the discount account and amount.",
+        "checklist": [
+          "Issue the invoice the day work is complete or goods ship \u2014 never in a weekly batch days later.",
+          "Verify the five collectibility elements before sending: parties, number, date, description, amount with due date.",
+          "Apply every payment to the specific invoice the customer names; confirm in writing when they do not.",
+          "Review the aging weekly and contact customers at 1 day, 15 days, and 30 days past due.",
+          "Use credit memos \u2014 never edits \u2014 to reduce what a customer owes."
+        ],
+        "practice": "Hands-on drill \u2014 receivables drill: invoice #502 for $3,475 issued with terms 2/10 Net 30, invoice #503 for $860 at Net 30, and a $500 partial payment received for #503. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "After the $500 partial payment in the drill, state the open balance on #503 and write the entry that applies the payment to that invoice."
+      }
+    },
+    {
+      "sectionNumber": 10,
+      "title": "Aging Schedules, Collection Steps, and Writing Off Bad Debts",
+      "unit": "Accounts Receivable & Revenue",
+      "pdfPage": 10,
+      "lessonSlug": "bk3-02-aging-collections-bad-debt",
+      "teaching": "Some customers will not pay, and honest books admit it early. The aging schedule is your early-warning system: the older a balance gets, the smaller the chance of collecting it, so collection effort and loss estimates both key off age. Work the schedule, not the customer list \u2014 call the 61\u201390 column before the current column, every time. Collection is a documented sequence, not a mood: a friendly reminder at 1 day past due, a statement and call at 15, a firm call and a hold on new work at 30, and a final demand letter at 45\u201360 that states a date after which the account goes to collections or small claims. Write down every promise made, with the date; a promise-to-pay log turns 'he never said that' into a short conversation.How it worksEstimate the allowance from the aging. A business shows: current $18,400; 1\u201330 days $6,200; 31\u201360 $2,750; 61\u201390 $1,180; over 90 $640. Using loss rates of 1 Workbook focus: aging drill with columns: current $9,650, 1\u201330 days $3,300, 31\u201360 $1,420, 61\u201390 $860, over 90 $410, using loss rates 1%, 5%, 12%, 30%, 60%. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Compute the allowance for the drill aging column by column, total it, and state the net realizable value of the receivables.",
+        "checklist": [
+          "Rebuild the aging every week from open invoices \u2014 never edit last week's copy.",
+          "Work collection calls oldest-column first and log every promise with its date.",
+          "Follow the graduated sequence: reminder, statement, firm call and work hold, final demand.",
+          "Estimate the allowance from the aging at every period end using consistent loss rates.",
+          "Write off only with documented evidence the account is dead: bankruptcy notice, disconnected contacts, or exhausted collection steps."
+        ],
+        "practice": "Hands-on drill \u2014 aging drill with columns: current $9,650, 1\u201330 days $3,300, 31\u201360 $1,420, 61\u201390 $860, over 90 $410, using loss rates 1%, 5%, 12%, 30%, 60%. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "The over-90 balance in the drill belongs to a customer who has closed. Write the allowance-method write-off entry and state why Bad Debt Expense is not debited again."
+      }
+    },
+    {
+      "sectionNumber": 11,
+      "title": "Sales Receipts, Deposits, and Unearned Revenue",
+      "unit": "Accounts Receivable & Revenue",
+      "pdfPage": 11,
+      "lessonSlug": "bk3-03-sales-receipts-and-unearned-revenue",
+      "teaching": "Not every sale creates a receivable. When a customer pays on the spot, the document is a sales receipt: debit Cash (or Undeposited Funds) and credit Revenue, and no invoice ever opens. The trap is the opposite case \u2014 money arriving before the work. A deposit, retainer, or prepaid package is not revenue on the day it arrives, however good it feels. It is unearned revenue, a liability, because the business now owes work. Revenue is recognized piece by piece as the work is performed. Bookkeepers who book deposits as income overstate the current month, understate the month the work is done, and can push an owner into spending money that is already spoken for.How it worksWork a retainer draw-down. A consultant collects a $3,000 retainer on April 1: debit Cash $3,000, credit Unearned Revenue $3,000. During April she performs $1,150 of work for that client: debit Unearned Revenue $1,150, credit Workbook focus: retainer drill: a design studio collects a $4,800 retainer, performs $1,975 of work in month one and $2,825 in month two. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Write the three entries for the drill \u2014 collection, month-one draw-down, month-two draw-down \u2014 and state the unearned revenue balance after each.",
+        "checklist": [
+          "Ask of every receipt: is the work done (revenue), partly done (split), or not started (unearned revenue)?",
+          "Record spot sales on sales receipts, never as invoices that are instantly 'paid.'",
+          "Maintain a deferred revenue schedule by customer and draw it down only with performed work.",
+          "Route all receipts through undeposited funds and clear it with each physical deposit.",
+          "Investigate any undeposited funds balance older than one week."
+        ],
+        "practice": "Hands-on drill \u2014 retainer drill: a design studio collects a $4,800 retainer, performs $1,975 of work in month one and $2,825 in month two. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "The studio's owner asks why month-two revenue is $2,825 when no cash arrived that month. Answer in two sentences using the drill numbers."
+      }
+    },
+    {
+      "sectionNumber": 12,
+      "title": "Checkpoint: Accounts Receivable & Revenue",
+      "unit": "Accounts Receivable & Revenue",
+      "pdfPage": 12,
+      "lessonSlug": "bk3-checkpoint",
+      "teaching": "This checkpoint covers Accounts Receivable & Revenue. It draws ten questions from the module's lessons \u2014 the worked examples, the procedures, and the error patterns \u2014 and it is the gate you pass before the next module builds on this material. Answer from the arithmetic and the rules, not from recognition: several questions restate the module's numbers in new combinations, so a memorized answer pattern will not carry you. If you miss a question, the rationale names the lesson concept to revisit; rework that concept's worked example with different numbers before retaking the checkpoint, because the next module assumes this material is settled \u2014 journals assume the equation, payroll assumes debits and credits, and the close assumes reconciliations. A checkpoint score shows readiness to proceed with the course. It does not by itself establish practical competence on live books; that evidence Workbook focus: checkpoint review for Accounts Receivable & Revenue. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Before retaking any missed checkpoint item on Accounts Receivable & Revenue, rework the module's central worked example with new numbers of your own choosing and write out every step.",
+        "checklist": [
+          "Complete the drill in writing",
+          "Show every calculation step",
+          "Tie totals back to the lesson",
+          "File the finished work with this section"
+        ],
+        "practice": "Hands-on drill \u2014 checkpoint review for Accounts Receivable & Revenue. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "Write a one-paragraph self-assessment of your weakest topic inside Accounts Receivable & Revenue, naming the exact lesson and worked example you will redo first."
+      }
+    },
+    {
+      "sectionNumber": 13,
+      "title": "Entering Bills, Scheduling Payables, and Applying Vendor Credits",
+      "unit": "Accounts Payable & Expenses",
+      "pdfPage": 13,
+      "lessonSlug": "bk4-01-bills-and-vendor-credits",
+      "teaching": "Accounts payable is the mirror of receivables: money the business owes for goods and services already received. The rule that protects cash is simple \u2014 a bill is entered when the goods or service arrive, dated with the bill's date, and paid on its terms: never early without a discount reason, never late without a decision. Enter every bill exactly once, under the vendor's one correct name. Duplicate vendor records ('Ace Supply' and 'Ace Supply Co.') are the leading cause of duplicate payments, because the same bill gets entered under both names and both copies look unpaid. Before any bill is paid, the three-way match \u2014 order, receipt, bill \u2014 confirms the business actually got what it is being charged for, in the quantity and at the price agreed.How it worksSchedule by the aging and the discount window. Open bills: $1,240 due in 12 days (no discount), $2,600 due in 3 days with terms 2/10  Workbook focus: payables drill: bills of $2,150 due in 20 days, $1,475 with terms 2/10 Net 30 on day 7 today, $690 five days past due, plus a $225 vendor credit against the $2,150 bill. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Write the payment schedule for the drill bills in pay order, compute the cash needed this week, and show the discount arithmetic for the terms bill.",
+        "checklist": [
+          "Enter each bill once, on its own date, under the vendor's single standard name.",
+          "Attach or reference the receiving evidence before scheduling any bill for payment.",
+          "Sort the payables aging weekly; pay past-due first, discount-window second, due-date order third.",
+          "Post vendor credits against the original expense or asset account, never to income.",
+          "Before paying, search the vendor's history for the same bill number and amount to block duplicates."
+        ],
+        "practice": "Hands-on drill \u2014 payables drill: bills of $2,150 due in 20 days, $1,475 with terms 2/10 Net 30 on day 7 today, $690 five days past due, plus a $225 vendor credit against the $2,150 bill. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "Write the entry applying the $225 credit in the drill and state the new open balance on that bill."
+      }
+    },
+    {
+      "sectionNumber": 14,
+      "title": "Coding Expenses Consistently and Recording Month-End Accruals",
+      "unit": "Accounts Payable & Expenses",
+      "pdfPage": 14,
+      "lessonSlug": "bk4-02-expense-coding-and-accruals",
+      "teaching": "Reports are only as good as coding is consistent. If fuel goes to Vehicle Expense in March, Travel in April, and Miscellaneous in May, no report can answer 'what does fuel cost us?' \u2014 the single most common reason small-business owners stop trusting their P&L. The fix is a one-page coding guide: each recurring cost, its one account, and an example. Code from the guide, not from memory or mood. Consistency beats cleverness: a cost coded to the same reasonable account every month produces a truthful trend, while a 'perfect' account chosen differently each month produces noise. When a genuinely new cost appears, add it to the guide once, with the decision written down, so the next person codes it the same way.How it worksAccrue what the period consumed but has not been billed for. On June 30 the business has used $486 of electricity for June, but the bill will not arrive until July 12. June Workbook focus: accrual drill: unbilled June costs are electricity $438, wages earned June 29\u201330 of $2,860, and loan interest on $36,000 at 5% annually. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Compute the interest accrual for the drill loan and write all three June 30 accrual entries with amounts.",
+        "checklist": [
+          "Write the coding guide: recurring cost, designated account, one example each.",
+          "At period end, list every service consumed but unbilled: utilities, payroll days, interest, contractor work.",
+          "Record each accrual as expense with a payable, using the best documented estimate.",
+          "Reverse accruals on day one of the new period, then record actual bills normally.",
+          "Review any accrual still open after 60 days and resolve it."
+        ],
+        "practice": "Hands-on drill \u2014 accrual drill: unbilled June costs are electricity $438, wages earned June 29\u201330 of $2,860, and loan interest on $36,000 at 5% annually. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "The drill electricity bill arrives July 10 for $451 after a $438 accrual and reversal. State July's net expense effect and show the arithmetic."
+      }
+    },
+    {
+      "sectionNumber": 15,
+      "title": "Paying Bills: Checks, ACH, and Protecting Cash Going Out",
+      "unit": "Accounts Payable & Expenses",
+      "pdfPage": 15,
+      "lessonSlug": "bk4-03-paying-bills-and-cash-out",
+      "teaching": "Cash going out is where bookkeeping meets fraud prevention. Most small-business theft is not sophisticated: it is a fake vendor, an altered payee, or a real bill paid twice. The controls are boring and they work: bills are approved before payment by someone other than the person who entered them, payments are made only against entered bills (never directly from a statement or a phone request), payee and amount are verified against the bill at the moment of payment, and bank accounts are reconciled monthly by someone who does not sign checks. When the owner is the only approver, the control is the owner's initials and date on each bill before it is scheduled \u2014 a ten-second habit that has stopped more losses than any software.How it worksRecord payments so the payable actually clears. Bill #889 from a parts vendor totals $1,318. The business pays by ACH on the due date: debit Accounts Paya Workbook focus: payment-control drill: bill #447 for $976 was expensed at entry; a clerk drafts its payment as debit Repairs Expense $976, credit Cash $976. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "State what is wrong with the clerk's draft entry in the drill, write the correct entry, and state the double-count's effect on profit if the draft had posted.",
+        "checklist": [
+          "Pay only against entered, approved bills \u2014 never from statements or verbal requests.",
+          "Have a second person (or the owner, by initial and date) approve bills before scheduling payment.",
+          "Verify payee and amount against the bill at the moment the check or ACH is created.",
+          "Record the payment against the specific bill and confirm the bill's balance reaches zero.",
+          "Retain and record every voided check so the number sequence is complete."
+        ],
+        "practice": "Hands-on drill \u2014 payment-control drill: bill #447 for $976 was expensed at entry; a clerk drafts its payment as debit Repairs Expense $976, credit Cash $976. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "Check #1187 in the drill sequence is voided after a misprint. Describe exactly what happens to the physical check and the register entry."
+      }
+    },
+    {
+      "sectionNumber": 16,
+      "title": "Checkpoint: Accounts Payable & Expenses",
+      "unit": "Accounts Payable & Expenses",
+      "pdfPage": 16,
+      "lessonSlug": "bk4-checkpoint",
+      "teaching": "This checkpoint covers Accounts Payable & Expenses. It draws ten questions from the module's lessons \u2014 the worked examples, the procedures, and the error patterns \u2014 and it is the gate you pass before the next module builds on this material. Answer from the arithmetic and the rules, not from recognition: several questions restate the module's numbers in new combinations, so a memorized answer pattern will not carry you. If you miss a question, the rationale names the lesson concept to revisit; rework that concept's worked example with different numbers before retaking the checkpoint, because the next module assumes this material is settled \u2014 journals assume the equation, payroll assumes debits and credits, and the close assumes reconciliations. A checkpoint score shows readiness to proceed with the course. It does not by itself establish practical competence on live books; that evidence c Workbook focus: checkpoint review for Accounts Payable & Expenses. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Before retaking any missed checkpoint item on Accounts Payable & Expenses, rework the module's central worked example with new numbers of your own choosing and write out every step.",
+        "checklist": [
+          "Complete the drill in writing",
+          "Show every calculation step",
+          "Tie totals back to the lesson",
+          "File the finished work with this section"
+        ],
+        "practice": "Hands-on drill \u2014 checkpoint review for Accounts Payable & Expenses. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "Write a one-paragraph self-assessment of your weakest topic inside Accounts Payable & Expenses, naming the exact lesson and worked example you will redo first."
+      }
+    },
+    {
+      "sectionNumber": 17,
+      "title": "Gross Pay: Hourly Wages, Overtime, Salary, and Piecework",
+      "unit": "Payroll Fundamentals (wages, withholdings, FICA, filings)",
+      "pdfPage": 17,
+      "lessonSlug": "bk5-01-gross-pay-and-overtime",
+      "teaching": "Gross pay is the top of every payroll calculation, and an error here multiplies through every tax and deduction below it. The federal rule (FLSA) is precise: a non-exempt employee who works more than 40 hours in a single workweek must be paid at least one and one-half times the regular rate for every hour over 40. Note what the rule is not: it is not hours over 8 in a day (unless a state law or policy adds that), and it is not averaged over a two-week pay period. Forty-four hours this week and 36 next week is 4 hours of overtime, even though the paycheck covers 80 hours total. Always compute overtime workweek by workweek, then add the weeks into the pay period.How it worksCompute it exactly. An employee earns $16.50 per hour and works 46 hours in a workweek. Straight-time pay for all 46 hours: 46 \u00d7 $16.50 = $759.00. Overtime premium for the 6 hours over 40: 6 \u00d7 (0.5 \u00d7 $16.50) = 6 \u00d7 $8.25 Workbook focus: gross-pay drill: an employee at $17.25/hour works 43 hours in week one and 38 in week two. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Compute the drill employee's gross pay for the full pay period, showing straight time and premium for each week separately.",
+        "checklist": [
+          "Fix the workweek start day in writing and never move it to dodge overtime.",
+          "Total hours per workweek first; split each week at 40 before combining weeks.",
+          "Compute gross by one method, verify by the other, and investigate any difference.",
+          "For piece-rate and tipped staff, document the minimum-wage effective-rate check.",
+          "Record bonuses and commissions in gross for the period in which they are paid."
+        ],
+        "practice": "Hands-on drill \u2014 gross-pay drill: an employee at $17.25/hour works 43 hours in week one and 38 in week two. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "A second drill employee is paid $840 per week salary, non-exempt, and works 45 hours. Compute the regular rate, the premium owed, and gross pay."
+      }
+    },
+    {
+      "sectionNumber": 18,
+      "title": "Gross to Net: FICA, Income Tax Withholding, and the Payroll Journal Entry",
+      "unit": "Payroll Fundamentals (wages, withholdings, FICA, filings)",
+      "pdfPage": 18,
+      "lessonSlug": "bk5-02-fica-and-gross-to-net",
+      "teaching": "Every paycheck is an arithmetic chain: gross pay, minus Social Security, minus Medicare, minus income tax withholding, minus any other deductions, equals net pay. The FICA rates are fixed by law and are the same on every exam and every real payroll: Social Security 6.2% of wages up to the year's wage base, Medicare 1.45% of all wages, together 7.65%. The employer matches the same 7.65% \u2014 that match is an additional expense of employing people, on top of gross wages, and forgetting it understates true labor cost. Withholding for income tax is not a percentage you invent; it comes from the employee's W-4 run through the current IRS tables or payroll software. Your job as bookkeeper is to verify the chain arithmetic and record it so that every withheld dollar sits in a liability account until it is remitted to the government \u2014 withheld money is never the business's money.How it worksRun a c Workbook focus: gross-to-net drill: gross pay $1,240.00, federal withholding $132.00, state withholding $44.60, and a $40.00 retirement deduction. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Compute the drill employee's Social Security, Medicare, total FICA, and net pay, showing each multiplication before the final subtraction chain.",
+        "checklist": [
+          "Compute FICA first and cross-check the two components against the combined 7.65%.",
+          "Take income-tax withholding only from the current IRS tables or verified software \u2014 never estimate it.",
+          "List every deduction by name on the pay stub; net pay must be re-performable from the stub.",
+          "Post the payroll entry with each withholding in its own liability account.",
+          "After each tax deposit, confirm the related liability accounts cleared for that payroll."
+        ],
+        "practice": "Hands-on drill \u2014 gross-to-net drill: gross pay $1,240.00, federal withholding $132.00, state withholding $44.60, and a $40.00 retirement deduction. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "Write the full payroll journal entry for the drill paycheck and prove the credits sum to the $1,240.00 debit."
+      }
+    },
+    {
+      "sectionNumber": 19,
+      "title": "Employer Taxes, Deposits, and Quarterly Filings (941, 940, W-2)",
+      "unit": "Payroll Fundamentals (wages, withholdings, FICA, filings)",
+      "pdfPage": 19,
+      "lessonSlug": "bk5-03-payroll-taxes-and-filings",
+      "teaching": "Beyond the match, employing people carries unemployment taxes that fall entirely on the employer. FUTA is 6.0% of the first $7,000 each employee earns in a year, but states run their own unemployment programs, so the federal government credits up to 5.4% for SUTA paid on time \u2014 making the effective FUTA rate 0.6%, or a maximum of $42 per employee per year ($7,000 \u00d7 0.6%). The wage base matters: FUTA and usually SUTA stop accumulating once an employee passes $7,000 (federal) or the state base, which is why first-quarter payroll taxes are always the heaviest. Deposits of income tax and FICA follow a schedule set by the employer's lookback history \u2014 monthly or semiweekly \u2014 and new employers generally start monthly. Missing a deposit deadline is not a bookkeeping embarrassment; it is a penalty that starts at 2% and climbs to 15% of the deposit.How it worksCompute a quarter's FUTA for a three Workbook focus: FUTA drill: four employees earn $22,000, $11,750, $6,300, and $7,000 respectively in the first quarter. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Compute FUTA-taxable wages for the drill staff, gross FUTA at 6.0%, the 5.4% credit, and net FUTA, showing each step.",
+        "checklist": [
+          "Track each employee's year-to-date wages against the FUTA, SUTA, and Social Security wage bases.",
+          "Calendar deposit due dates by the assigned schedule and deposit through EFTPS with confirmation saved.",
+          "Reconcile each Form 941 to the quarter's payroll register and deposit confirmations before filing.",
+          "Pay SUTA on time to preserve the full 5.4% FUTA credit.",
+          "Before printing W-2s, tie total W-2 wages to the sum of the year's four 941s."
+        ],
+        "practice": "Hands-on drill \u2014 FUTA drill: four employees earn $22,000, $11,750, $6,300, and $7,000 respectively in the first quarter. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "List the four amounts a monthly deposit for the drill quarter must be reconciled against before the Form 941 is filed."
+      }
+    },
+    {
+      "sectionNumber": 20,
+      "title": "Checkpoint: Payroll Fundamentals (wages, withholdings, FICA, filings)",
+      "unit": "Payroll Fundamentals (wages, withholdings, FICA, filings)",
+      "pdfPage": 20,
+      "lessonSlug": "bk5-checkpoint",
+      "teaching": "This checkpoint covers Payroll Fundamentals (wages, withholdings, FICA, filings). It draws ten questions from the module's lessons \u2014 the worked examples, the procedures, and the error patterns \u2014 and it is the gate you pass before the next module builds on this material. Answer from the arithmetic and the rules, not from recognition: several questions restate the module's numbers in new combinations, so a memorized answer pattern will not carry you. If you miss a question, the rationale names the lesson concept to revisit; rework that concept's worked example with different numbers before retaking the checkpoint, because the next module assumes this material is settled \u2014 journals assume the equation, payroll assumes debits and credits, and the close assumes reconciliations. A checkpoint score shows readiness to proceed with the course. It does not by itself establish practical competence  Workbook focus: checkpoint review for Payroll Fundamentals (wages, withholdings, FICA, filings). Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Before retaking any missed checkpoint item on Payroll Fundamentals (wages, withholdings, FICA, filings), rework the module's central worked example with new numbers of your own choosing and write out every step.",
+        "checklist": [
+          "Complete the drill in writing",
+          "Show every calculation step",
+          "Tie totals back to the lesson",
+          "File the finished work with this section"
+        ],
+        "practice": "Hands-on drill \u2014 checkpoint review for Payroll Fundamentals (wages, withholdings, FICA, filings). Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "Write a one-paragraph self-assessment of your weakest topic inside Payroll Fundamentals (wages, withholdings, FICA, filings), naming the exact lesson and worked example you will redo first."
+      }
+    },
+    {
+      "sectionNumber": 21,
+      "title": "The Bank Reconciliation, Fully Worked: Outstanding Checks and Deposits in Transit",
+      "unit": "Bank Reconciliation & Cash Controls",
+      "pdfPage": 21,
+      "lessonSlug": "bk6-01-bank-reconciliation-worked",
+      "teaching": "A bank reconciliation answers one question: can you prove the cash number? The bank and the books almost never show the same balance on the same day, and they should not \u2014 checks written but not yet cleared and deposits made but not yet credited are real timing differences. The reconciliation separates those innocent differences from errors and theft. One side adjusts the bank balance for timing: add deposits in transit, subtract outstanding checks. The other side adjusts the book balance for things the bank knows that the books do not yet: service charges, NSF checks, automatic payments, interest, and book errors. Only the book side produces journal entries. When both adjusted balances agree to the penny, cash is proven for that date; when they do not, the difference is investigated, never plugged into an expense account to make the form balance.How it worksWork this month completely. B Workbook focus: reconciliation drill: bank balance $8,964.20, deposit in transit $1,120.00, outstanding checks #552 $388.15 and #557 $640.40, book balance $9,402.65, service charge $22.00, interest $4.00, and an NSF check of $329.00. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Compute the adjusted bank balance and adjusted book balance for the drill and state whether the reconciliation proves.",
+        "checklist": [
+          "Start from the prior month's reconciliation and clear its outstanding items first.",
+          "Tick every bank-statement line against the books; list unticked book items as outstanding.",
+          "Compute the adjusted bank balance: statement balance + deposits in transit \u2212 outstanding checks.",
+          "Compute the adjusted book balance from bank charges, NSF items, interest, and book errors only.",
+          "Post every book-side journal entry the same day, then re-print the balance and confirm it moved."
+        ],
+        "practice": "Hands-on drill \u2014 reconciliation drill: bank balance $8,964.20, deposit in transit $1,120.00, outstanding checks #552 $388.15 and #557 $640.40, book balance $9,402.65, service charge $22.00, interest $4.00, and an NSF check of $329.00. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "Write every book-side journal entry the drill reconciliation requires, with amounts."
+      }
+    },
+    {
+      "sectionNumber": 22,
+      "title": "Cash Controls: Separation, Petty Cash, and the Errors That Hide Theft",
+      "unit": "Bank Reconciliation & Cash Controls",
+      "pdfPage": 22,
+      "lessonSlug": "bk6-02-cash-controls-and-fraud",
+      "teaching": "Cash is the easiest asset to steal and the hardest to trace, so controls around cash are designed before trust is tested, not after. The principles fit any size business: the person who opens mail and lists checks is not the person who posts payments; deposits are made intact and daily \u2014 never pay expenses out of undeposited receipts; bank reconciliations are done by someone who does not handle cash; and every cash fund is counted by surprise at irregular intervals. None of this accuses anyone. Controls protect honest employees from suspicion as much as they protect the business from dishonest ones, and a bookkeeper who installs them calmly, as routine, will be thanked for it the first time a bank error \u2014 not an employee \u2014 turns out to explain a shortage.How it worksRun petty cash by the imprest system. The fund is fixed at $200. During the month, vouchers accumulate: postage $23.40, del Workbook focus: petty-cash drill: a $150 imprest fund shows vouchers of $27.30 postage, $38.90 fuel, and $21.45 supplies, with $59.35 cash remaining. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Compute the expected cash, the overage or shortage, and the exact reimbursement amount for the drill fund, then write the reimbursement entry.",
+        "checklist": [
+          "Deposit all receipts intact and daily; never spend from undeposited cash.",
+          "Separate mail opening/check listing, payment posting, depositing, and reconciling across people.",
+          "Keep petty cash on the imprest system with a voucher for every disbursement.",
+          "Count cash funds by surprise, by a non-custodian, at irregular intervals.",
+          "Send customer statements from someone other than the person who posts payments."
+        ],
+        "practice": "Hands-on drill \u2014 petty-cash drill: a $150 imprest fund shows vouchers of $27.30 postage, $38.90 fuel, and $21.45 supplies, with $59.35 cash remaining. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "Name two controls from the drill lesson that would detect lapping in receivables, and state what each one compares."
+      }
+    },
+    {
+      "sectionNumber": 23,
+      "title": "Reconciling Credit Cards and Correcting Errors Without Breaking the Audit Trail",
+      "unit": "Bank Reconciliation & Cash Controls",
+      "pdfPage": 23,
+      "lessonSlug": "bk6-03-credit-card-rec-and-error-correction",
+      "teaching": "A credit card account is a bank account running in reverse: charges increase what the business owes, payments decrease it, and it reconciles to a statement exactly like checking. Reconcile it monthly, charge by charge. A charge on the statement that is not in the books is either an unrecorded business cost (record it, with its receipt) or a personal or fraudulent charge (remove it from the business books and pursue it) \u2014 but it is never ignored, because an unreconciled card quietly becomes a second, unaudited set of books. Interest and late fees on the statement are real expenses of the business's payment habits and are recorded as such; seeing them monthly, in their own account, is often what finally convinces an owner to pay the card in full.How it worksCorrect errors by adding truth, never by erasing it. Case one: a $720 equipment repair was debited to Equipment (an asset) instead of  Workbook focus: error-correction drill: a $2,340 insurance payment was debited to Prepaid Insurance correctly, but a $465 rent payment was debited to Equipment, and a $780 receipt was recorded as $870. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "For the drill rent error, name the error class and write the correcting entry. For the receipt error, compute the difference, apply the divisible-by-9 test, and write its correcting entry.",
+        "checklist": [
+          "Reconcile every credit card monthly to its statement, charge by charge.",
+          "Record statement interest and fees to their own expense account.",
+          "Correct errors with new entries that reference the original entry and the source document.",
+          "Never delete or edit a posted entry to fix it; preserve the audit trail.",
+          "When totals balance but results look wrong, hunt omissions, duplicates, and errors of principle."
+        ],
+        "practice": "Hands-on drill \u2014 error-correction drill: a $2,340 insurance payment was debited to Prepaid Insurance correctly, but a $465 rent payment was debited to Equipment, and a $780 receipt was recorded as $870. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "State which of the two drill errors a trial balance would have caught, and why."
+      }
+    },
+    {
+      "sectionNumber": 24,
+      "title": "Checkpoint: Bank Reconciliation & Cash Controls",
+      "unit": "Bank Reconciliation & Cash Controls",
+      "pdfPage": 24,
+      "lessonSlug": "bk6-checkpoint",
+      "teaching": "This checkpoint covers Bank Reconciliation & Cash Controls. It draws ten questions from the module's lessons \u2014 the worked examples, the procedures, and the error patterns \u2014 and it is the gate you pass before the next module builds on this material. Answer from the arithmetic and the rules, not from recognition: several questions restate the module's numbers in new combinations, so a memorized answer pattern will not carry you. If you miss a question, the rationale names the lesson concept to revisit; rework that concept's worked example with different numbers before retaking the checkpoint, because the next module assumes this material is settled \u2014 journals assume the equation, payroll assumes debits and credits, and the close assumes reconciliations. A checkpoint score shows readiness to proceed with the course. It does not by itself establish practical competence on live books; that ev Workbook focus: checkpoint review for Bank Reconciliation & Cash Controls. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Before retaking any missed checkpoint item on Bank Reconciliation & Cash Controls, rework the module's central worked example with new numbers of your own choosing and write out every step.",
+        "checklist": [
+          "Complete the drill in writing",
+          "Show every calculation step",
+          "Tie totals back to the lesson",
+          "File the finished work with this section"
+        ],
+        "practice": "Hands-on drill \u2014 checkpoint review for Bank Reconciliation & Cash Controls. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "Write a one-paragraph self-assessment of your weakest topic inside Bank Reconciliation & Cash Controls, naming the exact lesson and worked example you will redo first."
+      }
+    },
+    {
+      "sectionNumber": 25,
+      "title": "Adjusting Entries and Straight-Line Depreciation, Fully Worked",
+      "unit": "Financial Statements (P&L, Balance Sheet, Cash Flow)",
+      "pdfPage": 25,
+      "lessonSlug": "bk7-01-adjustments-and-depreciation",
+      "teaching": "Adjusting entries are how accrual books tell the truth at period end. Four patterns cover nearly everything: a prepaid cost that has partly expired becomes expense; revenue collected in advance that has now been earned becomes revenue; a cost incurred but unbilled becomes an accrued expense; work performed but unbilled becomes accrued revenue. Every adjusting entry pairs an income-statement account with a balance-sheet account, and none of them touches cash \u2014 if your adjusting entry includes Cash, it is not an adjustment, it is a transaction you missed. Depreciation is the most familiar adjustment of all: it converts a chunk of an asset's cost into this period's expense, matching the cost of using the asset against the revenue the asset helped earn.How it worksCompute straight-line depreciation completely. A delivery van costs $36,000, has an estimated salvage value of $4,000, and a usef Workbook focus: depreciation drill: equipment costing $27,500 with $2,500 salvage value and a 5-year life, purchased January 1. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Compute the drill equipment's annual and monthly straight-line depreciation, write the monthly entry, and state accumulated depreciation and book value after 30 months.",
+        "checklist": [
+          "At period end, list every prepaid, unearned, accrued expense, and accrued revenue item before closing anything.",
+          "Compute depreciation from (cost \u2212 salvage) \u00f7 life; never depreciate below salvage value.",
+          "Date adjusting entries on the last day of the period they adjust.",
+          "Verify no adjusting entry touches the Cash account.",
+          "After adjustments, re-run the trial balance and confirm it still balances."
+        ],
+        "practice": "Hands-on drill \u2014 depreciation drill: equipment costing $27,500 with $2,500 salvage value and a 5-year life, purchased January 1. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "The drill business also holds a $1,500 customer deposit for a 3-month contract starting this month. Write this month's unearned-revenue adjusting entry."
+      }
+    },
+    {
+      "sectionNumber": 26,
+      "title": "Building the Income Statement and Balance Sheet From the Adjusted Trial Balance",
+      "unit": "Financial Statements (P&L, Balance Sheet, Cash Flow)",
+      "pdfPage": 26,
+      "lessonSlug": "bk7-02-income-statement-and-balance-sheet",
+      "teaching": "The financial statements are not new data \u2014 they are the adjusted trial balance, sorted. Revenue and expense accounts flow to the income statement; asset, liability, and equity accounts stay on the balance sheet; and net income is the bridge that carries the period's result into equity. A multi-step income statement earns its name by showing its work: revenue, minus cost of goods sold, equals gross profit; minus operating expenses equals operating income; plus or minus other items equals net income. Each subtotal answers a different management question \u2014 is the pricing right (gross profit), are operations controlled (operating income), and what did the period actually add to the owner's claim (net income)?How it worksBuild one completely. Revenue $86,400. Cost of goods sold $31,250. Gross profit = $86,400 \u2212 $31,250 = $55,150, a gross margin of $55,150 \u00f7 $86,400 = 63.8%. Operating expense Workbook focus: statement drill: revenue $52,750, COGS $19,480, operating expenses $21,935, interest expense $410, cash $7,842, receivables $5,190, inventory $4,365, equipment net $18,000, payables $6,482, loan $14,600. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Build the drill income statement step by step to net income, then total the drill assets and liabilities and solve for equity.",
+        "checklist": [
+          "Start from the adjusted trial balance \u2014 never from the unadjusted one.",
+          "Sort accounts: revenue and expenses to the P&L; assets, liabilities, equity to the balance sheet.",
+          "Subtotal the P&L in steps: gross profit, operating income, net income.",
+          "Carry net income into retained earnings exactly once; subtract draws from equity, never from income.",
+          "Prove Assets = Liabilities + Equity and compute working capital before issuing the statements."
+        ],
+        "practice": "Hands-on drill \u2014 statement drill: revenue $52,750, COGS $19,480, operating expenses $21,935, interest expense $410, cash $7,842, receivables $5,190, inventory $4,365, equipment net $18,000, payables $6,482, loan $14,600. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "Compute the drill business's gross margin percentage and working capital, showing both divisions and subtractions."
+      }
+    },
+    {
+      "sectionNumber": 27,
+      "title": "The Cash Flow Statement and the Ratios Owners Actually Use",
+      "unit": "Financial Statements (P&L, Balance Sheet, Cash Flow)",
+      "pdfPage": 27,
+      "lessonSlug": "bk7-03-cash-flow-and-ratios",
+      "teaching": "Profit is an opinion built on accrual rules; cash is a fact. The cash flow statement exists because a business can report $15,380 of profit and still miss payroll \u2014 if the profit is sitting in receivables and inventory. The statement sorts every cash movement into three stories: operating (the business itself), investing (buying and selling long-lived assets), and financing (owners and lenders). Read it in that order and ask three questions: does the operation generate cash, is the business investing in its future or selling it off, and who is funding the gap \u2014 the bank, the owner, or the customers through faster collection? A healthy growing business usually shows positive operating flow, negative investing flow (buying equipment), and financing that explains the rest.How it worksReconcile profit to operating cash with the indirect method. Start with net income $15,380. Add back depreci Workbook focus: cash-flow drill: net income $9,640, depreciation $1,125, receivables up $1,780, payables up $655, equipment bought for cash $3,200, loan repaid $1,500, owner contribution $2,000. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Compute operating, investing, and financing cash flow for the drill and the total change in cash, showing each adjustment's sign and reason.",
+        "checklist": [
+          "Classify every cash movement before computing anything: operating, investing, or financing.",
+          "Start the indirect method with net income and add back all non-cash expenses.",
+          "Subtract increases in operating assets; add increases in operating liabilities.",
+          "Prove the statement: the three sections must sum to the actual change in cash.",
+          "Compute ratios as trends across periods, never as one-period verdicts."
+        ],
+        "practice": "Hands-on drill \u2014 cash-flow drill: net income $9,640, depreciation $1,125, receivables up $1,780, payables up $655, equipment bought for cash $3,200, loan repaid $1,500, owner contribution $2,000. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "Using drill figures plus revenue of $48,300 and COGS of $20,150, compute gross margin and net margin."
+      }
+    },
+    {
+      "sectionNumber": 28,
+      "title": "Checkpoint: Financial Statements (P&L, Balance Sheet, Cash Flow)",
+      "unit": "Financial Statements (P&L, Balance Sheet, Cash Flow)",
+      "pdfPage": 28,
+      "lessonSlug": "bk7-checkpoint",
+      "teaching": "This checkpoint covers Financial Statements (P&L, Balance Sheet, Cash Flow). It draws ten questions from the module's lessons \u2014 the worked examples, the procedures, and the error patterns \u2014 and it is the gate you pass before the next module builds on this material. Answer from the arithmetic and the rules, not from recognition: several questions restate the module's numbers in new combinations, so a memorized answer pattern will not carry you. If you miss a question, the rationale names the lesson concept to revisit; rework that concept's worked example with different numbers before retaking the checkpoint, because the next module assumes this material is settled \u2014 journals assume the equation, payroll assumes debits and credits, and the close assumes reconciliations. A checkpoint score shows readiness to proceed with the course. It does not by itself establish practical competence on li Workbook focus: checkpoint review for Financial Statements (P&L, Balance Sheet, Cash Flow). Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Before retaking any missed checkpoint item on Financial Statements (P&L, Balance Sheet, Cash Flow), rework the module's central worked example with new numbers of your own choosing and write out every step.",
+        "checklist": [
+          "Complete the drill in writing",
+          "Show every calculation step",
+          "Tie totals back to the lesson",
+          "File the finished work with this section"
+        ],
+        "practice": "Hands-on drill \u2014 checkpoint review for Financial Statements (P&L, Balance Sheet, Cash Flow). Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "Write a one-paragraph self-assessment of your weakest topic inside Financial Statements (P&L, Balance Sheet, Cash Flow), naming the exact lesson and worked example you will redo first."
+      }
+    },
+    {
+      "sectionNumber": 29,
+      "title": "QuickBooks Online Setup: Company Settings, Chart of Accounts, and Opening Balances",
+      "unit": "QuickBooks Online Workflow (setup, banking feeds, month-end close)",
+      "pdfPage": 29,
+      "lessonSlug": "bk8-01-qbo-setup-and-chart",
+      "teaching": "Setting up QBO is bookkeeping, not IT: every choice in the setup screens is an accounting decision that reports will inherit. Choose the accounting method the business actually uses (accrual for the books in this course), the fiscal year start, the entity's tax form, and the start date \u2014 the date from which QBO transactions will be complete. Then build the chart of accounts with correct types and detail types, because QBO places accounts on the balance sheet and P&L by those classifications, and a loan classified as an income account will poison reports in a way no journal entry can fix later. Resist QBO's default chart where it does not fit: delete or deactivate accounts the business will never use so staff cannot post to them, and add the accounts this course has taught \u2014 payroll liabilities, sales tax payable, undeposited funds \u2014 before the first transaction is entered.How it worksEnt Workbook focus: QBO setup drill: opening balances are Checking $6,318.55, Receivables $2,470 by customer, Equipment $19,500, Accumulated Depreciation $6,200, Payables $1,935 by vendor, Loan $11,000, Owner Capital $4,900. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Compute the drill file's retained earnings opening balance, showing the debit and credit totals you subtracted.",
+        "checklist": [
+          "Set company settings first: legal name, entity type, tax form, fiscal year, accounting method, start date.",
+          "Build the chart from the business's real activity; set type and detail type for every account.",
+          "Enter opening balances from the prior closing trial balance, with receivable and payable detail by name.",
+          "Compute retained earnings as the balancing figure and agree it to the prior system's records.",
+          "Journal Opening Balance Equity to zero and lock the setup period when the owner approves it."
+        ],
+        "practice": "Hands-on drill \u2014 QBO setup drill: opening balances are Checking $6,318.55, Receivables $2,470 by customer, Equipment $19,500, Accumulated Depreciation $6,200, Payables $1,935 by vendor, Loan $11,000, Owner Capital $4,900. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "List, in order, the five setup steps from the lesson as you would perform them for the drill company, naming the evidence document for the opening balances."
+      }
+    },
+    {
+      "sectionNumber": 30,
+      "title": "Banking Feeds in QBO: Categorize, Match, Add \u2014 and Bank Rules That Help Instead of Harm",
+      "unit": "QuickBooks Online Workflow (setup, banking feeds, month-end close)",
+      "pdfPage": 30,
+      "lessonSlug": "bk8-02-banking-feeds-and-rules",
+      "teaching": "The banking center is where QBO files go right or wrong at scale. Every downloaded transaction gets exactly one of three decisions: Match it to an entry already in the books (a check you wrote, an invoice payment you recorded), Categorize it as a new entry with the correct account, or Exclude it because it is a duplicate or already recorded another way. Match before you add \u2014 always. Adding a second copy of a transaction that already exists is the feed-era version of the duplicate payment: expenses double, income doubles, and the reconciliation becomes archaeology. Work the feed weekly. A feed left for a quarter delivers hundreds of stale decisions to a tired bookkeeper, and tired decisions are how 'Miscellaneous' becomes the largest expense account in the file.How it worksCategorize with the same discipline as manual entry. The feed shows a $214.36 debit described 'AMZN MKTP.' The recei Workbook focus: feed drill with four downloaded items: a $612.44 loan payment already recorded with a split, a $214.36 Amazon charge with a receipt split $160 job supplies and $54.36 office paper, a $5,000 transfer from checking to savings, and a $1,900 card-batch deposit against $1,958 of recorded sales. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "For each drill feed item state Match, Categorize, or Exclude/Transfer, the accounts touched, and the amounts \u2014 including the merchant-fee figure.",
+        "checklist": [
+          "For each downloaded item ask in order: does an entry already exist (Match)? Is it new (Categorize)? Is it a duplicate (Exclude)?",
+          "Attach or reference the source document before categorizing amounts over the business's threshold.",
+          "Split mixed purchases by their receipt lines, never by guess.",
+          "Write rules with at least two conditions and review rule-applied items monthly.",
+          "Record movements between business accounts as transfers, never as income or expense."
+        ],
+        "practice": "Hands-on drill \u2014 feed drill with four downloaded items: a $612.44 loan payment already recorded with a split, a $214.36 Amazon charge with a receipt split $160 job supplies and $54.36 office paper, a $5,000 transfer from checking to savings, and a $1,900 card-batch deposit against $1,958 of recorded sales. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "Write one safe bank rule for the drill company's internet bill and one sentence explaining why an 'Amazon \u2192 Office Supplies' rule would be unsafe."
+      }
+    },
+    {
+      "sectionNumber": 31,
+      "title": "Daily QBO Workflow: Sales Forms, Expense Forms, and Reading the Standard Reports",
+      "unit": "QuickBooks Online Workflow (setup, banking feeds, month-end close)",
+      "pdfPage": 31,
+      "lessonSlug": "bk8-03-qbo-sales-expenses-and-reports",
+      "teaching": "QBO replaces journal entries with forms, but the accounting underneath is unchanged \u2014 each form is a pre-built journal entry wearing a friendlier face. The bookkeeper's skill is choosing the form whose hidden entry matches the transaction. Invoice: debit Receivables, credit Revenue \u2014 payment later. Sales Receipt: debit Cash or Undeposited Funds, credit Revenue \u2014 payment now. Receive Payment: debit Cash or Undeposited Funds, credit Receivables \u2014 it records NO revenue, and using it as the first step for a new sale strands income off the books entirely. Bill: debit Expense or Asset, credit Payables. Pay Bills: debit Payables, credit Cash. Expense form: debit Expense or Asset, credit the card or bank account that paid. Choose by asking the two questions from Module 2: has the earning happened, and has the cash moved? The form follows the answers.How it worksTrace a week of forms to the repor Workbook focus: QBO forms drill with five events: a $1,860 sale on terms, a $900 payment received on that sale, a $475 vendor bill received, a $475 payment of that bill, and a $96 card purchase of fuel. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Name the correct QBO form for each drill event and state the debit and credit each form posts underneath.",
+        "checklist": [
+          "Decide the form from the two questions: has it been earned/incurred, and has cash moved?",
+          "Never use Receive Payment to record a sale; never use the Expense form for a cost that will be paid later.",
+          "Deposit undeposited funds in QBO on the same grouping as the physical bank deposit.",
+          "After posting, read the affected report and trace one transaction end to end.",
+          "Set the QBO closing date at month end and investigate audit-log changes to closed periods."
+        ],
+        "practice": "Hands-on drill \u2014 QBO forms drill with five events: a $1,860 sale on terms, a $900 payment received on that sale, a $475 vendor bill received, a $475 payment of that bill, and a $96 card purchase of fuel. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "After all five drill events, state the balances of Accounts Receivable, Accounts Payable, and the week's revenue and expenses."
+      }
+    },
+    {
+      "sectionNumber": 32,
+      "title": "Simulation Lab: The Month-End Close in QuickBooks Online",
+      "unit": "QuickBooks Online Workflow (setup, banking feeds, month-end close)",
+      "pdfPage": 32,
+      "lessonSlug": "bk8-04-month-end-close-sim",
+      "teaching": "This simulation puts you at the desk on the last business day of the month with a live QBO file, a stack of source documents, and an owner who wants reports she can trust. You will run the close in the order professionals run it, because the order is the control: transactions first, then adjustments, then reconciliations, then review, then lock. Closing out of order \u2014 reconciling before the last bills are entered, or adjusting before the bank feed is worked \u2014 guarantees rework and quietly wrong reports. The scenario presents the conditions real closes present: a deposit recorded but not in the feed, a vendor bill dated the 31st that arrives on the 3rd, a payroll accrual, depreciation to post, and one unidentified $214 charge that must be resolved or honestly carried in suspense with a note \u2014 not buried in an expense account to make the checklist look clean.How it worksAnchor the simulati Workbook focus: close-lab drill: the closing month has a $1,375 deposit in transit, three outstanding checks totaling $1,585.74, a bank balance of $11,842.16, and one unidentified $214 card charge. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Write the close checklist for the drill month in the correct order, and compute the adjusted bank balance the reconciliation must reach.",
+        "checklist": [
+          "Work the bank feed completely: match first, then categorize, then exclude duplicates.",
+          "Enter all bills and invoices dated in the closing month, including late arrivals.",
+          "Post accruals, prepaids, and depreciation from their schedules.",
+          "Reconcile every bank and card account to the penny; resolve or document every difference.",
+          "Agree agings to control accounts, review the P&L against prior months, issue the package, set the closing date."
+        ],
+        "practice": "Hands-on drill \u2014 close-lab drill: the closing month has a $1,375 deposit in transit, three outstanding checks totaling $1,585.74, a bank balance of $11,842.16, and one unidentified $214 card charge. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "State exactly how the unidentified $214 charge in the drill is carried at close and what note accompanies it."
+      }
+    },
+    {
+      "sectionNumber": 33,
+      "title": "Checkpoint: QuickBooks Online Workflow (setup, banking feeds, month-end close)",
+      "unit": "QuickBooks Online Workflow (setup, banking feeds, month-end close)",
+      "pdfPage": 33,
+      "lessonSlug": "bk8-checkpoint",
+      "teaching": "This checkpoint covers QuickBooks Online Workflow (setup, banking feeds, month-end close). It draws ten questions from the module's lessons \u2014 the worked examples, the procedures, and the error patterns \u2014 and it is the gate you pass before the next module builds on this material. Answer from the arithmetic and the rules, not from recognition: several questions restate the module's numbers in new combinations, so a memorized answer pattern will not carry you. If you miss a question, the rationale names the lesson concept to revisit; rework that concept's worked example with different numbers before retaking the checkpoint, because the next module assumes this material is settled \u2014 journals assume the equation, payroll assumes debits and credits, and the close assumes reconciliations. A checkpoint score shows readiness to proceed with the course. It does not by itself establish practical co Workbook focus: checkpoint review for QuickBooks Online Workflow (setup, banking feeds, month-end close). Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Before retaking any missed checkpoint item on QuickBooks Online Workflow (setup, banking feeds, month-end close), rework the module's central worked example with new numbers of your own choosing and write out every step.",
+        "checklist": [
+          "Complete the drill in writing",
+          "Show every calculation step",
+          "Tie totals back to the lesson",
+          "File the finished work with this section"
+        ],
+        "practice": "Hands-on drill \u2014 checkpoint review for QuickBooks Online Workflow (setup, banking feeds, month-end close). Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "Write a one-paragraph self-assessment of your weakest topic inside QuickBooks Online Workflow (setup, banking feeds, month-end close), naming the exact lesson and worked example you will redo first."
+      }
+    },
+    {
+      "sectionNumber": 34,
+      "title": "Sales Tax: Collecting, Recording, and Remitting What Is Never Your Money",
+      "unit": "Sales Tax, 1099s & Compliance Basics",
+      "pdfPage": 34,
+      "lessonSlug": "bk9-01-sales-tax",
+      "teaching": "Sales tax is the purest trust money in bookkeeping: the business collects it from the customer as the state's agent and holds it as a liability until remittance. It is never revenue, and the day it is treated as revenue \u2014 spent as if it were the business's money \u2014 a debt to the state begins compounding with penalties. Record it at the moment of sale, in its own liability account, split from the revenue it rode in on. Rates, taxable categories, and filing frequency are set by the state (and sometimes the county or city), and they change; the bookkeeper's duty is to verify the current rate and the current list of taxable items for the business's locations, and to keep exemption and resale certificates on file for every sale on which tax was not collected.How it worksWork a sale and a filing period. A retailer sells $1,240 of taxable goods in a jurisdiction with a 7% rate. The invoice shows Workbook focus: sales-tax drill: monthly sales of $21,480 include $3,190 of exempt sales with certificates on file; the rate is 8%; the Sales Tax Payable account grew by $1,470.10 during the month. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Compute the drill month's taxable sales and tax due, then compare your figure to the liability account's growth and state the difference.",
+        "checklist": [
+          "Split tax from revenue on every sale entry; never book the tax-inclusive total as income.",
+          "Keep a current rate table and taxable-items list for every jurisdiction the business sells into.",
+          "File resale and exemption certificates for every untaxed sale, by customer.",
+          "Reconcile the sales tax payable account to the period's sales records before filing.",
+          "Remit on the assigned schedule even when cash is tight \u2014 it is the state's money, not a credit line."
+        ],
+        "practice": "Hands-on drill \u2014 sales-tax drill: monthly sales of $21,480 include $3,190 of exempt sales with certificates on file; the rate is 8%; the Sales Tax Payable account grew by $1,470.10 during the month. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "Write the sale entry for a single drill sale of $850 of taxable goods at 8%, showing revenue and tax split."
+      }
+    },
+    {
+      "sectionNumber": 35,
+      "title": "1099s, W-9s, and the Records That Defend the Books",
+      "unit": "Sales Tax, 1099s & Compliance Basics",
+      "pdfPage": 35,
+      "lessonSlug": "bk9-02-1099s-and-records",
+      "teaching": "Every January, businesses report what they paid independent contractors, and the reporting is won or lost in the preceding December \u2014 or better, at the moment each contractor is first paid. The rule set is compact: payments of $600 or more in a year for services to an individual, partnership, or most LLCs are reported on Form 1099-NEC; payments to corporations are generally exempt (attorney fees are the standing exception); rent goes on 1099-MISC; and amounts already reported by a payment processor on 1099-K are not double-reported on 1099-NEC. None of this can be reconstructed in January without the payee's legal name and taxpayer ID, which is why the professional rule is absolute: no W-9, no payment. A contractor who will not provide a W-9 before the first check becomes a backup-withholding problem at 24% \u2014 or a January spent begging for forms from people who have already been paid and Workbook focus: 1099 drill payments: $3,275 to a sole-proprietor web developer, $7,200 rent to an individual, $1,940 to an incorporated supply company for goods, $980 to an attorney, $620 to a repair contractor paid by business credit card. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Classify each drill payment: which form it is reported on, or why it is exempt, and total the business's own 1099-NEC reporting.",
+        "checklist": [
+          "Collect a completed W-9 before the first payment to any service provider \u2014 no exceptions for 'small' jobs.",
+          "Flag reportable vendors in the accounting system at setup so January reporting is a report, not a research project.",
+          "Classify each vendor: NEC services, MISC rent, corporate-exempt, attorney, or processor-paid (1099-K).",
+          "File 1099s by the January deadline and keep copies with the year's tax file.",
+          "Apply the written retention schedule; suspend all destruction during audits, disputes, or applications."
+        ],
+        "practice": "Hands-on drill \u2014 1099 drill payments: $3,275 to a sole-proprietor web developer, $7,200 rent to an individual, $1,940 to an incorporated supply company for goods, $980 to an attorney, $620 to a repair contractor paid by business credit card. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "Write the three-line vendor-setup checklist you would apply to the drill web developer before their first payment."
+      }
+    },
+    {
+      "sectionNumber": 36,
+      "title": "Checkpoint: Sales Tax, 1099s & Compliance Basics",
+      "unit": "Sales Tax, 1099s & Compliance Basics",
+      "pdfPage": 36,
+      "lessonSlug": "bk9-checkpoint",
+      "teaching": "This checkpoint covers Sales Tax, 1099s & Compliance Basics. It draws ten questions from the module's lessons \u2014 the worked examples, the procedures, and the error patterns \u2014 and it is the gate you pass before the next module builds on this material. Answer from the arithmetic and the rules, not from recognition: several questions restate the module's numbers in new combinations, so a memorized answer pattern will not carry you. If you miss a question, the rationale names the lesson concept to revisit; rework that concept's worked example with different numbers before retaking the checkpoint, because the next module assumes this material is settled \u2014 journals assume the equation, payroll assumes debits and credits, and the close assumes reconciliations. A checkpoint score shows readiness to proceed with the course. It does not by itself establish practical competence on live books; that e Workbook focus: checkpoint review for Sales Tax, 1099s & Compliance Basics. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Before retaking any missed checkpoint item on Sales Tax, 1099s & Compliance Basics, rework the module's central worked example with new numbers of your own choosing and write out every step.",
+        "checklist": [
+          "Complete the drill in writing",
+          "Show every calculation step",
+          "Tie totals back to the lesson",
+          "File the finished work with this section"
+        ],
+        "practice": "Hands-on drill \u2014 checkpoint review for Sales Tax, 1099s & Compliance Basics. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "Write a one-paragraph self-assessment of your weakest topic inside Sales Tax, 1099s & Compliance Basics, naming the exact lesson and worked example you will redo first."
+      }
+    },
+    {
+      "sectionNumber": 37,
+      "title": "Certification Blueprint: What the ICBP and QBCU Exams Actually Test",
+      "unit": "Certification Exam Preparation (ICBP + QBCU)",
+      "pdfPage": 37,
+      "lessonSlug": "bk10-01-exam-blueprint-and-strategy",
+      "teaching": "Certification exams are not surprises; both of yours publish their objectives. The Intuit Certified Bookkeeping Professional exam tests the accounting cycle, debits and credits, receivables and payables, payroll, financial statements, and the bookkeeping use of QuickBooks. The QuickBooks Certified User exam tests demonstrated QBO proficiency: setting up a company, managing lists, sales and expense workflows, banking, and reports. Your course modules were built in that shape on purpose \u2014 Modules 1\u20137 are the ICBP's knowledge core, Module 8 is the QBCU's home ground, and Module 9 covers the compliance questions both exams sample. The strategy that follows from the blueprint is unglamorous: study by domain weight, rehearse under time, and let an error log \u2014 not a feeling of familiarity \u2014 decide what you review in the final week.How it worksBudget the hours with arithmetic. You have 10 hours  Workbook focus: study-plan drill: your error log shows misses of 40% in journal entries, 25% in payroll, 20% in reconciliation, and 15% in QBO workflow, with 8 hours of targeted review available. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Allocate the drill's 8 review hours by error proportion, showing each multiplication, and state what the remaining module time is reserved for.",
+        "checklist": [
+          "Download the current official objective documents for both exams and study against them, not summaries.",
+          "Take two full timed practice exams and log every error by cause before targeted review.",
+          "Allocate review hours in proportion to logged errors and domain weights.",
+          "Re-work each logged error until you can explain the correct answer aloud without notes.",
+          "In the final 48 hours, review formulas and the error log only \u2014 no new material."
+        ],
+        "practice": "Hands-on drill \u2014 study-plan drill: your error log shows misses of 40% in journal entries, 25% in payroll, 20% in reconciliation, and 15% in QBO workflow, with 8 hours of targeted review available. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "Write your personal formula sheet for the drill: the gross-to-net chain, straight-line depreciation, and the adjusted bank balance, each as one line."
+      }
+    },
+    {
+      "sectionNumber": 38,
+      "title": "Simulation Lab: Running a Small Business's Books End to End",
+      "unit": "Certification Exam Preparation (ICBP + QBCU)",
+      "pdfPage": 38,
+      "lessonSlug": "bk10-02-business-operations-sim",
+      "teaching": "This capstone simulation hands you one full month of a small service business \u2014 invoices to issue, bills to enter, a two-week payroll to run, feeds to work, a bank statement to reconcile, adjustments to post, and an owner who will ask you three questions about the finished statements. It integrates everything the earlier modules taught separately, because real bookkeeping never arrives separated by topic. A customer payment will test receivables and the bank feed at once. The payroll will test gross-to-net arithmetic and the liability accounts the deposit must clear. The close will test whether your receivables aging agrees with your balance sheet, and the owner's questions will test whether you understand the numbers or merely produced them.How it worksExpect the simulation's numbers to interlock the way real books do. The payroll you run in week two creates the withholdings that appear Workbook focus: capstone drill figures: month revenue $14,860, COGS $4,975, operating expenses before depreciation $6,340, depreciation $412, interest expense $96. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "Compute the drill month's gross profit and net income step by step, and state which two balance-sheet accounts the $412 depreciation changed.",
+        "checklist": [
+          "Process the month chronologically; do not jump to the close with unposted weeks.",
+          "Apply every payment to its specific invoice or bill; keep agings clean as you go.",
+          "Run payroll from hours to net pay to journal entry to deposit, in that order.",
+          "Reconcile cash and cards before posting adjustments that depend on them.",
+          "Finish with statements, control-account proofs, and a written answer to each owner question."
+        ],
+        "practice": "Hands-on drill \u2014 capstone drill figures: month revenue $14,860, COGS $4,975, operating expenses before depreciation $6,340, depreciation $412, interest expense $96. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "The drill payroll withheld $1,284 in total taxes. State where that $1,284 sits on the balance sheet before the deposit posts, and the entry when the deposit is made."
+      }
+    },
+    {
+      "sectionNumber": 39,
+      "title": "Final Examination: Bookkeeping (ICBP + QBCU Readiness)",
+      "unit": "Certification Exam Preparation (ICBP + QBCU)",
+      "pdfPage": 39,
+      "lessonSlug": "bk10-final-exam",
+      "teaching": "The final examination samples all ten modules of the Bookkeeping course in proportion to their hours: accounting fundamentals and the equation, journals and the trial balance, receivables, payables, payroll, reconciliation and cash controls, financial statements, QuickBooks Online workflow, compliance, and certification readiness. Forty-four questions, none of them copied from the lesson quizzes, each with four options and one defensible answer grounded in the arithmetic and rules taught in this course. Work calculation questions formula-first, exactly as the lessons modeled: write the relationship (equity = assets \u2212 liabilities; adjusted bank balance = statement balance + deposits in transit \u2212 outstanding checks; depreciation = (cost \u2212 salvage) \u00f7 life) before substituting the question's numbers. The passing score is 80. A passing score certifies exam-level command of this course's mater Workbook focus: final examination review across all ten modules. Work every figure in writing before you check it against the lesson; bookkeeping is a written discipline, and the habit of showing each addition, rate, and subtraction is what makes your work reviewable by an employer, a lender, or an auditor. Keep your completed drill with this section \u2014 together, the workbook pages form the practice record that stands behind your certificate.",
+      "prompts": {
+        "explain": "After the final examination, write the five formulas you used most \u2014 equation, gross-to-net, depreciation, adjusted bank balance, and FUTA \u2014 from memory, then check each against the course lessons.",
+        "checklist": [
+          "Complete the drill in writing",
+          "Show every calculation step",
+          "Tie totals back to the lesson",
+          "File the finished work with this section"
+        ],
+        "practice": "Hands-on drill \u2014 final examination review across all ten modules. Produce the finished work product a bookkeeper would file for these figures (journal entries, schedule, reconciliation, or statement), with every amount shown and every total proven.",
+        "scenario": "Identify the module of your weakest examination section and write the first task you would redo from that module to close the gap."
+      }
+    }
+  ]
+}

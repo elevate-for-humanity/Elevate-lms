@@ -1,0 +1,105 @@
+{
+  "slug": "emt-09-ob-neonatal",
+  "moduleSlug": "emt-special-populations",
+  "title": "Obstetric, Neonatal, and Gynecologic Emergencies",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Special Populations",
+  "objectives": [
+    "Assess and manage imminent delivery, including the APGAR score for the newborn.",
+    "Recognize and manage obstetric emergencies: preeclampsia/eclampsia, placental abruption and previa, prolapsed cord, and postpartum hemorrhage.",
+    "Provide neonatal resuscitation at the EMT level: warmth, positioning, suction, stimulation, and ventilation priorities."
+  ],
+  "keyTerms": [
+    {
+      "term": "APGAR score",
+      "definition": "The newborn assessment at 1 and 5 minutes: Appearance, Pulse, Grimace, Activity, Respiration \u2014 each 0\u20132, total 10; scores guide, but resuscitation never waits for the 1-minute score."
+    },
+    {
+      "term": "Preeclampsia / eclampsia",
+      "definition": "Pregnancy hypertension with organ effects (headache, visual changes, edema, upper abdominal pain) after 20 weeks; eclampsia adds seizures \u2014 a quiet, dark, calm transport and ALS emergency."
+    },
+    {
+      "term": "Placenta previa / abruption",
+      "definition": "Previa: the placenta covers the cervix \u2014 painless bright-red bleeding. Abruption: the placenta tears away early \u2014 painful bleeding (sometimes concealed) with a rigid abdomen. Neither is examined internally; both are load-and-go."
+    },
+    {
+      "term": "Prolapsed cord",
+      "definition": "The umbilical cord presenting ahead of the baby, compressed by the head \u2014 a knee-chest or Trendelenburg position, a gloved hand lifting the presenting part off the cord, and immediate transport."
+    },
+    {
+      "term": "Postpartum hemorrhage",
+      "definition": "Blood loss over about 500 mL after vaginal delivery (or any loss causing instability) \u2014 treated with fundal massage, breastfeeding/oxytocin by ALS, warmth, and shock care."
+    },
+    {
+      "term": "Meconium",
+      "definition": "Fetal stool passed into the amniotic fluid (green-stained fluid) \u2014 a marker of possible fetal stress; suction and ventilation decisions follow the newborn's vigor."
+    }
+  ],
+  "contentHtml": "<p>Obstetric calls are two-patient calls with their own emergency catalog. This lesson covers the delivery you attend, the complications you race, and the newborn's first minutes.</p>\n<p><strong>Normal delivery at the EMT level.</strong> Imminent delivery declares itself: contractions under 2 minutes apart and lasting 60\u201390 seconds, the urge to push or to move the bowels, crowning, or a bulging perineum. If the hospital is minutes away and none of those signs is present, transport; if they are present, deliver where you are \u2014 a controlled scene delivery beats a roadside one. Set up the OB kit, position the mother, and coach controlled pushing with contractions. As the head delivers, support it (never pull), check for a cord around the neck (slip it over the head if loose; if tight and irreducible, this is an ALS/advanced problem \u2014 clamp and cut per protocol), suction mouth then nose only if the baby is not vigorous or fluid obstructs, guide the shoulders, and support the body as it delivers \u2014 newborns are slippery. Note the time of birth. Place the baby skin-to-skin on the mother's abdomen or chest, dry and stimulate, and keep the baby warm \u2014 hypothermia is the newborn's first enemy. The cord is clamped in two places and cut between clamps once it stops pulsating (about 1\u20133 minutes) per protocol. The placenta delivers within about 30 minutes; never pull the cord to hurry it; bag it for the hospital. Massage the fundus (the top of the uterus, felt through the abdomen) to keep it firm \u2014 a boggy, soft fundus bleeds.</p>\n<p><strong>The newborn.</strong> Most babies need only warmth, drying, and positioning. Assess with APGAR at 1 and 5 minutes \u2014 Appearance (color), Pulse, Grimace (reflex irritability), Activity (tone), Respiration, each scored 0\u20132: a vigorous baby scores 8\u201310. Worked example: pink body with blue hands (1), pulse 130 (2), grimaces and coughs with suction (2), active motion (2), strong cry (2) = <strong>9</strong>. The non-vigorous baby \u2014 limp, apneic or gasping, heart rate under 100 \u2014 gets the resuscitation sequence: warm, position (sniffing), clear the airway, dry and stimulate; if apnea or heart rate under 100 persists, ventilate with the BVM at 40\u201360 breaths per minute; if the heart rate stays under 60 despite ventilation, add compressions (3:1 ratio with ventilations in newborn resuscitation) and call ALS. Newborn heart rate is assessed at the cord base or by auscultation \u2014 it, not the monitor, drives the sequence.</p>\n<p><strong>The emergencies.</strong> <em>Preeclampsia</em> (after 20 weeks): hypertension with headache, visual disturbance, sudden edema, right-upper-quadrant pain \u2014 quiet, dim, gentle transport (stimulation can trigger the seizure of <em>eclampsia</em>), left-lateral positioning, ALS for magnesium. An eclamptic seizure is protected and timed like any seizure, with the airway watched and rapid transport. <em>Third-trimester bleeding</em> splits by pain: painless bright red = previa; painful with a rigid, tender uterus = abruption (bleeding may be concealed \u2014 judge by shock, not by the pad count). Both: no internal examination ever, pads to measure loss, oxygen, shock care, left-lateral tilt, immediate transport. <em>Prolapsed cord</em>: the cord is the baby's lifeline being crushed \u2014 position the mother knee-chest or with hips elevated, insert a gloved hand and lift the presenting part off the cord (your hand stays until the hospital takes over), cover the cord with moist gauze, and go. <em>Breech</em> presentations and <em>limb presentations</em> are transport emergencies (a limb presentation is never delivered in the field); a breech already delivering is supported, never pulled, with the airway of the aftercoming head protected per protocol and training. <em>Postpartum hemorrhage</em>: fundal massage, put the baby to breast (endogenous oxytocin), keep the mother warm, treat shock, and transport \u2014 quantify loss honestly rather than minimizing it. <em>Miscarriage</em> care: pads, tissue passed is saved for the hospital, emotional steadiness, and shock vigilance. Throughout: two patients, two assessments, and the mother's physiology drives the baby's \u2014 treat the mother first.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "APGAR scoring: a newborn with pink trunk/blue extremities, pulse 140, strong cry, active tone, and a cough on suction scores:",
+        "choices": [
+          "7",
+          "8",
+          "9",
+          "10"
+        ],
+        "answerIndex": 2,
+        "rationale": "Appearance 1 + Pulse 2 + Grimace 2 + Activity 2 + Respiration 2 = 9.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Painless bright-red vaginal bleeding in the third trimester suggests ___; painful bleeding with a rigid uterus suggests ___:",
+        "choices": [
+          "Abruption; previa",
+          "Previa; abruption",
+          "Labor; miscarriage",
+          "Eclampsia; prolapse"
+        ],
+        "answerIndex": 1,
+        "rationale": "Previa bleeds painlessly; abruption hurts and hardens the uterus. Both are load-and-go with no internal exam.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A prolapsed cord is managed by:",
+        "choices": [
+          "Pushing the cord back in",
+          "Positioning the mother to relieve pressure and using a gloved hand to lift the presenting part off the cord during immediate transport",
+          "Clamping and cutting the cord",
+          "Waiting for the next contraction"
+        ],
+        "answerIndex": 1,
+        "rationale": "The cord must be decompressed continuously \u2014 position plus a lifting hand \u2014 until hospital delivery.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A newborn is limp and apneic with a heart rate of 80 after drying and stimulation. The next step is:",
+        "choices": [
+          "Chest compressions",
+          "Ventilation with the bag-mask at 40\u201360/min",
+          "APGAR scoring before any action",
+          "Oral glucose"
+        ],
+        "answerIndex": 1,
+        "rationale": "Ventilation is the newborn resuscitation priority; compressions begin if the rate stays under 60 despite effective ventilation.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Postpartum hemorrhage care at the EMT level includes:",
+        "choices": [
+          "Packing the uterus",
+          "Fundal massage, baby to breast, warmth, shock care, rapid transport",
+          "Pulling on the cord to deliver the placenta faster",
+          "Withholding transport if bleeding slows"
+        ],
+        "answerIndex": 1,
+        "rationale": "Massage firms the uterus; breastfeeding releases oxytocin; traction on the cord and uterine packing are forbidden at this level.",
+        "type": "recall"
+      }
+    ]
+  }
+}

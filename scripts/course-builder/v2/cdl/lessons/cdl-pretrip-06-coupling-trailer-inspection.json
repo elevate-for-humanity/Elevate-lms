@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-pretrip-06-coupling-trailer-inspection",
+  "moduleSlug": "cdl-vehicle-systems-pretrip",
+  "title": "Pre-Trip IV: Coupling System, Trailer, and Post-Trip Duties",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Vehicle Systems & Pre-Trip Inspection",
+  "objectives": [
+    "Inspect the fifth wheel, kingpin, apron, and locking mechanism and state the signs of a false coupling",
+    "Inspect trailer structure, landing gear, sliding tandems, and lights, and connect air and electrical lines correctly",
+    "Perform post-trip inspection and complete a DVIR that the next driver can rely on"
+  ],
+  "keyTerms": [
+    {
+      "term": "Kingpin",
+      "definition": "The steel pin under the trailer's front apron that the fifth-wheel jaws lock around. Bent, worn, or cracked kingpins are reject defects."
+    },
+    {
+      "term": "Fifth-wheel jaws",
+      "definition": "The locking mechanism inside the fifth wheel. After coupling, the jaws must be fully closed around the kingpin with the release handle in and the safety latch set — verified visually with a flashlight."
+    },
+    {
+      "term": "False coupling (high hook)",
+      "definition": "When the kingpin locks on top of the jaws instead of inside them, usually because the trailer was too high. The trailer can drop on the first turn; a tug test and visual check prevent it."
+    },
+    {
+      "term": "Landing gear",
+      "definition": "The trailer's support legs. Fully raised for travel, crank in low gear stowed, and the feet clear of the ground."
+    },
+    {
+      "term": "Glad hands",
+      "definition": "The coupling connectors joining tractor air lines to the trailer — supply (red) and service (blue) — sealed with intact rubber grommets and connected to the correct ports."
+    },
+    {
+      "term": "Sliding tandem",
+      "definition": "The adjustable trailer axle assembly. Locking pins must be fully engaged on both sides before movement; unlocked tandems can slide violently under braking."
+    }
+  ],
+  "contentHtml": "<p>The coupling system carries the entire trailer on one pin and one set of jaws, and it is inspected with the seriousness that fact deserves. Start at the fifth wheel: mounting bolts tight, no cracks in the plate or frame, the pivot greased and free, the jaws open and undamaged, release handle working, and no gap or damage where the plate meets the trailer apron. The apron itself must be flat and the kingpin straight, unworn, and uncracked — a kingpin worn undersize can pull out of jaws that closed perfectly.</p><p><strong>The coupling check after hookup</strong> is three proofs, not one. <em>Visual:</em> get under with a flashlight and see the jaws closed around the kingpin shank — not the head, not on top — with no daylight gap between apron and fifth wheel (a gap means a high hook). <em>Handle:</em> release handle fully in and the safety latch engaged. <em>Tug:</em> with the trailer brakes set and landing gear still down an inch, pull the tractor gently forward — the trailer's weight resists; a false coupling lets go here, at walking speed in a yard, instead of at speed on a ramp. Only then raise the landing gear fully, crank stowed, and connect lines: electrical cord seated and latched, glad hands matched red-to-supply and blue-to-service with seals intact, lines hung with slack for turns and touching nothing that chafes or drags.</p><p><strong>The trailer walk</strong> repeats the side pattern — frame, doors, hinges, lights — and adds trailer-specific items: body panels and roof bows sound, interior floor and walls fit for the cargo, header board intact, sliding tandem pins visibly locked on both sides with the release arm secured, spare tire mounted if carried, and the rear doors, lights, underride guard, and conspicuity tape from Lesson 4. Charge the trailer's air system and listen: a trailer that hisses at a glad hand or chamber is telling you its leak before the road does, and the trailer's spring brakes must release only when the system is charged — push in the trailer supply valve and confirm the trailer rolls free, then confirm its brakes apply when the valve is pulled.</p><p><strong>Post-trip duties</strong> close the module. The post-trip inspection is the pre-trip's mirror: walk the vehicle at day's end, find what the road did to it, and write it on the DVIR — specific, located, and honest ('right rear trailer chamber hissing at fitting,' not 'brakes?'). The next driver reviews your DVIR before their pre-trip and signs that defects affecting safe operation were repaired or that none needed repair. That signature chain is how a fleet's trucks stay legal — and in a crash investigation, it is how drivers prove they did their jobs. Build the habit now: inspect, write, sign, every day, no exceptions for being tired.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "What are the three proofs of a sound coupling?",
+        "choices": [
+          "Sound, smell, and speed",
+          "Visual jaw check with a flashlight, release handle in and latched, and a tug test",
+          "Two tug tests and a prayer",
+          "Checking the mirrors twice"
+        ],
+        "answerIndex": 1,
+        "rationale": "See the jaws closed on the shank, confirm the handle and latch, and tug against the trailer brakes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Daylight visible between the trailer apron and the fifth wheel after coupling means what?",
+        "choices": [
+          "A normal gap",
+          "A high hook / false coupling — the kingpin is not seated; re-couple correctly",
+          "The trailer is overloaded",
+          "The fifth wheel needs grease"
+        ],
+        "answerIndex": 1,
+        "rationale": "No gap is permitted; a gap means the kingpin rode over the jaws.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Glad hands connect in which color pairing?",
+        "choices": [
+          "Red to blue, blue to red",
+          "Red (supply) to supply port, blue (service) to service port",
+          "Colors do not matter",
+          "Both to the supply port"
+        ],
+        "answerIndex": 1,
+        "rationale": "Supply line (red) to the trailer supply port; service line (blue) to the service port.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Before moving a trailer with sliding tandems, you must confirm what?",
+        "choices": [
+          "The tandems are at the rear",
+          "The locking pins are fully engaged on both sides",
+          "The load is under 40,000 lbs",
+          "The pins are oiled"
+        ],
+        "answerIndex": 1,
+        "rationale": "Unlocked tandems can slide under braking; pins must be fully seated both sides.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A proper DVIR entry reads how?",
+        "choices": [
+          "'Brakes bad'",
+          "'Truck OK-ish'",
+          "'Right rear trailer brake chamber hissing at the fitting; pushrod travel excessive — repair before dispatch'",
+          "'See previous driver'"
+        ],
+        "answerIndex": 2,
+        "rationale": "Entries must be specific and located so a mechanic and the next driver can act on them.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

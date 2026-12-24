@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-controls-02-zoning-sensors-iaq-controls",
+  "moduleSlug": "hvac-controls-thermostats-smart-systems",
+  "title": "Zoning, Dampers, and Sensor-Driven Control",
+  "type": "lesson",
+  "durationMinutes": 210,
+  "hourCategory": "Controls, Thermostats & Smart Systems",
+  "objectives": [
+    "Explain how a zoned system divides one air handler among thermostats with motorized dampers, and calculate the airflow problem zoning creates when only one small zone calls",
+    "Select and place bypass or dump strategies and static-pressure relief so a zoned system does not destroy its own airflow",
+    "Place remote temperature and humidity sensors where they measure the room rather than the wall, the sun, or the register"
+  ],
+  "keyTerms": [
+    {
+      "term": "Zone damper",
+      "definition": "A motorized blade in a duct branch that opens or closes on its zone thermostat's call, directed by a zone panel."
+    },
+    {
+      "term": "Zone panel",
+      "definition": "The control board that reads all zone thermostats, positions dampers, and stages equipment so conflicting calls are resolved in a safe order."
+    },
+    {
+      "term": "Bypass damper",
+      "definition": "A pressure-relieving damper that recirculates supply air to the return when zones close, holding static pressure in range — sized and set by static, not by guess."
+    },
+    {
+      "term": "Single-zone airflow problem",
+      "definition": "When one small zone calls alone, the blower's air has nowhere to go: static spikes, velocity noise rises, coils freeze or limits trip unless the system relieves or modulates."
+    },
+    {
+      "term": "Sensor placement rules",
+      "definition": "Interior wall, ~52–60 inches high, away from supply registers, sunlight, exterior walls, kitchens' heat, and electronics that warm the wall."
+    },
+    {
+      "term": "Averaging sensors",
+      "definition": "Multiple sensors averaged by the thermostat to represent a floor or house; a bad actor sensor skews the average and must be found by comparison."
+    }
+  ],
+  "contentHtml": "<p>Zoning promises one system's comfort at several setpoints, and its physics problem arrives immediately: the blower does not know a zone closed. Take a 3-ton system moving 1,200 CFM across three equal zones. All zones calling: fine. Only the 300-CFM bedroom zone calling at bedtime: the blower still tries to move its programmed air into a duct system that is now mostly closed. Static pressure spikes, the open zone's registers howl, delivered air through the small zone may still be short of design, and the coil — seeing a fraction of its rated airflow — heads toward freezing in cooling or limit trips in heating. Every zoning design is an answer to that paragraph: variable-speed blowers that slow down honestly, bypass dampers that spill supply air back to the return under static control, dump zones into tolerant spaces, or minimum-position damper settings that never let the system fully close down. A zone system quoted without its relief strategy is a callback with a date on it.</p><p>The bypass damper deserves its own scrutiny because it is the most misapplied answer. It connects supply plenum to return plenum and opens as static rises — but the air it recirculates is already-conditioned air: in cooling, ever-colder return air across the coil can drive the coil toward freezing on long single-zone calls; in heating, ever-hotter return air pushes the furnace toward limit trips. That is why bypass setups pair with discharge-air temperature sensors that stage equipment down or off at safe limits (a common cooling floor is ~45–48°F supply, heating ceilings per the furnace's rise rating), and why modern communicating systems prefer modulating the blower and staging capacity to match the calling zones instead of dumping air in a circle. Measure the result: static pressure with the smallest zone calling alone is the number that proves the design, and it belongs on the install record.</p><p>Sensors decide what all this machinery believes, and placement is destiny. A thermostat or remote sensor belongs on an interior wall about 52–60 inches up, out of direct sun, away from supply registers (a sensor washed by supply air satisfies the call while the room is still cold — the 'thermostat beside the register' classic), off exterior walls whose temperature lies in both directions, and away from televisions, lamps, and kitchen heat. Averaging sensors smooth the picture across rooms but import a new failure: one sensor in a sunbeam or a closed, unconditioned room drags the average and runs the system for a room nobody is in — find it by comparing each sensor's reading against a trusted thermometer in the same spot. Humidity sensing belongs in the same conversation: a stat controlling to a humidity setpoint by overcooling (dropping temperature to wring moisture) must have its overcool limit set (commonly up to 3°F) and explained, or the customer experiences it as 'the thermostat ignores my temperature.'</p><p>Close with the commissioning habit: a zoned system is proven zone by zone and combination by combination — each zone alone, all zones together, in both modes — with static pressure and supply temperature recorded for the worst case (smallest zone alone). If the worst case is not safe, the design is not finished, whatever the sales sheet said. Zoning done with numbers is the best comfort product in residential HVAC; zoning done by hope is a noise, ice, and limit-trip generator.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A 1,200 CFM system has three 400-CFM zones. Only one zone calls. Without relief, the result is:",
+        "choices": [
+          "Perfect efficiency",
+          "Static spikes, noisy registers, and coil-freeze or limit-trip risk as the blower pushes against closed dampers",
+          "The blower automatically stops",
+          "Nothing changes"
+        ],
+        "answerIndex": 1,
+        "rationale": "Zoning's core problem: air with nowhere to go.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A bypass damper's hidden cost in cooling is:",
+        "choices": [
+          "It uses electricity",
+          "Recirculated cold supply air drives return air colder, pushing the coil toward freezing on long calls — hence discharge-air sensors",
+          "It makes zones heat up",
+          "It voids warranties"
+        ],
+        "answerIndex": 1,
+        "rationale": "Bypass air is conditioned air; limits must guard the coil and the furnace.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The proof measurement for a zoned design is:",
+        "choices": [
+          "Static pressure with ALL zones calling",
+          "Static pressure and supply temperature with the SMALLEST zone calling alone",
+          "The customer's first bill",
+          "Damper motor torque"
+        ],
+        "answerIndex": 1,
+        "rationale": "Worst case is smallest-zone-alone; that is the design's verdict.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A remote sensor reads 79°F while a trusted thermometer beside it reads 74°F, and the room gets overcooled. Likely causes include:",
+        "choices": [
+          "The sensor is in sun or near a heat source, or mounted on a warm wall",
+          "The sensor is too accurate",
+          "Averaging always works",
+          "The furnace is oversized"
+        ],
+        "answerIndex": 0,
+        "rationale": "Placement faults make sensors lie; compare before condemning.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Humidity control by overcooling should be commissioned with:",
+        "choices": [
+          "No limits",
+          "An overcool limit (commonly up to ~3°F) set and explained to the customer",
+          "The fan set to OFF permanently",
+          "A second thermostat"
+        ],
+        "answerIndex": 1,
+        "rationale": "Overcooling without a stated limit reads as 'the stat ignores me.'",
+        "type": "recall"
+      }
+    ]
+  }
+}

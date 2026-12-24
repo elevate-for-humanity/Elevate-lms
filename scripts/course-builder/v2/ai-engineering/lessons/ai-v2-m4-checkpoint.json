@@ -1,0 +1,165 @@
+{
+  "slug": "ai-v2-m4-checkpoint",
+  "moduleSlug": "prompt-llm-apps",
+  "title": "Checkpoint: Prompt Engineering & LLM Application Development",
+  "type": "checkpoint",
+  "durationMinutes": 150,
+  "hourCategory": "Prompt Engineering & LLM Application Development",
+  "objectives": [
+    "Demonstrate retained understanding of every lesson in this module",
+    "Apply module concepts to new scenarios, not only recall definitions",
+    "Identify personal gaps to revisit before continuing"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A scored review covering one full module; the passing score is 80%."
+    },
+    {
+      "term": "Mastery",
+      "definition": "Demonstrated ability to apply a concept to a new case, not merely recognise a definition."
+    },
+    {
+      "term": "Remediation",
+      "definition": "Re-studying the specific lesson tied to each missed question before retaking."
+    },
+    {
+      "term": "Golden set",
+      "definition": "The fixed evaluation set used across this course to judge changes honestly."
+    },
+    {
+      "term": "Governing metric",
+      "definition": "The metric chosen from error costs that decides whether a system passes."
+    },
+    {
+      "term": "Evidence",
+      "definition": "Artefacts \u2014 runs, counts, logs \u2014 that support a claim; assertions without artefacts are not evidence."
+    }
+  ],
+  "contentHtml": "<p><p>This checkpoint covers Module 4: prompt anatomy and few-shot design, output contracts with validation and repair, API integration behind a function boundary, streaming judgement, cost ledgers and the trim/route/cache levers, and the reliability chain with fallback ladders, timeout budgets, and circuit breakers.</p></p><p><p>Passing is 80%. Rationales point back to the owning lesson. A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A prompt produces warm, well-written replies in the wrong shape for your parser. First part to operate on?",
+        "choices": [
+          "Role",
+          "Output contract and its examples",
+          "Context",
+          "Constraints about tone"
+        ],
+        "answerIndex": 1,
+        "rationale": "Shape failures belong to the contract and examples.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Cost per successful task exceeds cost per call because\u2026",
+        "choices": [
+          "Providers add a success tax",
+          "Failed and retried calls are real spend; dividing total spend by validated successes prices them in",
+          "Tokens expire",
+          "Caching is disabled"
+        ],
+        "answerIndex": 1,
+        "rationale": "The honest unit cost counts every dollar spent per validated success.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which is a semantic validation?",
+        "choices": [
+          "Checking the reply is valid JSON",
+          "Checking the extracted total equals the sum of the source line items",
+          "Checking the field names",
+          "Checking response latency"
+        ],
+        "answerIndex": 1,
+        "rationale": "Semantics compares output against source truth.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Streaming is appropriate for\u2026",
+        "choices": [
+          "JSON a parser consumes",
+          "Prose a human reads, where starting fast matters and nothing irreversible triggers mid-stream",
+          "Any output from a small model",
+          "Outputs under 50 tokens only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stream for eyes; block-and-validate for machines and irreversible actions.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A fallback model enters the ladder without a golden-set score. The problem?",
+        "choices": [
+          "None \u2014 any model is better than none",
+          "An unscored fallback is a second incident scheduled inside the first; fallbacks are pre-scored like primaries",
+          "Fallbacks must be larger models",
+          "Scores expire weekly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pre-score every rung before launch.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Few-shot examples should be selected primarily from\u2026",
+        "choices": [
+          "The cases that already pass, to reinforce success",
+          "Your error analysis \u2014 the failure modes that actually occur, including one hard edge case",
+          "The provider's marketing page",
+          "Random inputs"
+        ],
+        "answerIndex": 1,
+        "rationale": "Examples are tuition aimed at real failures.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Cache design: which is the safe starting point?",
+        "choices": [
+          "Semantic caching with a low similarity threshold",
+          "Exact-match caching on the normalised input; semantic caching later, validated like a model change",
+          "Caching everything forever",
+          "Client-side caching of other users' answers"
+        ],
+        "answerIndex": 1,
+        "rationale": "Exact-match first; near-match serving is a grounding risk until validated.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Ten failures in the last twenty calls is the written threshold. The breaker opens. What serves users meanwhile?",
+        "choices": [
+          "Nothing \u2014 errors are honest",
+          "The fallback ladder's next rung: cached/templated answer or an honest human handoff",
+          "Retries at double rate",
+          "A different API key"
+        ],
+        "answerIndex": 1,
+        "rationale": "Planned degradation beats unplanned downtime.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Prompt trimming saved 30% of input tokens on a feature spending $900/month on input. New input spend?",
+        "choices": [
+          "$900 \u2014 trimming affects quality only",
+          "$630",
+          "$270",
+          "$870"
+        ],
+        "answerIndex": 1,
+        "rationale": "900 \u00d7 0.70 = $630; a 30% input cut is a 30% input saving.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Why must an LLM feature hide the provider behind your own function?",
+        "choices": [
+          "To hide costs from finance",
+          "So provider changes, key handling, validation, and logging live in exactly one place instead of scattered across the codebase",
+          "Providers require wrapper functions",
+          "To make calls slower but safer"
+        ],
+        "answerIndex": 1,
+        "rationale": "One boundary, one place to change \u2014 the integration discipline of this module.",
+        "type": "recall"
+      }
+    ]
+  }
+}

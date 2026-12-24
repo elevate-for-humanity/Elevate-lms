@@ -1,0 +1,161 @@
+{
+  "slug": "hvac-airflow-checkpoint",
+  "moduleSlug": "hvac-airflow-duct-systems-ventilation",
+  "title": "Checkpoint: Airflow, Duct Systems & Ventilation",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Airflow, Duct Systems & Ventilation",
+  "objectives": [
+    "Demonstrate CFM math, static-pressure diagnosis, and ventilation-rate calculation across the module",
+    "Score at least 80%; review the lesson behind any missed question before retaking",
+    "Convert between the module's three airflow formulas and state when each one applies"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A module gate of at least 10 questions drawn from the whole module; 80% is required to proceed."
+    },
+    {
+      "term": "Airflow first",
+      "definition": "The standing rule: verify airflow before judging refrigerant charge."
+    },
+    {
+      "term": "Flow hood",
+      "definition": "The register-level instrument that reads delivered CFM directly and settles room-airflow arguments."
+    },
+    {
+      "term": "Friction and static",
+      "definition": "The pressure the blower spends moving air; measured as TESP and budgeted across components."
+    },
+    {
+      "term": "Latent load",
+      "definition": "The moisture share of cooling work; it is why short run-times leave a house cold and clammy."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers the Airflow, Duct Systems & Ventilation module: CFM = area × velocity, the 400 CFM-per-ton rule, the sensible-heat formula, TESP and the component pressure budget, flex-duct and return-air defects, duct leakage, the ASHRAE 62.2 ventilation formula, ERV/HRV selection, and MERV-versus-static tradeoffs. Below 80%, return to the lesson behind each miss and retake.</p> Every question on this gate is drawn from the module's stated numbers and procedures, and the remediation path for a miss is the lesson that taught it — return there first, then retake.",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A 2.5-ton system needs about:",
+        "choices": [
+          "500 CFM",
+          "1,000 CFM",
+          "1,500 CFM",
+          "750 CFM"
+        ],
+        "answerIndex": 1,
+        "rationale": "400 × 2.5 = 1,000 CFM.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "An 8-inch round duct (0.349 ft²) at 700 FPM delivers about:",
+        "choices": [
+          "244 CFM",
+          "350 CFM",
+          "700 CFM",
+          "175 CFM"
+        ],
+        "answerIndex": 0,
+        "rationale": "0.349 × 700 ≈ 244 CFM.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "BTU/hr = 1.08 × CFM × ΔT is the:",
+        "choices": [
+          "Ohm's law of airflow",
+          "Sensible heat formula",
+          "PT chart",
+          "Leak-rate formula"
+        ],
+        "answerIndex": 1,
+        "rationale": "The sensible-heat formula.",
+        "type": "recall"
+      },
+      {
+        "prompt": "TESP on a typical residential blower should not exceed its rating of about:",
+        "choices": [
+          "0.1 in. w.c.",
+          "0.5 in. w.c.",
+          "1.5 in. w.c.",
+          "5 in. w.c."
+        ],
+        "answerIndex": 1,
+        "rationale": "0.5 in. w.c. is the common rating point.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Return static −0.30 and supply static +0.25 give TESP of:",
+        "choices": [
+          "0.05",
+          "0.55 in. w.c.",
+          "0.30",
+          "0.75"
+        ],
+        "answerIndex": 1,
+        "rationale": "0.30 + 0.25 = 0.55.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The most common duct defect in existing homes is:",
+        "choices": [
+          "Oversized trunks",
+          "Undersized/starved return air",
+          "Too many supply registers",
+          "Metal duct"
+        ],
+        "answerIndex": 1,
+        "rationale": "Return starvation leads the list.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 2,000 ft², 4-bedroom home's 62.2 rate is:",
+        "choices": [
+          "60 CFM",
+          "97.5 CFM",
+          "135 CFM",
+          "75 CFM"
+        ],
+        "answerIndex": 1,
+        "rationale": "0.03×2,000=60; 7.5×5=37.5; total 97.5 CFM.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Supply duct leakage into an attic causes:",
+        "choices": [
+          "Free cooling",
+          "Lost CFM and house pressure imbalances that drag in humidity and attic air",
+          "Lower static only",
+          "Nothing measurable"
+        ],
+        "answerIndex": 1,
+        "rationale": "Leaks waste delivered air and unbalance pressures.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Low airflow on a furnace shows up as:",
+        "choices": [
+          "Low temperature rise",
+          "High temperature rise and limit trips",
+          "Low static",
+          "High superheat on TXV systems"
+        ],
+        "answerIndex": 1,
+        "rationale": "Less air across the same heat = higher rise.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Before condemning refrigerant charge on an icing coil, you first verify:",
+        "choices": [
+          "The thermostat batteries",
+          "Airflow — filter, coil, blower, ducts",
+          "The outdoor fan capacitor only",
+          "The line-set insulation color"
+        ],
+        "answerIndex": 1,
+        "rationale": "Airflow first, charge second.",
+        "type": "recall"
+      }
+    ]
+  }
+}

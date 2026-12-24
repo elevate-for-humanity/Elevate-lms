@@ -1,0 +1,117 @@
+{
+  "slug": "barber-hair-02-growth-texture-analysis",
+  "moduleSlug": "barber-hair-scalp-theory",
+  "title": "Growth Cycle and Hair Analysis: Texture, Density, Porosity, Elasticity",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "hourCategory": "Hair & Scalp Theory, Disorders & Treatments",
+  "objectives": [
+    "Describe the three growth phases (anagen, catagen, telogen) with durations and the normal shedding rate",
+    "Perform the four-part hair analysis — texture, density, porosity, elasticity — with the standard tests and numeric benchmarks",
+    "Use growth-pattern features (cowlicks, whorls, growth direction) in cutting and chemical plans"
+  ],
+  "keyTerms": [
+    {
+      "term": "anagen / catagen / telogen",
+      "definition": "The growth cycle: anagen is active growth (scalp hair: about 2–6 years), catagen a short transition (~2 weeks), telogen a resting phase (~3 months) before shedding."
+    },
+    {
+      "term": "texture",
+      "definition": "The diameter of the individual strand — fine, medium or coarse — judged by rolling a strand between the fingers."
+    },
+    {
+      "term": "density",
+      "definition": "The number of hairs per square inch of scalp; average is roughly 2,200 hairs per square inch, about 100,000 hairs on an average head."
+    },
+    {
+      "term": "porosity",
+      "definition": "The hair's ability to absorb moisture, set by cuticle condition: low (resistant), normal, or high (damaged, fast-absorbing). Tested by how a strand feels slid root-to-tip and by water uptake."
+    },
+    {
+      "term": "elasticity",
+      "definition": "The hair's ability to stretch and return: healthy wet hair stretches up to about 50% of its length without breaking; poor elasticity means chemical services are deferred."
+    },
+    {
+      "term": "cowlick / whorl",
+      "definition": "Growth-pattern features where hair grows against or spirals from the general direction; cutting plans work with them, never against them."
+    }
+  ],
+  "contentHtml": "<p>Hair grows in cycles, not continuously. Each follicle runs its own programme: anagen, the growth phase, lasts roughly 2–6 years on the scalp and produces about half an inch (1.25 cm) of hair per month; catagen, a transition of about two weeks, stops growth; telogen rests for about three months before the hair sheds and the cycle restarts. At any time about 85–90% of scalp hairs are in anagen and 10–15% in telogen, which is why losing 50–100 hairs a day is normal physiology, not a disorder. It is also why chemical results 'grow out' on a predictable clock: a relaxer retouch is due when roughly ½–1 inch of new growth — about 4–8 weeks — has emerged.</p><p>Before any service, analyse the hair itself with four tests. Texture: roll a single strand between your fingers — fine hair is barely felt, coarse hair feels like a thread. Density: hairs per square inch (average ≈ 2,200; an average head carries ≈ 100,000 hairs) — judge it by how easily you see scalp through parted hair, because density decides how much weight a cut can carry. Porosity: slide fingers from tip toward root — smooth means low porosity (resistant cuticle; chemistry processes slowly), slight roughness is normal, and a strand that grabs and feels rough is highly porous (damaged; chemistry grabs fast and unevenly). Elasticity: stretch a wet strand — healthy hair stretches up to about 50% and returns; hair that stretches and stays, or snaps, has poor elasticity and gets no chemical service until its condition improves.</p><p>Finally, read the growth pattern, because it outranks your design. Hair streams, whorls (the crown's spiral) and cowlicks (the front hairline's rebel patch) are set by follicle angle and cannot be trained away in one visit. Cutting against a cowlick at short length guarantees it stands up; leaving length or weight where the pattern needs it lets the hair lie. Chemical plans read the same map: new growth at a strong-pattern area behaves differently under a relaxer comb, and timing starts where application ends. Analysis is not a formality before the real work — for cutting, colour and texture alike, analysis IS the plan.</p><h3>The procedure</h3><ol><li>Perform the texture test on three swatches and classify each as fine, medium or coarse with the finger-roll evidence.</li><li>Run the porosity slide test (tip to root) on a normal and a damaged swatch and record the difference in feel and water uptake time.</li><li>Stretch-test a wet strand: measure its resting length, stretch to the point of resistance, and calculate the percentage stretch (healthy benchmark: up to ~50% with return).</li><li>Map a mannequin's growth pattern: crown whorl direction, front cowlick, nape stream — and write one cutting decision each feature changes.</li><li>Complete a full analysis card for a practice client: texture, density, porosity, elasticity, pattern, plus the service decision the analysis produces.</li></ol><h3>Worked example</h3><p>Worked example — the elasticity veto. A client's hair stretches like warm taffy and does not return, after months of home lightening. Porosity is high, elasticity is failed. The requested relaxer is deferred — not from caution as a mood, but from measurement: disulfide chemistry on hair that cannot hold its own length will break it. The plan offered instead: a cut to remove the worst damage, a conditioning programme, and a re-test in four weeks. The test took ninety seconds and saved the client's hair — and the shop's name.</p><h3>Safety and scope</h3><p>Analysis results outrank client requests. Failed elasticity or extreme porosity defers chemical services, full stop; the deferral is explained with the test shown to the client, recorded on the card, and revisited on a dated re-test. Never let a booking slot or a persuasive client convert a failed test into a service.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Normal daily shedding is approximately:",
+        "choices": [
+          "5–10 hairs",
+          "50–100 hairs",
+          "300–400 hairs",
+          "Hair never sheds normally"
+        ],
+        "answerIndex": 1,
+        "rationale": "With 10–15% of hairs in telogen, losing 50–100 hairs a day is normal physiology.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Scalp hair in anagen grows at about:",
+        "choices": [
+          "½ inch per month",
+          "1 inch per week",
+          "2 inches per month",
+          "It does not grow in anagen"
+        ],
+        "answerIndex": 0,
+        "rationale": "Anagen growth averages about ½ inch (1.25 cm) per month over a 2–6 year phase.",
+        "type": "recall"
+      },
+      {
+        "prompt": "CALCULATION: A wet strand measures 20 cm and stretches to 29 cm before resistance, then returns fully. Its elasticity is:",
+        "choices": [
+          "29%",
+          "45% — within the healthy range (up to ~50% with return)",
+          "145%",
+          "It has failed"
+        ],
+        "answerIndex": 1,
+        "rationale": "(29−20)/20 = 45% stretch with full return — healthy elasticity.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "High porosity hair affects a chemical service by:",
+        "choices": [
+          "Making it process slowly and evenly",
+          "Absorbing product fast and unevenly, so timing and strength must be adjusted and watched",
+          "Having no effect",
+          "Making the service impossible in all cases"
+        ],
+        "answerIndex": 1,
+        "rationale": "A damaged, open cuticle grabs chemistry quickly and unevenly — adjust and monitor.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A cowlick at the front hairline should be handled by:",
+        "choices": [
+          "Cutting it as short as possible",
+          "Leaving length/weight where the pattern needs it so the hair can lie with its growth direction",
+          "Relaxing it chemically at every visit",
+          "Shaving it off"
+        ],
+        "answerIndex": 1,
+        "rationale": "Growth patterns outrank design; length and weight let strong patterns lie down.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "SCENARIO: Elasticity test: the strand stretches and stays stretched like taffy. The client insists on today's relaxer. You:",
+        "choices": [
+          "Proceed at low strength",
+          "Defer the chemical service, show the client the test result, record it, and set a conditioning plan with a dated re-test",
+          "Proceed but faster",
+          "Use more neutraliser"
+        ],
+        "answerIndex": 1,
+        "rationale": "Failed elasticity is a measured veto on chemical services — defer, explain, record, re-test.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "tax-v2-business-03-home-office-depreciation-estimates",
+  "moduleSlug": "business-income-schedule-c",
+  "title": "Business Use of Home, Depreciation, and Estimated Taxes for the Self-Employed",
+  "type": "lesson",
+  "durationMinutes": 270,
+  "hourCategory": "Business Income: Schedule C & Self-Employment Tax",
+  "objectives": [
+    "Apply the home-office regular-use and exclusive-use tests and both computation methods (simplified vs. actual)",
+    "Place assets in service with correct depreciation concepts: basis, recovery period, Section 179 and bonus (season-verified)",
+    "Compute quarterly estimated taxes using the safe harbors and annualized method structurally"
+  ],
+  "keyTerms": [
+    {
+      "term": "Exclusive and regular use",
+      "definition": "The home-office tests: a specific area used regularly and exclusively as the principal place of business (or for meeting clients, or a separate structure)."
+    },
+    {
+      "term": "Simplified method",
+      "definition": "The optional home-office method at the IRS-set rate per square foot up to the capped square footage (verify the current rate and cap)."
+    },
+    {
+      "term": "Depreciation",
+      "definition": "Cost recovery of a long-lived asset over its recovery period; basis, placed-in-service date, and method drive the deduction."
+    },
+    {
+      "term": "Section 179",
+      "definition": "An election to expense qualifying property up to statutory caps instead of depreciating it, limited by business income."
+    },
+    {
+      "term": "Estimated tax safe harbor",
+      "definition": "Paying at least 100% of last year's tax (110% above an AGI threshold) or 90% of this year's tax generally avoids the underpayment penalty."
+    },
+    {
+      "term": "Annualized income installment",
+      "definition": "The method that matches estimates to when income was actually earned, useful for seasonal businesses."
+    }
+  ],
+  "contentHtml": "<p>The home office is the most claimed and most denied small-business deduction, because its tests are behavioral, not financial. The space must be used regularly and exclusively for business — a desk in a guest room that hosts guests fails exclusive use — and it must be the principal place of business (including where administrative work happens when there is no other fixed location), a place to meet clients in the normal course, or a separate structure. Employees face the additional convenience-of-the-employer bar and, under current law, no federal deduction at all for unreimbursed employee expenses in recent seasons — verify the current treatment before advising. Two computations exist: the simplified method (an IRS-set rate per square foot up to a capped area — verify the rate and cap for the season) with no depreciation and no carryover complexity, and the actual-expense method, which prorates household costs by business percentage and adds depreciation on the home's basis — creating a depreciation-recapture consideration when the home is sold. The preparer models both and documents the client's choice.</p><p>Depreciation discipline: every asset gets a basis (usually cost), a placed-in-service date, a recovery period from the IRS tables (5 or 7 years for most equipment, 27.5 for residential rental real estate, 39 for nonresidential), and a method. Section 179 can expense qualifying property immediately up to statutory caps but cannot create or deepen a business loss beyond the income limit; bonus depreciation percentages have been stepping down by statute — verify the percentage in force for the placed-in-service year. Finally, estimates: a self-employed taxpayer avoids the underpayment penalty by paying, through withholding or quarterly estimates, at least 90% of the current year's tax or 100% of the prior year's tax (110% when prior AGI exceeds the statutory threshold) — the safe harbors. Seasonal earners use the annualized installment method on Form 2210 to stop penalties for quarters when no income had yet arrived.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>Test the home-office space against exclusive and regular use with direct questions; photograph or diagram the space for the file when the claim is material.</li><li>Compute both home-office methods, including the depreciation consequence of the actual method, and document the election chosen.</li><li>For each asset, record cost, placed-in-service date, recovery period, and any Section 179 or bonus election with the season's verified limits.</li><li>Project the year's total tax (income plus SE), subtract withholding, and divide the safe-harbor target into quarterly amounts.</li><li>Calendar the four due dates with the client and set the annualized method for seasonal income patterns.</li><li>Revisit estimates after any quarter with a major income change.</li></ol><p><strong>Worked example.</strong> Safe-harbor drill: last year's total tax was $9,600 and prior AGI was under the 110% threshold, so this year's safe harbor is $9,600. The client expects this year's tax to be $13,000. Paying $2,400 per quarter ($9,600 total) avoids the underpayment penalty even though $3,400 more will be owed with the return — the safe harbor protects against penalty, not against the balance due, and the preparer says both halves of that sentence to the client.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Apply the home-office regular-use and exclusive-use tests and both computation methods (simplified vs. actual); Place assets in service with correct depreciation concepts: basis, recovery period, Section 179 and bonus (season-verified); Compute quarterly estimated taxes using the safe harbors and annualized method structurally. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Exclusive and regular use — The home-office tests: a specific area used regularly and exclusively as the principal place of business (or for meeting clients, or a separate structure).; Simplified method — The optional home-office method at the IRS-set rate per square foot up to the capped square footage (verify the current rate and cap).; Depreciation — Cost recovery of a long-lived asset over its recovery period; basis, placed-in-service date, and method drive the deduction.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>Scope reminder: this course teaches preparation knowledge for individual and small-business returns of the kinds covered in this module. It does not authorize the learner to promise any client a refund amount, a filing outcome, or an e-filing capability the practice has not documented for the current season.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A spare bedroom used nightly as a guest room and daily as an office fails which home-office test?",
+        "choices": [
+          "Exclusive use",
+          "Regular use",
+          "Principal place of business",
+          "The square-footage cap"
+        ],
+        "answerIndex": 0,
+        "rationale": "Guest use breaks exclusivity.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Last year's tax was $8,000 (AGI under the higher threshold). The standard safe-harbor estimate total for this year is:",
+        "choices": [
+          "$8,000 — 100% of last year's tax",
+          "$8,800 in all cases",
+          "90% of last year",
+          "$0"
+        ],
+        "answerIndex": 0,
+        "rationale": "The 100%-of-prior-year safe harbor applies (110% only above the AGI threshold).",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Section 179 expensing is limited so that it:",
+        "choices": [
+          "Cannot exceed the business income limit for the year (excess carries forward)",
+          "Always creates a refund",
+          "Applies to land",
+          "Requires itemizing"
+        ],
+        "answerIndex": 0,
+        "rationale": "Section 179 is capped by business taxable income.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Residential rental real estate is depreciated over:",
+        "choices": [
+          "27.5 years",
+          "5 years",
+          "39 years",
+          "15 years"
+        ],
+        "answerIndex": 0,
+        "rationale": "Residential rental property uses a 27.5-year recovery period.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A seasonal business earned nothing until September but received a penalty notice for early quarters. The corrective method is:",
+        "choices": [
+          "The annualized income installment method on Form 2210",
+          "Ignoring the notice",
+          "Amending Schedule C",
+          "Electing S status retroactively"
+        ],
+        "answerIndex": 0,
+        "rationale": "Annualizing matches estimates to when income was earned.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

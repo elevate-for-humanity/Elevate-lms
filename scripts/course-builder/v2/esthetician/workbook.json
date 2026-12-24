@@ -1,0 +1,1165 @@
+{
+  "title": "Prestige Elevation Esthetics Apprenticeship Workbook v2",
+  "slug": "esthetician-workbook-v2",
+  "sections": [
+    {
+      "sectionNumber": 1,
+      "title": "Origins of Esthetics: From Ancient Practice to the Modern Spa",
+      "unit": "Esthetics History & Professional Ethics",
+      "pdfPage": 1,
+      "lessonSlug": "esthetician-history-01-origins-of-esthetics",
+      "teaching": "Esthetics is one of the oldest personal-care occupations in the world. Egyptian records from roughly 3000 BCE describe kohl eye lining, henna coloring, and oil-based skin preparations made from castor, sesame, and moringa oils. Greek and Roman bath culture added steaming, exfoliation with sand and pumice, and massage with olive oil — the direct ancestors of the steaming, exfoliation, and massage steps in a modern facial. Understanding this lineage is not decoration: when a client asks why a treatment works, the esthetician who knows where the technique came from can explain what it does, what it does not do, and when it is not appropriate. A client tells you her grandmother 'used lemon juice and sun as a peel' and asks you to do the same. You explain that historical home practices are not professional protocols: unbuffered citrus plus UV exposure can cause phytophotodermatitis and burns. You offer a consultation for a manufacturer-protocol superficial exfoliation service instead, after screening for contraindications.",
+      "prompts": {
+        "explain": "Explain, in your own words, how esthetics moved from ancient bath and cosmetic practice to a separately licensed occupation, naming two historical stages and what changed at each stage.",
+        "checklist": [
+          "Read the timeline in this lesson and place these in order: Roman bath steaming, the first American salon businesses, state esthetician licensing, LED devices.",
+          "For each of three modern steps — steaming, exfoliation, massage — name its ancient counterpart and one thing that has changed about how it is performed.",
+          "List two services advertised in medical spas that fall outside an independent esthetician's scope in Indiana, and note where you verified that boundary.",
+          "Write one sentence you would say to a client explaining the origin of the facial steaming step without overstating its benefits."
+        ],
+        "practice": "Build a one-page timeline with at least eight dated entries from this lesson, then annotate three entries with the modern treatment-room step each one produced. Your trainer checks dates and the annotations for accuracy.",
+        "scenario": "A client tells you her grandmother 'used lemon juice and sun as a peel' and asks you to do the same. You explain that historical home practices are not professional protocols: unbuffered citrus plus UV exposure can cause phytophotodermatitis and burns. You offer a consultation for a manufacturer-protocol superficial exfoliation service instead, after screening for contraindications."
+      }
+    },
+    {
+      "sectionNumber": 2,
+      "title": "Professional Ethics: Honesty, Scope, and the Client Relationship",
+      "unit": "Esthetics History & Professional Ethics",
+      "pdfPage": 2,
+      "lessonSlug": "esthetician-history-02-professional-ethics",
+      "teaching": "Ethics is what you do when no rule names the exact situation. Indiana law sets your scope; your employer's policies set facility rules; ethics governs the space in between — the recommendation you make when a product earns you commission, the finding you notice on a client's skin that is outside your scope to treat, the record you could quietly alter after a mistake. A working process keeps those moments consistent: stop, name the interests at stake, check law and policy, choose the option that protects the client first, and document what you did and why. During a facial you notice a dark lesion with an irregular border that the client says has changed. Treating around it and saying nothing protects your booking but not your client. The ethical, in-scope response is to avoid the area, tell the client factually what you observed ('I can see a spot that looks different and has changed'), recommend prompt medical evaluation, and document the observation and referral in neutral terms.",
+      "prompts": {
+        "explain": "Explain how the four-step ethical decision process would handle a request to perform an out-of-scope service for extra pay, naming each step and what it produces.",
+        "checklist": [
+          "When a dilemma arises, stop the service clock: do not begin or continue treatment while the ethical question is unresolved.",
+          "Name whose interests are involved — client safety, client money, your income, the facility's reputation — and identify any conflict of interest.",
+          "Check the three authorities in order: Indiana law and board rules, then facility policy, then the manufacturer's protocol; the most protective applicable rule governs.",
+          "Choose the option that protects the client, explain it plainly, offer the safe alternative or referral, and document the decision in the client record the same day."
+        ],
+        "practice": "Take three dilemma cards from your trainer (a commission-driven upsell, a request to treat outside scope, a request to delete a record entry). For each, write the four-step analysis and the exact sentence you would say to the client. Your trainer reviews the wording for honesty and scope.",
+        "scenario": "During a facial you notice a dark lesion with an irregular border that the client says has changed. Treating around it and saying nothing protects your booking but not your client. The ethical, in-scope response is to avoid the area, tell the client factually what you observed ('I can see a spot that looks different and has changed'), recommend prompt medical evaluation, and document the observation and referral in neutral terms."
+      }
+    },
+    {
+      "sectionNumber": 3,
+      "title": "Professional Image, Communication, and Staying Current (Competency P)",
+      "unit": "Esthetics History & Professional Ethics",
+      "pdfPage": 3,
+      "lessonSlug": "esthetician-history-03-professional-development",
+      "teaching": "Competency P of the signed Appendix A requires the apprentice to stay abreast of the latest industry trends, products, research, and treatments. That is a discipline, not a mood. Social platforms surface a new ingredient or device weekly; your license obliges you to slow that cycle down: identify the claim, find the primary source, check it against your scope and the manufacturer's own protocol, and only then decide. Professional image supports the same trust — clean, restrained presentation, nails and hair managed for treatment work, and communication that is factual, unhurried, and free of promises you cannot keep. A client asks about a viral 7-day acid-stacking routine. You explain that stacking multiple exfoliating acids daily destroys the barrier the routine claims to improve, show her the manufacturer's frequency guidance for the professional line you carry (typically one superficial treatment per treatment plan interval, not daily), and build a two-product home plan instead. You log the discussion in her record.",
+      "prompts": {
+        "explain": "Explain how you would verify a viral product claim before using the product on a client, naming the sources you would check in order and what decision each source can change.",
+        "checklist": [
+          "Set a recurring monthly block of at least 2 hours for professional reading and board-update checks, and log it.",
+          "For each new claim you investigate, record the primary source (manufacturer protocol, board rule, or peer-reviewed summary) before forming an opinion.",
+          "Test any new product on the facility's patch-test and training process before it touches a client.",
+          "Bring one verified item per month to your trainer — a rule change, a product data sheet, or a study summary — and discuss how it changes practice."
+        ],
+        "practice": "Start your learning log today: enter three claims you have seen this month, complete the verification column for each using a primary source, and mark each adopt / adapt / decline with a one-line reason. Your trainer signs the log.",
+        "scenario": "A client asks about a viral 7-day acid-stacking routine. You explain that stacking multiple exfoliating acids daily destroys the barrier the routine claims to improve, show her the manufacturer's frequency guidance for the professional line you carry (typically one superficial treatment per treatment plan interval, not daily), and build a two-product home plan instead. You log the discussion in her record."
+      }
+    },
+    {
+      "sectionNumber": 4,
+      "title": "Checkpoint: Esthetics History & Professional Ethics",
+      "unit": "Esthetics History & Professional Ethics",
+      "pdfPage": 4,
+      "lessonSlug": "esthetician-esthetics-history-ethics-checkpoint",
+      "teaching": "This section reviews the whole of Esthetics History & Professional Ethics — Origins of Esthetics: From Ancient Practice to the Modern Spa; Professional Ethics: Honesty, Scope, and the Client Relationship; Professional Image, Communication, and Staying Current (Competency P). Work it after completing the module's lessons and before moving on: the checkpoint standard is that you can explain each lesson's deciding facts in your own words, perform its safety rules without prompting, and name the findings that would make you stop, modify, or refer. Return to any lesson whose summary you cannot teach back, and record the restudy in your learning log. A completed workbook section, like a passed quiz, does not establish practical competence — your trainer's observation of the live skill does.",
+      "prompts": {
+        "explain": "Explain the unifying safety or scope principle that connects these lessons in Esthetics History & Professional Ethics: Origins of Esthetics: From Ancient Practice to the Modern Spa; Professional Ethics: Honesty, Scope, and the Client Relationship; Professional Image, Communication, and Staying Current (Competency P) — and give one treatment-room moment where that principle changes what you do.",
+        "checklist": [
+          "Restudy check for Esthetics History & Professional Ethics: I can state the module's key figures from memory",
+          "I can name the module's absolute contraindications without looking",
+          "I can perform the module's core sequence in order",
+          "I have logged every gap I found and the lesson I restudied for it"
+        ],
+        "practice": "Teach-back drill for Esthetics History & Professional Ethics: pick the lesson in this module you found hardest and teach its core procedure aloud to your trainer in under five minutes, including its stop rules.",
+        "scenario": "A client scenario touches two lessons in Esthetics History & Professional Ethics at once (Origins of Esthetics: From Ancient Practice to the Modern Spa and Professional Image, Communication, and Staying Current (Competency P)). Write which lesson governs each decision in the scenario and what you would do first, and why."
+      }
+    },
+    {
+      "sectionNumber": 5,
+      "title": "Cells, Tissues, and How the Body Is Organized",
+      "unit": "Anatomy, Physiology & Skin Disorders",
+      "pdfPage": 5,
+      "lessonSlug": "esthetician-anatomy-01-cells-tissues",
+      "teaching": "Every service you perform lands on cells. The epidermis you cleanse, exfoliate, and extract from is a self-renewing epithelium: basal keratinocytes divide, flatten as they rise, fill with keratin, and shed as corneocytes. In a young adult that journey takes about 28 days; by the client's fifties it can take 40 or more, which is why mature skin looks duller and why exfoliation intervals are age-aware. Melanocytes — roughly 1 in every 10 basal cells — manufacture melanin and hand it to keratinocytes, which is why pigment changes appear at the surface weeks after the UV or inflammation event that triggered them. A 58-year-old client wants weekly strong peels before a reunion in 3 weeks. Her renewal cycle is roughly 45 days, so her barrier cannot rebuild between weekly aggressive treatments. You explain the math, propose one screened superficial treatment plus a barrier-support home plan, and decline the weekly schedule.",
+      "prompts": {
+        "explain": "Explain why epidermal turnover time changes both how mature skin looks and how you schedule exfoliation, using the 28-day and 45-day figures in your answer.",
+        "checklist": [
+          "Draw the four tissue types and write one facial example of each: epidermis (epithelial), dermal collagen (connective), frontalis (muscle), a sensory ending (nervous).",
+          "Calculate turnover: if a 24-year-old renews in about 28 days and a 56-year-old in about 45 days, how many full surface renewals does each complete in 180 days? (About 6.4 versus 4.)",
+          "Using that math, explain in two sentences why a superficial exfoliation series is spaced weeks apart rather than days apart.",
+          "Mark on a face chart where melanocyte-triggering events (sun, inflammation) would surface as visible pigment about 2–4 weeks later — everywhere the epidermis renews, which is the whole treatment area."
+        ],
+        "practice": "On a blank diagram, label one example of each tissue type on the face and write the turnover calculation for a 30-year-old versus a 60-year-old client, with the scheduling conclusion for each. Trainer checks the labels and the arithmetic.",
+        "scenario": "A 58-year-old client wants weekly strong peels before a reunion in 3 weeks. Her renewal cycle is roughly 45 days, so her barrier cannot rebuild between weekly aggressive treatments. You explain the math, propose one screened superficial treatment plus a barrier-support home plan, and decline the weekly schedule."
+      }
+    },
+    {
+      "sectionNumber": 6,
+      "title": "Skin Histology in Depth: Epidermis, Dermis, and Hypodermis",
+      "unit": "Anatomy, Physiology & Skin Disorders",
+      "pdfPage": 6,
+      "lessonSlug": "esthetician-anatomy-02-skin-histology",
+      "teaching": "Study the skin as three working layers. The epidermis (about 0.1 mm on the face) has five strata: basale, spinosum, granulosum, lucidum (palms and soles only), and corneum. A keratinocyte is born in the basale, builds keratin through the spinosum, flattens and loads lipid granules in the granulosum, and arrives in the corneum as a dead, protective scale. The dermis beneath (1–4 mm) is the skin's engineering: a papillary layer feeding the epidermis and a reticular layer of collagen and elastin carrying vessels, nerves, glands, and follicles. The hypodermis below insulates and cushions with fat. A client with tight, stinging skin uses a pH-10 bar soap twice daily and a gritty scrub every morning. You identify barrier lipid loss and acid-mantle disruption, switch her to a pH-5.5 cleanser once or twice daily, stop the scrub for two weeks, and add a ceramide moisturizer — explaining that stinging is a barrier symptom, not a product 'working.'",
+      "prompts": {
+        "explain": "Explain the acid mantle and barrier lipids to a client whose skin stings after cleansing, including the pH numbers and the two product changes you would make first.",
+        "checklist": [
+          "List the five strata from deepest to surface and write the keratinocyte's change in each in five words or fewer.",
+          "Compare pH: skin surface 4.5–5.5, a syndet cleanser at 5.5, true soap at 9–10. Which two are compatible with the acid mantle, and why does the third cause tightness?",
+          "On a cross-section diagram, label epidermis, papillary dermis, reticular dermis, hypodermis, and place collagen, a sebaceous gland, and a sensory corpuscle.",
+          "State the TEWL consequence of a week of twice-daily alkaline cleansing plus daily scrubbing, in one sentence a client can understand."
+        ],
+        "practice": "Complete a labeled skin cross-section from memory, then write the pH comparison and one barrier-protection change for the soap-and-scrub client above. Trainer checks labels against the lesson diagram.",
+        "scenario": "A client with tight, stinging skin uses a pH-10 bar soap twice daily and a gritty scrub every morning. You identify barrier lipid loss and acid-mantle disruption, switch her to a pH-5.5 cleanser once or twice daily, stop the scrub for two weeks, and add a ceramide moisturizer — explaining that stinging is a barrier symptom, not a product 'working.'"
+      }
+    },
+    {
+      "sectionNumber": 7,
+      "title": "Glands, Hair, and Skin Appendages",
+      "unit": "Anatomy, Physiology & Skin Disorders",
+      "pdfPage": 7,
+      "lessonSlug": "esthetician-anatomy-03-glands-appendages",
+      "teaching": "Three glands run the surface chemistry you manage. Sebaceous glands, densest on the face, scalp, and upper back (several hundred per square centimeter on the forehead), secrete sebum under hormonal — mainly androgen — control; they are why the T-zone shines by midday and why acne is a follicular disease. Eccrine glands (2–4 million body-wide) produce watery sweat for cooling and contribute to the acid mantle. Apocrine glands activate at puberty in the underarm and groin; their richer sweat is odorless until skin bacteria metabolize it, which is a hygiene-education point, not a treatment target. A client with recurring inflamed bumps along the jaw after shaving asks for extraction. You identify a pattern consistent with ingrown hairs and follicular irritation, decline extraction on inflamed lesions, recommend medical evaluation if it persists, and adjust the plan to gentle cleansing and no waxing over the irritated area.",
+      "prompts": {
+        "explain": "Explain the hair growth cycle to a waxing client, using the anagen, catagen, and telogen durations to justify a 3–4 week service interval.",
+        "checklist": [
+          "Make a three-row gland table: product, where densest, one treatment-room consequence for each gland type.",
+          "A brow client waxes every 7 days and complains results 'never last.' Using the 4–6 week brow cycle, explain why a 3–4 week interval serves her better.",
+          "Measure: hair must be about 6 mm for wax grip. A client presents at 2 mm, 10 days after shaving. State the decision and the rebooking interval.",
+          "Label a follicle diagram: bulb, papilla, sebaceous gland opening, and the point where a comedone forms."
+        ],
+        "practice": "Complete the gland table and follicle diagram, then write the waxing-interval explanation for the weekly brow client using the cycle numbers. Trainer verifies the table against the lesson.",
+        "scenario": "A client with recurring inflamed bumps along the jaw after shaving asks for extraction. You identify a pattern consistent with ingrown hairs and follicular irritation, decline extraction on inflamed lesions, recommend medical evaluation if it persists, and adjust the plan to gentle cleansing and no waxing over the irritated area."
+      }
+    },
+    {
+      "sectionNumber": 8,
+      "title": "Bones and Muscles of the Head, Face, and Neck",
+      "unit": "Anatomy, Physiology & Skin Disorders",
+      "pdfPage": 8,
+      "lessonSlug": "esthetician-anatomy-04-bones-muscles",
+      "teaching": "Your hands read the skull through the skin. The cranium's frontal, parietal, temporal, and occipital bones form the vault; the face is built from the zygomatic (cheek), maxilla (upper jaw), nasal, and mandible (lower jaw) bones. Landmarks matter practically: the zygomatic arch and the orbital rim are thin-skinned and pressure-sensitive, the TMJ just in front of the ear clicks or aches in many clients, and the mastoid process behind the ear anchors neck muscles you will work in every facial. Knowing what is bone, what is joint, and what is soft tissue tells your hands where pressure is welcome and where it is not. During massage, a client flinches as your stroke crosses in front of her ear. You have reached the TMJ. You lift pressure, move to the masseter belly below the cheekbone, slow down, and ask about jaw soreness — then note the sensitivity on her record so the next practitioner adjusts too.",
+      "prompts": {
+        "explain": "Explain how knowing the bones and muscles of the face changes your massage pressure in three named locations, and why each location gets the pressure you assign it.",
+        "checklist": [
+          "On a skull diagram, label frontal, zygomatic, maxilla, mandible, temporal, and the TMJ position.",
+          "For frontalis, orbicularis oculi, masseter, and platysma, write the fiber direction and the massage pressure grade (light / moderate) for each.",
+          "A client reports jaw clicking and soreness at the TMJ. State two adjustments: avoid direct pressure on the joint, and work the masseter belly with slow moderate pressure instead.",
+          "Sequence a pressure check: forehead (moderate) → orbit rim (feather) → cheekbone (light-moderate) → jaw angle (moderate) → front of throat (none). Recite it before your practical."
+        ],
+        "practice": "Label the skull diagram and complete the muscle/pressure table from memory; then demonstrate the five-point pressure sequence on a model or mannequin for trainer observation.",
+        "scenario": "During massage, a client flinches as your stroke crosses in front of her ear. You have reached the TMJ. You lift pressure, move to the masseter belly below the cheekbone, slow down, and ask about jaw soreness — then note the sensitivity on her record so the next practitioner adjusts too."
+      }
+    },
+    {
+      "sectionNumber": 9,
+      "title": "Nerves, Blood, and Lymph of the Face and Neck",
+      "unit": "Anatomy, Physiology & Skin Disorders",
+      "pdfPage": 9,
+      "lessonSlug": "esthetician-anatomy-05-nerves-circulation",
+      "teaching": "Sensation is your client's safety system, and it runs on the trigeminal nerve. Its three divisions map the face: ophthalmic (forehead and eye area), maxillary (cheek and upper lip), mandibular (jaw and lower lip). When a client reports sharp pain, numbness, or one-sided facial weakness, you are hearing neurology, not preference — stop, assess, and refer where indicated. The facial nerve drives expression; a client with Bell's palsy or post-surgical facial weakness needs modified services and medical clearance, because she may not feel or protect an area normally. Mid-facial, a client mentions her left cheek 'feels asleep' since this morning and her smile looks uneven in the mirror. You stop the service, avoid further stimulation, tell her factually that new one-sided facial weakness needs prompt medical evaluation, and document the observation, the time, and your advice.",
+      "prompts": {
+        "explain": "Explain how the trigeminal nerve, surface capillaries, and lymph drainage each change one specific decision you make during a facial.",
+        "checklist": [
+          "Map the three trigeminal divisions onto a face chart with one service sensation each reports.",
+          "Order a drainage sequence: neck chains first, then submandibular, then preauricular, then facial strokes toward those points. Explain in one sentence why the neck goes first.",
+          "A client has dense telangiectasia across both cheeks. List three service modifications: no extraction force on those areas, moderate steam distance/temperature, no gritty scrub.",
+          "State the referral rule: new one-sided facial weakness or numbness means stop and recommend prompt medical evaluation — write it as you would document it."
+        ],
+        "practice": "Complete the trigeminal face chart and the drainage sequence ordering, then write the documentation entry for the numbness scenario in neutral, factual language. Trainer checks both.",
+        "scenario": "Mid-facial, a client mentions her left cheek 'feels asleep' since this morning and her smile looks uneven in the mirror. You stop the service, avoid further stimulation, tell her factually that new one-sided facial weakness needs prompt medical evaluation, and document the observation, the time, and your advice."
+      }
+    },
+    {
+      "sectionNumber": 10,
+      "title": "Endocrine Influences and the Other Body Systems Skin Depends On",
+      "unit": "Anatomy, Physiology & Skin Disorders",
+      "pdfPage": 10,
+      "lessonSlug": "esthetician-anatomy-06-endocrine-systems",
+      "teaching": "Skin is an endocrine bulletin board. Puberty's androgen rise enlarges sebaceous glands and starts acne; the menstrual cycle's hormonal swing explains the jaw-line flare many adult clients see monthly; pregnancy can deepen pigmentation (melasma) and change sensitivity; menopause removes estrogen support, thinning skin, slowing the roughly 28-day renewal further, and drying the surface. Thyroid imbalance shows up as persistently dry, coarse skin (underactive) or warm, flushed, thin skin (overactive). None of these are yours to diagnose — all of them change what a sensible cosmetic plan looks like and when a referral belongs in it. A 29-year-old client's acne flares along her jaw in the week before her period, every month, despite a consistent home routine. You document the pattern factually, continue barrier-respecting cosmetic care, avoid promising that products will control a cyclical pattern, and recommend she discuss it with her physician or dermatologist.",
+      "prompts": {
+        "explain": "Explain how hormones change skin at puberty, across the menstrual cycle, and at menopause, and where the line sits between describing a pattern and diagnosing its cause.",
+        "checklist": [
+          "Match four presentations to their likely systemic influence: jaw-line monthly flares (androgen cycle), new dryness and thinning at 54 (estrogen decline), coarse dry skin with fatigue (thyroid — refer), melasma in pregnancy (hormonal pigmentation).",
+          "Write the referral sentence for each of the four without naming a diagnosis.",
+          "A client on immune-suppressing medication books a peel. State the consultation step: ask, document, and follow the peel manufacturer's and facility's medical-clearance policy before scheduling.",
+          "List three questions you add to intake for a menopausal client and how each answer changes the plan."
+        ],
+        "practice": "Complete the four-presentation matching exercise and write all four referral sentences; then add the three menopausal intake questions with plan changes. Trainer reviews wording for diagnosis-free language.",
+        "scenario": "A 29-year-old client's acne flares along her jaw in the week before her period, every month, despite a consistent home routine. You document the pattern factually, continue barrier-respecting cosmetic care, avoid promising that products will control a cyclical pattern, and recommend she discuss it with her physician or dermatologist."
+      }
+    },
+    {
+      "sectionNumber": 11,
+      "title": "Skin Disorders I: Acne, Rosacea, and Inflammatory Conditions",
+      "unit": "Anatomy, Physiology & Skin Disorders",
+      "pdfPage": 11,
+      "lessonSlug": "esthetician-anatomy-07-disorders-inflammation",
+      "teaching": "Acne is a four-factor follicular disease: excess sebum, sticky corneocytes plugging the follicle, C. acnes bacteria, and inflammation. Grade it descriptively before you plan. Grade I is mostly comedones with a few papules — squarely cosmetic territory with conservative extraction. Grade II adds more papules and pustules across wider areas. Grade III is widespread inflammation; Grade IV brings nodules and cysts. Grades III–IV, acne that scars, and acne that fails consistent care belong with a dermatologist, with your role shifting to barrier support and strict non-extraction of deep lesions. Squeezing inflamed lesions drives inflammation deeper and manufactures the scars clients fear most. A teenager presents with deep, painful nodules across the jaw and early pitting. You grade the presentation descriptively as severe inflammatory acne, perform no extraction, keep the service gentle and barrier-focused, and recommend dermatology care promptly because scarring risk — not cosmetic technique — is now the main issue.",
+      "prompts": {
+        "explain": "Explain how you grade acne, what changes at Grades III–IV, and how a rosacea pattern differs from acne in what you observe and what you do.",
+        "checklist": [
+          "Sort six photo descriptions into acne grades I–IV and mark each cosmetic-care or refer.",
+          "For a rosacea-pattern client, write the five service modifications from this lesson as a treatment-plan note.",
+          "A client's cheeks flush and sting 10 minutes after a new mask. Sequence your response: remove product, cool gently, assess, document product and timing, advise on warning signs.",
+          "State the comedone clue: papules with no comedones and central flushing point away from acne and toward a rosacea pattern — document and refer rather than extract."
+        ],
+        "practice": "Complete the six-case grading sort and the rosacea modification note; then write the reaction-response sequence for the mask scenario. Trainer checks grades and the sequence order.",
+        "scenario": "A teenager presents with deep, painful nodules across the jaw and early pitting. You grade the presentation descriptively as severe inflammatory acne, perform no extraction, keep the service gentle and barrier-focused, and recommend dermatology care promptly because scarring risk — not cosmetic technique — is now the main issue."
+      }
+    },
+    {
+      "sectionNumber": 12,
+      "title": "Skin Disorders II: Pigmentation, Lesions, and When to Refer",
+      "unit": "Anatomy, Physiology & Skin Disorders",
+      "pdfPage": 12,
+      "lessonSlug": "esthetician-anatomy-08-disorders-pigment-lesions",
+      "teaching": "Pigment is history written in melanin. Melasma arrives symmetrically — cheeks, forehead, upper lip — often with pregnancy or hormonal contraception, and it is managed, not cured: daily photoprotection and gentle, consistent care, with medical options belonging to physicians. PIH follows inflammation: the acne lesion heals and leaves a dark mark, deepest and longest-lasting in Fitzpatrick IV–VI skin, which is why aggressive treatment of deeper skin tones is doubly risky — the treatment itself can create the pigment. Lentigines accumulate with sun years. In all three, your honest counsel is the same: sun protection is the treatment's foundation, timelines are months, and any product promising fast 'removal' is overclaiming. A long-time client has a mole on her cheek that she says has doubled in size and darkened since her last visit 3 months ago; she asks you to 'just work around it like always.' You decline to treat over or near it, describe it with ABCDE language in her record, and advise prompt medical evaluation before her next facial — even though she is disappointed.",
+      "prompts": {
+        "explain": "Explain the ABCDE guide as a documentation tool, and how melasma, PIH, and lentigines differ in cause and in the counsel you give for each.",
+        "checklist": [
+          "Classify four pigment histories: symmetrical cheek patches in pregnancy (melasma pattern), dark marks after acne in type V skin (PIH), scattered flat spots on a 60-year-old's hands (lentigines), a single changing dark spot (refer — not a pigment-service case).",
+          "Measure and document a described lesion using ABCDE language, including an approximate millimeter diameter.",
+          "A 7 mm lesion is about how large compared with a pencil eraser (about 6 mm)? State the comparison you would write in the record.",
+          "Write the exact referral sentence for the changing lesion that informs without alarming or diagnosing."
+        ],
+        "practice": "Complete the pigment classification exercise and the ABCDE documentation entry for the changing-mole scenario, including the referral sentence. Trainer checks for factual, diagnosis-free language.",
+        "scenario": "A long-time client has a mole on her cheek that she says has doubled in size and darkened since her last visit 3 months ago; she asks you to 'just work around it like always.' You decline to treat over or near it, describe it with ABCDE language in her record, and advise prompt medical evaluation before her next facial — even though she is disappointed."
+      }
+    },
+    {
+      "sectionNumber": 13,
+      "title": "Nutrition, Sleep, and Lifestyle Factors in Skin Health",
+      "unit": "Anatomy, Physiology & Skin Disorders",
+      "pdfPage": 13,
+      "lessonSlug": "esthetician-anatomy-09-nutrition-lifestyle",
+      "teaching": "Clients ask about food and skin constantly, and the honest answers are modest. A varied diet with adequate protein supports the collagen and keratin the body builds; vitamin-C-rich foods support collagen synthesis; severe deficiencies genuinely show in skin and hair. Beyond that, claims shrink: no food 'detoxes' skin, no supplement substitutes for sun protection, and the strongest lifestyle evidence in esthetics is negative — smoking constricts vessels and accelerates wrinkling and slow healing, alcohol dehydrates and flares rosacea patterns, chronic sleep loss shows as dullness and slower barrier recovery, and high-sugar patterns are associated over years with glycation-stiffened collagen. A client asks whether cutting dairy will cure her acne and whether she should buy a collagen powder you retail. You explain that evidence for individual food triggers is personal and unsettled, that you cannot design diets or promise supplement results, that consistent cosmetic care plus sun protection is your lane, and that a dietitian or dermatologist can address the food question properly.",
+      "prompts": {
+        "explain": "Explain which lifestyle factors have the clearest effects on skin, what you may say about nutrition as an esthetician, and what you must refer out.",
+        "checklist": [
+          "Sort eight statements into scope-safe education versus out-of-scope advice (for example: 'vegetables support skin health' versus 'take 2,000 mg of vitamin C daily for your acne').",
+          "Write a 3-sentence lifestyle summary for a smoker client before a treatment series: vessel effects, healing, and one supportive suggestion — without moralizing.",
+          "Calculate honestly: a client sleeps 5 hours nightly. You cannot prescribe a number, but you can share the general adult guidance of 7–9 hours and note her recovery context. Write how you would phrase it.",
+          "Draft the referral sentence for a client asking you to design an elimination diet for her eczema."
+        ],
+        "practice": "Complete the scope-sort exercise and write the smoker summary and the dietitian referral sentence. Trainer checks that every statement stays inside general education.",
+        "scenario": "A client asks whether cutting dairy will cure her acne and whether she should buy a collagen powder you retail. You explain that evidence for individual food triggers is personal and unsettled, that you cannot design diets or promise supplement results, that consistent cosmetic care plus sun protection is your lane, and that a dietitian or dermatologist can address the food question properly."
+      }
+    },
+    {
+      "sectionNumber": 14,
+      "title": "Checkpoint: Anatomy, Physiology & Skin Disorders",
+      "unit": "Anatomy, Physiology & Skin Disorders",
+      "pdfPage": 14,
+      "lessonSlug": "esthetician-anatomy-physiology-skin-disorders-checkpoint",
+      "teaching": "This section reviews the whole of Anatomy, Physiology & Skin Disorders — Cells, Tissues, and How the Body Is Organized; Skin Histology in Depth: Epidermis, Dermis, and Hypodermis; Glands, Hair, and Skin Appendages; Bones and Muscles of the Head, Face, and Neck; Nerves, Blood, and Lymph of the Face and Neck; Endocrine Influences and the Other Body Systems Skin Depends On; Skin Disorders I: Acne, Rosacea, and Inflammatory Conditions; Skin Disorders II: Pigmentation, Lesions, and When to Refer; Nutrition, Sleep, and Lifestyle Factors in Skin Health. Work it after completing the module's lessons and before moving on: the checkpoint standard is that you can explain each lesson's deciding facts in your own words, perform its safety rules without prompting, and name the findings that would make you stop, modify, or refer. Return to any lesson whose summary you cannot teach back, and record the restudy in your learning log. A completed workbook section, like a passed quiz, does not establish practical competence — your trainer's observation of the live skill does.",
+      "prompts": {
+        "explain": "Explain the unifying safety or scope principle that connects these lessons in Anatomy, Physiology & Skin Disorders: Cells, Tissues, and How the Body Is Organized; Skin Histology in Depth: Epidermis, Dermis, and Hypodermis; Glands, Hair, and Skin Appendages; Bones and Muscles of the Head, Face, and Neck; Nerves, Blood, and Lymph of the Face and Neck; Endocrine Influences and the Other Body Systems Skin Depends On; Skin Disorders I: Acne, Rosacea, and Inflammatory Conditions; Skin Disorders II: Pigmentation, Lesions, and When to Refer; Nutrition, Sleep, and Lifestyle Factors in Skin Health — and give one treatment-room moment where that principle changes what you do.",
+        "checklist": [
+          "Restudy check for Anatomy, Physiology & Skin Disorders: I can state the module's key figures from memory",
+          "I can name the module's absolute contraindications without looking",
+          "I can perform the module's core sequence in order",
+          "I have logged every gap I found and the lesson I restudied for it"
+        ],
+        "practice": "Teach-back drill for Anatomy, Physiology & Skin Disorders: pick the lesson in this module you found hardest and teach its core procedure aloud to your trainer in under five minutes, including its stop rules.",
+        "scenario": "A client scenario touches two lessons in Anatomy, Physiology & Skin Disorders at once (Cells, Tissues, and How the Body Is Organized and Nutrition, Sleep, and Lifestyle Factors in Skin Health). Write which lesson governs each decision in the scenario and what you would do first, and why."
+      }
+    },
+    {
+      "sectionNumber": 15,
+      "title": "Skin Typing and the Fitzpatrick Scale",
+      "unit": "Skin Types, Conditions & Product Selection",
+      "pdfPage": 15,
+      "lessonSlug": "esthetician-skin-01-fitzpatrick-typing",
+      "teaching": "Two different questions get confused in treatment rooms. 'What is her skin type?' asks about sebum and barrier: normal, dry, oily, combination, sensitive. 'What is her Fitzpatrick type?' asks about UV response and pigment behavior, on a I–VI scale: type I always burns and never tans; type II burns easily, tans minimally; type III sometimes burns, tans gradually; type IV rarely burns, tans easily; type V very rarely burns; type VI never burns and is deeply pigmented. You assess Fitzpatrick from history ('What happens after an hour of midday sun without protection?') plus natural hair, eye, and unexposed-skin color — never from a tan she is currently wearing. A new client with deep-brown skin asks for an aggressive peel series for acne marks. Her history (never burns, pigments easily after any blemish) places her around type V–VI. You explain that her skin's main risk is not burning but darkening after inflammation, start with a gentle enzyme protocol and strict photoprotection, and set expectations in months.",
+      "prompts": {
+        "explain": "Explain the difference between skin type and Fitzpatrick type, how you assess each, and two plan changes that follow from a type V classification.",
+        "checklist": [
+          "Classify four histories: always burns/never tans (I), burns then light tan (II–III), rarely burns/tans easily (IV), never burns/deep pigment (VI).",
+          "For each of types II and V, write two plan adjustments — one for exfoliation strength/frequency, one for extraction or waxing caution.",
+          "A type V client requests the strongest peel for acne marks. Explain, using PIH, why the plan starts gentler and slower despite her never burning.",
+          "Record a full typing entry: skin type, Fitzpatrick type, the history question you asked, and her answer."
+        ],
+        "practice": "Complete the four-history classification and the type II versus type V plan adjustments, then record a full typing entry for a practice client profile. Trainer verifies classifications against sun-response answers.",
+        "scenario": "A new client with deep-brown skin asks for an aggressive peel series for acne marks. Her history (never burns, pigments easily after any blemish) places her around type V–VI. You explain that her skin's main risk is not burning but darkening after inflammation, start with a gentle enzyme protocol and strict photoprotection, and set expectations in months."
+      }
+    },
+    {
+      "sectionNumber": 16,
+      "title": "Skin Analysis Method: Magnifier, Wood's Lamp, and Touch (Competency I)",
+      "unit": "Skin Types, Conditions & Product Selection",
+      "pdfPage": 16,
+      "lessonSlug": "esthetician-skin-02-analysis-method",
+      "teaching": "Competency I of the signed standard is specific: examine the client's skin, using magnifying lamps or visors when necessary, to evaluate skin condition and appearance. Work a fixed sequence so nothing is skipped. First, cleanse so you are reading skin, not makeup. Second, look with the naked eye under good light for color, lesions, and pattern. Third, examine under the mag lamp zone by zone — forehead, nose, cheeks, chin, jaw, neck — noting pores, comedones, vessels, pigment, and any deferral findings. Fourth, palpate: texture, thickness, oil, hydration, elasticity. Fifth, where available and appropriate, use the Wood's lamp in a darkened room. Then — and only then — plan. Under the mag lamp you find a crusted spot on a client's temple that she says has been there, unchanged in her memory, for years — but it bleeds when the cleanser touches it. Bleeding moves it out of routine: you avoid the area, document size, appearance, and the bleeding factually, and advise medical evaluation before treating near it again.",
+      "prompts": {
+        "explain": "Explain the five-step analysis sequence, what the mag lamp and Wood's lamp each add, and how you keep analysis language observational rather than diagnostic.",
+        "checklist": [
+          "Run the five-step sequence on a practice client and time it: a complete analysis should take about 5–8 minutes once practiced.",
+          "Convert a 3-diopter and a 5-diopter lens: magnification is roughly (diopter ÷ 4) + 1, giving about 1.75× and 2.25×. State which you would choose for extraction work and why.",
+          "Interpret four Wood's lamp findings from the color list and write each as an observation sentence, not a diagnosis.",
+          "Complete a zone-by-zone analysis chart for your practice client with at least two findings per zone."
+        ],
+        "practice": "Perform the timed five-step analysis on a practice client, complete the zone chart, and write the Wood's lamp interpretations as observation sentences. Trainer observes the sequence order.",
+        "scenario": "Under the mag lamp you find a crusted spot on a client's temple that she says has been there, unchanged in her memory, for years — but it bleeds when the cleanser touches it. Bleeding moves it out of routine: you avoid the area, document size, appearance, and the bleeding factually, and advise medical evaluation before treating near it again."
+      }
+    },
+    {
+      "sectionNumber": 17,
+      "title": "Consultation, Health History, and Contraindication Screening",
+      "unit": "Skin Types, Conditions & Product Selection",
+      "pdfPage": 17,
+      "lessonSlug": "esthetician-skin-03-consultation-contraindications",
+      "teaching": "The consultation is the service before the service. A complete intake captures: skin history and concerns, allergies (including latex, nuts, aspirin, and fragrances), medications (prescription acne drugs, blood thinners, photosensitizers, immune suppressants), medical conditions the client volunteers (diabetes, autoimmune conditions, pregnancy), recent procedures (injections, laser, peels, sunburn), current home products (especially retinoids and acids), and prior reactions to products or waxing. Each answer is a planning input: retinoid use thins the surface for waxing, isotretinoin defers waxing and aggressive exfoliation, a new medication can change photosensitivity between one visit and the next — which is why 'any changes since last time?' is asked and documented at every appointment, not just the first. A regular client books her usual peel. The update question surfaces a new prescription she started 3 weeks ago. Instead of proceeding on habit, you check the medication against the peel manufacturer's contraindication list, find a photosensitivity caution, defer the peel, substitute a gentle enzyme service, and document the medication, the check, and the substitution.",
+      "prompts": {
+        "explain": "Explain how you run a consultation update, how you sort absolute from relative contraindications, and what you do when you cannot classify a finding.",
+        "checklist": [
+          "Complete a full intake on a practice client, then circle every answer that changes a plan and write the change beside it.",
+          "Sort eight findings into absolute versus relative for a facial-plus-brow-wax booking (cold sore, isotretinoin use, retinoid cream, sunburn, pregnancy, recent filler, controlled rosacea, open cut).",
+          "A client used a retinoid nightly and wants a brow wax today. State the modification: defer the wax or use the facility's approved alternative method per policy, and document.",
+          "Time the update script: asking and recording 'any changes?' should take under 2 minutes — practice it aloud twice."
+        ],
+        "practice": "Complete the practice intake with plan changes annotated, finish the absolute/relative sort, and perform the 2-minute update script for your trainer.",
+        "scenario": "A regular client books her usual peel. The update question surfaces a new prescription she started 3 weeks ago. Instead of proceeding on habit, you check the medication against the peel manufacturer's contraindication list, find a photosensitivity caution, defer the peel, substitute a gentle enzyme service, and document the medication, the check, and the substitution."
+      }
+    },
+    {
+      "sectionNumber": 18,
+      "title": "Field Guide: Sensitivity, Dehydration, Aging, and Sun Damage",
+      "unit": "Skin Types, Conditions & Product Selection",
+      "pdfPage": 18,
+      "lessonSlug": "esthetician-skin-04-conditions-field-guide",
+      "teaching": "Conditions are states; types are traits. The most confused pair is dry versus dehydrated: dry skin lacks oil (a type, lifelong tendency, small pores, matte everywhere), while dehydrated skin lacks water (a condition, any type, with fine criss-cross surface lines, tightness after cleansing, and makeup that 'drinks' and cracks). An oily client can be severely dehydrated — and commonly is, after over-treating her oil with harsh products. The care paths diverge: dry skin needs lipids; dehydrated skin needs water-binding humectants plus a lipid seal so the water stays. Misreading one for the other is why clients own six products and still feel tight. A client with oily skin insists she cannot be dehydrated 'because I shine by noon.' Under the lamp you show her the fine surface lines and explain oil and water are different systems: her glands overproduce oil while her barrier loses water. Her plan adds a humectant layer and removes the harsh foaming cleanser that started the cycle.",
+      "prompts": {
+        "explain": "Explain the difference between dry and dehydrated skin, how photoaging differs from chronological aging, and the first move for a barrier-compromised sensitive presentation.",
+        "checklist": [
+          "Classify four presentations: oily with tight criss-cross lines (dehydrated), matte small-pored lifelong (dry type), deep wrinkles plus lentigines on face but smooth inner arm (photoaging), stinging at most products after a year of strong actives (barrier-compromised sensitivity).",
+          "For the dehydrated oily client, write a 3-product plan: gentle low-pH cleanser, humectant serum, lipid moisturizer — and name what you removed.",
+          "Compare renewal math: at 28 days versus 45 days, how many more surface renewals per year does the younger skin complete? (About 13 versus about 8.)",
+          "Write the subtraction plan for the barrier-compromised client: actives paused, basics only, review in 2–4 weeks."
+        ],
+        "practice": "Complete the four-presentation classification and both written plans (dehydrated-oily and barrier subtraction). Trainer checks that product choices match the condition logic.",
+        "scenario": "A client with oily skin insists she cannot be dehydrated 'because I shine by noon.' Under the lamp you show her the fine surface lines and explain oil and water are different systems: her glands overproduce oil while her barrier loses water. Her plan adds a humectant layer and removes the harsh foaming cleanser that started the cycle."
+      }
+    },
+    {
+      "sectionNumber": 19,
+      "title": "Cosmetic Chemistry Essentials: pH, Ingredients, and Product Forms",
+      "unit": "Skin Types, Conditions & Product Selection",
+      "pdfPage": 19,
+      "lessonSlug": "esthetician-skin-05-cosmetic-chemistry",
+      "teaching": "Chemistry in this course is arithmetic plus categories. The pH scale is logarithmic: a product at pH 3 is ten times more acidic than one at pH 4 and one hundred times more than one at pH 5. That is why peel strengths are never compared by percentage alone — a 30% glycolic product at pH 3.0 is a different instrument from a 30% product buffered to pH 4.0 — and why you never improvise with pH: you follow the manufacturer's stated pH, percentage, and timing for the exact product in your hand. Skin's own surface sits at 4.5–5.5, so daily-use products should live near that range, and professional exfoliants below it are timed, monitored, and removed or neutralized exactly as their protocol directs. A client brings a 30% glycolic home product she bought online and asks you to 'use it like the spa one.' You explain the pH-and-buffering problem — the same percentage can be far more aggressive unbuffered — decline to use her product in service, and offer the facility's protocol product whose pH, timing, and neutralization you are trained on.",
+      "prompts": {
+        "explain": "Explain pH quantitatively, divide AHAs from BHA by solubility and use, and describe how you read an INCI list for planning facts.",
+        "checklist": [
+          "Compute: product A is pH 3.0, product B is pH 5.0. How many times more acidic is A? (10 × 10 = 100 times.)",
+          "Sort eight ingredients into humectant / emollient / occlusive / surfactant / acid categories from their names and functions in this lesson.",
+          "From a sample INCI list, identify the first five ingredients, the exfoliating acid if any, and whether fragrance appears.",
+          "Explain to a practice client why two '30% glycolic' products can behave differently, using pH and buffering in two sentences."
+        ],
+        "practice": "Complete the pH calculation, the ingredient sort, and the INCI extraction for a product your trainer supplies. All three are checked before you proceed.",
+        "scenario": "A client brings a 30% glycolic home product she bought online and asks you to 'use it like the spa one.' You explain the pH-and-buffering problem — the same percentage can be far more aggressive unbuffered — decline to use her product in service, and offer the facility's protocol product whose pH, timing, and neutralization you are trained on."
+      }
+    },
+    {
+      "sectionNumber": 20,
+      "title": "Selecting and Applying Cosmetic Products (Competency D)",
+      "unit": "Skin Types, Conditions & Product Selection",
+      "pdfPage": 20,
+      "lessonSlug": "esthetician-skin-06-product-selection-protocols",
+      "teaching": "Competency D — select and apply cosmetic products such as creams, lotions, and tonics — sounds simple and is where most client harm quietly happens: the right product for the wrong skin, the right ingredient at the wrong frequency, three good products stacked into a reaction. Work the selection method in order. One, the goal in the client's words. Two, your observations from analysis. Three, her history — medications, allergies, current products, prior reactions. Four, the manufacturer's instructions for the specific product: site, amount, frequency, contraindications. A product that fails any one of the four checks is not selected, however popular it is. A client returns with a rash after starting a cleanser, serum, moisturizer, and acid toner in the same week. You stop all four, return her to her previously tolerated basics, document the reaction and products, and restart introductions one product every 2 weeks — noting that the pattern, not any single product, is the first finding.",
+      "prompts": {
+        "explain": "Explain the four-check selection method, the morning and evening layering orders with the sunscreen dose, and the one-at-a-time introduction rule.",
+        "checklist": [
+          "Build morning and evening regimens for two profiles (oily-dehydrated; dry-sensitive) using the vehicle rules, with amounts and frequencies written out.",
+          "A client uses SPF 'a pea-sized amount.' Correct the dose: about ¼ teaspoon (two finger-lengths) for the face, and state the reapplication rule.",
+          "Introduce-one-at-a-time: a client bought four new products and reacted. Explain why you cannot identify the culprit and design the 2-week-interval restart.",
+          "Inspect three products for expiry/PAO and storage problems and record your findings."
+        ],
+        "practice": "Write both regimens with doses and frequencies, complete the product inspection, and explain the restart plan for the four-product reaction. Trainer checks doses against the lesson figures.",
+        "scenario": "A client returns with a rash after starting a cleanser, serum, moisturizer, and acid toner in the same week. You stop all four, return her to her previously tolerated basics, document the reaction and products, and restart introductions one product every 2 weeks — noting that the pattern, not any single product, is the first finding."
+      }
+    },
+    {
+      "sectionNumber": 21,
+      "title": "Building a Manageable Home-Care Plan and Teaching It (Competencies K, N, O)",
+      "unit": "Skin Types, Conditions & Product Selection",
+      "pdfPage": 21,
+      "lessonSlug": "esthetician-skin-07-home-care-teachback",
+      "teaching": "Competencies K, N, and O converge on one skill: demonstrating how to clean and care for skin properly and recommending skin-care regimens clients can sustain. The plan that works is the plan that survives a tired Tuesday night. Cap a new plan at three to four products, write every step with amounts ('a nickel-sized amount of cleanser, 60 seconds, lukewarm water'), state frequencies in days and times, and price the whole plan honestly before recommending it — a regimen the client cannot afford is a regimen she will abandon and feel blamed for. Note what she should stop using, because addition without subtraction is how bathrooms fill with half-used bottles and barriers fail. A client nods through a five-product explanation and, at teach-back, plans to use the acid toner every morning and night. You catch the error kindly, correct it to twice weekly in the evening, rewrite that line on her card, and note the correction — preventing the barrier damage the original misunderstanding would have caused in a fortnight.",
+      "prompts": {
+        "explain": "Explain how you build a home-care plan a client will follow, how teach-back works and why its framing matters, and what the regimen card must contain.",
+        "checklist": [
+          "Write a complete regimen card for a practice profile: products, amounts, sequence, frequency, stop-list, and warning signs — on one page.",
+          "Demonstrate a 60-second cleanse with narration, timing it, then run teach-back with your practice partner and correct one planted error.",
+          "Count the plan: if it exceeds four products for a new client, cut it to four and justify each survivor in one line.",
+          "Write the documentation entry: plan given, teach-back completed, corrections made."
+        ],
+        "practice": "Produce the one-page regimen card, perform the timed demonstration with teach-back for trainer observation, and file the documentation entry.",
+        "scenario": "A client nods through a five-product explanation and, at teach-back, plans to use the acid toner every morning and night. You catch the error kindly, correct it to twice weekly in the evening, rewrite that line on her card, and note the correction — preventing the barrier damage the original misunderstanding would have caused in a fortnight."
+      }
+    },
+    {
+      "sectionNumber": 22,
+      "title": "Active Ingredients in Practice: Retinoids, Vitamin C, Niacinamide, and Peptides",
+      "unit": "Skin Types, Conditions & Product Selection",
+      "pdfPage": 22,
+      "lessonSlug": "esthetician-skin-08-active-ingredients",
+      "teaching": "Actives are where home care succeeds or injures, and each family has a working profile. Retinoids speed renewal — pea-sized amount for the whole face, started 2–3 nights weekly and built as tolerated, with moisturizer buffering ('sandwiching') for sensitive skin, and mandatory daytime SPF because renewal thins the surface temporarily. Vitamin C serums at 10–20% L-ascorbic acid are morning antioxidants under sunscreen; stinging and orange oxidation (a darkened, rusty serum) mark a formula to replace. Niacinamide at 2–5% is the diplomat — barrier-friendly, tone-supporting, combinable with nearly everything. Peptides are gentle finishers. The skill is not collecting actives; it is assigning each one a job, a night, and a dose. A client using nightly retinoid plus daily acid toner plus a vitamin C serum presents with stinging and flakes. You run the step-back: all actives paused, basics only for 2 weeks, then the retinoid alone at 2 nights weekly — and her barrier, not her product shelf, sets the pace from here.",
+      "prompts": {
+        "explain": "Explain the working profile of retinoids, vitamin C, and niacinamide, how you schedule actives without conflicts, and the step-back protocol for overuse.",
+        "checklist": [
+          "Build a 7-night active schedule for a client using a retinoid and an AHA: alternate nights, two rest nights, with the pea-sized retinoid dose written in.",
+          "Sort six actives into morning / evening / either with one-line reasons.",
+          "A client's vitamin C serum has turned dark orange-brown. State the decision and the client explanation.",
+          "Write the step-back protocol as a client instruction card: pause, basics, duration, reintroduction rule."
+        ],
+        "practice": "Produce the 7-night schedule, the morning/evening sort, and the step-back instruction card. Trainer checks the schedule for stacking conflicts.",
+        "scenario": "A client using nightly retinoid plus daily acid toner plus a vitamin C serum presents with stinging and flakes. You run the step-back: all actives paused, basics only for 2 weeks, then the retinoid alone at 2 nights weekly — and her barrier, not her product shelf, sets the pace from here."
+      }
+    },
+    {
+      "sectionNumber": 23,
+      "title": "Skin Analysis Practicum: Case Studies from Intake to Plan",
+      "unit": "Skin Types, Conditions & Product Selection",
+      "pdfPage": 23,
+      "lessonSlug": "esthetician-skin-09-case-analysis-practicum",
+      "teaching": "This practicum assembles the whole Skin Types module into working cases, because clients do not arrive in lesson-sized pieces. Case one: a 34-year-old, Fitzpatrick V, with jaw-line acne, dark marks, and a product shelf of strong acids — the deciding facts are her type (PIH risk), her barrier state (overuse), and the pattern (possibly hormonal, so referral language belongs in the plan). Case two: a 61-year-old, type II, thin, dry, telangiectasia across the cheeks, requesting 'the strongest anti-aging peel' — deciding facts are vessel fragility, thin skin, and age-slowed renewal; the plan is gentle, barrier-first, with honest outcome language. Case three: a 22-year-old athlete, type III, oily, congested, using a prescription acne medication he did not think to mention until the update question — the deciding fact is the medication, and it rewrites the extraction and exfoliation plan. In case three, the update question — 'any new medications since your last visit?' — surfaces a prescription started 6 weeks ago that the client considered 'not a skin thing.' Every downstream decision (no aggressive exfoliation, modified extraction, documented consultation) flows from that single catch, which is why the question is asked of everyone, every time.",
+      "prompts": {
+        "explain": "Explain the case method — intake read twice, analysis, typing, findings, plan with deciding facts, documentation — and work one case decision aloud from finding to plan.",
+        "checklist": [
+          "Complete case one's full work-up: analysis chart, both typings, plan with deciding facts, and the record entry including referral language.",
+          "Complete case two with the same five parts; state explicitly why the requested 'strongest peel' is declined and what replaces it.",
+          "In case three, identify the hidden contraindication, name the question that surfaced it, and rewrite the plan it changed.",
+          "Peer-review another student's case: find one plan line without a deciding fact and return it for repair."
+        ],
+        "practice": "Submit all three case work-ups with deciding facts and record entries; defend one case orally to your trainer in under 5 minutes.",
+        "scenario": "In case three, the update question — 'any new medications since your last visit?' — surfaces a prescription started 6 weeks ago that the client considered 'not a skin thing.' Every downstream decision (no aggressive exfoliation, modified extraction, documented consultation) flows from that single catch, which is why the question is asked of everyone, every time."
+      }
+    },
+    {
+      "sectionNumber": 24,
+      "title": "Environment, Seasons, and Skin Planning",
+      "unit": "Skin Types, Conditions & Product Selection",
+      "pdfPage": 24,
+      "lessonSlug": "esthetician-skin-10-environment-seasons",
+      "teaching": "Skin lives in weather, and plans that ignore climate fail on schedule. Winter in Indiana means cold outdoor air, heated indoor air at low humidity, and a barrier losing water at both ends of the day: plans answer with richer cream vehicles, gentler cleansing frequency, and humectants sealed under an occlusive layer. Summer reverses the vehicle logic — gel and lotion textures, the same SPF discipline at higher UV indices, and sweat-and-sunscreen reapplication teaching for outdoor workers and athletes. The constants never change with season: daily photoprotection (UVA passes clouds and windows year-round), the contraindication screen, and barrier respect. A client's barrier fails every January and she buys a new 'miracle' product each year. The seasonal review replaces the annual crisis: in October her plan shifts to a cream vehicle, once-daily gentle cleansing, and a sealed humectant step — and January passes without the flare or the purchase.",
+      "prompts": {
+        "explain": "Explain how climate changes a skin plan, what never changes, and how the seasonal review and vacation timing rules work.",
+        "checklist": [
+          "Write the winter and summer versions of one practice client's plan, changing only vehicle, cleansing frequency, and protection details — and state what stayed constant.",
+          "A client travels to high UV in 10 days and is mid-peel-series. State the adjustment and its timing logic.",
+          "Set the two seasonal review months for a client book and write the 5-minute review checklist.",
+          "Check today's UV index from an official source and write the protection counsel it calls for at index 3 versus index 8."
+        ],
+        "practice": "Produce the two seasonal plan versions, the vacation adjustment, and the review checklist. Trainer checks that constants (SPF, screening) survived both versions.",
+        "scenario": "A client's barrier fails every January and she buys a new 'miracle' product each year. The seasonal review replaces the annual crisis: in October her plan shifts to a cream vehicle, once-daily gentle cleansing, and a sealed humectant step — and January passes without the flare or the purchase."
+      }
+    },
+    {
+      "sectionNumber": 25,
+      "title": "Checkpoint: Skin Types, Conditions & Product Selection",
+      "unit": "Skin Types, Conditions & Product Selection",
+      "pdfPage": 25,
+      "lessonSlug": "esthetician-skin-types-conditions-product-selection-checkpoint",
+      "teaching": "This section reviews the whole of Skin Types, Conditions & Product Selection — Skin Typing and the Fitzpatrick Scale; Skin Analysis Method: Magnifier, Wood's Lamp, and Touch (Competency I); Consultation, Health History, and Contraindication Screening; Field Guide: Sensitivity, Dehydration, Aging, and Sun Damage; Cosmetic Chemistry Essentials: pH, Ingredients, and Product Forms; Selecting and Applying Cosmetic Products (Competency D); Building a Manageable Home-Care Plan and Teaching It (Competencies K, N, O); Active Ingredients in Practice: Retinoids, Vitamin C, Niacinamide, and Peptides; Skin Analysis Practicum: Case Studies from Intake to Plan; Environment, Seasons, and Skin Planning. Work it after completing the module's lessons and before moving on: the checkpoint standard is that you can explain each lesson's deciding facts in your own words, perform its safety rules without prompting, and name the findings that would make you stop, modify, or refer. Return to any lesson whose summary you cannot teach back, and record the restudy in your learning log. A completed workbook section, like a passed quiz, does not establish practical competence — your trainer's observation of the live skill does.",
+      "prompts": {
+        "explain": "Explain the unifying safety or scope principle that connects these lessons in Skin Types, Conditions & Product Selection: Skin Typing and the Fitzpatrick Scale; Skin Analysis Method: Magnifier, Wood's Lamp, and Touch (Competency I); Consultation, Health History, and Contraindication Screening; Field Guide: Sensitivity, Dehydration, Aging, and Sun Damage; Cosmetic Chemistry Essentials: pH, Ingredients, and Product Forms; Selecting and Applying Cosmetic Products (Competency D); Building a Manageable Home-Care Plan and Teaching It (Competencies K, N, O); Active Ingredients in Practice: Retinoids, Vitamin C, Niacinamide, and Peptides; Skin Analysis Practicum: Case Studies from Intake to Plan; Environment, Seasons, and Skin Planning — and give one treatment-room moment where that principle changes what you do.",
+        "checklist": [
+          "Restudy check for Skin Types, Conditions & Product Selection: I can state the module's key figures from memory",
+          "I can name the module's absolute contraindications without looking",
+          "I can perform the module's core sequence in order",
+          "I have logged every gap I found and the lesson I restudied for it"
+        ],
+        "practice": "Teach-back drill for Skin Types, Conditions & Product Selection: pick the lesson in this module you found hardest and teach its core procedure aloud to your trainer in under five minutes, including its stop rules.",
+        "scenario": "A client scenario touches two lessons in Skin Types, Conditions & Product Selection at once (Skin Typing and the Fitzpatrick Scale and Environment, Seasons, and Skin Planning). Write which lesson governs each decision in the scenario and what you would do first, and why."
+      }
+    },
+    {
+      "sectionNumber": 26,
+      "title": "The Full Facial Sequence and Professional Cleansing (Competency C)",
+      "unit": "Facial Techniques & Equipment Usage",
+      "pdfPage": 26,
+      "lessonSlug": "esthetician-facial-01-sequence-cleansing",
+      "teaching": "A professional facial is a sequence, and the sequence is the quality system. One: consultation and update screen (5 minutes). Two: skin analysis under the lamp (5–8 minutes). Three: cleansing — the competency C core. Four: the treatment steps analysis selected — exfoliation, steam, extraction, massage, mask. Five: finishing care. Six: aftercare teaching and rebooking. Total chair time for a standard facial is 60 minutes, with a 90-minute extended format adding treatment steps, never consultation shortcuts. Every step's product and timing is chosen from the analysis you just performed; a facial performed from habit instead of findings is a ritual, not a treatment. A regular arrives 15 minutes late for a 60-minute facial and says 'just do the usual, skip the questions.' You keep the update screen and analysis (shortened, not skipped), trim massage and mask time instead, and explain that the safety steps are the service's foundation, not its padding.",
+      "prompts": {
+        "explain": "Explain the six-step facial sequence with its timings, how the double cleanse is performed, and which steps you would trim — and never trim — when time runs short.",
+        "checklist": [
+          "Time a full sequence plan for a 60-minute facial: allocate minutes per step (consult 5, analysis 5, cleanse 8, exfoliation/steam 12, extraction 8, massage 10, mask 10 overlapping finishing prep, finishing/aftercare remainder) and defend the total.",
+          "Perform the double cleanse on a practice client with a timer: 60 seconds per pass, lukewarm removal, and narrate each choice.",
+          "List the six sequence steps in order and name the decision each step feeds.",
+          "State two sequence adaptations: one for a barrier-compromised client (drop aggressive exfoliation), one for a first-time client (extend consultation and explanation)."
+        ],
+        "practice": "Produce the timed sequence plan and perform the timed double cleanse for trainer observation; the trainer checks pass timing, water temperature, and narration.",
+        "scenario": "A regular arrives 15 minutes late for a 60-minute facial and says 'just do the usual, skip the questions.' You keep the update screen and analysis (shortened, not skipped), trim massage and mask time instead, and explain that the safety steps are the service's foundation, not its padding."
+      }
+    },
+    {
+      "sectionNumber": 27,
+      "title": "SIMULATION: Facial Treatment Sequence at the 3D Treatment Station",
+      "unit": "Facial Techniques & Equipment Usage",
+      "pdfPage": 27,
+      "lessonSlug": "esthetician-facial-02-station-3d-sim",
+      "teaching": "This simulation places you in a 3D treatment room (beauty-station-3d, simId esthetician-station-3d) and scores the facial sequence where it actually happens: at the station. Before the client reclines, the room must already think for you — products in order of use, implements sterile or single-use and within reach, the magnifying lamp positioned, draping ready. Setup is not housekeeping; it is the difference between a flowing 60-minute service and a practitioner who leaves the client, breaks the contact rhythm, and hunts for a mask brush mid-treatment. In the simulated room, a trainee reaches for the mask immediately after cleansing because 'the client is in a hurry.' The scenario scores this as an error: exfoliation and extraction decisions come from analysis and belong before the mask, and hurry is absorbed by trimming time inside steps, never by deleting or reordering them.",
+      "prompts": {
+        "explain": "Explain how station setup, draping, lamp positioning, and T-zone handling fit together in the facial sequence, and what you do when a step is offered out of order.",
+        "checklist": [
+          "In the simulation, complete station setup before seating the client: list the six setup items you verify (products in order, sterile/single-use implements, lamp, draping, bolster, water and towels).",
+          "Perform the simulated sequence twice: once cleanly, once recovering from the out-of-order step the scenario inserts.",
+          "State the T-zone rule in one sentence: oilier zones get deliberate cleansing attention; drier zones get lighter handling.",
+          "Note your simulation score and the step where points were lost; write the correction you will carry to the live practical."
+        ],
+        "practice": "Complete the simulation, record your score, and write the lost-point correction. Then set a real station in the training room in the same order and have your trainer check it against your simulation list.",
+        "scenario": "In the simulated room, a trainee reaches for the mask immediately after cleansing because 'the client is in a hurry.' The scenario scores this as an error: exfoliation and extraction decisions come from analysis and belong before the mask, and hurry is absorbed by trimming time inside steps, never by deleting or reordering them."
+      }
+    },
+    {
+      "sectionNumber": 28,
+      "title": "Steaming, Exfoliation Methods, and Conservative Extraction (Competencies C, E)",
+      "unit": "Facial Techniques & Equipment Usage",
+      "pdfPage": 28,
+      "lessonSlug": "esthetician-facial-03-steam-exfoliation-extraction",
+      "teaching": "Steam softens, warms, and hydrates the surface so cleansing and extraction work with less force. The working figures: vapor at roughly 45–60 cm from the face — follow your unit's manufacturer distance — for about 8–12 minutes, checking the client at intervals. Steam is modified or skipped for rosacea patterns, dense telangiectasia, asthma or respiratory sensitivity, and claustrophobia; heat is a drug with a dose, not a default. Exfoliation choice follows the same logic. Enzymes are the gentle default for sensitive and first-time skin. Mechanical methods dose by grit, pressure, and passes and are the easiest to overdo. Chemical exfoliation follows its own protocol lesson and is never improvised. After steaming, a client has one soft blackhead on the nose and one deep, tender, red bump on the chin she begs you to 'get out.' You extract the comedone with two gentle attempts, decline the inflamed lesion, explain that pressure would deepen inflammation and risk a scar, and note both decisions in her record.",
+      "prompts": {
+        "explain": "Explain steamer distance and duration, how you choose an exfoliation method, and the full conservative extraction rule set including what is never extracted.",
+        "checklist": [
+          "Set the steamer: state distance, duration, and two client profiles who get modified or no steam.",
+          "Choose the exfoliation method for three presentations (sensitive first-timer → enzyme; resilient congested → per-protocol option; rosacea pattern → enzyme or none, with reasons).",
+          "On a practice model, demonstrate wrapped-finger extraction pressure on three comedones with the two-attempt rule, narrating each decision.",
+          "List the never-extract set from memory: inflamed lesions, nodules, cysts, milia, broken skin, unidentified findings."
+        ],
+        "practice": "Demonstrate steamer setup with figures, the three-case exfoliation selection, and the narrated extraction on a model. Trainer checks the two-attempt discipline and the never-extract list.",
+        "scenario": "After steaming, a client has one soft blackhead on the nose and one deep, tender, red bump on the chin she begs you to 'get out.' You extract the comedone with two gentle attempts, decline the inflamed lesion, explain that pressure would deepen inflammation and risk a scar, and note both decisions in her record."
+      }
+    },
+    {
+      "sectionNumber": 29,
+      "title": "Cosmetic Massage: Movements, Draping, and Client Comfort (Competency Q)",
+      "unit": "Facial Techniques & Equipment Usage",
+      "pdfPage": 29,
+      "lessonSlug": "esthetician-facial-04-massage",
+      "teaching": "Competency Q covers facial and body massage, and massage is where anatomy becomes touch. The five movements form your vocabulary. Effleurage: long glides that open and close every area and spread product. Petrissage: kneading for muscle bellies — masseter, trapezius, shoulders. Tapotement: brisk, light percussion for stimulation, kept off the orbit, throat, and bony ridges. Friction: small deep circles on a tension point, seconds not minutes. Vibration: fine trembling contact for finishing. Direction follows the anatomy lesson: strokes travel with muscle fiber orientation and toward lymph node groups, with neck drainage last. Pressure grades by structure — feather over the orbit, light-moderate over cheeks, moderate on masseter and shoulders — and the client's feedback outranks your plan. Mid-massage a client says the jaw work 'hurts in a good way — keep going harder.' You hold pressure at moderate, explain that pain is not the goal and the masseter responds to slow, sustained work rather than force, and check again in a minute — comfort reports guide you, but tissue safety limits you.",
+      "prompts": {
+        "explain": "Explain the five massage movements with their uses and pressure grades, the draping standard, and three findings that modify or stop massage.",
+        "checklist": [
+          "Demonstrate all five movements on a practice client or model, naming each and its pressure grade as you perform it.",
+          "Sequence a 10-minute facial massage: effleurage opening, petrissage on masseter/shoulders, friction on two tension points, light tapotement on cheeks only, effleurage close, neck drainage last.",
+          "A client had filler injections 6 days ago. State the modification: skip massage over the treated area per the roughly-2-week guidance and document.",
+          "Write the draping checklist: hair protected, chest/shoulders covered, bolster placed, only worked area exposed, linens secured before moving on."
+        ],
+        "practice": "Perform the five-movement demonstration and the 10-minute sequence for trainer observation, then recite the draping checklist from memory.",
+        "scenario": "Mid-massage a client says the jaw work 'hurts in a good way — keep going harder.' You hold pressure at moderate, explain that pain is not the goal and the masseter responds to slow, sustained work rather than force, and check again in a minute — comfort reports guide you, but tissue safety limits you."
+      }
+    },
+    {
+      "sectionNumber": 30,
+      "title": "Masks, Treatment Equipment, and Electrical Modalities",
+      "unit": "Facial Techniques & Equipment Usage",
+      "pdfPage": 30,
+      "lessonSlug": "esthetician-facial-05-masks-equipment-modalities",
+      "teaching": "Masks finish what earlier steps started, and each type has a job. Clay absorbs oil for congested skin and comes off before it fully dries and cracks. Gel cools and hydrates — the reactive and post-exfoliation choice. Cream nourishes dry presentations. Alginate/setting masks are mixed to a smooth, thick consistency (powder into water, fast, to avoid lumps), applied in a thick, even layer including edges, set in about 10–15 minutes, and lift off in one piece — they occlude and cool while delivering a professional finish clients remember. Sheet masks are single-use and hygienic by design. Selection rule: the mask treats the condition you found in analysis, not the one the product display promotes. A client with a pacemaker requests 'the full electrical facial' she saw online. You screen against the manufacturers' lists, find implanted-device contraindications for the electrical modalities on offer, decline those steps, and deliver an excellent manual facial instead — documenting the screening and the substitution.",
+      "prompts": {
+        "explain": "Explain mask selection by presentation, what galvanic, high frequency, and LED each do at orientation level, and the universal electrical safety rules.",
+        "checklist": [
+          "Match five presentations to mask types (oily-congested → clay; reactive post-exfoliation → gel; dry mature → cream; special-occasion finish → alginate; dehydrated → gel or sheet) with one-line reasons.",
+          "Mix an alginate mask to working consistency and state its set time and removal method.",
+          "For high frequency, galvanic, and LED, write the one-line mode/purpose and one device-specific screening item each.",
+          "Run the pre-use inspection: cords, electrodes, controls, cleanliness — and state the stop conditions."
+        ],
+        "practice": "Complete the mask-matching exercise, mix the alginate mask, and write the three-modality protocol cards. Trainer inspects the mask consistency and the cards.",
+        "scenario": "A client with a pacemaker requests 'the full electrical facial' she saw online. You screen against the manufacturers' lists, find implanted-device contraindications for the electrical modalities on offer, decline those steps, and deliver an excellent manual facial instead — documenting the screening and the substitution."
+      }
+    },
+    {
+      "sectionNumber": 31,
+      "title": "SIMULATION: Treatment Room Turnover and Contamination Control Lab",
+      "unit": "Facial Techniques & Equipment Usage",
+      "pdfPage": 31,
+      "lessonSlug": "esthetician-facial-06-room-lab-sim",
+      "teaching": "This simulation (scenario-sim, simId esthetician-treatment-room-lab) replays the highest-risk minutes of the treatment day: the turnover between clients. The scenario presents a room after a facial with waxing — used linens, implements in mixed states, a disinfectant clock to respect, a small blood spot from a nicked brow area, and a cracked treatment-bed surface. Every decision is scored against the same rules the live room enforces: single-use items are discarded, never 'cleaned for reuse'; reusable implements are cleaned then disinfected or sterilized per their class; surfaces stay wet for the label contact time (plan on roughly 10 minutes for typical salon disinfectants and read your actual label); linens go to the soiled stream; and anything that cannot be cleaned — cracked, porous, torn — leaves service. In the scenario, a trainee wipes the bed dry after 2 minutes 'to keep the schedule.' The correct branch waits out the label contact time and uses those minutes for implement processing and linen reset — the schedule bends around disinfection, never the reverse.",
+      "prompts": {
+        "explain": "Explain the turnover sequence with contact-time discipline, the item-class decisions, and the blood-exposure and cracked-surface responses.",
+        "checklist": [
+          "Complete the simulation and record your score, the decisions you missed, and the rule behind each miss.",
+          "Write the turnover sequence as a timed checklist: strip and sort (2 min), clean surfaces, apply disinfectant and start the contact-time clock, reset implements and linens after the clock, final check.",
+          "Sort 10 room items into discard / disinfect / sterilize-or-autoclave-per-class / remove-from-service.",
+          "Write the blood-exposure response in order, from stop-and-glove to incident record."
+        ],
+        "practice": "Complete the simulation, produce the timed turnover checklist and the item sort, and perform a live turnover in the training room for trainer sign-off against the same checklist.",
+        "scenario": "In the scenario, a trainee wipes the bed dry after 2 minutes 'to keep the schedule.' The correct branch waits out the label contact time and uses those minutes for implement processing and linen reset — the schedule bends around disinfection, never the reverse."
+      }
+    },
+    {
+      "sectionNumber": 32,
+      "title": "Checkpoint: Facial Techniques & Equipment Usage",
+      "unit": "Facial Techniques & Equipment Usage",
+      "pdfPage": 32,
+      "lessonSlug": "esthetician-facial-techniques-equipment-checkpoint",
+      "teaching": "This section reviews the whole of Facial Techniques & Equipment Usage — The Full Facial Sequence and Professional Cleansing (Competency C); SIMULATION: Facial Treatment Sequence at the 3D Treatment Station; Steaming, Exfoliation Methods, and Conservative Extraction (Competencies C, E); Cosmetic Massage: Movements, Draping, and Client Comfort (Competency Q); Masks, Treatment Equipment, and Electrical Modalities; SIMULATION: Treatment Room Turnover and Contamination Control Lab. Work it after completing the module's lessons and before moving on: the checkpoint standard is that you can explain each lesson's deciding facts in your own words, perform its safety rules without prompting, and name the findings that would make you stop, modify, or refer. Return to any lesson whose summary you cannot teach back, and record the restudy in your learning log. A completed workbook section, like a passed quiz, does not establish practical competence — your trainer's observation of the live skill does.",
+      "prompts": {
+        "explain": "Explain the unifying safety or scope principle that connects these lessons in Facial Techniques & Equipment Usage: The Full Facial Sequence and Professional Cleansing (Competency C); SIMULATION: Facial Treatment Sequence at the 3D Treatment Station; Steaming, Exfoliation Methods, and Conservative Extraction (Competencies C, E); Cosmetic Massage: Movements, Draping, and Client Comfort (Competency Q); Masks, Treatment Equipment, and Electrical Modalities; SIMULATION: Treatment Room Turnover and Contamination Control Lab — and give one treatment-room moment where that principle changes what you do.",
+        "checklist": [
+          "Restudy check for Facial Techniques & Equipment Usage: I can state the module's key figures from memory",
+          "I can name the module's absolute contraindications without looking",
+          "I can perform the module's core sequence in order",
+          "I have logged every gap I found and the lesson I restudied for it"
+        ],
+        "practice": "Teach-back drill for Facial Techniques & Equipment Usage: pick the lesson in this module you found hardest and teach its core procedure aloud to your trainer in under five minutes, including its stop rules.",
+        "scenario": "A client scenario touches two lessons in Facial Techniques & Equipment Usage at once (The Full Facial Sequence and Professional Cleansing (Competency C) and SIMULATION: Treatment Room Turnover and Contamination Control Lab). Write which lesson governs each decision in the scenario and what you would do first, and why."
+      }
+    },
+    {
+      "sectionNumber": 33,
+      "title": "Microbiology and the Chain of Infection",
+      "unit": "Methods & Safety",
+      "pdfPage": 33,
+      "lessonSlug": "esthetician-safety-01-microbiology",
+      "teaching": "You cannot manage what you cannot picture. Bacteria are single-celled organisms — most harmless, some (staphylococcus, streptococcus) ready to infect any break in the skin, which is why intact skin is the first safety device in the building. Viruses are smaller, need living cells to multiply, and include herpes simplex — the cold sore that defers a facial — and the bloodborne viruses hepatitis B and HIV that drive the exposure-control rules. Fungi produce tinea (ringworm, athlete's foot) and thrive in warm, damp places like unwashed linens and footbaths. Parasites such as head lice and scabies mites complete the salon-relevant set: all are deferral findings, none is a judgment about the client's worth or cleanliness. A client arrives for a facial with an active cold sore and says it 'always happens, it's fine.' You explain that herpes simplex is contagious and the facial would spread it across her skin and risk yours, defer the facial, offer to rebook about a week after the lesion has fully healed, and document the deferral factually.",
+      "prompts": {
+        "explain": "Explain the chain of infection with the practice that breaks each link, and how you decide to serve, modify, or defer for the presentations in this lesson.",
+        "checklist": [
+          "Draw the six-link chain and write one salon practice on each link it breaks.",
+          "Sort six presentations into serve / modify / defer (active cold sore → defer facial; tinea on the neck → defer area and refer; intact skin with comedones → serve; broken cuticle skin for waxing → defer area).",
+          "State why gloves alone are insufficient: name the links gloves do not break (reservoir on implements, transmission via surfaces).",
+          "Write the deferral sentence for a client with a visible cold sore who booked a lip wax."
+        ],
+        "practice": "Complete the chain diagram and the serve/modify/defer sort, then deliver the cold-sore deferral script aloud for your trainer.",
+        "scenario": "A client arrives for a facial with an active cold sore and says it 'always happens, it's fine.' You explain that herpes simplex is contagious and the facial would spread it across her skin and risk yours, defer the facial, offer to rebook about a week after the lesion has fully healed, and document the deferral factually."
+      }
+    },
+    {
+      "sectionNumber": 34,
+      "title": "Cleaning, Disinfection, and Sterilization Decisions (Competencies A, B)",
+      "unit": "Methods & Safety",
+      "pdfPage": 34,
+      "lessonSlug": "esthetician-safety-02-cleaning-disinfection-sterilization",
+      "teaching": "Competencies A and B both read 'sterilize equipment and clean work areas' in the signed standard's shorthand — this lesson gives those words their precise working meanings. Cleaning removes; disinfection kills most; sterilization kills everything including spores. The order never changes: an implement is cleaned first (disinfectant cannot work through debris), then disinfected by immersion for the label's full contact time, or sterilized if its class requires it. Implements that contact blood or penetrate skin belong to sterilization or single-use. Nonporous implements that touch intact skin are cleaned and disinfected. Porous and single-use items are neither — they are discarded, because a porous item cannot be disinfected and pretending otherwise is how infections travel between clients. A trainee tops up yesterday's immersion jar with fresh concentrate 'to save time.' You discard the batch, wash the jar, mix fresh solution at the label ratio, restart the contact-time clock for the implements inside, and log the correction — because topped-up solution has an unknown dilution and an unknown organism load.",
+      "prompts": {
+        "explain": "Explain the three decontamination levels in order, how implement class decides the process, and the label rules for dilution, contact time, and storage.",
+        "checklist": [
+          "Sort 10 implements into discard / clean-and-disinfect / sterilize classes with one-line reasons.",
+          "Mix a practice batch: your label says 2 oz per gallon. How much concentrate for a half-gallon jar? (1 oz.) State what you would do if the label figure differed.",
+          "Time a full immersion cycle with a timer and record start/end; then store the items correctly and label the container.",
+          "List three label facts you check before using any disinfectant: EPA registration, dilution, contact time (plus organisms and change schedule)."
+        ],
+        "practice": "Complete the implement sort and the timed immersion cycle with correct storage; your trainer checks the dilution math and the container label.",
+        "scenario": "A trainee tops up yesterday's immersion jar with fresh concentrate 'to save time.' You discard the batch, wash the jar, mix fresh solution at the label ratio, restart the contact-time clock for the implements inside, and log the correction — because topped-up solution has an unknown dilution and an unknown organism load."
+      }
+    },
+    {
+      "sectionNumber": 35,
+      "title": "OSHA Bloodborne Pathogens, PPE, and the Exposure-Control Plan",
+      "unit": "Methods & Safety",
+      "pdfPage": 35,
+      "lessonSlug": "esthetician-safety-03-osha-bloodborne",
+      "teaching": "Esthetics draws blood occasionally — a nicked brow during waxing, an extraction that goes wrong, a cut from a sharp — so the Bloodborne Pathogens standard is a salon rule, not a hospital rule. Its machinery: a written exposure-control plan for the facility, annual training for exposed workers, PPE provided free, hepatitis B vaccination offered within 10 working days of assignment to exposed duties, and a defined incident procedure. Universal precautions simplify every decision: all blood is treated as infectious, every time, whoever the client is. You never make an exception based on knowing someone. During a brow wax, a small blood spot appears. You stop, glove, clean and cover the client's skin, disinfect the area with the plan's bloodborne-pathogen product for its full contact time, bag the contaminated disposables per the plan, wash your hands, and complete the incident record before the next client is seated.",
+      "prompts": {
+        "explain": "Explain the exposure-control plan's required elements, the incident sequence step by step, and the PPE, sharps, and waste rules that support it.",
+        "checklist": [
+          "Write the incident sequence in order for a brow-wax nick that draws blood, from stop to record.",
+          "State the three employer duties from this lesson: written plan, annual training, vaccination offer within 10 working days.",
+          "A sharps container is at its fill line. State the action: close and replace it; never press contents down.",
+          "Sort waste: blood-soaked gauze, used wax strips without blood, broken glass from a dropped bottle (use tongs/dustpan, never hands) into the streams the plan names."
+        ],
+        "practice": "Write the full incident sequence and the employer-duty list; then walk the training-room cleanup drill (glass, sharps, waste sort) for trainer observation.",
+        "scenario": "During a brow wax, a small blood spot appears. You stop, glove, clean and cover the client's skin, disinfect the area with the plan's bloodborne-pathogen product for its full contact time, bag the contaminated disposables per the plan, wash your hands, and complete the incident record before the next client is seated."
+      }
+    },
+    {
+      "sectionNumber": 36,
+      "title": "Hair Removal: Waxing, Tweezing, and Dermaplaning Boundaries (Competency G)",
+      "unit": "Methods & Safety",
+      "pdfPage": 36,
+      "lessonSlug": "esthetician-safety-04-hair-removal",
+      "teaching": "Competency G names waxing; this lesson covers the full removal family with its boundaries stated plainly. Waxing fundamentals: test temperature on your inner wrist and per the manufacturer's range (many soft waxes work around 55–65°C), apply soft wax thinly in the direction of growth, press the strip, hold skin taut, and remove quickly against growth, parallel to the skin — never straight up. Hard wax goes on thicker, sets, and lifts off without a strip, gripping hair more than skin, which suits sensitive areas. Hygiene is absolute: one applicator, one dip; a stick that touched skin never re-enters the pot. Pre-wax screening repeats the contraindication list — retinoids, isotretinoin, sunburn, broken or inflamed skin, recent exfoliation — because wax removes surface cells along with hair, and on thinned skin it removes more than that. A client who 'forgot' her nightly retinoid asks for a lip wax before an event. You decline the wax — retinoid-thinned skin lifts — offer tweezing for the few hairs present if the skin is calm, explain the healing timeline honestly, and document the screening catch.",
+      "prompts": {
+        "explain": "Explain soft- versus hard-wax technique with temperature discipline, when tweezing substitutes for waxing, and the three-part gate that governs dermaplaning in this program.",
+        "checklist": [
+          "Run the pre-wax screen on a practice client and state the go / modify / defer decision with reasons.",
+          "Demonstrate soft-wax technique on a practice area: temperature test, thin application with growth, strip removal against growth and parallel, skin taut throughout.",
+          "A retinoid user needs three stray brow hairs managed today. State the substitution: tweezing on intact, calm skin, and document.",
+          "Write the three-part dermaplaning gate: current scope, facility policy, documented training — all three required."
+        ],
+        "practice": "Perform the wax demonstration and the screening decision for trainer observation; recite the never-double-dip rule and the dermaplaning gate from memory.",
+        "scenario": "A client who 'forgot' her nightly retinoid asks for a lip wax before an event. You decline the wax — retinoid-thinned skin lifts — offer tweezing for the few hairs present if the skin is calm, explain the healing timeline honestly, and document the screening catch."
+      }
+    },
+    {
+      "sectionNumber": 37,
+      "title": "SIMULATION: Chemical Peel Protocol Selection Lab (Competency H)",
+      "unit": "Methods & Safety",
+      "pdfPage": 37,
+      "lessonSlug": "esthetician-safety-05-peel-sim",
+      "teaching": "Competency H is chemical peels, and this simulation (scenario-sim, simId esthetician-peel-protocol-lab) trains the decision chain before a drop touches skin. Selection comes first and uses everything you have learned: the analysis findings, the Fitzpatrick type (pigment risk rises with type, so IV–VI starts gentler), the history (isotretinoin, active cold sore, sunburn, broken skin, recent waxing or procedures, photosensitizing medication — any one can defer), and the product's own protocol, which fixes acid, percentage, pH, layering, timing, and how the peel ends — neutralizer for systems that require it, water removal for systems that specify it, never a borrowed method from another brand. In the simulation, a type V client with a healing cold sore requests 'the strongest peel for dark marks.' Two independent deferrals apply — active herpes and pigment risk at maximum strength — and the scored-correct path defers the peel, treats gently, and rebuilds the plan around photoprotection and time.",
+      "prompts": {
+        "explain": "Explain peel selection by presentation and type, the exact service sequence including how a peel ends, and the adverse-response actions in order.",
+        "checklist": [
+          "Complete the simulation and record your score with the selection rationale for each case.",
+          "Write the peel sequence checklist: screen → verify product protocol (acid, %, pH, timing, ending method) → protect eyes/lips/lesions → apply per pattern → monitor and time → end per protocol → finish and document.",
+          "For three simulated presentations, state peel / modify / defer with the deciding fact for each.",
+          "Write the adverse-response sequence: stop, remove per protocol, cool, assess, document, advise, follow up."
+        ],
+        "practice": "Complete the simulation, write the sequence checklist and adverse-response sequence, and present your three case decisions to your trainer with their deciding facts.",
+        "scenario": "In the simulation, a type V client with a healing cold sore requests 'the strongest peel for dark marks.' Two independent deferrals apply — active herpes and pigment risk at maximum strength — and the scored-correct path defers the peel, treats gently, and rebuilds the plan around photoprotection and time."
+      }
+    },
+    {
+      "sectionNumber": 38,
+      "title": "Chemical Safety, SDS, and Safe Equipment Practice",
+      "unit": "Methods & Safety",
+      "pdfPage": 38,
+      "lessonSlug": "esthetician-safety-06-chemical-electrical-safety",
+      "teaching": "Every professional chemical in the building has an SDS, and three of its sixteen sections run your safety: Section 2 names the hazards in plain signal words, Section 4 gives first aid by exposure route, and Section 7 states storage and handling. The rules that follow are mechanical. Original containers stay labeled. Anything decanted gets a secondary label with the product name and hazard information — an unlabeled spray bottle is a violation and a hazard, full stop. Acids and bleach-containing products store apart. Mixing is limited to what a label directs; the classic salon catastrophe, bleach plus acid or ammonia, produces toxic gas, and 'a little of each' is still the catastrophe. A trainee splashes peel solution toward her eye and catches the edge of it. You move her to the eyewash immediately, start the 15-minute flush and the timer, have another person bring the product's SDS Section 4 and call for medical evaluation, and document the incident before the day ends.",
+      "prompts": {
+        "explain": "Explain which SDS sections you use and for what, the labeling and storage rules, and the incident sequences for eye splash, spill, and inhalation.",
+        "checklist": [
+          "Find three facts on a real product's SDS: its signal word (Section 2), its eye first aid (Section 4), and one storage rule (Section 7). Record the product name.",
+          "Audit five containers in the training room: original label intact? secondary label complete? storage separation correct? Write the findings.",
+          "Recite the eye-splash sequence with its 15-minute flush figure and the lens rule.",
+          "State the two mixing prohibitions from this lesson and the gas risk behind them."
+        ],
+        "practice": "Complete the SDS fact-finding and the container audit, then perform the eye-splash drill with a trainer timing the simulated flush.",
+        "scenario": "A trainee splashes peel solution toward her eye and catches the edge of it. You move her to the eyewash immediately, start the 15-minute flush and the timer, have another person bring the product's SDS Section 4 and call for medical evaluation, and document the incident before the day ends."
+      }
+    },
+    {
+      "sectionNumber": 39,
+      "title": "Checkpoint: Methods & Safety",
+      "unit": "Methods & Safety",
+      "pdfPage": 39,
+      "lessonSlug": "esthetician-methods-safety-checkpoint",
+      "teaching": "This section reviews the whole of Methods & Safety — Microbiology and the Chain of Infection; Cleaning, Disinfection, and Sterilization Decisions (Competencies A, B); OSHA Bloodborne Pathogens, PPE, and the Exposure-Control Plan; Hair Removal: Waxing, Tweezing, and Dermaplaning Boundaries (Competency G); SIMULATION: Chemical Peel Protocol Selection Lab (Competency H); Chemical Safety, SDS, and Safe Equipment Practice. Work it after completing the module's lessons and before moving on: the checkpoint standard is that you can explain each lesson's deciding facts in your own words, perform its safety rules without prompting, and name the findings that would make you stop, modify, or refer. Return to any lesson whose summary you cannot teach back, and record the restudy in your learning log. A completed workbook section, like a passed quiz, does not establish practical competence — your trainer's observation of the live skill does.",
+      "prompts": {
+        "explain": "Explain the unifying safety or scope principle that connects these lessons in Methods & Safety: Microbiology and the Chain of Infection; Cleaning, Disinfection, and Sterilization Decisions (Competencies A, B); OSHA Bloodborne Pathogens, PPE, and the Exposure-Control Plan; Hair Removal: Waxing, Tweezing, and Dermaplaning Boundaries (Competency G); SIMULATION: Chemical Peel Protocol Selection Lab (Competency H); Chemical Safety, SDS, and Safe Equipment Practice — and give one treatment-room moment where that principle changes what you do.",
+        "checklist": [
+          "Restudy check for Methods & Safety: I can state the module's key figures from memory",
+          "I can name the module's absolute contraindications without looking",
+          "I can perform the module's core sequence in order",
+          "I have logged every gap I found and the lesson I restudied for it"
+        ],
+        "practice": "Teach-back drill for Methods & Safety: pick the lesson in this module you found hardest and teach its core procedure aloud to your trainer in under five minutes, including its stop rules.",
+        "scenario": "A client scenario touches two lessons in Methods & Safety at once (Microbiology and the Chain of Infection and Chemical Safety, SDS, and Safe Equipment Practice). Write which lesson governs each decision in the scenario and what you would do first, and why."
+      }
+    },
+    {
+      "sectionNumber": 40,
+      "title": "Color Theory: The Wheel, Undertone, and Depth (Competency J)",
+      "unit": "Makeup Fundamentals",
+      "pdfPage": 40,
+      "lessonSlug": "esthetician-makeup-01-color-theory",
+      "teaching": "Competency J asks you to determine which products and colors improve a client's skin quality and appearance, and color theory is its engine. The wheel gives you neutralization for free: opposites cancel. Green neutralizes red (rosacea patterns, blemish redness), peach and orange neutralize the blue-brown of under-eye darkness — deeper skin needs the deeper orange — lavender lifts yellow sallowness, and yellow counters purple tones. Correction is applied thinly, only where the unwanted color lives, and then covered with a foundation matched to the surrounding skin; a full face of corrector is a mask, not a correction. A client with olive undertone has been sold warm-gold foundations twice and always looks 'orange by noon.' You identify the olive cast with the three checks, switch her to a neutral-olive shade at the same depth, verify at the window, and record the undertone finding so the error is not repeated.",
+      "prompts": {
+        "explain": "Explain complementary correction, the two-axis match (depth and undertone), and the three converging undertone checks including the olive case.",
+        "checklist": [
+          "Place six colors on a wheel diagram and name the complement of red, blue, and yellow.",
+          "Run the three undertone checks on a practice client and record the converging verdict with the evidence.",
+          "Correct two presentations on a model or chart: redness across the cheeks (green, thin, local) and under-eye darkness on deep skin (orange corrector, then foundation).",
+          "Match a foundation at the jawline in natural light and record brand, shade, depth, and undertone on the practice record."
+        ],
+        "practice": "Complete the wheel exercise, the three-check undertone assessment, and the jawline match with its record entry. Trainer verifies the match in natural light.",
+        "scenario": "A client with olive undertone has been sold warm-gold foundations twice and always looks 'orange by noon.' You identify the olive cast with the three checks, switch her to a neutral-olive shade at the same depth, verify at the window, and record the undertone finding so the error is not repeated."
+      }
+    },
+    {
+      "sectionNumber": 41,
+      "title": "Skin Preparation, Foundation, and Complexion Work",
+      "unit": "Makeup Fundamentals",
+      "pdfPage": 41,
+      "lessonSlug": "esthetician-makeup-02-foundation-complexion",
+      "teaching": "Makeup sits on skin, so complexion work starts with the esthetician's home ground: prep. Cleanse, moisturize to the skin's need (oily skin gets a light gel moisturizer, not a skip — dehydrated oily skin overproduces), prime only where a problem exists (pores at the nose, oil at the T-zone, texture on the cheeks). Foundation follows in thin layers — a pea-to-dime amount built up only where coverage is needed — blended at the jaw and hairline so no edge survives. Concealer goes after foundation (you need less than you think once foundation is on), corrector under it where the color lesson applies. Powder sets the T-zone and under-eye lightly; drowning dry or mature skin in powder ages it on contact. A mature client arrives wearing heavy powder over full-coverage foundation and complains she 'looks older in makeup.' You rebuild her complexion: hydrating prep, a thin layer of luminous foundation only where needed, cream blush, powder only at the center of the face — and the lines she hated were product settling, not her skin.",
+      "prompts": {
+        "explain": "Explain skin prep by presentation, the complexion application order with amounts, and the adaptations for mature, oily, dry, and textured skin.",
+        "checklist": [
+          "Build prep-and-product plans for the four presentations (mature, oily, dry, textured) with one-line rationales.",
+          "Apply a full complexion sequence on a model: prep, corrector, foundation (state your amount), concealer, placed powder. Trainer checks edges at jaw and hairline.",
+          "A bride will be photographed with flash. State the flashback check and which product categories you verify.",
+          "Write the touch-up instruction for an oily client: blot first, powder second — and why the order matters."
+        ],
+        "practice": "Perform the full complexion sequence on a model and write the four presentation plans. Trainer checks blending edges and powder placement.",
+        "scenario": "A mature client arrives wearing heavy powder over full-coverage foundation and complains she 'looks older in makeup.' You rebuild her complexion: hydrating prep, a thin layer of luminous foundation only where needed, cream blush, powder only at the center of the face — and the lines she hated were product settling, not her skin."
+      }
+    },
+    {
+      "sectionNumber": 42,
+      "title": "Eye Makeup, Brows, and Lash Services",
+      "unit": "Makeup Fundamentals",
+      "pdfPage": 42,
+      "lessonSlug": "esthetician-makeup-03-eyes-brows-lashes",
+      "teaching": "Brows frame every other decision, and mapping makes them repeatable: the start aligns roughly with the inner eye/nose edge, the highest arch point falls over the outer iris edge, and the tail ends along the line from nose edge to outer eye corner — adjusted to the client's own bone structure, never traced from a stencil of someone else's face. Product follows hair: powder for soft fill, pencil for hair strokes, pomade for definition, each in a shade at or one step lighter than the brow hair for a natural read. Eye makeup hygiene is absolute: pencils sharpened (which shaves a clean surface), wands never double-dipped into mascara (use disposables), shadows applied with clean brushes, and nothing shared between clients without disinfection. A client requests a lash tint the day before her wedding and reports her eyes 'have been itchy all week.' You defer the tint — itchy eyes are a screening failure and the timing leaves no room for a reaction — offer a mascara-and-lash-curl alternative for the day, and document the deferral and its reason.",
+      "prompts": {
+        "explain": "Explain brow mapping, eye-area hygiene rules, and the full tint readiness screen including the substitution that is never allowed.",
+        "checklist": [
+          "Map a practice client's brows with the three measurements and record the adjustments to her natural structure.",
+          "Demonstrate the three hygiene rules on your kit: sharpen a pencil, use a disposable mascara wand, show disinfected brushes.",
+          "Write the tint screening checklist: eye irritation/infection, recent eye surgery, allergy history, patch test per manufacturer — with the defer decision for each positive.",
+          "State the eye-flush response and when tinting is deferred outright."
+        ],
+        "practice": "Complete the brow map, kit hygiene demonstration, and tint screening checklist for trainer review; recite the deferral findings from memory.",
+        "scenario": "A client requests a lash tint the day before her wedding and reports her eyes 'have been itchy all week.' You defer the tint — itchy eyes are a screening failure and the timing leaves no room for a reaction — offer a mascara-and-lash-curl alternative for the day, and document the deferral and its reason."
+      }
+    },
+    {
+      "sectionNumber": 43,
+      "title": "Contour, Highlight, Blush, and Lip Application",
+      "unit": "Makeup Fundamentals",
+      "pdfPage": 43,
+      "lessonSlug": "esthetician-makeup-04-cheeks-lips-contour",
+      "teaching": "Contour and highlight are value painting, and the color-theory lesson's value concept does the work: dark recedes, light advances. Contour goes where shadow naturally falls — the hollow under the cheekbone (found by touch, not by a template), the jaw's edge, the temples or sides of the nose as the face requires — and it is blended until the edge disappears, because a visible contour line is simply a stripe. Highlight lands where light lands: tops of cheekbones, the brow bone, a touch at the cupid's bow. Cream products suit dry and mature skin and are set lightly; powders suit oily skin. On deeper skin tones, contour must be deep enough to read and highlight golden rather than ashy — shade selection is the same two-axis discipline as foundation. A client with a round face has been contouring with two dark lines from ear to mouth corner. You relocate her contour to the true hollow, shorten and blend it upward, move her blush to the upper-cheek sweep — and the 'slimming lines' she drew were actually dragging her face down.",
+      "prompts": {
+        "explain": "Explain value placement for contour and highlight, blush placement by shape and age, and the complete lip sequence with its wear logic.",
+        "checklist": [
+          "Map contour and highlight placements for three face shapes (round, square, long) with one-line reasons each.",
+          "Apply blush three ways on a chart — high sweep, apples only, low placement — and state the visual effect of each.",
+          "Perform a full lip application on a model: prep, line, two thin layers with a blot, edge check.",
+          "Verify a completed face in natural light and record two adjustments the light revealed."
+        ],
+        "practice": "Complete the face-shape maps and the lip application for trainer observation; finish with the natural-light check and recorded adjustments.",
+        "scenario": "A client with a round face has been contouring with two dark lines from ear to mouth corner. You relocate her contour to the true hollow, shorten and blend it upward, move her blush to the upper-cheek sweep — and the 'slimming lines' she drew were actually dragging her face down."
+      }
+    },
+    {
+      "sectionNumber": 44,
+      "title": "Makeup for Occasions: Bridal, Photographic, Mature, and Corrective",
+      "unit": "Makeup Fundamentals",
+      "pdfPage": 44,
+      "lessonSlug": "esthetician-makeup-05-occasions",
+      "teaching": "Occasion makeup is engineering for conditions. Bridal makeup must survive 8–12 hours, tears, hugs, heat, and flash photography: thin set layers, waterproof eye products, the flashback check from the complexion lesson, and a touch-up kit (blotting papers, lip color, powder) assembled for the client. Photographic makeup runs slightly stronger in value and color because cameras flatten both, and it is always reviewed on camera before the client leaves. Corrective work — minimizing the appearance of birthmarks, vitiligo contrast, or post-procedure discoloration with the client's physician's clearance where relevant — uses the color-correction system at full strength and is documented as camouflage, with honest language about what makeup can and cannot do. A bride wants to switch to a new foundation brand on her wedding morning because a friend recommended it. You decline the swap, cite the trial record — the tested foundation, its shade, its 8-hour wear feedback — and offer the friend's brand a trial of its own after the wedding.",
+      "prompts": {
+        "explain": "Explain how occasion makeup is designed by viewing conditions, how the trial process works, and the scheduling math for a bridal party.",
+        "checklist": [
+          "Plan a bridal party schedule: 5 clients × 45 minutes + a 30-minute buffer = total time to quote (4 hours 15 minutes).",
+          "Document a trial: product list, shades, placement notes, photo in expected light, and the client's hour-six feedback line.",
+          "Adapt a full-face design for a mature client: name four substitutions from a standard design and why.",
+          "Write the honest corrective-makeup sentence: what camouflage can do (minimize appearance) and cannot do (change the skin itself)."
+        ],
+        "practice": "Produce the bridal schedule math, a complete trial documentation sheet, and the mature-skin adaptation list. Trainer checks the documentation for reproducibility.",
+        "scenario": "A bride wants to switch to a new foundation brand on her wedding morning because a friend recommended it. You decline the swap, cite the trial record — the tested foundation, its shade, its 8-hour wear feedback — and offer the friend's brand a trial of its own after the wedding."
+      }
+    },
+    {
+      "sectionNumber": 45,
+      "title": "Teaching Makeup Application and Ethical Makeup Retail (Competencies M, S)",
+      "unit": "Makeup Fundamentals",
+      "pdfPage": 45,
+      "lessonSlug": "esthetician-makeup-06-teaching-retail",
+      "teaching": "Competency M — advise clients about colors and types of makeup and instruct them in application techniques — is a teaching service with its own craft. The half-face method carries it: you apply a step to one side of the client's face while narrating, she mirrors it on the other side with your coaching, and errors are corrected at the moment they happen rather than discovered at her mirror tomorrow. Everything is recorded on her face chart — products, shades, placements, and the order of steps — and the routine is sized to her real life: a 10-minute face she will do beats a 40-minute masterpiece she will not. Dexterity, vision, and tremor adaptations (grips, magnifying mirrors, cream products that forgive placement) are offered matter-of-factly, as engineering, not apology. During a makeup lesson, a client struggles with liquid liner due to a hand tremor. You switch her to a pencil-and-smudge technique she can execute reliably, practice it together twice, record it on her chart, and recommend only the pencil — not the liquid liner set you had planned to show her.",
+      "prompts": {
+        "explain": "Explain the half-face teaching method, what a face chart records, and the ethical rules that govern selling makeup inside a lesson.",
+        "checklist": [
+          "Run a half-face teaching sequence for one feature (brows or eyes) with a practice client, narrating each step and coaching her mirror side.",
+          "Complete a face chart for the taught look: products, shades, placements, step order.",
+          "Price a recommended routine honestly: list each product's price and the total before recommending, and name one budget alternative.",
+          "Write the record entry: lesson taught, products purchased, products declined, client's stated routine goal."
+        ],
+        "practice": "Perform the half-face teaching for trainer observation, complete the face chart, and write the priced recommendation with its budget alternative.",
+        "scenario": "During a makeup lesson, a client struggles with liquid liner due to a hand tremor. You switch her to a pencil-and-smudge technique she can execute reliably, practice it together twice, record it on her chart, and recommend only the pencil — not the liquid liner set you had planned to show her."
+      }
+    },
+    {
+      "sectionNumber": 46,
+      "title": "Makeup Tools, Hygiene, and Kit Building",
+      "unit": "Makeup Fundamentals",
+      "pdfPage": 46,
+      "lessonSlug": "esthetician-makeup-07-tools-hygiene-kit",
+      "teaching": "Makeup hygiene is infection control wearing different clothes, and the safety module's rules translate directly. Mascara wands and lip applicators are disposable, one per client, never re-dipped. Pencils are sharpened before each client, shaving a fresh surface. Creams and foundations are decanted to a palette with a disinfected spatula; fingers and used brushes never enter a jar. Brushes are washed after cream or liquid use and on a fixed schedule for powder-only use, dried flat to protect the ferrule glue, and replaced when they shed or splay. Sponges for clients are single-use. Testers at retail are scraped or pumped, never applied from the display surface to skin. A trainee applies mascara with the tube's own wand on two clients in a row 'because they are friends.' You stop the practice, restock disposables at the station, and add the wand rule to the station checklist — friendship is not a disinfection method.",
+      "prompts": {
+        "explain": "Explain makeup-station hygiene rules, brush care schedules, and how a working kit is built and costed by service type.",
+        "checklist": [
+          "Audit a practice kit against the hygiene rules: disposables present, decanting tools present, brushes scheduled, perishables dated. Write the findings.",
+          "Set a brush schedule: cream-use brushes washed after each client day, powder brushes weekly — and state the drying rule.",
+          "Cost a starter complexion kit: list items, prices, and the 3-month replacement items flagged.",
+          "Mix a missing foundation shade from two owned shades and record the ratio that worked (for example 2:1) on the practice chart."
+        ],
+        "practice": "Complete the kit audit and the costed starter-kit list; demonstrate decanting and pencil sharpening for trainer observation.",
+        "scenario": "A trainee applies mascara with the tube's own wand on two clients in a row 'because they are friends.' You stop the practice, restock disposables at the station, and add the wand rule to the station checklist — friendship is not a disinfection method."
+      }
+    },
+    {
+      "sectionNumber": 47,
+      "title": "Makeup Across Skin Tones, Ages, and Client Needs",
+      "unit": "Makeup Fundamentals",
+      "pdfPage": 47,
+      "lessonSlug": "esthetician-makeup-08-diverse-clients",
+      "teaching": "The color lesson's two axes meet real faces here. Depth errors on deeper skin announce themselves as ashiness — a grey, dusty cast from foundations too light or too cool and powders with white bases; the correction is selection, not layering: match depth at the jaw in daylight, choose golden and neutral undertones deliberately, and use translucent rather than white-based setting products. Correction strength scales with depth: the peach that erases darkness on light skin disappears on deep skin, which needs orange to red-orange. Blush and bronzer must be pigmented enough to read — a shade invisible on the skin in the pan's promise is a failed recommendation, however premium the brand. A deep-skinned client has been matched twice into foundations that photograph grey. You identify white-based powder plus a too-cool foundation as the causes, rematch her in daylight with a golden-neutral shade, switch to a translucent setting product, and record the undertone and product change on her record.",
+      "prompts": {
+        "explain": "Explain ashiness and its fixes, how correction scales with depth, and the restraint and adaptation principles for teen, mature, men's, and adaptive services.",
+        "checklist": [
+          "Correct an ashy match: identify the three possible causes from this lesson and the fix for each.",
+          "Select correctors for three depths for the same under-eye darkness: light skin (peach), medium-deep (orange), deepest (red-orange) — and state the scaling rule.",
+          "Write restraint plans for a teen client and an on-camera male client: products, placements, and the goal sentence for each.",
+          "Describe two adaptive-service adjustments and the communication that offers them respectfully."
+        ],
+        "practice": "Complete the ashiness correction analysis, the three-depth corrector selection, and both restraint plans. Trainer verifies one rematch in natural light.",
+        "scenario": "A deep-skinned client has been matched twice into foundations that photograph grey. You identify white-based powder plus a too-cool foundation as the causes, rematch her in daylight with a golden-neutral shade, switch to a translucent setting product, and record the undertone and product change on her record."
+      }
+    },
+    {
+      "sectionNumber": 48,
+      "title": "Natural Looks, Airbrush Orientation, and Specialty Makeup",
+      "unit": "Makeup Fundamentals",
+      "pdfPage": 48,
+      "lessonSlug": "esthetician-makeup-09-airbrush-natural-special",
+      "teaching": "The natural look is the hardest brief because its success is invisible. Work subtractively: even the skin only where it is uneven (spot foundation, not a full face), correct only the darkness that survives foundation, groom brows without redrawing them, curl lashes and add one coat of mascara, finish lips with tint rather than architecture. The test is conversation distance in daylight — if a viewer can name the products, there is too much of something. Natural work is also the honest retail bridge: the client who learns a 6-minute version of this look owns a routine she will use daily, which is competency M's teaching goal in its purest form. A bridal client requests airbrush 'because it lasts forever.' You correct the claim honestly — airbrush wears excellently when applied and set correctly, and the trial will prove its wear on her skin — then book the trial rather than selling the legend.",
+      "prompts": {
+        "explain": "Explain the natural look's subtractive method, airbrush operating figures and hygiene, and how distance design scales a look for camera and stage.",
+        "checklist": [
+          "Design a natural look for a practice client: list each product, its placement, and the one product you deliberately omitted and why.",
+          "State the airbrush working figures from this lesson (pressure range, distance, layering rule) and the post-session cleaning rule.",
+          "Scale one look three ways: conversation distance, camera, stage — name what strengthens at each step.",
+          "Document a specialty look for continuity: products, shades, placements, and a labeled face chart."
+        ],
+        "practice": "Produce the natural-look design, recite the airbrush figures and hygiene rules, and file the continuity documentation for a specialty look.",
+        "scenario": "A bridal client requests airbrush 'because it lasts forever.' You correct the claim honestly — airbrush wears excellently when applied and set correctly, and the trial will prove its wear on her skin — then book the trial rather than selling the legend."
+      }
+    },
+    {
+      "sectionNumber": 49,
+      "title": "Checkpoint: Makeup Fundamentals",
+      "unit": "Makeup Fundamentals",
+      "pdfPage": 49,
+      "lessonSlug": "esthetician-makeup-fundamentals-checkpoint",
+      "teaching": "This section reviews the whole of Makeup Fundamentals — Color Theory: The Wheel, Undertone, and Depth (Competency J); Skin Preparation, Foundation, and Complexion Work; Eye Makeup, Brows, and Lash Services; Contour, Highlight, Blush, and Lip Application; Makeup for Occasions: Bridal, Photographic, Mature, and Corrective; Teaching Makeup Application and Ethical Makeup Retail (Competencies M, S); Makeup Tools, Hygiene, and Kit Building; Makeup Across Skin Tones, Ages, and Client Needs; Natural Looks, Airbrush Orientation, and Specialty Makeup. Work it after completing the module's lessons and before moving on: the checkpoint standard is that you can explain each lesson's deciding facts in your own words, perform its safety rules without prompting, and name the findings that would make you stop, modify, or refer. Return to any lesson whose summary you cannot teach back, and record the restudy in your learning log. A completed workbook section, like a passed quiz, does not establish practical competence — your trainer's observation of the live skill does.",
+      "prompts": {
+        "explain": "Explain the unifying safety or scope principle that connects these lessons in Makeup Fundamentals: Color Theory: The Wheel, Undertone, and Depth (Competency J); Skin Preparation, Foundation, and Complexion Work; Eye Makeup, Brows, and Lash Services; Contour, Highlight, Blush, and Lip Application; Makeup for Occasions: Bridal, Photographic, Mature, and Corrective; Teaching Makeup Application and Ethical Makeup Retail (Competencies M, S); Makeup Tools, Hygiene, and Kit Building; Makeup Across Skin Tones, Ages, and Client Needs; Natural Looks, Airbrush Orientation, and Specialty Makeup — and give one treatment-room moment where that principle changes what you do.",
+        "checklist": [
+          "Restudy check for Makeup Fundamentals: I can state the module's key figures from memory",
+          "I can name the module's absolute contraindications without looking",
+          "I can perform the module's core sequence in order",
+          "I have logged every gap I found and the lesson I restudied for it"
+        ],
+        "practice": "Teach-back drill for Makeup Fundamentals: pick the lesson in this module you found hardest and teach its core procedure aloud to your trainer in under five minutes, including its stop rules.",
+        "scenario": "A client scenario touches two lessons in Makeup Fundamentals at once (Color Theory: The Wheel, Undertone, and Depth (Competency J) and Natural Looks, Airbrush Orientation, and Specialty Makeup). Write which lesson governs each decision in the scenario and what you would do first, and why."
+      }
+    },
+    {
+      "sectionNumber": 50,
+      "title": "Indiana Esthetician Licensing: Requirements and the PLA",
+      "unit": "State Laws & Licensing Requirements",
+      "pdfPage": 50,
+      "lessonSlug": "esthetician-law-01-indiana-licensing",
+      "teaching": "Two finish lines govern your career, and confusing them misleads clients and employers. Finish line one is this program: the signed Appendix A for Esthetician (RAPIDS 2089CB) — 20 competencies (A–T) and 300 hours of related instruction, recorded by the sponsor. Finish line two is the Indiana esthetician license, issued by the Professional Licensing Agency under the State Board of Cosmetology and Barber Examiners, on the state's own conditions: approved education, examination, application, and fees as current Indiana law and rule (IC 25-8 and 820 IAC) provide. Completing the apprenticeship supports the licensing pathway the state recognizes; it does not itself print a license, and no one in this program may tell a student otherwise. A graduate completes her 20 competencies and 300 RTI hours and updates her social profile to 'Licensed Esthetician.' You correct it the same day: she is a program completer and license applicant until the PLA issues the license, and the profile changes then — a distinction that protects her and the public.",
+      "prompts": {
+        "explain": "Explain the two finish lines — apprenticeship completion versus Indiana licensure — who issues each, and how you verify current requirements.",
+        "checklist": [
+          "Write the two finish lines in your own words, one sentence each, and what document proves each.",
+          "Find the PLA esthetician page (official source) and record three facts from it with today's verification date: an education condition, the examination route, and one application item.",
+          "A salon offers you work 'since you've basically finished.' State the correction: services requiring a license wait for the license itself.",
+          "List the three authoritative sources in verification order."
+        ],
+        "practice": "Write the two-finish-lines summary and complete the PLA verification record with dated facts. Trainer checks the sources are official and current.",
+        "scenario": "A graduate completes her 20 competencies and 300 RTI hours and updates her social profile to 'Licensed Esthetician.' You correct it the same day: she is a program completer and license applicant until the PLA issues the license, and the profile changes then — a distinction that protects her and the public."
+      }
+    },
+    {
+      "sectionNumber": 51,
+      "title": "Scope, Facility Rules, and Prohibited Services",
+      "unit": "State Laws & Licensing Requirements",
+      "pdfPage": 51,
+      "lessonSlug": "esthetician-law-02-scope-rules",
+      "teaching": "Scope is the line this whole course keeps meeting: superficial cosmetic work on intact skin is yours; diagnosis, treatment of disease, medium and deep peels, injectables, laser procedures reserved to other licenses, and any service your license does not name are not. Indiana's facility rules make the boundary physical: licensed establishments, sanitation per 820 IAC (disinfection, linens, water supply, waste), licenses displayed or available as the rules require, and services matched to the licenses actually held in the room. A service does not become legal because the facility is busy, the client insists, or the machine was expensive. A facility owner asks you to run the new laser device 'since clients keep asking.' You ask for the board basis for esthetician operation of that device, find none in current rule, and decline to operate it — offering the in-scope services you can legally deliver while the owner seeks written guidance.",
+      "prompts": {
+        "explain": "Explain the esthetician scope boundary, how facility and sanitation rules express it daily, and the refusal script for an out-of-scope request.",
+        "checklist": [
+          "Sort eight services into in-scope / out-of-scope for an Indiana esthetician with one-line reasons (superficial peel per protocol — in; medium peel — out; diagnosis of a rash — out; facial massage — in).",
+          "Deliver the refusal script aloud for two requests: a medium peel and an injectable-adjacent service.",
+          "Find one sanitation rule in 820 IAC and write how your room complies with it daily.",
+          "State the verification step before adopting any new device service at a facility."
+        ],
+        "practice": "Complete the scope sort, deliver both refusal scripts, and file the 820 IAC compliance note. Trainer checks the sort against current rule sources.",
+        "scenario": "A facility owner asks you to run the new laser device 'since clients keep asking.' You ask for the board basis for esthetician operation of that device, find none in current rule, and decline to operate it — offering the in-scope services you can legally deliver while the owner seeks written guidance."
+      }
+    },
+    {
+      "sectionNumber": 52,
+      "title": "Records, Renewal, and Professional Accountability",
+      "unit": "State Laws & Licensing Requirements",
+      "pdfPage": 52,
+      "lessonSlug": "esthetician-law-03-records-renewal-discipline",
+      "teaching": "Your paperwork is your license's memory. Client records (competency R in daily dress) are dated, factual, and corrected by amendment, never by erasure: an error is struck through, initialed, and dated, so the trail shows both the mistake and its correction. Service records capture what an auditor needs — consultation findings, products and protocols used, reactions, referrals — and nothing they do not (no card numbers, no gossip, no diagnoses). Retention follows current rule and facility policy; when the two differ, keep the longer. The same discipline covers your own credentials: certificates, training records for devices and products, and this program's competency sign-offs. An inspector asks for the record of a client who reported a reaction 14 months ago. Your file produces the dated consultation, the product and protocol used, the reaction note, the follow-up call entry, and the referral — a complete trail that answers the complaint without a single reconstructed memory.",
+      "prompts": {
+        "explain": "Explain record-correction by amendment, what a service record must and must not contain, and how renewal tracking and documentation protect the license.",
+        "checklist": [
+          "Correct a sample record entry properly: strike-through, initial, date, amended entry — and state why erasure is prohibited.",
+          "Build your renewal tracker: license, cycle source (PLA), deadline, reminder dates at 90/30/7 days.",
+          "List what belongs in a service record and two items that never belong (full card numbers, diagnostic labels).",
+          "Write the one-paragraph account of a reaction incident as an auditor should be able to read it in two years."
+        ],
+        "practice": "Complete the record-correction exercise and the renewal tracker; write the incident account. Trainer checks the amendment format and the tracker's reminder dates.",
+        "scenario": "An inspector asks for the record of a client who reported a reaction 14 months ago. Your file produces the dated consultation, the product and protocol used, the reaction note, the follow-up call entry, and the referral — a complete trail that answers the complaint without a single reconstructed memory."
+      }
+    },
+    {
+      "sectionNumber": 53,
+      "title": "Checkpoint: State Laws & Licensing Requirements",
+      "unit": "State Laws & Licensing Requirements",
+      "pdfPage": 53,
+      "lessonSlug": "esthetician-state-laws-licensing-checkpoint",
+      "teaching": "This section reviews the whole of State Laws & Licensing Requirements — Indiana Esthetician Licensing: Requirements and the PLA; Scope, Facility Rules, and Prohibited Services; Records, Renewal, and Professional Accountability. Work it after completing the module's lessons and before moving on: the checkpoint standard is that you can explain each lesson's deciding facts in your own words, perform its safety rules without prompting, and name the findings that would make you stop, modify, or refer. Return to any lesson whose summary you cannot teach back, and record the restudy in your learning log. A completed workbook section, like a passed quiz, does not establish practical competence — your trainer's observation of the live skill does.",
+      "prompts": {
+        "explain": "Explain the unifying safety or scope principle that connects these lessons in State Laws & Licensing Requirements: Indiana Esthetician Licensing: Requirements and the PLA; Scope, Facility Rules, and Prohibited Services; Records, Renewal, and Professional Accountability — and give one treatment-room moment where that principle changes what you do.",
+        "checklist": [
+          "Restudy check for State Laws & Licensing Requirements: I can state the module's key figures from memory",
+          "I can name the module's absolute contraindications without looking",
+          "I can perform the module's core sequence in order",
+          "I have logged every gap I found and the lesson I restudied for it"
+        ],
+        "practice": "Teach-back drill for State Laws & Licensing Requirements: pick the lesson in this module you found hardest and teach its core procedure aloud to your trainer in under five minutes, including its stop rules.",
+        "scenario": "A client scenario touches two lessons in State Laws & Licensing Requirements at once (Indiana Esthetician Licensing: Requirements and the PLA and Records, Renewal, and Professional Accountability). Write which lesson governs each decision in the scenario and what you would do first, and why."
+      }
+    },
+    {
+      "sectionNumber": 54,
+      "title": "Spa Operations: Scheduling, Pricing, and Inventory (Competency H)",
+      "unit": "Retailing, Client Care & Business Practices",
+      "pdfPage": 54,
+      "lessonSlug": "esthetician-business-01-spa-operations",
+      "teaching": "Competency H includes running the place, and operations is arithmetic with a clock. Scheduling: a 60-minute facial is not a 60-minute booking — it is 60 minutes plus the turnover (room reset plus disinfectant contact time, realistically 10–15 minutes), so a bookable slot is 75 minutes and a practitioner promising back-to-back facials on the hour is promising to skip disinfection. Pricing: a service price is built, not felt — product cost per service (backbar amounts), plus time at the practitioner's rate, plus an overhead share (rent, laundry, disposables), checked against the market. When a client asks why a service costs what it costs, that build is the honest answer. A spa double-books you 'to fit everyone in,' leaving no turnover between facials. You show the arithmetic — the disinfectant's 10-minute contact time alone exceeds the zero-minute gap — and propose the 75-minute slot grid, which the owner adopts after seeing the utilization math holds up.",
+      "prompts": {
+        "explain": "Explain turnover-buffer scheduling, the components of a service price, and how reorder points and utilization are calculated and used.",
+        "checklist": [
+          "Build a day schedule: four 60-minute facials with 15-minute turnovers starting at 9:00 — state the finish time (9:00 + 4×75 = 300 minutes → 2:00 p.m.).",
+          "Price a facial: backbar cost $6, 60 minutes of practitioner time, overhead share $14 — assemble the floor price and name each component.",
+          "Set a reorder point: an item sells 4/week, lead time is 1.5 weeks, safety stock 2 — reorder at 8 units. Show the math.",
+          "Compute utilization: 30 booked hours of 40 available = 75%. State one scheduling change the figure suggests."
+        ],
+        "practice": "Complete the schedule build, pricing assembly, and reorder-point calculation with all math shown. Trainer verifies each figure.",
+        "scenario": "A spa double-books you 'to fit everyone in,' leaving no turnover between facials. You show the arithmetic — the disinfectant's 10-minute contact time alone exceeds the zero-minute gap — and propose the 75-minute slot grid, which the owner adopts after seeing the utilization math holds up."
+      }
+    },
+    {
+      "sectionNumber": 55,
+      "title": "Client Records and Ethical Retail Transactions (Competencies R, S)",
+      "unit": "Retailing, Client Care & Business Practices",
+      "pdfPage": 55,
+      "lessonSlug": "esthetician-business-02-records-retail-ethics",
+      "teaching": "Competency R is one sentence in the standard — keep records of client needs and preferences and the services provided — and a career of discipline in practice. Write observations, not opinions: 'cluster of open comedones across nose and chin' is a record; 'bad skin' is a judgment. Record the consultation, the plan, products and protocols, reactions and referrals, and the client's own stated preferences (fragrance-free, no steam, prefers morning appointments). Correct by amendment. Store records so other clients cannot see them, discuss them only within the care team, and never photograph or post record content. When a client asks for her record, the facility's policy and current law govern the process — and a complete record makes that request easy to honor. A client disputes a charge, saying she was quoted less. Your record shows the written quote, her signed acceptance, the products used, and the receipt — the conversation takes two minutes, ends with the documented figure, and she rebooks because the record treated her fairly.",
+      "prompts": {
+        "explain": "Explain the observation standard for records, how corrections and confidentiality work, and the ethical structure of a retail transaction.",
+        "checklist": [
+          "Rewrite three opinion entries as observations ('skin looked terrible' → observable facts).",
+          "Write a complete record for a simulated visit: consultation finding, service, products, reaction check, preference noted, next plan.",
+          "State the pre-purchase return conversation for an opened-cosmetics policy in two sentences.",
+          "List what a transaction record contains and the one data type that never enters service notes."
+        ],
+        "practice": "Complete the observation rewrites and the simulated-visit record; deliver the return-policy conversation aloud. Trainer checks for observation-only language.",
+        "scenario": "A client disputes a charge, saying she was quoted less. Your record shows the written quote, her signed acceptance, the products used, and the receipt — the conversation takes two minutes, ends with the documented figure, and she rebooks because the record treated her fairly."
+      }
+    },
+    {
+      "sectionNumber": 56,
+      "title": "Client Care, Retention, and Building a Professional Career",
+      "unit": "Retailing, Client Care & Business Practices",
+      "pdfPage": 56,
+      "lessonSlug": "esthetician-business-03-client-care-career",
+      "teaching": "Clients return to systems, not to luck. The care cycle: a welcome that uses her name and her record ('last time the enzyme treatment suited you better than the scrub — we'll stay with that'), the consultation update, the service itself, aftercare teaching with teach-back, and rebooking before she leaves — because a plan with a date is a plan, and 'call us sometime' is a goodbye. Follow-up contact 24–72 hours after a first service, a new product, or any corrective work catches reactions while they are small and tells the client the relationship outlasts the transaction. Track the simple metrics: rebooking rate, retention at 90 days, retail attachment — and read them as information about your care, not as pressure to sell. A client messages that her skin 'looks worse' three days after her first enzyme facial. Your 48-hour follow-up rhythm means you are already in contact: you ask the three scripted questions, learn she started a new scrub at home the next day, connect the two factually, adjust the plan, and document — recovery handled inside the relationship, not in a review thread.",
+      "prompts": {
+        "explain": "Explain the client-care cycle, the complaint-recovery sequence, and the early-career metrics and portfolio habits that build a book.",
+        "checklist": [
+          "Write the follow-up script for a first-time peel client at 48 hours: three questions, in order.",
+          "Compute a rebooking rate: 17 of 20 clients rebooked = 85%. State whether that is healthy and one care change if it were 40%.",
+          "Draft the complaint-recovery response for a client whose facial 'did nothing,' using the record and the sequence.",
+          "List the portfolio contents you will maintain from your first month of practice."
+        ],
+        "practice": "Write the follow-up script, the rebooking calculation, and the complaint response. Trainer checks tone and record use.",
+        "scenario": "A client messages that her skin 'looks worse' three days after her first enzyme facial. Your 48-hour follow-up rhythm means you are already in contact: you ask the three scripted questions, learn she started a new scrub at home the next day, connect the two factually, adjust the plan, and document — recovery handled inside the relationship, not in a review thread."
+      }
+    },
+    {
+      "sectionNumber": 57,
+      "title": "Checkpoint: Retailing, Client Care & Business Practices",
+      "unit": "Retailing, Client Care & Business Practices",
+      "pdfPage": 57,
+      "lessonSlug": "esthetician-retailing-client-care-business-checkpoint",
+      "teaching": "This section reviews the whole of Retailing, Client Care & Business Practices — Spa Operations: Scheduling, Pricing, and Inventory (Competency H); Client Records and Ethical Retail Transactions (Competencies R, S); Client Care, Retention, and Building a Professional Career. Work it after completing the module's lessons and before moving on: the checkpoint standard is that you can explain each lesson's deciding facts in your own words, perform its safety rules without prompting, and name the findings that would make you stop, modify, or refer. Return to any lesson whose summary you cannot teach back, and record the restudy in your learning log. A completed workbook section, like a passed quiz, does not establish practical competence — your trainer's observation of the live skill does.",
+      "prompts": {
+        "explain": "Explain the unifying safety or scope principle that connects these lessons in Retailing, Client Care & Business Practices: Spa Operations: Scheduling, Pricing, and Inventory (Competency H); Client Records and Ethical Retail Transactions (Competencies R, S); Client Care, Retention, and Building a Professional Career — and give one treatment-room moment where that principle changes what you do.",
+        "checklist": [
+          "Restudy check for Retailing, Client Care & Business Practices: I can state the module's key figures from memory",
+          "I can name the module's absolute contraindications without looking",
+          "I can perform the module's core sequence in order",
+          "I have logged every gap I found and the lesson I restudied for it"
+        ],
+        "practice": "Teach-back drill for Retailing, Client Care & Business Practices: pick the lesson in this module you found hardest and teach its core procedure aloud to your trainer in under five minutes, including its stop rules.",
+        "scenario": "A client scenario touches two lessons in Retailing, Client Care & Business Practices at once (Spa Operations: Scheduling, Pricing, and Inventory (Competency H) and Client Care, Retention, and Building a Professional Career). Write which lesson governs each decision in the scenario and what you would do first, and why."
+      }
+    },
+    {
+      "sectionNumber": 58,
+      "title": "Licensing Exam Strategy and Content Map",
+      "unit": "State Licensing Exam Preparation",
+      "pdfPage": 58,
+      "lessonSlug": "esthetician-exam-01-strategy",
+      "teaching": "Exam preparation is a logistics problem with a knowledge core. Start from the map: this course's nine subjects are your content areas, weighted by their RTI hours — Anatomy, Physiology & Skin Disorders (60), Skin Types & Product Selection (60), and Makeup (60) dominate; Facial Techniques and Methods & Safety carry 40 each; History, Law, Business, and this module carry 10 each. A study plan that spends equal time on all nine misprices the exam. Weight by hours first, then by your checkpoint error rates: the subject where you are weakest gets the next study block, not the subject you enjoy. A student plans equal study time for all nine subjects and all of it in the final weekend. You rebuild her plan: hours weighted 60-60-60 first, her two weakest checkpoints given the moved hours, practice sets spread over two weeks, and the last evening kept for rest.",
+      "prompts": {
+        "explain": "Explain how you weight a study plan by RTI hours and weak areas, and the pacing and elimination mechanics you will use in the examination room.",
+        "checklist": [
+          "Build your weighted study plan: allocate 20 study hours across the nine subjects by RTI weight, then move 2 hours to your weakest checkpoint subject and show both allocations.",
+          "Compute pacing for a 100-question, 120-minute exam (1.2 min/question) and your 25-question checkpoint times (30, 60, 90 minutes).",
+          "Dissect three sample stems: underline the ask, eliminate two options in writing, justify the survivor.",
+          "List your three weakest subjects from checkpoint scores and the module lessons you will restudy for each."
+        ],
+        "practice": "Produce the weighted study plan with both allocations, the pacing computation, and the three dissected stems. Trainer checks the arithmetic and the weighting logic.",
+        "scenario": "A student plans equal study time for all nine subjects and all of it in the final weekend. You rebuild her plan: hours weighted 60-60-60 first, her two weakest checkpoints given the moved hours, practice sets spread over two weeks, and the last evening kept for rest."
+      }
+    },
+    {
+      "sectionNumber": 59,
+      "title": "Guided Review: Science, Safety, and Services",
+      "unit": "State Licensing Exam Preparation",
+      "pdfPage": 59,
+      "lessonSlug": "esthetician-exam-02-review",
+      "teaching": "This review runs the exam's center of gravity. Science: the five epidermal strata in order, barrier lipids and the acid mantle at pH 4.5–5.5, turnover at roughly 28 days stretching to 45, Fitzpatrick I–VI and the PIH risk that rises with type, acne grades and the rosacea pattern (papules without comedones), ABCDE lesion description. Safety: cleaning before disinfection, contact time commonly 10 minutes, sterilization for what penetrates skin, the bloodborne incident sequence, absolute versus relative contraindications, isotretinoin and retinoid rules for waxing and peels. If any figure in this paragraph is unfamiliar, it is not a review item — it is a restudy assignment, and the gap list routes you to its lesson today. A student breezes the service sequences but cannot order the epidermal strata or state the acid-mantle range. Her gap list routes her to the histology lesson for a full restudy before the final assessment, while her service knowledge needs only the light review she planned — the plan follows the evidence, not the ego.",
+      "prompts": {
+        "explain": "Summarize the high-yield science, safety, and service content of this review and explain how the gap list routes weaknesses back to lessons.",
+        "checklist": [
+          "Write the five strata, the never-extract set, and the six-step facial sequence from memory; score yourself against the lessons and log every miss on the gap list.",
+          "Recite the figure set: acid mantle pH, turnover days (young/older), steamer distance/time, contact time, sunscreen dose, alginate set time.",
+          "Route each gap-list item to its lesson slug and schedule the restudy before the final assessment.",
+          "Answer your trainer's five oral spot-checks drawn from the boundary set."
+        ],
+        "practice": "Produce the memory-written sets with self-scoring, the completed gap list with lesson routes, and pass the trainer's oral spot-checks.",
+        "scenario": "A student breezes the service sequences but cannot order the epidermal strata or state the acid-mantle range. Her gap list routes her to the histology lesson for a full restudy before the final assessment, while her service knowledge needs only the light review she planned — the plan follows the evidence, not the ego."
+      }
+    },
+    {
+      "sectionNumber": 60,
+      "title": "Checkpoint: State Licensing Exam Preparation",
+      "unit": "State Licensing Exam Preparation",
+      "pdfPage": 60,
+      "lessonSlug": "esthetician-state-licensing-exam-preparation-checkpoint",
+      "teaching": "This section reviews the whole of State Licensing Exam Preparation — Licensing Exam Strategy and Content Map; Guided Review: Science, Safety, and Services. Work it after completing the module's lessons and before moving on: the checkpoint standard is that you can explain each lesson's deciding facts in your own words, perform its safety rules without prompting, and name the findings that would make you stop, modify, or refer. Return to any lesson whose summary you cannot teach back, and record the restudy in your learning log. A completed workbook section, like a passed quiz, does not establish practical competence — your trainer's observation of the live skill does.",
+      "prompts": {
+        "explain": "Explain the unifying safety or scope principle that connects these lessons in State Licensing Exam Preparation: Licensing Exam Strategy and Content Map; Guided Review: Science, Safety, and Services — and give one treatment-room moment where that principle changes what you do.",
+        "checklist": [
+          "Restudy check for State Licensing Exam Preparation: I can state the module's key figures from memory",
+          "I can name the module's absolute contraindications without looking",
+          "I can perform the module's core sequence in order",
+          "I have logged every gap I found and the lesson I restudied for it"
+        ],
+        "practice": "Teach-back drill for State Licensing Exam Preparation: pick the lesson in this module you found hardest and teach its core procedure aloud to your trainer in under five minutes, including its stop rules.",
+        "scenario": "A client scenario touches two lessons in State Licensing Exam Preparation at once (Licensing Exam Strategy and Content Map and Guided Review: Science, Safety, and Services). Write which lesson governs each decision in the scenario and what you would do first, and why."
+      }
+    },
+    {
+      "sectionNumber": 61,
+      "title": "Esthetician Apprenticeship — Final Examination",
+      "unit": "State Licensing Exam Preparation",
+      "pdfPage": 61,
+      "lessonSlug": "esthetician-final-exam",
+      "teaching": "This section prepares you for the course Final Examination, which samples all nine RTI subjects roughly in proportion to their registered hours — the three 60-hour subjects most heavily, the 40-hour subjects next, the 10-hour subjects least — with no lesson quiz question reused verbatim. Prepare from your gap list: restudy each routed lesson, recite the figure sets aloud (acid mantle pH 4.5–5.5, turnover about 28 days rising toward 45, steamer roughly 45–60 cm for 8–12 minutes, disinfectant contact time commonly 10 minutes, sunscreen about 1/4 teaspoon for the face), and write every sequence from memory before checking it. Passing is 80%. The examination does not establish practical competence and does not confer a license; both remain with your trainer's observation and the Indiana PLA respectively.",
+      "prompts": {
+        "explain": "Explain how the Final Examination's question distribution follows the registered RTI hours, and how that distribution should have shaped your study plan across the nine subjects.",
+        "checklist": [
+          "My gap list is closed: every routed lesson restudied",
+          "I can write the five epidermal strata and the never-extract set from memory",
+          "I can state the figure set (pH, turnover, steamer, contact time, SPF dose) without looking",
+          "I have a pacing plan for the examination and a full night's sleep before it"
+        ],
+        "practice": "Sit a timed self-test: 48 practice questions in 58 minutes (the 1.2-minutes-per-question pace), then mark every miss onto the gap list with its lesson route.",
+        "scenario": "On examination day you reach a safety question you cannot fully resolve between two options. Write the decision rule you apply, the option type you choose, and what you do with the remaining time on that question."
+      }
+    }
+  ]
+}

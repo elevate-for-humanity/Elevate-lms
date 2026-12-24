@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-skin-06-product-selection-protocols",
+  "moduleSlug": "skin-types-conditions-product-selection",
+  "title": "Selecting and Applying Cosmetic Products (Competency D)",
+  "type": "lesson",
+  "durationMinutes": 330,
+  "hourCategory": "Skin Types, Conditions & Product Selection",
+  "objectives": [
+    "Select products by matching goal, observation, history, and manufacturer instructions — in that order",
+    "Sequence a home regimen by product form and function, morning and evening",
+    "Apply patch testing, expiry, and storage rules to every product decision"
+  ],
+  "keyTerms": [
+    {
+      "term": "Regimen",
+      "definition": "A client's ordered set of home products with amounts, frequency, and sequence."
+    },
+    {
+      "term": "Vehicle",
+      "definition": "The base that carries active ingredients — gel, lotion, cream, ointment — chosen by skin type and condition."
+    },
+    {
+      "term": "Patch test",
+      "definition": "A trial application on a small area, observed over the manufacturer-stated period, before wider use."
+    },
+    {
+      "term": "Expiry / PAO",
+      "definition": "The expiration date or period-after-opening symbol (for example 12M) after which a product should be discarded."
+    },
+    {
+      "term": "Layering order",
+      "definition": "The application sequence — thinnest to thickest, water-based before oil-based, sunscreen last in the morning."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Competency D — select and apply cosmetic products such as creams, lotions, and tonics — sounds simple and is where most client harm quietly happens: the right product for the wrong skin, the right ingredient at the wrong frequency, three good products stacked into a reaction. Work the selection method in order. One, the goal in the client's words. Two, your observations from analysis. Three, her history — medications, allergies, current products, prior reactions. Four, the manufacturer's instructions for the specific product: site, amount, frequency, contraindications. A product that fails any one of the four checks is not selected, however popular it is.</p><h2>In Depth</h2><p>Vehicle and sequence carry the plan. Gels suit oily skin; lotions suit combination; creams and ointments serve dry and compromised skin. Morning order: cleanse (or rinse), treat (water-based serum), moisturize, protect (SPF 30 or higher, about ¼ teaspoon for the face — roughly two finger-lengths of product — reapplied every 2 hours outdoors). Evening order: cleanse, treat (the active step, at its prescribed frequency), moisturize. Introduce one new product at a time, about 2 weeks apart, so a reaction has an identifiable cause. Check expiry and PAO dates at selection, store products away from heat and steam, and never decant professional products into unlabeled containers.</p><h2>Procedure and Practice Sequence</h2><ol><li>Build morning and evening regimens for two profiles (oily-dehydrated; dry-sensitive) using the vehicle rules, with amounts and frequencies written out.</li><li>A client uses SPF 'a pea-sized amount.' Correct the dose: about ¼ teaspoon (two finger-lengths) for the face, and state the reapplication rule.</li><li>Introduce-one-at-a-time: a client bought four new products and reacted. Explain why you cannot identify the culprit and design the 2-week-interval restart.</li><li>Inspect three products for expiry/PAO and storage problems and record your findings.</li></ol><h2>Safety, Scope, and Correction</h2><p>A reaction's cause can only be found if variables change one at a time. Starting everything at once — in the treatment room or at home — destroys the information you need when something goes wrong.</p><h2>Worked Example</h2><p>A client returns with a rash after starting a cleanser, serum, moisturizer, and acid toner in the same week. You stop all four, return her to her previously tolerated basics, document the reaction and products, and restart introductions one product every 2 weeks — noting that the pattern, not any single product, is the first finding.</p><h2>Supervised Practice</h2><p>Write both regimens with doses and frequencies, complete the product inspection, and explain the restart plan for the four-product reaction. Trainer checks doses against the lesson figures.</p><h2>Key Terms Review</h2><ul><li><strong>Regimen</strong> — A client's ordered set of home products with amounts, frequency, and sequence.</li><li><strong>Vehicle</strong> — The base that carries active ingredients — gel, lotion, cream, ointment — chosen by skin type and condition.</li><li><strong>Patch test</strong> — A trial application on a small area, observed over the manufacturer-stated period, before wider use.</li><li><strong>Expiry / PAO</strong> — The expiration date or period-after-opening symbol (for example 12M) after which a product should be discarded.</li><li><strong>Layering order</strong> — The application sequence — thinnest to thickest, water-based before oil-based, sunscreen last in the morning.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The correct sunscreen amount for the face is about:",
+        "choices": [
+          "A pea-sized amount",
+          "One fingertip",
+          "A full tablespoon",
+          "¼ teaspoon — roughly two finger-lengths"
+        ],
+        "answerIndex": 3,
+        "rationale": "Under-application is the most common SPF failure; the lesson dose is ¼ teaspoon for the face.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client reacted after starting four products in one week. The first finding is:",
+        "choices": [
+          "The acid toner, certainly",
+          "The culprit cannot be identified because all variables changed at once",
+          "The last product she bought",
+          "The most expensive product"
+        ],
+        "answerIndex": 1,
+        "rationale": "One-at-a-time introduction exists precisely to keep reactions attributable.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Products should be introduced into a regimen:",
+        "choices": [
+          "One at a time, about 2 weeks apart",
+          "All at once for faster results",
+          "Two per day",
+          "Only on weekends"
+        ],
+        "answerIndex": 0,
+        "rationale": "Spacing introductions preserves the ability to identify reaction causes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Regimen\"?",
+        "choices": [
+          "The base that carries active ingredients — gel, lotion, cream, ointment — chosen by skin type and condition.",
+          "A trial application on a small area, observed over the manufacturer-stated period, before wider use.",
+          "The expiration date or period-after-opening symbol (for example 12M) after which a product should be discarded.",
+          "A client's ordered set of home products with amounts, frequency, and sequence."
+        ],
+        "answerIndex": 3,
+        "rationale": "Regimen: A client's ordered set of home products with amounts, frequency, and sequence.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Vehicle\"?",
+        "choices": [
+          "The base that carries active ingredients — gel, lotion, cream, ointment — chosen by skin type and condition.",
+          "A client's ordered set of home products with amounts, frequency, and sequence.",
+          "A trial application on a small area, observed over the manufacturer-stated period, before wider use.",
+          "The expiration date or period-after-opening symbol (for example 12M) after which a product should be discarded."
+        ],
+        "answerIndex": 0,
+        "rationale": "Vehicle: The base that carries active ingredients — gel, lotion, cream, ointment — chosen by skin type and condition.",
+        "type": "recall"
+      }
+    ]
+  }
+}

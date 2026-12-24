@@ -1,0 +1,105 @@
+{
+  "slug": "bk6-02-cash-controls-and-fraud",
+  "moduleSlug": "bk-m06-bank-rec",
+  "title": "Cash Controls: Separation, Petty Cash, and the Errors That Hide Theft",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Bank Reconciliation & Cash Controls",
+  "objectives": [
+    "Design basic cash controls for a small business with few staff",
+    "Administer a petty cash fund using the imprest system",
+    "Recognize lapping and other cash skimming patterns in receivables"
+  ],
+  "keyTerms": [
+    {
+      "term": "Imprest system",
+      "definition": "Petty cash is kept at a fixed amount; reimbursement restores it to that amount and is supported by vouchers totaling the reimbursement."
+    },
+    {
+      "term": "Petty cash voucher",
+      "definition": "A signed slip for every petty cash disbursement stating date, amount, purpose, and account."
+    },
+    {
+      "term": "Lapping",
+      "definition": "Covering a stolen customer payment with a later payment from another customer, rolling the shortage forward."
+    },
+    {
+      "term": "Skimming",
+      "definition": "Stealing cash before it is recorded, so the books never show it existed."
+    },
+    {
+      "term": "Surprise count",
+      "definition": "An unannounced count of cash on hand by someone other than the custodian, compared to the book amount."
+    },
+    {
+      "term": "Cash over/short",
+      "definition": "The small difference between recorded sales and actual cash, recorded to its own account and monitored for patterns."
+    }
+  ],
+  "contentHtml": "<p>Cash is the easiest asset to steal and the hardest to trace, so controls around cash are designed before trust is tested, not after. The principles fit any size business: the person who opens mail and lists checks is not the person who posts payments; deposits are made intact and daily \u2014 never pay expenses out of undeposited receipts; bank reconciliations are done by someone who does not handle cash; and every cash fund is counted by surprise at irregular intervals. None of this accuses anyone. Controls protect honest employees from suspicion as much as they protect the business from dishonest ones, and a bookkeeper who installs them calmly, as routine, will be thanked for it the first time a bank error \u2014 not an employee \u2014 turns out to explain a shortage.</p><h3>How it works</h3><p>Run petty cash by the imprest system. The fund is fixed at $200. During the month, vouchers accumulate: postage $23.40, delivery fuel $41.75, office supplies $18.60, cleaning $35.00 \u2014 total vouchers $118.75. Cash remaining in the box should be $200 \u2212 $118.75 = $81.25. Count it: $79.25 is there, so the fund is $2.00 short. Reimbursement request = vouchers $118.75 + shortage $2.00 = $120.75, which restores the fund to exactly $200. The entry: debit Postage $23.40, Fuel $41.75, Office Supplies $18.60, Cleaning $35.00, Cash Over/Short $2.00; credit Cash \u2014 Checking $120.75. Debits total $120.75. The shortage is recorded openly in its own account \u2014 if Cash Over/Short counts stay tiny and random, they are noise; if one custodian's fund is short every month, the account tells that story in numbers no one has to accuse anyone to see.</p><h3>Worked example \u2014 follow the numbers</h3><p>Learn the shape of lapping, because receivables clerks meet it in audits. Customer A's $600 payment is stolen on Monday. On Wednesday, Customer B pays $850; $600 of it is posted to A's account to hide Monday's theft, and $250 to B. On Friday, Customer C pays $1,000; $600 is posted to B to cover Wednesday's shortfall and $400 to C. The shortage never disappears \u2014 it rolls forward, growing more complex, and the clerk can never take a vacation because only they know which accounts are patched. The tells: payments posted to accounts other than the payer's, erasures or delays between receipt and posting, and a clerk who resists cross-training. The controls that break lapping are structural: rotate who posts payments, have customers receive statements from someone else, and compare deposit slips to posting reports \u2014 the deposit is real money, the posting is where the lie lives.</p><h3>Procedure</h3><ol><li>Deposit all receipts intact and daily; never spend from undeposited cash.</li><li>Separate mail opening/check listing, payment posting, depositing, and reconciling across people.</li><li>Keep petty cash on the imprest system with a voucher for every disbursement.</li><li>Count cash funds by surprise, by a non-custodian, at irregular intervals.</li><li>Send customer statements from someone other than the person who posts payments.</li></ol><h3>Common errors and how to catch them</h3><p>The control failure that enables most cash loss is the 'trusted person' exception: the long-time employee exempted from the very procedures that would clear them. Apply controls to everyone, including the owner, and say why: the procedure is the protection. A second failure is treating the cash over/short account as a rounding dump \u2014 large or one-directional balances there are data, not noise. And never let the person who reconciles the bank account also be able to create vendors or sign checks; that combination can manufacture payments and then reconcile them away.</p><p><strong>Scope and honesty:</strong> this lesson teaches the bookkeeping procedure and the arithmetic behind it. Passing the quiz shows you understand the procedure on paper; it does not by itself establish practical competence on a live set of books. Competence is proven when you complete the workbook drills and the module simulations accurately, with source documents, under the same rules you would follow for a real client or employer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A $200 imprest petty cash fund holds vouchers totaling $118.75 and cash of $79.25. The reimbursement check is:",
+        "choices": [
+          "$118.75",
+          "$120.75",
+          "$81.25",
+          "$200.00"
+        ],
+        "answerIndex": 1,
+        "rationale": "Reimburse vouchers $118.75 plus the $2.00 shortage = $120.75, restoring the fund to $200.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The $2.00 shortage in the petty cash count is recorded to:",
+        "choices": [
+          "The custodian's wages",
+          "Cash Over/Short, openly, where its pattern can be monitored",
+          "Miscellaneous income",
+          "It is ignored as immaterial in all cases"
+        ],
+        "answerIndex": 1,
+        "rationale": "Shortages are recorded in the Cash Over/Short account, never hidden.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Lapping is best described as:",
+        "choices": [
+          "Depositing receipts a day late",
+          "Covering a stolen payment with a later payment from a different customer, rolling the shortage forward",
+          "Counting petty cash monthly",
+          "Paying a bill twice"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lapping rolls a theft forward by misapplying later receipts.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which control most directly breaks a lapping scheme?",
+        "choices": [
+          "A larger petty cash fund",
+          "Comparing bank deposit slips to the payment-posting report and rotating posting duties",
+          "Weekly staff meetings",
+          "Numbered invoices"
+        ],
+        "answerIndex": 1,
+        "rationale": "The deposit is real; the posting is where lapping hides, so the two are compared by different hands.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why should the bank reconciler not also sign checks?",
+        "choices": [
+          "It is illegal in all states",
+          "That combination could create payments and then reconcile away the evidence",
+          "Reconciliation requires a CPA",
+          "Checks require two signatures by law"
+        ],
+        "answerIndex": 1,
+        "rationale": "Separating payment authority from reconciliation prevents concealment.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-electricity-04-live-testing-safety",
+  "moduleSlug": "hvac-electricity-for-hvac",
+  "title": "Electricity for HVAC IV: Live Testing, Shorts, and Ground Faults",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Electricity for HVAC",
+  "objectives": [
+    "Use voltage-drop testing under load to locate corroded connections, pitted contactor points, and failing disconnects",
+    "Hunt a short circuit methodically — isolate branches, ohm de-energized, and never upsize a fuse or breaker",
+    "Test for grounded compressor windings and distinguish a ground fault from an open winding and a tripped overload"
+  ],
+  "keyTerms": [
+    {
+      "term": "Voltage drop",
+      "definition": "Voltage lost across a connection or contact while current flows; a healthy closed contact drops near 0V, a pitted one can drop several volts and get hot."
+    },
+    {
+      "term": "Short circuit",
+      "definition": "An unintended near-zero-resistance path that draws extreme current until a fuse or breaker opens."
+    },
+    {
+      "term": "Grounded winding",
+      "definition": "A motor or compressor winding in contact with the shell/frame; tested with a megohmmeter or continuity to ground, and it condemns the component."
+    },
+    {
+      "term": "Megohmmeter",
+      "definition": "An insulation tester that applies high DC voltage to measure insulation resistance in megohms; healthy windings read very high."
+    },
+    {
+      "term": "Nuissance trip pattern",
+      "definition": "A breaker or overload that trips only under specific conditions (heat of day, long runs) — a clue pointing to current, heat, or voltage, not random failure."
+    },
+    {
+      "term": "Branch isolation",
+      "definition": "Splitting a circuit into sections and testing each de-energized to corner a short into the smallest possible section."
+    }
+  ],
+  "contentHtml": "<p>Voltage-drop testing is the professional's shortcut: instead of disconnecting and ohming parts, you measure what each connection STEALS while the system runs. Put the meter across a closed contactor's contacts under load: a healthy contact drops a few tenths of a volt at most. Read 6 volts across one pole and you have found pitted, burned points converting 6 × 15 amps = 90 watts into heat at the contact face — the unit is being starved and the contactor is cooking itself. The same test across a disconnect, a breaker, a wire nut, or a length of wire ranks every suspect in seconds. Remember the condition: the test only works WITH current flowing. No load, no drop, no information — the same reason an unloaded voltage reading at a corroded terminal lies to you.</p><p>Short hunting is a discipline, not a parts swap. When a breaker trips instantly or a board fuse blows on application, something is offering current a near-zero-resistance path. The method: 1) kill power and lock it out, 2) disconnect the loads and branches at their junctions, 3) ohm each branch to ground and across itself, 4) reconnect one branch at a time until the fault returns, 5) inside the guilty branch, split it again. Classic HVAC shorts: a compressor winding grounded to the shell, thermostat wire chafed through on a copper line in the wall, a contactor coil shorted internally (reads near 0 ohms instead of its normal tens of ohms), and rodent-chewed low-voltage cable in an attic. The rule that protects everything downstream: never upsize the fuse or breaker to 'see if it holds.' The protective device is the messenger; shooting it burns boards, transformers, and occasionally houses.</p><p>A grounded compressor is the fault with no appeal. Test with power off and terminals pulled: continuity (or low megohms on a megohmmeter) from any terminal to a clean, unpainted spot on the shell or the copper discharge line means winding insulation has failed and refrigerant and oil have been carrying the debris. The compressor is replaced, and because a burnout contaminates the system, the repair includes acid testing, a suction-line filter-drier, and usually a liquid-line drier change — skipping cleanup is how the new compressor dies the same death. Distinguish the neighbors: an OPEN winding reads infinite between two terminals with no ground path; a hot OVERLOAD reads all-open but recovers after cooling; a ground fault reads to the shell and never recovers.</p><p>Close with the pattern skill: intermittent trips are data. A breaker that trips only at 3 p.m. on 100°F days is reporting high head pressure driving current up, or a weak breaker cooking in a hot panel, or voltage sagging under neighborhood load. Log the conditions — outdoor temperature, run time, amperage at trip — before replacing anything. Diagnosis is the discipline of making the fault reproduce on YOUR schedule, with your meter already attached.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Under load, you measure 6V dropped across one pole of a contactor feeding a 15A compressor. What have you found?",
+        "choices": [
+          "A healthy contact",
+          "Pitted contacts burning about 90W as heat and starving the unit — replace the contactor",
+          "A weak capacitor",
+          "Normal resistance for a contactor"
+        ],
+        "answerIndex": 1,
+        "rationale": "6V × 15A = 90W dissipated at the contact face: pitted points, found by voltage-drop testing under load.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Voltage-drop testing gives NO useful information when:",
+        "choices": [
+          "The system is running under load",
+          "No current is flowing through the connection",
+          "The meter is CAT III rated",
+          "The contacts are closed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Drop appears only when current flows; unloaded, a corroded joint can read perfect voltage.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A board fuse blows instantly every time. The methodical first move is:",
+        "choices": [
+          "Install a larger fuse to see if it holds",
+          "Replace the board",
+          "Kill power, isolate branches, and ohm each branch to find the near-zero-resistance path",
+          "Replace the transformer"
+        ],
+        "answerIndex": 2,
+        "rationale": "Branch isolation corners the short; upsizing protection destroys the equipment the fuse protects.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A compressor terminal shows continuity to a clean spot on the shell. The verdict is:",
+        "choices": [
+          "The overload is hot; let it cool",
+          "The winding is grounded — the compressor is done, and the replacement job includes acid cleanup and filter-driers",
+          "The capacitor is shorted",
+          "Normal for a scroll compressor"
+        ],
+        "answerIndex": 1,
+        "rationale": "Terminal-to-shell continuity is a ground fault; it never heals, and burnout contamination must be cleaned up.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A contactor coil reads 0.4 ohms. A healthy 24V coil typically reads tens of ohms. This coil is:",
+        "choices": [
+          "Healthy",
+          "Shorted internally — it is the fuse-blower",
+          "Open",
+          "Underrated"
+        ],
+        "answerIndex": 1,
+        "rationale": "Near-zero resistance across a coil means shorted turns drawing excessive current.",
+        "type": "recall"
+      }
+    ]
+  }
+}

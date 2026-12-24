@@ -1,0 +1,130 @@
+{
+  "key": "tax-preparation",
+  "newSlug": "tax-preparation-v2-20261224",
+  "title": "Tax Preparation",
+  "programSlug": "tax-preparation",
+  "oldCourseSlugs": [
+    "tax-preparation-curriculum-review"
+  ],
+  "requiredHours": 150,
+  "hoursBasis": "Program total 150h (platform programs table)",
+  "modules": [
+    {
+      "slug": "tax-foundations",
+      "title": "Tax Foundations: Filing Status, Dependents & Income",
+      "subjectHours": 20,
+      "lessonSlugs": [
+        "tax-v2-foundations-01-how-federal-tax-works",
+        "tax-v2-foundations-02-filing-status",
+        "tax-v2-foundations-03-dependents",
+        "tax-v2-foundations-04-income",
+        "tax-v2-foundations-checkpoint"
+      ]
+    },
+    {
+      "slug": "adjustments-deductions-and-standard-deduction",
+      "title": "Adjustments, Deductions & the Standard Deduction",
+      "subjectHours": 16,
+      "lessonSlugs": [
+        "tax-v2-deductions-01-adjustments-to-income",
+        "tax-v2-deductions-02-standard-vs-itemized",
+        "tax-v2-deductions-03-taxable-income-and-tax-computation",
+        "tax-v2-deductions-checkpoint"
+      ]
+    },
+    {
+      "slug": "tax-credits",
+      "title": "Tax Credits (CTC, EITC, AOTC, Premium Tax Credit)",
+      "subjectHours": 20,
+      "lessonSlugs": [
+        "tax-v2-credits-01-how-credits-work",
+        "tax-v2-credits-02-child-tax-credit",
+        "tax-v2-credits-03-earned-income-tax-credit",
+        "tax-v2-credits-04-education-and-premium-credits",
+        "tax-v2-credits-checkpoint"
+      ]
+    },
+    {
+      "slug": "business-income-schedule-c",
+      "title": "Business Income: Schedule C & Self-Employment Tax",
+      "subjectHours": 18,
+      "lessonSlugs": [
+        "tax-v2-business-01-schedule-c",
+        "tax-v2-business-02-self-employment-tax",
+        "tax-v2-business-03-home-office-depreciation-estimates",
+        "tax-v2-business-checkpoint"
+      ]
+    },
+    {
+      "slug": "capital-gains-rentals-and-other-schedules",
+      "title": "Capital Gains, Rentals & Other Schedules",
+      "subjectHours": 14,
+      "lessonSlugs": [
+        "tax-v2-schedules-01-capital-gains",
+        "tax-v2-schedules-02-rental-schedule-e",
+        "tax-v2-schedules-03-other-income-and-schedules",
+        "tax-v2-schedules-checkpoint"
+      ]
+    },
+    {
+      "slug": "payroll-and-small-business-tax-basics",
+      "title": "Payroll & Small-Business Tax Basics",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "tax-v2-payroll-01-fica-withholding",
+        "tax-v2-payroll-02-forms-and-deposits",
+        "tax-v2-payroll-checkpoint"
+      ]
+    },
+    {
+      "slug": "due-diligence-ethics-and-circular-230",
+      "title": "Due Diligence, Ethics & Circular 230 (PTIN rules)",
+      "subjectHours": 12,
+      "lessonSlugs": [
+        "tax-v2-ethics-01-ptin-and-who-may-prepare",
+        "tax-v2-ethics-02-circular-230",
+        "tax-v2-ethics-03-due-diligence-form-8867",
+        "tax-v2-ethics-checkpoint"
+      ]
+    },
+    {
+      "slug": "efile-process-rejects-and-amendments",
+      "title": "E-File Process, Rejects & Amendments",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "tax-v2-efile-01-workflow-and-authorization",
+        "tax-v2-efile-02-rejects-amendments-extensions",
+        "tax-v2-efile-checkpoint"
+      ]
+    },
+    {
+      "slug": "indiana-state-tax-overview",
+      "title": "Indiana State Tax Overview",
+      "subjectHours": 6,
+      "lessonSlugs": [
+        "tax-v2-indiana-01-it40-overview",
+        "tax-v2-indiana-checkpoint"
+      ]
+    },
+    {
+      "slug": "supervised-practice-lab",
+      "title": "Supervised Practice Lab: Complete Returns End to End",
+      "subjectHours": 16,
+      "lessonSlugs": [
+        "tax-v2-lab-01-intake-and-interview",
+        "tax-v2-lab-02-simulation-due-diligence",
+        "tax-v2-lab-03-quality-review",
+        "tax-v2-lab-checkpoint"
+      ]
+    },
+    {
+      "slug": "exam-and-season-readiness",
+      "title": "Exam & Season Readiness Review",
+      "subjectHours": 8,
+      "lessonSlugs": [
+        "tax-v2-readiness-01-season-review",
+        "tax-v2-readiness-02-final-exam"
+      ]
+    }
+  ]
+}

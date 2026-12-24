@@ -1,0 +1,117 @@
+{
+  "slug": "barber-cutting-01-tools-tool-safety",
+  "moduleSlug": "barber-hair-cutting-techniques",
+  "title": "Tools of the Trade: Clippers, Guards, Shears, Razors — Specs and Safety",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "hourCategory": "Hair Cutting Theory, Tool Safety & Techniques",
+  "objectives": [
+    "State clipper guard lengths in inches and millimetres (#00000–#8) and select guards by target length",
+    "Distinguish shear types and cutting edges, and state shear sizes and their uses",
+    "Apply tool-safety and maintenance routines: blade alignment (zero-gap risks), oiling, disinfection and safe razor handling"
+  ],
+  "keyTerms": [
+    {
+      "term": "guard (clipper guide comb)",
+      "definition": "The attachment that sets cutting length: #0 = 1/16 in (1.5 mm), #1 = 1/8 in (3 mm), #2 = 1/4 in (6 mm), #3 = 3/8 in (10 mm), #4 = 1/2 in (13 mm), #6 = 3/4 in (19 mm), #8 = 1 in (25 mm). Lever position adjusts within each guard."
+    },
+    {
+      "term": "clipper lever",
+      "definition": "The side lever that moves the cutting blade through about half a guard size: open lever = longer (adds ~1/16 in), closed = shorter — the barber's fine adjustment for blending."
+    },
+    {
+      "term": "zero-gap",
+      "definition": "Setting clipper blades flush for the closest cut and sharpest lines; increases nick risk and is verified on the wrist/forearm before client use."
+    },
+    {
+      "term": "shears: convex vs bevel edge",
+      "definition": "Convex edges are the sharpest and smoothest for slide cutting on wet hair; bevel edges are durable workhorses. Shear length (5–7 inches) is chosen by hand size and technique."
+    },
+    {
+      "term": "straight razor / shavette",
+      "definition": "The barber razor: a shavette takes disposable blades (single-use, sharps container after use); a traditional straight razor is stropped and disinfected per rule. Indiana practice uses changeable-blade razors for shaving services."
+    },
+    {
+      "term": "outliner / trimmer",
+      "definition": "The small clipper for edges, line-ups and detail work — T-blade or standard — whose corners do the precision work at hairlines and around ears."
+    }
+  ],
+  "contentHtml": "<p>Cutting begins with measurement, and the guard chart is the trade's ruler. Guards set the length the clipper leaves: #00000 and #0 work at skin-to-1/16 inch (about 1.5 mm); #1 leaves 1/8 inch (3 mm); #2 leaves 1/4 inch (6 mm); #3 leaves 3/8 inch (10 mm); #4 leaves 1/2 inch (13 mm); #6 leaves 3/4 inch (19 mm); #8 leaves a full inch (25 mm). Between guards, the clipper lever gives you roughly half a size: lever open leaves about 1/16 inch more than lever closed on the same guard — the adjustment that turns a two-guard jump into a blendable gradient. A fade plan is written in these numbers before the clipper is switched on: for example, a mid fade might run #0 (closed) at the base, #1 open at the first blend zone, #2 closed above it, and shear work over the parietal ridge.</p><p>Shears are chosen like instruments, because they are. Length runs 5 to 7 inches, matched to your hand and the work — shorter for point cutting and detail, longer for scissor-over-comb. Convex edges, the sharpest, glide for slide cutting and shear-over-comb on wet hair but chip if dropped or used on dry, dirty hair; bevel edges tolerate more abuse. Thinning/texturising shears remove bulk by tooth count — a 28-tooth shear removes less per close than a 14-tooth. Razors complete the kit: the changeable-blade razor (shavette) is the working standard — a fresh blade per client, loaded and disposed of under Module 4's sharps discipline — while outliners handle the edges, their blades aligned and tested before they touch a hairline.</p><p>Tool safety is maintenance plus handling. Blades are aligned before first use and after every drop: a misaligned or aggressively zero-gapped blade is tested on your own forearm skin first, because a blade that bites you will bite the client. Clippers are brushed free of hair, disinfected with a clipper-formulated product kept wet for its label contact time, and oiled — a drop on the blade teeth — daily or per manufacturer; shears are wiped, oiled at the pivot weekly, and stored closed in a case, never loose in a drawer where edges die. Electrically: cords inspected, no clipper work with wet hands at the bowl, and any tool that has been dropped on its blade is inspected before it touches a client. The signed competencies D and F live here too — tools cleaned and sterilised per procedure, and the station cleaned around them — because a barber's tools and station are one system.</p><h3>The procedure</h3><ol><li>Recite the guard chart from #0 to #8 in inches and millimetres without notes, then verify against a printed chart.</li><li>Demonstrate the lever's effect: cut two swatch lines with a #1 guard, lever open and lever closed, and measure the difference (~1/16 in).</li><li>Align a trimmer blade, test it on your own forearm, and state the pass/fail evidence you are looking for (no bite, no scratch lines).</li><li>Run the daily clipper routine in order: brush out hair, disinfect per label contact time, oil the blade, store correctly.</li><li>Load and dispose of a shavette blade using sharps discipline: fresh blade per client, used blade directly to the sharps container.</li></ol><h3>Worked example</h3><p>Worked example — planning a fade in numbers. Client: mid fade, 'short but not skin' at the sides, length kept on top. The written plan: base guideline with outliners at the mid position; #1 closed (1/8 in) for the lowest working zone; #2 open (≈5/16 in) through the blend; #3 closed (3/8 in) up to the parietal ridge; clipper-over-comb to marry the sides into the top; shear work on top. Every zone has a tool and a number before the chair turns — and when the blend shows a line, the fix is also numeric: drop half a step (lever or half-guard) into the line rather than re-cutting the whole side.</p><h3>Safety and scope</h3><p>A blade is guilty until tested: alignment checked after every drop, zero-gap tested on your own skin first, razors loaded and discarded under sharps discipline, and no tool used on a client with a damaged cord, chipped edge or misaligned blade. Tool injuries are almost never accidents — they are skipped checks.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A #2 guard leaves hair at:",
+        "choices": [
+          "1/8 inch (3 mm)",
+          "1/4 inch (6 mm)",
+          "1/2 inch (13 mm)",
+          "3/8 inch (10 mm)"
+        ],
+        "answerIndex": 1,
+        "rationale": "#1 = 1/8 in, #2 = 1/4 in, #3 = 3/8 in, #4 = 1/2 in, #8 = 1 in.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Moving the clipper lever from closed to open on the same guard:",
+        "choices": [
+          "Shortens the cut by a full size",
+          "Lengthens the cut by about 1/16 inch — roughly half a guard size",
+          "Does nothing",
+          "Changes the motor speed"
+        ],
+        "answerIndex": 1,
+        "rationale": "The lever is the half-size adjustment used to soften guard transitions.",
+        "type": "recall"
+      },
+      {
+        "prompt": "CALCULATION: A fade plan uses #1 (1/8 in) at the base zone and #4 (1/2 in) at the top zone. The total length gradient across the fade is:",
+        "choices": [
+          "1/4 inch",
+          "3/8 inch",
+          "5/8 inch",
+          "1/2 inch"
+        ],
+        "answerIndex": 1,
+        "rationale": "1/2 − 1/8 = 3/8 inch of gradient to distribute across the blend zones.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Before a zero-gapped trimmer touches a client's hairline, you:",
+        "choices": [
+          "Use it — zero-gap is always safe",
+          "Test it on your own forearm for bite or scratching",
+          "Oil it and proceed",
+          "Check it visually only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Aggressive alignment is verified on your own skin first, every time.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A shavette blade after a shave goes:",
+        "choices": [
+          "Into the disinfectant jar for the next client",
+          "Directly into the sharps container — blades are single-use",
+          "Into the trash wrapped in tissue",
+          "Back into its paper for one more use"
+        ],
+        "answerIndex": 1,
+        "rationale": "Single-use blades travel only to the sharps container (Module 4).",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: You drop your shears; the edge may be chipped. Before the next client you:",
+        "choices": [
+          "Use them — shears are tough",
+          "Inspect the edge, test-cut a swatch, and remove them from service if the edge is damaged",
+          "Sharpen them on a stone yourself",
+          "Use only the tips"
+        ],
+        "answerIndex": 1,
+        "rationale": "Dropped tools are inspected and test-cut before client use; damaged edges leave service.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

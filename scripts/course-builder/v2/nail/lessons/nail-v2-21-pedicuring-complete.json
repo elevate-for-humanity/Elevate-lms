@@ -1,0 +1,113 @@
+{
+  "slug": "nail-v2-21-pedicuring-complete",
+  "moduleSlug": "nail-v2-m06-manicure-pedicure-techniques",
+  "title": "Pedicuring: The Complete Procedure, Diabetic Precautions & Contraindications",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "Manicure & Pedicure Techniques",
+  "objectives": [
+    "Perform the complete pedicure procedure in sequence: soak, toenail care, callus work, exfoliation, massage, polish",
+    "Apply diabetic-client precautions and explain the reasoning from circulation and healing",
+    "List pedicure contraindications and the modify/defer decision for each"
+  ],
+  "keyTerms": [
+    {
+      "term": "Pedicure",
+      "definition": "The foot and toenail service: soak, nail trimming/shaping, cuticle care, callus reduction, exfoliation, massage and optional polish."
+    },
+    {
+      "term": "Diabetic precautions",
+      "definition": "Modified pedicure practice for clients with diabetes: shorter lukewarm soaks, no cutting of skin, extreme gentleness, low threshold to defer and refer \u2014 because circulation and healing are impaired and sensation may be reduced."
+    },
+    {
+      "term": "Callus reduction",
+      "definition": "Gradual softening and smoothing of thickened skin with a foot file/paddle \u2014 never cutting callus away with a blade in manicurist scope."
+    },
+    {
+      "term": "Ingrown toenail",
+      "definition": "A nail edge growing into the fold; a technician never digs out corners \u2014 painful or infected ingrowns are referred to a podiatrist."
+    },
+    {
+      "term": "Contraindication (pedicure)",
+      "definition": "Findings that defer pedicure: tinea, open wounds/ulcers, infected ingrown, recent foot surgery, unexplained swelling or discoloration."
+    }
+  ],
+  "contentHtml": "<p>The pedicure is the highest-responsibility basic service you perform, because feet carry circulation problems hands rarely do. Full procedure first:</p>\n<ol>\n<li><strong>Consult and inspect both feet before the soak</strong> \u2014 look between the toes, at heels, at every toenail. Findings govern the service; a foot bath is not where you discover tinea.</li>\n<li><strong>Foot bath:</strong> water at a comfortable warm temperature \u2014 about 96\u2013101\u00b0F (36\u201338\u00b0C) \u2014 soak 5\u201310 minutes. Test temperature with your inner wrist or a thermometer, never by assumption.</li>\n<li><strong>Toenail care:</strong> trim straight across with toenail clippers in small bites; file edges smooth with a fine file, corners never rounded down into the fold; cuticle work is gentler than on fingers \u2014 soften and push, minimal or no nipping, and only dead tissue.</li>\n<li><strong>Callus reduction:</strong> on softened skin, use a foot file/paddle in one direction with moderate pressure, checking thickness by feel frequently. The goal is smoother, not thinnest \u2014 over-reduced callus leaves the foot defenseless and sore. Blades and credo knives are outside this program's scope entirely.</li>\n<li><strong>Exfoliation</strong> of foot and lower leg with a scrub product, then rinse.</li>\n<li><strong>Massage</strong> of foot and lower leg (technique in the massage lesson), avoiding deep pressure over varicose veins and any tender or swollen area.</li>\n<li><strong>Polish if requested:</strong> toe separators (single-use), plate cleansed of lotion, base/color/top as in the manicure; or a natural buff finish.</li>\n<li><strong>Close:</strong> home-care advice, footwear note (clean socks), rebooking 4\u20136 weeks for most clients.</li>\n</ol>\n<p><strong>Diabetic-client precautions \u2014 the part of this lesson that protects people.</strong> Diabetes impairs circulation and sensation (neuropathy) and slows healing: a small break in foot skin can become an ulcer that does not heal, and the client may not feel an injury happening. For a client who discloses diabetes: shorten the soak (about 5 minutes), use lukewarm \u2014 never hot \u2014 water and verify temperature yourself since the client may not feel excess heat; never cut skin or callus \u2014 file gently only; no aggressive exfoliation; inspect carefully before and after; moisturize but not between the toes (trapped moisture feeds fungus); and defer and refer for ANY break, redness, ulcer, ingrown sign or discoloration you cannot account for. When in doubt with a diabetic foot, the service is a gentle cosmetic one or none at all, and the referral threshold is deliberately low.</p>\n<p><strong>Contraindications \u2014 defer and refer:</strong> tinea or suspected fungal nails (Module 4), open wounds, ulcers or unhealed breaks, infected or painful ingrown toenails, recent foot surgery without physician clearance, unexplained swelling/redness/heat in one leg (a same-day medical referral \u2014 this can be a blood clot symptom, and massage over it is dangerous), and severe varicose veins for the massage portion. A pedicure is a cosmetic service on a medical landscape; your judgment about when not to proceed is the most professional tool in this lesson.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Pedicure soak water should be about:",
+        "choices": [
+          "110\u2013120\u00b0F",
+          "96\u2013101\u00b0F, tested before the client's feet enter",
+          "As hot as the client likes",
+          "Cold, for circulation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Warm, tested water around 96\u2013101\u00b0F; heat is a burn risk, especially with reduced sensation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "For a diabetic client, the pedicure changes include:",
+        "choices": [
+          "Longer, hotter soaks",
+          "Shorter lukewarm soak, no cutting of skin or callus, gentle filing only, low defer/refer threshold",
+          "Deeper massage",
+          "Skipping inspection"
+        ],
+        "answerIndex": 1,
+        "rationale": "Impaired circulation, sensation and healing drive every diabetic modification.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Callus in manicurist scope is reduced by:",
+        "choices": [
+          "A credo blade",
+          "Cutting it away with nippers",
+          "Gradual filing on softened skin, checking thickness by feel \u2014 smoother, not thinnest",
+          "Leaving it entirely alone always"
+        ],
+        "answerIndex": 2,
+        "rationale": "File gradually on softened skin; blades are outside scope.",
+        "type": "recall"
+      },
+      {
+        "prompt": "One leg is swollen, red and warm compared with the other. You:",
+        "choices": [
+          "Massage it gently",
+          "Soak it longer",
+          "Do not massage or service; refer for same-day medical evaluation",
+          "Apply extra exfoliant"
+        ],
+        "answerIndex": 2,
+        "rationale": "Unilateral swelling/redness/heat can signal a blood clot \u2014 no massage, same-day referral.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "An ingrown toenail that is painful and red is handled by:",
+        "choices": [
+          "Digging the corner out with a file",
+          "Cutting a V in the nail center",
+          "Not digging or cutting corners \u2014 defer and refer to a podiatrist",
+          "Soaking until it resolves"
+        ],
+        "answerIndex": 2,
+        "rationale": "Technicians never excavate ingrowns; painful/infected ones are podiatry referrals.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Moisturizer between the toes is avoided because:",
+        "choices": [
+          "It wastes product",
+          "Trapped moisture between toes feeds fungal growth",
+          "Clients dislike it",
+          "It removes polish"
+        ],
+        "answerIndex": 1,
+        "rationale": "Interdigital moisture promotes tinea; moisturize the foot, skip between toes.",
+        "type": "recall"
+      }
+    ]
+  }
+}

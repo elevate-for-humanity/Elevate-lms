@@ -1,0 +1,105 @@
+{
+  "slug": "welding-blueprint-04-metallurgy-basics",
+  "moduleSlug": "blueprint-symbols-metallurgy",
+  "title": "Metallurgy Basics: Steel, the Heat-Affected Zone, and Cracking",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "objectives": [
+    "Explain what happens to steel microstructure in the heat-affected zone and why it matters",
+    "Use carbon equivalent to judge weldability and the need for preheat",
+    "Describe hydrogen-induced cracking and the three conditions that must coincide for it"
+  ],
+  "keyTerms": [
+    {
+      "term": "Heat-affected zone (HAZ)",
+      "definition": "Base metal beside the weld that did not melt but whose microstructure and properties were changed by welding heat."
+    },
+    {
+      "term": "Carbon equivalent (CE)",
+      "definition": "A formula combining carbon and alloy effects on hardenability: CE = C + Mn/6 + (Cr+Mo+V)/5 + (Ni+Cu)/15. Higher CE = more crack-sensitive."
+    },
+    {
+      "term": "Preheat",
+      "definition": "Heating the joint area before welding (commonly 150–400°F for crack-sensitive steels) to slow cooling and let hydrogen escape."
+    },
+    {
+      "term": "Hydrogen-induced cracking (HIC)",
+      "definition": "Delayed cold cracking in the HAZ or weld caused by hydrogen + hard microstructure + restraint stress acting together."
+    },
+    {
+      "term": "Interpass temperature",
+      "definition": "The temperature of the weld area between passes; controlled within a range — too cold risks cracking, too hot degrades properties."
+    },
+    {
+      "term": "Grain structure",
+      "definition": "The crystalline arrangement of steel; coarse HAZ grains near the fusion line are weaker and less tough than fine base-metal grains."
+    }
+  ],
+  "contentHtml": "<p>Steel is not a uniform substance — it is a crystalline structure whose properties (strength, hardness, ductility, toughness) depend on its chemistry and its thermal history. Welding rewrites that thermal history in a narrow band beside every weld. Understanding that band — the <strong>heat-affected zone</strong> — is the difference between a welder who follows settings and one who understands them.</p>\n<p><strong>What the arc does to steel.</strong> At the fusion line the metal melted (above ~2,800°F for steel). Moving outward, peak temperature falls: a zone heated above the transformation range (~1,350°F) undergoes grain growth and, on cooling, can transform to hard, brittle <strong>martensite</strong> if it cools fast and contains enough carbon. The result: the HAZ of a weld on medium-carbon steel can be the hardest, most crack-prone material in the structure — even though it never melted. Slow the cooling (preheat, adequate heat input, no welding on cold-soaked steel) and the same zone cools to softer, tougher structures.</p>\n<p><strong>Carbon equivalent and weldability.</strong> Carbon is the main hardening element, but manganese, chromium, molybdenum, nickel, and copper contribute. The IIW formula combines them: <strong>CE = C + Mn/6 + (Cr + Mo + V)/5 + (Ni + Cu)/15</strong>. Worked example: plate at C 0.18, Mn 0.90, Cr 0.50, Mo 0.20, Ni 0.30 gives CE = 0.18 + 0.15 + 0.14 + 0.02 = 0.49 — treat as crack-sensitive: preheat and low-hydrogen practice required. Rules of thumb: CE below ~0.40 welds readily (A36 mild steel is the forgiving shop standard); 0.40–0.60 needs preheat and low-hydrogen electrodes; above 0.60 needs a qualified procedure, significant preheat, and controlled cooling. You get chemistry from the mill test report or the material specification — never guess on unknown steel; unknown high-strength steel welded like A36 is a classic cracking story.</p>\n<p><strong>Hydrogen-induced (cold) cracking</strong> needs three things at once: (1) <strong>hydrogen</strong> in the weld (from damp electrodes, rust, oil, moisture), (2) a <strong>hard, susceptible microstructure</strong> (high CE + fast cooling), and (3) <strong>restraint stress</strong> (thick, rigid joints). Remove any one leg and the crack does not happen — which is why the controls are what they are: low-hydrogen electrodes kept dry (Module 3's rod oven), preheat to slow cooling and drive off moisture, and joint designs/sequences that reduce restraint. HIC is treacherous because it is <em>delayed</em> — cracks can appear hours to 48 hours after welding, which is why critical inspection waits.</p>\n<p><strong>Other metallurgy you will use:</strong> stainless steels sensitize (chromium carbide precipitation, 800–1,500°F dwell) and lose corrosion resistance — control heat input and interpass (often ≤350°F). Aluminum has no color change before melting and a tenacious oxide melting at 3,700°F over a 1,220°F base metal — Module 6. Cast iron is high-carbon and cracks on contraction — special procedures. In this program you weld carbon steel and some stainless/aluminum in lab; the metallurgy habits — identify the metal, respect the HAZ, control hydrogen and cooling — transfer to all of them.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Compute CE for steel with C 0.20, Mn 1.20, Cr 0.30, Mo 0.10, Ni 0.15 (ignore Cu, V):",
+        "choices": [
+          "0.40",
+          "0.49",
+          "0.60",
+          "0.29"
+        ],
+        "answerIndex": 1,
+        "rationale": "CE = 0.20 + 1.20/6 + (0.30+0.10)/5 + 0.15/15 = 0.20 + 0.20 + 0.08 + 0.01 = 0.49.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Hydrogen-induced cracking requires the simultaneous presence of:",
+        "choices": [
+          "Hydrogen, hard microstructure, and restraint stress",
+          "Oxygen, slag, and porosity",
+          "High amperage, fast travel, long arc",
+          "Preheat, low hydrogen, and slow cooling"
+        ],
+        "answerIndex": 0,
+        "rationale": "HIC needs all three: hydrogen + susceptible (hard) microstructure + restraint. Remove one and cracking does not occur.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why can HIC escape detection in an inspection done immediately after welding?",
+        "choices": [
+          "It is invisible",
+          "It is delayed — cracks may form hours to 48 hours later as hydrogen diffuses",
+          "It only occurs underwater",
+          "It heals itself"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cold cracking is delayed cracking; critical work holds final inspection (often 48 hours) for this reason.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A CE of 0.55 steel most likely requires:",
+        "choices": [
+          "No special practice",
+          "Preheat plus low-hydrogen electrodes and controlled cooling",
+          "Only a bigger electrode",
+          "Welding as fast as possible"
+        ],
+        "answerIndex": 1,
+        "rationale": "CE 0.40–0.60 is the preheat + low-hydrogen band; above 0.60 demands a qualified procedure.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The HAZ is best defined as:",
+        "choices": [
+          "The melted weld metal",
+          "Unmelted base metal whose properties were changed by welding heat",
+          "The slag covering",
+          "The area cleaned before welding"
+        ],
+        "answerIndex": 1,
+        "rationale": "The heat-affected zone never melted but was metallurgically changed — often the weakest link.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "Blueprint Reading, Weld Symbols & Metallurgy Basics"
+}

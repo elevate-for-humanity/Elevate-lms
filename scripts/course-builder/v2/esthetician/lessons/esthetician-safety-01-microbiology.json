@@ -1,0 +1,105 @@
+{
+  "slug": "esthetician-safety-01-microbiology",
+  "moduleSlug": "methods-safety",
+  "title": "Microbiology and the Chain of Infection",
+  "type": "lesson",
+  "durationMinutes": 350,
+  "hourCategory": "Methods & Safety",
+  "objectives": [
+    "Describe bacteria, viruses, and fungi at treatment-room level and name the skin-relevant examples",
+    "Explain the chain of infection and identify the link each salon practice breaks",
+    "Distinguish pathogenic from nonpathogenic organisms and state when a client presentation defers service"
+  ],
+  "keyTerms": [
+    {
+      "term": "Pathogen",
+      "definition": "A microorganism capable of causing disease; most microbes are nonpathogenic and harmless."
+    },
+    {
+      "term": "Chain of infection",
+      "definition": "The sequence — infectious agent, reservoir, exit, transmission, entry, susceptible host — that an infection needs; breaking any link prevents it."
+    },
+    {
+      "term": "Staphylococcus",
+      "definition": "A bacterium living on skin that can infect breaks in it; the reason broken skin defers services."
+    },
+    {
+      "term": "Tinea",
+      "definition": "Fungal infections named by site (tinea pedis, tinea capitis); contagious and a deferral finding."
+    },
+    {
+      "term": "Herpes simplex",
+      "definition": "The virus behind cold sores; an active lesion defers facial and lip-area services."
+    },
+    {
+      "term": "Bloodborne pathogen",
+      "definition": "A disease-causing organism carried in blood, principally hepatitis B and HIV in salon exposure planning."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>You cannot manage what you cannot picture. Bacteria are single-celled organisms — most harmless, some (staphylococcus, streptococcus) ready to infect any break in the skin, which is why intact skin is the first safety device in the building. Viruses are smaller, need living cells to multiply, and include herpes simplex — the cold sore that defers a facial — and the bloodborne viruses hepatitis B and HIV that drive the exposure-control rules. Fungi produce tinea (ringworm, athlete's foot) and thrive in warm, damp places like unwashed linens and footbaths. Parasites such as head lice and scabies mites complete the salon-relevant set: all are deferral findings, none is a judgment about the client's worth or cleanliness.</p><h2>In Depth</h2><p>Infection needs a chain: an agent, a reservoir where it lives, an exit, a transmission route (hands, implements, surfaces, droplets), an entry into a new host, and a susceptible host. Every safety practice you own breaks a named link. Hand hygiene breaks transmission. Cleaning and disinfection attack the reservoir on tools and surfaces. Single-use items delete the reservoir entirely. Gloves block entry and exit. Excluding services over broken or infected skin protects the susceptible host — who may be the next client, or you. When a rule seems fussy, ask which link it breaks; a practice that breaks no link is ritual, and a link left unbroken is the incident report waiting to be written.</p><h2>Procedure and Practice Sequence</h2><ol><li>Draw the six-link chain and write one salon practice on each link it breaks.</li><li>Sort six presentations into serve / modify / defer (active cold sore → defer facial; tinea on the neck → defer area and refer; intact skin with comedones → serve; broken cuticle skin for waxing → defer area).</li><li>State why gloves alone are insufficient: name the links gloves do not break (reservoir on implements, transmission via surfaces).</li><li>Write the deferral sentence for a client with a visible cold sore who booked a lip wax.</li></ol><h2>Safety, Scope, and Correction</h2><p>Deferral is infection control, not rejection. Say what you see, what rule applies, what you can offer instead, and when she can return — the same respectful script every time, so no client is singled out by improvisation.</p><h2>Worked Example</h2><p>A client arrives for a facial with an active cold sore and says it 'always happens, it's fine.' You explain that herpes simplex is contagious and the facial would spread it across her skin and risk yours, defer the facial, offer to rebook about a week after the lesion has fully healed, and document the deferral factually.</p><h2>Supervised Practice</h2><p>Complete the chain diagram and the serve/modify/defer sort, then deliver the cold-sore deferral script aloud for your trainer.</p><h2>Key Terms Review</h2><ul><li><strong>Pathogen</strong> — A microorganism capable of causing disease; most microbes are nonpathogenic and harmless.</li><li><strong>Chain of infection</strong> — The sequence — infectious agent, reservoir, exit, transmission, entry, susceptible host — that an infection needs; breaking any link prevents it.</li><li><strong>Staphylococcus</strong> — A bacterium living on skin that can infect breaks in it; the reason broken skin defers services.</li><li><strong>Tinea</strong> — Fungal infections named by site (tinea pedis, tinea capitis); contagious and a deferral finding.</li><li><strong>Herpes simplex</strong> — The virus behind cold sores; an active lesion defers facial and lip-area services.</li><li><strong>Bloodborne pathogen</strong> — A disease-causing organism carried in blood, principally hepatitis B and HIV in salon exposure planning.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Hand hygiene primarily breaks which link of the infection chain?",
+        "choices": [
+          "Agent mutation",
+          "Transmission",
+          "Reservoir creation",
+          "Host susceptibility genetics"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hands carry organisms between hosts and surfaces; washing breaks that route.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An active cold sore on a facial booking means:",
+        "choices": [
+          "Defer the facial and rebook after the lesion has fully healed",
+          "Proceed avoiding the lip",
+          "Proceed with gloves only",
+          "Cover it with a mask"
+        ],
+        "answerIndex": 0,
+        "rationale": "Herpes simplex is contagious; services over or around active lesions spread it.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Tinea is caused by:",
+        "choices": [
+          "Fungi",
+          "Bacteria",
+          "Viruses",
+          "Mites"
+        ],
+        "answerIndex": 0,
+        "rationale": "Tinea infections are fungal, named by body site.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Pathogen\"?",
+        "choices": [
+          "Fungal infections named by site (tinea pedis, tinea capitis); contagious and a deferral finding.",
+          "A microorganism capable of causing disease; most microbes are nonpathogenic and harmless.",
+          "The sequence — infectious agent, reservoir, exit, transmission, entry, susceptible host — that an infection needs; breaking any link prevents it.",
+          "A bacterium living on skin that can infect breaks in it; the reason broken skin defers services."
+        ],
+        "answerIndex": 1,
+        "rationale": "Pathogen: A microorganism capable of causing disease; most microbes are nonpathogenic and harmless.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Chain of infection\"?",
+        "choices": [
+          "A bacterium living on skin that can infect breaks in it; the reason broken skin defers services.",
+          "Fungal infections named by site (tinea pedis, tinea capitis); contagious and a deferral finding.",
+          "The sequence — infectious agent, reservoir, exit, transmission, entry, susceptible host — that an infection needs; breaking any link prevents it.",
+          "A microorganism capable of causing disease; most microbes are nonpathogenic and harmless."
+        ],
+        "answerIndex": 2,
+        "rationale": "Chain of infection: The sequence — infectious agent, reservoir, exit, transmission, entry, susceptible host — that an infection needs; breaking any link prevents it.",
+        "type": "recall"
+      }
+    ]
+  }
+}

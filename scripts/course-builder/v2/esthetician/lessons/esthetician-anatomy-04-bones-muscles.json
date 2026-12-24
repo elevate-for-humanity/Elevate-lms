@@ -1,0 +1,109 @@
+{
+  "slug": "esthetician-anatomy-04-bones-muscles",
+  "moduleSlug": "anatomy-physiology-skin-disorders",
+  "title": "Bones and Muscles of the Head, Face, and Neck",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "Anatomy, Physiology & Skin Disorders",
+  "objectives": [
+    "Name the skull and facial bones that form the landmarks under your hands in a facial",
+    "Identify the major facial muscles and the direction of their pull for massage strokes",
+    "Adjust pressure over bony landmarks, the temporomandibular joint, and the eye orbit"
+  ],
+  "keyTerms": [
+    {
+      "term": "Frontal bone",
+      "definition": "The forehead bone; a firm landmark where massage pressure can be moderate and even."
+    },
+    {
+      "term": "Zygomatic bone",
+      "definition": "The cheekbone; its arch is a landmark for contour work and a pressure-caution area at its edge."
+    },
+    {
+      "term": "Mandible",
+      "definition": "The lower jaw; the only movable facial bone, hinged at the temporomandibular joint (TMJ)."
+    },
+    {
+      "term": "Frontalis",
+      "definition": "The forehead muscle that raises the brows; massage strokes follow its vertical fiber direction."
+    },
+    {
+      "term": "Orbicularis oculi",
+      "definition": "The ring muscle around the eye; the skin over it is the thinnest on the face and takes the lightest pressure."
+    },
+    {
+      "term": "Masseter",
+      "definition": "The powerful chewing muscle at the jaw angle; a common tension site worked with slow, moderate pressure."
+    },
+    {
+      "term": "Platysma",
+      "definition": "The thin neck muscle sheet running from chest to jaw; neck strokes follow its downward fiber direction and avoid the throat's front center."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Your hands read the skull through the skin. The cranium's frontal, parietal, temporal, and occipital bones form the vault; the face is built from the zygomatic (cheek), maxilla (upper jaw), nasal, and mandible (lower jaw) bones. Landmarks matter practically: the zygomatic arch and the orbital rim are thin-skinned and pressure-sensitive, the TMJ just in front of the ear clicks or aches in many clients, and the mastoid process behind the ear anchors neck muscles you will work in every facial. Knowing what is bone, what is joint, and what is soft tissue tells your hands where pressure is welcome and where it is not.</p><h2>In Depth</h2><p>Facial muscles are unusual: most insert into skin, not bone, which is how they make expression — and why massage follows fiber direction toward or away from insertions to encourage drainage and relaxation. Frontalis lifts the brow (vertical fibers), orbicularis oculi closes the eye (circular, feather pressure only), orbicularis oris closes the lips, zygomaticus major lifts the mouth corner, masseter clenches the jaw, and the neck's sternocleidomastoid (SCM) turns the head while platysma sheets the front of the neck. In massage you work with moderate pressure on masseter and SCM bellies, light pressure over the orbit and throat, and you never press on the front-center of the throat over the trachea and thyroid.</p><h2>Procedure and Practice Sequence</h2><ol><li>On a skull diagram, label frontal, zygomatic, maxilla, mandible, temporal, and the TMJ position.</li><li>For frontalis, orbicularis oculi, masseter, and platysma, write the fiber direction and the massage pressure grade (light / moderate) for each.</li><li>A client reports jaw clicking and soreness at the TMJ. State two adjustments: avoid direct pressure on the joint, and work the masseter belly with slow moderate pressure instead.</li><li>Sequence a pressure check: forehead (moderate) → orbit rim (feather) → cheekbone (light-moderate) → jaw angle (moderate) → front of throat (none). Recite it before your practical.</li></ol><h2>Safety, Scope, and Correction</h2><p>Pressure follows anatomy, not enthusiasm. Thin skin over bone (orbit, zygomatic arch, shin-like forehead edges) bruises and aches; muscle bellies accept work. When a client winces, the landmark — not the client — is usually the lesson.</p><h2>Worked Example</h2><p>During massage, a client flinches as your stroke crosses in front of her ear. You have reached the TMJ. You lift pressure, move to the masseter belly below the cheekbone, slow down, and ask about jaw soreness — then note the sensitivity on her record so the next practitioner adjusts too.</p><h2>Supervised Practice</h2><p>Label the skull diagram and complete the muscle/pressure table from memory; then demonstrate the five-point pressure sequence on a model or mannequin for trainer observation.</p><h2>Key Terms Review</h2><ul><li><strong>Frontal bone</strong> — The forehead bone; a firm landmark where massage pressure can be moderate and even.</li><li><strong>Zygomatic bone</strong> — The cheekbone; its arch is a landmark for contour work and a pressure-caution area at its edge.</li><li><strong>Mandible</strong> — The lower jaw; the only movable facial bone, hinged at the temporomandibular joint (TMJ).</li><li><strong>Frontalis</strong> — The forehead muscle that raises the brows; massage strokes follow its vertical fiber direction.</li><li><strong>Orbicularis oculi</strong> — The ring muscle around the eye; the skin over it is the thinnest on the face and takes the lightest pressure.</li><li><strong>Masseter</strong> — The powerful chewing muscle at the jaw angle; a common tension site worked with slow, moderate pressure.</li><li><strong>Platysma</strong> — The thin neck muscle sheet running from chest to jaw; neck strokes follow its downward fiber direction and avoid the throat's front center.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The only movable facial bone is the:",
+        "choices": [
+          "Mandible",
+          "Zygomatic bone",
+          "Maxilla",
+          "Frontal bone"
+        ],
+        "answerIndex": 0,
+        "rationale": "The mandible hinges at the TMJ; the other facial bones are fixed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your stroke crosses in front of a client's ear and she flinches. The structure is most likely the:",
+        "choices": [
+          "Frontalis insertion",
+          "Orbicularis oris",
+          "Mastoid process",
+          "Temporomandibular joint"
+        ],
+        "answerIndex": 3,
+        "rationale": "The TMJ sits just in front of the ear and is a known sensitivity point.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Pressure over the front-center of the throat should be:",
+        "choices": [
+          "Firm and slow",
+          "Moderate with oil",
+          "The same as the forehead",
+          "None — avoid the trachea and thyroid area"
+        ],
+        "answerIndex": 3,
+        "rationale": "The anterior throat contains structures that are never a massage target.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Frontal bone\"?",
+        "choices": [
+          "The forehead bone; a firm landmark where massage pressure can be moderate and even.",
+          "The cheekbone; its arch is a landmark for contour work and a pressure-caution area at its edge.",
+          "The lower jaw; the only movable facial bone, hinged at the temporomandibular joint (TMJ).",
+          "The forehead muscle that raises the brows; massage strokes follow its vertical fiber direction."
+        ],
+        "answerIndex": 0,
+        "rationale": "Frontal bone: The forehead bone; a firm landmark where massage pressure can be moderate and even.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Zygomatic bone\"?",
+        "choices": [
+          "The cheekbone; its arch is a landmark for contour work and a pressure-caution area at its edge.",
+          "The forehead bone; a firm landmark where massage pressure can be moderate and even.",
+          "The lower jaw; the only movable facial bone, hinged at the temporomandibular joint (TMJ).",
+          "The forehead muscle that raises the brows; massage strokes follow its vertical fiber direction."
+        ],
+        "answerIndex": 0,
+        "rationale": "Zygomatic bone: The cheekbone; its arch is a landmark for contour work and a pressure-caution area at its edge.",
+        "type": "recall"
+      }
+    ]
+  }
+}

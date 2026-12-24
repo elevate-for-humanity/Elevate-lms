@@ -1,0 +1,105 @@
+{
+  "slug": "welding-blueprint-03-joint-designs",
+  "moduleSlug": "blueprint-symbols-metallurgy",
+  "title": "Joint Designs, Terminology, and Weld Anatomy",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "objectives": [
+    "Name the five basic joint types and the groove geometries used with each",
+    "Use correct terminology: root, face, toe, throat, leg, reinforcement, penetration",
+    "Select joint preparation appropriate to thickness and process, including when a groove is required"
+  ],
+  "keyTerms": [
+    {
+      "term": "Butt joint",
+      "definition": "Two members in the same plane, edges facing; welded with square, V, bevel, U, or J grooves depending on thickness."
+    },
+    {
+      "term": "Fillet weld anatomy",
+      "definition": "Leg (distance from root to toe along each member), throat (shortest distance from root to face — the strength dimension), face, and toe."
+    },
+    {
+      "term": "Effective throat",
+      "definition": "The throat dimension used in strength calculations; for an equal-leg fillet, throat = 0.707 × leg size."
+    },
+    {
+      "term": "Root opening",
+      "definition": "The gap between members at the root of a groove joint, set to allow full penetration without burn-through."
+    },
+    {
+      "term": "Complete joint penetration (CJP)",
+      "definition": "Fusion through the full thickness of the joint; required where the symbol shows no size or a CJP note for grooves."
+    },
+    {
+      "term": "Backing",
+      "definition": "Material placed at the root to support molten metal and ensure root fusion — steel bar, ceramic tape, or a back weld."
+    }
+  ],
+  "contentHtml": "<p>Five basic joints organize all welding: <strong>butt</strong> (members edge to edge in one plane), <strong>tee</strong> (one member perpendicular to another), <strong>lap</strong> (members overlapping), <strong>corner</strong> (members at an angle, typically 90°, forming an L), and <strong>edge</strong> (members parallel, edges together). Every weld you will make is a groove weld, a fillet weld, or a plug/slot weld placed in one of these joints.</p>\n<p><strong>Anatomy you must name precisely.</strong> On a fillet weld: the <strong>root</strong> is the deepest point of fusion at the joint corner; the <strong>toe</strong> is where the weld face meets the base metal; the <strong>face</strong> is the exposed surface (flat, convex, or concave); the <strong>leg</strong> is measured from root to toe along each member; and the <strong>throat</strong> — root to face, perpendicular — is the dimension that carries load. For an equal-leg fillet, theoretical throat = 0.707 × leg: a 1/4-in. (0.250) fillet has a 0.177-in. throat; a 3/8 fillet, 0.265 in. Undersize legs mean an undersize throat, which is why inspectors gauge legs, not faces. On groove welds: <strong>reinforcement</strong> is weld metal above the surface (limited by code, commonly to 1/8 in. on butt joints under D1.1), the <strong>root face</strong> (land) is the un-beveled edge left at the root, and the <strong>root opening</strong> is the gap set at fit-up.</p>\n<p><strong>Choosing preparation by thickness (typical mild-steel practice):</strong></p>\n<ol>\n<li>Square groove butt: up to about 1/4 in. with tight fit-up (SMAW/GMAW), more with high-energy processes.</li>\n<li>Single-V or single-bevel: roughly 1/4 to 3/4 in., welded from one side.</li>\n<li>Double-V: over about 3/4 in., welding both sides balances shrinkage and halves the weld metal of a single deep groove.</li>\n<li>U and J grooves: thick sections where the curved preparation reduces weld-metal volume and distortion, at higher machining cost.</li>\n</ol>\n<p>Weld-metal volume drives cost and distortion: a 60° included-angle V in 1-in. plate holds roughly twice the metal of a 45° groove — but too narrow an angle causes lack of fusion at the sidewalls. Groove angle, root opening, and root face are a system: a typical SMAW single-V on 3/8 plate runs a 60° included angle, 1/16–1/8-in. root face, and 1/16–3/32-in. root opening. Change one and the others must be re-thought.</p>\n<p><strong>Positions</strong> describe the joint orientation: flat (1), horizontal (2), vertical (3), overhead (4) — with G for groove and F for fillet (1G, 2F, and so on), and pipe adding 5G (fixed horizontal pipe, welded around) and 6G (fixed at 45°, the full test of skill). Later process modules train you in 1–4 and introduce 5G/6G awareness; AWS certification coupons in Module 10 use these designations.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The strength dimension of a fillet weld, measured root-to-face, is the:",
+        "choices": [
+          "Leg",
+          "Throat",
+          "Reinforcement",
+          "Toe"
+        ],
+        "answerIndex": 1,
+        "rationale": "The throat is the shortest root-to-face distance and the dimension used in strength calculations.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 3/8-in. equal-leg fillet has a theoretical throat of:",
+        "choices": [
+          "0.375 in.",
+          "0.265 in.",
+          "0.177 in.",
+          "0.530 in."
+        ],
+        "answerIndex": 1,
+        "rationale": "Throat = 0.707 × leg = 0.707 × 0.375 = 0.265 in.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "For a 1-inch-thick butt joint welded from both sides, the preparation that best balances shrinkage and metal volume is:",
+        "choices": [
+          "Square groove",
+          "Single-V from one side",
+          "Double-V",
+          "No preparation"
+        ],
+        "answerIndex": 2,
+        "rationale": "Double-V on thick plate halves weld metal versus a deep single-V and balances shrinkage by alternating sides.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Position designation 3F means:",
+        "choices": [
+          "Flat groove",
+          "Vertical fillet",
+          "Overhead groove",
+          "Horizontal fillet"
+        ],
+        "answerIndex": 1,
+        "rationale": "3 = vertical position; F = fillet weld. (G = groove.)",
+        "type": "recall"
+      },
+      {
+        "prompt": "A root opening set far beyond the WPS range on a 3/8-in. V-groove will most likely cause:",
+        "choices": [
+          "A prettier bead",
+          "Burn-through and excessive root reinforcement",
+          "No effect",
+          "Faster travel"
+        ],
+        "answerIndex": 1,
+        "rationale": "Excess root opening lets the arc blow through and drops excess metal at the root.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "Blueprint Reading, Weld Symbols & Metallurgy Basics"
+}

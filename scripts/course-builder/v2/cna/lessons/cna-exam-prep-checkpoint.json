@@ -1,0 +1,161 @@
+{
+  "slug": "cna-exam-prep-checkpoint",
+  "moduleSlug": "cna-exam-prep",
+  "title": "Checkpoint: State Exam Preparation",
+  "type": "checkpoint",
+  "durationMinutes": 60,
+  "hourCategory": "State Exam Preparation",
+  "objectives": [
+    "Demonstrate recall of the core terms and thresholds from State Exam Preparation",
+    "Apply the safety and reporting rules from State Exam Preparation to short scenarios",
+    "Identify any weak area in this module to review before moving on"
+  ],
+  "keyTerms": [
+    {
+      "term": "Nurse Aide Registry",
+      "definition": "The state list of CNAs who have passed competency evaluation and remain in good standing."
+    },
+    {
+      "term": "Competency evaluation",
+      "definition": "The two-part (written and skills) state examination for CNA certification."
+    },
+    {
+      "term": "Skills evaluator",
+      "definition": "The trained examiner who scores hands-on skills against the standard checklist."
+    },
+    {
+      "term": "Retrieval practice",
+      "definition": "Studying by recalling information from memory rather than rereading — the most effective method."
+    },
+    {
+      "term": "Registry renewal",
+      "definition": "Periodic renewal requiring documented hours worked as a nurse aide to remain active."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint reviews State Exam Preparation before you move forward. It draws on every lesson in the module: the vocabulary, the numeric standards, the step sequences, and the reporting duties. Answer from the standards taught in the module — normal ranges, required frequencies, correct sequences, and the rule that the CNA observes, records, and reports. A passing score is 80%. If you miss questions, return to the lesson that taught that material and review it before continuing; the state examination and, more importantly, your residents assume this material is secure. This checkpoint is a knowledge check only: it does not establish practical competence, which is verified in person by your instructor during lab and clinical practicum.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Module checkpoint — State Exam Preparation: which statement best defines 'Nurse Aide Registry'?",
+        "choices": [
+          "The state list of CNAs who have passed competency evaluation and remain in good standing.",
+          "Studying by recalling information from memory rather than rereading — the most effective method.",
+          "The state list of CNAs who have passed competency evaluation and remain in good standing.",
+          "The trained examiner who scores hands-on skills against the standard checklist."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Nurse Aide Registry' is defined as: The state list of CNAs who have passed competency evaluation and remain in good standing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — State Exam Preparation: which statement best defines 'Competency evaluation'?",
+        "choices": [
+          "The two-part (written and skills) state examination for CNA certification.",
+          "Periodic renewal requiring documented hours worked as a nurse aide to remain active.",
+          "The two-part (written and skills) state examination for CNA certification.",
+          "Studying by recalling information from memory rather than rereading — the most effective method."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Competency evaluation' is defined as: The two-part (written and skills) state examination for CNA certification.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — State Exam Preparation: which statement best defines 'Skills evaluator'?",
+        "choices": [
+          "The trained examiner who scores hands-on skills against the standard checklist.",
+          "The state list of CNAs who have passed competency evaluation and remain in good standing.",
+          "The trained examiner who scores hands-on skills against the standard checklist.",
+          "Periodic renewal requiring documented hours worked as a nurse aide to remain active."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Skills evaluator' is defined as: The trained examiner who scores hands-on skills against the standard checklist.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — State Exam Preparation: which statement best defines 'Retrieval practice'?",
+        "choices": [
+          "Studying by recalling information from memory rather than rereading — the most effective method.",
+          "The two-part (written and skills) state examination for CNA certification.",
+          "Studying by recalling information from memory rather than rereading — the most effective method.",
+          "The state list of CNAs who have passed competency evaluation and remain in good standing."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Retrieval practice' is defined as: Studying by recalling information from memory rather than rereading — the most effective method.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — State Exam Preparation: which statement best defines 'Registry renewal'?",
+        "choices": [
+          "Periodic renewal requiring documented hours worked as a nurse aide to remain active.",
+          "The trained examiner who scores hands-on skills against the standard checklist.",
+          "Periodic renewal requiring documented hours worked as a nurse aide to remain active.",
+          "The two-part (written and skills) state examination for CNA certification."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Registry renewal' is defined as: Periodic renewal requiring documented hours worked as a nurse aide to remain active.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — State Exam Preparation (applied knowledge 1): in daily CNA practice, which description correctly applies the concept 'Nurse Aide Registry'?",
+        "choices": [
+          "The state list of CNAs who have passed competency evaluation and remain in good standing.",
+          "Studying by recalling information from memory rather than rereading — the most effective method.",
+          "The state list of CNAs who have passed competency evaluation and remain in good standing.",
+          "The trained examiner who scores hands-on skills against the standard checklist."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Nurse Aide Registry' is defined as: The state list of CNAs who have passed competency evaluation and remain in good standing.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Module checkpoint — State Exam Preparation (applied knowledge 2): in daily CNA practice, which description correctly applies the concept 'Competency evaluation'?",
+        "choices": [
+          "The two-part (written and skills) state examination for CNA certification.",
+          "Periodic renewal requiring documented hours worked as a nurse aide to remain active.",
+          "The two-part (written and skills) state examination for CNA certification.",
+          "Studying by recalling information from memory rather than rereading — the most effective method."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Competency evaluation' is defined as: The two-part (written and skills) state examination for CNA certification.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Module checkpoint — State Exam Preparation (applied knowledge 3): in daily CNA practice, which description correctly applies the concept 'Skills evaluator'?",
+        "choices": [
+          "The trained examiner who scores hands-on skills against the standard checklist.",
+          "The state list of CNAs who have passed competency evaluation and remain in good standing.",
+          "The trained examiner who scores hands-on skills against the standard checklist.",
+          "Periodic renewal requiring documented hours worked as a nurse aide to remain active."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Skills evaluator' is defined as: The trained examiner who scores hands-on skills against the standard checklist.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Module checkpoint — State Exam Preparation (applied knowledge 4): in daily CNA practice, which description correctly applies the concept 'Retrieval practice'?",
+        "choices": [
+          "Studying by recalling information from memory rather than rereading — the most effective method.",
+          "The two-part (written and skills) state examination for CNA certification.",
+          "Studying by recalling information from memory rather than rereading — the most effective method.",
+          "The state list of CNAs who have passed competency evaluation and remain in good standing."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Retrieval practice' is defined as: Studying by recalling information from memory rather than rereading — the most effective method.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Module checkpoint — State Exam Preparation (applied knowledge 5): in daily CNA practice, which description correctly applies the concept 'Registry renewal'?",
+        "choices": [
+          "Periodic renewal requiring documented hours worked as a nurse aide to remain active.",
+          "The trained examiner who scores hands-on skills against the standard checklist.",
+          "Periodic renewal requiring documented hours worked as a nurse aide to remain active.",
+          "The two-part (written and skills) state examination for CNA certification."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Registry renewal' is defined as: Periodic renewal requiring documented hours worked as a nurse aide to remain active.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

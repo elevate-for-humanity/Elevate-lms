@@ -1,0 +1,113 @@
+{
+  "slug": "nail-v2-09-chemical-safety-board-regulations",
+  "moduleSlug": "nail-v2-m03-sanitation-disinfection-regulations",
+  "title": "Chemical Safety, SDS, Ventilation & Indiana Board Regulations",
+  "type": "lesson",
+  "durationMinutes": 420,
+  "hourCategory": "Sanitation, Disinfection, & State Board Regulations",
+  "objectives": [
+    "Read a Safety Data Sheet and locate first-aid, storage and exposure information",
+    "Apply salon chemical rules: labeling, storage, ventilation and the 'toxic trio' awareness",
+    "State the Indiana sanitation and establishment rules that govern daily salon practice"
+  ],
+  "keyTerms": [
+    {
+      "term": "Safety Data Sheet (SDS)",
+      "definition": "The 16-section manufacturer document for a chemical product: hazards, first aid, handling, storage, disposal."
+    },
+    {
+      "term": "Toxic trio",
+      "definition": "Dibutyl phthalate (DBP), toluene and formaldehyde \u2014 historically common nail-product ingredients consumers and salons learned to avoid."
+    },
+    {
+      "term": "MMA (methyl methacrylate)",
+      "definition": "A liquid monomer banned for nail use in Indiana and most states; associated with severe nail damage and allergic reactions."
+    },
+    {
+      "term": "Source-capture ventilation",
+      "definition": "A vent system that captures dust and vapors at the table, at the point of generation."
+    },
+    {
+      "term": "820 IAC",
+      "definition": "Indiana Administrative Code title covering cosmetology and barber establishment and sanitation rules."
+    }
+  ],
+  "contentHtml": "<p>Nail products are industrial chemicals in small bottles. Your protection system has four parts.</p>\n<p><strong>1. The SDS.</strong> Every chemical product in the salon has a 16-section Safety Data Sheet. Know where the binder or digital file lives and how to find: Section 2 (hazards), Section 4 (first aid), Section 7 (handling/storage), Section 8 (exposure controls/PPE). If a product splashes an eye, the SDS first-aid instruction \u2014 flush with water, commonly 15 minutes for chemical eye exposure \u2014 is what you follow while help is called, not a coworker's memory.</p>\n<p><strong>2. Labeling and storage.</strong> Products live in their original labeled containers; anything decanted goes into a labeled secondary container \u2014 an unlabeled bottle is a violation and a hazard. Flammables (acetone, alcohol) store away from heat sources; acids and oxidizers are not shelved against each other; nothing chemical is stored in a food area, ever.</p>\n<p><strong>3. Ventilation and dust control.</strong> Monomer vapor and filing dust are controlled at the source: a source-capture vent at the table, a dust collector under the filing zone, and a properly fitted dust mask (an N95-class respirator for heavy enhancement removal work) \u2014 a paper mask worn under the nose controls nothing. The 'toxic trio' \u2014 DBP, toluene, formaldehyde \u2014 is why salons read ingredient lists; '3-free,' '5-free' and higher labels describe what a polish omits.</p>\n<p><strong>4. Indiana rules.</strong> Indiana's sanitation and establishment rules (820 IAC, administered by the State Board of Cosmetology and Barber Examiners through the PLA) govern what this whole module teaches: disinfection of implements, single-use disposal, clean storage, establishment cleanliness, and license display. Two product rules to hold: <strong>MMA liquid monomer is prohibited</strong> for nail services \u2014 a salon using it risks discipline and its clients risk damaged nails and sensitization; and services must stay inside the manicurist scope \u2014 no cutting living tissue, no treating disease, no tools or products the rules reserve to other licenses. Board rules change; the professional habit is checking the current PLA/board publication rather than repeating what a salon 'has always done.' A rule you cannot cite is a rule you verify before the client is in the chair.</p><p>Eye and respiratory protection deserve their own sentence in your habits. Safety glasses go on for e-file removal work and any decanting or mixing task where splash is possible \u2014 not after the first splash teaches the lesson. Dust masks are fitted, not draped: the seal at the nose is the difference between a respirator and a decoration. If you develop persistent skin redness at your fingers, headaches at the table, or a new sensitivity to a product you have used for months, report it to your mentor early \u2014 occupational sensitization is cumulative and much easier to manage at the first signs than after it is established. Your health is salon equipment too; maintain it on schedule.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "First-aid measures for a chemical product are found in which SDS section?",
+        "choices": [
+          "Section 2",
+          "Section 4",
+          "Section 9",
+          "Section 16"
+        ],
+        "answerIndex": 1,
+        "rationale": "Section 4 covers first-aid measures; Section 2 covers hazards.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A product is decanted into a spray bottle. What must happen?",
+        "choices": [
+          "Nothing \u2014 it is the same product",
+          "The secondary container must be labeled",
+          "It must be diluted by half",
+          "It must be stored at the station permanently"
+        ],
+        "answerIndex": 1,
+        "rationale": "Decanted chemicals require labeled secondary containers; unlabeled bottles are violations.",
+        "type": "recall"
+      },
+      {
+        "prompt": "MMA liquid monomer in Indiana nail services is:",
+        "choices": [
+          "Preferred for strength",
+          "Prohibited",
+          "Allowed for apprentices only",
+          "Allowed if ventilated"
+        ],
+        "answerIndex": 1,
+        "rationale": "MMA is banned for nail use in Indiana and most states due to damage and sensitization risk.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The 'toxic trio' in nail products refers to:",
+        "choices": [
+          "Acetone, alcohol, MMA",
+          "DBP, toluene, formaldehyde",
+          "Quats, bleach, peroxide",
+          "Monomer, polymer, primer"
+        ],
+        "answerIndex": 1,
+        "rationale": "DBP, toluene and formaldehyde are the historically flagged three.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Source-capture ventilation works by:",
+        "choices": [
+          "Opening a window across the room",
+          "Capturing dust and vapor at the table where they are generated",
+          "Running a scented fan",
+          "Heating the room air"
+        ],
+        "answerIndex": 1,
+        "rationale": "Capture at the point of generation is what makes it source-capture.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Indiana salon sanitation and establishment rules are found in:",
+        "choices": [
+          "29 CFR 1910",
+          "820 IAC",
+          "The RAPIDS standards",
+          "The product SDS"
+        ],
+        "answerIndex": 1,
+        "rationale": "820 IAC carries Indiana's cosmetology/barber establishment and sanitation rules.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-chemical-10-relaxers",
+  "moduleSlug": "cosmetology-chemical-services",
+  "title": "Chemical Relaxers: Thio and Hydroxide, Application, Timing and Neutralizing Shampoo",
+  "type": "lesson",
+  "durationMinutes": 200,
+  "hourCategory": "Chemical Services — Color, Perm, Relaxer",
+  "objectives": [
+    "Distinguish thio and hydroxide relaxers by chemistry, reversibility and compatibility",
+    "Select relaxer strength (mild, regular, super) by texture and condition, and state who each is for",
+    "Execute virgin and retouch relaxer applications with base protection, smoothing and timed processing, and finish with neutralizing shampoo"
+  ],
+  "keyTerms": [
+    {
+      "term": "Thio relaxer",
+      "definition": "Ammonium thioglycolate at pH about 9–10 that breaks disulfide bonds by reduction; hair relaxed with thio can later be permed (same chemistry family) but must never receive hydroxide relaxer."
+    },
+    {
+      "term": "Hydroxide relaxer",
+      "definition": "Sodium, calcium, lithium or guanidine hydroxide at pH 12–14 that permanently lanthionizes disulfide bonds; hair relaxed with hydroxide can never be permed and must never receive thio — the two chemistries are mutually destructive on the same hair."
+    },
+    {
+      "term": "Relaxer strengths",
+      "definition": "Mild — for fine, fragile or color-treated hair; Regular — for normal medium texture; Super — for very coarse, resistant hair only. Strength follows texture and condition, never the clock the client requests."
+    },
+    {
+      "term": "Base cream / protective base",
+      "definition": "Petroleum-based cream applied to the scalp and hairline before a relaxer (always with hydroxide services per manufacturer practice) to protect skin from the alkaline product."
+    },
+    {
+      "term": "Smoothing and processing time",
+      "definition": "Relaxers process by application plus smoothing with the back of a comb or gloved hands — never a comb through the hair under tension; total contact commonly 10–20 minutes by strength and texture, checked continuously, never past the manufacturer's maximum."
+    },
+    {
+      "term": "Neutralizing shampoo",
+      "definition": "An acid-balanced (often color-indicator) shampoo that stops hydroxide action and returns hair toward normal pH; used until the indicator shows no pink (alkalinity gone) — typically at least 2–3 lathers — after thorough rinsing."
+    }
+  ],
+  "contentHtml": "<h2>Chemical Relaxers: Thio and Hydroxide, Application, Timing and Neutralizing Shampoo</h2><p>Two chemistries share the word 'relaxer' and nothing else, and confusing them destroys hair. Thio relaxers use the perm family chemistry — ammonium thioglycolate, pH about 9–10, reduction of disulfide bonds — and are the gentler, less straightening option; hair relaxed with thio remains in the thio family and can be permed later. Hydroxide relaxers — sodium hydroxide ('lye'), and the 'no-lye' family of calcium, lithium and guanidine hydroxide — work at pH 12–14 by lanthionization: the disulfide bond is not rearranged but permanently converted, the hair can never be permed afterward, and thio over hydroxide (or hydroxide over thio) on the same hair is a breakage appointment, not a service. 'No-lye' is a chemistry label, not a gentleness promise — guanidine systems still run at extreme pH and tend to leave hair drier and more mineral-coated. Compatibility is checked by history at every consultation, and unknown history on previously relaxed hair is a strand-test situation.</p><p>Strength selection is texture and condition arithmetic. Mild is formulated for fine, fragile or color-treated hair. Regular serves normal medium textures. Super is reserved for very coarse, resistant hair — and 'the client wants it straighter' is not an indication for super on medium hair; over-strength relaxing removes curl the client wanted kept and elasticity she needed kept. Application protects first: base cream on the scalp, hairline and ears (a full base for hydroxide work), gloves on, and the hair pre-sectioned into four. A virgin application starts about 1/4 to 1/2 inch away from the scalp — scalp heat accelerates the root zone, the same principle as virgin color — works through the mid-shaft and ends, and comes to the scalp last; a retouch applies to the new growth only (about 1/2 inch per month), because overlapping relaxer onto already-relaxed hair processes bonds that have nothing left to give, and the overlap line is where hair breaks in the weeks after.</p><p>Processing is application plus smoothing, watched continuously. The product is smoothed — with the back of the comb or gloved fingers, pressing the hair straight without combing tension through it — section by section, and total scalp contact typically runs 10–20 minutes depending on strength and texture, checked constantly for both straightening progress and the client's scalp reports; burning beyond mild warmth means rinse now, not at the timer. The finish is as chemical as the service: rinse thoroughly with warm water until the product is fully out, then neutralizing shampoo — an acid-balanced, often color-indicator shampoo — lathered repeatedly (at least two to three times, and until the indicator shows no pink) to stop the alkaline action and bring pH down, because hydroxide left active in the hair keeps working after the client leaves your chair. Follow with conditioner, check the scalp and hair condition, and record product, strength, timing by zone and results. Retouch intervals, overlap discipline and the neutralizing finish are what make relaxing a repeatable professional service instead of a countdown to breakage.</p><h3>Procedure — work through it in this order</h3><ol><li>Consult for compatibility: identify every previous chemical (thio vs. hydroxide history is decisive); strand test when history is uncertain; inspect the scalp — no relaxer over abrasions or irritation.</li><li>Choose strength by texture and condition: mild (fine/fragile/treated), regular (normal medium), super (very coarse/resistant only).</li><li>Apply base cream to scalp, hairline and ears; glove up; section into four.</li><li>Virgin: apply 1/4–1/2 inch off the scalp through mid-shaft and ends, scalp zone last. Retouch: new growth only, no overlap. Smooth with the back of the comb or gloved hands — no combing tension.</li><li>Process 10–20 minutes by strength/texture with continuous checks; rinse at target or at the first sign of significant discomfort; rinse thoroughly, then neutralizing shampoo 2–3+ lathers until the indicator shows no pink; condition and record.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Hair previously relaxed with a hydroxide relaxer is requested for a thio relaxer 'for a change.' The correct response is:",
+        "choices": [
+          "Proceed — both are relaxers",
+          "Refuse the combination: hydroxide-relaxed hair is lanthionized and thio chemistry on it causes severe breakage; the chemistries are incompatible on the same hair",
+          "Proceed with mild strength",
+          "Proceed if a strand is shampooed first"
+        ],
+        "answerIndex": 1,
+        "rationale": "Thio and hydroxide are mutually destructive on the same hair. Compatibility history governs.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "'No-lye' on a relaxer label accurately means:",
+        "choices": [
+          "pH neutral and gentle",
+          "A hydroxide system based on calcium, lithium or guanidine rather than sodium — still pH 12–14 chemistry, not a gentleness claim",
+          "Thio-based",
+          "Safe for color-treated hair by default"
+        ],
+        "answerIndex": 1,
+        "rationale": "No-lye describes which hydroxide, not a lower pH or a gentler service.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Super strength is correctly selected for:",
+        "choices": [
+          "Any client who wants maximum straightness",
+          "Very coarse, resistant hair only — strength follows texture and condition",
+          "Fine hair, to save time",
+          "Color-treated hair"
+        ],
+        "answerIndex": 1,
+        "rationale": "Mild = fine/fragile/treated; regular = normal medium; super = very coarse/resistant only.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A relaxer retouch overlaps 1/2 inch onto previously relaxed hair at every visit. The predictable outcome is:",
+        "choices": [
+          "Extra straightness at the overlap",
+          "Breakage at the overlap line over time — already-processed bonds are processed again with nothing left to give",
+          "Better conditioning",
+          "No effect"
+        ],
+        "answerIndex": 1,
+        "rationale": "Overlap is the classic relaxer breakage mechanism. Retouch means new growth only.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The neutralizing shampoo step after a hydroxide relaxer is complete when:",
+        "choices": [
+          "One lather has been done",
+          "The hair feels squeaky",
+          "The color indicator shows no pink across at least 2–3 lathers, confirming alkalinity is neutralized",
+          "The timer reaches 5 minutes"
+        ],
+        "answerIndex": 2,
+        "rationale": "Indicator shampoo is the evidence: lather until no pink remains — residual alkali keeps processing after the visit otherwise.",
+        "type": "recall"
+      }
+    ]
+  }
+}

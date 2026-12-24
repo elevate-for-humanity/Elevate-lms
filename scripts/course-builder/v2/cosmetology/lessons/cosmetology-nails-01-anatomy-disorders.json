@@ -1,0 +1,101 @@
+{
+  "slug": "cosmetology-nails-01-anatomy-disorders",
+  "moduleSlug": "cosmetology-nail-care-basics",
+  "title": "Nail Anatomy and Disorders: Structure, Growth and Recognition",
+  "type": "lesson",
+  "durationMinutes": 160,
+  "hourCategory": "Nail Care Basics",
+  "objectives": [
+    "Name the parts of the nail unit and the function of each, including matrix and lunula",
+    "State normal nail growth rates and the factors that change them",
+    "Distinguish the common nail disorders by appearance and apply the serve/refer line precisely"
+  ],
+  "keyTerms": [
+    {
+      "term": "Nail unit parts",
+      "definition": "Nail plate (the hard keratin surface), nail bed (the skin beneath it), matrix (the tissue where the plate is produced, partly visible as the lunula — the white half-moon), cuticle/eponychium (the seal at the base), hyponychium (the seal under the free edge), and the free edge itself."
+    },
+    {
+      "term": "Nail growth rate",
+      "definition": "Fingernails grow about 1/8 inch (roughly 3 mm) per month on average; toenails grow about half as fast. A full fingernail replacement takes roughly 4–6 months."
+    },
+    {
+      "term": "Onychomycosis",
+      "definition": "A fungal infection of the nail — thickened, discolored (yellow/brown), crumbly nail. A refer-out condition: it is not served over and not treated in the salon."
+    },
+    {
+      "term": "Onychia and paronychia",
+      "definition": "Onychia is inflammation of the matrix area with redness and swelling; paronychia is inflammation of the skin folds around the nail, often from torn cuticle or hangnails. Both are refer/pause conditions, not service opportunities."
+    },
+    {
+      "term": "Leukonychia, melanonychia, Beau's lines",
+      "definition": "Leukonychia: white spots, usually from minor matrix injury — harmless and served normally. Melanonychia: a dark band in the nail — recorded and referred for evaluation when new or changing. Beau's lines: horizontal grooves recording a past systemic stress or illness."
+    }
+  ],
+  "contentHtml": "<h2>Nail Anatomy and Disorders: Structure, Growth and Recognition</h2><p>The nail unit is small anatomy with examination-sized vocabulary. The nail plate is dead, hardened keratin — it has no nerves or blood supply, which is why trimming it is painless. It is produced by the matrix, the living tissue at the base, whose visible front edge is the lunula, the white half-moon (largest on the thumb). The plate rides on the nail bed, the vascular skin that gives it its pink color and to which it adheres. Two seals protect the unit: the cuticle (the eponychium's shed layer) sealing the base, and the hyponychium sealing the underside of the free edge. Break either seal carelessly — cut living cuticle tissue, file under the free edge — and you have opened a door for the organisms of Module 1, which is why manicuring technique is infection control performed at millimeter scale.</p><p>Growth arithmetic sets client expectations. Fingernails grow about 1/8 inch — roughly 3 millimeters — per month; toenails about half that rate. A fingernail replaces itself in about four to six months, a toenail in twelve to eighteen. Growth is faster in youth, in summer, on the dominant hand, and on the middle finger (the longest digit grows fastest; the thumb and little finger are slower). A client whose damaged nail 'isn't growing' two weeks after an injury is watching normal arithmetic, and a ridge or groove (Beau's line) moving outward with the plate is a dated record of a past illness or stress — the nail keeps a six-month diary, and reading it is observation, not diagnosis.</p><p>Disorder recognition in this module is deliberately precise, because the serve/refer line runs through vocabulary. Onychomycosis — fungal infection — shows as thickened, yellowed, crumbly plate: do not serve over it, do not apply product to hide it, refer for medical treatment. Onychia (inflammation of the matrix) and paronychia (inflammation of the folds, often after a torn hangnail) show redness, swelling and tenderness: pause nail services on that digit and refer if it does not settle. Leukonychia — white spots — is usually minor matrix trauma and is served normally. A new or changing dark band (melanonychia) is recorded and recommended for medical evaluation, always — the salon does not guess about pigmented bands. Hangnails, bitten nails (onychophagy) and brittle splitting (onychorrhexis) are salon-manageable with gentle technique and care advice. The line is the same as everywhere in this course: intact, non-inflamed, non-contagious units are served; anything infected, inflamed or unidentified is referred.</p><h3>Procedure — work through it in this order</h3><ol><li>Identify the unit on your own hand: plate, free edge, lunula, cuticle line, lateral folds, hyponychium (at the fingertip's underside).</li><li>Measure a free edge and estimate its growth date using 1/8 inch per month.</li><li>Sort ten described findings into serve / serve gently / pause-and-refer, with the term for each.</li><li>State the two seals of the nail unit and the technique rule each imposes.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The visible white half-moon at the base of the nail is the:",
+        "choices": [
+          "Hyponychium",
+          "Lunula — the visible front of the matrix",
+          "Eponychium",
+          "Nail bed"
+        ],
+        "answerIndex": 1,
+        "rationale": "The lunula is the visible portion of the matrix, where the plate is produced.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Average fingernail growth is about:",
+        "choices": [
+          "1/2 inch per month",
+          "1/8 inch (about 3 mm) per month, with full replacement in roughly 4–6 months",
+          "1 inch per month",
+          "Growth stops after age 30"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fingernails: ~1/8 inch/month; toenails about half that rate.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client presents with a thickened, yellow, crumbly big-toenail. The correct action is:",
+        "choices": [
+          "File it thin and polish over it",
+          "Do not serve over it; refer the client for medical evaluation — the appearance is consistent with a fungal infection (onychomycosis)",
+          "Soak it longer and proceed",
+          "Apply a nail hardener"
+        ],
+        "answerIndex": 1,
+        "rationale": "Suspected onychomycosis is a refer-out condition: no service over it, no product camouflage.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "White spots in the nail plate (leukonychia) are most often:",
+        "choices": [
+          "A fungal infection requiring referral",
+          "Minor matrix injury — harmless, and served normally",
+          "A vitamin emergency",
+          "Contagious"
+        ],
+        "answerIndex": 1,
+        "rationale": "Leukonychia is typically harmless trauma marks in the plate.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why does manicuring technique treat the cuticle and hyponychium as structures not to break?",
+        "choices": [
+          "They are decorative",
+          "They are the nail unit's seals; breaking them opens an entry route for infection",
+          "They grow back too slowly to matter",
+          "State rules protect them for appearance only"
+        ],
+        "answerIndex": 1,
+        "rationale": "The cuticle (base) and hyponychium (free edge) seals are infection barriers — Module 1 at millimeter scale.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "emt-06-bls-cpr",
+  "moduleSlug": "emt-shock-bls",
+  "title": "BLS and CPR: Compressions, Airway, and Age-Specific Technique",
+  "type": "lesson",
+  "durationMinutes": 210,
+  "hourCategory": "Shock, Resuscitation & BLS",
+  "objectives": [
+    "Perform high-quality CPR at correct rate, depth, and recoil for adults, children, and infants.",
+    "Describe the chain of survival and the EMT's role in each link.",
+    "Manage CPR special situations: pregnancy, hypothermia, drowning, and traumatic arrest awareness."
+  ],
+  "keyTerms": [
+    {
+      "term": "Chain of survival",
+      "definition": "The sequence that determines arrest outcomes: recognition and activation, immediate high-quality CPR, rapid defibrillation, advanced resuscitation, post-arrest care, and recovery."
+    },
+    {
+      "term": "Compression fraction",
+      "definition": "The percentage of arrest time spent compressing; high-quality resuscitation targets at least 60%, ideally above 80%, with pauses under 10 seconds."
+    },
+    {
+      "term": "Compression depth",
+      "definition": "Adults: 2\u20132.4 inches (5\u20136 cm). Children: about 2 inches. Infants: about 1.5 inches \u2014 roughly one-third the chest depth at every age."
+    },
+    {
+      "term": "Full recoil",
+      "definition": "Allowing the chest to return completely between compressions so the heart refills; leaning on the chest strangles filling."
+    },
+    {
+      "term": "ROSC",
+      "definition": "Return of spontaneous circulation \u2014 a palpable pulse and signs of life after arrest; the goal of resuscitation and the start of post-arrest care."
+    },
+    {
+      "term": "AED-first vs CPR-first",
+      "definition": "For witnessed adult arrest with an AED immediately available, defibrillate as fast as possible; for asphyxial arrests (children, drowning), ventilation-inclusive CPR is the priority."
+    }
+  ],
+  "contentHtml": "<p>CPR is the highest-stakes psychomotor skill in this course, and its quality is measurable: rate, depth, recoil, and uninterrupted time on the chest decide whether the brain at the other end of your compressions ever wakes up.</p>\n<p><strong>The numbers, by age.</strong> Rate for everyone: <strong>100\u2013120 compressions per minute</strong>. Depth: adults 2\u20132.4 inches (5\u20136 cm) \u2014 push hard, but deeper than 2.4 inches injures; children about 2 inches; infants about 1.5 inches \u2014 one-third of chest depth is the rule that scales. Ratios: single rescuer, 30 compressions to 2 breaths at every age; two rescuers with a child or infant, 15:2. Hand position: adult \u2014 heel of the hand on the center of the chest, lower half of the sternum, arms straight, shoulders over hands; child \u2014 one or two hands by size; infant \u2014 two fingers just below the nipple line (one rescuer) or the two-thumb encircling technique (two rescuers, preferred). Allow <em>full recoil</em> and switch compressors every 2 minutes \u2014 fatigue degrades depth before the compressor feels tired. Keep every pause under 10 seconds; compression fraction is a survival variable, not a style point.</p>\n<p><strong>The chain of survival.</strong> Recognition and 911 activation; immediate CPR (each minute without CPR and defibrillation costs roughly 7\u201310% survival in ventricular fibrillation); rapid defibrillation; advanced resuscitation; post-cardiac-arrest care; recovery. The EMT owns the middle links: compressions that never really stop, ventilations that never hyperventilate (Module 3 rates apply \u2014 during CPR without an advanced airway, breaths come in the ratio pauses; with an advanced airway placed by ALS, 10 breaths/min continuous), and defibrillation within minutes (next lesson). Scene choreography matters: assign compressor, airway, AED/monitor, and team lead roles on arrival; use a metronome or feedback device when available; and work where the patient lies unless the location is unsafe or ineffective \u2014 quality on the kitchen floor beats quality delayed to the stretcher.</p>\n<p><strong>Special situations.</strong> <em>Pregnancy:</em> compressions at the standard point with manual left uterine displacement (a rescuer pulls the uterus to the patient's left) to relieve vena cava compression; early transport matters because hospital cesarean delivery within minutes is the definitive intervention for both patients. <em>Hypothermia:</em> the cold patient is not dead until warm and dead \u2014 handle gently, check pulse and breathing for up to a full minute, and transport for hospital rewarming; defibrillation and medications follow modified ALS protocols. <em>Drowning:</em> an asphyxial arrest \u2014 ventilation is the priority; begin with rescue breaths per BLS guidance and expect vomiting. <em>Traumatic arrest:</em> compressions alone rarely succeed because the cause is usually empty volume or obstruction; EMT care is bleeding control, airway, oxygen, and immediate transport \u2014 this is ALS and hospital territory, and your minutes matter more than your compressions. <em>When to stop:</em> EMTs terminate efforts only under protocol \u2014 obvious death (rigor, lividity, decomposition, injuries incompatible with life), a valid DNR, danger to the crew, or medical-direction order. Absent those, you work the arrest and transport per protocol; pronouncement is a physician's act.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Correct adult CPR parameters are:",
+        "choices": [
+          "80/min, 1.5 inches deep",
+          "100\u2013120/min, 2\u20132.4 inches deep, full recoil",
+          "140/min, as deep as possible",
+          "100/min, 3 inches deep"
+        ],
+        "answerIndex": 1,
+        "rationale": "Adults: 100\u2013120/min, depth 2\u20132.4 in, full recoil, minimal interruptions.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Two-rescuer CPR on a 4-year-old uses a ratio of:",
+        "choices": [
+          "30:2",
+          "15:2",
+          "5:1",
+          "30:1"
+        ],
+        "answerIndex": 1,
+        "rationale": "Two-rescuer child/infant CPR: 15 compressions to 2 breaths. Single rescuer at any age: 30:2.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Infant compression depth is approximately:",
+        "choices": [
+          "0.5 inch",
+          "1 inch",
+          "1.5 inches (about one-third of chest depth)",
+          "2.5 inches"
+        ],
+        "answerIndex": 2,
+        "rationale": "Infants: about 1.5 inches, one-third of the anterior-posterior chest depth.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Compressions should be interrupted for no longer than:",
+        "choices": [
+          "30 seconds",
+          "20 seconds",
+          "10 seconds",
+          "Interruptions do not matter"
+        ],
+        "answerIndex": 2,
+        "rationale": "Every pause costs perfusion pressure. Keep pauses under 10 seconds and switch compressors every 2 minutes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A pregnant patient in arrest needs, in addition to standard CPR:",
+        "choices": [
+          "Compressions lower on the abdomen",
+          "Manual left uterine displacement to relieve vena cava compression",
+          "No defibrillation",
+          "Immediate delivery by the EMT"
+        ],
+        "answerIndex": 1,
+        "rationale": "Displacing the uterus leftward restores venous return. Defibrillation is performed normally; delivery is a hospital intervention.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

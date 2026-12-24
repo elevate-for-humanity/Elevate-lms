@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-cutting-04-thermal-styling",
+  "moduleSlug": "cosmetology-haircutting-styling",
+  "title": "Thermal Styling: Blow-Drying, Marcel and Electric Irons, Pressing",
+  "type": "lesson",
+  "durationMinutes": 220,
+  "hourCategory": "Haircutting & Hair Styling",
+  "objectives": [
+    "Select thermal tool temperatures by hair texture and condition, and state the heat-damage threshold logic",
+    "Execute a blowout with brush and dryer technique that builds the intended volume or smoothness",
+    "Perform thermal curling and hair pressing with correct testing, sectioning and burn-prevention discipline"
+  ],
+  "keyTerms": [
+    {
+      "term": "Thermal styling temperature guide",
+      "definition": "Fine or fragile hair: about 250–300°F. Medium hair: 300–350°F. Coarse or resistant hair: up to 400–450°F only when condition allows. Heat protectant is standard, not optional."
+    },
+    {
+      "term": "Blowout technique",
+      "definition": "Dryer airflow directed down the shaft from roots to ends to keep the cuticle flat; round brush diameter sets curl size — larger brush, straighter/smoother result."
+    },
+    {
+      "term": "Marcel iron technique",
+      "definition": "The manually manipulated curling iron whose shell and groove are worked by hand rotation to build curls with control of tension and direction; the skill behind classic thermal curling."
+    },
+    {
+      "term": "Hair pressing",
+      "definition": "Straightening with a heated pressing comb or flat iron: single press (one pass) for a soft result, double press (pass plus a second with the back of the comb/iron) for maximum straightening on resistant hair."
+    },
+    {
+      "term": "Comb test / paper test",
+      "definition": "Testing a hot comb's temperature on a white paper towel or tissue: scorching/browning means too hot for hair — the test that prevents a burned client and burned hair."
+    },
+    {
+      "term": "Heat damage signs",
+      "definition": "Loss of elasticity, brittleness, breakage and a burnt odor — cumulative and irreversible; damaged length is managed by cutting, not cured by product."
+    }
+  ],
+  "contentHtml": "<h2>Thermal Styling: Blow-Drying, Marcel and Electric Irons, Pressing</h2><p>Heat is a bond tool: it breaks hydrogen bonds, and the hair re-forms them in the shape it cools in — which is why a curl is set by heating, shaping, and letting it cool before it is disturbed, and why a style 'falls' when it is brushed out hot. Temperature selection is the safety core of this lesson, and it is a number, not a feel: fine or fragile hair is styled around 250–300°F; medium hair at 300–350°F; coarse, resistant hair may need up to 400–450°F, and only when its condition earns it. Above what the hair can bear, keratin degrades — elasticity goes first, then the hair goes brittle and breaks, and no conditioner reverses it. Heat protectant before every thermal pass is standard practice, and previously lightened or fragile hair drops a full temperature band regardless of its texture label.</p><p>The blowout is dryer discipline plus brush choice. Work in sections the brush can control. Airflow points down the shaft, roots to ends — blowing up the shaft roughens the cuticle you are trying to lay flat. The round brush's diameter is the design dial: a large brush (2 inches and up) builds smoothness and soft bend; a small brush builds curl and lift. Keep the dryer moving, keep tension even, and let each section cool in its shape — set on the brush or clipped — before releasing it; the cool-down is when hydrogen bonds re-form, and skipping it is why home blowouts 'don't last.' A concentrator nozzle is not an accessory; it is what makes the airflow directional enough for any of this to work.</p><p>Irons refine what the dryer starts. The marcel iron — manipulated by hand, shell over groove — builds curls with controlled tension and roll direction; electric irons trade some of that control for a thermostat. Either way: dry hair only (a sizzle is water flashing to steam inside the shaft), sections no wider than the iron's barrel, one smooth pass at the selected temperature rather than repeated passes at a lower one, and the curl cooled in shape. Hair pressing with a heated comb or flat iron follows the same logic with its own vocabulary: a single press gives a soft straightening; a double press — a second pass using the back of the comb or a following iron — gives maximum straightness on resistant hair. Before any hot comb approaches a head, it is tested: touched to a white paper towel, where browning means too hot. That two-second test is a Module 1 habit applied to heat — verify before contact.</p><p>Burn prevention is procedural: irons rest in holsters or on heat-proof stands, never on the counter edge or the client's cape; cords route behind you; you announce movements near the client's ears and neck; and the client's stillness is part of the contract — a flinch into a 400°F iron is an incident report. Thermal work is also where Module 2's nerve lesson cashes in: the client who says 'that's too hot' is a sensor reading, and the iron comes off before the sentence ends.</p><h3>Procedure — work through it in this order</h3><ol><li>Select temperature by texture and condition band (fine/fragile 250–300°F, medium 300–350°F, coarse/resistant up to 400–450°F); apply heat protectant.</li><li>Blow-dry in brush-sized sections, airflow down the shaft, brush diameter matched to the design (large = smooth, small = curl/lift).</li><li>Cool each section in its shape before releasing — hydrogen bonds set on cooling.</li><li>Iron or press on dry hair only, in barrel-width sections, one smooth pass; test a hot comb on white paper first (browning = too hot).</li><li>Holster hot tools, route cords safely, respond instantly to any client heat report, and record the service.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Previously lightened, medium-textured hair is to be flat-ironed. The correct temperature approach is:",
+        "choices": [
+          "Medium band, 300–350°F, because texture decides",
+          "Drop a band for condition — style it as fragile hair, about 250–300°F, with heat protectant",
+          "450°F for one fast pass",
+          "Temperature does not matter if the iron is ceramic"
+        ],
+        "answerIndex": 1,
+        "rationale": "Condition overrides texture: lightened/fragile hair is styled in the lowest band regardless of its texture label.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A curl brushed out while still hot from the iron 'falls' because:",
+        "choices": [
+          "The iron was not hot enough",
+          "Hydrogen bonds re-form as hair cools; disturbing it hot prevents the new shape from setting",
+          "Hair spray was not applied first",
+          "The section was too small"
+        ],
+        "answerIndex": 1,
+        "rationale": "Thermal shape is set on cooling. Cool-in-shape is the step that makes thermal styling last.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The paper test on a pressing comb shows browning on the white towel. The comb is:",
+        "choices": [
+          "Ready — browning means clean",
+          "Too hot for hair; let it cool and retest before it approaches the client",
+          "Too cold; heat it more",
+          "Fine for coarse hair only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Scorching the test paper means the comb would scorch hair. Cool and retest.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "For a smooth, straight blowout with soft bend, the brush choice is:",
+        "choices": [
+          "The smallest round brush available",
+          "A large-diameter round brush (2 inches and up), with airflow directed down the shaft",
+          "A paddle brush only, with airflow up the shaft",
+          "No brush — fingers give the smoothest result"
+        ],
+        "answerIndex": 1,
+        "rationale": "Large brushes build smoothness and bend; airflow down the shaft keeps the cuticle flat.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A double press differs from a single press in that it:",
+        "choices": [
+          "Uses two combs at once",
+          "Adds a second pass (with the back of the comb or a following iron) for maximum straightening on resistant hair",
+          "Doubles the temperature",
+          "Is done on wet hair"
+        ],
+        "answerIndex": 1,
+        "rationale": "Double press = second pass for resistant hair; temperature stays in band and hair stays dry.",
+        "type": "recall"
+      }
+    ]
+  }
+}

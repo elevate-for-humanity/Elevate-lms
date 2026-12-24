@@ -1,0 +1,165 @@
+{
+  "slug": "culinary-world-cuisines-dietary-checkpoint",
+  "moduleSlug": "culinary-world-cuisines-dietary",
+  "title": "World Cuisines & Dietary Practice — Module Checkpoint",
+  "type": "checkpoint",
+  "durationMinutes": 300,
+  "hourCategory": "World Cuisines & Dietary Practice",
+  "objectives": [
+    "Demonstrate consolidated command of World Cuisines & Dietary Practice across all of the module's lessons",
+    "Apply the module's temperatures, dimensions, ratios and standards under checkpoint conditions",
+    "Identify personal gaps in this module and record a correction plan in the station log"
+  ],
+  "keyTerms": [
+    {
+      "term": "Wok hei",
+      "definition": "The 'breath of the wok' — the smoky, seared flavor produced by very high heat, a seasoned wok and ingredients kept moving through the flame zone."
+    },
+    {
+      "term": "Mirepoix / soffritto / sofrito",
+      "definition": "The aromatic bases of French, Italian and Spanish cooking respectively — the same structural idea in three accents."
+    },
+    {
+      "term": "Umami",
+      "definition": "The savory fifth taste, concentrated in stocks, aged cheeses, cured meats, mushrooms, tomatoes, soy and fermented products across many cuisines."
+    },
+    {
+      "term": "Mise by cuisine",
+      "definition": "Each tradition's preparation logic — Chinese stir-fry mise is total and staged by cooking seconds; French service mise is built around sauces and holding."
+    },
+    {
+      "term": "Seasoning balance (Thai)",
+      "definition": "The deliberate balance of salty (fish sauce), sweet (palm sugar), sour (lime, tamarind) and hot (chile) adjusted at the finish."
+    },
+    {
+      "term": "Dashi",
+      "definition": "Japanese stock of kombu (kelp) and katsuobushi (bonito flakes), the umami base of miso soup and clear soups, made by steeping, not boiling."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint closes the World Cuisines & Dietary Practice module. It is taken under supervised conditions and draws on every lesson in the module; a passing score is 80 percent, and any missed standard is re-studied and re-checked with the instructor before the next module's lab work begins. The checkpoint does not replace the instructor's in-person sign-off on your station logs — it verifies the knowledge those sign-offs rest on.</p><p>Module review: World Cuisines I: Europe and Asia: World cuisines are not a costume box; each is a system of ingredients, techniques and balances that developed together, and the respectful way to cook one is to learn its system rather than borrow its garnish. France giv. World Cuisines II: The Americas, Africa and the Middle East: The Americas, Africa and the Middle East contribute techniques this program has not yet touched: alkaline corn chemistry, chile literacy, smoke at its longest timescale, and spice systems ground fresh. Nixtamalization is. Dietary Practice: Allergens, Vegetarian, Vegan, Gluten-Free and Religious Requirements: Dietary practice is where the kitchen's promises meet other people's bodies, and the standard is exactness without resentment. Allergen work runs on the nine major allergens and one mechanism — cross-contact — controlled.</p><p>Before you begin, rebuild the module's key numbers from memory — temperatures, dimensions, ratios and times — and compare them against your station log. Answer from the standards, show calculation work where a question asks for it, and record your result and your correction plan in the workbook section for this checkpoint.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "World Cuisines & Dietary Practice checkpoint: Which term is defined as follows? \"Aromatic bases — in Latin and Caribbean cooking, a blended base of peppers, onion, garlic, herbs and tomato cooked in fat.\"",
+        "choices": [
+          "Mirepoix / soffritto / sofrito",
+          "Umami",
+          "Sofrito / refogado",
+          "Masa"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Sofrito / refogado in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "World Cuisines & Dietary Practice checkpoint: Which term is defined as follows? \"Japanese stock of kombu (kelp) and katsuobushi (bonito flakes), the umami base of miso soup and clear soups, made by steeping, not boiling.\"",
+        "choices": [
+          "Mise by cuisine",
+          "Celiac disease",
+          "Tahini and legume spreads",
+          "Dashi"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Dashi in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "World Cuisines & Dietary Practice checkpoint: Which term is defined as follows? \"Milk, eggs, fish, crustacean shellfish, tree nuts, peanuts, wheat, soybeans and sesame — the FDA's declared list.\"",
+        "choices": [
+          "The nine major allergens",
+          "Mise by cuisine",
+          "Masa",
+          "Sofrito / refogado"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of The nine major allergens in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "World Cuisines & Dietary Practice checkpoint: Which term is defined as follows? \"The measure of chile heat in Scoville Heat Units: bell pepper 0, jalapeño 2,500–8,000, habanero 100,000–350,000.\"",
+        "choices": [
+          "The nine major allergens",
+          "Scoville scale",
+          "Wok hei",
+          "Low-and-slow barbecue"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Scoville scale in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "World Cuisines & Dietary Practice checkpoint: Which term is defined as follows? \"Nixtamalized corn dough — corn treated with an alkaline solution (cal), which frees niacin and gives tortillas and tamales their flavor and workability.\"",
+        "choices": [
+          "Masa",
+          "Sofrito / refogado",
+          "Mise by cuisine",
+          "Spice blends as systems"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Masa in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "World Cuisines & Dietary Practice checkpoint: Which term is defined as follows? \"Regional blends with internal logic — berbere (Ethiopian), ras el hanout (Maghrebi), Cajun seasoning, adobo — built on toasted whole spices ground fresh.\"",
+        "choices": [
+          "Dashi",
+          "The nine major allergens",
+          "Spice blends as systems",
+          "Cross-contact"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Spice blends as systems in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "World Cuisines & Dietary Practice checkpoint: Which term is defined as follows? \"Allergens inside composite ingredients — Worcestershire (fish), pesto (tree nuts, milk), soy sauce (wheat), curry pastes (shellfish) — found by reading labels, not by guessing.\"",
+        "choices": [
+          "Dashi",
+          "Complete plant protein strategy",
+          "Cross-contact",
+          "Hidden allergens"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Hidden allergens in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "World Cuisines & Dietary Practice checkpoint: Which term is defined as follows? \"Building vegan dishes on legume-plus-grain complementing (from the legumes module) so protein is adequate by design, not by disclaimer.\"",
+        "choices": [
+          "Wok hei",
+          "Complete plant protein strategy",
+          "Umami",
+          "Hidden allergens"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Complete plant protein strategy in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "World Cuisines & Dietary Practice checkpoint: Which term is defined as follows? \"Southern US smoke cooking: tough cuts cooked for hours at 225–275°F until collagen converts — the combination method at its longest timescale.\"",
+        "choices": [
+          "Cross-contact",
+          "Scoville scale",
+          "Low-and-slow barbecue",
+          "Mise by cuisine"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Low-and-slow barbecue in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "World Cuisines & Dietary Practice checkpoint: Which term is defined as follows? \"The aromatic bases of French, Italian and Spanish cooking respectively — the same structural idea in three accents.\"",
+        "choices": [
+          "Mirepoix / soffritto / sofrito",
+          "Tahini and legume spreads",
+          "Spice blends as systems",
+          "Dashi"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Mirepoix / soffritto / sofrito in this program.",
+        "type": "recall"
+      }
+    ]
+  }
+}

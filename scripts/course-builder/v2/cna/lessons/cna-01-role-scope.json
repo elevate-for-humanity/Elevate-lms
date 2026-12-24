@@ -1,0 +1,102 @@
+{
+  "slug": "cna-01-role-scope",
+  "moduleSlug": "cna-role-rights",
+  "title": "The CNA's Role, Scope, and the Care Team",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Role of the CNA, Communication & Resident Rights",
+  "objectives": [
+    "Explain the key principles of the cna's role, scope, and the care team in your own words",
+    "Perform the step sequence for the CNA's scope and the five rights of delegation in the correct order without omitting a safety step",
+    "State the numeric standards, ranges, or thresholds that govern the CNA's scope and the five rights of delegation and act on values outside them",
+    "Identify changes in this topic area that must be reported to the charge nurse, and report them with facts and times"
+  ],
+  "keyTerms": [
+    {
+      "term": "Scope of practice",
+      "definition": "The set of tasks a CNA is legally permitted and trained to perform, defined by state rules and the care plan."
+    },
+    {
+      "term": "Delegation",
+      "definition": "A licensed nurse assigning a task within CNA scope to a CNA, retaining accountability for the outcome."
+    },
+    {
+      "term": "Care plan",
+      "definition": "The individualized written plan that states each resident's needs, goals, and the care the team will provide."
+    },
+    {
+      "term": "Chain of command",
+      "definition": "The ordered line of reporting from CNA to charge nurse to manager to provider."
+    },
+    {
+      "term": "Accountability",
+      "definition": "Being answerable for your own actions, observations, and documentation."
+    }
+  ],
+  "contentHtml": "<h2>The CNA&#x27;s Role, Scope, and the Care Team</h2><p>A Certified Nursing Assistant works under the direction of a licensed nurse and does only the tasks on the resident&#x27;s care plan that fall inside CNA scope: personal care, vital signs, mobility help, nutrition support, observation, and reporting. The CNA never diagnoses, never gives medication, never takes a physician&#x27;s telephone order, and never performs sterile procedures. Your value to the team is your eyes and ears: you spend the most time with residents, so the changes you notice first — eating less, new confusion, a reddened heel — are often the changes that prevent a serious decline.</p><h3>Procedure — step by step</h3><ol><li>Read the assignment and care plan before entering any resident room.</li><li>Confirm each task is inside CNA scope and your documented training.</li><li>Introduce yourself by name and role to every resident, every time.</li><li>Perform the assigned care in the planned order, observing as you work.</li><li>Report changes, refusals, and completed care to the charge nurse.</li><li>Document only what you personally did and observed, the same shift.</li></ol><p>The chain of command runs resident → CNA → charge nurse → nurse manager → provider. Report up the chain, in that order, unless it is an emergency. Delegation follows five rights: right task, right circumstance, right person, right direction, and right supervision. If a delegated task is outside your training or the resident&#x27;s condition has changed — a transfer resident who is suddenly dizzy — stop, keep the resident safe, and ask the nurse before proceeding. Accepting a task you are not trained for puts the resident, the nurse&#x27;s license, and your own certification at risk.</p><h3>Scope and reporting</h3><p>Work only inside CNA scope on the tasks in this lesson: observe carefully, record exactly what you saw and measured, and report changes to the charge nurse promptly. A quiz score in this lesson shows knowledge of the material; it does not by itself establish hands-on competence. Practical skills in this program are verified in person, under a licensed instructor, in lab and clinical practicum. When a situation in this lesson's topic falls outside your training — a value far outside range, a resident whose condition has suddenly changed, a task you have not been signed off to perform — stop, keep the resident safe, and get the nurse. That judgment, repeated every shift, is what safe CNA practice is built on.</p><h3>Common errors to avoid</h3><ul><li>Accepting a medication pass &#x27;just this once&#x27; — medication administration is never CNA scope.</li><li>Charting care for a coworker — you document only your own work.</li><li>Skipping the care plan and working from habit — plans change daily.</li></ul><p>Document your work on the same shift, in the resident's record, using facts and measurements rather than opinions: what you did, what you observed, the amounts and values involved, and who you reported to, with times. If it was not charted, it was not done — and charting care you did not give is falsification. Close every encounter the same way: resident safe and comfortable, belongings and call light within reach, bed in its lowest position, and your hands washed before the next resident.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A nurse asks you to give a resident her scheduled insulin injection because the unit is busy. What is the correct action?",
+        "choices": [
+          "Decline politely and explain that medication administration is outside CNA scope, then offer a task you can do",
+          "Give it because the nurse delegated it",
+          "Give it if you have watched it done before",
+          "Ask another CNA to give it"
+        ],
+        "answerIndex": 0,
+        "rationale": "Delegation cannot expand scope. Insulin administration is a licensed task regardless of who asks.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which task is squarely inside CNA scope?",
+        "choices": [
+          "Measuring and recording a resident's blood pressure",
+          "Interpreting an EKG rhythm",
+          "Adjusting an IV flow rate",
+          "Inserting a urinary catheter"
+        ],
+        "answerIndex": 0,
+        "rationale": "Vital sign measurement and recording is core CNA work; the others require licensure or additional credentialing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During morning care you notice a resident who is normally alert is hard to wake. What do you do first?",
+        "choices": [
+          "Stay with the resident and call the nurse immediately",
+          "Finish your other residents first, then mention it",
+          "Offer orange juice and recheck in an hour",
+          "Chart 'sleeping comfortably' and move on"
+        ],
+        "answerIndex": 0,
+        "rationale": "A sudden change in responsiveness is reported at once — observe, stay, and escalate.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The five rights of delegation include right task, right circumstance, right person, right direction, and…",
+        "choices": [
+          "Right supervision",
+          "Right speed",
+          "Right shortcut",
+          "Right silence"
+        ],
+        "answerIndex": 0,
+        "rationale": "The nurse who delegates must also provide the right supervision and evaluation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Who is accountable for care a CNA personally performs?",
+        "choices": [
+          "The CNA who performed it",
+          "Only the facility administrator",
+          "The resident's family",
+          "No one, if the nurse delegated it"
+        ],
+        "answerIndex": 0,
+        "rationale": "Delegation shares the work, not the accountability for your own actions.",
+        "type": "recall"
+      }
+    ]
+  }
+}

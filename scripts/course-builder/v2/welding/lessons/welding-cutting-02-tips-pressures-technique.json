@@ -1,0 +1,105 @@
+{
+  "slug": "welding-cutting-02-tips-pressures-technique",
+  "moduleSlug": "cutting",
+  "title": "Cutting Tips, Pressures, and Technique: Worked Settings",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "objectives": [
+    "Select tip size by plate thickness and set preheat/cutting-oxygen pressures from the chart",
+    "Execute a cut: preheat, pierce, travel at the speed the drag lines dictate",
+    "Diagnose cut quality from the kerf: drag, slag, gouging, and top-edge condition"
+  ],
+  "keyTerms": [
+    {
+      "term": "Tip size numbering",
+      "definition": "Cutting tips are numbered (000, 00, 0, 1, 2, 3...) by orifice size; the chart pairs tip number with plate thickness and pressures."
+    },
+    {
+      "term": "Drag lines",
+      "definition": "The curved lines on a cut face; near-vertical drag lines mean correct speed, heavy backward slant means too fast, and a melted, wavy face means too slow."
+    },
+    {
+      "term": "Kerf",
+      "definition": "The slot removed by the cut — its width grows with tip size and thickness; layout allowances come from Module 2."
+    },
+    {
+      "term": "Cutting oxygen pressure (examples)",
+      "definition": "Typical acetylene chart values: 1/4-in. plate, tip 0, O₂ ~30–35 psi; 1/2-in., tip 1, ~35–40 psi; 1-in., tip 2, ~40–50 psi; fuel gas ~3–5 psi in each case (manufacturer chart governs)."
+    },
+    {
+      "term": "Piercing",
+      "definition": "Starting a cut in the middle of a plate: preheat a spot, raise the tip slightly, open the oxygen slowly, and lower/advance as the hole blows through."
+    },
+    {
+      "term": "Gouging",
+      "definition": "Using a shallow torch angle and a gouging tip (or technique) to wash out a groove — e.g., removing a defective weld's back side for back-gouging."
+    }
+  ],
+  "contentHtml": "<p>A cutting chart is read the same way as a welding chart: thickness selects the tip, the tip selects the pressures, and the cut face grades your travel speed. Representative acetylene values (the posted manufacturer chart in the booth governs):</p>\n<ol>\n<li><strong>1/8–1/4 in. plate:</strong> tip 0 (or 00 for the thinnest), cutting O₂ 25–35 psi, acetylene 3–5 psi.</li>\n<li><strong>3/8–1/2 in.:</strong> tip 1, cutting O₂ 35–40 psi, acetylene 3–5 psi.</li>\n<li><strong>3/4–1 in.:</strong> tip 2, cutting O₂ 40–50 psi, acetylene 4–6 psi.</li>\n<li><strong>2 in.:</strong> tip 3, cutting O₂ 50–60 psi — and preheat time stretches; thick cutting is patience plus pressure.</li>\n</ol>\n<p><strong>Executing the cut.</strong> Hold the tip about 1/8–1/4 in. above the plate (preheat cones just off the surface). Preheat the edge until a spot reaches bright cherry (~1,600°F), then open the cutting-oxygen lever smoothly and move at the speed where the spark stream exits the bottom nearly straight down with a slight trailing angle. <strong>Read the drag lines</strong> on the finished face: lines nearly vertical with a clean top edge = correct speed; lines slanting back hard at the bottom = too fast (the cut was outrunning its own oxidation and may not sever); a rounded, melted top edge and wavy face = too slow (excess preheat dwelling); slag welded to the bottom edge = too slow, too low, or pressures off; a gouged, scooped face = unsteady hands or a surging start.</p>\n<p><strong>Piercing</strong> mid-plate: preheat the spot, <strong>raise the tip to about twice normal height</strong>, crack the oxygen open slowly until the hole blows through (slag blows <em>up</em> at piercing — the raised tip and a slight tilt keep it out of the orifices), then lower to cutting height and proceed. <strong>Tip care:</strong> clean orifices only with proper tip cleaners, one size at a time, straight in and out — a reamed-out orifice is a ruined tip and a ruined cut. A tip that pops repeatedly is telling you it is dirty, damaged, overheating (too close or too slow), or running wrong pressures — in that diagnostic order.</p>\n<p><strong>Plasma comparison (preview of next lesson):</strong> where oxy-fuel wins — thick plate (over 1 in.), no power needed, low consumable cost; where it loses — thin sheet (warps), stainless and aluminum (it cannot cut them: their oxides block the oxidation reaction), and precision. Process selection in cutting is as real as in welding.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "For 1/2-in. plate with acetylene, the typical setup is:",
+        "choices": [
+          "Tip 3, O₂ 60 psi",
+          "Tip 1, cutting O₂ ~35–40 psi, acetylene 3–5 psi",
+          "Tip 000, O₂ 15 psi",
+          "Any tip at 15 psi fuel"
+        ],
+        "answerIndex": 1,
+        "rationale": "Chart pairing: 1/2-in. → tip 1, O₂ in the high 30s, fuel 3–5 psi.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Drag lines slanting sharply backward at the bottom of the cut face mean:",
+        "choices": [
+          "Too slow",
+          "Too fast — the cut is outrunning the oxidation front",
+          "Correct speed",
+          "Tip too large"
+        ],
+        "answerIndex": 1,
+        "rationale": "Heavy drag lag = excessive travel speed; the bottom may fail to sever.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "When piercing, the tip is first raised and the oxygen opened slowly to:",
+        "choices": [
+          "Save gas",
+          "Keep blowback slag from plugging/damaging the tip as the hole blows through",
+          "Make a bigger hole",
+          "Cool the plate"
+        ],
+        "answerIndex": 1,
+        "rationale": "Piercing ejects slag upward; height and a slow oxygen start protect the tip.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Oxy-fuel cannot cut stainless or aluminum because:",
+        "choices": [
+          "They are too hard",
+          "Their refractory oxides block the oxidation reaction the process depends on",
+          "They are too thin",
+          "The gas is wrong color"
+        ],
+        "answerIndex": 1,
+        "rationale": "Chromium/aluminum oxides melt above the base metal and shield it from the oxygen jet.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A rounded, melted top edge with a wavy cut face indicates:",
+        "choices": [
+          "Too fast",
+          "Too slow — excess preheat dwelling on the edge",
+          "Perfect technique",
+          "Low oxygen pressure only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Slow travel over-preheats the top edge and destabilizes the face.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "Oxy-Fuel & Plasma Cutting"
+}

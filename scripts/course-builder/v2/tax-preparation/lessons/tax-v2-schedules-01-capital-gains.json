@@ -1,0 +1,105 @@
+{
+  "slug": "tax-v2-schedules-01-capital-gains",
+  "moduleSlug": "capital-gains-rentals-and-other-schedules",
+  "title": "Capital Gains and Losses: Basis, Holding Periods, and Schedule D",
+  "type": "lesson",
+  "durationMinutes": 210,
+  "hourCategory": "Capital Gains, Rentals & Other Schedules",
+  "objectives": [
+    "Compute gain or loss from amount realized minus adjusted basis on common sales (securities, vehicles, a home)",
+    "Classify assets as short-term or long-term and apply the $3,000 capital-loss limitation and carryforward",
+    "Apply the principal-residence exclusion tests (ownership and use) structurally"
+  ],
+  "keyTerms": [
+    {
+      "term": "Basis",
+      "definition": "The taxpayer's investment in an asset for tax purposes — usually cost, adjusted for improvements, depreciation, and other events."
+    },
+    {
+      "term": "Amount realized",
+      "definition": "Everything received on a sale: cash plus fair market value of property or services, plus liabilities the buyer assumes."
+    },
+    {
+      "term": "Holding period",
+      "definition": "Short-term is one year or less; long-term is more than one year. The day after acquisition counts as day one."
+    },
+    {
+      "term": "Capital loss limitation",
+      "definition": "Net capital losses offset capital gains plus up to $3,000 of other income per year ($1,500 MFS); the rest carries forward."
+    },
+    {
+      "term": "Section 121 exclusion",
+      "definition": "Exclusion of gain on a principal residence (up to the statutory amounts by filing status) when ownership and use tests are met for 2 of the 5 years before sale."
+    },
+    {
+      "term": "Wash sale",
+      "definition": "A loss disallowed when substantially identical securities are bought within 30 days before or after the sale; the loss adds to the new shares' basis."
+    }
+  ],
+  "contentHtml": "<p>Every capital transaction answers three questions in order: what is the basis, what was realized, and how long was it held. Basis starts at cost and moves: improvements add to it, depreciation subtracts from it, a gift generally carries the donor's basis (with a special dual-basis rule when value dropped), and inherited property generally takes a stepped-up basis to date-of-death value — the single most valuable basis rule for families, and one clients routinely get wrong by using what the decedent paid decades ago. Gain or loss is amount realized minus adjusted basis, reported sale by sale on Form 8949 with its adjustment codes, and totaled on Schedule D. Brokers report basis to the IRS for covered securities; for noncovered and for real property, the preparer's records are the only defense.</p><p>Holding period decides the rate: one year or less is short-term (ordinary rates), more than one year is long-term (the 0/15/20% worksheet rates, plus the possible 3.8% net investment income tax above its thresholds). Netting follows a fixed order — short-term with short-term, long-term with long-term, then against each other — and a net capital loss deducts against only $3,000 of other income per year, with the unused loss carrying forward at its character. Two traps close the lesson: the wash-sale rule, which defers (not destroys) a securities loss when the client repurchases within the 61-day window, and the home-sale exclusion, which shelters gain up to the statutory amounts when the seller owned and used the home as a principal residence for two of the five years before the sale — a Form 1099-S or a closing statement in the folder means the preparer runs the tests and documents them even when no tax results.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>For each sale, collect the acquisition record (date, cost) and the sale record (date, proceeds, Form 1099-B or closing statement).</li><li>Adjust basis for improvements, depreciation, and any prior wash-sale or exclusion events; write the basis computation down.</li><li>Classify each sale short- or long-term by exact dates, then enter on Form 8949 with the correct category and codes.</li><li>Net on Schedule D, apply the $3,000 loss limit, and record the carryforward amount and character in the client's permanent file.</li><li>For home sales, document the ownership and use tests and the exclusion claimed, even when the gain is fully excluded.</li><li>Check the net investment income tax thresholds when investment income is large.</li></ol><p><strong>Worked example.</strong> A client bought stock for $4,000, sold it 14 months later for $9,500: long-term gain of $5,500. Another lot bought for $6,000 sold 8 months later for $4,200: short-term loss of $1,800. Netting across characters leaves a net long-term gain position computed on Schedule D through the worksheet. If instead the losses had won by $7,000 overall, only $3,000 would deduct against other income this year and $4,000 would carry forward — a number next year's preparer needs in writing, not in the client's memory.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Compute gain or loss from amount realized minus adjusted basis on common sales (securities, vehicles, a home); Classify assets as short-term or long-term and apply the $3,000 capital-loss limitation and carryforward; Apply the principal-residence exclusion tests (ownership and use) structurally. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Basis — The taxpayer's investment in an asset for tax purposes — usually cost, adjusted for improvements, depreciation, and other events.; Amount realized — Everything received on a sale: cash plus fair market value of property or services, plus liabilities the buyer assumes.; Holding period — Short-term is one year or less; long-term is more than one year. The day after acquisition counts as day one.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>A note in this program's standing honesty: completing a lesson or passing its quiz measures knowledge of the rules taught here. It does not by itself establish practical competence, confer any credential, or authorize independent practice — those require the PTIN, the credentials, and the supervised experience the law and the practice require.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Stock bought for $3,000 and sold 10 months later for $5,200 produces:",
+        "choices": [
+          "A $2,200 short-term gain",
+          "A $2,200 long-term gain",
+          "A $2,200 loss",
+          "No reportable event"
+        ],
+        "answerIndex": 0,
+        "rationale": "Proceeds minus basis, held one year or less, is short-term.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Inherited stock the decedent bought for $2,000 was worth $18,000 at death and sold later for $19,000. The heir's basis is generally:",
+        "choices": [
+          "$18,000 — stepped up to date-of-death value",
+          "$2,000",
+          "$19,000",
+          "$0"
+        ],
+        "answerIndex": 0,
+        "rationale": "Inherited property generally takes a stepped-up basis.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A net capital loss of $8,500 (single filer) deducts against other income this year up to:",
+        "choices": [
+          "$3,000, with $5,500 carried forward",
+          "$8,500",
+          "$1,500",
+          "$0"
+        ],
+        "answerIndex": 0,
+        "rationale": "The annual limit is $3,000 ($1,500 MFS).",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Selling a stock at a loss and repurchasing the same stock 10 days later triggers:",
+        "choices": [
+          "The wash-sale rule — the loss is deferred into the new shares' basis",
+          "A permanent loss of the deduction with no basis effect",
+          "A penalty",
+          "Double deduction"
+        ],
+        "answerIndex": 0,
+        "rationale": "Wash sales defer the loss via basis adjustment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The home-sale exclusion requires, at its core:",
+        "choices": [
+          "Ownership and use as a principal residence for 2 of the 5 years before the sale",
+          "Owning the home 10 years",
+          "Living in the home at the sale date only",
+          "Never having rented it for any period in all cases"
+        ],
+        "answerIndex": 0,
+        "rationale": "The 2-of-5-year ownership and use tests govern.",
+        "type": "recall"
+      }
+    ]
+  }
+}

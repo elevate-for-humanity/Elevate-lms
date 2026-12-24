@@ -1,0 +1,101 @@
+{
+  "slug": "nail-v2-38-client-relations-retention-homecare",
+  "moduleSlug": "nail-v2-m10-client-relations-retention",
+  "title": "Client Relations, Home-Care Advice (Q) & Retention",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Client Relations & Customer Retention",
+  "objectives": [
+    "Advise clients on nail care, products and colors to competency Q standard",
+    "Handle complaints and service failures with a recovery sequence that retains the client",
+    "Build retention through rebooking, follow-up and honest expectation-setting"
+  ],
+  "keyTerms": [
+    {
+      "term": "Competency Q",
+      "definition": "Advise clients on nail care and use of products and colors \u2014 the advice competency."
+    },
+    {
+      "term": "Home-care plan",
+      "definition": "The specific, minimal set of at-home actions a client is given: oil daily, file direction, glove use, product use."
+    },
+    {
+      "term": "Service recovery",
+      "definition": "The response to a failure: listen, own, fix or refer, follow up \u2014 in that order."
+    },
+    {
+      "term": "Rebooking",
+      "definition": "Scheduling the next appointment before the client leaves, matched to the service's real maintenance interval."
+    },
+    {
+      "term": "Expectation-setting",
+      "definition": "Stating wear times, limits and care duties honestly at consultation so satisfaction is possible."
+    }
+  ],
+  "contentHtml": "<p>Competency Q \u2014 <em>advise clients on nail care and use of products and colors</em> \u2014 is where your knowledge becomes the client's results. Advice that works is specific, minimal and written down:</p>\n<ul>\n<li><strong>Cuticle oil daily</strong> \u2014 the single highest-value home habit: a drop per nail, massaged in, keeps plate and surrounding skin flexible and extends enhancement and polish wear. Say when (after handwashing, at bedtime) and how much, or it will not happen.</li>\n<li><strong>Gloves for wet work and chemicals</strong> \u2014 water and detergents are the natural nail's enemies and the enhancement's slow lift.</li>\n<li><strong>Never use nails as tools</strong> \u2014 the sentence every client has heard and every breakage proves.</li>\n<li><strong>File, don't clip, splits at home</strong> \u2014 a 240-grit file in the client's bag prevents the tear that becomes a break.</li>\n<li><strong>Color advice:</strong> match undertone (cool skin \u2192 blue-based reds and pinks; warm skin \u2192 orange-based and corals), consider the client's maintenance tolerance (dark colors show chips and growth sooner; sheers and nudes forgive both), and the occasion's lifespan. Advice is a recommendation with a reason, not a command.</li>\n</ul>\n<p><strong>Service recovery.</strong> Failures happen \u2014 a chip at day three, a break, a color that wasn't the bottle's promise. The sequence: <em>listen</em> fully without defending; <em>own</em> the salon's part in one sentence; <em>fix</em> it (repair within the service's guarantee terms \u2014 many salons guarantee enhancement work for a defined window such as the first several days for defects, not for misuse \u2014 or refer if the issue is medical); <em>follow up</em> after the fix. What destroys retention is not the chip; it is the argument about the chip. Record the failure and the fix in the client record \u2014 patterns in failures are quality data (Module 7's under-cure shows up here first).</p>\n<p><strong>Retention mechanics.</strong> Rebook before departure at the service's true interval: enhancements 2\u20133 weeks, gel polish 2\u20133 weeks, natural manicure 1\u20132 weeks, pedicure 4\u20136 weeks. A client who leaves without a booking is a coin flip; a client booked is a plan. Follow-up: a brief check-in after a first enhancement set ('How are they wearing?') costs two minutes and manufactures loyalty no discount can buy. Retention is the compound interest of every other competency \u2014 sanitation they never think about, structure that survives, advice that works, failures owned gracefully.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The highest-value single home-care habit for most nail clients is:",
+        "choices": [
+          "Daily cuticle oil, massaged in",
+          "Weekly home buffing",
+          "Soaking in warm water nightly",
+          "Clipping cuticles at home"
+        ],
+        "answerIndex": 0,
+        "rationale": "Daily oil keeps plate and skin flexible and extends wear.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client's enhancement chips on day three. The recovery sequence begins:",
+        "choices": [
+          "Explain why it's her fault",
+          "Listen fully, then own the salon's part",
+          "Offer a discount on a new set",
+          "Check the guarantee dates first, silently"
+        ],
+        "answerIndex": 1,
+        "rationale": "Listen \u2192 own \u2192 fix/refer \u2192 follow up. Defense first is what loses clients.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Dark polish on a low-maintenance client is a questionable recommendation because:",
+        "choices": [
+          "Dark colors are unprofessional",
+          "Dark colors show chips and growth sooner \u2014 sheers/nudes forgive both",
+          "Dark colors cure slower only",
+          "It costs more"
+        ],
+        "answerIndex": 1,
+        "rationale": "Color advice weighs undertone, occasion and maintenance tolerance.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Correct rebooking interval for a gel-polish client is:",
+        "choices": [
+          "1 week",
+          "2\u20133 weeks",
+          "6 weeks",
+          "When it all peels"
+        ],
+        "answerIndex": 1,
+        "rationale": "Gel polish maintenance runs 2\u20133 weeks.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A pattern of early peeling across several clients most likely indicates:",
+        "choices": [
+          "Clients are careless",
+          "A service-quality cause (e.g., under-cure or plate prep) \u2014 failure records are quality data",
+          "Bad luck",
+          "The season"
+        ],
+        "answerIndex": 1,
+        "rationale": "Recorded failures reveal systemic causes; check cure and prep first.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

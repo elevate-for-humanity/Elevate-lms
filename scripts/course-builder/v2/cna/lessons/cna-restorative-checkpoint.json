@@ -1,0 +1,161 @@
+{
+  "slug": "cna-restorative-checkpoint",
+  "moduleSlug": "cna-restorative",
+  "title": "Checkpoint: Restorative Care & Range of Motion",
+  "type": "checkpoint",
+  "durationMinutes": 60,
+  "hourCategory": "Restorative Care & Range of Motion",
+  "objectives": [
+    "Demonstrate recall of the core terms and thresholds from Restorative Care & Range of Motion",
+    "Apply the safety and reporting rules from Restorative Care & Range of Motion to short scenarios",
+    "Identify any weak area in this module to review before moving on"
+  ],
+  "keyTerms": [
+    {
+      "term": "Passive ROM",
+      "definition": "The CNA moves the joint for a resident who cannot move it."
+    },
+    {
+      "term": "Active-assistive ROM",
+      "definition": "The resident moves as much as possible and the CNA completes the movement."
+    },
+    {
+      "term": "Contracture",
+      "definition": "Shortening and stiffening of muscle/joint tissue from immobility, preventable with ROM."
+    },
+    {
+      "term": "Dorsiflexion / plantar flexion",
+      "definition": "Ankle movement bringing toes up toward the shin / pointing toes down."
+    },
+    {
+      "term": "Resistance (ROM)",
+      "definition": "The point where a joint will not move further without force — the stop point."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint reviews Restorative Care &amp; Range of Motion before you move forward. It draws on every lesson in the module: the vocabulary, the numeric standards, the step sequences, and the reporting duties. Answer from the standards taught in the module — normal ranges, required frequencies, correct sequences, and the rule that the CNA observes, records, and reports. A passing score is 80%. If you miss questions, return to the lesson that taught that material and review it before continuing; the state examination and, more importantly, your residents assume this material is secure. This checkpoint is a knowledge check only: it does not establish practical competence, which is verified in person by your instructor during lab and clinical practicum.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Module checkpoint — Restorative Care & Range of Motion: which statement best defines 'Passive ROM'?",
+        "choices": [
+          "The CNA moves the joint for a resident who cannot move it.",
+          "Ankle movement bringing toes up toward the shin / pointing toes down.",
+          "Care aimed at maintaining or regaining a resident's function and independence.",
+          "The graded amount of help a resident needs: supervision, set-up, partial, total."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Passive ROM' is defined as: The CNA moves the joint for a resident who cannot move it.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Restorative Care & Range of Motion: which statement best defines 'Active-assistive ROM'?",
+        "choices": [
+          "The resident moves as much as possible and the CNA completes the movement.",
+          "The point where a joint will not move further without force — the stop point.",
+          "The bowel activity increase after meals — the best scheduled toileting time.",
+          "Equipment modified to make a task possible — built-up handles, plate guards, reachers."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Active-assistive ROM' is defined as: The resident moves as much as possible and the CNA completes the movement.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Restorative Care & Range of Motion: which statement best defines 'Contracture'?",
+        "choices": [
+          "Shortening and stiffening of muscle/joint tissue from immobility, preventable with ROM.",
+          "Care aimed at maintaining or regaining a resident's function and independence.",
+          "The graded amount of help a resident needs: supervision, set-up, partial, total.",
+          "Scheduled toileting plus adequate fluids to rebuild continence."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Contracture' is defined as: Shortening and stiffening of muscle/joint tissue from immobility, preventable with ROM.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Restorative Care & Range of Motion: which statement best defines 'Dorsiflexion / plantar flexion'?",
+        "choices": [
+          "Ankle movement bringing toes up toward the shin / pointing toes down.",
+          "The bowel activity increase after meals — the best scheduled toileting time.",
+          "Equipment modified to make a task possible — built-up handles, plate guards, reachers.",
+          "The CNA moves the joint for a resident who cannot move it."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Dorsiflexion / plantar flexion' is defined as: Ankle movement bringing toes up toward the shin / pointing toes down.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Restorative Care & Range of Motion: which statement best defines 'Resistance (ROM)'?",
+        "choices": [
+          "The point where a joint will not move further without force — the stop point.",
+          "The graded amount of help a resident needs: supervision, set-up, partial, total.",
+          "Scheduled toileting plus adequate fluids to rebuild continence.",
+          "The resident moves as much as possible and the CNA completes the movement."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Resistance (ROM)' is defined as: The point where a joint will not move further without force — the stop point.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Restorative Care & Range of Motion: which statement best defines 'Restorative care'?",
+        "choices": [
+          "Care aimed at maintaining or regaining a resident's function and independence.",
+          "Equipment modified to make a task possible — built-up handles, plate guards, reachers.",
+          "The CNA moves the joint for a resident who cannot move it.",
+          "Shortening and stiffening of muscle/joint tissue from immobility, preventable with ROM."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Restorative care' is defined as: Care aimed at maintaining or regaining a resident's function and independence.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Restorative Care & Range of Motion: which statement best defines 'Gastrocolic reflex'?",
+        "choices": [
+          "The bowel activity increase after meals — the best scheduled toileting time.",
+          "Scheduled toileting plus adequate fluids to rebuild continence.",
+          "The resident moves as much as possible and the CNA completes the movement.",
+          "Ankle movement bringing toes up toward the shin / pointing toes down."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Gastrocolic reflex' is defined as: The bowel activity increase after meals — the best scheduled toileting time.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Restorative Care & Range of Motion: which statement best defines 'Assist level'?",
+        "choices": [
+          "The graded amount of help a resident needs: supervision, set-up, partial, total.",
+          "The CNA moves the joint for a resident who cannot move it.",
+          "Shortening and stiffening of muscle/joint tissue from immobility, preventable with ROM.",
+          "The point where a joint will not move further without force — the stop point."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Assist level' is defined as: The graded amount of help a resident needs: supervision, set-up, partial, total.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Restorative Care & Range of Motion: which statement best defines 'Adaptive device'?",
+        "choices": [
+          "Equipment modified to make a task possible — built-up handles, plate guards, reachers.",
+          "The resident moves as much as possible and the CNA completes the movement.",
+          "Ankle movement bringing toes up toward the shin / pointing toes down.",
+          "Care aimed at maintaining or regaining a resident's function and independence."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Adaptive device' is defined as: Equipment modified to make a task possible — built-up handles, plate guards, reachers.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Restorative Care & Range of Motion: which statement best defines 'Bladder retraining'?",
+        "choices": [
+          "Scheduled toileting plus adequate fluids to rebuild continence.",
+          "Shortening and stiffening of muscle/joint tissue from immobility, preventable with ROM.",
+          "The point where a joint will not move further without force — the stop point.",
+          "The bowel activity increase after meals — the best scheduled toileting time."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Bladder retraining' is defined as: Scheduled toileting plus adequate fluids to rebuild continence.",
+        "type": "recall"
+      }
+    ]
+  }
+}

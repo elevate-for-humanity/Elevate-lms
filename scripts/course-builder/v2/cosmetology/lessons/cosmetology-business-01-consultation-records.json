@@ -1,0 +1,101 @@
+{
+  "slug": "cosmetology-business-01-consultation-records",
+  "moduleSlug": "cosmetology-business-professional-client-care",
+  "title": "Client Consultation, Communication and Service Records",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Business, Professional Development & Client Care",
+  "objectives": [
+    "Run a structured consultation that produces an agreed service plan before any product or tool is used",
+    "Use open questions, reflective listening and teach-back to confirm understanding",
+    "Write client records that are factual, complete and confidential, and state what never belongs in them"
+  ],
+  "keyTerms": [
+    {
+      "term": "Structured consultation",
+      "definition": "The pre-service conversation covering history, current condition, desired result, lifestyle and maintenance, limitations, price and time — ending in an agreed plan the client can repeat back."
+    },
+    {
+      "term": "Teach-back",
+      "definition": "Asking the client to restate the plan, timing and aftercare in her own words — the check that communication actually happened."
+    },
+    {
+      "term": "Client record (service card)",
+      "definition": "The dated record of analysis, services, formulas, products, timing, results and home-care advice — the salon's memory and the next visit's starting point."
+    },
+    {
+      "term": "Confidentiality rule",
+      "definition": "Client information — contact details, health disclosures, formulas, photographs — is shared only with those who need it for the client's service, and photographs are used publicly only with written consent."
+    },
+    {
+      "term": "Scope language",
+      "definition": "Describing observations and services without diagnosing, prescribing or promising medical or guaranteed outcomes."
+    }
+  ],
+  "contentHtml": "<h2>Client Consultation, Communication and Service Records</h2><p>Every service in this course began with a consultation, and this lesson teaches it as a skill in its own right. A structured consultation covers six territories in order: history (previous services and chemicals, allergies and patch-test status, medications and conditions the client volunteers), current condition (your analysis, stated in observation language), desired result (the photograph, the event, the deadline), lifestyle and maintenance reality (how often she can return, what she will actually do at home, what she can spend across a year — not just today), limitations (what the hair or skin in front of you cannot safely do, stated plainly), and the agreement: service, price, time, and the maintenance the result requires. A consultation that skips lifestyle produces beautiful work that fails at home; one that skips limitations produces promises the hair cannot keep.</p><p>The communication techniques are learnable mechanics. Open questions ('Tell me what your mornings with your hair look like') draw out information; closed questions confirm facts ('Has your hair been relaxed before?'). Reflective listening — repeating the client's concern back in your own words — catches the misunderstanding before it becomes the service: 'So the problem isn't the length, it's that the front won't lie flat — did I get that right?' Teach-back closes the loop on instructions: the client restates the plan and aftercare in her own words, and what she cannot restate, you have not yet taught. Photographs deserve their own sentence: a reference photo is a starting point for a conversation about level, tone and maintenance — never a promise — and the honest translation of a photo (different hair, different history, three sessions of work) is a consultation deliverable, not a sales failure.</p><p>Records are the consultation's durable form. The service record carries the date, the analysis findings, the service and full formula or protocol, timing, the result as it actually came out, reactions if any, home-care advice given, and the next-visit plan. It is written factually and without diagnostic language, stored so only those serving the client can read it, and never decorated with information the service does not need — payment credentials never appear, and health disclosures are limited to what affects service safety. Photographs of clients are taken and used only with consent, and marketing use requires written consent. The record is also a legal document in the plain sense: if a reaction, a dispute or an injury is ever questioned, the contemporaneous record — not anyone's memory of a busy Saturday — is what speaks.</p><h3>Procedure — work through it in this order</h3><ol><li>Open with history: chemicals, allergies/patch tests, relevant volunteered health information; confirm what has changed since the last visit.</li><li>State your analysis findings in observation language; invite the client's desired result and examine reference photos together.</li><li>Test the result against lifestyle, maintenance capacity and budget across the year — not just today's ticket.</li><li>State limitations and alternatives plainly; agree the service, price, time and maintenance in specific terms.</li><li>Teach-back: the client restates the plan and aftercare; correct gaps; then record the consultation and agreement on the service card before the service begins.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A consultation that produces a beautiful result the client cannot maintain has most likely skipped which territory?",
+        "choices": [
+          "History",
+          "Lifestyle and maintenance reality — how often she can return and what she will do at home",
+          "Price",
+          "The photograph discussion"
+        ],
+        "answerIndex": 1,
+        "rationale": "Results live at home between visits; lifestyle is a design input, not small talk.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Teach-back is correctly described as:",
+        "choices": [
+          "Teaching the client your technique",
+          "Asking the client to restate the plan and aftercare in her own words to verify understanding",
+          "A written test",
+          "Repeating instructions louder"
+        ],
+        "answerIndex": 1,
+        "rationale": "Teach-back verifies that communication landed — what she cannot restate has not been taught yet.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which item must NEVER appear in a client service record?",
+        "choices": [
+          "The color formula used",
+          "The client's payment card number",
+          "Home-care advice given",
+          "A reaction observed during the service"
+        ],
+        "answerIndex": 1,
+        "rationale": "Records hold service information only. Payment credentials are never written into service records.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client shows a photo of a celebrity's hair and says 'exactly this.' The professional response is to:",
+        "choices": [
+          "Promise the result to secure the booking",
+          "Use the photo as a starting point — translate its level, tone, history and maintenance into what her hair can do, and agree a plan from there",
+          "Refuse to look at photos",
+          "Copy the look without discussion"
+        ],
+        "answerIndex": 1,
+        "rationale": "Photos open the consultation; they never close it as a promise.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Reflective listening during a consultation is used to:",
+        "choices": [
+          "Fill silence",
+          "Confirm you understood the client's actual concern by restating it and letting her correct you",
+          "Persuade the client to upgrade",
+          "Shorten the appointment"
+        ],
+        "answerIndex": 1,
+        "rationale": "Restating the concern for correction catches misunderstandings before they become services.",
+        "type": "recall"
+      }
+    ]
+  }
+}

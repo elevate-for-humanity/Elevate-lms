@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-controls-03-boards-sensors-error-codes",
+  "moduleSlug": "hvac-controls-thermostats-smart-systems",
+  "title": "Control Boards, Sensors, and Error-Code Diagnosis",
+  "type": "lesson",
+  "durationMinutes": 210,
+  "hourCategory": "Controls, Thermostats & Smart Systems",
+  "objectives": [
+    "Read thermistor sensor evidence: convert a temperature to its expected resistance from the manufacturer's chart and convict a drifted sensor with numbers",
+    "Use board error codes as a starting hypothesis and verify the accused circuit with a meter before replacing anything",
+    "Distinguish board failure from the field conditions that imitate it — low voltage, bad grounds, and failing power supplies"
+  ],
+  "keyTerms": [
+    {
+      "term": "Thermistor (NTC)",
+      "definition": "A temperature sensor whose resistance falls as temperature rises; checked by measuring resistance at a known temperature against the manufacturer's chart (e.g., many read ~10 kΩ at 77°F)."
+    },
+    {
+      "term": "Sensor drift",
+      "definition": "A sensor that still responds but reads offset — the defrost sensor that ends defrost early, the outdoor sensor that mis-stages aux heat by 15 degrees."
+    },
+    {
+      "term": "5% sensor rule of thumb",
+      "definition": "A sensor reading well outside its chart value at a measured temperature (beyond a few percent plus meter tolerance) is condemned by the numbers, not by suspicion."
+    },
+    {
+      "term": "Board power supply",
+      "definition": "The board's own low-voltage DC supply for sensors and logic; a failing supply makes multiple unrelated codes appear — the signature of a power problem, not five simultaneous faults."
+    },
+    {
+      "term": "Ground and neutral integrity",
+      "definition": "Many boards reference sensor and flame circuits to ground/chassis; a poor ground creates phantom faults that no parts replacement cures."
+    },
+    {
+      "term": "Code history",
+      "definition": "Boards that store past faults let you see the intermittent pattern; record the history before clearing it."
+    }
+  ],
+  "contentHtml": "<p>Modern HVAC diagnosis runs through sensors, and sensors speak in resistance. The thermistor — the bead on the coil, the probe in the outdoor unit, the sensor in the thermostat — changes resistance with temperature on a published curve: an NTC sensor's resistance falls as it warms. The test is a complete sentence: measure the sensor's actual temperature with a trusted thermometer, measure its resistance with the meter (disconnected from the board, so the board's circuitry does not corrupt the reading), and compare against the manufacturer's chart for that temperature. Many common sensors read about 10,000 ohms at 77°F; one reading 6,200 ohms at a verified 77°F is lying by a mile and will mis-run every decision downstream — defrosts terminated on a warm fiction, aux heat staged by a winter that exists only in the sensor. Drift is more dangerous than death: a dead sensor throws a code, but a drifted sensor testifies falsely with a straight face.</p><p>Error codes are the board's opening statement, and this course's rule — from the control-wiring lesson — is that testimony is not a verdict. The method: write the code (and pull the stored history before clearing anything), form the hypothesis the code suggests, then test the ACCUSED CIRCUIT with instruments. A 'low flame signal' history sends you to the microamp meter, not the parts counter. An 'open limit' code sends you to the limit circuit with a meter — where you may find the limit honestly open because the furnace is overheating from the airflow fault the code cannot see. Boards are condemned last and on evidence: correct input power (24V AC in, within tolerance), correct grounds, accused circuits proven good, and the fault following the board when inputs are simulated or substituted per the manufacturer's service literature. That order matters because boards are the most over-replaced part in modern service — they are expensive, usually non-returnable once installed, and innocent in the majority of the cases where they are accused.</p><p>The phantom-fault family deserves its own paragraph, because it generates the 'we replaced everything' tickets. A board whose DC power supply is failing produces a carnival of unrelated codes — sensors out of range, communication errors, random resets — because every subsystem is starving together; five simultaneous faults is a power signature, not a coincidence. A poor chassis ground makes flame rectification (a circuit that literally measures current through a flame to ground) read low and erratic. Low control voltage from an overloaded transformer (Module 8's VA budget) makes boards reboot at peak demand — the hottest-hour failure again. Each phantom has a measurement: DC supply voltage under load, ground continuity and voltage drop, AC input at the board during a call. Measure the board's world before sentencing the board.</p><p>Close with documentation discipline: the code, the history, the sensor's measured temperature and resistance with the chart value beside it, the input voltages, and the verdict — all on the ticket. Sensor and board work is where a technician's numbers most separate them from the parts cannon, because the parts are sealed, silent, and plausible-looking in both health and failure. Only the meter knows, and the ticket proves the meter was there.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "An NTC thermistor's resistance as temperature rises:",
+        "choices": [
+          "Rises",
+          "Falls — compare measured resistance at a known temperature to the manufacturer's chart",
+          "Stays constant",
+          "Goes to zero"
+        ],
+        "answerIndex": 1,
+        "rationale": "NTC = negative temperature coefficient; the chart is the judge.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A sensor reads 6,200 Ω at a verified 77°F where its chart specifies ~10,000 Ω. Verdict:",
+        "choices": [
+          "Close enough",
+          "The sensor has drifted and is condemned by the numbers — it will mis-run every decision downstream",
+          "The meter is always wrong",
+          "Heat it and retest only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Drifted sensors testify falsely; the chart convicts them.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Five unrelated error codes appear together after a storm season. The pattern suggests:",
+        "choices": [
+          "Five simultaneous part failures",
+          "A board power-supply or ground problem starving every subsystem together — measure the board's power world first",
+          "A thermostat fault only",
+          "Normal aging"
+        ],
+        "answerIndex": 1,
+        "rationale": "Many codes at once is a power signature.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A control board may be condemned when:",
+        "choices": [
+          "A code names it",
+          "Inputs (power, ground) are proven good, accused circuits test good, and the fault follows the board per the service literature",
+          "It is the oldest part",
+          "The customer approves any price"
+        ],
+        "answerIndex": 1,
+        "rationale": "Boards are condemned last, on evidence.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Before clearing a board's stored fault history you:",
+        "choices": [
+          "Clear it immediately",
+          "Record the history — it is the intermittent fault's pattern evidence",
+          "Replace the board",
+          "Ignore it; history is useless"
+        ],
+        "answerIndex": 1,
+        "rationale": "History first; clearing erases the pattern.",
+        "type": "recall"
+      }
+    ]
+  }
+}

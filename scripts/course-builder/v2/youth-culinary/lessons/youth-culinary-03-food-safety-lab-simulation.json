@@ -1,0 +1,105 @@
+{
+  "slug": "youth-culinary-03-food-safety-lab-simulation",
+  "moduleSlug": "youth-culinary-safety-food-safety",
+  "title": "Food Safety Lab: Spot the Hazard (Simulation)",
+  "type": "simulation",
+  "durationMinutes": 300,
+  "hourCategory": "Kitchen Safety & Food Safety Foundations",
+  "objectives": [
+    "Demonstrate safe decisions in simulated food-safety scenarios to the standard taught in this lesson, with a supervising instructor present.",
+    "Explain, in your own words, a simulated kitchen lets you practise hazard-spotting with no real food, no real risk, and immediate feedback and why it matters in a real kitchen.",
+    "Complete the culinary-food-safety-lab simulation, a written hazard list, and a debrief with your supervisor accurately and record the result for instructor review."
+  ],
+  "keyTerms": [
+    {
+      "term": "Hazard",
+      "definition": "Anything in food, handling, or storage that could make someone sick or injured."
+    },
+    {
+      "term": "Cross-contamination",
+      "definition": "Germs moving from raw food, hands, or a board to ready-to-eat food."
+    },
+    {
+      "term": "Simulation",
+      "definition": "A practise version of a real task where mistakes are safe and feedback is immediate."
+    },
+    {
+      "term": "Corrective action",
+      "definition": "The step taken to fix a hazard, such as reheating, chilling, rewashing, or discarding."
+    },
+    {
+      "term": "Debrief",
+      "definition": "A short review after practice naming what went well and what to improve."
+    }
+  ],
+  "contentHtml": "<p><strong>Food Safety Lab: Spot the Hazard (Simulation).</strong> Welcome to a youth kitchen where every skill is learned with a supervising instructor or trained adult right beside you. In this program you never work alone with knives, hot pans, ovens, fryers, or cleaning chemicals: you ask, you show, and an adult checks before you move on. That supervision is not a lack of trust — professional cooks work in teams too, and calling for a check is a professional habit you are building from day one. This lesson teaches safe decisions in simulated food-safety scenarios. Read slowly, say the steps back in your own words, and stop and ask whenever a word or a step is unclear.</p><p><strong>Why this matters.</strong> Kitchens feed real people, including classmates, families, and guests who trust that the food is safe and well made. Learning a simulated kitchen lets you practise hazard-spotting with no real food, no real risk, and immediate feedback protects those people and protects you. A quiz can check what you remember, but a quiz does not establish practical competence: only supervised, repeated practice that an instructor watches and signs off does that. Treat every number in this lesson as a promise you keep, not a suggestion you round off.</p><p><strong>The numbers you must know.</strong> The simulation tests the same numbers as this module: danger zone 41–135°F, cold holding at or below 41°F, hot holding at or above 135°F, poultry 165°F, ground meats 155°F, seafood and whole cuts 145°F, reheating once to 165°F, 20-second handwashing, and the 4-hour discard rule. A simulated correct answer shows you can recognise the right action; your instructor's supervised observation in the real kitchen is what signs off the skill.</p><p><strong>Procedure — follow these steps in order, with your supervisor.</strong></p><ol><li>Read each simulated scenario fully before answering — note temperatures, times, and who touched what.</li><li>For every scene, name the hazard out loud: temperature, cross-contamination, hygiene, or storage.</li><li>Choose the corrective action a professional would take, not the fastest one.</li><li>After each scene, read the feedback and write down the rule it tested, with its number (for example, 41–135°F).</li><li>Finish with a debrief: tell your supervisor the two hazards you found hardest to spot and why.</li></ol><p><strong>How professionals check their work.</strong> Before you call a task finished, pause and inspect it the way a lead cook would: Is the station clean and dry? Are temperatures, times, and measurements recorded, not guessed? Did you taste or test only in the approved, safe way your instructor showed you — never by touching food that will be served with bare hands, and never by guessing doneness from colour alone? If anything looks, smells, or measures wrong, you do not serve it and you do not hide it: you tell your supervisor right away. Reporting a mistake early is respected in a kitchen; serving a doubtful plate is not.</p><p><strong>Common mistakes and how to fix them.</strong> Rushing is the most common youth-kitchen mistake: hands move faster than eyes. Slow down, set up completely before you start, and keep your workstation in the same order every time so a missing tool is obvious. A second mistake is working from memory instead of the recipe or checklist — professionals use the written standard every service, even for dishes they have made a hundred times. A third mistake is staying silent when you are unsure. Asking 'Can you check this before I continue?' takes five seconds and prevents burns, cuts, wasted food, and food that could make someone sick.</p><p><strong>Practice and reflection.</strong> Your hands-on task for this lesson is the culinary-food-safety-lab simulation, a written hazard list, and a debrief with your supervisor. Work at talking speed, narrate what you are doing as you do it ('Now I am checking the centre temperature'), and let your supervisor correct your grip, stance, or timing in the moment — that correction is the lesson. When you finish, clean as you go and then clean again at the end: wash, rinse, and sanitise surfaces in that order, put every tool back in its marked place, and record what you made, what you measured, and one thing you would do better next time. Kitchens run on that honest record.</p><p><strong>Age-appropriate expectations.</strong> You will not handle, taste, or serve any adult-only drinks or ingredients in this program — recipes here use stock, juice, or vinegar-based alternatives, and any dish that cannot be made that way is demonstrated by an adult or left out. You lift only what you can carry safely with two hands and a clear path, you never run, and you announce yourself around corners and hot pans with a clear 'Behind!' or 'Hot pan!' so the whole team stays safe.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In the simulation, raw chicken drips onto lettuce below it in the fridge. The hazard and fix are:",
+        "choices": [
+          "No hazard — both are cold",
+          "Cross-contamination — discard the lettuce and store raw poultry on the lowest shelf",
+          "Temperature abuse — cook the lettuce",
+          "Hygiene — wash the chicken"
+        ],
+        "answerIndex": 1,
+        "rationale": "Ready-to-eat food touched by raw poultry juices is discarded, and raw poultry is stored lowest so it cannot drip.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A simulated soup is held at 120°F for service. Correct action?",
+        "choices": [
+          "Serve quickly",
+          "Reheat to 165°F, then hold at 135°F or above",
+          "Add cold water",
+          "Cover it tightly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hot holding is 135°F or above; food below that is reheated to 165°F once and held correctly.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which simulated handwash passes?",
+        "choices": [
+          "A quick rinse under water",
+          "Soap scrub for 20 seconds, rinse, single-use towel",
+          "Washing with gloves on",
+          "Using sanitiser instead of soap, always"
+        ],
+        "answerIndex": 1,
+        "rationale": "Only the full 20-second soap scrub meets the standard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Simulated fish probes at 140°F. What does the feedback say?",
+        "choices": [
+          "Pass — fish is delicate",
+          "Keep cooking to 145°F",
+          "Rest 10 minutes and serve",
+          "Chill and start again"
+        ],
+        "answerIndex": 1,
+        "rationale": "Seafood cooks to 145°F in the thickest part.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why practise in a simulation before the real kitchen?",
+        "choices": [
+          "It replaces supervised practice",
+          "Mistakes are safe, feedback is immediate, and it builds recognition before real food is at risk",
+          "It is faster than washing hands",
+          "It earns a certificate by itself"
+        ],
+        "answerIndex": 1,
+        "rationale": "Simulation builds recognition safely; supervised real practice is still required for sign-off.",
+        "type": "recall"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "scenario-sim",
+    "simId": "culinary-food-safety-lab"
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "emt-03-suctioning-special",
+  "moduleSlug": "emt-airway-ventilation",
+  "title": "Suctioning, Airway Emergencies, and Special Airway Situations",
+  "type": "lesson",
+  "durationMinutes": 220,
+  "hourCategory": "Airway Management & Ventilation",
+  "objectives": [
+    "Perform oropharyngeal suctioning with correct catheter selection, depth, and time limits by age.",
+    "Manage a complete foreign body airway obstruction in responsive and unresponsive adults, children, and infants.",
+    "Describe EMT care for tracheostomy dysfunction and for the patient with a facial or dental injury threatening the airway."
+  ],
+  "keyTerms": [
+    {
+      "term": "Rigid suction catheter (Yankauer)",
+      "definition": "The large-bore hard catheter used for the mouth and oropharynx of an unresponsive patient; measures from the corner of the mouth to the earlobe."
+    },
+    {
+      "term": "French (soft) suction catheter",
+      "definition": "A flexible catheter sized in French units used for the nose, tracheostomy tubes, and areas a rigid tip cannot reach."
+    },
+    {
+      "term": "Suction time limits",
+      "definition": "Maximum suction passes: 15 seconds for an adult, 10 seconds for a child, 5 seconds for an infant \u2014 suctioning removes oxygen as well as debris."
+    },
+    {
+      "term": "Abdominal thrusts (Heimlich maneuver)",
+      "definition": "Upward inward thrusts below the diaphragm used to expel a foreign body in a responsive adult or child over 1 year."
+    },
+    {
+      "term": "Back slaps and chest thrusts",
+      "definition": "The infant obstruction sequence: 5 back slaps followed by 5 chest thrusts, repeated, with no abdominal thrusts and no blind finger sweeps."
+    },
+    {
+      "term": "Tracheostomy",
+      "definition": "A surgical opening in the trachea with a tube in place; obstruction by mucus plug is its most common emergency, treated first by suctioning the tube."
+    }
+  ],
+  "contentHtml": "<p>Suction and obstruction management are the airway skills measured in seconds. This lesson sets the time limits, the catheter choices, and the choking sequences by age \u2014 and covers the two special airways that panic new EMTs: the tracheostomy and the smashed face.</p>\n<p><strong>Suctioning.</strong> Suction on the way out, never on the way in, and never deeper than you can see or than your measured length. The rigid Yankauer is your workhorse for the mouth of an unresponsive patient; measure it like an OPA, corner of mouth to earlobe. Soft French catheters serve the nose, stomas, and tracheostomy tubes. Time limits exist because the catheter removes oxygen with the debris: maximum <strong>15 seconds per pass in an adult, 10 in a child, 5 in an infant</strong>, with re-oxygenation between passes. If the patient has a pulse but vomits massively, priorities bend: turn the patient as a unit (log roll with spinal precautions when indicated), clear the airway, and suction as long as needed to restore patency while monitoring the pulse \u2014 a patient cannot be ventilated through vomit. Set vacuum to the lowest effective level; for infants, excessive vacuum injures tissue. A suction unit that was not checked at shift start is a decoration: verify the battery, canister, tubing, and both catheter types before the first call.</p>\n<p><strong>Foreign body airway obstruction.</strong> The responsive adult or child over 1 year who cannot speak, cough, or breathe gets abdominal thrusts \u2014 stand behind, fist above the umbilicus and below the xiphoid, sharp inward-upward thrusts \u2014 until the object clears or the patient becomes unresponsive. The pregnant or markedly obese patient gets chest thrusts instead. The responsive <em>infant</em> gets 5 back slaps (head lower than the body, supported on your forearm) alternating with 5 chest thrusts (two fingers on the lower half of the sternum) \u2014 never abdominal thrusts, which can rupture the infant liver, and never a blind finger sweep at any age; remove only what you can see. Any choking patient who becomes unresponsive is lowered to the ground and CPR begins, starting with compressions; before each ventilation attempt, look into the mouth and remove a visible object. A partial obstruction with an effective cough is managed by encouragement and monitoring \u2014 do not convert a coughing patient into a completely obstructed one with premature thrusts.</p>\n<p><strong>Special situations.</strong> A tracheostomy patient in distress most often has a mucus plug: suction the tube with a soft catheter (pre-oxygenate, pass no deeper than the tube length plus a small margin, limit the pass), and if the tube is blocked and cannot be cleared, ventilate through the stoma. If the tube has come out and you cannot replace it (replacement is protocol-dependent), cover and ventilate via the mouth and nose if the upper airway is intact, or directly at the stoma. Facial trauma threatens the airway with blood, swelling, and broken teeth: position the conscious patient sitting up and leaning forward to drain, suction aggressively, and collect avulsed teeth by the crown for possible reimplantation. The patient with clenched teeth after a seizure gets an NPA and positioning, not a pried-open mouth. Dentures that fit well usually stay in during bag-mask ventilation \u2014 they improve the seal; loose dentures come out.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Maximum suction time per pass for an adult is:",
+        "choices": [
+          "5 seconds",
+          "10 seconds",
+          "15 seconds",
+          "30 seconds"
+        ],
+        "answerIndex": 2,
+        "rationale": "Adult 15 seconds, child 10, infant 5 \u2014 suctioning removes oxygen along with debris; re-oxygenate between passes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A responsive 8-month-old is choking and silent. Correct treatment is:",
+        "choices": [
+          "Abdominal thrusts",
+          "5 back slaps alternating with 5 chest thrusts",
+          "Blind finger sweeps",
+          "CPR starting with ventilations"
+        ],
+        "answerIndex": 1,
+        "rationale": "Infants get back slaps and chest thrusts. Abdominal thrusts risk liver injury, and blind sweeps are never performed at any age.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A choking adult becomes unresponsive. You should:",
+        "choices": [
+          "Continue abdominal thrusts standing up",
+          "Lower him to the ground and begin CPR with compressions, looking in the mouth before ventilation attempts",
+          "Give two breaths first, then compressions",
+          "Perform a blind sweep, then thrusts"
+        ],
+        "answerIndex": 1,
+        "rationale": "Unresponsive choking converts to CPR; check the mouth visually before each set of breaths and remove only visible objects.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A tracheostomy patient is in distress with noisy breathing through the tube. The most likely cause and first action are:",
+        "choices": [
+          "Pneumonia; give a breathing treatment",
+          "Mucus plug; suction the tracheostomy tube",
+          "Dislodged tube; remove it immediately",
+          "Allergic reaction; administer epinephrine"
+        ],
+        "answerIndex": 1,
+        "rationale": "Mucus plugging is the most common tracheostomy emergency. Suction the tube first.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A conscious patient with severe facial fractures and heavy oral bleeding should be positioned:",
+        "choices": [
+          "Supine with legs elevated",
+          "Sitting up and leaning forward, with suction ready",
+          "In the recovery position on the injured side",
+          "Prone"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sitting and leaning forward lets blood drain out rather than into the airway, paired with aggressive suctioning.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

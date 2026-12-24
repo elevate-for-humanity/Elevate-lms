@@ -1,0 +1,165 @@
+{
+  "slug": "ai-v2-m6-checkpoint",
+  "moduleSlug": "agents-automation",
+  "title": "Checkpoint: Agents, Tooling & Workflow Automation",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Agents, Tooling & Workflow Automation",
+  "objectives": [
+    "Demonstrate retained understanding of every lesson in this module",
+    "Apply module concepts to new scenarios, not only recall definitions",
+    "Identify personal gaps to revisit before continuing"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A scored review covering one full module; the passing score is 80%."
+    },
+    {
+      "term": "Mastery",
+      "definition": "Demonstrated ability to apply a concept to a new case, not merely recognise a definition."
+    },
+    {
+      "term": "Remediation",
+      "definition": "Re-studying the specific lesson tied to each missed question before retaking."
+    },
+    {
+      "term": "Golden set",
+      "definition": "The fixed evaluation set used across this course to judge changes honestly."
+    },
+    {
+      "term": "Governing metric",
+      "definition": "The metric chosen from error costs that decides whether a system passes."
+    },
+    {
+      "term": "Evidence",
+      "definition": "Artefacts \u2014 runs, counts, logs \u2014 that support a claim; assertions without artefacts are not evidence."
+    }
+  ],
+  "contentHtml": "<p><p>This checkpoint covers Module 6: the workflow lab's decision standards, the agent loop and compounding error, tool schemas and least privilege, step and spend budgets, autonomy levels, shadow mode, exception paths, review load, and go-live criteria.</p></p><p><p>Passing is 80%. A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Per-step reliability 98%, 15-step plan. End-to-end success \u2248 ?",
+        "choices": [
+          "98%",
+          "85%",
+          "74%",
+          "50%"
+        ],
+        "answerIndex": 2,
+        "rationale": "0.98^15 \u2248 0.739 \u2248 74%. Even excellent steps compound down.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A tool named 'database' accepts any SQL string. The design defects?",
+        "choices": [
+          "None \u2014 flexibility is good",
+          "No schema constraint, no least privilege: replace with narrow tools (named queries, typed arguments, read/write scope per task)",
+          "The name is too long",
+          "It needs streaming"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tools are contracts with least-privilege scope.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Shadow mode results: agreement 96%, exception rate 12%, golden-set bar met. Go-live criteria were written before the run. Decision?",
+        "choices": [
+          "Launch \u2014 criteria fixed in advance are met on evidence",
+          "Extend shadow mode forever",
+          "Launch only if the demo also impresses",
+          "Skip the rollback trigger since results are good"
+        ],
+        "answerIndex": 0,
+        "rationale": "Criteria set in advance and met on shadow evidence is exactly the launch path.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Review load: 400 cases/day, 25% exceptions at 8 min. Human hours/day on exceptions?",
+        "choices": [
+          "8.3",
+          "13.3",
+          "3.3",
+          "100"
+        ],
+        "answerIndex": 1,
+        "rationale": "400 \u00d7 0.25 = 100 cases \u00d7 8 min = 800 min \u2248 13.3 hours.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "An agent's spend cap trips mid-task. Designed behaviour?",
+        "choices": [
+          "Keep going \u2014 the task matters more",
+          "Stop and report state: budget spent is a handled condition, not an error to override",
+          "Switch to the user's personal key",
+          "Restart with a fresh cap silently"
+        ],
+        "answerIndex": 1,
+        "rationale": "Budgets are code-enforced stops with a report, not prompt suggestions.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which action gets a human gate even in a mature automation?",
+        "choices": [
+          "Classifying a document into known categories",
+          "Deleting the source records after processing",
+          "Extracting a date with validation",
+          "Drafting an internal summary"
+        ],
+        "answerIndex": 1,
+        "rationale": "Destruction is irreversible; gates follow irreversibility.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The model proposes a tool call; your code's role is to\u2026",
+        "choices": [
+          "Execute faithfully",
+          "Validate arguments against the schema, check permissions and gates, then execute \u2014 propose/dispose",
+          "Improve the arguments silently",
+          "Ask the model to double-check itself"
+        ],
+        "answerIndex": 1,
+        "rationale": "The Module 6 rule: the model proposes, code disposes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An automation's exception rate is 80% at 6 min/case vs 6 min/case fully manual. Verdict?",
+        "choices": [
+          "A triumph of AI",
+          "The review-load arithmetic shows almost no saving; it is a sorting layer on a manual process \u2014 narrow scope or fix the failure clusters first",
+          "Lower the confidence threshold to 0",
+          "Hire more reviewers and declare victory"
+        ],
+        "answerIndex": 1,
+        "rationale": "Review load at the measured rate is the verdict metric.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Milestone verification in an agent plan exists because\u2026",
+        "choices": [
+          "Users enjoy progress bars",
+          "A cheap check after step 3 catches a wrong turn before steps 4\u201310 build on it \u2014 compounding error makes early verification the highest-value check",
+          "It reduces token prices",
+          "It satisfies auditors only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Verify where errors are still cheap.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A rollback trigger should be\u2026",
+        "choices": [
+          "A feeling that things seem off",
+          "A pre-written numeric condition (error rate, groundedness, complaints) whose firing returns the workflow to the prior process without needing a meeting",
+          "Decided during the incident",
+          "Kept secret from the team"
+        ],
+        "answerIndex": 1,
+        "rationale": "Triggers are written in advance, as numbers.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-hair-01-structure-chemistry-ph",
+  "moduleSlug": "cosmetology-hair-theory-scalp-analysis",
+  "title": "Hair Structure and Chemistry: Cortex, Medulla, Bonds and the pH Scale",
+  "type": "lesson",
+  "durationMinutes": 220,
+  "hourCategory": "Hair Theory, Scalp & Hair Analysis",
+  "objectives": [
+    "Name the three layers of the hair shaft and the function of each",
+    "Distinguish physical side bonds from chemical side bonds and state which services change each",
+    "Use the pH scale to predict a product's effect on hair, from acidic rinses to alkaline relaxers"
+  ],
+  "keyTerms": [
+    {
+      "term": "Cuticle, cortex, medulla",
+      "definition": "The hair shaft's three layers: cuticle (protective overlapping scales), cortex (the bulk — strength, elasticity, pigment), medulla (the innermost core, sometimes absent in fine hair)."
+    },
+    {
+      "term": "Keratin and peptide bonds",
+      "definition": "Hair is the protein keratin; peptide (end) bonds link its amino-acid chains lengthwise and give hair its fundamental strength."
+    },
+    {
+      "term": "Hydrogen and salt bonds",
+      "definition": "Weak physical side bonds broken by water and heat and re-formed on drying/setting — the basis of wet sets and thermal styling; together they account for roughly a third of hair's strength."
+    },
+    {
+      "term": "Disulfide bonds",
+      "definition": "Strong chemical side bonds between sulfur atoms in the cortex; broken and re-formed by perms and relaxers — the only bonds chemical services rearrange, and the source of both curl change and chemical damage."
+    },
+    {
+      "term": "pH scale",
+      "definition": "The 0–14 measure of acidity/alkalinity: 7 is neutral; pure water is 7.0, healthy hair and skin sit around 4.5–5.5, permanent color and perms work around 9–10, and hydroxide relaxers reach 12–14."
+    },
+    {
+      "term": "Acid-balanced products",
+      "definition": "Products formulated near pH 4.5–5.5 that close the cuticle and restore hair toward its natural acidic state after alkaline services."
+    }
+  ],
+  "contentHtml": "<h2>Hair Structure and Chemistry: Cortex, Medulla, Bonds and the pH Scale</h2><p>Every service in Modules 4 and 5 is applied chemistry on a structure, so learn the structure first. A hair shaft has three layers. The cuticle is the outer shell of overlapping scale-like cells — transparent, protective, and the layer whose condition you feel as smoothness or roughness. The cortex beneath it is the hair's body: long keratin fibers, the pigment granules that give hair its color, and nearly all of its strength and elasticity. The medulla is a spongy core down the center, present in coarse hair and often missing entirely in fine hair; it has no established service function, and its absence is normal, not a defect.</p><p>Hair's strength comes from bonds between its keratin chains, and the bond map is the single most useful diagram in cosmetology. Peptide bonds link the chains end to end — break enough of them and hair dissolves, which is what an over-processed relaxer literally does. Side bonds cross-link the chains in three kinds. Hydrogen bonds and salt bonds are weak, physical, and temporary: water and heat break them, and they re-form as hair dries and cools — that re-forming is a wet set, a blowout, and a curling iron's entire mechanism, and together these physical bonds contribute roughly a third of hair's strength. Disulfide bonds are the strong chemical cross-links, formed between sulfur atoms of the amino acid cystine. Only chemical services — perms and relaxers — break and rearrange disulfide bonds, which is why only chemical services permanently change hair's shape, and why chemical damage is structural damage: a broken disulfide bond that never re-forms is strength the hair does not get back.</p><p>The pH scale tells you what a product will do to that structure before you open the bottle. The scale runs 0 to 14, is logarithmic — each step is ten times the change of the previous — with 7 neutral. Healthy hair and skin are mildly acidic, about 4.5 to 5.5, and at that pH the cuticle lies flat and tight. Acidic products (below 7) contract and close the cuticle: acid-balanced shampoos and conditioners at 4.5–5.5 finish services by restoring that state. Alkaline products (above 7) swell the hair and lift the cuticle — which is sometimes the point: permanent haircolor at pH 9–10 must swell the shaft to deposit pigment in the cortex, and waving lotions around pH 9–9.5 open the structure so disulfide bonds can be rearranged. Hydroxide relaxers, at pH 12–14, are the most alkaline products in the salon and permanently break disulfide bonds by a different chemistry (lanthionization). The scale also explains damage: the further a service pushes hair from its natural 4.5–5.5 and the longer it stays there, the more cuticle and cortex it costs — which is why timing and neutralization in Module 5 are not suggestions.</p><p>Hold the three ideas as one picture: cuticle is the door, cortex is the room where color and curl live, pH is what opens or closes the door, and disulfide bonds are the furniture you are allowed to rearrange only with chemical services and only within timing limits. Module 5's formulas are arithmetic; this lesson is the reasoning the arithmetic serves.</p><h3>Procedure — work through it in this order</h3><ol><li>Draw a hair shaft cross-section and label cuticle, cortex and medulla; mark where pigment lives and where each bond type acts.</li><li>Classify ten salon products by expected pH band (acid-balanced shampoo, conditioner, permanent color, waving lotion, hydroxide relaxer, water) and check two with pH strips if available.</li><li>Demonstrate physical bonds: wet a strand, wrap it around a pencil, dry it, release — the temporary curl is hydrogen bonds re-formed.</li><li>State, for a perm, a relaxer, a blowout and a rinse, which bond type each service changes — and which it must not.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A blowout's curl lasts until the next shampoo because it rearranges:",
+        "choices": [
+          "Disulfide bonds",
+          "Hydrogen bonds — physical bonds broken by heat and water and re-formed as hair cools and dries",
+          "Peptide bonds",
+          "Salt bonds only, permanently"
+        ],
+        "answerIndex": 1,
+        "rationale": "Thermal and wet styling work through weak physical (hydrogen/salt) bonds; water resets them, which is why the style washes out.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Permanent change to hair's shape — perm or relaxer — requires breaking and re-forming:",
+        "choices": [
+          "Hydrogen bonds",
+          "Salt bonds",
+          "Disulfide bonds in the cortex",
+          "Peptide bonds"
+        ],
+        "answerIndex": 2,
+        "rationale": "Disulfide bonds are the strong chemical cross-links; rearranging them is what makes a shape change permanent.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A hydroxide relaxer at pH 13 compared with hair's natural pH of about 5 is:",
+        "choices": [
+          "Slightly more alkaline",
+          "About 8 pH steps higher — and because the scale is logarithmic, roughly 100 million times more alkaline",
+          "Actually acidic in effect",
+          "The same, because pH caps at 10"
+        ],
+        "answerIndex": 1,
+        "rationale": "Each pH step is a tenfold change; 13 − 5 = 8 steps ≈ 10⁸ times. This is why relaxer timing and neutralization are strict.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Pigment granules and most of hair's strength are located in the:",
+        "choices": [
+          "Cuticle",
+          "Medulla",
+          "Cortex",
+          "Follicle"
+        ],
+        "answerIndex": 2,
+        "rationale": "The cortex holds pigment, keratin fibers and the bond network — the working layer of color and texture services.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why does an acid-balanced conditioner at pH 4.5–5.5 leave hair feeling smoother after an alkaline color service?",
+        "choices": [
+          "It deposits pigment",
+          "Acidic pH contracts and closes the cuticle that the alkaline service swelled open, restoring hair toward its natural state",
+          "It breaks disulfide bonds gently",
+          "It neutralizes by adding more alkali"
+        ],
+        "answerIndex": 1,
+        "rationale": "Acid closes the cuticle; alkali opens it. Post-service acid balancing restores the flat, tight cuticle.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

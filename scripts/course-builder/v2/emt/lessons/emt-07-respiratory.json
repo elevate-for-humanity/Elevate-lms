@@ -1,0 +1,105 @@
+{
+  "slug": "emt-07-respiratory",
+  "moduleSlug": "emt-medical-emergencies",
+  "title": "Respiratory Emergencies: Asthma, COPD, and Respiratory Failure",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "hourCategory": "Medical Emergencies",
+  "objectives": [
+    "Differentiate asthma, COPD exacerbation, pneumonia, and pulmonary embolism by presentation.",
+    "Assess respiratory distress severity using rate, effort, sounds, SpO\u2082, and mental status.",
+    "Deliver EMT respiratory care: positioning, titrated oxygen, albuterol assistance, and ventilation support when effort fails."
+  ],
+  "keyTerms": [
+    {
+      "term": "Bronchospasm",
+      "definition": "Reversible constriction of the bronchial smooth muscle, with airway inflammation and mucus \u2014 the asthma triad that albuterol addresses."
+    },
+    {
+      "term": "Status asthmaticus",
+      "definition": "A severe asthma attack unresponsive to initial treatment \u2014 a quiet chest in an asthmatic is exhaustion, not improvement."
+    },
+    {
+      "term": "COPD",
+      "definition": "Chronic obstructive pulmonary disease \u2014 emphysema (alveolar destruction, 'pink puffer') and chronic bronchitis (airway inflammation, 'blue bloater') \u2014 with air trapping and chronic CO\u2082 retention in advanced disease."
+    },
+    {
+      "term": "Accessory muscle use",
+      "definition": "Recruitment of neck, shoulder, and abdominal muscles to breathe \u2014 a visible marker of increased work of breathing, with retractions in children."
+    },
+    {
+      "term": "Tripod position",
+      "definition": "Sitting upright leaning forward on the arms \u2014 the posture of severe respiratory distress, bracing the accessory muscles."
+    },
+    {
+      "term": "Respiratory failure",
+      "definition": "The state in which ventilation or oxygenation can no longer be sustained \u2014 rising CO\u2082, falling oxygen, exhaustion, and altered mentation."
+    }
+  ],
+  "contentHtml": "<p>Breathing calls reward the EMT who grades severity before reaching for equipment. This lesson sorts the major respiratory emergencies and teaches the escalation ladder from positioning to assisted ventilation.</p>\n<p><strong>Reading severity.</strong> Count the rate, watch the work, listen, measure, and think. Normal adult rate is 12\u201320; the distressed patient climbs through the 20s. Work of breathing shows as accessory muscle use, nasal flaring, retractions (in children \u2014 suprasternal, intercostal, substernal), tripod positioning, and speech broken into 1\u20132-word sentences. Sounds sort the cause: <em>wheezing</em> is narrowed lower airways (asthma, COPD, anaphylaxis, failure); <em>crackles</em> are fluid (failure, pneumonia); <em>stridor</em> is upper airway (Module 3); <em>absent sounds</em> on one side suggest pneumothorax or effusion. Mental status is the severity gauge that outranks the oximeter: the hypoxic patient progresses restless \u2192 confused \u2192 lethargic, and a 'calming' severe asthmatic whose wheeze disappears may be tiring into failure \u2014 the silent chest moves no air at all. SpO\u2082 targets from Module 3 apply: \u226594% generally, 88\u201392% for the chronic CO\u2082 retainer, always watching ventilation, not just saturation.</p>\n<p><strong>The diseases.</strong> <em>Asthma</em>: reversible bronchospasm, inflammation, and mucus, triggered by allergens, cold, exercise, infection \u2014 classically younger patients, episodic, wheezing with a prolonged expiratory phase. Treatment: position upright, oxygen to target, albuterol assistance (MDI or nebulizer per Module 5), epinephrine per protocol in severe attacks, rapid transport; the asthmatic who cannot speak, is drowsy, or has a silent chest gets ventilatory support and ALS. <em>COPD exacerbation</em>: the older smoker with chronic disease now worse \u2014 increased dyspnea, changed sputum, wheezes and crackles mixed; treat with titrated oxygen to 88\u201392%, albuterol, upright positioning, and transport, watching for the fatigue that precedes ventilatory failure. <em>Pneumonia</em>: fever, productive cough, pleuritic pain, crackles localized to one region, often in the elderly whose only sign may be confusion. <em>Pulmonary embolism</em>: sudden dyspnea and pleuritic pain with clear lungs and tachycardia \u2014 oxygen, positioning, rapid transport. <em>Hyperventilation syndrome</em> is a diagnosis of exclusion: the anxious young patient with perioral and finger tingling and carpopedal spasm may indeed be blowing off CO\u2082 \u2014 but hypoxia, PE, and sepsis imitate it, so assess fully, coach slow breathing, and never use a paper bag.</p>\n<p><strong>The escalation ladder.</strong> Position (upright, tripod allowed) \u2192 oxygen titrated \u2192 bronchodilator assistance \u2192 assisted ventilation with the BVM when rate, depth, or mentation fails \u2192 ALS intercept and rapid transport. Assist ventilations synchronized to the patient's own effort, supplementing rather than fighting. The endpoint errors are symmetric: under-treating the tiring patient because the saturation 'still reads 93,' and over-ventilating the COPD patient into suppressed drive. Treat the work of breathing and the mind, with the number as advisor \u2014 that is respiratory judgment.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A severe asthmatic's wheeze suddenly disappears and she becomes drowsy. This means:",
+        "choices": [
+          "The attack is resolving",
+          "She is tiring into respiratory failure \u2014 the silent chest moves almost no air",
+          "The albuterol has cured her",
+          "She is falling asleep normally"
+        ],
+        "answerIndex": 1,
+        "rationale": "Loss of wheeze with drowsiness in status asthmaticus is exhaustion and near-total obstruction \u2014 ventilate and move.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The COPD patient's oxygen target and the reason are:",
+        "choices": [
+          "100%; oxygen is always harmless",
+          "88\u201392%; chronic CO\u2082 retainers may hypoventilate if flooded with oxygen",
+          "Never give oxygen to COPD patients",
+          "Below 85% to preserve drive"
+        ],
+        "answerIndex": 1,
+        "rationale": "Titrate to 88\u201392% per protocol and monitor ventilation \u2014 while never withholding oxygen from the hypoxic patient.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which finding is an upper-airway sound?",
+        "choices": [
+          "Wheezing",
+          "Crackles",
+          "Stridor",
+          "Rhonchi"
+        ],
+        "answerIndex": 2,
+        "rationale": "Stridor is upper-airway obstruction; wheezes and crackles are lower-airway sounds.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A patient speaks in 1\u20132-word sentences, sits tripod, with accessory muscle use. Your assessment is:",
+        "choices": [
+          "Mild distress; reassess in 15 minutes",
+          "Severe respiratory distress requiring immediate treatment and rapid transport",
+          "Anxiety; coach breathing and leave",
+          "Normal for a smoker"
+        ],
+        "answerIndex": 1,
+        "rationale": "Broken speech, tripod, and accessory use define severe distress \u2014 treat and transport now.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Pulmonary embolism classically presents with:",
+        "choices": [
+          "Productive cough and fever for a week",
+          "Sudden dyspnea, pleuritic pain, tachycardia, and clear lung sounds",
+          "Wheezing relieved by albuterol",
+          "Pink frothy sputum"
+        ],
+        "answerIndex": 1,
+        "rationale": "PE: sudden onset, pleuritic pain, tachycardia, hypoxia with clear lungs \u2014 a ventilation-perfusion catastrophe, not an airway disease.",
+        "type": "recall"
+      }
+    ]
+  }
+}

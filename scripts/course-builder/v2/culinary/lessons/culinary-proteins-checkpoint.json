@@ -1,0 +1,165 @@
+{
+  "slug": "culinary-proteins-checkpoint",
+  "moduleSlug": "culinary-proteins",
+  "title": "Proteins: Meat, Poultry, Seafood — Module Checkpoint",
+  "type": "checkpoint",
+  "durationMinutes": 900,
+  "hourCategory": "Proteins: Meat, Poultry, Seafood",
+  "objectives": [
+    "Demonstrate consolidated command of Proteins: Meat, Poultry, Seafood across all of the module's lessons",
+    "Apply the module's temperatures, dimensions, ratios and standards under checkpoint conditions",
+    "Identify personal gaps in this module and record a correction plan in the station log"
+  ],
+  "keyTerms": [
+    {
+      "term": "Primal cut",
+      "definition": "A primary division of the carcass — beef chuck, loin, rib, round — from which subprimal and retail cuts are fabricated."
+    },
+    {
+      "term": "Marbling",
+      "definition": "Intramuscular fat flecked within the muscle; the main visual driver of USDA quality grade and of juiciness in dry-heat cuts."
+    },
+    {
+      "term": "USDA quality grades",
+      "definition": "For beef: Prime, Choice, Select (descending marbling) predict eating quality; yield grades (1–5) predict cutability, a different question."
+    },
+    {
+      "term": "Connective tissue (collagen)",
+      "definition": "The structural protein that makes hard-worked muscles tough under quick cooking and tender under long, moist cooking as it converts to gelatin."
+    },
+    {
+      "term": "Dry aging",
+      "definition": "Holding beef under controlled temperature, humidity and airflow for weeks to concentrate flavor and tenderize; distinct from wet aging in vacuum packaging."
+    },
+    {
+      "term": "Fabrication",
+      "definition": "Breaking primals and subprimals into portioned cuts — the butchery skill that controls yield and cost."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint closes the Proteins: Meat, Poultry, Seafood module. It is taken under supervised conditions and draws on every lesson in the module; a passing score is 80 percent, and any missed standard is re-studied and re-checked with the instructor before the next module's lab work begins. The checkpoint does not replace the instructor's in-person sign-off on your station logs — it verifies the knowledge those sign-offs rest on.</p><p>Module review: Meat: Beef, Pork, Lamb — Cuts, Grades and Cooking: Meat cookery is applied anatomy. Muscles that worked hard in life — the chuck, shoulder, shank, round — are rich in collagen and belong to the braising pot and the grinder; muscles that barely moved — the loin and rib — . Poultry: Fabrication, Safety and Cooking: Poultry is the highest-volume protein in most kitchens and the one with the least forgiveness: its standard is a single number, 165°F, for whole birds, parts, ground poultry and stuffing — measured in the thickest part o. Seafood: Selection, Storage and Cooking: Seafood punishes approximation. Fish is the most perishable protein in the kitchen — it is stored on ice at 32–41°F, used first, and judged at receiving with three senses: eyes bright and convex, gills red, flesh firm an.</p><p>Before you begin, rebuild the module's key numbers from memory — temperatures, dimensions, ratios and times — and compare them against your station log. Answer from the standards, show calculation work where a question asks for it, and record your result and your correction plan in the workbook section for this checkpoint.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Proteins: Meat, Poultry, Seafood checkpoint: Which term is defined as follows? \"Clams, mussels and oysters are received and kept alive; dead shellfish (gap­ing and not closing when tapped) are discarded, never cooked.\"",
+        "choices": [
+          "Shellstock tag",
+          "Live shellfish rule",
+          "Trussing",
+          "Primal cut"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Live shellfish rule in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Proteins: Meat, Poultry, Seafood checkpoint: Which term is defined as follows? \"Tying a whole bird into a compact shape so it roasts evenly and presents well.\"",
+        "choices": [
+          "Trussing",
+          "Connective tissue (collagen)",
+          "Resting poultry",
+          "145°F standard"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Trussing in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Proteins: Meat, Poultry, Seafood checkpoint: Which term is defined as follows? \"Whole birds rest 15–20 minutes tented; the temperature equalizes and juices redistribute before carving.\"",
+        "choices": [
+          "145°F standard",
+          "Resting poultry",
+          "Spatchcocking",
+          "Live shellfish rule"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Resting poultry in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Proteins: Meat, Poultry, Seafood checkpoint: Which term is defined as follows? \"Freezing fish for raw or undercooked service at −4°F for 7 days, or −31°F for 15 hours, per the Food Code, with records kept.\"",
+        "choices": [
+          "145°F standard",
+          "Resting poultry",
+          "Parasite-destruction freezing",
+          "Spatchcocking"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Parasite-destruction freezing in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Proteins: Meat, Poultry, Seafood checkpoint: Which term is defined as follows? \"The minimum internal temperature for seafood — fish and shellfish — held 15 seconds.\"",
+        "choices": [
+          "Marbling",
+          "Dry aging",
+          "145°F standard",
+          "Canadian rule (8–10 minute rule)"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of 145°F standard in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Proteins: Meat, Poultry, Seafood checkpoint: Which term is defined as follows? \"A primary division of the carcass — beef chuck, loin, rib, round — from which subprimal and retail cuts are fabricated.\"",
+        "choices": [
+          "Spatchcocking",
+          "Primal cut",
+          "Airline breast",
+          "Resting poultry"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Primal cut in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Proteins: Meat, Poultry, Seafood checkpoint: Which term is defined as follows? \"The structural protein that makes hard-worked muscles tough under quick cooking and tender under long, moist cooking as it converts to gelatin.\"",
+        "choices": [
+          "Connective tissue (collagen)",
+          "145°F standard",
+          "Spatchcocking",
+          "Shellstock tag"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Connective tissue (collagen) in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Proteins: Meat, Poultry, Seafood checkpoint: Which term is defined as follows? \"A boneless chicken breast with the first wing joint (drumette) attached, skin on — a presentation cut.\"",
+        "choices": [
+          "Sashimi-grade / sushi-grade",
+          "Connective tissue (collagen)",
+          "Spatchcocking",
+          "Airline breast"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Airline breast in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Proteins: Meat, Poultry, Seafood checkpoint: Which term is defined as follows? \"Breaking primals and subprimals into portioned cuts — the butchery skill that controls yield and cost.\"",
+        "choices": [
+          "Resting poultry",
+          "Connective tissue (collagen)",
+          "Airline breast",
+          "Fabrication"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Fabrication in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Proteins: Meat, Poultry, Seafood checkpoint: Which term is defined as follows? \"Removing the backbone and flattening the bird so it cooks faster and more evenly, with more skin exposed to heat.\"",
+        "choices": [
+          "Trussing",
+          "Spatchcocking",
+          "Dry aging",
+          "USDA quality grades"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Spatchcocking in this program.",
+        "type": "recall"
+      }
+    ]
+  }
+}

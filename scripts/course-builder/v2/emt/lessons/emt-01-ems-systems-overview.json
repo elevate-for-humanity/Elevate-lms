@@ -1,0 +1,105 @@
+{
+  "slug": "emt-01-ems-systems-overview",
+  "moduleSlug": "emt-ems-systems",
+  "title": "EMS Systems: History, Components, and Levels of Care",
+  "type": "lesson",
+  "durationMinutes": 150,
+  "hourCategory": "EMS Systems, Safety & Professional Practice",
+  "objectives": [
+    "Describe the four national levels of EMS practitioner and state what an EMT may and may not do at each boundary.",
+    "Explain the role of the medical director, online and offline medical direction, and why every EMT action traces to a protocol.",
+    "Identify the 14 components of an EMS system and the agencies that oversee EMS at the national, state, and local levels."
+  ],
+  "keyTerms": [
+    {
+      "term": "EMS system",
+      "definition": "The network of personnel, equipment, communication, and medical oversight that delivers prehospital emergency care."
+    },
+    {
+      "term": "Medical direction",
+      "definition": "Physician oversight of EMS practice, delivered offline through protocols and standing orders or online by direct voice order."
+    },
+    {
+      "term": "Scope of practice",
+      "definition": "The set of skills and procedures a practitioner is legally permitted to perform, set by state law and local protocol."
+    },
+    {
+      "term": "Standard of care",
+      "definition": "The care a reasonably prudent EMT with similar training would provide in a similar situation; the legal yardstick for negligence claims."
+    },
+    {
+      "term": "NHTSA",
+      "definition": "The National Highway Traffic Safety Administration, the federal agency that publishes the National EMS Education Standards."
+    },
+    {
+      "term": "Continuous quality improvement (CQI)",
+      "definition": "The ongoing review of calls, documentation, and outcomes used to improve system performance."
+    }
+  ],
+  "contentHtml": "<p>Emergency medical services grew out of battlefield medicine and the 1966 white paper \"Accidental Death and Disability,\" which exposed how many Americans died simply because no organized system moved trained help to them. The modern EMT works inside a system, not alone, and this lesson maps that system so you always know who authorizes your care, who receives your patient, and where your legal boundaries sit.</p>\n<p><strong>The four national practitioner levels.</strong> The National EMS Scope of Practice Model defines four levels. An <strong>Emergency Medical Responder (EMR)</strong> provides immediate lifesaving care while awaiting additional EMS response \u2014 bleeding control, CPR, AED use, and basic airway positioning. An <strong>Emergency Medical Technician (EMT)</strong> \u2014 your level \u2014 adds patient assessment, oxygen therapy, oral and nasal airways, bag-mask ventilation, splinting, spinal motion restriction, childbirth assistance, and a defined medication list. An <strong>Advanced EMT (AEMT)</strong> adds IV/IO access, advanced airway devices such as supraglottic airways, and additional medications including IV dextrose and some narcotics. A <strong>Paramedic</strong> adds endotracheal intubation, cardiac monitoring and 12-lead interpretation, manual defibrillation, synchronized cardioversion, transcutaneous pacing, and a broad drug formulary. State plainly what this means: an EMT does <em>not</em> start IVs, does <em>not</em> intubate, does <em>not</em> interpret cardiac rhythms beyond AED prompts, and does <em>not</em> give medications outside the EMT list in Module 5. When a patient needs those interventions, your job is rapid transport and an early ALS intercept request \u2014 not improvisation beyond your scope.</p>\n<p><strong>Medical direction.</strong> You practice medicine under a physician medical director's license. <em>Offline</em> medical direction is the written protocol and standing orders that authorize most of what you do before you ever call anyone. <em>Online</em> medical direction is a direct order from a physician or designee by radio or phone, used for situations outside standing orders. If an online order conflicts with your training or the law, you must question it politely, restate it, and document what happened \u2014 you are still accountable for what your hands do.</p>\n<p><strong>System components and oversight.</strong> The 14 components of an EMS system include regulation and policy, resource management, human resources and training, transportation, facilities, communications, public information and education, medical direction, trauma systems, and evaluation. NHTSA publishes the National EMS Education Standards your curriculum follows; your state EMS office licenses or certifies you and approves protocols; your local medical director adapts care to this community. Certification through the National Registry of EMTs (NREMT) is an examination credential \u2014 it is <em>not</em> a license. Your state grants the license to practice; most states require current NREMT certification to obtain and renew it.</p>\n<p><strong>Your professional obligations.</strong> Maintain certification and continuing education, keep skills current through CQI review, respond honestly in documentation, and arrive fit for duty. A quiz in this course does not establish practical competence \u2014 your psychomotor skills are verified hands-on by instructors and, ultimately, by the NREMT psychomotor examination and your agency's credentialing.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which intervention is OUTSIDE the EMT scope of practice?",
+        "choices": [
+          "Applying a tourniquet to uncontrolled limb bleeding",
+          "Starting an intravenous line to give fluids",
+          "Ventilating with a bag-mask device",
+          "Administering oral glucose to a conscious hypoglycemic patient"
+        ],
+        "answerIndex": 1,
+        "rationale": "IV access belongs to the AEMT and Paramedic levels. Tourniquets, bag-mask ventilation, and oral glucose are all EMT skills.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your medical director's written protocol authorizes nitroglycerin assistance for chest pain. This is an example of:",
+        "choices": [
+          "Online medical direction",
+          "Offline medical direction",
+          "Implied consent",
+          "Reciprocity"
+        ],
+        "answerIndex": 1,
+        "rationale": "Standing orders and written protocols are offline medical direction. Online direction is a direct, real-time physician order.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A paramedic unit is 20 minutes away. Your patient needs an intervention beyond EMT scope. The correct action is to:",
+        "choices": [
+          "Attempt the intervention because the patient needs it",
+          "Begin transport, provide all care within your scope, and request an ALS intercept",
+          "Wait on scene until the paramedic arrives before doing anything",
+          "Ask the patient's family to perform the intervention"
+        ],
+        "answerIndex": 1,
+        "rationale": "Scope is a legal boundary, not a suggestion. Early transport plus an intercept request gets ALS care to the patient fastest without practicing beyond your license.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement about NREMT certification is correct?",
+        "choices": [
+          "NREMT certification is the same as a state license to practice",
+          "NREMT certification is an examination credential; the state issues the license to practice",
+          "NREMT certification lets you practice in any state without further paperwork",
+          "NREMT certification never expires"
+        ],
+        "answerIndex": 1,
+        "rationale": "The National Registry certifies competency by examination. Licensure is a state function, and certification must be maintained.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A hospital physician gives you a radio order that contradicts your protocol and training. You should:",
+        "choices": [
+          "Follow it silently because a physician outranks you",
+          "Refuse all further care for the patient",
+          "Politely restate and question the order, and document the exchange",
+          "Have your partner give the treatment instead"
+        ],
+        "answerIndex": 2,
+        "rationale": "You remain accountable for care you deliver. Clarifying a questionable order protects the patient and is the professionally correct response.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

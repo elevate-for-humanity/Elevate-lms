@@ -1,0 +1,101 @@
+{
+  "slug": "nail-v2-04-professional-image-careers",
+  "moduleSlug": "nail-v2-m02-history-overview",
+  "title": "Professional Image, Ethics & Career Paths in Nail Technology",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "History & Overview of Nail Technology",
+  "objectives": [
+    "Describe the professional image standards expected of a licensed nail technician",
+    "Compare employment models: employee, booth renter, suite owner, salon owner",
+    "Apply ethical rules for client information, product claims and social media"
+  ],
+  "keyTerms": [
+    {
+      "term": "Booth rental",
+      "definition": "Renting a station inside a licensed salon; the renter is generally self-employed and handles their own taxes and supplies."
+    },
+    {
+      "term": "Commission",
+      "definition": "Pay calculated as a percentage of service revenue, common for salon employees."
+    },
+    {
+      "term": "Scope of practice",
+      "definition": "The services a license legally permits; manicurists do not diagnose or treat disease."
+    },
+    {
+      "term": "Client confidentiality",
+      "definition": "Keeping client information, photos and service history private and sharing only with consent."
+    },
+    {
+      "term": "Continuing education",
+      "definition": "Ongoing training that keeps technique and safety current after licensure."
+    }
+  ],
+  "contentHtml": "<p>Clients buy trust before they buy polish. Professional image in a nail salon is concrete: clean, closed-toe footwear; hair secured so it cannot fall into the work; short, clean natural nails on the technician (long enhancements on the provider are a sanitation and control problem at the table); no eating or drinking at the station; phone away during service. Arrive set up \u2014 a client who watches you hunt for a file has already graded the salon.</p>\n<p>Career paths from this license are real and varied:</p>\n<ul>\n<li><strong>Salon employee</strong> \u2014 hourly wage or commission (commonly 40\u201360% of service price to the technician, varying by salon), supplies and clients provided, taxes withheld.</li>\n<li><strong>Booth/suite renter</strong> \u2014 a fixed weekly rent (Indianapolis-area stations commonly run roughly $100\u2013$250 per week; verify current local rates before signing), you set prices and hours, buy your own products, and handle your own taxes and insurance.</li>\n<li><strong>Specialist</strong> \u2014 enhancement, nail-art or pedicure-focused books that command premium pricing.</li>\n<li><strong>Owner/educator/product representative</strong> \u2014 the paths your mentor and instructors are on.</li>\n</ul>\n<p>Ethics are enforceable habits, not feelings. Never photograph a client's hands for social media without written consent. Never repeat one client's information to another. Make only claims a product can support \u2014 'strengthens the appearance of the nail' is honest; 'cures fungus' is a medical claim outside your scope and illegal to make. If you do not know whether a service is safe for a client, the ethical answer is to pause and ask your mentor, not to guess at the table. Your license is the asset; every career path above is built on keeping it clean.</p><p>Continuing education is the quiet career accelerator in this list. Product systems revise their chemistry every few years, state boards revise rules, and techniques that were premium five years ago become standard. Technicians who schedule real training each year \u2014 a manufacturer class, a structure workshop, a sanitation refresher \u2014 compound their advantage the way the wage schedule compounds: step by verifiable step. Build the habit now, while you are an apprentice with a mentor: ask what they studied most recently and what it changed at their table. The answer will tell you more about their career than their service menu does, and it models the professional posture this program expects you to carry into your own practice.</p>\n<p>Finally, protect the asset your career stands on: your own body. Nail work is repetitive, close-focus, chemical-adjacent labor. Neutral wrists, a chair at the right height, ventilation running, breaks between long sets, and gloves for chemical work are not comforts \u2014 they are how a technician stays in the trade for decades instead of seasons. Professional image includes the image of a professional who plans to last.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which is a professional-image requirement at the nail table?",
+        "choices": [
+          "Long enhancement nails on the technician",
+          "Hair secured away from the work and phone put away during service",
+          "Eating lunch at the station between clients",
+          "Open-toe shoes in summer"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hair secured, phone away, no food at the station; the technician's own nails stay short and clean for control and sanitation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A booth renter typically:",
+        "choices": [
+          "Receives an hourly wage with taxes withheld",
+          "Pays fixed rent, sets own prices, buys own products and handles own taxes",
+          "Works only on commission",
+          "Is exempt from licensure"
+        ],
+        "answerIndex": 1,
+        "rationale": "Renters are generally self-employed: fixed rent, own supplies, own taxes and insurance.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which product claim is outside a manicurist's scope?",
+        "choices": [
+          "'This top coat adds shine for up to two weeks'",
+          "'This oil softens the feel of dry cuticle skin'",
+          "'This treatment cures nail fungus'",
+          "'This color is chip-resistant'"
+        ],
+        "answerIndex": 2,
+        "rationale": "Claiming to cure a disease is a medical claim; manicurists refer suspected disease out and never claim to treat it.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Before posting a photo of a client's nails to the salon's social media, you must:",
+        "choices": [
+          "Crop out her face",
+          "Get her written consent",
+          "Tag the product brand",
+          "Wait 24 hours"
+        ],
+        "answerIndex": 1,
+        "rationale": "Client images require written consent; confidentiality covers photos and service history.",
+        "type": "recall"
+      },
+      {
+        "prompt": "You are unsure whether a service is safe for a client with a health condition. The ethical action is:",
+        "choices": [
+          "Proceed \u2014 the client asked for it",
+          "Pause and ask your mentor before proceeding",
+          "Proceed at half price",
+          "Ask another client"
+        ],
+        "answerIndex": 1,
+        "rationale": "Uncertainty means pause and escalate to the mentor; a client request does not expand your scope.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

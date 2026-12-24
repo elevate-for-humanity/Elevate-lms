@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-skin-02-facial-procedure-massage",
+  "moduleSlug": "cosmetology-skin-facials-makeup",
+  "title": "The Facial Procedure and Massage Manipulations",
+  "type": "lesson",
+  "durationMinutes": 200,
+  "hourCategory": "Skin, Facials & Makeup Basics",
+  "objectives": [
+    "Execute the standard facial sequence in order, with the purpose of each step",
+    "Perform the five classic massage manipulations and state the effect and use of each",
+    "Apply extraction rules and mask selection by skin type without crossing scope lines"
+  ],
+  "keyTerms": [
+    {
+      "term": "Facial sequence",
+      "definition": "The standard order: cleanse, analyze, exfoliate, soften/steam, extract (if indicated), massage, mask, tone, moisturize and protect — each step preparing the next."
+    },
+    {
+      "term": "Effleurage",
+      "definition": "Long, gliding strokes — the opening and closing manipulation of facial massage, used to spread product and relax."
+    },
+    {
+      "term": "Petrissage",
+      "definition": "Kneading, lifting and rolling of the tissues — deeper stimulation of muscles and circulation."
+    },
+    {
+      "term": "Tapotement (percussion)",
+      "definition": "Light, rapid tapping with fingertips — stimulating; used sparingly and never over inflamed skin."
+    },
+    {
+      "term": "Friction and vibration",
+      "definition": "Friction: small circular movements with pressure, working product and stimulating a small area. Vibration: fine trembling movement applied with fingertips or a device, soothing to nerve endings."
+    },
+    {
+      "term": "Extraction rules",
+      "definition": "Only softened, surface-ready comedones, with wrapped fingers or a comedone extractor at gentle pressure, after steaming/softening; never force, never on inflamed lesions, and stop at the first sign of tissue trauma."
+    }
+  ],
+  "contentHtml": "<h2>The Facial Procedure and Massage Manipulations</h2><p>A facial is a sequence in which each step earns the next. Cleanse first — twice if makeup or sunscreen must come off before the working cleanse — because analysis on made-up skin is fiction. Analyze (previous lesson) with the skin clean and lit. Exfoliate by the type and condition you found: enzyme or gentle chemical exfoliants for most skin, granular scrubs used cautiously and never on sensitive, inflamed or couperose skin. Soften with steam or warm towels — steam held at a safe distance (commonly 12–18 inches from the face) for about 5–10 minutes — to prepare comedones for extraction. Extract only what is ready, massage, then mask by type (clay-based for oily skin to absorb oil; gel or cream for dry and sensitive skin to hydrate and calm) for its directed time, remove completely, tone to restore the skin's acidic surface, and finish with moisturizer and daytime sun protection.</p><p>Massage is five named manipulations, and the examination expects the names matched to the motions. Effleurage is the long gliding stroke — it opens and closes the massage, spreads product, and relaxes. Petrissage kneads and lifts the tissue — deeper work for muscles and circulation. Tapotement is light percussion — brisk fingertip tapping that stimulates; it is omitted over inflamed or fragile skin. Friction works small circles with pressure on a small area. Vibration is a fine trembling, by fingertips or device, that soothes. Direction follows anatomy: strokes generally move upward and outward on the face, following muscle fiber direction and lymph flow toward the nodes in front of and below the ears and down the neck — and pressure stays off the front of the throat, per Module 2, and off the eyes entirely.</p><p>Extraction is the step where restraint is the technique. The rules: extract only after softening; only comedones that are surface-ready; pressure gentle, with fingers wrapped in cotton or tissue (or a disinfected comedone extractor used flat, not dug); a lesion gets one or two attempts at most and is then left — forcing an unready comedone tears the follicle wall and manufactures the inflammation and marking the client will blame on the facial. Inflamed papules and pustules are not extracted at all. Skin that is broken, sunburned, or showing a contraindication from the analysis ends the extraction plan and possibly the service. Finish by recording what was done — products, manipulations emphasized, extractions performed or deferred and why — because the record is how the next facial gets better than this one.</p><h3>Procedure — work through it in this order</h3><ol><li>Cleanse (twice if makeup/sunscreen present); analyze clean skin under light; record the plan.</li><li>Exfoliate matched to type and condition; soften with steam at 12–18 inches for about 5–10 minutes or warm towels.</li><li>Extract only softened, ready comedones with wrapped fingers or a disinfected extractor, gentle pressure, one to two attempts maximum; skip inflamed lesions.</li><li>Massage with the five manipulations in sequence — effleurage to open and close, petrissage, friction, tapotement where appropriate, vibration — strokes upward and outward, no pressure on the throat front or eyes.</li><li>Mask by type for its directed time, remove fully, tone, moisturize, apply daytime SPF; record products, extractions and deferrals.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Steam during a facial is held at what distance and duration as the working standard?",
+        "choices": [
+          "6 inches for 20 minutes",
+          "About 12–18 inches for roughly 5–10 minutes",
+          "As close as the client tolerates, indefinitely",
+          "Steam is never used before extraction"
+        ],
+        "answerIndex": 1,
+        "rationale": "Steam distance and time are burn controls: 12–18 inches, about 5–10 minutes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Kneading and lifting the tissues during facial massage is:",
+        "choices": [
+          "Effleurage",
+          "Petrissage",
+          "Tapotement",
+          "Vibration"
+        ],
+        "answerIndex": 1,
+        "rationale": "Petrissage = kneading. Effleurage glides; tapotement taps; vibration trembles.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A comedone does not release after two gentle attempts following proper softening. You should:",
+        "choices": [
+          "Press harder with the extractor",
+          "Leave it — forcing tears the follicle wall and creates inflammation and marking; note it in the record",
+          "Lance it",
+          "Switch to fingernails for leverage"
+        ],
+        "answerIndex": 1,
+        "rationale": "Extraction restraint is the technique: one to two gentle attempts, then defer.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A clay-based mask is the standard choice for which skin, and why?",
+        "choices": [
+          "Dry skin — it adds oil",
+          "Oily skin — it absorbs excess oil and surface debris as it dries",
+          "Sensitive skin — it is the most stimulating",
+          "All skin, always"
+        ],
+        "answerIndex": 1,
+        "rationale": "Clay absorbs oil: the oily-skin mask. Dry/sensitive skin gets gel or cream masks.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Massage strokes on the face generally move upward and outward primarily because they follow:",
+        "choices": [
+          "The clock",
+          "Muscle fiber direction and lymph flow toward the nodes near the ears and down the neck",
+          "The order of the product bottles",
+          "No particular anatomy"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stroke direction is anatomical — fibers and lymph drainage — not arbitrary.",
+        "type": "recall"
+      }
+    ]
+  }
+}

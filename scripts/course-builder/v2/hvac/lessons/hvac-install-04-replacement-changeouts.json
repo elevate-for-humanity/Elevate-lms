@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-install-04-replacement-changeouts",
+  "moduleSlug": "hvac-system-installation-start-up",
+  "title": "Replacement Changeouts: Matching, Reuse Decisions, and Line-Set Discipline",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "System Installation & Start-Up",
+  "objectives": [
+    "Decide what may be reused on a changeout — line set, ductwork, electrical, venting — by inspection and measurement rather than habit",
+    "Flush or replace a line set correctly when the refrigerant or oil changes, and state when flushing is not enough",
+    "Match indoor and outdoor equipment as a rated system and verify the match in the manufacturer's documentation"
+  ],
+  "keyTerms": [
+    {
+      "term": "Matched system",
+      "definition": "An outdoor unit and indoor coil/air handler combination with a published rated capacity and efficiency together; mismatched pairs have neither a rating nor predictable performance."
+    },
+    {
+      "term": "Line-set flush",
+      "definition": "A solvent flush that removes old oil and debris from a reused line set; acceptable only when the set is correctly sized, undamaged, and flushable — never a cure for a burned-out system's acid by itself."
+    },
+    {
+      "term": "R-22 to R-410A/454B changeout",
+      "definition": "A refrigerant-generation change: oil changes from mineral to POE, pressures rise, and the line set must be verified for size and cleanliness; the indoor coil must be rated for the new refrigerant and pressures."
+    },
+    {
+      "term": "Burnout changeout",
+      "definition": "A compressor burnout contaminates the system with acid; changeouts after burnout demand acid testing, suction and liquid driers, and often line-set replacement rather than reuse."
+    },
+    {
+      "term": "Electrical reuse check",
+      "definition": "The existing disconnect, wire, and breaker are verified against the NEW unit's MCA/MOP — a smaller or larger replacement can make yesterday's circuit wrong in either direction."
+    },
+    {
+      "term": "Venting reuse check",
+      "definition": "A furnace changeout re-verifies the vent system for the new category and input — including the orphaned-appliance trap from the heating module."
+    }
+  ],
+  "contentHtml": "<p>A changeout is a new installation wearing an old house's constraints, and every reused component is a decision that needs evidence. Start with the MATCH: capacity and efficiency ratings exist only for tested combinations — the outdoor unit, indoor coil, and air handler or furnace as a published set. A 'great deal' on a condenser paired with a 15-year-old coil delivers neither the rating on the box nor predictable superheat behavior, and on heat pumps the pairing decides defrost and staging behavior too. Verify the match in the manufacturer's combination tables and record the combination's actual rated capacity and efficiency on the proposal; that number, not the condenser's solo badge, is what the customer is buying.</p><p>The line set is the most reused and most regretted component. Reuse is legitimate when ALL of these hold: the size matches the new equipment's table for its length, it is undamaged and unkinked, it can be properly flushed and pressure-tested, and the change is not a burnout cleanup. The flush itself is a solvent process that strips old oil (mineral oil left in quantity will not circulate properly with POE) and debris, followed by nitrogen blow-out until the solvent runs clean and dry — then the set is capped until the moment of connection. Replace instead when: the size is wrong for the new tonnage or length, the set runs through inaccessible chases where its condition cannot be verified, it is damaged, or the old system died by burnout with acid confirmed — acid lives in oil film on every interior surface, and a suction-line drier plus flush is the minimum response, with replacement the safer one. State the decision and its reason on the paperwork; 'we always reuse' and 'we always replace' are both confessions that nobody inspected anything.</p><p>Electrical and venting get the same evidence treatment. The new unit's MCA/MOP plate governs: a replacement with a lower MOP on yesterday's bigger breaker leaves conductors under-protected in the fault direction the code cares about, and a larger unit can outgrow the wire entirely — measure the existing wire gauge and breaker against the new plate, every time, and replace the disconnect if its contacts are pitted (Module 2's voltage-drop lesson applies to 'new' systems fed by old disconnects). On furnace changeouts, the vent is re-verified for the new appliance's category and input, including the orphaned-water-heater trap: your new condensing furnace leaves the old water heater alone on a chimney sized for two, and the liner conversation belongs in the proposal, not in a later CO call. Ductwork gets the Module 5 verdict — TESP measured on the old system is the prediction of the new one's life; selling efficiency into 0.9 in. w.c. of static is selling a rating the house will never see, and the honest proposal prices the return-air fix beside the equipment.</p><p>Commissioning a changeout is the installation module's full sequence with no 'it was already working' exemptions: pressure test, evacuation below 500 microns with a decay test (reused line sets make this MORE important, not less), charge by weight and trim by method, TESP and split recorded, warranty registered, permit inspected. The changeout is where a company's reputation is built, because the customer has a decade of the old system's behavior to compare against — and the as-left record is how you prove the new one starts its life measured, matched, and clean.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Efficiency and capacity ratings for a split system belong to:",
+        "choices": [
+          "The outdoor unit alone",
+          "The tested combination of outdoor unit, indoor coil, and air handler/furnace",
+          "The thermostat",
+          "The line set"
+        ],
+        "answerIndex": 1,
+        "rationale": "Ratings are combination property; mismatches have no rating.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A line set may be reused when:",
+        "choices": [
+          "It is always fine",
+          "Size matches the new table, it is undamaged, flushable and pressure-testable, and the job is not an acid burnout cleanup",
+          "The customer asks",
+          "It is copper-colored"
+        ],
+        "answerIndex": 1,
+        "rationale": "Reuse is an inspection verdict, not a habit.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "After a confirmed acid burnout, the line-set decision leans to:",
+        "choices": [
+          "Reuse without flushing to save time",
+          "Replacement, or at minimum acid testing with suction and liquid driers and a verified flush — acid films every surface",
+          "Reuse with a prayer",
+          "Flush with water"
+        ],
+        "answerIndex": 1,
+        "rationale": "Burnout contamination is systemic; treat it that way.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The new condenser's plate reads MOP 20 but the existing breaker is 35A. You:",
+        "choices": [
+          "Leave it; bigger is safer",
+          "Correct the breaker to the nameplate MOP — overcurrent protection follows the listing, not the old unit",
+          "Remove the breaker",
+          "Add a second disconnect only"
+        ],
+        "answerIndex": 1,
+        "rationale": "MCA/MOP of the NEW equipment govern the circuit.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "TESP on the old system reads 0.9 in. w.c. The honest replacement proposal:",
+        "choices": [
+          "Quotes the new unit's brochure efficiency without comment",
+          "Prices the duct correction (e.g., return-air fix) beside the equipment, since the rating was measured on a test stand, not in this static",
+          "Refuses the job",
+          "Promises the brochure number anyway"
+        ],
+        "answerIndex": 1,
+        "rationale": "Static pressure is the difference between the brochure and the house.",
+        "type": "recall"
+      }
+    ]
+  }
+}

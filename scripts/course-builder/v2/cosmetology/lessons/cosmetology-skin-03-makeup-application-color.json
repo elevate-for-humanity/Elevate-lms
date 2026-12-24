@@ -1,0 +1,101 @@
+{
+  "slug": "cosmetology-skin-03-makeup-application-color",
+  "moduleSlug": "cosmetology-skin-facials-makeup",
+  "title": "Makeup Application and Color Selection",
+  "type": "lesson",
+  "durationMinutes": 140,
+  "hourCategory": "Skin, Facials & Makeup Basics",
+  "objectives": [
+    "Select foundation by undertone, level and finish, and verify the match on the jawline",
+    "Apply corrective and contour techniques that follow facial anatomy",
+    "Apply makeup hygienically — single-use applicators, no double-dipping — and adapt application to mature and melanin-rich skin"
+  ],
+  "keyTerms": [
+    {
+      "term": "Undertone",
+      "definition": "The skin's underlying warmth — warm (yellow/golden), cool (pink/rosy) or neutral — which foundation and color selection must match regardless of surface redness."
+    },
+    {
+      "term": "Foundation match test",
+      "definition": "Swatching candidate shades along the jawline and checking in natural light: the correct shade disappears into both face and neck."
+    },
+    {
+      "term": "Contour and highlight logic",
+      "definition": "Contour recedes (darker, matte, placed where shadow naturally falls — under cheekbones, jaw, sides of nose); highlight advances (lighter, placed where light naturally lands — cheekbone tops, brow bone, center of nose)."
+    },
+    {
+      "term": "Hygienic application rules",
+      "definition": "No double-dipping into creams; product dispensed to a palette; single-use wands, sponges and lip brushes per client; pencils sharpened (which shaves a clean surface) before use."
+    },
+    {
+      "term": "Color theory in makeup",
+      "definition": "The Module 5 wheel applied to faces: complementary accents intensify eye color (copper/bronze warms blue eyes, violet deepens brown and green eyes), and corrective colors neutralize (green over redness, peach/orange over blue-purple under-eye shadow, lavender over sallowness)."
+    }
+  ],
+  "contentHtml": "<h2>Makeup Application and Color Selection</h2><p>Makeup selection starts with undertone, not with the shade wall. Skin carries a warm (yellow-golden), cool (pink-rosy) or neutral cast beneath its surface color, and a foundation matched in depth but wrong in undertone reads as a mask in every light. The match test is physical: candidate shades striped along the jawline — not the hand, which is a different color and texture — and judged in natural light, where the right shade disappears against both face and neck. Finish follows skin type from the previous lessons: matte and oil-controlling for oily skin, luminous and hydrating for dry, and a lighter hand with powder on mature skin, where powder settles into lines and announces them.</p><p>Corrective color is the Module 5 wheel worn on the face. Green neutralizes redness over a blemish or flushed zone — applied thinly, only where the red is, and covered with foundation, or the correction becomes a green spot of its own. Peach and orange tones neutralize the blue-purple of under-eye shadow, and the deeper the skin, the deeper the peach required — a light peach corrector on deep skin reads as gray ash, which is why corrector ranges, like foundation ranges, must actually span the clients you serve. Lavender counters sallowness. Contour and highlight are light logic: contour is placed where shadow naturally falls and blended until it is a shadow, not a stripe; highlight where light naturally lands. On melanin-rich skin, contour shades must be deep enough to register and highlight often works better as warmth and sheen than as lightness.</p><p>Hygiene in makeup is Module 1 with smaller tools: cream products are dispensed to a palette, never worked from the container; mascara and lip products use single-use wands and brushes for every client, every time; sponges are single-use or the client's own; pencils are sharpened before use, which shaves a fresh surface. Application adapts to the client in the chair: mature skin gets thinner layers, cream textures over powders, and color placed slightly higher as features soften; a client who wears glasses gets eye definition planned around frames; and every application ends with the natural-light check, because salon lighting flatters work that daylight will grade honestly. Record shades used by brand and name on the client record — a client who loves her event makeup will ask for it again by event name, not by formula, unless you wrote it down.</p><h3>Procedure — work through it in this order</h3><ol><li>Analyze skin type and undertone; select two or three candidate foundations and stripe them on the jawline; judge in natural light.</li><li>Correct first, thinly and only where needed (green on redness, peach/orange on under-eye shadow, depth matched to the skin).</li><li>Apply foundation in thin layers with hygienic tools (palette, single-use applicators); set according to skin type — sparing powder on dry or mature skin.</li><li>Contour where shadow falls, highlight where light lands; blend until edges disappear; adapt intensity and placement to the client's features and skin depth.</li><li>Finish with the natural-light check; record every shade by brand and name on the client record.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The reliable foundation match test is performed:",
+        "choices": [
+          "On the inner wrist",
+          "Striped along the jawline and judged in natural light — the shade that disappears against face and neck",
+          "On the back of the hand under salon light",
+          "By holding the bottle beside the cheek"
+        ],
+        "answerIndex": 1,
+        "rationale": "Jawline, natural light, disappears: the three-part match standard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Under-eye shadow with a blue-purple cast on deep skin is corrected with:",
+        "choices": [
+          "A light peach corrector",
+          "A deeper peach-to-orange corrector matched to the skin's depth — too light a corrector reads gray and ashy",
+          "Green corrector",
+          "Extra foundation alone"
+        ],
+        "answerIndex": 1,
+        "rationale": "Complementary correction must match depth as well as hue: peach/orange cancels blue-purple, at the client's depth.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which practice is a hygiene violation in makeup service?",
+        "choices": [
+          "Dispensing cream foundation to a palette",
+          "Returning a mascara wand to the tube between dips on the same client (double-dipping) instead of using a single-use wand",
+          "Sharpening a lip pencil before use",
+          "Using a fresh sponge per client"
+        ],
+        "answerIndex": 1,
+        "rationale": "Double-dipping contaminates the product for every future client; single-use applicators are the standard.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Contour creates its effect by:",
+        "choices": [
+          "Adding shine where light lands",
+          "Placing darker, matte color where shadow naturally falls, so the area visually recedes",
+          "Covering the whole face evenly",
+          "Using glitter to catch light"
+        ],
+        "answerIndex": 1,
+        "rationale": "Contour = shadow logic (recede); highlight = light logic (advance).",
+        "type": "recall"
+      },
+      {
+        "prompt": "On mature skin, the powder strategy is:",
+        "choices": [
+          "Heavy powder to set everything firmly",
+          "Sparing, targeted powder — excess settles into lines and emphasizes them; cream textures are preferred",
+          "No moisturizer so powder grips",
+          "Powder before foundation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Mature skin: thin layers, cream textures, minimal powder.",
+        "type": "recall"
+      }
+    ]
+  }
+}

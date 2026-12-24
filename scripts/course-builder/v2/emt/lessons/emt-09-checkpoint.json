@@ -1,0 +1,185 @@
+{
+  "slug": "emt-09-checkpoint",
+  "moduleSlug": "emt-special-populations",
+  "title": "Module 9 Checkpoint: Special Populations",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Special Populations",
+  "objectives": [
+    "Demonstrate mastery of pediatric, geriatric, obstetric, and behavioral care from Module 9.",
+    "Adjust assessment and care for pediatric, geriatric, obstetric, and behavioral patients by establishing the individual baseline first.",
+    "Recognize the population-specific emergencies in this module and the actions each one forbids."
+  ],
+  "keyTerms": [
+    {
+      "term": "Length-based tape",
+      "definition": "The pediatric resuscitation tape that estimates weight from length and lists equipment sizes and drug doses \u2014 opened for every seriously ill child."
+    },
+    {
+      "term": "Fundus",
+      "definition": "The top of the uterus, palpated after delivery; a firm, midline fundus indicates contraction, a boggy one predicts hemorrhage."
+    },
+    {
+      "term": "Delirium vs dementia",
+      "definition": "Delirium is acute, fluctuating confusion from a medical cause; dementia is chronic decline. New confusion is delirium until proven otherwise."
+    },
+    {
+      "term": "Blow-by oxygen",
+      "definition": "Oxygen delivered by holding the mask or tubing near the face without contact \u2014 the tolerance-preserving technique for frightened children."
+    },
+    {
+      "term": "Left-lateral positioning",
+      "definition": "Rolling a late-pregnancy patient to her left (or tilting the board) to move the uterus off the vena cava and restore venous return."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint verifies Module 9: the populations whose physiology and communication needs rewrite the standard assessment. Expect the pediatric triangle and its age-banded numbers, the geriatric erasure of classic signs, the obstetric emergencies with their paired patients, and the behavioral rule that behavior is a symptom. The common thread is humility about baselines: the child's normal is not the adult's, the elder's normal is individual, the pregnant patient's anatomy has shifted, and the agitated patient's story is medical until the checks say otherwise.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A 5-year-old has a barking cough, stridor, and no drooling; she is calm in her father's arms. Most likely:",
+        "choices": [
+          "Epiglottitis",
+          "Croup",
+          "Foreign body",
+          "Anaphylaxis"
+        ],
+        "answerIndex": 1,
+        "rationale": "Barking cough plus stridor without drooling or toxicity is croup; epiglottitis drools, trips forward, and looks toxic.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The most reliable early sign of shock in a 3-year-old is:",
+        "choices": [
+          "Hypotension",
+          "Tachycardia with delayed capillary refill and cool extremities",
+          "Bradycardia",
+          "A falling respiratory rate"
+        ],
+        "answerIndex": 1,
+        "rationale": "Children compensate: rate, refill, and skin warn early; pressure falls late.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 90-year-old with pneumonia may present with:",
+        "choices": [
+          "High fever as the only sign",
+          "New confusion and a fall, possibly without fever",
+          "Chest pain radiating to the jaw",
+          "A productive cough in all cases"
+        ],
+        "answerIndex": 1,
+        "rationale": "Geriatric infection classically presents as delirium and falls, with fever blunted or absent.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A pregnant patient at 34 weeks is hypotensive lying flat on the board. The first correction is:",
+        "choices": [
+          "A tourniquet",
+          "Left-lateral tilt to move the uterus off the vena cava",
+          "Sitting her upright",
+          "Oral fluids"
+        ],
+        "answerIndex": 1,
+        "rationale": "Supine hypotensive syndrome of pregnancy: tilt left (or manually displace the uterus) to restore venous return.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "APGAR is assessed at:",
+        "choices": [
+          "Birth and 10 minutes",
+          "1 and 5 minutes after birth",
+          "Only if the baby looks ill",
+          "30 and 60 minutes"
+        ],
+        "answerIndex": 1,
+        "rationale": "APGAR at 1 and 5 minutes; resuscitation never waits for the score.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A newborn's heart rate is 50 after 30 seconds of effective ventilation. Next step:",
+        "choices": [
+          "Continue ventilation only",
+          "Begin compressions coordinated 3:1 with ventilations and call ALS",
+          "Give a second APGAR",
+          "Suction deeply and repeatedly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Rate under 60 despite ventilation = compressions at 3:1 in newborn resuscitation.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Preeclampsia is best recognized by:",
+        "choices": [
+          "Painless vaginal bleeding",
+          "Hypertension with headache, visual changes, and edema after 20 weeks",
+          "Fever and contractions",
+          "A seizing patient in the first trimester"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hypertension plus cerebral/visual symptoms and edema after 20 weeks defines the preeclampsia picture; seizures make it eclampsia.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In behavioral emergencies, the first diagnostic move is:",
+        "choices": [
+          "Requesting police restraint",
+          "Checking medical causes \u2014 glucose, SpO\u2082, pupils, temperature, trauma",
+          "Asking about psychiatric history only",
+          "Offering food"
+        ],
+        "answerIndex": 1,
+        "rationale": "Medical first: the AEIOU-TIPS checks precede any psychiatric attribution.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A patient with Down syndrome needs airway positioning. A specific caution is:",
+        "choices": [
+          "They cannot tolerate oxygen",
+          "Possible atlantoaxial instability \u2014 handle the neck with extra care",
+          "They always require an NPA",
+          "No special caution exists"
+        ],
+        "answerIndex": 1,
+        "rationale": "Atlantoaxial instability in Down syndrome makes neck handling and positioning a care point.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Fundal massage is performed when:",
+        "choices": [
+          "The placenta has not delivered in 5 minutes",
+          "The postpartum uterus is boggy and bleeding",
+          "The mother requests it",
+          "Before delivery to speed labor"
+        ],
+        "answerIndex": 1,
+        "rationale": "A boggy, bleeding postpartum uterus is massaged to firmness; it is not a labor accelerator.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Febrile seizures most commonly occur in children aged:",
+        "choices": [
+          "0\u20133 months",
+          "6 months to 5 years",
+          "10\u201314 years",
+          "Over 65 years"
+        ],
+        "answerIndex": 1,
+        "rationale": "The febrile seizure window is 6 months to 5 years.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Elder abuse recognition includes all EXCEPT:",
+        "choices": [
+          "Bruises in protected areas with shifting explanations",
+          "Malnutrition and poor hygiene suggesting neglect",
+          "A caregiver who answers every question for the patient",
+          "A patient who prefers a family member to speak for her culturally and consistently"
+        ],
+        "answerIndex": 3,
+        "rationale": "A consistent cultural preference for family spokespersons is not abuse; the other findings are recognized red flags requiring objective documentation and reporting.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

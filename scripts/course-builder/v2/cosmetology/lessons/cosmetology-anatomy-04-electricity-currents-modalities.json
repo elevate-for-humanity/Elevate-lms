@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-anatomy-04-electricity-currents-modalities",
+  "moduleSlug": "cosmetology-anatomy-physiology-electricity",
+  "title": "Electricity for Cosmetologists: Currents, Circuits and Safety",
+  "type": "lesson",
+  "durationMinutes": 220,
+  "hourCategory": "Anatomy & Physiology incl. Electricity & Light Therapy",
+  "objectives": [
+    "Distinguish direct and alternating current and name the salon device that converts between them",
+    "Define volt, ampere, ohm and watt and calculate wattage from volts and amps",
+    "Explain conductor, insulator, circuit protection and grounding as salon safety controls"
+  ],
+  "keyTerms": [
+    {
+      "term": "Direct current (DC)",
+      "definition": "Constant, even-flowing current in one direction, produced by batteries and used by galvanic machines; converted from AC by a rectifier."
+    },
+    {
+      "term": "Alternating current (AC)",
+      "definition": "Rapidly reversing current supplied by wall outlets; changed to DC by a rectifier and to different voltages by a transformer."
+    },
+    {
+      "term": "Volt, ampere, ohm, watt",
+      "definition": "Volt = electrical pressure; ampere = rate of flow (current strength); ohm = resistance to flow; watt = power consumed (volts × amps). A kilowatt is 1,000 watts."
+    },
+    {
+      "term": "Conductor and insulator",
+      "definition": "A conductor (copper, water with minerals) carries current readily; an insulator (rubber, plastic, dry wood) resists it — the reason cords are metal inside and rubber outside."
+    },
+    {
+      "term": "Circuit breaker and fuse",
+      "definition": "Protective devices that open an overloaded circuit: a fuse melts and is replaced; a circuit breaker trips and can be reset. Neither is a substitute for fixing the overload."
+    },
+    {
+      "term": "Ground fault circuit interrupter (GFCI)",
+      "definition": "An outlet device that cuts power within milliseconds when current leaks toward ground — required protection near salon water."
+    }
+  ],
+  "contentHtml": "<h2>Electricity for Cosmetologists: Currents, Circuits and Safety</h2><p>Electricity is the Module 2 subject the old course skipped entirely — and the state theory examination tests it, because a cosmetologist works all day with powered tools inches from water. Start with the two currents. Direct current flows steadily in one direction, like water from a hose; batteries produce it, and the galvanic machine uses it. Alternating current reverses direction in rapid cycles; it is what the wall outlet delivers, because AC travels efficiently over distance. Two devices translate between worlds: a rectifier changes AC to DC (inside your galvanic unit and every phone charger), and a converter changes DC to AC. A transformer steps voltage up or down.</p><p>Four measurements run every electrical question. The volt is electrical pressure — the push. The ampere is the rate of flow — how much current is actually moving, and the number that matters for heating and for danger to the body; even a fraction of an ampere across the heart can be lethal, which is why milliampere-level leakage protection exists. The ohm measures resistance — how hard the path pushes back. The watt measures power consumed, and it is a simple product: watts = volts × amps. A 1,875-watt dryer on a 120-volt circuit draws 1,875 ÷ 120 ≈ 15.6 amps — essentially a whole household circuit by itself. That one calculation explains the salon rule against running two dryers and a space heater on one circuit: the breaker is not being difficult, the arithmetic is.</p><p>Materials decide where current goes. Conductors — copper, aluminum, and water containing minerals (which includes shampoo-bowl water) — carry current easily. Insulators — rubber, plastic, glass, dry wood — resist it; a cord is a conductor wrapped in an insulator, and a frayed cord is that protection breached. A complete circuit needs a loop from source through the device and back; a short circuit is an accidental shortcut that overheats wiring. Fuses and circuit breakers open the circuit when current exceeds the wiring's rating; repeatedly resetting a tripping breaker without removing the overload defeats the protection. Grounding gives stray current a safe path to earth, and a GFCI compares current out and back and trips in milliseconds if they differ — the signature of current leaking through water or a person. GFCI protection anywhere water and electricity meet — shampoo bowls, pedicure stations — is non-negotiable, and a GFCI that trips is reporting a fault, not malfunctioning.</p><p>Salon rules follow directly: never handle electrical equipment with wet hands or while standing in water; unplug by the plug, not the cord; inspect cords and retire frayed ones the day you find them; keep cords out of walkways and away from chemical containers; never overload an outlet; and know where your salon's breaker panel is. Electricity questions on the examination are practical, not theoretical — they describe a setup and ask what is wrong with it.</p><h3>Procedure — work through it in this order</h3><ol><li>Calculate: a 1,500-watt dryer and a 400-watt steamer share a 120-volt, 20-amp circuit. Total amps = 1,900 ÷ 120 ≈ 15.8 A — within rating; add a 1,000-watt heater and you are at 24 A — overloaded.</li><li>Inspect every cord at your station: insulation intact, plug prongs straight, no tape repairs; tag out anything damaged.</li><li>Test each GFCI outlet with its test button, then reset; log the test.</li><li>Identify your salon's breaker panel and label which breaker feeds your station.</li><li>List every electrical device at your station with its wattage and total the circuit load.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A 1,200-watt dryer runs on a 120-volt circuit. How many amperes does it draw?",
+        "choices": [
+          "5 amps",
+          "10 amps",
+          "12 amps",
+          "20 amps"
+        ],
+        "answerIndex": 1,
+        "rationale": "Amps = watts ÷ volts = 1,200 ÷ 120 = 10 amps.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A rectifier's job in a galvanic machine is to:",
+        "choices": [
+          "Step voltage up for stronger current",
+          "Change alternating current to direct current",
+          "Change direct current to alternating current",
+          "Store charge like a battery"
+        ],
+        "answerIndex": 1,
+        "rationale": "A rectifier converts AC to DC; galvanic treatment uses direct current.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A GFCI outlet near the shampoo bowl keeps tripping when a dryer is used. The correct interpretation is:",
+        "choices": [
+          "The GFCI is defective and should be replaced with a regular outlet",
+          "The GFCI is detecting a current leak — remove the dryer from service and have the fault checked",
+          "Press reset harder and continue",
+          "Move the client to a different bowl and keep the dryer"
+        ],
+        "answerIndex": 1,
+        "rationale": "A tripping GFCI signals leakage current — a fault to be found, not a nuisance to defeat.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Shampoo-bowl water conducts electricity because:",
+        "choices": [
+          "Pure water is an excellent conductor",
+          "Water containing minerals and salts conducts; combined with powered tools it creates the salon's main shock pathway",
+          "Water insulates electricity completely",
+          "Only hot water conducts"
+        ],
+        "answerIndex": 1,
+        "rationale": "Mineral-bearing water conducts. That is why wet hands, wet floors and electrical tools are kept apart.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A breaker trips three times in one morning on the same circuit. The professional response is:",
+        "choices": [
+          "Keep resetting it — breakers are designed for that",
+          "Remove devices until the load is within the circuit rating and report the repeated trips; a breaker is protection, not a switch",
+          "Replace the breaker with a higher-ampere one",
+          "Tape the breaker in the on position"
+        ],
+        "answerIndex": 1,
+        "rationale": "Repeated trips mean overload or fault. Reduce load and report; never upsize or defeat protection.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

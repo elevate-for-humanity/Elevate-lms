@@ -1,0 +1,102 @@
+{
+  "slug": "cna-16-bedmaking",
+  "moduleSlug": "cna-personal-care",
+  "title": "Bed Making, Occupied Beds, and a Safe Room Environment",
+  "type": "lesson",
+  "durationMinutes": 90,
+  "hourCategory": "Personal Care Skills",
+  "objectives": [
+    "Explain the key principles of bed making, occupied beds, and a safe room environment in your own words",
+    "Perform the step sequence for occupied-bed technique and room safety setup in the correct order without omitting a safety step",
+    "State the numeric standards, ranges, or thresholds that govern occupied-bed technique and room safety setup and act on values outside them",
+    "Identify changes in this topic area that must be reported to the charge nurse, and report them with facts and times"
+  ],
+  "keyTerms": [
+    {
+      "term": "Mitered corner",
+      "definition": "A diagonal fold that anchors a sheet smoothly and securely."
+    },
+    {
+      "term": "Occupied bed",
+      "definition": "A bed made with the resident in it, using rolling technique and far-side security."
+    },
+    {
+      "term": "Terminal cleaning",
+      "definition": "Thorough cleaning of a unit after discharge before a new resident uses it."
+    },
+    {
+      "term": "Foot drop",
+      "definition": "Plantar-flexed deformity from prolonged pressure/positioning, worsened by tight top linen."
+    },
+    {
+      "term": "Draw sheet",
+      "definition": "A small sheet across the bed's middle used to move or reposition a resident."
+    }
+  ],
+  "contentHtml": "<h2>Bed Making, Occupied Beds, and a Safe Room Environment</h2><p>A well-made bed is skin care: wrinkles under a resident are pressure points, and crumbs or tubing under a sheet cause real injury. Bottom sheets go on tight and wrinkle-free with mitered corners. An occupied bed is made with the resident in it: side rails up on the far side per care plan, roll the resident toward you onto the clean half while a coworker or the rail secures the far side, and never turn your back on a resident rolled to the bed&#x27;s edge. Keep the bed at its lowest height when you finish, wheels locked, and the room set up the same way every time — call light clipped within reach, water fresh, overbed table placed, floor clear.</p><h3>Procedure — step by step</h3><ol><li>Gather clean linen; wash hands; raise the bed to a safe working height.</li><li>For an occupied bed, secure the far side and roll the resident toward you as a unit.</li><li>Remove soiled linen by rolling it inward, bagging it at the bedside.</li><li>Apply the clean bottom sheet wrinkle-free with mitered corners.</li><li>Roll the resident back over the tucked linen and complete the second half.</li><li>Finish with top sheet and blanket not tucked tight over the feet.</li><li>Lower the bed fully, lock wheels, test the call light, place water and items in reach.</li></ol><p>Room environment is safety engineering. Check that the call light works before you leave — press it and confirm the signal registers. Personal items live within the resident&#x27;s reach on their strong side. Clean and dirty utility areas stay separate: never place a urinal on the overbed table where food goes. Report frayed cords, broken rails, wobbly wheels, and burned-out lights the day you notice them. In an isolation room, linens are bagged inside the room. When a resident is discharged, the unit is terminally cleaned by the assigned staff before the next admission — your role is to strip and bag per facility procedure and report anything left behind.</p><h3>Scope and reporting</h3><p>Work only inside CNA scope on the tasks in this lesson: observe carefully, record exactly what you saw and measured, and report changes to the charge nurse promptly. A quiz score in this lesson shows knowledge of the material; it does not by itself establish hands-on competence. Practical skills in this program are verified in person, under a licensed instructor, in lab and clinical practicum. When a situation in this lesson's topic falls outside your training — a value far outside range, a resident whose condition has suddenly changed, a task you have not been signed off to perform — stop, keep the resident safe, and get the nurse. That judgment, repeated every shift, is what safe CNA practice is built on.</p><h3>Common errors to avoid</h3><ul><li>Turning away while a resident is rolled to the edge of an occupied bed.</li><li>Tucking top linen tightly over the feet — pressure on toes causes foot drop and skin injury.</li><li>Setting a urinal or bedpan on the overbed table — food surfaces and hygiene items never mix.</li></ul><p>Document your work on the same shift, in the resident's record, using facts and measurements rather than opinions: what you did, what you observed, the amounts and values involved, and who you reported to, with times. If it was not charted, it was not done — and charting care you did not give is falsification. Close every encounter the same way: resident safe and comfortable, belongings and call light within reach, bed in its lowest position, and your hands washed before the next resident.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The main skin reason bottom sheets must be wrinkle-free is…",
+        "choices": [
+          "Wrinkles create pressure points that damage skin",
+          "Wrinkles look unprofessional",
+          "Wrinkles make the bed colder",
+          "It is only a housekeeping rule"
+        ],
+        "answerIndex": 0,
+        "rationale": "Under-body pressure from folds and objects is a direct cause of skin injury.",
+        "type": "recall"
+      },
+      {
+        "prompt": "While making an occupied bed, the resident is rolled toward the bed's edge. You must…",
+        "choices": [
+          "Stay at that side with a hand on the resident and the far side secured — never turn away",
+          "Step away to fetch linen quickly",
+          "Ask the resident to hold the sheet",
+          "Lower both rails to work faster"
+        ],
+        "answerIndex": 0,
+        "rationale": "A resident at the edge can roll out; continuous presence and a secured far side prevent the fall.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Top sheets and blankets should be…",
+        "choices": [
+          "Loose over the feet to prevent pressure and foot drop",
+          "Tucked tightly at the foot",
+          "Removed at night",
+          "Doubled for warmth on every resident"
+        ],
+        "answerIndex": 0,
+        "rationale": "Tight foot tucking presses toes down continuously, risking foot drop and skin damage.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Before leaving any room, the last check is…",
+        "choices": [
+          "Call light working and within reach, bed low and locked, items accessible",
+          "Television on the news channel",
+          "Window open",
+          "Door locked from outside"
+        ],
+        "answerIndex": 0,
+        "rationale": "The call light is the resident's lifeline; verifying it is a safety step, not a courtesy.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Soiled linen from an isolation room is…",
+        "choices": [
+          "Bagged inside the room before removal",
+          "Carried loose to the laundry",
+          "Shaken out in the hallway",
+          "Placed on the floor by the door"
+        ],
+        "answerIndex": 0,
+        "rationale": "Bagging at the point of origin contains the organisms inside the room.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

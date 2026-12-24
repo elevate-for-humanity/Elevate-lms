@@ -1,0 +1,105 @@
+{
+  "slug": "tax-v2-schedules-02-rental-schedule-e",
+  "moduleSlug": "capital-gains-rentals-and-other-schedules",
+  "title": "Rental Real Estate on Schedule E: Income, Expenses, and Passive Loss Limits",
+  "type": "lesson",
+  "durationMinutes": 210,
+  "hourCategory": "Capital Gains, Rentals & Other Schedules",
+  "objectives": [
+    "Report rental income and expenses on Schedule E, separating repairs from capital improvements",
+    "Apply depreciation for residential rental property (27.5 years) using the building-only basis",
+    "Explain the passive activity loss rules and the $25,000 active-participation allowance structurally"
+  ],
+  "keyTerms": [
+    {
+      "term": "Schedule E",
+      "definition": "The schedule reporting supplemental income and loss: rents, royalties, partnerships, S corporations, and estates."
+    },
+    {
+      "term": "Rental income",
+      "definition": "All amounts received for occupancy: rent, advance rent (taxed when received), tenant-paid owner expenses, and the value of services received instead of rent."
+    },
+    {
+      "term": "Passive activity loss",
+      "definition": "A loss from an activity in which the taxpayer does not materially participate; rental real estate is passive by default and its losses are limited."
+    },
+    {
+      "term": "Active participation allowance",
+      "definition": "The rule allowing up to $25,000 of rental real estate losses against other income for qualifying active participants, phasing out as modified AGI rises (verify current thresholds)."
+    },
+    {
+      "term": "Depreciation (rental)",
+      "definition": "Residential rental buildings depreciate over 27.5 years straight-line on the building portion of basis only — land is never depreciated."
+    },
+    {
+      "term": "Material participation",
+      "definition": "Regular, continuous, and substantial involvement in an activity, tested by hours-based and other regulatory tests."
+    }
+  ],
+  "contentHtml": "<p>Schedule E looks simple — rents in, expenses out — and hides three professional judgments. The first is income completeness: advance rent is income when received even if it covers next year, a tenant who paints the unit instead of paying $800 of rent has paid $800 of rent (and the owner may have a painting expense), and security deposits are not income only while they are genuinely refundable. The second is the repair-versus-improvement line from Module 4, now with higher stakes: a new HVAC system or roof is a depreciable improvement, while patching and fixing are current expenses, and the tangible property regulations' safe harbors (de minimis, routine maintenance, small taxpayer) decide close calls when their conditions and elections are documented. The third is depreciation itself: only the building's share of the purchase price depreciates, over 27.5 years straight-line with the mid-month convention, and a client who 'never bothered' with depreciation still must reduce basis by the depreciation that was allowable when the property is sold — the preparer starts it correctly now or explains a painful recapture later.</p><p>Then the loss rules. Rental real estate is passive by default, so losses generally suspend and carry forward until passive income or a taxable disposition frees them. The relief valve is the active-participation allowance: an owner who owns at least 10% and makes management decisions (approving tenants, setting rent, authorizing repairs) may deduct up to $25,000 of rental losses against wages and other income, phasing out as modified AGI rises through the statutory band (verify the current phase-out range) and vanishing above it. Real estate professionals who meet both the more-than-half-of-working-time and 750-hour tests, and who materially participate, escape the passive limits entirely — a status the preparer documents with time logs, never asserts from the client's job title. Short-term rental patterns (average stays of 7 days or fewer) can fall outside the rental-activity definition altogether, another flag for careful analysis rather than a default.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>Collect the lease, rent records, and every expense by property; report each property in its own Schedule E column.</li><li>Classify year-end receipts: advance rent in income now, refundable deposits excluded, tenant services at fair value in both income and expense.</li><li>Sort repairs from improvements using the tangible property regulations; record any safe-harbor elections made.</li><li>Allocate purchase price between land and building from the tax assessment or appraisal, and start or correct depreciation on the building only.</li><li>Test the loss: passive by default, then the active-participation allowance against modified AGI, then professional status only with time evidence.</li><li>Record suspended passive losses in the permanent file for future years.</li></ol><p><strong>Worked example.</strong> A duplex bought for $220,000 has a tax-assessment split of 20% land, 80% building. Depreciable basis is $176,000; over 27.5 years that is about $6,400 of depreciation per full year. The owner actively participates and has modified AGI of $90,000 (below the phase-out band in recent law), so up to $25,000 of the rental loss may offset other income. The same loss at modified AGI above the band's top would suspend entirely — same property, same rent, different answer, decided by one income figure the preparer must compute deliberately.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Report rental income and expenses on Schedule E, separating repairs from capital improvements; Apply depreciation for residential rental property (27.5 years) using the building-only basis; Explain the passive activity loss rules and the $25,000 active-participation allowance structurally. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Schedule E — The schedule reporting supplemental income and loss: rents, royalties, partnerships, S corporations, and estates.; Rental income — All amounts received for occupancy: rent, advance rent (taxed when received), tenant-paid owner expenses, and the value of services received instead of rent.; Passive activity loss — A loss from an activity in which the taxpayer does not materially participate; rental real estate is passive by default and its losses are limited.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>Scope reminder: this course teaches preparation knowledge for individual and small-business returns of the kinds covered in this module. It does not authorize the learner to promise any client a refund amount, a filing outcome, or an e-filing capability the practice has not documented for the current season.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A tenant pays December and January rent in December. The January portion is:",
+        "choices": [
+          "Income in December — advance rent is taxed when received",
+          "Income next year",
+          "Never income",
+          "A security deposit"
+        ],
+        "answerIndex": 0,
+        "rationale": "Advance rent is income on receipt.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A $200,000 property is 25% land. Depreciable basis is:",
+        "choices": [
+          "$150,000",
+          "$200,000",
+          "$50,000",
+          "$0"
+        ],
+        "answerIndex": 0,
+        "rationale": "Land is excluded: 75% × $200,000 = $150,000.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Residential rental buildings depreciate over:",
+        "choices": [
+          "27.5 years, straight-line",
+          "39 years",
+          "7 years",
+          "They are not depreciated"
+        ],
+        "answerIndex": 0,
+        "rationale": "Residential rental property uses 27.5 years.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The $25,000 rental loss allowance requires the owner to:",
+        "choices": [
+          "Actively participate (at least 10% ownership and management decisions) and fall within the modified AGI band",
+          "Materially participate 750 hours",
+          "Be a real estate professional",
+          "File jointly"
+        ],
+        "answerIndex": 0,
+        "rationale": "Active participation plus the income band unlocks the allowance.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Depreciation a client never claimed still affects a later sale because basis is reduced by:",
+        "choices": [
+          "Depreciation allowable, not merely depreciation claimed",
+          "Nothing — unclaimed depreciation is forgiven",
+          "Only the claimed amount",
+          "Twice the allowable amount"
+        ],
+        "answerIndex": 0,
+        "rationale": "Basis falls by depreciation allowed or allowable.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

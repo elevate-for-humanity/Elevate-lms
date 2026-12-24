@@ -1,0 +1,101 @@
+{
+  "slug": "cosmetology-cutting-05-wet-styling-updos",
+  "moduleSlug": "cosmetology-haircutting-styling",
+  "title": "Wet Styling, Finger Waves, Roller Sets and Updos",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Haircutting & Hair Styling",
+  "objectives": [
+    "Build finger waves, pincurls and roller sets using on-base, half-base and off-base placement",
+    "Select roller size by the curl result required and predict the result before setting",
+    "Construct a balanced special-occasion updo with secure, invisible anchoring"
+  ],
+  "keyTerms": [
+    {
+      "term": "On-base, half-base, off-base",
+      "definition": "Roller/pincurl placement relative to its base section: on-base (directly over the base — maximum volume), half-base (half over — medium volume), off-base (below the base — least volume, most movement)."
+    },
+    {
+      "term": "Roller size and result",
+      "definition": "Roller diameter sets curl size: a roller the hair wraps 2.5 times gives a curl; about 1.5 wraps gives a wave; one wrap gives body and volume only."
+    },
+    {
+      "term": "Finger waves",
+      "definition": "S-shaped ridges and waves shaped with comb, fingers and setting lotion — the foundational wet-set pattern of classic hairstyling."
+    },
+    {
+      "term": "Pincurl bases",
+      "definition": "The shaped base a pincurl sits on — square (general), triangular (hairline, prevents splits), arc (curved areas) — chosen by location and desired flow."
+    },
+    {
+      "term": "Updo anchoring",
+      "definition": "The structural pins and backcombing foundation an updo is built on: pins placed against the direction of pull, crossed for lock, hidden inside the design."
+    }
+  ],
+  "contentHtml": "<h2>Wet Styling, Finger Waves, Roller Sets and Updos</h2><p>Wet styling is hydrogen-bond architecture: hair is shaped wet, dried in the shape, and the bonds re-form around your design. Placement is the volume dial. A roller or pincurl set directly on its base — on-base — dries with the hair lifted straight from the scalp and gives maximum volume. Set half-base, it gives medium volume and softer movement. Set off-base, dragged below its base, it dries close and calm — the choice where you want smoothness, not lift. State the placement in the plan the way you state elevation in a cut: it is a number-like decision with a predictable result, and 'the set had no body' is almost always a placement or roller-size diagnosis, not a product problem.</p><p>Roller size is the second dial, and it is arithmetic: hair wrapped around a roller about two and a half times dries as a curl; about one and a half wraps dries as a wave; a single wrap dries as body and volume with no real curl. Choose the roller by counting wraps on the client's actual hair length — the same roller is a curl on long hair and mere body on short hair. Pincurls add base-shape design: square bases for general work, triangular bases at the hairline so the set does not split open at the front, arc bases where the head curves. Finger waves are the discipline underneath all of it — comb, fingers and setting lotion shaping S-curves with clean ridges — and they remain the fastest way to learn how wet hair obeys direction.</p><p>Updos are construction, not decoration. The sequence is foundation first: smooth and direct the hair, backcomb where the design needs a cushion, and anchor with pins placed against the direction of pull and crossed to lock — a pin you can see is a pin placed wrong. Build the silhouette in the mirror at client distance, not at arm's length: balance is judged from the front and sides where the photographs live. Hairpins (open, for holding bulk) and bobby pins (closed, for anchoring) are different tools; confusing them is why updos 'mysteriously' fall. Finish with the movement test — the client turns her head, nods, and walks — because an updo that only survives sitting still in your chair has not been tested at all.</p><h3>Procedure — work through it in this order</h3><ol><li>Plan the set: state base placement (on/half/off) per zone by the volume each zone needs, and roller size by wrap count on the client's hair length.</li><li>Shape finger waves or set rollers/pincurls on wet, lotioned hair with clean partings and even tension; bases shaped to location (triangular at the hairline).</li><li>Dry completely in the set — bonds re-form on drying; a damp set released early loses its shape.</li><li>For updos: build the backcombed foundation, anchor pins against the pull and crossed, hide every pin, and shape the silhouette in the mirror.</li><li>Movement-test the finish (turn, nod, walk) and re-anchor anything that shifts before the client leaves.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A client wants maximum root volume from a roller set. Placement and reasoning:",
+        "choices": [
+          "Off-base — it gives the most lift",
+          "On-base — hair dries lifted directly over its base, giving maximum volume",
+          "Half-base with the largest rollers",
+          "Placement does not affect volume"
+        ],
+        "answerIndex": 1,
+        "rationale": "On-base placement = maximum volume; half-base = medium; off-base = least volume, most movement.",
+        "type": "recall"
+      },
+      {
+        "prompt": "On a client's hair length, a given roller wraps the hair about one and a half times. The dried result will be:",
+        "choices": [
+          "A firm curl",
+          "A wave",
+          "No change at all",
+          "A crimp"
+        ],
+        "answerIndex": 1,
+        "rationale": "Wrap count predicts result: ~2.5 wraps = curl, ~1.5 = wave, ~1 = body/volume only.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Triangular pincurl bases are used at the hairline because they:",
+        "choices": [
+          "Dry faster",
+          "Prevent the set from splitting open at the front",
+          "Give the most volume",
+          "Are required by state rules"
+        ],
+        "answerIndex": 1,
+        "rationale": "Triangular bases keep front sets from breaking apart at the hairline.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An updo keeps loosening during the event. The most common construction cause is:",
+        "choices": [
+          "Too much hairspray",
+          "Pins placed with the direction of pull instead of against it, uncrossed, and no backcombed foundation to anchor into",
+          "The client has too much hair",
+          "Bobby pins were used instead of hairpins everywhere"
+        ],
+        "answerIndex": 1,
+        "rationale": "Anchoring is mechanical: against the pull, crossed, into a prepared foundation. Pins with the pull slide out under load.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A roller set is released while the hair is still slightly damp at the roots. The predictable result is:",
+        "choices": [
+          "Extra shine",
+          "The shape collapses quickly, because hydrogen bonds had not finished re-forming in the set shape",
+          "A firmer curl",
+          "No effect if spray is applied"
+        ],
+        "answerIndex": 1,
+        "rationale": "Wet sets set on complete drying. Early release from damp hair loses the shape.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

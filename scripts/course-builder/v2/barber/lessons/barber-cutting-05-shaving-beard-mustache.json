@@ -1,0 +1,117 @@
+{
+  "slug": "barber-cutting-05-shaving-beard-mustache",
+  "moduleSlug": "barber-hair-cutting-techniques",
+  "title": "Shaving, Beard and Moustache Services: The 14 Areas and the Full Protocol",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "hourCategory": "Hair Cutting Theory, Tool Safety & Techniques",
+  "objectives": [
+    "Perform the straight-razor shave protocol: consultation, hot towel (tested temperature), lather, with-grain pass over the 14 shaving areas, re-lather and cross-grain second pass, cold-towel close and aftercare",
+    "Hold the razor at about 30° to the skin with the spine leading the stroke direction rules (freehand, backhand, reverse freehand) by facial zone",
+    "Design and execute beard and moustache shaping: cheek and neck lines by face shape, symmetry checked with the jaw relaxed"
+  ],
+  "keyTerms": [
+    {
+      "term": "the 14 shaving areas",
+      "definition": "The traditional division of the shave into 14 zones (cheeks, jaw, neck, upper lip and chin areas, each side), worked in a set order so no zone is missed and strokes stay organised."
+    },
+    {
+      "term": "grain mapping",
+      "definition": "Determining the direction whiskers grow in each zone — done by running fingers over stubble before lathering; the first pass always follows the grain, never against it."
+    },
+    {
+      "term": "freehand / backhand / reverse freehand strokes",
+      "definition": "The three razor stroke families: freehand (palm up, stroke down toward the chin), backhand (back of hand leading, for the opposite side), reverse freehand (stroke upward, used on neck zones) — chosen by zone so the razor hand never crosses awkwardly."
+    },
+    {
+      "term": "hot towel protocol",
+      "definition": "Towel heated in a towel warmer/cabinet, tested on the barber's inner wrist, applied 2–3 minutes to soften whiskers and open the service; never applied untested or scalding."
+    },
+    {
+      "term": "razor angle",
+      "definition": "The blade meets skin at roughly 30°, spine raised off the skin; flatter drags and skips, steeper cuts. Skin is held taut with the free hand, stretched opposite the stroke."
+    },
+    {
+      "term": "pseudofolliculitis barbae (PFB)",
+      "definition": "'Razor bumps': curly whiskers re-entering skin after close shaving, common in curly-bearded clients; managed with with-grain-only single passes, less closeness, and no stretching for an ultra-close result."
+    }
+  ],
+  "contentHtml": "<p>The straight-razor shave is the trade's signature service and its most procedure-bound: every step exists because the step before it made the skin ready. Consultation first — blood thinners, skin conditions, prior reactions, the Module 2 checks — then grain mapping: run your fingers over the dry stubble in every zone and note the growth directions, because whiskers rarely grow uniformly downward and your first pass follows each zone's grain. The hot towel follows, tested on your inner wrist and applied for 2–3 minutes; its heat and moisture can soften beard hair's resistance substantially, which is the difference between a stroke that glides and one that drags. Lather is worked in with a brush in circular strokes and left a minute to work — lather is a chemical softener and lubricant, not a decoration.</p><p>The shave itself is organised by the traditional 14 areas, worked in order with three stroke families. The razor is held with the blade at about 30° to the skin, the free hand stretching the skin taut in the opposite direction of the stroke, and strokes kept short — about 1–2 inches — with the blade rinsed and wiped on a single-use medium, never your towel or thumb. First pass: with the grain everywhere. Then re-lather, and a second pass across the grain for closeness where the client's skin tolerates it; against-the-grain passes are a judgement call reserved for skin that has proven it tolerates them, and are skipped entirely for PFB-prone clients, whose curly whiskers punish closeness with ingrowns. The service closes with a cold towel to calm the skin, a check for nicks handled under Module 4's blood procedure, and an alcohol-free, fragrance-light post-shave product on sensitive skin.</p><p>Beard and moustache work is design plus the same discipline. Shape is planned from face geometry: the cheek line runs from the sideburn toward the corner of the mouth (higher for a strong, defined beard; lower and softer for a natural one), and the neckline is placed about one to two finger-widths (roughly 1 inch) above the Adam's apple, following the jaw's curve — a neckline at the jaw's edge makes a beard look like a chin strap, and one too low looks untended. Symmetry is checked with the client's jaw relaxed (Module 2's masseter rule) and the client upright, not reclined. Moustache work keeps the lip line clean without thinning the body's visual weight unless the design calls for it. Every beard service ends with hot-towel or wash clean-up of loose hairs, a product matched to beard texture, and the client shown the lines in the mirror before any razor 'improvement' is added.</p><h3>The procedure</h3><ol><li>Consult and grain-map: record blood-thinner status, skin state, and the growth direction of each zone before any lather.</li><li>Hot towel: test on your inner wrist, apply 2–3 minutes; then brush-lather in circles and let the lather work 1 minute.</li><li>First pass over the 14 areas with the grain: razor at ~30°, free hand stretching opposite the stroke, strokes 1–2 inches, blade wiped on a single-use medium.</li><li>Re-lather and second pass across the grain where tolerated; skip against-grain on sensitive or PFB-prone skin.</li><li>Cold-towel close; nick check and Module 4 procedure if needed; alcohol-free post-shave on sensitive skin.</li><li>Beard design drill: mark cheek lines and a neckline 1–2 finger-widths above the Adam's apple on a practice client, verify symmetry upright with the jaw relaxed, then execute.</li></ol><h3>Worked example</h3><p>Worked example — the PFB client. A client with a curly beard complains of bumps after every close shave and asks you to 'get it smoother this time.' The anatomy says the opposite: his whiskers curl back into the skin when cut below the surface, so closeness is the cause. The adapted shave: hot towel and lather as standard, a single with-grain pass with light skin tension (no hard stretching, which cuts whiskers below the surface), no against-grain pass, and a finish that leaves the skin calm. Two visits later his bumps have largely settled — the professional result was restraint, explained in advance so he understood the trade he was making.</p><h3>Safety and scope</h3><p>A fresh blade for every client, loaded and discarded under sharps discipline; skin stretched away from the blade's path, never toward your free hand; no shaving over inflamed, broken or infected skin; and blood procedure for every nick, however small. The razor forgives nothing — which is why the protocol forgives no skipped steps either.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The razor meets the skin at approximately:",
+        "choices": [
+          "10°",
+          "30°, spine raised off the skin",
+          "60°",
+          "90°"
+        ],
+        "answerIndex": 1,
+        "rationale": "About 30° — flatter drags, steeper cuts; free hand stretches opposite the stroke.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The first pass of a shave is always:",
+        "choices": [
+          "Against the grain for closeness",
+          "With the grain in every zone, following the grain map",
+          "Across the grain",
+          "Determined by the clock"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pass one follows each zone's mapped grain; cross-grain is pass two where tolerated.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A beard neckline is placed:",
+        "choices": [
+          "Exactly on the jaw's edge",
+          "About 1–2 finger-widths (≈1 inch) above the Adam's apple, following the jaw curve",
+          "At the collar line",
+          "Wherever the hair stops"
+        ],
+        "answerIndex": 1,
+        "rationale": "The neckline sits ~1 inch above the Adam's apple; at the jaw edge it reads as a chin strap.",
+        "type": "recall"
+      },
+      {
+        "prompt": "For a client prone to pseudofolliculitis barbae (razor bumps), the correct adaptation is:",
+        "choices": [
+          "Extra-close shaving with hard stretching",
+          "With-grain-only single pass, light tension, no against-grain pass",
+          "More passes until smooth",
+          "Daily shaving recommended"
+        ],
+        "answerIndex": 1,
+        "rationale": "Closeness causes PFB in curly beards; restraint is the treatment within your scope.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "CALCULATION: A shave uses strokes of about 1–2 inches. A cheek zone measuring roughly 4 inches by 3 inches, shaved in 1½-inch strokes across a 3-inch width with 4 stroke rows, needs approximately:",
+        "choices": [
+          "4 strokes",
+          "8 strokes",
+          "16 strokes",
+          "40 strokes"
+        ],
+        "answerIndex": 1,
+        "rationale": "Rows of ~4 strokes (4 in ÷ 1.5 ≈ 3, plus overlap ≈ 4) × 4 rows... at 2 strokes per row across 3 inches = 2 × 4 = 8 strokes.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "SCENARIO: During the second pass you open a small nick that bleeds. The sequence is:",
+        "choices": [
+          "Wipe it and finish the shave",
+          "Stop, glove, pressure with gauze, single-client styptic if used, then decide with the client whether to continue the remaining zones",
+          "Apply aftershave to seal it",
+          "Use the hot towel on it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Every nick runs the Module 4 blood procedure before any decision to continue.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

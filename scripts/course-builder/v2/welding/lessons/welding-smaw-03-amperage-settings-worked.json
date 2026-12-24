@@ -1,0 +1,105 @@
+{
+  "slug": "welding-smaw-03-amperage-settings-worked",
+  "moduleSlug": "smaw-stick",
+  "title": "Amperage Settings: Worked Examples and Bead Reading",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "objectives": [
+    "Set amperage by electrode type and diameter using published ranges",
+    "Read a bead and diagnose amperage, arc-length, and travel-speed errors from its appearance",
+    "Adjust settings in disciplined increments and verify on a test plate"
+  ],
+  "keyTerms": [
+    {
+      "term": "Amperage range",
+      "definition": "The manufacturer's recommended current band for an electrode/diameter; the welder fine-tunes within it."
+    },
+    {
+      "term": "Rule of thumb — 30–40A per 1/32 in.",
+      "definition": "A starting estimate: amps ≈ 30–40 × (diameter in 32nds). For 1/8 in. (4/32) E7018: 120–160A bracket, then tune down for position."
+    },
+    {
+      "term": "Undercut (preview)",
+      "definition": "A groove melted into the base metal at the toe and left unfilled — classically from excessive amperage or arc length."
+    },
+    {
+      "term": "Cold lap / overlap",
+      "definition": "Weld metal that rolls over unfused base metal — the signature of too little heat or too fast/too cold a puddle."
+    },
+    {
+      "term": "Keyhole",
+      "definition": "The molten opening at the root during an open-root pass; its size tells the welder penetration is happening."
+    },
+    {
+      "term": "Bead profile",
+      "definition": "The cross-section story of a weld: width, reinforcement, toe blend, and ripple pattern record the settings that made it."
+    }
+  ],
+  "contentHtml": "<p>Amperage is the welder's primary heat control, and it is chosen from the electrode, not from habit. Published ranges (Lincoln/Hobart class data) for the program's core rods:</p>\n<ol>\n<li><strong>E7018:</strong> 3/32 in. — 70–110A; <strong>1/8 in. — 90–150A</strong> (the worked standard: most flat work runs 115–135A); 5/32 in. — 130–200A; 3/16 in. — 200–275A (flat/horizontal only).</li>\n<li><strong>E6010:</strong> 3/32 in. — 50–90A; 1/8 in. — 75–130A; 5/32 in. — 110–170A.</li>\n<li><strong>E6013:</strong> 3/32 in. — 50–90A; 1/8 in. — 90–140A.</li>\n</ol>\n<p><strong>Worked example — E7018, 1/8 in., flat butt joint on 3/8 plate.</strong> Rule of thumb gives 30–40A × 4 (thirty-seconds) = 120–160A as the bracket; the published range is 90–150A. Start mid-range at 125A on DCEP. Run a 4-in. test bead and read it: a correct bead is about 2–2.5× the rod diameter wide (1/4–5/16 in.), slightly crowned, with fine uniform ripples, toes wetting in smoothly, and slag that lifts in sheets. Too cold (say 90A): narrow, ropey, high-crowned bead, slag trapped at the toes, poor tie-in — increase 10A. Too hot (150A on this joint): wide flat bead, undercut at the toes, heavy spatter, slag burned thin and hard to chip — decrease 10A. Adjust in <strong>10-amp steps</strong>, one variable at a time, and re-test. Position adjustments: vertical-up and overhead typically run 10–15% below flat settings (1/8 E7018 vertical ≈ 100–120A) because the puddle must freeze faster than gravity drains it.</p>\n<p><strong>Reading the puddle, not just the bead.</strong> The puddle should be an oval roughly the width of the target bead, with the arc force visibly depressing it slightly; a puddle that boils and spits is too hot or the arc is too long; a puddle that will not wet the toes is too cold, too fast, or the joint is dirty. On an open root, watch the <strong>keyhole</strong>: a steady keyhole slightly wider than the rod diameter means penetration; a keyhole that grows and sags means slow down or drop amperage before it blows through.</p>\n<p><strong>Travel speed ties it together:</strong> too fast = narrow bead, undercut, missed fusion; too slow = wide, lumpy, slag-heavy bead and a cooked HAZ. The discipline this lesson installs: set from the chart, prove on the test plate, adjust one variable in small steps, and write the final settings on the coupon log — your future self (and your instructor) will ask what they were.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "E7018 1/8 in. published amperage range is approximately:",
+        "choices": [
+          "50–90A",
+          "90–150A",
+          "180–250A",
+          "200–275A"
+        ],
+        "answerIndex": 1,
+        "rationale": "E7018 1/8 in. runs 90–150A, with most flat work at 115–135A.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Using 30–40A per 1/32 in., the starting bracket for a 5/32-in. electrode is:",
+        "choices": [
+          "75–100A",
+          "150–200A",
+          "90–150A",
+          "300–400A"
+        ],
+        "answerIndex": 1,
+        "rationale": "5/32 = 5 thirty-seconds; 5 × 30–40 = 150–200A bracket, then tune within the published range.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A bead is narrow, ropey, and high-crowned with slag trapped at the toes. Diagnosis and fix:",
+        "choices": [
+          "Too hot — drop 20A",
+          "Too cold — increase amperage about 10A and re-test",
+          "Arc too short — lengthen it",
+          "Wrong polarity only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Ropey, high-crowned, poor toe tie-in is the cold signature: add ~10A and verify on the test plate.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Vertical-up with 1/8 E7018 typically runs at what amperage versus the flat setting of 125A?",
+        "choices": [
+          "150A — gravity needs more heat",
+          "About 100–120A — 10–15% lower so the puddle freezes before draining",
+          "60A",
+          "Exactly the same"
+        ],
+        "answerIndex": 1,
+        "rationale": "Out-of-position work runs 10–15% cooler than flat to control the puddle against gravity.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A growing, sagging keyhole on an open root means:",
+        "choices": [
+          "Perfect penetration — keep going",
+          "Too much heat/slow travel — correct before it blows through",
+          "The rod is too dry",
+          "Polarity is reversed"
+        ],
+        "answerIndex": 1,
+        "rationale": "A ballooning keyhole warns of impending burn-through; adjust speed/amperage now.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "SMAW (Stick) Theory & Lab"
+}

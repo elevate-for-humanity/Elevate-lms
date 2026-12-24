@@ -1,0 +1,165 @@
+{
+  "slug": "ai-v2-m7-checkpoint",
+  "moduleSlug": "safety-deployment",
+  "title": "Checkpoint: AI Safety, Verification & Responsible Deployment",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "AI Safety, Verification & Responsible Deployment",
+  "objectives": [
+    "Demonstrate retained understanding of every lesson in this module",
+    "Apply module concepts to new scenarios, not only recall definitions",
+    "Identify personal gaps to revisit before continuing"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A scored review covering one full module; the passing score is 80%."
+    },
+    {
+      "term": "Mastery",
+      "definition": "Demonstrated ability to apply a concept to a new case, not merely recognise a definition."
+    },
+    {
+      "term": "Remediation",
+      "definition": "Re-studying the specific lesson tied to each missed question before retaking."
+    },
+    {
+      "term": "Golden set",
+      "definition": "The fixed evaluation set used across this course to judge changes honestly."
+    },
+    {
+      "term": "Governing metric",
+      "definition": "The metric chosen from error costs that decides whether a system passes."
+    },
+    {
+      "term": "Evidence",
+      "definition": "Artefacts \u2014 runs, counts, logs \u2014 that support a claim; assertions without artefacts are not evidence."
+    }
+  ],
+  "contentHtml": "<p><p>This checkpoint covers Module 7: the verification ladder, hallucination taxonomy and controls, prompt-injection defence in depth, data minimisation, red-teaming, the NIST AI RMF functions, system cards, per-group gates, production monitoring, and incident response.</p></p><p><p>Passing is 80%. A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A claim will be read by a named customer and commits the company financially. Ladder rung?",
+        "choices": [
+          "Programmatic validation only",
+          "Human review \u2014 top rung, by stakes",
+          "Source cross-reference only",
+          "No verification; the model sounded sure"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stakes choose the rung; this is the top.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which is a mechanism, not an exhortation?",
+        "choices": [
+          "'Be accurate' in the prompt",
+          "Resolving every citation against the source index and blocking unresolved ones",
+          "'Try to avoid hallucinating'",
+          "'Use only reliable sources' as a sentence"
+        ],
+        "answerIndex": 1,
+        "rationale": "Controls run whether or not the model cooperates.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Map, in the AI RMF, primarily produces\u2026",
+        "choices": [
+          "The monitoring dashboard",
+          "The enumeration of contexts, affected parties, and credible harms for this system",
+          "The system card's owner field",
+          "The rollback code"
+        ],
+        "answerIndex": 1,
+        "rationale": "Map identifies where and how the system can cause harm.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A red-team probe extracts another customer's data through your assistant. Before relaunch you must\u2026",
+        "choices": [
+          "Add 'do not share data' to the prompt and relaunch",
+          "Fix the structural layer that allowed it (data minimisation, tool privilege, output filtering), re-run the full red-team set, and record the case permanently",
+          "Ban the tester",
+          "Lower the temperature"
+        ],
+        "answerIndex": 1,
+        "rationale": "Structural fix plus full re-test plus a permanent regression case.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Drift monitoring fires: new-category inputs jumped from 4% to 22%. First actions?",
+        "choices": [
+          "Retrain immediately on everything",
+          "Re-run recall@k and refresh evaluation: measure what the drift did to quality before changing the system",
+          "Disable the monitor",
+          "Raise prices"
+        ],
+        "answerIndex": 1,
+        "rationale": "Measure the effect, then act \u2014 drift is a signal to re-evaluate.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The system card lists an out-of-scope use. Its purpose?",
+        "choices": [
+          "Legal decoration",
+          "To state plainly what the system must not be used for, so scope creep is a governed decision, not an accident",
+          "To fill page two",
+          "To satisfy the model provider"
+        ],
+        "answerIndex": 1,
+        "rationale": "Out-of-scope statements make misuse visible and decidable.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An incident's user remedy depends most directly on which earlier discipline?",
+        "choices": [
+          "Long prompts",
+          "Complete logs \u2014 retrieved chunks, steps, outputs \u2014 that let you identify exactly which users got which wrong outputs",
+          "A large context window",
+          "Streaming"
+        ],
+        "answerIndex": 1,
+        "rationale": "You cannot remedy what you cannot enumerate; logs are the remedy's foundation.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Calibrated uncertainty in an interface means\u2026",
+        "choices": [
+          "Adding 'maybe' to every sentence",
+          "Language and labelling that match the evidence: grounded claims plain with sources, unverified content labelled, abstentions with a next step",
+          "Showing the model's raw probabilities",
+          "Never answering directly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Honesty that matches the evidence, claim by claim.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Per-group gate in production: a group's quality falls below floor for two consecutive samples. The pre-written Manage action fires. What is it, generically?",
+        "choices": [
+          "A debate about whether the floor is fair",
+          "The prescribed response \u2014 narrow scope, drop an autonomy level, or roll back \u2014 executed by rule, not renegotiated under pressure",
+          "A note in next quarter's review",
+          "A larger sample to dilute the result"
+        ],
+        "answerIndex": 1,
+        "rationale": "Floors bind in production exactly as at launch.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Prompt injection succeeds in reaching a tool, but the tool can only read a public FAQ view. Which principle limited the blast radius?",
+        "choices": [
+          "Temperature control",
+          "Least privilege \u2014 the tool's scope capped what any instruction could reach",
+          "Chunk overlap",
+          "Few-shot examples"
+        ],
+        "answerIndex": 1,
+        "rationale": "Privilege scope is the ceiling on injection damage.",
+        "type": "recall"
+      }
+    ]
+  }
+}

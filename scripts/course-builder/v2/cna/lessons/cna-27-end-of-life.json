@@ -1,0 +1,102 @@
+{
+  "slug": "cna-27-end-of-life",
+  "moduleSlug": "cna-end-of-life",
+  "title": "End-of-Life Care: Comfort, Signs of Approaching Death, and Postmortem Care",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "End-of-Life Care",
+  "objectives": [
+    "Explain the key principles of end-of-life care: comfort, signs of approaching death, and postmortem care in your own words",
+    "Perform the step sequence for comfort measures, signs of approaching death, and postmortem care in the correct order without omitting a safety step",
+    "State the numeric standards, ranges, or thresholds that govern comfort measures, signs of approaching death, and postmortem care and act on values outside them",
+    "Identify changes in this topic area that must be reported to the charge nurse, and report them with facts and times"
+  ],
+  "keyTerms": [
+    {
+      "term": "Hospice",
+      "definition": "Care focused on comfort and quality of life when cure is no longer pursued, including family support."
+    },
+    {
+      "term": "Cheyne-Stokes respiration",
+      "definition": "Breathing that cycles between deep, shallow, and pauses (apnea) near death."
+    },
+    {
+      "term": "Mottling",
+      "definition": "Blotchy, cool discoloration of hands, feet, and legs as circulation withdraws."
+    },
+    {
+      "term": "Postmortem care",
+      "definition": "Dignified care of the body after death, preparing it for family viewing and transfer."
+    },
+    {
+      "term": "Palliative care",
+      "definition": "Comfort-focused care for serious illness, which can accompany treatment at any stage."
+    }
+  ],
+  "contentHtml": "<h2>End-of-Life Care: Comfort, Signs of Approaching Death, and Postmortem Care</h2><p>When cure is no longer the goal, comfort is the whole job. Hospice and palliative care focus on pain control (the nurse&#x27;s role), symptom relief, and dignity. The CNA&#x27;s end-of-life work is mouth care every 1–2 hours for a dry mouth, small sips or ice chips if swallowing is safe, repositioning every 2 hours with gentle handling, keeping skin clean and dry, a quiet room with soft light, and presence — a dying resident should not be alone if the family cannot be there and the resident wishes company. Families need honesty within your scope: &#x27;The nurse can explain what to expect; let me get her for you,&#x27; plus practical kindness — chairs, water, privacy, and time.</p><h3>Procedure — step by step</h3><ol><li>Provide mouth care every 1–2 hours; offer sips or chips only if swallowing is safe.</li><li>Reposition gently every 2 hours; keep skin clean, dry, and protected.</li><li>Keep the environment calm: soft light, low noise, unhurried care.</li><li>Support the family with privacy, seating, water, and prompt access to the nurse.</li><li>Report breathing changes, mottling, restlessness, or decreased output to the nurse.</li><li>Speak to the unresponsive dying resident as if they can hear — because they may.</li><li>After death, perform postmortem care with dignity and prepare the room for family viewing.</li></ol><p>Signs of approaching death unfold over days to hours: sleeping most of the time, withdrawing, eating and drinking less and then not at all, cooler mottled hands and feet as circulation retreats, irregular breathing with pauses (Cheyne-Stokes) and periods of apnea, congestion sounds (&#x27;death rattle&#x27;) from pooled secretions, decreased urine output, and restlessness or, conversely, a brief rally of energy. Report changes so the nurse can keep the resident comfortable and the family informed. Hearing is believed to be among the last senses — speak as if the resident hears you, always. After death, care of the body (postmortem care) is done with the same dignity as living care: body straightened, eyes closed, mouth supported closed, dentures in place per policy, body cleaned, a clean gown and sheet, identification applied per facility procedure, and the room readied for family viewing before transfer.</p><h3>Scope and reporting</h3><p>Work only inside CNA scope on the tasks in this lesson: observe carefully, record exactly what you saw and measured, and report changes to the charge nurse promptly. A quiz score in this lesson shows knowledge of the material; it does not by itself establish hands-on competence. Practical skills in this program are verified in person, under a licensed instructor, in lab and clinical practicum. When a situation in this lesson's topic falls outside your training — a value far outside range, a resident whose condition has suddenly changed, a task you have not been signed off to perform — stop, keep the resident safe, and get the nurse. That judgment, repeated every shift, is what safe CNA practice is built on.</p><h3>Common errors to avoid</h3><ul><li>Forcing fluids on a dying resident who no longer swallows safely — comfort, not intake, is the goal.</li><li>Talking about the resident in the room as if they were already gone.</li><li>Rushing the family out after death — grief needs time and privacy.</li></ul><p>Document your work on the same shift, in the resident's record, using facts and measurements rather than opinions: what you did, what you observed, the amounts and values involved, and who you reported to, with times. If it was not charted, it was not done — and charting care you did not give is falsification. Close every encounter the same way: resident safe and comfortable, belongings and call light within reach, bed in its lowest position, and your hands washed before the next resident.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Cheyne-Stokes breathing near death is…",
+        "choices": [
+          "Cycles of deep breathing, then shallow, then pauses — expected, and reported so the nurse can support comfort and family",
+          "A reason to start CPR on a hospice resident with a DNR",
+          "Caused by the CNA's repositioning",
+          "A sign the resident is recovering"
+        ],
+        "answerIndex": 0,
+        "rationale": "This pattern is a recognized sign of approaching death; the CNA reports and supports, the nurse manages comfort.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A dying resident no longer swallows safely. Comfort care includes…",
+        "choices": [
+          "Frequent mouth care and ice chips only if the nurse confirms swallowing is safe",
+          "Encouraging full glasses of water hourly",
+          "Tube feeding by the CNA",
+          "Withholding all mouth care"
+        ],
+        "answerIndex": 0,
+        "rationale": "Moist, clean mouth care is comfort; unsafe fluids cause aspiration distress.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Cool, mottled feet in a dying resident indicate…",
+        "choices": [
+          "Circulation is withdrawing — an expected sign of approaching death to report",
+          "The room is too cold only",
+          "A need to massage the feet vigorously",
+          "Infection, always"
+        ],
+        "answerIndex": 0,
+        "rationale": "Mottling is a classic late sign; report it so family can be present if they wish.",
+        "type": "recall"
+      },
+      {
+        "prompt": "After a resident's death, the CNA's care includes…",
+        "choices": [
+          "Postmortem care with dignity: clean body, clean gown, dentures per policy, room prepared for family",
+          "Leaving everything exactly as it was for the coroner in every case",
+          "Removing all identification immediately",
+          "Discussing the death in the hallway"
+        ],
+        "answerIndex": 0,
+        "rationale": "The body is cared for with the same respect as the living resident.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A family member asks you, 'Is she dying tonight?' The correct response is…",
+        "choices": [
+          "'The nurse can talk with you about what to expect — let me get her right now,' while staying supportive",
+          "'Yes, probably around midnight.'",
+          "'We are not allowed to talk to families.'",
+          "'Don't worry about that now.'"
+        ],
+        "answerIndex": 0,
+        "rationale": "Prognosis belongs to the nurse/provider; the CNA connects the family promptly and kindly.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

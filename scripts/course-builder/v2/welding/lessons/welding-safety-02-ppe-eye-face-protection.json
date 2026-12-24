@@ -1,0 +1,105 @@
+{
+  "slug": "welding-safety-02-ppe-eye-face-protection",
+  "moduleSlug": "welding-safety-ppe",
+  "title": "PPE: Helmets, Shade Numbers, Clothing, and Gloves",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "objectives": [
+    "Select the correct filter shade for SMAW, GMAW, GTAW, and cutting using the OSHA shade table",
+    "Describe the clothing and glove requirements that prevent arc burns and molten-metal injuries",
+    "Inspect a helmet, cover lens, and gloves and reject damaged PPE before use"
+  ],
+  "keyTerms": [
+    {
+      "term": "Filter shade number",
+      "definition": "The darkness rating of a welding filter lens; higher numbers block more light. OSHA 1910.133 Table I-2 sets minimums by process and amperage."
+    },
+    {
+      "term": "Auto-darkening helmet",
+      "definition": "A helmet whose lens switches from a light shade (typically 3–4) to the set dark shade (9–13) in milliseconds when it senses the arc."
+    },
+    {
+      "term": "Cover lens",
+      "definition": "The clear sacrificial lens protecting the filter lens from spatter; a pitted cover lens scatters light and must be replaced."
+    },
+    {
+      "term": "FR clothing",
+      "definition": "Flame-resistant clothing, typically cotton or treated fabric, that resists ignition from sparks; synthetics melt into skin and are prohibited."
+    },
+    {
+      "term": "Shade 5",
+      "definition": "The typical minimum shade for torch cutting and brazing goggles, and for plasma cutting at low amperage."
+    },
+    {
+      "term": "Leathers",
+      "definition": "Leather aprons, jackets, sleeves, and spats worn over clothing to protect against spatter and radiant heat."
+    }
+  ],
+  "contentHtml": "<p>The arc emits ultraviolet and infrared radiation intense enough to burn skin like severe sunburn in minutes and to cause flash burn (photokeratitis) of the cornea from a single unprotected glance at close range. PPE is selected by process and amperage — not by comfort or habit. OSHA's minimum shade table (29 CFR 1910.133, Table I-2) is the floor:</p>\n<ol>\n<li><strong>Torch soldering:</strong> shade 2. <strong>Torch brazing:</strong> shade 3–4.</li>\n<li><strong>Oxy-fuel cutting:</strong> light cutting up to 1 inch — shade 3–4; medium cutting 1–6 inches — shade 4–5; heavy cutting over 6 inches — shade 5–6.</li>\n<li><strong>GMAW/FCAW:</strong> 60–160A — shade 10; 160–250A — shade 12; 250–550A — shade 14 (minimums; most welders run 10–12 in practice within the standard's guidance).</li>\n<li><strong>SMAW:</strong> 60–160A — shade 10; 160–250A — shade 12; 250–550A — shade 14.</li>\n<li><strong>GTAW:</strong> under 60A — shade 8; 60–160A — shade 10; 160–250A — shade 12.</li>\n<li><strong>Plasma cutting:</strong> under 20A — shade 4; 20–40A — shade 5; 40–60A — shade 6; 60–80A — shade 8.</li>\n</ol>\n<p>Start darker if you cannot see the puddle clearly; a shade too dark causes you to lean in close (more fume exposure) and strain. Auto-darkening helmets must switch at 1/10,000 second or faster for industrial ratings and must fail to the dark state — test yours against a bright light before the shift. Replace pitted cover lenses immediately: spatter pits scatter arc light into your eyes even through a correct filter.</p>\n<p><strong>Clothing rules are absolute.</strong> Wool or heavy cotton (FR-rated where required), long sleeves with cuffs buttoned, no cuffs on pant legs (they catch sparks and slag), pants over boot tops, and no synthetic fabrics — polyester and nylon melt at temperatures slag reaches easily and fuse to skin. Leather gauntlet gloves for SMAW/FCAW, lighter TIG gloves for GTAW where dexterity matters, and leather spats or high-top boots so slag cannot drop into a shoe. Remove rings, watches, and dangling jewelry; tuck hair under a bandana or cap; empty shirt pockets of lighters, matches, and phones — butane lighters have exploded from a single spark.</p>\n<p><strong>Bystander protection matters too.</strong> Welding screens (shade-rated curtains) surround booths so a passerby does not catch a flash. Never strike an arc until you have warned anyone in line of sight — the shop call is \"Cover!\" — and never look at an arc with the naked eye \"just for a second\": flash burn symptoms (gritty pain, tearing, light sensitivity) arrive 6–12 hours later, usually at 2 a.m.</p>\n<p><strong>Inspection routine (before every shift):</strong> hold the helmet lens to light and check for cracks or light leaks at the edges; check the headgear ratchet; wipe both sides of the cover lens; flex gloves and look for holes between fingers; check that your leathers' snaps work. Damaged PPE goes to the instructor, not back on the rack.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "You are running SMAW at 200 amps. What is the OSHA minimum filter shade?",
+        "choices": [
+          "Shade 8",
+          "Shade 10",
+          "Shade 12",
+          "Shade 5"
+        ],
+        "answerIndex": 2,
+        "rationale": "OSHA Table I-2: SMAW at 160–250A requires a minimum shade 12 filter.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why are polyester work shirts prohibited for welding?",
+        "choices": [
+          "They are not flame colors",
+          "Synthetics melt at slag temperatures and fuse to skin, worsening burns",
+          "They generate static that disturbs the arc",
+          "OSHA bans bright colors near arcs"
+        ],
+        "answerIndex": 1,
+        "rationale": "Synthetic fabrics melt rather than char; molten polymer sticks to skin and deepens the burn. Cotton, wool, or FR clothing is required.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your cover lens is heavily pitted with spatter but the filter lens underneath is fine. Correct action?",
+        "choices": [
+          "Keep welding; the filter lens is what matters",
+          "Replace the cover lens — pits scatter arc light and degrade vision",
+          "Flip the cover lens over",
+          "Weld with the shade one number darker"
+        ],
+        "answerIndex": 1,
+        "rationale": "A pitted cover lens scatters light and obscures the puddle; it is a cheap sacrificial part meant to be replaced.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "For GTAW at 90 amps, the OSHA minimum shade is:",
+        "choices": [
+          "Shade 5",
+          "Shade 8",
+          "Shade 10",
+          "Shade 14"
+        ],
+        "answerIndex": 2,
+        "rationale": "GTAW 60–160A calls for a minimum shade 10 per Table I-2.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Flash burn symptoms typically appear:",
+        "choices": [
+          "Immediately, while welding",
+          "Within 5 minutes",
+          "6–12 hours after exposure",
+          "Only after a week of exposure"
+        ],
+        "answerIndex": 2,
+        "rationale": "Photokeratitis is delayed: gritty pain, tearing, and light sensitivity usually appear 6–12 hours after the exposure.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "Welding Safety & PPE (OSHA, Fumes, Electrical)"
+}

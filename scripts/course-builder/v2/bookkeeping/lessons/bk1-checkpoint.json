@@ -1,0 +1,165 @@
+{
+  "slug": "bk1-checkpoint",
+  "moduleSlug": "bk-m01-fundamentals",
+  "title": "Checkpoint: Accounting Fundamentals & the Accounting Equation",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Accounting Fundamentals & the Accounting Equation",
+  "objectives": [
+    "Demonstrate mastery of the core procedures in Accounting Fundamentals & the Accounting Equation",
+    "Apply the module's calculations accurately to restated figures",
+    "Identify the module's characteristic errors and their corrections"
+  ],
+  "keyTerms": [
+    {
+      "term": "Assets",
+      "definition": "Resources the business owns or controls that have future value: cash, receivables, equipment, inventory."
+    },
+    {
+      "term": "Liabilities",
+      "definition": "Amounts the business owes to others: loans, accounts payable, sales tax payable, payroll taxes payable."
+    },
+    {
+      "term": "Equity",
+      "definition": "The owner's residual claim: Assets minus Liabilities. It grows with owner investment and profit, and shrinks with draws and losses."
+    },
+    {
+      "term": "Accounting equation",
+      "definition": "Assets = Liabilities + Equity. Every recorded transaction keeps this equality true."
+    },
+    {
+      "term": "Transaction",
+      "definition": "Any event that changes the financial position of the business and can be measured in dollars."
+    },
+    {
+      "term": "Capital contribution",
+      "definition": "Cash or property the owner puts into the business; it increases assets and increases equity."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers <strong>Accounting Fundamentals & the Accounting Equation</strong>. It draws ten questions from the module's lessons \u2014 the worked examples, the procedures, and the error patterns \u2014 and it is the gate you pass before the next module builds on this material. Answer from the arithmetic and the rules, not from recognition: several questions restate the module's numbers in new combinations, so a memorized answer pattern will not carry you. If you miss a question, the rationale names the lesson concept to revisit; rework that concept's worked example with different numbers before retaking the checkpoint, because the next module assumes this material is settled \u2014 journals assume the equation, payroll assumes debits and credits, and the close assumes reconciliations. A checkpoint score shows readiness to proceed with the course. It does not by itself establish practical competence on live books; that evidence comes from the workbook drills, the simulations, and reviewed real-world practice.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A business has assets of $48,750 and liabilities of $19,250. What is equity?",
+        "choices": [
+          "$68,000",
+          "$29,500",
+          "$19,250",
+          "$48,750"
+        ],
+        "answerIndex": 1,
+        "rationale": "Equity = Assets \u2212 Liabilities = $48,750 \u2212 $19,250 = $29,500.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The owner takes a $750 draw for personal use. What happens to the equation?",
+        "choices": [
+          "Assets fall $750 and expenses rise $750",
+          "Assets fall $750 and equity falls $750",
+          "Liabilities rise $750 and equity falls $750",
+          "Nothing changes"
+        ],
+        "answerIndex": 1,
+        "rationale": "A draw reduces cash (assets) and reduces equity. It is not an expense.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A $15,000 equipment loan is deposited to the checking account. Which statement is correct?",
+        "choices": [
+          "Revenue increases $15,000",
+          "Equity increases $15,000",
+          "Assets and liabilities both increase $15,000",
+          "Only liabilities increase"
+        ],
+        "answerIndex": 2,
+        "rationale": "Cash (asset) rises $15,000 and the loan (liability) rises $15,000; equity is untouched.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which of the following is a liability?",
+        "choices": [
+          "Accounts receivable",
+          "Prepaid insurance",
+          "Sales tax collected and owed to the state",
+          "Owner contributions"
+        ],
+        "answerIndex": 2,
+        "rationale": "Sales tax collected is held for the state; it is owed, so it is a liability until remitted.",
+        "type": "recall"
+      },
+      {
+        "prompt": "After paying a $2,000 vendor bill in full, which pair of changes keeps the equation balanced?",
+        "choices": [
+          "Assets \u2212$2,000, liabilities \u2212$2,000",
+          "Assets \u2212$2,000, equity \u2212$2,000",
+          "Liabilities \u2212$2,000, equity +$2,000",
+          "Assets +$2,000, liabilities \u2212$2,000"
+        ],
+        "answerIndex": 0,
+        "rationale": "Cash falls $2,000 and accounts payable falls $2,000; equity does not change.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "In a standard numbering scheme, account 2350 would most likely be which type?",
+        "choices": [
+          "Asset",
+          "Liability",
+          "Equity",
+          "Income"
+        ],
+        "answerIndex": 1,
+        "rationale": "2000-series numbers are liabilities; 2350 sits in that range.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why must each credit card have its own account in the chart?",
+        "choices": [
+          "Cards charge different interest rates",
+          "Each card must reconcile to its own statement",
+          "The IRS requires it",
+          "It increases the credit limit"
+        ],
+        "answerIndex": 1,
+        "rationale": "Reconciliation matches one account to one statement; two cards in one account can never reconcile.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "An owner asks for a new expense account for every coffee shop where staff buy coffee. The best bookkeeping response is to:",
+        "choices": [
+          "Create all of them",
+          "Post coffee to one Meals account and keep vendor detail on each transaction",
+          "Refuse to record coffee",
+          "Post coffee to Owner Draws"
+        ],
+        "answerIndex": 1,
+        "rationale": "Accounts name activities, not vendors; the vendor is already recorded on each transaction.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Accumulated Depreciation carries which normal balance, and where does it sit?",
+        "choices": [
+          "Debit; it is an expense",
+          "Credit; it is a contra-asset in the asset section",
+          "Debit; it is a liability",
+          "Credit; it is equity"
+        ],
+        "answerIndex": 1,
+        "rationale": "Accumulated depreciation is a contra-asset with a credit balance, subtracted from equipment cost on the balance sheet.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which account should money withheld from employee paychecks for federal income tax be posted to?",
+        "choices": [
+          "Wages Expense",
+          "Payroll Taxes Expense",
+          "Payroll Liabilities (a liability account)",
+          "Owner Draws"
+        ],
+        "answerIndex": 2,
+        "rationale": "Withholdings are the employees' money held in trust; they sit in a liability account until remitted.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

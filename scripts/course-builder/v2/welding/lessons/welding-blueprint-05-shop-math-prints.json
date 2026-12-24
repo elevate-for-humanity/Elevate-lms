@@ -1,0 +1,105 @@
+{
+  "slug": "welding-blueprint-05-shop-math-prints",
+  "moduleSlug": "blueprint-symbols-metallurgy",
+  "title": "Shop Math for Prints: Measurement, Layout, and Material Estimating",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "objectives": [
+    "Lay out hole patterns and cut lengths using chained dimensions and verify by overall dimension",
+    "Calculate weld-metal needs and material weight from part dimensions",
+    "Estimate electrode/wire consumption for a joint using throat area and deposition"
+  ],
+  "keyTerms": [
+    {
+      "term": "Chained dimensions",
+      "definition": "Dimensions given in a series from feature to feature; errors accumulate, so verify against the overall dimension."
+    },
+    {
+      "term": "Kerf",
+      "definition": "The width of material removed by a cut — about 1/16–1/8 in. for plasma, ~1/8 in. for oxy-fuel on plate; must be allowed for in cut lengths."
+    },
+    {
+      "term": "Steel weight factor",
+      "definition": "Steel weighs 490 lb/ft³; a useful shop form: plate weighs 40.8 lb per square foot per inch of thickness."
+    },
+    {
+      "term": "Deposition rate",
+      "definition": "Pounds of weld metal deposited per hour at a given process/setting — e.g., SMAW ~2–4 lb/hr, GMAW ~6–12 lb/hr."
+    },
+    {
+      "term": "Weld-metal area (fillet)",
+      "definition": "Cross-sectional area of an equal-leg fillet ≈ ½ × leg² — a 1/4 fillet ≈ 0.031 in²."
+    },
+    {
+      "term": "Scrap allowance",
+      "definition": "Extra material planned for cutting loss, mistakes, and test coupons; typically 5–10% on estimates."
+    }
+  ],
+  "contentHtml": "<p>Shop math is estimation and layout arithmetic done fast and checked twice. Four calculations cover most of a welder's day.</p>\n<p><strong>1. Layout chains.</strong> A stringer of holes dimensioned 3 in. from the end, then 5 1/2, 5 1/2, and 4 in. to the far end must total the overall length: 3 + 5.5 + 5.5 + 4 = 18 in. If the print's overall says 18 1/4, something is misread — find it before drilling. Always close the chain against the overall dimension.</p>\n<p><strong>2. Weight.</strong> Steel plate weight = 40.8 lb × area (ft²) × thickness (in.). A 4 ft × 8 ft sheet of 1/4-in. plate: 40.8 × 32 × 0.25 = 326 lb — that number decides whether you need the crane, the forklift, or two people and a cart. Bar stock: a 2 in. × 2 in. square bar weighs 40.8 × (4/144 ft²) × 12 in./ft ≈ 13.6 lb per foot.</p>\n<p><strong>3. Weld metal and time.</strong> An equal-leg fillet's cross-section ≈ ½ × leg². A 1/4-in. fillet: 0.031 in². Per foot of weld that is 0.031 × 12 = 0.375 in³; steel at 0.284 lb/in³ gives ≈ 0.107 lb of weld metal per foot. A 40-ft seam of 1/4 fillet therefore needs ≈ 4.3 lb deposited; with SMAW stub loss and spatter (~65% electrode efficiency), run about 6.6 lb of electrode. At a deposition rate of 3 lb/hr for SMAW, that seam is roughly 1.5 hours of arc time — before fit-up, slag chipping, and repositioning, which is why estimators multiply arc time by an operating factor (often 30–50% for manual welding).</p>\n<p><strong>4. Cutting allowances.</strong> Kerf consumes material: plasma on 1/4 plate removes ~0.06 in.; oxy-fuel ~0.1 in. Two parts nested on one cut line share the kerf; parts cut separately each pay it. Add the program's scrap allowance (10% on student projects, 5% on production estimates) to material orders, and add coupon stock for any certified work — test plates are material too.</p>\n<p>Worked estimating example: a frame needs four legs of 2×2×1/4 angle, 36 in. each (angle 2×2×1/4 weighs 3.19 lb/ft): 4 × 3 ft × 3.19 = 38.3 lb; cross-members 2 × 24 in. of the same: 12.8 lb; total 51.1 lb; plus 10% = 56 lb ordered — cut from one 20-ft length (legs 12 ft + cross 4 ft = 16 ft used, leaving a 4-ft drop for coupons). This is the arithmetic that keeps a shop profitable and a student project finishable.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A 4×8 ft sheet of 3/8-in. plate weighs approximately:",
+        "choices": [
+          "245 lb",
+          "490 lb",
+          "653 lb",
+          "326 lb"
+        ],
+        "answerIndex": 1,
+        "rationale": "40.8 × 32 ft² × 0.375 = 489.6 ≈ 490 lb.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Weld metal needed for 20 ft of 1/4-in. fillet (deposited) is about:",
+        "choices": [
+          "0.5 lb",
+          "2.1 lb",
+          "5.0 lb",
+          "10.7 lb"
+        ],
+        "answerIndex": 1,
+        "rationale": "Area ½(0.25)² = 0.031 in²; × 12 in. × 20 ft = 7.5 in³; × 0.284 lb/in³ ≈ 2.1 lb.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Chained dimensions total 18 in. but the overall dimension reads 18 1/4 in. You should:",
+        "choices": [
+          "Drill to the chain — it has more numbers",
+          "Stop and resolve the 1/4-in. discrepancy before cutting",
+          "Split the difference",
+          "Add 1/4 to the last space"
+        ],
+        "answerIndex": 1,
+        "rationale": "A chain that does not close against the overall signals a misread or print error; resolve it first.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Kerf matters in layout because:",
+        "choices": [
+          "It changes the color of the cut",
+          "Each cut removes material width that must be allowed for in part lengths",
+          "It dulls blades",
+          "It is a type of tolerance"
+        ],
+        "answerIndex": 1,
+        "rationale": "Kerf (plasma ~0.06 in., oxy-fuel ~0.1 in. on plate) consumes stock and shifts finished dimensions if ignored.",
+        "type": "recall"
+      },
+      {
+        "prompt": "With SMAW at ~65% electrode efficiency, depositing 4.3 lb of weld metal requires about:",
+        "choices": [
+          "4.3 lb of electrode",
+          "5.5 lb",
+          "6.6 lb",
+          "10 lb"
+        ],
+        "answerIndex": 2,
+        "rationale": "4.3 / 0.65 ≈ 6.6 lb of electrode (stub loss and spatter account for the rest).",
+        "type": "calculation"
+      }
+    ]
+  },
+  "hourCategory": "Blueprint Reading, Weld Symbols & Metallurgy Basics"
+}

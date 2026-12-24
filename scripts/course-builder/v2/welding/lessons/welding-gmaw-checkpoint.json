@@ -1,0 +1,161 @@
+{
+  "slug": "welding-gmaw-checkpoint",
+  "moduleSlug": "gmaw-mig",
+  "title": "Checkpoint: GMAW (MIG) Theory & Lab",
+  "type": "checkpoint",
+  "durationMinutes": 360,
+  "objectives": [
+    "Demonstrate mastery of GMAW controls, transfer modes, settings, and technique",
+    "Select transfer mode, gas, and chart settings for given joints and positions",
+    "Explain cold-lap prevention and aluminum GMAW fundamentals"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A module mastery assessment; 80% or better is required to proceed."
+    },
+    {
+      "term": "Mastery",
+      "definition": "Demonstrated command of the module's rules and numbers."
+    },
+    {
+      "term": "Remediation",
+      "definition": "Targeted re-study of missed topics, then a re-attempt."
+    },
+    {
+      "term": "Transfer-mode selection",
+      "definition": "Matching mode and gas to thickness, position, and fusion demands."
+    },
+    {
+      "term": "Fusion discipline",
+      "definition": "The technique habits that prevent cold lap in wire welding."
+    }
+  ],
+  "contentHtml": "<p>Checkpoint for Module 4: the CV control pairing (voltage = arc length, WFS = amperage), the four transfer modes and their gases, chart settings for short-circuit and spray, feeding hardware and polarity, push technique and leading-edge fusion discipline, position derating, and aluminum GMAW fundamentals. Ten questions, 80% to pass; lab sign-offs remain a separate practical requirement.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "On a CV machine, raising WFS at fixed voltage will:",
+        "choices": [
+          "Lengthen the arc",
+          "Raise amperage and deposition",
+          "Lower amperage",
+          "Change polarity"
+        ],
+        "answerIndex": 1,
+        "rationale": "WFS sets current draw on CV power sources.",
+        "type": "recall"
+      },
+      {
+        "prompt": "C25 gas is:",
+        "choices": [
+          "25% argon / 75% CO₂",
+          "75% argon / 25% CO₂",
+          "Pure CO₂",
+          "A helium tri-mix"
+        ],
+        "answerIndex": 1,
+        "rationale": "C25 = 75% Ar / 25% CO₂, the standard short-arc steel gas.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Short-arc stickout standard is:",
+        "choices": [
+          "3/8 in.",
+          "1 in.",
+          "1/16 in.",
+          "It does not matter"
+        ],
+        "answerIndex": 0,
+        "rationale": "Short-circuit CTWD ≈ 3/8 in.; drift changes current.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Spray transfer with 100% CO₂ is:",
+        "choices": [
+          "Standard practice",
+          "Not achievable — spray requires argon-rich gas",
+          "Required for aluminum",
+          "The same as pulsed"
+        ],
+        "answerIndex": 1,
+        "rationale": "CO₂ cannot support spray transfer.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The GMAW defect most likely to hide under a perfect-looking bead is:",
+        "choices": [
+          "Spatter",
+          "Cold lap / lack of fusion at the toes",
+          "Undercut",
+          "Excess reinforcement"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lack of fusion is GMAW's signature hidden defect.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Burnback (wire melting into the tip) points to:",
+        "choices": [
+          "WFS too slow for the voltage, or a worn/oversize tip",
+          "Gas flow too high",
+          "DCEP polarity",
+          "Wire too large"
+        ],
+        "answerIndex": 0,
+        "rationale": "The arc climbs the wire when melt-off outpaces feed or the tip bore is worn.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Pulsed transfer's pulse detaches:",
+        "choices": [
+          "Slag",
+          "One droplet per pulse at peak current",
+          "The gas shield",
+          "Spatter only"
+        ],
+        "answerIndex": 1,
+        "rationale": "GMAW-P detaches a droplet per pulse.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Aluminum GMAW on 1/8 plate runs 100% argon at about:",
+        "choices": [
+          "10 CFH",
+          "30–40 CFH",
+          "60 CFH",
+          "No gas needed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Aluminum needs higher flow (30–40 CFH) and straight argon.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Silicon islands left between passes cause:",
+        "choices": [
+          "Better wetting",
+          "Fusion barriers — they must be brushed/ground off",
+          "Nothing",
+          "Spray transfer"
+        ],
+        "answerIndex": 1,
+        "rationale": "Welding over glassy islands blocks fusion.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A stubbing, spearing wire indicates:",
+        "choices": [
+          "Voltage too high",
+          "WFS too high for the voltage (wire outruns melt-off)",
+          "Gas too low",
+          "Tip too new"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stubbing = feed exceeding burn-off at the set voltage.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "GMAW (MIG) Theory & Lab"
+}

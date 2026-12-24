@@ -1,0 +1,105 @@
+{
+  "slug": "bk1-02-chart-of-accounts",
+  "moduleSlug": "bk-m01-fundamentals",
+  "title": "Building a Chart of Accounts That Produces Clean Reports",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "Accounting Fundamentals & the Accounting Equation",
+  "objectives": [
+    "Organize accounts into the five standard types in balance-sheet and P&L order",
+    "Assign account numbers using a consistent numbering scheme",
+    "Decide when a transaction needs a new account and when it belongs in an existing one"
+  ],
+  "keyTerms": [
+    {
+      "term": "Chart of accounts",
+      "definition": "The complete numbered list of accounts a business uses to record transactions; it is the skeleton of every report."
+    },
+    {
+      "term": "Account number",
+      "definition": "A code that sorts accounts by type: typically 1000s assets, 2000s liabilities, 3000s equity, 4000s income, 5000s+ expenses."
+    },
+    {
+      "term": "Income (revenue) account",
+      "definition": "An account that accumulates what the business earns from selling goods or services, such as Service Revenue 4100."
+    },
+    {
+      "term": "Cost of goods sold",
+      "definition": "The direct cost of what was sold \u2014 materials and direct labor \u2014 reported separately from operating expenses."
+    },
+    {
+      "term": "Subaccount",
+      "definition": "A detail account under a parent, e.g., Utilities:Electric and Utilities:Water under Utilities, so reports can show either level."
+    },
+    {
+      "term": "Inactive account",
+      "definition": "An account closed to new postings but kept for history; used instead of deleting an account that has transactions."
+    }
+  ],
+  "contentHtml": "<p>The chart of accounts decides what your reports can say. If every supply purchase lands in one account called 'Expenses,' the owner can never learn what cleaning chemicals cost versus fuel. If you create a new account for every vendor, the profit and loss statement runs to four pages and nobody reads it. The craft is in the middle: one account per kind of activity the owner actually manages. In this lesson you build a numbered chart for a small service business, place each account in report order, and learn the test for when a new account is justified \u2014 the owner will make a different decision because this number exists separately.</p><h3>How it works</h3><p>Numbering follows the financial statements. Assets are 1000\u20131999, liabilities 2000\u20132999, equity 3000\u20133999, income 4000\u20134999, cost of goods sold 5000\u20135999, operating expenses 6000\u20136999, and other income/expense 7000\u20137999. Within a type, leave gaps \u2014 1010 Checking, 1020 Savings, 1100 Accounts Receivable \u2014 so a new account can be inserted in logical order later. Bank and credit card accounts each get their own account because each must reconcile to its own statement; two cards sharing one account can never be reconciled. Payroll is split into Wages Expense, Payroll Taxes Expense, and the liability accounts for withholdings, because the expense the business bears and the money it holds for the government are different things and must never be blended.</p><h3>Worked example \u2014 follow the numbers</h3><p>Build the chart for a mobile detailing business. Assets: 1010 Checking $9,310; 1100 Accounts Receivable; 1200 Inventory \u2014 Chemicals; 1500 Equipment; 1510 Accumulated Depreciation (a contra-asset that will carry a credit balance). Liabilities: 2010 Accounts Payable; 2100 Credit Card \u2014 Visa; 2200 Sales Tax Payable; 2300 Payroll Liabilities. Equity: 3010 Owner Contributions; 3020 Owner Draws; 3100 Retained Earnings. Income: 4100 Detailing Services; 4200 Product Sales. COGS: 5100 Chemicals Used; 5200 Direct Labor. Expenses: 6010 Fuel; 6020 Insurance; 6030 Advertising; 6040 Rent; 6050 Wages \u2014 Admin; 6060 Payroll Taxes. Notice the test applied: chemicals get a COGS account because the owner prices jobs from chemical cost; fuel stays an expense because it is not billed per job.</p><h3>Procedure</h3><ol><li>List the accounts the business needs by walking through a month of real transactions.</li><li>Sort them into the five types and assign numbers with gaps, in statement order.</li><li>Give every bank account and credit card its own account for reconciliation.</li><li>Separate money held for others (sales tax, withholdings) into liability accounts.</li><li>Review the draft P&L layout the chart produces and merge accounts the owner will never manage separately.</li></ol><h3>Common errors and how to catch them</h3><p>Two errors ruin charts. First, creating an expense account per vendor \u2014 'Staples,' 'Shell,' 'Comcast' \u2014 which scatters one kind of cost across many lines; vendor detail already lives on each transaction, so the account should name the activity (Office Supplies, Fuel, Internet). Second, deleting an account that has history, which destroys prior-period reports; make it inactive instead. A third, quieter error is posting personal spending to a business expense account instead of Owner Draws, which overstates expenses and understates taxable profit.</p><p><strong>Scope and honesty:</strong> this lesson teaches the bookkeeping procedure and the arithmetic behind it. Passing the quiz shows you understand the procedure on paper; it does not by itself establish practical competence on a live set of books. Competence is proven when you complete the workbook drills and the module simulations accurately, with source documents, under the same rules you would follow for a real client or employer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In a standard numbering scheme, account 2350 would most likely be which type?",
+        "choices": [
+          "Asset",
+          "Liability",
+          "Equity",
+          "Income"
+        ],
+        "answerIndex": 1,
+        "rationale": "2000-series numbers are liabilities; 2350 sits in that range.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why must each credit card have its own account in the chart?",
+        "choices": [
+          "Cards charge different interest rates",
+          "Each card must reconcile to its own statement",
+          "The IRS requires it",
+          "It increases the credit limit"
+        ],
+        "answerIndex": 1,
+        "rationale": "Reconciliation matches one account to one statement; two cards in one account can never reconcile.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "An owner asks for a new expense account for every coffee shop where staff buy coffee. The best bookkeeping response is to:",
+        "choices": [
+          "Create all of them",
+          "Post coffee to one Meals account and keep vendor detail on each transaction",
+          "Refuse to record coffee",
+          "Post coffee to Owner Draws"
+        ],
+        "answerIndex": 1,
+        "rationale": "Accounts name activities, not vendors; the vendor is already recorded on each transaction.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Accumulated Depreciation carries which normal balance, and where does it sit?",
+        "choices": [
+          "Debit; it is an expense",
+          "Credit; it is a contra-asset in the asset section",
+          "Debit; it is a liability",
+          "Credit; it is equity"
+        ],
+        "answerIndex": 1,
+        "rationale": "Accumulated depreciation is a contra-asset with a credit balance, subtracted from equipment cost on the balance sheet.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which account should money withheld from employee paychecks for federal income tax be posted to?",
+        "choices": [
+          "Wages Expense",
+          "Payroll Taxes Expense",
+          "Payroll Liabilities (a liability account)",
+          "Owner Draws"
+        ],
+        "answerIndex": 2,
+        "rationale": "Withholdings are the employees' money held in trust; they sit in a liability account until remitted.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

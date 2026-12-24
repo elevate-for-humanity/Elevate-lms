@@ -1,0 +1,101 @@
+{
+  "slug": "ai-v2-20-capstone-practical",
+  "moduleSlug": "capstone",
+  "title": "Capstone Practical: Build and Document an AI Workflow End to End",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Capstone Project & Portfolio",
+  "objectives": [
+    "Build a working AI workflow that applies at least four course disciplines: grounded generation or classification, validation, evaluation on a golden set, and a governed automation design",
+    "Produce the full evidence pack: design note, system card, golden set with results, error analysis, and monitoring plan",
+    "Score your own project against the published rubric before submission and remediate the weakest criterion"
+  ],
+  "keyTerms": [
+    {
+      "term": "Capstone brief",
+      "definition": "The fixed requirements for the final project: a real workflow, real data, the evidence pack, and a live demonstration. The brief, not taste, defines done."
+    },
+    {
+      "term": "Evidence pack",
+      "definition": "The graded artefacts: design note, system card, golden set and results, error analysis with clusters, reliability one-pager, monitoring table, and the working code."
+    },
+    {
+      "term": "Rubric",
+      "definition": "The published scoring guide for the capstone, criterion by criterion. Self-scoring against it before submission is a required step, not a courtesy."
+    },
+    {
+      "term": "Live demonstration",
+      "definition": "The working system, run in front of the reviewer on inputs the reviewer chooses \u2014 including one input designed to make it abstain or fail safely."
+    },
+    {
+      "term": "Scope statement",
+      "definition": "The paragraph that fixes what the system does, what it deliberately does not do, and who it serves. Scope creep during the capstone is graded as a design failure."
+    }
+  ],
+  "contentHtml": "<p>The capstone is a complete, working AI workflow built to the standard of the whole course \u2014 not a demo, not a notebook of experiments. Choose a real task with real data: a grounded question-answering assistant over a document set you control, an extraction-and-validation pipeline over real documents, or a classification-and-routing workflow with a human exception queue. The task must be small enough to finish and real enough to fail in interesting ways; toy data with no edge cases will not produce the error analysis the rubric grades, and an over-ambitious build will not produce a working system at all. Fix the scope in one paragraph before writing code, and defend that paragraph against every later temptation.</p><p>The build must visibly apply at least four course disciplines, and the evidence pack must prove each one. One: grounded generation or a measured classifier \u2014 a RAG system with citations and abstention, or a classifier with a confusion matrix. Two: the reliability chain \u2014 schema and semantic validation, a repair policy, and a dead-letter or exception path. Three: evaluation \u2014 a golden set of at least 50 cases, results reported with denominators, and an error analysis with named clusters and the fixes they drove. Four: governed automation \u2014 an autonomy table, a system card, and a monitoring plan with floors and owners. A fifth discipline, cost accounting with a ledger and cost per successful task, earns the rubric's top band.</p><p>The rubric, published here in full so there are no surprises: Working system (25 points) \u2014 runs end to end on reviewer-chosen inputs, abstains or fails safely on the probe input. Evaluation evidence (25) \u2014 golden set \u226550 cases, metrics correct and honestly reported with denominators, governing metric chosen from error costs. Error analysis (15) \u2014 real failure clusters, ranked, with fixes measured on re-runs. Reliability and safety (20) \u2014 validation chain present, red-team set run with results, no irreversible action reachable by unvalidated output. Documentation (15) \u2014 design note, system card, and monitoring plan complete and consistent with the system as built. Passing is 70 of 100 with no criterion at zero; a working system with no evaluation evidence caps at 55, because this course certifies engineers, not demos.</p><p>Sequence the work as the course taught it: scope statement and design note first (one page, before code); data and golden set second, while the build is still cheap to change; the pipeline third, with the ledger and logs in from the first run; evaluation and error analysis fourth, with at least two fix-and-re-measure cycles; documentation last, written from the evidence rather than from memory. Submit the evidence pack and the code together, self-scored against the rubric with your scores justified per criterion. The live demonstration includes one reviewer-chosen input from outside your golden set and one designed to trigger abstention \u2014 prepare for both by making the safe path a feature you are proud to show.</p><ol><li>Write the scope statement and design note before any code; post the scope where you will see it daily.</li><li>Build the golden set (\u226550 cases) before tuning anything; it is the project's constitution.</li><li>Implement with the ledger, logs, validation chain, and exception path in from the first working run.</li><li>Run at least two evaluate \u2192 cluster \u2192 fix \u2192 re-measure cycles and keep both rounds of evidence.</li><li>Self-score against the rubric, remediate the weakest criterion, then submit code plus evidence pack.</li></ol><p>A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A capstone system works beautifully but ships with no golden set or evaluation results. Maximum score and why?",
+        "choices": [
+          "100 \u2014 working is what counts",
+          "55 \u2014 the rubric caps a demo without evaluation evidence; this course certifies engineers, not demos",
+          "70 \u2014 documentation can substitute",
+          "0 \u2014 nothing counts without paperwork"
+        ],
+        "answerIndex": 1,
+        "rationale": "Evaluation evidence is 25 points and its absence caps the total at 55 by the published rubric.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The correct build sequence puts which artefact before code?",
+        "choices": [
+          "The monitoring dashboard",
+          "The scope statement and one-page design note \u2014 scope fixed before code is a graded requirement",
+          "The final presentation",
+          "The system card's marketing summary"
+        ],
+        "answerIndex": 1,
+        "rationale": "Scope and design first; the golden set second; code third.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The live demonstration includes a reviewer input designed to make the system abstain. Correct preparation?",
+        "choices": [
+          "Remove the abstention path so it always answers",
+          "Make the safe path a feature: abstention with a routed next step, demonstrated proudly \u2014 it is designed behaviour being tested",
+          "Memorise answers to likely probes",
+          "Ask reviewers to stay on-script"
+        ],
+        "answerIndex": 1,
+        "rationale": "Safe failure is a designed feature, and the demo tests exactly that.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "How many evaluate \u2192 fix \u2192 re-measure cycles does the brief require as evidence?",
+        "choices": [
+          "None \u2014 one final run suffices",
+          "At least two, with both rounds kept, so improvement is demonstrated rather than asserted",
+          "Ten",
+          "One per module"
+        ],
+        "answerIndex": 1,
+        "rationale": "Two cycles minimum, both rounds of evidence retained.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Mid-build, a tempting feature would double the scope. The brief's ruling?",
+        "choices": [
+          "Add it \u2014 ambition is rewarded",
+          "Scope creep is graded as a design failure; finish the scoped system to standard, and list the feature as future work in the design note",
+          "Drop the evaluation to make room",
+          "Ask the model to decide"
+        ],
+        "answerIndex": 1,
+        "rationale": "The scope statement governs; future work is documented, not absorbed.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

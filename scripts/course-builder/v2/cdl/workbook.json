@@ -1,0 +1,1013 @@
+{
+  "title": "CDL Training Workbook — ELDT (v2)",
+  "slug": "cdl-training-workbook-v2",
+  "sections": [
+    {
+      "sectionNumber": 1,
+      "title": "Welcome to CDL Training: Your 160-Hour Roadmap",
+      "unit": "Orientation, CDL Requirements & the ELDT Rule",
+      "pdfPage": 1,
+      "lessonSlug": "cdl-orientation-01-welcome-program-roadmap",
+      "teaching": "Orientation sets the terms for everything that follows. The CDL program is 160 hours: 110 of theory, 40 of supervised behind-the-wheel practice, and 10 of examination preparation. The sequence outside class is just as fixed — eligibility, DOT medical card, knowledge tests for the CLP, a 14-day minimum hold on that permit, then the three-part skills test. Students who understand this map early stop wasting effort: they schedule the physical early, they study for knowledge tests while theory is fresh, and they treat range time as scarce and valuable. Write your own dates against this map in the practice task; a plan with dates is the difference between finishing on schedule and drifting.",
+      "prompts": {
+        "explain": "Explain, in your own words, why the federal government created the ELDT rule and what problem a national training standard solves for road safety.",
+        "checklist": [
+          "Write down the program's three phases and the hours assigned to each",
+          "List the five steps from eligibility to skills test in order",
+          "Record the date you plan to take your DOT physical",
+          "Note the 14-day CLP rule and count 14 days from your planned permit date"
+        ],
+        "practice": "Build your personal training calendar: starting from today, lay out target dates for your DOT physical, each knowledge test, your CLP issue date, the earliest legal skills-test date (CLP + 14 days), and your goal test week. Bring the calendar to your next advising check-in.",
+        "scenario": "Marcus passed his knowledge tests on a Monday and wants to book his skills test for the following Monday, seven days later. Explain exactly why the state will refuse, what rule controls, and the earliest date he can test."
+      }
+    },
+    {
+      "sectionNumber": 2,
+      "title": "CDL Classes, Endorsements, and Restrictions",
+      "unit": "Orientation, CDL Requirements & the ELDT Rule",
+      "pdfPage": 2,
+      "lessonSlug": "cdl-orientation-02-cdl-classes-endorsements",
+      "teaching": "License class is arithmetic plus configuration: weights are read from manufacturer ratings (GVWR and GCWR), and the towed unit's rating decides whether a combination is Class A. Endorsements are added authority, each with its own test; restrictions are subtracted authority, usually earned accidentally by testing in the wrong vehicle. The two career-shaping restrictions are L (no air brakes) and E (no manual transmission). This program tests you in a manual-transmission, air-brake tractor-trailer precisely so neither restriction attaches to your license. When you evaluate a job posting, read it against your license line by line: class, endorsements, restrictions, age and interstate status.",
+      "prompts": {
+        "explain": "Explain why a Class A license is the broadest license and which Class B and C work it also authorizes when endorsements are held.",
+        "checklist": [
+          "Write the weight boundary for Class A, B, and C from memory",
+          "List the six endorsement codes and what each authorizes",
+          "Write what the L, E, and O restrictions prohibit",
+          "Record the minimum ages for intrastate and interstate driving"
+        ],
+        "practice": "Take three real job postings for drivers (from any job board) and for each one write the exact license class, endorsements, and restrictions a successful applicant must hold. Note which postings your target license would qualify you for on graduation.",
+        "scenario": "Dana earned a Class B license testing in an automatic straight truck with hydraulic brakes. A local fleet offers her a manual-transmission, air-brake dump truck route. List every license problem with her taking that job and what she must do to fix each one."
+      }
+    },
+    {
+      "sectionNumber": 3,
+      "title": "The ELDT Rule, Eligibility, and Your Medical Card",
+      "unit": "Orientation, CDL Requirements & the ELDT Rule",
+      "pdfPage": 3,
+      "lessonSlug": "cdl-orientation-03-eldt-rule-eligibility",
+      "teaching": "This section pins down the rulebook behind the program. Appendix A to 49 CFR Part 380 defines the theory units and the 80% assessment floor; Appendix B defines behind-the-wheel proficiencies. Your medical card is a license document, not a formality: 140/90 is the blood-pressure line for a full 24-month card, vision must reach 20/40 corrected in each eye, and only National Registry examiners count. Disqualification law is the part students underestimate — a first DUI in a personal car costs a full year of CDL driving, and serious violations accumulate on a three-year ladder. Keep your record clean in every vehicle you drive from today forward.",
+      "prompts": {
+        "explain": "Explain the difference between what Appendix A requires (curriculum and scores) and what this program adds (a 160-hour published total), and why both matter to you.",
+        "checklist": [
+          "Write the vision and blood-pressure standards for a 24-month card",
+          "List four disqualifying offenses and their first-offense periods",
+          "Record your medical card expiration date and a reminder 60 days before it",
+          "Note where your self-certification category is recorded"
+        ],
+        "practice": "Run a personal eligibility audit: check your driving record for anything in the last three years, list your current medications and whether any could affect a DOT exam or drug screen, and write down the questions you will ask the medical examiner before your physical.",
+        "scenario": "James got a DUI in his car two years before applying and says, 'That was before I had a CDL, so it doesn't count.' Explain whether he is right, what the disqualification rule actually says, and what it means for his enrollment timing."
+      }
+    },
+    {
+      "sectionNumber": 4,
+      "title": "Checkpoint: Orientation & the ELDT Rule",
+      "unit": "Orientation, CDL Requirements & the ELDT Rule",
+      "pdfPage": 4,
+      "lessonSlug": "cdl-orientation-checkpoint",
+      "teaching": "Use this checkpoint section to prove Module 1 is solid before you touch a truck. The checkpoint is not busywork: the state will verify your ELDT record in the Training Provider Registry, the BMV will test you on classes and restrictions, and a medical examiner will apply the 391.41 standards exactly as written. If any checkpoint question surprised you, that is the lesson to restudy tonight. Record your score and the topics you missed below; your instructor will ask about both at your next session, and the pattern of your misses — weights, medical, or disqualification — tells you where your risk as a new driver actually sits.",
+      "prompts": {
+        "explain": "Explain which Module 1 topic — program structure, license classes, or eligibility/disqualification — carries the most personal risk for you, and why.",
+        "checklist": [
+          "Record your checkpoint score and the questions you missed",
+          "Rewrite the 110/40/10 hour split from memory",
+          "List your target endorsements and the test each requires",
+          "Confirm your medical exam is scheduled and the date is written down"
+        ],
+        "practice": "From memory, write the complete path from today to a scheduled skills test — every step, every waiting period, every document — then check it against Lesson 1 and correct what you missed.",
+        "scenario": "A recruiter tells an applicant, 'Skip the manual-transmission training; automatics are the future and the restriction doesn't matter.' Give two concrete reasons that advice could cost the driver jobs, citing the restriction rules from this module."
+      }
+    },
+    {
+      "sectionNumber": 5,
+      "title": "Vehicle Systems Overview: What You Are Inspecting and Why",
+      "unit": "Vehicle Systems & Pre-Trip Inspection",
+      "pdfPage": 5,
+      "lessonSlug": "cdl-pretrip-01-vehicle-systems-overview",
+      "teaching": "Think of the truck as six cooperating systems, each with a failure the inspection is designed to catch early: engine support (fluids, belts), drivetrain (mounts, leaks), suspension (springs, air bags, U-bolts), steering (linkage and free play), brakes (air supply, chambers, adjustment), and coupling (fifth wheel and kingpin). The DVIR closes the loop: what you find after a trip, the next driver reads before the next one. In the workbook exercises below you will trace one defect — a leaking air bag — through all three documents: the inspection that finds it, the DVIR that reports it, and the roadside criteria that would park the truck if it were ignored.",
+      "prompts": {
+        "explain": "Explain why the pre-trip inspection is organized by system and position around the vehicle rather than as a random checklist of parts.",
+        "checklist": [
+          "Name the six systems and one failure each inspection prevents",
+          "Write the governor cut-in and cut-out pressures",
+          "Write the tread-depth minimums for steer and other tires",
+          "State what 392.7 and 396.13 each require of you"
+        ],
+        "practice": "Walk around any large vehicle available to you (with permission, engine off) and write down every component you can already name by system. Bring the list to the pre-trip lab and check it against the inspection sequence.",
+        "scenario": "On a pre-trip, you find one drive-axle air bag leaking audibly. The dispatcher says the load is light and the shop can look at it Friday. Explain your legal duty, the out-of-service risk, and exactly what you write on the DVIR."
+      }
+    },
+    {
+      "sectionNumber": 6,
+      "title": "Pre-Trip I: Engine Compartment and Front of Vehicle",
+      "unit": "Vehicle Systems & Pre-Trip Inspection",
+      "pdfPage": 6,
+      "lessonSlug": "cdl-pretrip-02-engine-compartment-front",
+      "teaching": "The engine-compartment and front-axle inspection is a spoken performance with a purpose: name the part, touch it, state its condition and what you ruled out. The sequence in this section — oil, coolant, steering fluid, belts, hoses, wiring, leaks, steering linkage, springs, shocks, wheels, tires, lights — is the order you will use in the lab, on the test, and on the job. Notice how many defects announce themselves indirectly: rust trails at lug nuts, wetness under the engine, a shiny thread. Inspectors read evidence, not just parts. Practice the sentence pattern until it is automatic; on test day your hands should be teaching your mouth what to say.",
+      "prompts": {
+        "explain": "Explain why examiners require you to verbalize each item instead of silently walking around the vehicle.",
+        "checklist": [
+          "Recite the engine-compartment sequence in order",
+          "State the belt-deflection limit and the steering free-play limit",
+          "List three indirect signs of a defect (evidence, not the part itself)",
+          "Write the sentence pattern you will use for every item"
+        ],
+        "practice": "Using the program's practice truck or a photo set from your instructor, perform the full engine-compartment and front inspection aloud, in sequence, timing yourself. Record your time and every item you skipped; repeat until a full pass has no skips.",
+        "scenario": "During your inspection you find the power steering reservoir low and a wet hose beneath it. The truck is due out in 20 minutes. Explain what the defect risks, what you write down, and whether the truck rolls — and why."
+      }
+    },
+    {
+      "sectionNumber": 7,
+      "title": "Pre-Trip II: Cab Controls, Gauges, and In-Cab Checks",
+      "unit": "Vehicle Systems & Pre-Trip Inspection",
+      "pdfPage": 7,
+      "lessonSlug": "cdl-pretrip-03-cab-controls-in-cab",
+      "teaching": "The in-cab check converts gauges into a language. Every gauge has an expected reading and a correct response when reality disagrees: no oil pressure means shutdown, air pressure must build to the 120–125 psi cut-out, charging voltage sits near 14 volts, and a warning lamp that never lights is as defective as one that never goes out. This section's drills make the sweep automatic, because on a dark, cold morning with a dispatcher waiting, automatic is what you will actually do. Memorize the order — belt, mirrors, windshield, wipers, defroster, horns, gauges, lights, safety equipment, parking brake — and the numbers that go with each stop on the sweep.",
+      "prompts": {
+        "explain": "Explain what the start-up bulb check proves and why a warning lamp that never illuminates is a defect.",
+        "checklist": [
+          "List every gauge and its normal reading from memory",
+          "List the three required safety-equipment items",
+          "State cut-in and cut-out pressures and the low-air warning threshold",
+          "Write the parking-brake check procedure in three steps"
+        ],
+        "practice": "Sit in any vehicle and perform the full in-cab sweep aloud, naming each control and its expected state. Then write down the three items you would be most likely to skip when rushed, and a personal countermeasure for each.",
+        "scenario": "Your air pressure builds to 90 psi and stops. The low-air warning is off and the dispatcher says, 'It'll build on the road.' Explain the defect, why the truck must not roll, and which system you inspect first."
+      }
+    },
+    {
+      "sectionNumber": 8,
+      "title": "Pre-Trip III: Walk-Around — Sides, Wheels, Brakes, and Rear",
+      "unit": "Vehicle Systems & Pre-Trip Inspection",
+      "pdfPage": 8,
+      "lessonSlug": "cdl-pretrip-04-walkaround-wheels-brakes-coupling-area",
+      "teaching": "The walk-around is a pattern repeated at every position, which is exactly why it works when you are tired: tire, rim, lugs, hub, brake, suspension — driver's side, rear, passenger side. The high-consequence finds live here: a fuel leak parks the truck, an over-stroke brake chamber means a brake that cannot do its share, duals touching will eat each other within miles, and a bent underride guard fails the family in the car behind you. In this section you will build the habit of checking by position rather than by memory, and you will learn to read secondary evidence — soot, rust, wetness, shiny metal — the way experienced inspectors do.",
+      "prompts": {
+        "explain": "Explain why the walk-around repeats the same item pattern at every wheel position instead of using one long mixed list.",
+        "checklist": [
+          "Write the six-item wheel-position pattern from memory",
+          "List three defects that park the truck on the spot",
+          "State tread minimums and the dual-tire rules",
+          "Note where fuel, exhaust, and battery checks happen in your walk"
+        ],
+        "practice": "Draw the top view of a tractor-trailer and number your walk-around route, marking the stop points. At each stop, write the items checked. Compare your map with the lesson sequence and fix any gap before the lab session.",
+        "scenario": "You find the right-rear trailer duals touching and one pushrod stroking visibly farther than its neighbors. Dispatch wants the trailer spotted at a dock 200 yards away. Explain what can go wrong, what you refuse, and what repair evidence you need before moving the trailer."
+      }
+    },
+    {
+      "sectionNumber": 9,
+      "title": "The Air Brake Test: Leaks, Warnings, and Spring Brakes (Simulation Lab)",
+      "unit": "Vehicle Systems & Pre-Trip Inspection",
+      "pdfPage": 9,
+      "lessonSlug": "cdl-pretrip-05-air-brake-tests",
+      "teaching": "The air brake test is six steps in one unbroken order: govern, static leak, applied leak, low-air warning, spring-brake pop-out, rebuild and tug — plus the 5 mph service-brake check. The numbers are the lesson: 2 psi per minute for a single vehicle, 3 for a combination, warning before 60 psi, pop-out between 45 and 20 psi, cut-out at 120–125. The simulation lab exists because these numbers must be recognized under time pressure, not recalled in an armchair. Use this workbook section to write the sequence until you can produce it without looking, then log your lab attempts and the faults you caught or missed in each run.",
+      "prompts": {
+        "explain": "Explain why the applied leak test ignores the initial pressure drop but counts every psi after it.",
+        "checklist": [
+          "Write the six test steps in order with the pass number for each",
+          "Record the loss limits for single and combination vehicles",
+          "Note the warning threshold and pop-out range",
+          "Log each simulation run: faults planted, faults you found, time taken"
+        ],
+        "practice": "Run the Pre-Trip Inspection Lab simulation at least twice. On paper, before each run, write the six steps and limits from memory; after each run, write which step exposed each fault and which fault (if any) you missed and why.",
+        "scenario": "Your applied test on a combination shows a 4 psi loss in one minute; static loss is 2 psi. Dispatch says the trailer brakes 'feel fine.' Explain the failure against the legal limit, where the leak most likely lives, and why the truck does not roll."
+      }
+    },
+    {
+      "sectionNumber": 10,
+      "title": "Pre-Trip IV: Coupling System, Trailer, and Post-Trip Duties",
+      "unit": "Vehicle Systems & Pre-Trip Inspection",
+      "pdfPage": 10,
+      "lessonSlug": "cdl-pretrip-06-coupling-trailer-inspection",
+      "teaching": "Coupling is the highest-consequence connection on the vehicle: one pin, one set of jaws, the whole trailer. This section fixes the three proofs — visual, handle, tug — and the trailer-specific items students most often skip: tandem pins, glad-hand seals, landing gear fully raised, and a charged-system leak listen. It also closes the inspection day with the DVIR, the document that turns your findings into the next driver's starting point. Write your DVIR entries the way you would want to read them at 4 a.m. from a stranger: located, specific, and unambiguous about whether the truck is safe to roll.",
+      "prompts": {
+        "explain": "Explain why a tug test alone, without the flashlight jaw check, is not a sufficient coupling verification.",
+        "checklist": [
+          "Write the three coupling proofs in order",
+          "List five trailer-specific inspection items beyond the standard side pattern",
+          "State the glad-hand color pairing and what each line does",
+          "Write a model DVIR entry for a defect you invent in this lesson"
+        ],
+        "practice": "In the yard or lab, perform a full coupling inspection on a coupled unit: fifth wheel, jaws, apron gap, handle, lines, gear, tandem pins. Write each item and its condition in DVIR language, then have a partner check your list against the vehicle for anything you missed.",
+        "scenario": "You tug-test a coupling and the tractor moves an inch too easily; the flashlight shows the jaws closed over the top of the kingpin head. Explain what happened, the disaster it prevents you from having on the road, and the correct re-coupling procedure step by step."
+      }
+    },
+    {
+      "sectionNumber": 11,
+      "title": "Checkpoint: Vehicle Systems & Pre-Trip Inspection",
+      "unit": "Vehicle Systems & Pre-Trip Inspection",
+      "pdfPage": 11,
+      "lessonSlug": "cdl-pretrip-checkpoint",
+      "teaching": "Module 2 is the module the skills test weighs most heavily, and this checkpoint section is your evidence the numbers are locked in: 2 and 3 psi, 60 psi, 45–20 psi, 120–125 psi, 4/32 and 2/32. If you missed any number here, drill it in the simulation lab before Module 3 — on the road these numbers are not trivia, they are the difference between a brake system that is legal and one that is lying to you. Record your score, list every missed item by system, and schedule your re-drill before moving on; inspection skill decays fastest of everything you will learn in this program, and the only cure is repetition.",
+      "prompts": {
+        "explain": "Explain which single inspection number you consider most safety-critical and defend the choice with a failure scenario.",
+        "checklist": [
+          "Record your checkpoint score and every missed number",
+          "Write the air brake test limits from memory and check them",
+          "List the items you still cannot find on the truck without help",
+          "Confirm your simulation lab runs are logged"
+        ],
+        "practice": "Perform one complete, timed, spoken pre-trip of the full vehicle in the yard, start to finish, with a partner scoring you against the module sequence. Write down every omission and repeat the section containing it three times.",
+        "scenario": "An examiner watches you skip the flashlight jaw check and go straight to the tug test, which passes. Explain why a professional standard still counts the inspection incomplete and what failure mode the visual check catches that the tug can miss."
+      }
+    },
+    {
+      "sectionNumber": 12,
+      "title": "Starting, Stopping, and Clutch Control",
+      "unit": "Basic Vehicle Control & Shifting",
+      "pdfPage": 12,
+      "lessonSlug": "cdl-control-01-starting-stopping-clutch",
+      "teaching": "Starts, stops, and the clutch are where a driver's smoothness — and a truck's repair bills — are decided. This section fixes three ideas: the start ritual (brake, neutral, clutch, start, sweep), the friction point as a place to pause rather than pass through, and snub braking as heat management on grades. Coasting is the thread connecting the failure stories: every loss-of-control sequence in this module begins with a driveline disconnected at the moment the driver needed it connected. Your workbook drills translate these into feel: you will count friction-point pauses and log snub-braking cycles on the range until the technique is what your feet do without asking your head.",
+      "prompts": {
+        "explain": "Explain, mechanically, what happens inside the clutch at the friction point and why pausing there produces a smooth start.",
+        "checklist": [
+          "Write the five-step start sequence",
+          "Define riding the clutch and coasting and the harm of each",
+          "Write the snub-braking cycle with its 5 mph figure",
+          "State the downgrade gear rule"
+        ],
+        "practice": "On the range (Module 10 preview) or in the yard with your instructor, perform ten starts and stops and have a partner grade each stop's final three feet for lurch. Log the count of smooth stops out of ten and what changed across attempts.",
+        "scenario": "A trainee descends a long 5% grade in a high gear, riding the brakes lightly 'to be gentle on the truck.' Halfway down the pedal feels normal but the truck stops slowing. Name the failure, explain the physics, and describe what he should have done from the top of the grade."
+      }
+    },
+    {
+      "sectionNumber": 13,
+      "title": "Shifting Patterns and Double-Clutch Technique",
+      "unit": "Basic Vehicle Control & Shifting",
+      "pdfPage": 13,
+      "lessonSlug": "cdl-control-02-shifting-patterns-double-clutch",
+      "teaching": "Double-clutching is applied arithmetic: every shift is an rpm equation with a right answer, and the tachometer tells you when you have found it. This section has you write the training truck's shift points, diagram the up- and downshift sequences side by side (identical pedal work, opposite throttle work), and rehearse the missed-shift recovery until it is boring. Boredom is the goal — a driver who finds shifting boring has attention left over for traffic, which is where accidents actually come from. Log your grinding honestly in the practice task; the count falling across sessions is your progress chart.",
+      "prompts": {
+        "explain": "Explain why a non-synchronized truck transmission requires double-clutching while a car transmission does not.",
+        "checklist": [
+          "Write the upshift sequence step by step",
+          "Write the downshift sequence and circle where it differs",
+          "Record the training truck's shift points by gear",
+          "Write the missed-shift recovery procedure"
+        ],
+        "practice": "With the engine off in the yard, sit in the cab and run the full shift pattern ten times, calling each step aloud ('clutch–neutral, clutch out, clutch in–gear'). Then write down which transition felt least natural and drill that transition ten more times.",
+        "scenario": "Halfway through a downshift before a grade, the gear grinds and will not engage; speed is building. Walk through your next ten seconds, action by action, and explain why each action is in that order."
+      }
+    },
+    {
+      "sectionNumber": 14,
+      "title": "Turning, Mirror Use, and Space Around the Truck",
+      "unit": "Basic Vehicle Control & Shifting",
+      "pdfPage": 14,
+      "lessonSlug": "cdl-control-03-turning-space-mirrors",
+      "teaching": "Turning a combination vehicle is geometry with consequences: offtracking pulls the trailer inside the turn, tailswing sweeps its rear outside it, and both happen whether or not the driver planned for them. This section makes you draw both paths until you can predict where your trailer's wheels will be before you move the steering wheel. Mirror discipline is the second half of the lesson — flat for judgment, convex for detection, and a scan cycle that treats the no-zones as occupied until proven empty. The following-distance rule from this lesson (one second per 10 feet of vehicle length, plus one above 40 mph) becomes the foundation for Module 4's stopping mathematics.",
+      "prompts": {
+        "explain": "Explain offtracking and tailswing to a new student using a drawing, and state which one threatens the car on your right in a right turn.",
+        "checklist": [
+          "Draw a right turn showing tractor path, trailer path, and the danger gap",
+          "Write the following-distance rule with the 65-foot example worked",
+          "List the four no-zones and their approximate extents",
+          "Write your mirror scan cycle in order"
+        ],
+        "practice": "In the yard, walk a parked combination through a chalked right turn: mark where the front wheels and rear trailer wheels actually pass. Measure the offtrack distance in feet and write it here, with the curb clearance you would plan for that corner.",
+        "scenario": "You begin a right turn and see in the convex mirror that a car has slipped into the gap on your right. Describe your immediate actions, what you must not do, and how your approach three seconds earlier should have prevented the trap."
+      }
+    },
+    {
+      "sectionNumber": 15,
+      "title": "Backing Fundamentals and the Required Maneuvers",
+      "unit": "Basic Vehicle Control & Shifting",
+      "pdfPage": 15,
+      "lessonSlug": "cdl-control-04-backing-fundamentals",
+      "teaching": "Backing kills at walking speed, which is why this module treats it as a discipline before it treats it as a skill. The workbook work here is deliberately unglamorous: write the GOAL routine, the spotter signals, and the stop rules until they read like personal policy, because on a rainy night at a strange dock, policy is what you will follow — not inspiration. You will also diagram each scored maneuver's setup, because every instructor says the same thing: the back is won or lost in the setup, before the truck moves an inch in reverse. Bring your diagrams to the range sessions in Module 10 and correct them against reality.",
+      "prompts": {
+        "explain": "Explain why most backing accidents are classified as planning failures rather than steering failures, using the GOAL and spotter rules.",
+        "checklist": [
+          "Write the backing rules as a personal checklist of at least six items",
+          "Define sight-side and blind-side and when each is used",
+          "Sketch the setups for straight-line, offset, and alley dock",
+          "Write the stop conditions: three situations where you stop immediately"
+        ],
+        "practice": "With a partner in the yard, practice spotter duty: agree on hand signals for left, right, straighten, slow, and stop, then walk a driver (or a walking 'trailer' with a cart) through a simple back using only those signals. Write down every signal that was misunderstood.",
+        "scenario": "At an unfamiliar dock in the rain, your spotter is a dock worker you have never met and your delivery is already late. Describe your setup conversation, your signals agreement, and the exact conditions under which you will stop the maneuver and get out to look."
+      }
+    },
+    {
+      "sectionNumber": 16,
+      "title": "Checkpoint: Basic Vehicle Control & Shifting",
+      "unit": "Basic Vehicle Control & Shifting",
+      "pdfPage": 16,
+      "lessonSlug": "cdl-control-checkpoint",
+      "teaching": "Module 3's checkpoint is about whether your hands know the theory your feet will be graded on. The range work in Module 10 will expose every gap between knowing and doing, so use this section honestly: mark the topics where your knowledge is verbal rather than physical — most students find it is downshift rev-matching and offset-back reference points — and write the drills you will ask your instructor to repeat. A checkpoint passed at 80% with two topics flagged for extra practice is a better outcome than a silent 100%, because it tells the range plan where to spend its hours. Bring this page to your instructor conference; the flagged topics you write here become range assignments, and the conference is where the Module 10 schedule absorbs them.",
+      "prompts": {
+        "explain": "Explain which Module 3 skill you expect to be hardest to convert from knowledge to physical performance, and what evidence tells you that.",
+        "checklist": [
+          "Record your checkpoint score and missed topics",
+          "Write the shift points for the training truck from memory",
+          "List your two flagged topics for extra range practice",
+          "Write the three stop-conditions for backing"
+        ],
+        "practice": "Diagram one full downshift from highway gear to the gear below, annotating tach readings at each step for the training truck's actual ratios as your instructor states them; verify the numbers on your next range session and correct the diagram.",
+        "scenario": "You are descending toward a construction zone, miss a downshift, and traffic ahead is slowing. Sequence your next actions and explain why braking to a stop in a safe place outranks continued gear-hunting."
+      }
+    },
+    {
+      "sectionNumber": 17,
+      "title": "Visual Search and Hazard Perception",
+      "unit": "Safe Driving Practices & Hazard Perception",
+      "pdfPage": 17,
+      "lessonSlug": "cdl-safe-01-visual-search-hazard-perception",
+      "teaching": "Hazard perception is a trainable attention skill, and this section trains it the way instructors do: commentary driving. Naming hazards aloud — 'brake lights two deep, wheel turned, ball in the street' — forces the eyes to report what they usually filter out, and after a week of narration the seeing becomes automatic. The numbers anchor the habit: 81 feet per second at 55 mph, a quarter-mile of working vision, 15–50 feet at rail crossings. Your practice task puts you in the passenger seat first, where narration is safe, before you are asked to narrate and drive at the same time on the road sessions.",
+      "prompts": {
+        "explain": "Explain why a hazard noticed two seconds ahead at highway speed is effectively unmanageable in a loaded combination vehicle.",
+        "checklist": [
+          "Write the see–decide–act sequence with one example each",
+          "List five vehicle-behavior hazard cues and what each predicts",
+          "State the rail-crossing rules including the placard stop distance",
+          "Write Indiana's move-over rule"
+        ],
+        "practice": "Ride as a passenger for 30 minutes and narrate every hazard you see aloud, with your predicted development ('car at the driveway will pull out behind us'). Log the hazards your driver reacted to before you named them, and the ones you named first.",
+        "scenario": "Approaching a rural rail crossing at dusk, your view down the tracks is blocked by a grain elevator until you are close. Describe your speed, gear, and stopping decisions, and why you will not shift or stop on the tracks themselves."
+      }
+    },
+    {
+      "sectionNumber": 18,
+      "title": "Speed and Space Management",
+      "unit": "Safe Driving Practices & Hazard Perception",
+      "pdfPage": 18,
+      "lessonSlug": "cdl-safe-02-speed-space-management",
+      "teaching": "Speed and space are one budget: speed spends space, and this section teaches you to keep the account positive. The square law is the headline — double the speed, four times the energy — and it explains why the following-distance rule is measured in seconds rather than feet: seconds automatically scale with speed. Your drills make the count physical. You will time real gaps from the passenger seat until 'one-thousand-one' is calibrated in your body, and you will practice the stopping position (rear tires visible) until it feels wrong to stop closer. These are the habits that make Module 4's stopping mathematics personal instead of theoretical.",
+      "prompts": {
+        "explain": "Explain the square law in plain words to a car driver who tailgates trucks, including what it means for the gap he leaves you.",
+        "checklist": [
+          "Write the following-distance rules for under and over 40 mph",
+          "Compute the gap for a 70-foot combination at 30 mph and at 50 mph",
+          "List the four inputs to a safe-speed decision",
+          "Write the stopping-position rule"
+        ],
+        "practice": "From the passenger seat, time the following gap of your vehicle at three different speeds using fixed roadside objects, and record the counts. Then record the gap most cars leave behind the truck ahead of them, and write what that gap means in an emergency stop.",
+        "scenario": "Traffic is flowing at 68 mph in rain on a posted-65 interstate; your combination is loaded high. Set your speed and following distance, defend both numbers to a dispatcher who wants you to 'keep up with traffic,' and cite the physics."
+      }
+    },
+    {
+      "sectionNumber": 19,
+      "title": "Stopping Distance Mathematics",
+      "unit": "Safe Driving Practices & Hazard Perception",
+      "pdfPage": 19,
+      "lessonSlug": "cdl-safe-03-stopping-distance-math",
+      "teaching": "This is the module's arithmetic core, and the workbook treats it that way: you will compute stopping distances until the four components are a reflex. The worked example — 142 + 61 + 32 + 184 ≈ 419 feet at 55 mph — is the number to carry into every following-distance decision for the rest of your career. Notice what the components teach beyond the total: perception is the largest single term, which is why Module 4 put visual search first; lag is the truck-specific tax no car driver understands; and braking distance obeys the square law, which is why 'just 10 over' is never just 10 over. Show all work in the practice task — an answer without the arithmetic is a guess wearing a uniform.",
+      "prompts": {
+        "explain": "Explain each of the four stopping-distance components and name the one a driver can most improve through training, with your reasoning.",
+        "checklist": [
+          "Write the ft/s conversion and the 55 mph worked example",
+          "Compute total stopping distance at 30 mph using the lesson's method",
+          "Compute the braking distance at 45 mph from the 55 mph figure",
+          "State the following gap, in feet, that the 7-second rule gives at 55 mph"
+        ],
+        "practice": "Do the full calculation set: total stopping distance at 40, 55, and 65 mph, showing each component separately. Then stand on a football field or measure 419 feet on a map of streets you know, and write down two intersections on your daily routes separated by about that distance.",
+        "scenario": "A safety manager claims a skilled driver can stop a loaded combination from 55 mph in 250 feet 'with good brakes.' Refute or defend the claim component by component, stating your assumptions about the driver's alertness and the pavement."
+      }
+    },
+    {
+      "sectionNumber": 20,
+      "title": "Intersections, Turns, and Lane Changes on the Road",
+      "unit": "Safe Driving Practices & Hazard Perception",
+      "pdfPage": 20,
+      "lessonSlug": "cdl-safe-04-intersections-turns-lane-changes",
+      "teaching": "Intersections, lane changes, and merges share one structure: a conflict point, a decision made early, and an execution that should feel uneventful. This section breaks your habits down to the beat level — the left–right–left scan, the six-beat lane change, the exit-length check before entering a box — because under pressure you will not rise to your intentions, you will fall to the level of your sequences. The workbook scenarios put you at the three classic traps: the stale green with a short exit, the merge race, and the crossing with a trailer too long for the far side. Write your way through them now, at a desk, where mistakes are free.",
+      "prompts": {
+        "explain": "Explain why the intersection scan ends with a second look to the left rather than the right.",
+        "checklist": [
+          "Write the six beats of a lane change in order",
+          "State the exit rule for intersections and crossings",
+          "List three things you never do on railroad tracks",
+          "Write your stale-green decision procedure"
+        ],
+        "practice": "As a passenger, audit ten intersections and five lane changes made by your driver against this lesson's sequences. Log each deviation (no head check, entered without a visible exit, late signal) and total them by type; the most common deviation is your first coaching target when you drive.",
+        "scenario": "Your combination is 70 feet long. Approaching a signalized crossing of a rail line, traffic is backed up so that only about 50 feet are clear beyond the tracks. Describe your decision and positioning, and what you do when the driver behind you honks."
+      }
+    },
+    {
+      "sectionNumber": 21,
+      "title": "Distraction, Impairment, Aggression, and Defensive Driving",
+      "unit": "Safe Driving Practices & Hazard Perception",
+      "pdfPage": 21,
+      "lessonSlug": "cdl-safe-05-distracted-impaired-defensive",
+      "teaching": "Distraction, impairment, and aggression are the human hazards, and they are managed by doctrine rather than reflex: the phone stays mounted and silent, the impaired stranger gets space and a report, and the aggressive one gets your absence. This section asks you to write your personal phone policy before a fleet writes one for you, and to rehearse the de-escalation script until it is genuinely what you do when your blood is up. Remember the arithmetic that justifies the phone rule: five blind seconds at highway speed is a full stopping distance — you would not close your eyes for 400 feet, and the phone is the same act with better marketing.",
+      "prompts": {
+        "explain": "Explain why the federal phone rule bans reaching for a phone, not just holding one, and connect it to the three distraction types.",
+        "checklist": [
+          "Write your personal in-cab phone policy in three rules",
+          "List five impairment cues and the response to each",
+          "Write your road-rage de-escalation sequence",
+          "State the driver and carrier fine amounts for phone violations"
+        ],
+        "practice": "For one full day, log every urge to check your phone while driving any vehicle, and what triggered it (notification, boredom, habit at lights). Write the system change — settings, placement, or routine — that removes each trigger before your first dispatch.",
+        "scenario": "A motorist cuts off your loaded truck, then brake-checks you twice on a two-lane road with no passing zone. Narrate your next two minutes: speed, space, communication, and the decision points where an unprofessional response could have escalated it."
+      }
+    },
+    {
+      "sectionNumber": 22,
+      "title": "Checkpoint: Safe Driving & Hazard Perception",
+      "unit": "Safe Driving Practices & Hazard Perception",
+      "pdfPage": 22,
+      "lessonSlug": "cdl-safe-checkpoint",
+      "teaching": "Module 4 is the judgment module, and this checkpoint section is where you audit your own judgment honestly. The scenarios you missed are a map of the situations most likely to hurt you: most students discover their gaps cluster — stale greens and merges, or impairment cues and phone discipline. Write yours down without flinching and carry the list into the road sessions, where your instructor can watch for exactly those moments. Judgment improves fastest when it is specific; 'be safer' fixes nothing, but 'I decide stale greens late' fixes a career's worth of intersections. Carry the list into Module 10's road sessions and ask your instructor to weight your routes toward the situations on it; that request, made in writing, is itself part of the professional standard this module teaches.",
+      "prompts": {
+        "explain": "Explain which Module 4 topic your checkpoint misses cluster in, and what real driving situation that cluster predicts for you.",
+        "checklist": [
+          "Record your checkpoint score and missed topics",
+          "Recompute the 55 mph stopping distance from memory and check it",
+          "Write your personal top-three hazard situations to watch on the road",
+          "Confirm your phone policy from Lesson 5 is written and posted in your binder"
+        ],
+        "practice": "Keep a one-day hazard journal in any vehicle: every time traffic forces a brake application, write what the hazard was, when you first saw it, and when you could have seen it. Total your 'late sightings' and identify their common pattern.",
+        "scenario": "Defend or refute, using stopping math: 'On a dry interstate, a 4-second following gap in a 70-foot combination at 65 mph is adequate.' Show every number in your argument."
+      }
+    },
+    {
+      "sectionNumber": 23,
+      "title": "Hours of Service I: The 11, 14, and 30-Minute Rules",
+      "unit": "Hours of Service & Fatigue Management",
+      "pdfPage": 23,
+      "lessonSlug": "cdl-hos-01-limits-11-14-break",
+      "teaching": "Hours of service is arithmetic with legal consequences, and this section makes you do the arithmetic until it is reflexive. The four numbers — 10 off, 11 driving, 14 window, 30-minute break after 8 driving — interact in ways that punish drivers who only learn them separately: the worked example in the lesson shows a day where the window, not the driving limit, ends the driving. Your practice task builds three full days on paper, including a shipper delay, because the day HOS surprises you on the road is the day you learn what your dispatcher already knew. Guard your window like money — that sentence is the module in miniature.",
+      "prompts": {
+        "explain": "Explain why the 14-hour window does not pause for breaks or delays, and what behavior that design is intended to produce in drivers and carriers.",
+        "checklist": [
+          "Write the four core numbers and what each controls",
+          "Work the lesson's example again from a 05:30 start and give the new closing time",
+          "List five activities that count as on-duty time",
+          "State when the 30-minute break must occur in a day with two 4-hour driving blocks"
+        ],
+        "practice": "Build a three-day paper log: Day 1 with a 2-hour shipper delay, Day 2 with a split of driving and loading, Day 3 starting after only a 30-minute break question — compute for each day the window closing time, driving hours used, and the earliest next reset.",
+        "scenario": "At 18:00, with your window closing at 20:00 and 2 driving hours unused, dispatch asks you to take a load 2.5 hours away 'since you have hours.' Show the math, give your answer, and write the exact sentence you say."
+      }
+    },
+    {
+      "sectionNumber": 24,
+      "title": "Logs, ELDs, and Worked Examples",
+      "unit": "Hours of Service & Fatigue Management",
+      "pdfPage": 24,
+      "lessonSlug": "cdl-hos-02-logs-eld-worked-examples",
+      "teaching": "The log is where HOS stops being theory. This section concentrates on the two skills that separate compliant drivers from lucky ones: working a sleeper split without guessing, and handling the bad days — malfunctions, edits, and pressure to make the record prettier than the day was. The split example in the lesson is deliberately worked twice (once in the text, once in your practice task with different numbers) because splits are computed under fatigue, at night, in truck stops; the method has to survive those conditions. Write your split calculations in full sentences of arithmetic — '7 in the berth excludes 7 from the window' — rather than bare numbers, so errors have nowhere to hide.",
+      "prompts": {
+        "explain": "Explain why a qualifying split period pauses the 14-hour window but does not by itself restore a full 11/14 until it is paired.",
+        "checklist": [
+          "Write the four duty statuses",
+          "Work a split: on duty 06:00, work to 15:00, 8 in the sleeper, then compute remaining window",
+          "List the three malfunction duties with their deadlines",
+          "Write the test for whether a move is personal conveyance"
+        ],
+        "practice": "Reconstruct one full day as a paper-log grid from a narrative your instructor provides (or write the narrative yourself from the lesson example), marking every duty change with times and locations; then certify it and note what an inspector would ask about each line.",
+        "scenario": "Your ELD shows a carrier-side edit that removed 45 minutes of your driving time yesterday. Explain what the edit rules say, what you do with the certification prompt, and why signing it as-is is falsification."
+      }
+    },
+    {
+      "sectionNumber": 25,
+      "title": "The 70-Hour Rule, Restarts, and Exceptions",
+      "unit": "Hours of Service & Fatigue Management",
+      "pdfPage": 25,
+      "lessonSlug": "cdl-hos-03-weekly-limits-exceptions",
+      "teaching": "Weekly limits are where drivers discover that HOS is a rolling system, not a daily one: the 70-hour ceiling arrives mid-week, built from days you have already forgotten. This section drills the recap — the running total with days falling off — until you can compute tomorrow's available hours tonight, in the cab, without software. It also fences the exceptions carefully, because every exception in this lesson is a claim an auditor will test against its conditions: adverse means unforeseeable, short-haul means every condition holds daily, and the 16-hour day is a once-per-cycle tool. Write the conditions, not just the benefits, in your checklist below.",
+      "prompts": {
+        "explain": "Explain the rolling recap to a new driver using a bank-account analogy, including what a 'deposit' (a day falling off) is.",
+        "checklist": [
+          "Work a 7-day recap totaling 58 hours and state today's room",
+          "List every condition of the short-haul exception you can recall",
+          "State what the adverse-conditions extension may and may not extend",
+          "Write the rule for the 16-hour extension"
+        ],
+        "practice": "Build an 8-day recap table from a sample week your instructor provides (or invent one totaling near 70), then compute, for each of the next three days, the hours that fall off and your available driving room assuming an 8-hour day today.",
+        "scenario": "A driver claims adverse conditions for a run delayed by a snowstorm that was the lead story on every forecast for two days. Write the audit finding: which condition fails, what limits actually applied, and what the driver's legal options were at hour 14."
+      }
+    },
+    {
+      "sectionNumber": 26,
+      "title": "Fatigue: The Condition the Rules Exist to Prevent",
+      "unit": "Hours of Service & Fatigue Management",
+      "pdfPage": 26,
+      "lessonSlug": "cdl-hos-04-fatigue-management",
+      "teaching": "Fatigue is the one hazard in this program that attacks the instrument doing the detecting — your own judgment — which is why this section replaces self-assessment with instrumentation: the named signs (lane drift, missed exits, memory gaps) are stop orders, not challenges. The equivalence numbers matter for your professional conscience: a day awake performs like a blood-alcohol level that would end your career if it came from a bottle. Your practice task is a sleep audit, because the fix for fatigue is built at home and in the berth across weeks, not at the moment the signs appear on the interstate.",
+      "prompts": {
+        "explain": "Explain why fatigue impairs a driver's ability to judge his own fatigue, and what that implies for how fatigue rules should be designed.",
+        "checklist": [
+          "List six fatigue warning signs in the order you might notice them",
+          "Write the nap protocol with its time limits",
+          "State the two prohibitions in 392.3",
+          "Note the circadian trough hours and your typical schedule's overlap"
+        ],
+        "practice": "Keep a three-day sleep log: bedtime, wake time, perceived quality, caffeine timing, and any daytime sleepiness episodes. Compute your average sleep, compare it with the 7–9 hours adults need, and write the two schedule changes you will make before your first solo week.",
+        "scenario": "At 3 a.m., two hours from delivery, you catch your second lane drift and cannot recall the last exit. Dispatch says the receiver closes at 6 a.m. Write your actions in order, the regulation you rely on, and the exact words you use with dispatch."
+      }
+    },
+    {
+      "sectionNumber": 27,
+      "title": "Checkpoint: Hours of Service & Fatigue",
+      "unit": "Hours of Service & Fatigue Management",
+      "pdfPage": 27,
+      "lessonSlug": "cdl-hos-checkpoint",
+      "teaching": "HOS competence is computational, so this checkpoint section is a computation audit: every missed question names a rule, and your task is to redo that rule's arithmetic by hand until the method — not just the answer — is yours. Drivers rarely violate HOS from defiance; they violate it from arithmetic done late, under pressure, in the dark. The defenses are the habits this section installs: windows computed at dispatch, recaps updated nightly, splits planned before they are needed. Record your score, list the computations you missed, and file the corrected work in your binder where an instructor can see it.",
+      "prompts": {
+        "explain": "Explain which HOS computation — window, split, or recap — you find most error-prone and what personal system you will use to protect it.",
+        "checklist": [
+          "Record your checkpoint score and each missed computation",
+          "Recompute your three weakest problems and show the work",
+          "Write the four daily numbers and the weekly number from memory",
+          "Note your planned recap routine (when, where, on what)"
+        ],
+        "practice": "Take the three-day paper log you built in Lesson 1 and extend it to a full 8-day recap: compute the rolling total for each day and mark the first moment any limit binds. If no limit binds, add a fourth heavy day that makes one bind and show where.",
+        "scenario": "A co-driver argues the 14-hour window 'basically pauses' whenever you stop driving. Correct him precisely: name the two situations in which time genuinely leaves the window calculation, and the rule for everything else."
+      }
+    },
+    {
+      "sectionNumber": 28,
+      "title": "Weight Limits, Axle Rules, and the Bridge Formula",
+      "unit": "Cargo Handling, Weight & Securement",
+      "pdfPage": 28,
+      "lessonSlug": "cdl-cargo-01-weight-limits-axles-bridge",
+      "teaching": "Weight law punishes drivers who learn only the gross number. This section makes you fluent in the full ticket — steers, drives, tandems, gross — and in the two sliding adjustments that move weight between them, including their hard limit: sliding redistributes, it never reduces. The worked example in the lesson is the one to internalize, because its trap (fixing the tandems breaks the drives) is the daily reality of scale work. Your practice task runs you through tickets until reading one takes ten seconds, and your scenario asks the question every driver faces at a shipper's dock with a load that cannot be made legal by any slide.",
+      "prompts": {
+        "explain": "Explain why a load can be legal on gross weight and still be illegal, using the bridge formula's purpose in your answer.",
+        "checklist": [
+          "Write the three federal limits and the practical steer ceiling",
+          "State the direction rules for tandem and fifth-wheel slides",
+          "Compute the per-hole estimate range",
+          "Write the four numbers you read on every scale ticket"
+        ],
+        "practice": "Solve five scale tickets (invent them or use your instructor's set): for each, mark every violation, prescribe the slide or reload that fixes it, and give the predicted post-fix weights. Include one ticket whose only fix is removing freight.",
+        "scenario": "A shipper loads you to 80,400 gross with tandems at 34,800 and insists 'four hundred pounds is nothing; everyone runs it.' Write your response, your legal exposure, and your next three actions in order."
+      }
+    },
+    {
+      "sectionNumber": 29,
+      "title": "Cargo Securement: Working Load Limits and Tie-Down Rules",
+      "unit": "Cargo Handling, Weight & Securement",
+      "pdfPage": 29,
+      "lessonSlug": "cdl-cargo-02-securement-rules-tiedowns",
+      "teaching": "Securement is applied physics with a legal formula, and this section makes you run the formula both ways: from cargo weight to required aggregate WLL, and from a proposed strap arrangement back to the WLL it actually delivers — including the direct-versus-indirect trap that halves a strap's contribution. The count rules and the g-force criteria are the other two legs; a securement plan is not finished until all three are satisfied in writing. Your practice task builds three complete plans for three different loads, because securement judgment is pattern recognition: the third plan will take you a third of the time of the first, and that speed is what a pre-trip inspection actually allows.",
+      "prompts": {
+        "explain": "Explain why the forward performance criterion (0.8g) is higher than the rearward and lateral criteria (0.5g), in terms of what trucks actually do.",
+        "checklist": [
+          "Write the aggregate WLL rule and work it for a 17,500-lb load",
+          "Write the tie-down count rule for articles of 4, 9, 21, and 40 feet",
+          "State the re-inspection intervals",
+          "List three things that silently reduce a strap's real WLL"
+        ],
+        "practice": "Write three full securement plans: (a) a 9,000-lb machine on a flatbed, (b) a 28-foot bundle of steel beams totaling 30,000 lbs, (c) palletized freight in a van. For each: tie-down count, type, WLL arithmetic shown, blocking, and your re-check schedule.",
+        "scenario": "An inspector finds your 20,000-lb load held by three indirect straps rated 5,400 lbs WLL each. Compute the aggregate WLL the system actually provides, state the shortfall, and describe your corrective action before the truck may move."
+      }
+    },
+    {
+      "sectionNumber": 30,
+      "title": "Loading, Distribution, and En-Route Cargo Duties",
+      "unit": "Cargo Handling, Weight & Securement",
+      "pdfPage": 30,
+      "lessonSlug": "cdl-cargo-03-loading-distribution-inspection",
+      "teaching": "This section is about the load as a living thing: it settles, shifts, loses pieces at docks, and changes its balance at every stop, while the paperwork pretends it is static. Your job as the driver is to keep the physical load and the legal record in agreement — weights legal at every scale, securement tensioned at every check, exceptions written at the dock where they happen. The drills below build the two habits that accomplish that: a loading plan written before the first pallet moves, and a re-inspection rhythm that treats every delivery as a new load. Drivers who plan loads rarely meet inspectors with problems; drivers who accept loads meet them professionally instead.",
+      "prompts": {
+        "explain": "Explain why a half-empty trailer after two deliveries must be treated as a new load rather than the remainder of the old one.",
+        "checklist": [
+          "Write your en-route inspection schedule",
+          "List what each cargo check looks for (five items)",
+          "State what SL&C does and does not cover",
+          "Write the three facts you verify before signing any bill of lading"
+        ],
+        "practice": "Draw a trailer loading plan for a mixed load: 6 pallets at 3,500 lbs each, 4 pallets at 1,200 lbs each, and 2 crates at 800 lbs. Show placement by weight, your predicted axle split, and the securement you install at each layer.",
+        "scenario": "At a receiver, the dock removes the rear four pallets and your straps now hang loose over the remaining freight, which has walked six inches toward the doors. Describe your inspection findings, your re-securement, and the balance question you answer before the next highway segment."
+      }
+    },
+    {
+      "sectionNumber": 31,
+      "title": "Hazardous Materials Awareness for Every Driver",
+      "unit": "Cargo Handling, Weight & Securement",
+      "pdfPage": 31,
+      "lessonSlug": "cdl-cargo-04-hazmat-awareness",
+      "teaching": "Hazmat awareness is a recognition skill: the endorsed driver hauls placarded freight, but every driver must be able to read a shipping paper, verify a placard, and refuse what is not theirs to haul. This section fixes the threshold numbers (Table 1 any quantity, Table 2 at 1,001 lbs), the papers-within-reach rule, and the incident script — stop, secure, warn, call, with the ID number ready. Notice how the module's themes converge here: a hazmat load is cargo whose securement, weight, and documentation failures are measured in evacuations rather than citations, and the driver's two minutes of verification at the dock are the cheapest safety device in the entire system.",
+      "prompts": {
+        "explain": "Explain why the shipping papers must be reachable by a belted driver and findable by responders when the driver cannot speak.",
+        "checklist": [
+          "Write the Table 1 and Table 2 placarding thresholds",
+          "List the required shipping-paper entries in order",
+          "State three handling rules that bind every driver near placarded loads",
+          "Write your incident call script with the two key facts first"
+        ],
+        "practice": "Given three sample shipping papers (from your instructor or composed from the lesson), identify for each: whether placards are required, which placards, and whether a non-endorsed driver may haul it. Show your threshold arithmetic for each.",
+        "scenario": "A dock loads 900 lbs of Table 2 corrosive and 200 lbs of a Table 1 material onto your trailer and says, 'Under a thousand pounds total for the corrosive — you're fine without the endorsement.' Identify every error in that statement and your correct course of action."
+      }
+    },
+    {
+      "sectionNumber": 32,
+      "title": "Checkpoint: Cargo, Weight & Securement",
+      "unit": "Cargo Handling, Weight & Securement",
+      "pdfPage": 32,
+      "lessonSlug": "cdl-cargo-checkpoint",
+      "teaching": "Module 6 is arithmetic under law, and this checkpoint section is your computation record. Weight tickets, WLL sums, tie-down counts, and placard thresholds are all pass/fail numbers with no partial credit at a scale house or a roadside inspection. If your misses cluster in one family — most students find it is either slide directions or WLL counting — drill that family with five fresh problems before Module 7, because the same arithmetic returns in trip planning and on the skills test's questions. File your worked solutions; an inspector's question you have already answered on paper is a question you will answer calmly in person.",
+      "prompts": {
+        "explain": "Explain which Module 6 computation family you find least intuitive and the check you will run on yourself before trusting your first answer.",
+        "checklist": [
+          "Record your checkpoint score and missed families",
+          "Rework each missed computation in full",
+          "Write the three weight limits and the WLL rule from memory",
+          "List your cargo re-inspection intervals"
+        ],
+        "practice": "Create three original problems — one scale ticket, one WLL arrangement, one tie-down count — exchange with a classmate if possible, solve theirs, and grade each other's work against the lesson rules.",
+        "scenario": "Defend this statement with numbers: 'A driver can be fully legal on securement count and still illegal on securement strength.' Give a concrete arrangement that proves it."
+      }
+    },
+    {
+      "sectionNumber": 33,
+      "title": "Night Driving: Vision, Glare, and Fatigue Discipline",
+      "unit": "Driving in Special Conditions (Night, Weather, Mountains, Emergencies)",
+      "pdfPage": 33,
+      "lessonSlug": "cdl-conditions-01-night-driving",
+      "teaching": "Night driving collapses the margin this program has spent four modules building: your visible world shrinks to a pool of light smaller than your stopping distance at highway speed. This section makes that collision of numbers personal — you will compute the maximum honest speed for your own headlights on low and high beam, and you will plan a night run backward from sleep the way Module 5 taught. The glare and scanning techniques are simple to state and hard to remember at 3 a.m., which is why they are written here, in advance, in your own words: the driver you are at midnight is the student who prepared at noon.",
+      "prompts": {
+        "explain": "Explain 'overdriving your headlights' using the two distances from this lesson, and state the speed policy it forces.",
+        "checklist": [
+          "Write the low- and high-beam illumination distances and the 55 mph stopping distance",
+          "State the dimming distances in both directions",
+          "List your glare-recovery steps in order",
+          "Write your night fatigue plan: sleep, nap, caffeine, stop rule"
+        ],
+        "practice": "Compute your maximum night speeds: using the stopping-distance method from Module 4, find the speed whose total stopping distance equals 250 feet (low beam) and 450 feet (high beam). Show the component arithmetic for both.",
+        "scenario": "On a dark two-lane at 50 mph, an oncoming truck fails to dim its high beams and a deer is standing at your right edge line. Sequence your vision, speed, and lane actions over the next five seconds and justify each."
+      }
+    },
+    {
+      "sectionNumber": 34,
+      "title": "Rain, Fog, Ice, and Winter Operations",
+      "unit": "Driving in Special Conditions (Night, Weather, Mountains, Emergencies)",
+      "pdfPage": 34,
+      "lessonSlug": "cdl-conditions-02-weather-fog-ice",
+      "teaching": "Weather driving is subtraction, and this section practices the subtractions before the sky does them for you: speed for rain, speed again for fog, nearly everything for ice. The two recoveries in this lesson — hydroplaning and the fog exit — share a counterintuitive core: the correct action is restraint (no inputs on planing tires; leaving the road entirely in fog) at the moment instinct screams for action. Write both procedures until they feel like policy. Your scenario work applies the chain-law and bridge-deck facts to a real route decision, because winter competence is mostly decided the night before, in the trip plan, not on the grade.",
+      "prompts": {
+        "explain": "Explain why the first minutes of rain are the most slippery, and what that means for a driver whose route starts as the storm does.",
+        "checklist": [
+          "Write the hydroplaning recovery in order",
+          "State the fog rules: lights, speed basis, exit condition",
+          "List four black-ice tells",
+          "Note your route states' chain requirements for the current season"
+        ],
+        "practice": "Plan a 300-mile winter route (instructor assigns or invent one crossing two grades): mark bridge decks, chain-up areas, and safe parking at 50-mile intervals; then write the go/no-go criteria you would apply at departure and at each parking point.",
+        "scenario": "Freezing rain begins two hours into a night run; the road is glazing, spray has vanished, and you are 40 minutes from the receiver with an appointment. Describe your decision, your communications, and where exactly you stop the truck."
+      }
+    },
+    {
+      "sectionNumber": 35,
+      "title": "Mountain and Grade Driving",
+      "unit": "Driving in Special Conditions (Night, Weather, Mountains, Emergencies)",
+      "pdfPage": 35,
+      "lessonSlug": "cdl-conditions-03-mountain-grade-driving",
+      "teaching": "Grades convert altitude into heat, and the whole lesson is choosing in advance which system absorbs it: engine first, brakes in snubs, speed never. This section makes you plan a named descent end to end — sign reading, gear choice, snub targets, ramp locations — because on the mountain there is no time to invent the plan. The fade-recognition signs (smell, smoke, rising effort) are written as a checklist to memorize; they are the last warnings the truck gives before the ramp becomes the plan. Notice the cross-links: the snub technique is Module 3, the stopping math is Module 4, and the fatigue discipline is Module 5 — the mountain is where the course starts grading you on everything at once.",
+      "prompts": {
+        "explain": "Explain the energy accounting of a long descent: the three places potential energy can go, and which one the driver is managing to avoid.",
+        "checklist": [
+          "Write the pre-descent checklist (sign, brakes, gear)",
+          "State the snub rhythm with its 5 mph figures",
+          "List three fade warning signs",
+          "Write the escape-ramp procedure and the two prohibitions around ramps"
+        ],
+        "practice": "Plan a descent: 7 miles at 6%, gross 78,000 lbs, dry pavement, posted truck speed 35 mph. Write your gear choice reasoning, target speed, snub plan, ramp awareness, and the two conditions that would make you stop at the top instead.",
+        "scenario": "Halfway down a grade your brakes smell hot and the pedal needs noticeably more pressure for the same effect; an escape ramp is signed 1 mile ahead and the grade eases in 3 miles. Describe your decision process and actions, minute by minute."
+      }
+    },
+    {
+      "sectionNumber": 36,
+      "title": "Emergencies: Skids, Blowouts, Brake Failure, and Crash Duties",
+      "unit": "Driving in Special Conditions (Night, Weather, Mountains, Emergencies)",
+      "pdfPage": 36,
+      "lessonSlug": "cdl-conditions-04-emergencies-skids",
+      "teaching": "Emergencies are the one part of driving where there is no time to think, so this section exists to do the thinking now. Each failure in the lesson has a short, ordered script — skid, swing, blowout, brake failure, steering failure — and the workbook drills are recitations until the scripts are recall-fast. Notice the pattern across scripts: the first action is almost always to undo the input that caused the failure (release the brake, ease the throttle) rather than to add a new one. Panic adds inputs; training removes them. Your scenario work puts the scripts under mild pressure on paper so the first real test of them is not also the first rehearsal.",
+      "prompts": {
+        "explain": "Explain why 'release the brake' is the correct first move in both the drive-wheel skid and the trailer swing, using how a rolling tire grips.",
+        "checklist": [
+          "Write all five emergency scripts in order, from memory",
+          "State the two prohibitions in brake failure",
+          "List the post-crash duties in order",
+          "Note triangle placement distances for a divided highway"
+        ],
+        "practice": "Run a tabletop drill with a partner: they call a failure at random ('steer blowout, 60 mph, rain'), you narrate your script aloud in real time; swap roles for ten rounds. Log every hesitation or wrong step and re-drill those scripts twice more.",
+        "scenario": "Your trailer begins to swing on a wet downgrade at 45 mph with a car beside the trailer. Narrate your next five seconds and your next thirty, and explain why the trailer hand brake stays untouched."
+      }
+    },
+    {
+      "sectionNumber": 37,
+      "title": "Checkpoint: Special Conditions & Emergencies",
+      "unit": "Driving in Special Conditions (Night, Weather, Mountains, Emergencies)",
+      "pdfPage": 37,
+      "lessonSlug": "cdl-conditions-checkpoint",
+      "teaching": "Module 7 covers the conditions under which good drivers are separated from lucky ones, and this checkpoint section is deliberately scenario-heavy: at night, in fog, on a grade, the exam is never vocabulary. Record your misses by condition rather than by question — a cluster in grade doctrine means re-planning a descent on paper; a cluster in emergencies means re-reciting the five scripts aloud until they are reflex. These are the lowest-frequency, highest-severity topics in the program, and the workbook treats your fluency here as a safety credential your instructor will ask about before the road sessions.",
+      "prompts": {
+        "explain": "Explain which special condition you judge most dangerous for a new driver and defend the judgment with the physics or physiology involved.",
+        "checklist": [
+          "Record your checkpoint score and misses by condition",
+          "Write the five emergency scripts' first actions",
+          "State the night speed rule and the fog exit rule",
+          "List fade's three warning signs"
+        ],
+        "practice": "Write a one-page 'worst day' plan: a night descent in freezing rain at the end of a long duty day. Sequence every decision — including the decision not to descend — and cite the lesson rule behind each.",
+        "scenario": "Argue both sides, then decide: 'An escape ramp should be a last resort because of the damage and cost.' Use the energy math and the failure sequence to reach a professional conclusion."
+      }
+    },
+    {
+      "sectionNumber": 38,
+      "title": "Driver Health: Medical Certification and Life on the Road",
+      "unit": "Health, Wellness & Whistleblower/Coercion Rules",
+      "pdfPage": 38,
+      "lessonSlug": "cdl-health-01-medical-wellness",
+      "teaching": "Your body is the one piece of equipment in this program that cannot be swapped at a terminal, and this section treats its maintenance with the same scheduled seriousness as the truck's. The certification numbers — 140/90, 24 months, 20/40 — are the inspection criteria; apnea, blood pressure, and glucose control are the systems most likely to fail inspection; and the daily routines in the practice task are the preventive maintenance. Drivers plan careers in decades, and the arithmetic is unforgiving: the habits of your first year are the health of your twentieth. Build the routine now, while building it is still easy.",
+      "prompts": {
+        "explain": "Explain why sleep apnea is simultaneously a medical-certification issue and a crash-risk issue, and why CPAP treatment resolves both.",
+        "checklist": [
+          "Write your card's expiration date and your renewal reminder plan",
+          "List the three defining driver-health conditions and one lever for each",
+          "Write your fuel-stop movement routine",
+          "Note the rule for medications with drowsiness warnings"
+        ],
+        "practice": "Design your road-day health system: a cooler-stocking list for three days, a ten-minute stop routine, a sleep-protection plan for irregular hours, and the two metrics (BP and sleep quality) you will track monthly. Bring it to your advising session.",
+        "scenario": "A driver learns his blood pressure is 152/96 at a renewal exam and receives a one-year card. He asks whether to 'just find a different examiner next time.' Explain what the standards require, why examiner-shopping fails, and the plan that earns his two-year card back."
+      }
+    },
+    {
+      "sectionNumber": 39,
+      "title": "Drug & Alcohol Rules and the Testing Program",
+      "unit": "Health, Wellness & Whistleblower/Coercion Rules",
+      "pdfPage": 39,
+      "lessonSlug": "cdl-health-02-drugs-alcohol-testing",
+      "teaching": "This section exists so that no student of this program ever learns the testing rules from a collection-site poster. The thresholds are few and absolute — 0.04, 4 hours, 8 and 32 hours, 50% and 10% random rates — and the consequences are national and durable through the Clearinghouse. The marijuana and CBD paragraphs deserve your second reading: they are the two topics on which new drivers most often hold confident, wrong beliefs imported from state law and storefront marketing. Your workbook work documents your understanding in writing, because 'I didn't know' is not a defense the system recognizes, and after this lesson it would not be true.",
+      "prompts": {
+        "explain": "Explain why federal marijuana prohibition binds CDL drivers in states that have legalized it, and why CBD products are a distinct trap.",
+        "checklist": [
+          "Write the alcohol thresholds: violation level, removal band, pre-duty hours",
+          "List the six testing occasions",
+          "Write the post-accident testing windows and criteria",
+          "Outline the return-to-duty steps in order"
+        ],
+        "practice": "Write your personal compliance plan: prescription documentation you will carry, your policy on CBD and supplements, your random-test readiness (ID, availability), and the phone call you make within the post-accident windows if you are ever in a qualifying crash.",
+        "scenario": "A co-driver offers you a CBD gummy for back pain at a truck stop, saying, 'There's no THC in these, it's legal everywhere.' Write your response and the reasoning, including what a contaminated product would cost you."
+      }
+    },
+    {
+      "sectionNumber": 40,
+      "title": "Whistleblower Protections and the Coercion Rule",
+      "unit": "Health, Wellness & Whistleblower/Coercion Rules",
+      "pdfPage": 40,
+      "lessonSlug": "cdl-health-03-whistleblower-coercion",
+      "teaching": "Rights that are not known in advance are usually exercised too late, which is why this section is short, specific, and written down. The two citations — 49 USC 31105 and 49 CFR 390.13 — belong in your binder next to your HOS tables, because the moment you need them is a moment when you will not be researching calmly. Your practice task is a documentation drill: turning a pressured phone call into a same-day written record is a learnable skill, and like every skill in this program it is cheaper to acquire on paper. Remember the standard that protects you — a real rule, or a reasonable apprehension of serious injury — and the habit that proves it: facts, dates, names, saved messages.",
+      "prompts": {
+        "explain": "Explain the difference between the STAA's whistleblower protection and the coercion rule — what conduct each one targets and when each applies.",
+        "checklist": [
+          "Write both citations and what each prohibits",
+          "State the OSHA filing deadline",
+          "List three forms of adverse action",
+          "Write the model refusal sentence from the lesson and adapt it to an overweight-load refusal"
+        ],
+        "practice": "Documentation drill: invent a pressured dispatch call (out of hours, load waiting) and write the same-day record you would create — date, time, who said what, your response, and where the evidence is stored. Then write the NCCDB complaint summary in five sentences.",
+        "scenario": "A receiver's dock supervisor tells you, 'Sign that the count is right or your carrier loses this account,' while the count is visibly short. Identify the rules in play, your documentation steps, and the exact words of your refusal."
+      }
+    },
+    {
+      "sectionNumber": 41,
+      "title": "Checkpoint: Health, Wellness & Driver Rights",
+      "unit": "Health, Wellness & Whistleblower/Coercion Rules",
+      "pdfPage": 41,
+      "lessonSlug": "cdl-health-checkpoint",
+      "teaching": "Module 8 protects the driver rather than the freight, and this checkpoint section is the record that you know where the protections live before the day you need them. The numbers here are few — 140/90, 0.04, 4 hours, 8 and 32, 180 days — but they are the numbers that decide whether a bad day becomes a bad career. If your misses cluster in the testing program, re-read Lesson 2's Clearinghouse paragraph; if they cluster in rights, re-read Lesson 3 and redo its documentation drill. Either way, file the corrected work: the binder you are building is the professional portfolio of a driver who knows the rules that govern his own working life.",
+      "prompts": {
+        "explain": "Explain which Module 8 protection you think a new driver is most likely to need in the first year, and what early habit makes it usable.",
+        "checklist": [
+          "Record your checkpoint score and missed topics",
+          "Write the alcohol thresholds and testing windows from memory",
+          "Write both rights citations and the OSHA deadline",
+          "Confirm your personal compliance plan from Lesson 2 is in your binder"
+        ],
+        "practice": "Write a one-page 'driver's rights card' for your cab visor: the refusal standards, the coercion definition, the two complaint channels, the deadline, and your documentation checklist — in language you could read aloud under stress.",
+        "scenario": "A carrier's safety director says, 'We support refusals, but drivers who refuse too often find their miles dry up — nothing we can do about that.' Analyze this statement under 31105: what makes it legally dangerous for the carrier, and what should the driver document from that day forward?"
+      }
+    },
+    {
+      "sectionNumber": 42,
+      "title": "Trip Planning: Routes, Restrictions, and Time Math",
+      "unit": "Trip Planning, Maps & Documentation",
+      "pdfPage": 42,
+      "lessonSlug": "cdl-trip-01-route-planning-maps",
+      "teaching": "Trip planning is the module where every previous module reports for duty: HOS windows, cargo checks, weather doctrine, and grade awareness all become entries in one written plan. This section trains the two habits that distinguish planners from drivers who merely depart — realistic average speeds instead of speed-limit fantasies, and parking chosen in advance against the window instead of discovered in desperation at its edge. Your practice task produces a complete plan for a real corridor, with the HOS proof written out, because a plan that cannot show its own legality is a hope with a route drawn on it.",
+      "prompts": {
+        "explain": "Explain why planning speed must be lower than the posted limit even on an all-interstate route, naming at least three consumers of the difference.",
+        "checklist": [
+          "Write the worked example from the lesson with a 05:00 start",
+          "Compute wheel time for 475 miles at 45 and at 52 mph",
+          "List what a complete trip plan contains (at least seven items)",
+          "State the clearance-margin rule"
+        ],
+        "practice": "Build a full trip plan: Indianapolis to Nashville (about 290 miles) with a 10:00 delivery appointment next day. Include route, atlas checks (restrictions, grades, clearances), fuel/inspection stops, parking primary and fallback, and the HOS proof from a 14:00 departure today.",
+        "scenario": "Your plan assumed 52 mph average; construction and weather have delivered 41 mph for the first three hours and your delivery window is now impossible legally. Write the revised plan summary and the exact notification you send dispatch, with the new math shown."
+      }
+    },
+    {
+      "sectionNumber": 43,
+      "title": "Documentation: Bills of Lading, Shipping Papers, and Permits",
+      "unit": "Trip Planning, Maps & Documentation",
+      "pdfPage": 43,
+      "lessonSlug": "cdl-trip-02-paperwork-bol-shipping",
+      "teaching": "Documentation is the driver's memory made admissible, and this section builds the envelope habit: verify at pickup, note exceptions before signatures, photograph both ends, and keep the set — bill, papers, scale tickets, permits — in order. The two dock scenarios in your practice work are the ones that generate freight claims in real life: the count the shipper swears by and the damage nobody saw. Your written responses are rehearsals for conversations that go better the second time you have them, and the dock is a poor place for a first attempt. Notice, too, how this lesson rhymes with the DVIR and the coercion record: in every case, the professional's protection is a fact written down at the time it was true.",
+      "prompts": {
+        "explain": "Explain why an exception noted at pickup is worth more than the same fact proven at delivery, using how freight claims are decided.",
+        "checklist": [
+          "List the five verifications before signing a bill of lading",
+          "Write a model exception notation for damaged packaging",
+          "List the vehicle documents that ride in the cab",
+          "State the hazmat papers rule for driving and for stepping out"
+        ],
+        "practice": "Assemble a model trip envelope for the Nashville run from Lesson 1: list every document in order, write the pickup verification checklist you would run, and compose the delivery POD notations for two scenarios (clean delivery; one pallet short and one crushed).",
+        "scenario": "A receiver refuses two pallets as damaged and tells you to 'just take them back to the shipper, no paperwork needed.' Describe your actions at the dock, the notations you require, and the call you make before the wheels move."
+      }
+    },
+    {
+      "sectionNumber": 44,
+      "title": "Fuel, Stops, and Professional Communication",
+      "unit": "Trip Planning, Maps & Documentation",
+      "pdfPage": 44,
+      "lessonSlug": "cdl-trip-03-fuel-stops-communication",
+      "teaching": "Stops and messages are the connective tissue of a trip, and both obey the same law: do them once, do them early, and write them down. This section's drills are short because the skills are small — a combined-stop plan takes five lines, an ETA update takes three — but their compound interest across a career is enormous: windows preserved, detention paid, appointments kept, and a reputation for numbers that can be trusted. The scenario work rehearses the two conversations drivers most often postpone (the delay call and the breakdown call) so that postponement stops feeling like an option. Fleets promote the drivers whose messages they can plan around; this page is where that reputation starts, one accurate ETA at a time.",
+      "prompts": {
+        "explain": "Explain why a driver's ETA history functions as a professional reputation inside a fleet.",
+        "checklist": [
+          "Write your combined-stop checklist (five purposes)",
+          "State the ETA formula",
+          "List the four detention timestamps",
+          "Write the four facts of a breakdown notification"
+        ],
+        "practice": "For the Nashville plan from Lesson 1, mark the combined stops: for each, give the location, the purposes it serves, the minutes it costs the window, and the HOS rule it satisfies. Then write the three messages (departure, mid-trip update, arrival) you would send, with times.",
+        "scenario": "You are 90 minutes behind plan after a shipper delay, and your delivery appointment will be missed by about an hour. Write the dispatch message: facts, new ETA with its math, HOS impact, and the decision you need from them."
+      }
+    },
+    {
+      "sectionNumber": 45,
+      "title": "Checkpoint: Trip Planning & Documentation",
+      "unit": "Trip Planning, Maps & Documentation",
+      "pdfPage": 45,
+      "lessonSlug": "cdl-trip-checkpoint",
+      "teaching": "Module 9 turns knowledge into itinerary, and this checkpoint section is your planning audit. The computations — wheel time at planning speeds, window checks, ETA revisions — are the same ones a safety manager will run on your first solo plans, so run them here first and keep the work. If your misses cluster in documentation, redo the trip-envelope exercise from Lesson 2; if in time math, rebuild the Nashville plan with harsher assumptions until its HOS proof survives them. Module 10 will grade these plans with a steering wheel, and the range is a much more expensive classroom than this page. Keep the corrected plan in the front of your binder — it is the template your first solo plans will be built from, and the standard they will be audited against.",
+      "prompts": {
+        "explain": "Explain which part of trip planning — route, time, or documents — you consider most likely to fail a new driver, with a real failure chain for your choice.",
+        "checklist": [
+          "Record your checkpoint score and missed topics",
+          "Recompute the checkpoint's time-math problem with a 05:30 start and a 30-minute break",
+          "Write the contents of a complete trip plan from memory",
+          "List the cab document set"
+        ],
+        "practice": "Rebuild the Nashville plan from Lesson 1 assuming a winter storm cuts planning speed to 42 mph and adds one mandatory stop. Show the revised HOS proof and the dispatch notification it requires.",
+        "scenario": "A safety manager rejects your plan with the note 'optimistic.' Identify the three most likely optimism errors in a new driver's plan and the conservative correction for each."
+      }
+    },
+    {
+      "sectionNumber": 46,
+      "title": "BTW Range I: Backing Maneuvers (Supervised, In-Person)",
+      "unit": "Behind-the-Wheel Range & Public Road (Supervised, In-Person)",
+      "pdfPage": 46,
+      "lessonSlug": "cdl-btw-01-range-backing-maneuvers",
+      "teaching": "These ten hours happen on the range, not on this page — the workbook's role is to hold your setup diagrams, your instructor's corrections, and your run log between sessions. Treat the run log as data: maneuver, result, encroachments, pull-ups, and the one correction your instructor repeated most. Across sessions that log is your learning curve, and it is the evidence behind the proficiency sign-off — which, like every BTW sign-off in this program, is earned in person, in the vehicle, under observation. Bring the diagrams from Module 3 and correct them in a different color after each session; the corrections are the course.",
+      "prompts": {
+        "explain": "Explain why the alley dock is graded as the capstone maneuver and which earlier skills it draws on at once.",
+        "checklist": [
+          "Record each session's runs: maneuver, result, encroachments, pull-ups",
+          "Write your instructor's most-repeated correction verbatim",
+          "Update your setup diagrams after each session",
+          "Note your consecutive-success counts toward sign-off for each maneuver"
+        ],
+        "practice": "After each range session, write the geometry debrief: pick your worst run, sketch the setup and the trailer's path, mark where the maneuver was actually lost, and write the setup change that would have prevented it.",
+        "scenario": "On your best alley-dock run, everything worked. Write the run as a coaching script for a student who keeps cutting the turn early — setup, reference points, and the moment to straighten — in the order you performed it."
+      }
+    },
+    {
+      "sectionNumber": 47,
+      "title": "BTW Range II: Pre-Trip, Coupling, and Vehicle Control (Supervised, In-Person)",
+      "unit": "Behind-the-Wheel Range & Public Road (Supervised, In-Person)",
+      "pdfPage": 47,
+      "lessonSlug": "cdl-btw-02-range-pretrip-coupling-practice",
+      "teaching": "This workbook section is your range record for the inspection and coupling proficiencies: the defect-injection score sheet (planted versus found), your coupling step-times, and the instructor's sign-offs as they accumulate. The page cannot earn the hours — only the range can — but it can make the range hours efficient: students who review the sequence and their misses the night before a session convert noticeably faster, and the log below is structured for exactly that review. Record every planted defect you missed with the same honesty as the ones you caught; the missed list is the syllabus of your next session.",
+      "prompts": {
+        "explain": "Explain why defect injection is a fairer test of inspection skill than a fault-free vehicle, and what it reveals that recitation hides.",
+        "checklist": [
+          "Log each defect-injection run: planted, found, missed",
+          "Record coupling and uncoupling times across repetitions",
+          "Write the air brake test numbers from memory before each session",
+          "Track sign-offs earned and remaining in this lesson"
+        ],
+        "practice": "Write your personal pre-trip trouble list: the five items you most often omit or rush, with the physical cue (touch point, position, phrase) you will use to anchor each one. Update the list after every session based on the run log.",
+        "scenario": "Your tug test passes, but the flashlight shows the jaws closed on the kingpin's head rather than the shank. Narrate your correction — full re-coupling sequence — and explain to an imaginary trainee why the tug alone did not clear this truck."
+      }
+    },
+    {
+      "sectionNumber": 48,
+      "title": "BTW Public Road I: City and Highway Driving (Supervised, In-Person)",
+      "unit": "Behind-the-Wheel Range & Public Road (Supervised, In-Person)",
+      "pdfPage": 48,
+      "lessonSlug": "cdl-btw-03-public-road-city-highway",
+      "teaching": "The road log in this section is the heart of your BTW record: route, conditions, rubric scores by segment, and the debrief's top corrections, session by session. Its purpose is pattern-finding — across ten hours, your errors will cluster (most students find two recurring items account for most lost points), and the cluster is where Module 11's preparation will concentrate. The workbook also holds your commentary self-assessment: the hazards you narrated versus the ones your instructor narrated for you are a direct measure of your perception lead, and watching the second list shrink is watching yourself become a driver.",
+      "prompts": {
+        "explain": "Explain why the debrief, rather than the drive itself, is where most road-session learning occurs, and what that requires of your note-taking.",
+        "checklist": [
+          "Log every road session: route, conditions, rubric scores, top corrections",
+          "Track your two recurring error items across sessions",
+          "Record hazards you missed that your instructor narrated",
+          "Note the route types completed toward readiness"
+        ],
+        "practice": "After each road session, write the segment debrief within the hour: the three moments your instructor flagged, what the rubric counted, and the specific adjustment you will make next session. Bring the page to the next drive and read it before starting the engine.",
+        "scenario": "Describe your worst moment across the road sessions so far as a coaching case: the setup, the error, the recovery, and the rule from Modules 3–4 that would have prevented it — written for a student about to drive the same route."
+      }
+    },
+    {
+      "sectionNumber": 49,
+      "title": "BTW Public Road II: Advanced Conditions and Test Routes (Supervised, In-Person)",
+      "unit": "Behind-the-Wheel Range & Public Road (Supervised, In-Person)",
+      "pdfPage": 49,
+      "lessonSlug": "cdl-btw-04-public-road-advanced",
+      "teaching": "This section holds your mock-test record — the closest thing in the program to a transcript of your readiness. Each mock is logged with its route, its automatic-failure risks (there must be none), its point errors by category, and the debrief's verdict. The pattern across mocks matters more than any single score: point errors should migrate from control categories to perception categories and then shrink, and your workbook narrative should be able to tell that story with numbers. When the consecutive-pass standard is met, this section becomes part of the completion evidence your instructor signs — keep it complete, dated, and honest.",
+      "prompts": {
+        "explain": "Explain why consecutive passing mocks, rather than a single best performance, are the program's readiness gate for the state test.",
+        "checklist": [
+          "Log every mock test: route, conditions, point errors by category, verdict",
+          "Track automatic-failure risks encountered and how each was handled",
+          "Record your perception debrief notes separately from control notes",
+          "Note the date the readiness standard was met and your instructor's sign-off"
+        ],
+        "practice": "Write the full debrief of your most recent mock test as the examiner would: every scored item, the rubric language for each error, and the corrective drill assigned. Compare it with your first mock's debrief and summarize the change in one paragraph.",
+        "scenario": "On a familiar route you realize you have stopped narrating hazards and are 'just driving.' Diagnose the risk precisely, and write the commentary routine you will restart on the next session to restore your perception lead."
+      }
+    },
+    {
+      "sectionNumber": 50,
+      "title": "Checkpoint: Behind-the-Wheel Proficiency Review",
+      "unit": "Behind-the-Wheel Range & Public Road (Supervised, In-Person)",
+      "pdfPage": 50,
+      "lessonSlug": "cdl-btw-checkpoint",
+      "teaching": "This section is the BTW audit page, and it should read like one: every proficiency in the module, its sign-off date, the instructor's initials, and — for any skill that needed extra sessions — the honest count of attempts it took. There is no shame column in an audit; there is only complete and incomplete. Bring this page to the checkpoint conference completed in pencil, leave it in ink, and keep it with your completion documents: employers and auditors both respect a driver whose training record is exact, and the habit of exact records is the same one this program taught you for logs, DVIRs, and bills of lading. The record is the driver, on paper.",
+      "prompts": {
+        "explain": "Explain, in your own words, why this program refuses to let any written assessment substitute for an observed BTW proficiency.",
+        "checklist": [
+          "List every BTW proficiency with its sign-off date and instructor initials",
+          "Record any skill that required extra sessions and the attempt count",
+          "Write the readiness-gate evidence: mock test dates and verdicts",
+          "Note any item the checkpoint conference flagged for one more session"
+        ],
+        "practice": "Conduct a self-audit against the proficiency sheet: for each skill, write your honest current standard (test-ready, nearly, not yet) before the conference, then record the instructor's assessment beside it and note every place the two disagreed.",
+        "scenario": "A classmate asks you to confirm he 'had' the coupling proof down last week so the instructor will sign it without a re-check. Explain your answer, the standard involved, and what you would offer to do instead."
+      }
+    },
+    {
+      "sectionNumber": 51,
+      "title": "Knowledge Test Preparation: General, Air Brakes, Combination",
+      "unit": "CDL Skills & Knowledge Exam Preparation",
+      "pdfPage": 51,
+      "lessonSlug": "cdl-exam-01-knowledge-test-prep",
+      "teaching": "Knowledge-test preparation is a measurement exercise, and this section is the lab notebook: every practice battery logged with its date, conditions (timed, closed-book), total score, and domain scores. The domain table is the point — a 90% average built on a 60% domain is a failing test wearing a costume, and the BMV does not grade on the average of your knowledge, it grades each test's questions as they come. Use the log to schedule your real test by evidence (two consecutive batteries at 88%+, no domain under 80%) rather than by calendar pressure, and write your test-day logistics here while they are still boring details instead of morning-of emergencies.",
+      "prompts": {
+        "explain": "Explain why domain-level scoring of practice tests predicts real-test outcomes better than overall percentage.",
+        "checklist": [
+          "Log every practice battery: date, total, and domain scores",
+          "List your two weakest domains and the module lessons assigned to each",
+          "Write your test-day document checklist",
+          "Record the scheduling standard and the date you met it"
+        ],
+        "practice": "Take one full timed practice battery now (General Knowledge format), score it by domain, and write the study plan the results dictate — specific lessons, specific numbers, and the date of your next battery.",
+        "scenario": "A classmate plans to 'just re-read the manual the night before' and skip practice batteries. Using the fatigue science from Module 5 and the diagnosis argument from this lesson, write the advice you would give him and the standard you would propose instead."
+      }
+    },
+    {
+      "sectionNumber": 52,
+      "title": "The Skills Test: Pre-Trip, Control, and Road — Test Day",
+      "unit": "CDL Skills & Knowledge Exam Preparation",
+      "pdfPage": 52,
+      "lessonSlug": "cdl-exam-02-skills-test-day",
+      "teaching": "Test day is a performance of things already learned, and this section is the performer's checklist: documents, vehicle, segment standards, communication rules, and the error-recovery doctrine that keeps one lost point from becoming a lost test. Write your personal version — your documents, your vehicle's quirks, your three most likely point-losers from the mock-test record and the countermeasure for each. The night-before plan belongs here too: sleep protected, route and arrival time settled, breakfast unremarkable. Nothing about test day should be improvised except your responses to traffic, and those you have been rehearsing since Module 4.",
+      "prompts": {
+        "explain": "Explain the difference between a point error and an automatic failure, and why the correct responses to them differ.",
+        "checklist": [
+          "Write your test-day document and vehicle checklist",
+          "List your three likeliest point-losers from the mock record, with countermeasures",
+          "Write the examiner-communication rules (what you may ask, what they may not do)",
+          "Note the retest rules and your CLP expiration date"
+        ],
+        "practice": "Write your complete test-day plan: wake time, documents laid out, vehicle checks you will run before the examiner arrives, arrival time, and your segment-by-segment mental script — including the sentence you will say to yourself after any error.",
+        "scenario": "During the road segment, a driver runs a stop sign and crosses close ahead of you; you brake firmly and avoid contact, rattled. The examiner says nothing. Describe your next sixty seconds of driving and the mindset doctrine from this lesson that governs them."
+      }
+    },
+    {
+      "sectionNumber": 53,
+      "title": "Final Exam: CDL Theory — All Modules",
+      "unit": "CDL Skills & Knowledge Exam Preparation",
+      "pdfPage": 53,
+      "lessonSlug": "cdl-exam-final",
+      "teaching": "The final examination closes the theory program, and this workbook section is its record: your score, the questions you missed grouped by module, and the restudy each miss dictates before the state tests. Treat a miss here the way Module 11 taught you to treat a mock-test error — as data with an address. If a module contributes more than its share of your misses, that module gets one more pass before your BMV appointment, whatever your total score says. File this section with your proficiency sheet and your checkpoint records; together they are the complete evidence of your training, and they are the documents you will be glad to own on the first day a safety manager asks how you were trained.",
+      "prompts": {
+        "explain": "Explain what the difference is between what this examination certifies and what your BTW proficiency sheet certifies, and why the program requires both.",
+        "checklist": [
+          "Record your final exam score and date",
+          "Group every missed question by module",
+          "Write the restudy assigned for each miss",
+          "Confirm your BMV test appointments and document checklist"
+        ],
+        "practice": "Write your state-test readiness summary: knowledge-test practice standard met (dates), skills readiness gate met (mock dates), documents in hand, and the one remaining weakness you are drilling this week.",
+        "scenario": "A graduate tells a new student, 'The final exam is the hard part; the truck stuff is just practice.' Correct him using the program's two-record doctrine, in terms a first-week student will remember."
+      }
+    }
+  ]
+}

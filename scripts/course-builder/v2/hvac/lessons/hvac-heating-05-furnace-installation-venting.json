@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-heating-05-furnace-installation-venting",
+  "moduleSlug": "hvac-heating-systems-gas-oil-electric",
+  "title": "Furnace Installation: Venting Categories, Combustion Air, and Gas Piping",
+  "type": "lesson",
+  "durationMinutes": 280,
+  "hourCategory": "Heating Systems: Gas, Oil & Electric",
+  "objectives": [
+    "Classify furnaces by venting category (I through IV) and match each to its vent material and draft method",
+    "Calculate combustion-air requirements for a confined space using the standard 50 cubic feet per 1,000 BTU/hr volume rule and opening sizes",
+    "Size a gas line run from the load and length tables' logic and verify delivered pressure under full load"
+  ],
+  "keyTerms": [
+    {
+      "term": "Venting categories",
+      "definition": "Category I: negative pressure, non-condensing (80% furnaces, B-vent/chimney). Category III: positive pressure, non-condensing. Category IV: positive pressure, condensing (90%+ furnaces, PVC/CPVC). The category dictates the vent system."
+    },
+    {
+      "term": "Confined space (combustion air)",
+      "definition": "A space with less than 50 cubic feet of volume per 1,000 BTU/hr of total appliance input; it needs combustion-air openings sized by code (commonly 1 in² per 1,000 BTU/hr to outdoors vertically, per the fuel-gas code method used)."
+    },
+    {
+      "term": "Two-permanent-openings method",
+      "definition": "One opening within 12 inches of the ceiling and one within 12 inches of the floor, sized by the code table for the air source."
+    },
+    {
+      "term": "Gas pipe sizing",
+      "definition": "Piping is sized from the total connected load and the longest run using the fuel-gas code tables, so pressure drop keeps every appliance at or above its minimum inlet pressure at full fire."
+    },
+    {
+      "term": "Sediment trap (drip leg)",
+      "definition": "A capped vertical drop at the appliance inlet that catches debris and moisture before the gas valve — required at each appliance."
+    },
+    {
+      "term": "Union and shutoff",
+      "definition": "Each appliance gets an accessible shutoff valve and a union (or flanged connection) so it can be serviced and removed without cutting pipe."
+    }
+  ],
+  "contentHtml": "<p>Venting is a category before it is a pipe. Category I equipment — the 80% furnace — runs negative vent pressure and hot, non-condensing flue gas: B-vent or a lined chimney, with draft doing the work. Category IV — the condensing 90%+ furnace — runs positive pressure and cool, wet exhaust: sealed PVC or CPVC joints, pitched back toward the furnace so condensate drains home, terminated per the manual's clearances from windows, doors, and grade (snow lines matter in Indiana). Category III covers positive-pressure non-condensing equipment, less common in homes. The fatal swaps are historical fact: an 80% furnace vented into an unlined or oversized chimney 'orphaned' by a removed water heater condenses inside the masonry and destroys it while spilling CO; a condensing furnace vented in B-vent rots the metal from inside. Match the category, the material, and the manual's vent table — length, elbows, and termination — because the table IS the listing.</p><p>Combustion air is arithmetic the fuel-gas code does for you. A space is UNCONFINED at 50 cubic feet or more per 1,000 BTU/hr of total input: a 100,000 BTU/hr furnace with a 40,000 BTU/hr water heater needs 140 × 50 = 7,000 cubic feet — a full basement qualifies, a closet never does. Confined spaces get two permanent openings, one high (within 12 inches of the ceiling) and one low (within 12 inches of the floor), sized by the method: drawing air from outdoors through vertical ducts, the classic figure is 1 square inch of free area per 4,000 BTU/hr; from indoors or horizontal paths the ratios differ (1 per 1,000 and 1 per 2,000 respectively in the standard methods) — and louver and grille free area must be discounted (a wood louver may deliver only ~25% free area through its face). The exam-and-field point is identical: the openings are PERMANENT — a door undercut is not one, a blocked louver is a violation you found, and a furnace in a sealed closet with a louvered door painted shut is a CO scenario, not a punch-list item.</p><p>Gas piping obeys the same load logic as the duct system: size from the TOTAL connected load and the LONGEST run, using the fuel-gas code's tables for the pipe material and the system's pressure, so that at full fire — furnace, water heater, range, and dryer all calling — every appliance still sees at least its minimum inlet pressure (natural gas appliances commonly need about 5 in. w.c. at the inlet under load; recall the rating plate governs). The field verification is the manometer under load from the sequence lesson: static pressure can lie; loaded pressure cannot. At each appliance the details are code, not style: an accessible shutoff, a sediment trap (drip leg) catching debris before the valve, a union for service removal, and pipe dope or tape approved for gas on threaded joints — with every new joint leak-tested with solution or a detector, never a flame. Propane adds its own rules: two-stage regulation, its own sizing tables, and the 10–11 in. w.c. manifold world from the sequence lesson.</p><p>Commissioning an install closes the loop with the start-up module: combustion analysis on the new furnace (O2, air-free CO, stack temperature), temperature rise inside the nameplate band, gas pressure verified at manifold under fire, venting inspected for pitch and termination, combustion air openings measured — actually measured, with a tape — and the permit inspection passed. A furnace replacement is the highest-consequence routine job in residential work because it touches gas, fire, venting, and carbon monoxide at once; the install standard is that every one of those systems leaves with a number or an inspection attached.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A condensing 90%+ furnace is which venting category, with which vent material?",
+        "choices": [
+          "Category I, B-vent",
+          "Category IV, sealed PVC/CPVC pitched back to the furnace",
+          "Category I, unlined chimney",
+          "Category III, single-wall"
+        ],
+        "answerIndex": 1,
+        "rationale": "Positive-pressure condensing = Category IV and plastic venting per the manual.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A furnace (100,000 BTU/hr) and water heater (40,000 BTU/hr) share a room. The unconfined-space volume threshold is:",
+        "choices": [
+          "1,400 ft³",
+          "7,000 ft³ (140 × 50 ft³ per 1,000 BTU/hr)",
+          "14,000 ft³",
+          "500 ft³"
+        ],
+        "answerIndex": 1,
+        "rationale": "Total input 140,000 × 50 ft³/1,000 = 7,000 ft³.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "An 'orphaned' water heater left alone on an oversized chimney after an 80% furnace is replaced by a condensing unit risks:",
+        "choices": [
+          "Nothing",
+          "Flue-gas condensation inside the masonry, chimney destruction, and CO spillage — the remaining appliance often needs a liner sized to it",
+          "Better draft",
+          "Lower bills"
+        ],
+        "answerIndex": 1,
+        "rationale": "Oversized flues condense; orphaning is a known CO pathway.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Inlet gas pressure must be verified:",
+        "choices": [
+          "Static, with everything off",
+          "Under full load with all appliances firing, against the rating-plate minimum",
+          "At the meter only",
+          "Once, at the factory"
+        ],
+        "answerIndex": 1,
+        "rationale": "Loaded pressure is the truth static pressure hides.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The sediment trap at an appliance exists to:",
+        "choices": [
+          "Raise pressure",
+          "Catch debris and moisture before they reach the gas valve",
+          "Replace the shutoff",
+          "Vent gas safely"
+        ],
+        "answerIndex": 1,
+        "rationale": "The drip leg protects the valve; shutoff and union complete the detail.",
+        "type": "recall"
+      }
+    ]
+  }
+}

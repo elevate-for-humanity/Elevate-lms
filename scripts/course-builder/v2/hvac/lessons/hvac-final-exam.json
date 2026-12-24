@@ -1,0 +1,593 @@
+{
+  "slug": "hvac-final-exam",
+  "moduleSlug": "hvac-certification-review-final-assessment",
+  "title": "Final Exam: HVAC Technician Comprehensive Assessment",
+  "type": "exam",
+  "durationMinutes": 240,
+  "hourCategory": "Certification Review & Final Assessment",
+  "objectives": [
+    "Demonstrate integrated mastery across all twelve modules under exam conditions",
+    "Score at least 80% to complete the course; the exam samples every module roughly in proportion to its hours",
+    "Answer mixed, unlabeled questions by identifying the governing system or rule before selecting a response"
+  ],
+  "keyTerms": [
+    {
+      "term": "Final exam",
+      "definition": "The course's comprehensive assessment: 46 questions sampled across Modules 1–11 in proportion to their hours, none repeated verbatim from lesson quizzes."
+    },
+    {
+      "term": "Course completion",
+      "definition": "Passing this exam completes the HVAC Technician course of record; EPA 608 certification itself is earned separately on the proctored exam."
+    },
+    {
+      "term": "Proctored EPA 608 exam",
+      "definition": "The separately administered certification exam; passing this course's final does not itself confer EPA 608 certification."
+    },
+    {
+      "term": "Method order",
+      "definition": "Interview, visual, airflow, electrical, refrigeration, prove — the sequence the exam's scenarios assume."
+    },
+    {
+      "term": "Nameplate standard",
+      "definition": "Every verdict in the exam is judged against a printed rating, a chart value, or a code figure, never against habit."
+    }
+  ],
+  "contentHtml": "<p>This is the comprehensive final examination for the HVAC Technician course. It contains 46 questions sampled across Modules 1–11 roughly in proportion to their hours — safety and trade math, electricity, refrigeration, EPA 608 preparation, airflow, heating, heat pumps, controls, installation, troubleshooting, and business practices — and none of its questions repeats a lesson quiz question verbatim. The passing score is 80%. Answer from the course's numbers and method: airflow before charge, evidence before verdicts, the regulation's logic on EPA items. Passing this exam completes the course; EPA 608 certification is earned separately on the proctored exam, as the EPA review lesson states plainly.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which meter proof brackets a zero-voltage test?",
+        "choices": [
+          "Prove after only",
+          "Live-dead-live: prove on a known source, test, prove again",
+          "No proof needed with a new meter",
+          "Prove on the equipment itself"
+        ],
+        "answerIndex": 1,
+        "rationale": "Live-dead-live brackets the dead reading.",
+        "type": "recall"
+      },
+      {
+        "prompt": "5/8 + 3/16 equals:",
+        "choices": [
+          "8/24",
+          "13/16",
+          "15/16",
+          "3/4"
+        ],
+        "answerIndex": 1,
+        "rationale": "10/16 + 3/16 = 13/16.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The control at the TOP of the hierarchy of controls is:",
+        "choices": [
+          "PPE",
+          "Signage",
+          "Elimination",
+          "Training"
+        ],
+        "answerIndex": 2,
+        "rationale": "Elimination outranks all exposure controls.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 20-ohm load on 240V draws:",
+        "choices": [
+          "12 A",
+          "20 A",
+          "8 A",
+          "48 A"
+        ],
+        "answerIndex": 0,
+        "rationale": "240 ÷ 20 = 12 A.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "That load's power is:",
+        "choices": [
+          "2,880 W",
+          "4,800 W",
+          "240 W",
+          "12,000 W"
+        ],
+        "answerIndex": 0,
+        "rationale": "240 × 12 = 2,880 W.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A contactor that runs the unit with the thermostat satisfied has:",
+        "choices": [
+          "Pitted contacts",
+          "Welded contacts",
+          "A weak coil",
+          "Low voltage"
+        ],
+        "answerIndex": 1,
+        "rationale": "Welded contacts never open.",
+        "type": "recall"
+      },
+      {
+        "prompt": "R–C 1.5 Ω, S–C 4.5 Ω, R–S 6.0 Ω is:",
+        "choices": [
+          "A grounded winding",
+          "A healthy winding pattern",
+          "An open winding",
+          "A shorted capacitor"
+        ],
+        "answerIndex": 1,
+        "rationale": "1.5 + 4.5 = 6.0: the sum rule holds.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Voltage drop across a pitted contactor pole under load was 5V at 14A. Power burned at the contact is:",
+        "choices": [
+          "19 W",
+          "70 W",
+          "9 W",
+          "140 W"
+        ],
+        "answerIndex": 1,
+        "rationale": "5 × 14 = 70 W.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "R-410A suction at 130 psig (→ 45°F) with a 59°F suction line gives superheat of:",
+        "choices": [
+          "14°F",
+          "104°F",
+          "45°F",
+          "5°F"
+        ],
+        "answerIndex": 0,
+        "rationale": "59 − 45 = 14°F.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Subcooling is computed at the:",
+        "choices": [
+          "Evaporator outlet",
+          "Condenser outlet / liquid line",
+          "Compressor discharge port only",
+          "Metering device inlet only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Saturation at discharge pressure minus liquid-line temperature.",
+        "type": "recall"
+      },
+      {
+        "prompt": "TXV systems are charged by ______; piston systems by ______.",
+        "choices": [
+          "Superheat; subcooling",
+          "Subcooling; superheat",
+          "Weight only; weight only",
+          "Amps; amps"
+        ],
+        "answerIndex": 1,
+        "rationale": "The metering device decides the method.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A system shows superheat of 28°F together with subcooling of 22°F. That pair indicates:",
+        "choices": [
+          "Undercharge",
+          "Overcharge",
+          "A restriction",
+          "Low airflow"
+        ],
+        "answerIndex": 2,
+        "rationale": "The high-high pair is the restriction signature.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Refrigerant that changes ownership must be:",
+        "choices": [
+          "Recovered",
+          "Recycled",
+          "Reclaimed to AHRI 700 or new",
+          "Filtered"
+        ],
+        "answerIndex": 2,
+        "rationale": "Reclaim is the transfer standard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "For R-454B superheat you use the ______ column.",
+        "choices": [
+          "Bubble",
+          "Dew",
+          "R-22",
+          "Midpoint"
+        ],
+        "answerIndex": 1,
+        "rationale": "Dew point for vapor-side calculations on blends.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Type I recovery with the compressor running (modern equipment) is:",
+        "choices": [
+          "80%",
+          "90%",
+          "0 psig",
+          "10 inHg"
+        ],
+        "answerIndex": 1,
+        "rationale": "90% running / 80% not.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Type II recovery for a 150 lb high-pressure appliance (modern equipment) is:",
+        "choices": [
+          "10 inHg",
+          "0 psig",
+          "25 inHg",
+          "90%"
+        ],
+        "answerIndex": 1,
+        "rationale": "Under 200 lb: 0 psig.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Type III evacuation after major maintenance is to:",
+        "choices": [
+          "500 microns exactly",
+          "25 mm Hg absolute",
+          "29 inHg on a manifold gauge",
+          "0 psig"
+        ],
+        "answerIndex": 1,
+        "rationale": "25 millimeters Hg absolute.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Leak-repair thresholds at 50+ lb are:",
+        "choices": [
+          "5/10/15%",
+          "10% comfort cooling, 20% commercial refrigeration, 30% industrial process",
+          "30% for all",
+          "Only above 100%"
+        ],
+        "answerIndex": 1,
+        "rationale": "The 10/20/30 threshold set.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 4-ton system needs about:",
+        "choices": [
+          "800 CFM",
+          "1,200 CFM",
+          "1,600 CFM",
+          "2,400 CFM"
+        ],
+        "answerIndex": 2,
+        "rationale": "400 × 4 = 1,600 CFM.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Supply +0.28 and return −0.30 give TESP of:",
+        "choices": [
+          "0.02",
+          "0.58 in. w.c.",
+          "0.30",
+          "0.84"
+        ],
+        "answerIndex": 1,
+        "rationale": "Magnitudes add: 0.58.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The 62.2 rate for 1,200 ft² with 2 bedrooms is:",
+        "choices": [
+          "36 CFM",
+          "58.5 CFM",
+          "90 CFM",
+          "120 CFM"
+        ],
+        "answerIndex": 1,
+        "rationale": "0.03×1,200=36; 7.5×3=22.5; total 58.5 CFM.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Low airflow on a piston system drives superheat:",
+        "choices": [
+          "Up",
+          "Down, toward floodback",
+          "To the nameplate value",
+          "Nowhere"
+        ],
+        "answerIndex": 1,
+        "rationale": "Less boiling, more liquid travel.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The gas sequence's draft proof is the:",
+        "choices": [
+          "Flame sensor",
+          "Pressure switch, before ignition",
+          "Blower relay",
+          "Limit switch"
+        ],
+        "answerIndex": 1,
+        "rationale": "Draft is proven before the igniter.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Natural-gas manifold pressure is typically:",
+        "choices": [
+          "10.5 in. w.c.",
+          "3.5 in. w.c.",
+          "7 in. w.c.",
+          "25 in. w.c."
+        ],
+        "answerIndex": 1,
+        "rationale": "3.5 NG; 10–11 LP.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Air-free CO of 500 ppm in a flue requires:",
+        "choices": [
+          "A note",
+          "Shutdown and cause-finding",
+          "A filter",
+          "Nothing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Above the ~400 ppm action ceiling.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 1.00 GPH nozzle at 100 psi on oil (138,500 BTU/gal) inputs:",
+        "choices": [
+          "100,000 BTU/hr",
+          "138,500 BTU/hr",
+          "85,000 BTU/hr",
+          "200,000 BTU/hr"
+        ],
+        "answerIndex": 1,
+        "rationale": "1.00 × 138,500.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Cad-cell resistance in flame should be:",
+        "choices": [
+          "Over 10,000 Ω",
+          "Under ~1,600 Ω",
+          "Exactly 0 Ω",
+          "Infinite"
+        ],
+        "answerIndex": 1,
+        "rationale": "Low resistance = the control sees flame.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 10 kW strip kit at 240V draws:",
+        "choices": [
+          "24 A",
+          "41.7 A",
+          "10 A",
+          "83.3 A"
+        ],
+        "answerIndex": 1,
+        "rationale": "10,000 ÷ 240 ≈ 41.7 A.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A heat pump delivering 30,708 BTU/hr while drawing 3.0 kW has a COP of:",
+        "choices": [
+          "3.0",
+          "1.0",
+          "10.2",
+          "0.33"
+        ],
+        "answerIndex": 0,
+        "rationale": "30,708 ÷ 10,236 = 3.0.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Defrost terminates on:",
+        "choices": [
+          "The thermostat",
+          "Coil temperature (~50–70°F) or a maximum time",
+          "The customer's reset",
+          "Outdoor fan restart"
+        ],
+        "answerIndex": 1,
+        "rationale": "Temperature or time cap.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A reversing-valve suction ΔT of 10°F (limit ~3°F) means:",
+        "choices": [
+          "Healthy",
+          "Internal leakage across the valve",
+          "Low airflow",
+          "Overcharge only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hot gas bleeding across the valve.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The balance point is where:",
+        "choices": [
+          "Defrost starts",
+          "Pump capacity equals house heat loss",
+          "Strips are banned",
+          "The valve shifts"
+        ],
+        "answerIndex": 1,
+        "rationale": "Capacity crosses loss.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A smart stat rebooting under load with 0V R-to-C has:",
+        "choices": [
+          "A Wi-Fi fault",
+          "No true common connection — it is power-stealing and starving",
+          "A bad compressor",
+          "Low refrigerant"
+        ],
+        "answerIndex": 1,
+        "rationale": "No R-to-C voltage, no steady power.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Aux lockouts above the balance point exist to:",
+        "choices": [
+          "Protect strips only",
+          "Keep COP-1 heat from doing the heat pump's cheaper work",
+          "Satisfy the utility",
+          "Prevent cooling"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lockouts protect efficiency economics.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Zoning's proof measurement is:",
+        "choices": [
+          "All zones calling",
+          "Static and supply temperature with the smallest zone calling alone",
+          "Damper torque",
+          "Thermostat count"
+        ],
+        "answerIndex": 1,
+        "rationale": "Worst case is smallest-zone-alone.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Brazing nitrogen flows at:",
+        "choices": [
+          "2–5 CFH",
+          "30 CFH",
+          "Unregulated cylinder pressure",
+          "Zero"
+        ],
+        "answerIndex": 0,
+        "rationale": "A whisper prevents scale.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Evacuation is proven by:",
+        "choices": [
+          "Pump run time",
+          "Below 500 microns at the system with a stable decay test",
+          "30 inHg on the manifold gauge",
+          "Cold hoses"
+        ],
+        "answerIndex": 1,
+        "rationale": "Microns at the system, holding.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During a decay test, the micron reading climbs and then levels off near a few thousand microns. That pattern means:",
+        "choices": [
+          "Leak",
+          "Moisture — sweep and re-evacuate",
+          "Charge now",
+          "Bad pump"
+        ],
+        "answerIndex": 1,
+        "rationale": "Leveling is water vapor.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Oversized cooling equipment's signature comfort failure is:",
+        "choices": [
+          "Long runtimes",
+          "Short cycles with high indoor humidity",
+          "Low bills always",
+          "Frozen ducts"
+        ],
+        "answerIndex": 1,
+        "rationale": "Short runs under-dehumidify.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The measurement order is:",
+        "choices": [
+          "Gauges first",
+          "Airflow, electrical, refrigeration",
+          "Refrigeration, airflow, electrical",
+          "Random by hunch"
+        ],
+        "answerIndex": 1,
+        "rationale": "The fixed order of the method.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Standing pressure above the PT value at a known temperature proves:",
+        "choices": [
+          "Overcharge",
+          "Non-condensables in the system",
+          "A weak compressor",
+          "Low airflow"
+        ],
+        "answerIndex": 1,
+        "rationale": "Excess pressure at equalization is air.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A safety that trips repeatedly is:",
+        "choices": [
+          "Usually defective",
+          "Reporting a condition — find it",
+          "To be jumpered",
+          "Ignored"
+        ],
+        "answerIndex": 1,
+        "rationale": "Messengers report conditions.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Suction high, head low, amps low, charge correct — the compressor:",
+        "choices": [
+          "Is healthy",
+          "Is not pumping (valve failure)",
+          "Is overcharged",
+          "Has a bad capacitor"
+        ],
+        "answerIndex": 1,
+        "rationale": "The pumping-failure signature.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Amps on a strip stage with NO heat call prove:",
+        "choices": [
+          "Normal staging",
+          "A welded sequencer",
+          "A weak element",
+          "Low voltage"
+        ],
+        "answerIndex": 1,
+        "rationale": "Draw without a call convicts the sequencer.",
+        "type": "recall"
+      },
+      {
+        "prompt": "EPA refrigerant records are kept for:",
+        "choices": [
+          "1 year",
+          "3 years",
+          "5 years",
+          "Until replacement"
+        ],
+        "answerIndex": 1,
+        "rationale": "Three years.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A mid-job scope change requires:",
+        "choices": [
+          "Adding it to the bill silently",
+          "Stop, show, price, and get approval before proceeding",
+          "A note at payment",
+          "Nothing"
+        ],
+        "answerIndex": 1,
+        "rationale": "The no-surprise rule.",
+        "type": "recall"
+      }
+    ]
+  }
+}

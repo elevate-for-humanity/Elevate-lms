@@ -1,0 +1,161 @@
+{
+  "slug": "cosmetology-law-03-checkpoint",
+  "moduleSlug": "cosmetology-indiana-laws-rules",
+  "title": "Checkpoint: Indiana Laws & Rules",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Indiana Laws & Rules",
+  "objectives": [
+    "Verify statutory eligibility, agency roles and the two training routes",
+    "Verify 820 IAC obligations, scope lines and renewal/reinstatement distinctions in scenarios",
+    "Route legal questions to the correct authority — Board, PLA or vendor — without hesitation"
+  ],
+  "keyTerms": [
+    {
+      "term": "Good moral character",
+      "definition": "The statutory eligibility element under IC 25-8-9-3 addressing an applicant's fitness and history as the Board evaluates it."
+    },
+    {
+      "term": "Establishment license",
+      "definition": "The salon's own operating authorization under state rules, parallel to the individual license — both must be in order for lawful practice."
+    },
+    {
+      "term": "Authority map",
+      "definition": "Board makes rules (820 IAC), PLA administers applications and eligibility, the vendor administers the examination — every legal question has an owner."
+    },
+    {
+      "term": "Unlicensed practice",
+      "definition": "Performing licensed services without a current license — including on a lapsed one — with disciplinary and legal exposure."
+    },
+    {
+      "term": "Statute over custom",
+      "definition": "When salon habit and the statute disagree, the statute governs; custom is never a defense."
+    }
+  ],
+  "contentHtml": "<h2>Checkpoint: Indiana Laws & Rules</h2><p>Module 9's checkpoint is deliberately small and exact, because law questions on the theory examination are exact: a wrong age, a wrong agency, a wrong cycle is simply a wrong answer. The scenarios test the two judgments the module built — recognizing the boundary of the state's permission (scope) and recognizing which institution answers which question. If you find yourself answering a law question from salon custom ('we've always done it this way'), stop and re-derive it from the statute, the rules, or the agency map.</p><p>Hold the numbers and names: IC 25-8-9-3 — 17 years old, tenth grade, good moral character, required training. School route 1,500 hours; apprenticeship route 2,000–2,500 hours with 154 RTI. Board makes rules at 820 IAC; PLA administers applications, eligibility, issuance and renewal; the vendor (PSI) administers the theory examination. Renewal on a four-year cycle; lapse means reinstatement and no practice in between. Eighty percent passes, and any missed scope question is restudied regardless of score — scope errors are the ones with licenses attached.</p><h3>Guided review — work these aloud before you begin</h3><p>Recite the statute as a list: IC 25-8-9-3, four elements, no substitutions — age, education, character, training. Then the routes: 1,500 school hours on one side; 2,000–2,500 hybrid hours with 154 of related instruction on the other; the same examination and the same license at the end of both. Draw the authority map in three boxes and assign five functions to their owners: writing sanitation rules, judging an eligibility question, scheduling an examination sitting, issuing the license, renewing the license. State the maintenance law: the four-year cycle, the agency that runs it, and the two facts about a lapsed license — its name for the way back, and what practicing on it is called. Finish at the scope line: sort a facial on intact skin, a credo blade, a fungal treatment, a cut living cuticle and a deep peel into in and out, giving the principle — not the example — that decides every case: the license is the state's permission, and neither a client's request, a client's waiver nor an owner's instruction can widen it. Law questions are exact or they are wrong; this review is where exactness is rehearsed.</p><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The minimum age for Indiana cosmetology licensure is:",
+        "choices": [
+          "16",
+          "17",
+          "18",
+          "No minimum"
+        ],
+        "answerIndex": 1,
+        "rationale": "IC 25-8-9-3: at least 17 years old.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A salon's sanitation obligations are set out in:",
+        "choices": [
+          "IC 25-8-9-3 only",
+          "820 IAC — the Board's administrative rules",
+          "The vendor handbook",
+          "OSHA's general industry standard only"
+        ],
+        "answerIndex": 1,
+        "rationale": "820 IAC carries the Board's rules, including sanitation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Scheduling a theory examination sitting is arranged through:",
+        "choices": [
+          "The Board directly",
+          "The examination vendor (PSI), after PLA eligibility authorization",
+          "The salon owner",
+          "The county clerk"
+        ],
+        "answerIndex": 1,
+        "rationale": "PLA authorizes eligibility; the vendor schedules and administers the exam.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A licensee discovers her license expired last month. She may:",
+        "choices": [
+          "Keep working for 90 days of grace",
+          "Not practice until the license is reinstated through the PLA process",
+          "Work under her employer's license",
+          "Renew retroactively by phone and continue"
+        ],
+        "answerIndex": 1,
+        "rationale": "Expired = no authorization. Reinstatement first, practice after.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which request is outside cosmetology scope even with a signed client waiver?",
+        "choices": [
+          "A haircut",
+          "Cutting living cuticle tissue as a 'deep clean'",
+          "A manicure on intact nails",
+          "A facial on intact skin"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cutting living tissue is outside scope; waivers do not move scope.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The apprenticeship route's related instruction (RTI) requirement in this program is:",
+        "choices": [
+          "1,500 hours",
+          "154 hours within the 2,000–2,500-hour hybrid term",
+          "260 hours",
+          "No RTI is required"
+        ],
+        "answerIndex": 1,
+        "rationale": "154 RTI hours inside the registered hybrid term.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Eligibility determinations for licensure are made by:",
+        "choices": [
+          "The PLA",
+          "The vendor",
+          "The Board's inspectors at the salon",
+          "The training program"
+        ],
+        "answerIndex": 0,
+        "rationale": "The PLA administers applications and determines eligibility.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Practicing cosmetology on an expired license is characterized as:",
+        "choices": [
+          "A paperwork delay",
+          "Unlicensed practice, with disciplinary and legal exposure",
+          "Permitted if clients are informed",
+          "A misdemeanor only for owners"
+        ],
+        "answerIndex": 1,
+        "rationale": "Expired license = no authority to practice.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Good moral character appears in the licensing law as:",
+        "choices": [
+          "A salon's hiring preference",
+          "A statutory eligibility element under IC 25-8-9-3",
+          "A renewal fee category",
+          "Part of the theory examination"
+        ],
+        "answerIndex": 1,
+        "rationale": "It is one of the statute's four eligibility elements.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client asks you to perform a service your license does not cover, offering extra pay. The professional answer:",
+        "choices": [
+          "Accept if the owner approves",
+          "Decline, explain the scope limit plainly, and offer the in-scope alternative or an appropriate referral",
+          "Accept if no inspector is present",
+          "Accept with a waiver"
+        ],
+        "answerIndex": 1,
+        "rationale": "Scope is not for sale; alternatives and referrals are the professional close.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

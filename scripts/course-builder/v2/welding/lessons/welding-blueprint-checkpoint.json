@@ -1,0 +1,161 @@
+{
+  "slug": "welding-blueprint-checkpoint",
+  "moduleSlug": "blueprint-symbols-metallurgy",
+  "title": "Checkpoint: Blueprint Reading, Symbols & Metallurgy",
+  "type": "checkpoint",
+  "durationMinutes": 240,
+  "objectives": [
+    "Demonstrate mastery of print reading, weld symbols, joint anatomy, and basic metallurgy",
+    "Compute conversions, layout chains, throats, weights, and carbon equivalents unaided",
+    "Identify missed topics and complete assigned remediation before the process modules"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A module mastery assessment; 80% or better is required to proceed."
+    },
+    {
+      "term": "Mastery",
+      "definition": "Demonstrated command of the module's rules and numbers."
+    },
+    {
+      "term": "Remediation",
+      "definition": "Targeted re-study of missed topics, then a re-attempt."
+    },
+    {
+      "term": "Symbol fluency",
+      "definition": "Reading a complete welding symbol correctly on first sight."
+    },
+    {
+      "term": "CE band",
+      "definition": "The weldability range a carbon-equivalent value falls into."
+    }
+  ],
+  "contentHtml": "<p>Checkpoint for Module 2: line types and views, fraction/decimal conversion and layout chains, the AWS A2.4 symbol system (arrow/other side, size, length-pitch, supplementary symbols), joint types and fillet/groove anatomy with the 0.707 throat rule, preparation by thickness, plate weight and weld-metal estimating, carbon equivalent, preheat bands, and the three conditions of hydrogen cracking. Ten questions, 80% to pass, remediation by lesson for any miss.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Convert 5/16 in. to a decimal:",
+        "choices": [
+          "0.291",
+          "0.3125",
+          "0.325",
+          "0.5625"
+        ],
+        "answerIndex": 1,
+        "rationale": "5/16 = 0.3125 in.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A groove symbol with the root opening written inside the symbol's opening specifies:",
+        "choices": [
+          "The bevel angle",
+          "The gap to set at the root at fit-up",
+          "The electrode size",
+          "The reinforcement limit"
+        ],
+        "answerIndex": 1,
+        "rationale": "Root opening is dimensioned inside the groove symbol opening.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Throat of a 1/2-in. equal-leg fillet:",
+        "choices": [
+          "0.500 in.",
+          "0.354 in.",
+          "0.250 in.",
+          "0.707 in."
+        ],
+        "answerIndex": 1,
+        "rationale": "0.707 × 0.500 = 0.354 in.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A symbol above the reference line only instructs welding on:",
+        "choices": [
+          "The arrow side",
+          "The other side",
+          "Both sides",
+          "The root only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Above the line = other side.",
+        "type": "recall"
+      },
+      {
+        "prompt": "CE = 0.62 steel requires:",
+        "choices": [
+          "No precautions",
+          "A qualified procedure with significant preheat and controlled cooling",
+          "Water quenching after welding",
+          "Only E6010 electrodes"
+        ],
+        "answerIndex": 1,
+        "rationale": "CE above ~0.60 is the highest-caution band.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Weight of a 2 ft × 3 ft plate, 1/2 in. thick:",
+        "choices": [
+          "122 lb",
+          "245 lb",
+          "490 lb",
+          "61 lb"
+        ],
+        "answerIndex": 0,
+        "rationale": "40.8 lb/ft²/in. × 6 ft² × 0.5 in. = 122.4 lb.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The three HIC conditions are hydrogen, restraint, and:",
+        "choices": [
+          "Porosity",
+          "Hard susceptible microstructure",
+          "Slag",
+          "High travel speed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hydrogen + hard microstructure + restraint stress.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Intermittent fillet '3-9' means:",
+        "choices": [
+          "3/9-in. leg",
+          "3-in. segments on 9-in. centers",
+          "9-in. segments on 3-in. centers",
+          "3 welds of 9 in."
+        ],
+        "answerIndex": 1,
+        "rationale": "Length-pitch: 3-in. welds, 9-in. center-to-center spacing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A double-V preparation is chosen for thick plate mainly to:",
+        "choices": [
+          "Avoid buying electrodes",
+          "Reduce weld-metal volume and balance shrinkage versus a deep single-V",
+          "Make the joint weaker",
+          "Eliminate fit-up"
+        ],
+        "answerIndex": 1,
+        "rationale": "Double-V halves metal and balances distortion on thick sections.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The HAZ crack risk rises when cooling is fast because:",
+        "choices": [
+          "Fast cooling forms hard martensite in higher-carbon steels",
+          "Fast cooling softens the zone",
+          "It traps slag",
+          "It increases porosity only"
+        ],
+        "answerIndex": 0,
+        "rationale": "Rapid cooling of hardenable steel produces brittle martensite in the HAZ.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "Blueprint Reading, Weld Symbols & Metallurgy Basics"
+}

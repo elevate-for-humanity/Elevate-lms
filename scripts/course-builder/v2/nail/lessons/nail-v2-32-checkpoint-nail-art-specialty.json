@@ -1,0 +1,161 @@
+{
+  "slug": "nail-v2-32-checkpoint-nail-art-specialty",
+  "moduleSlug": "nail-v2-m07-nail-art-specialty-services",
+  "title": "Checkpoint: Nail Art & Specialty Services (Enhancements)",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Nail Art & Specialty Services",
+  "objectives": [
+    "Verify acrylic ratio/structure, gel cure/removal, dip sanitation, e-file and maintenance knowledge",
+    "Verify removal methods by system family",
+    "Verify maintenance (fill/rebalance) discipline"
+  ],
+  "keyTerms": [
+    {
+      "term": "Sensitization",
+      "definition": "Developing an allergy through repeated skin exposure to uncured product \u2014 cumulative and usually permanent."
+    },
+    {
+      "term": "Inhibition layer",
+      "definition": "The thin uncured-feeling film on many cured gels, removed or sealed per system \u2014 distinct from a soft under-cured layer."
+    },
+    {
+      "term": "Structure audit",
+      "definition": "Checking an enhancement's apex, thickness and margins against the taught targets before finishing."
+    },
+    {
+      "term": "System change",
+      "definition": "Removing one enhancement system fully before applying another, rather than layering incompatible products."
+    },
+    {
+      "term": "Product compatibility",
+      "definition": "Systems are used as designed families; incompatible layering of brands/systems is a breakdown cause."
+    }
+  ],
+  "contentHtml": "<p>Checkpoint anchors for the 30-hour specialty block. Acrylic: medium-wet bead \u22481.5:1, apex over stress area, ~1 mm stress / 0.5 mm edge / feathered cuticle, 0.5\u20131 mm skin margin, forms aligned. Gel: hard = file-off, soft/gel polish = soak-off; LED cures 30\u201360 s (polish) and ~60 s (builder) per label; lamps 36\u201348W at 365\u2013405 nm; under-cure signs are gumminess, color wipe-off, wrinkling, early breakdown; removal 10\u201315 min wraps, never pry. Dip: activator hardens; never dip into the shared jar. E-file: carbide removal 15,000\u201325,000 RPM, diamond cuticle 3,000\u20138,000, bit always moving. Fills at 2\u20133 weeks: remove lift, re-prep, rebuild apex. Art: system rules first, priced tiers second.</p><p><strong>How to use this checkpoint.</strong> Sort misses by system before re-studying. Acrylic misses are usually structure or ratio \u2014 return to the bead and apex paragraphs and re-run the practice-sheet drill. Gel misses are usually cure or removal \u2014 return to the lamp paragraphs and the under-cure signs, and re-run your lamp cure-test. Dip misses are usually the sanitation rule or the activator sequence. E-file and maintenance misses are usually speed ranges or the fill discipline. Each system in this module fails in its own characteristic way, and this checkpoint is designed so that your miss pattern names the system that needs your next practice hour.</p>\n<p><strong>The principle underneath the checkpoint.</strong> Four systems, one ethic: product never touches skin, lifts are never sealed, structure is measured rather than admired, and removal never costs the client her natural plate. A candidate can miss a number and repair it in an evening; a candidate who has absorbed the ethic will make safe decisions with systems this course never mentioned, which is the actual goal of a 30-hour specialty block in a trade whose products change every few years. When you review your results, check both layers \u2014 the numbers you missed, and whether any answer you chose violated the ethic even when it sounded efficient. The second kind of miss matters more.</p><p>A closing discipline for the specialty block: maintain a personal system log. For every product you train on, one line \u2014 family, mix or cure numbers, removal method, lamp or activator pairing, and the date you last verified the manufacturer's instructions. Systems change formulations without changing their labels' front panels; the log is how you notice. Pair it with the habit of reading one manufacturer's technical sheet a week and your product knowledge compounds quietly all career long. The checkpoint tested what the course taught; the log is how you keep the knowledge true after the course ends.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A bead that runs toward the cuticle when placed is:",
+        "choices": [
+          "Too dry",
+          "Too wet \u2014 excess liquid; it also increases skin-contact and shrinkage risk",
+          "Perfect for forms",
+          "Too cold"
+        ],
+        "answerIndex": 1,
+        "rationale": "Wet beads run, shrink and flood skin.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Gel polish peeling in sheets at day 3 with color on the application-day cleanser pad points to:",
+        "choices": [
+          "Client error",
+          "Under-cure during application",
+          "Top coat choice",
+          "Normal wear"
+        ],
+        "answerIndex": 1,
+        "rationale": "Color wipe-off at application + early sheet peeling = under-cure.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Hard gel removal requires:",
+        "choices": [
+          "Acetone soak",
+          "Filing off, slowing near the plate and leaving a whisper of product if a new set follows",
+          "Prying at the cuticle",
+          "Hot water"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hard gel is non-porous: file-off with plate protection.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The shared dip jar in a busy salon is:",
+        "choices": [
+          "Efficient",
+          "A pathogen reservoir \u2014 pour-over or single-client portions only",
+          "Fine if clients wash first",
+          "Sterilized by the powder"
+        ],
+        "answerIndex": 1,
+        "rationale": "Double-dipping into shared powder breaks infection control.",
+        "type": "recall"
+      },
+      {
+        "prompt": "At a 3-week fill you find the apex has migrated. You:",
+        "choices": [
+          "Add product only at the cuticle gap",
+          "Remove lift, re-prep growth, and rebuild the apex over the stress area",
+          "File the apex down flat",
+          "Apply top coat only"
+        ],
+        "answerIndex": 1,
+        "rationale": "A fill is a rebalance: structure is restored, not just gaps filled.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Rings of fire in the natural plate after e-file work indicate:",
+        "choices": [
+          "Normal break-in",
+          "Bit angle/dwell error \u2014 tilted bit held in one spot",
+          "Product defect",
+          "Client sensitivity"
+        ],
+        "answerIndex": 1,
+        "rationale": "Grooves are technique injuries from a tilted, stationary bit.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Uncured gel on a client's skin should be:",
+        "choices": [
+          "Cured in place quickly",
+          "Removed with a cleanser-dampened brush before curing",
+          "Left \u2014 it washes off later",
+          "Covered with powder"
+        ],
+        "answerIndex": 1,
+        "rationale": "Skin contact with uncured gel is the sensitization route; remove before curing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A tip that must be forced onto the nail is:",
+        "choices": [
+          "A snug fit",
+          "Too small \u2014 choose larger and file sidewalls to fit",
+          "Fine with extra adhesive",
+          "The strongest choice"
+        ],
+        "answerIndex": 1,
+        "rationale": "Forced tips spring, pinch and pop.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Chrome powder wears off the free edge in days because:",
+        "choices": [
+          "The powder was cheap",
+          "It was not sealed with top coat over the cured no-wipe layer",
+          "The client typed too much",
+          "Chrome never lasts"
+        ],
+        "answerIndex": 1,
+        "rationale": "Unsealed chrome abrades off the edge first.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Enhancement skin margin exists primarily to prevent:",
+        "choices": [
+          "Slow curing",
+          "Lifting and skin sensitization from product contact",
+          "Color fading",
+          "Heat spikes only"
+        ],
+        "answerIndex": 1,
+        "rationale": "The 0.5\u20131 mm margin prevents both lift and allergy exposure.",
+        "type": "recall"
+      }
+    ]
+  }
+}

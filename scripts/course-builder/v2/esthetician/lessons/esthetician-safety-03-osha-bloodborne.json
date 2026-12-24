@@ -1,0 +1,105 @@
+{
+  "slug": "esthetician-safety-03-osha-bloodborne",
+  "moduleSlug": "methods-safety",
+  "title": "OSHA Bloodborne Pathogens, PPE, and the Exposure-Control Plan",
+  "type": "lesson",
+  "durationMinutes": 350,
+  "hourCategory": "Methods & Safety",
+  "objectives": [
+    "State the salon duties under the OSHA Bloodborne Pathogens standard: exposure plan, training, hepatitis B vaccination offer",
+    "Execute the exposure-incident sequence for a nick, a waxing blood spot, and a contaminated sharp",
+    "Select and use PPE — gloves, eye protection — and manage laundry and waste streams correctly"
+  ],
+  "keyTerms": [
+    {
+      "term": "OSHA Bloodborne Pathogens standard (29 CFR 1910.1030)",
+      "definition": "The federal rule requiring an exposure-control plan, training, PPE, and vaccination offers where workers may contact blood."
+    },
+    {
+      "term": "Exposure-control plan",
+      "definition": "The facility's written plan naming tasks with exposure risk, controls, and the incident procedure; reviewed at least annually."
+    },
+    {
+      "term": "Universal precautions",
+      "definition": "Treating all blood and certain body fluids as infectious, regardless of the source person."
+    },
+    {
+      "term": "Sharps container",
+      "definition": "A puncture-resistant, labeled container for contaminated sharps; never overfilled past its line (about ¾ full)."
+    },
+    {
+      "term": "Hepatitis B vaccination",
+      "definition": "A vaccine series employers must offer at no cost to workers with occupational exposure, within 10 working days of assignment."
+    },
+    {
+      "term": "PPE",
+      "definition": "Personal protective equipment — gloves, eye protection, aprons — provided by the employer and used for the tasks the plan names."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Esthetics draws blood occasionally — a nicked brow during waxing, an extraction that goes wrong, a cut from a sharp — so the Bloodborne Pathogens standard is a salon rule, not a hospital rule. Its machinery: a written exposure-control plan for the facility, annual training for exposed workers, PPE provided free, hepatitis B vaccination offered within 10 working days of assignment to exposed duties, and a defined incident procedure. Universal precautions simplify every decision: all blood is treated as infectious, every time, whoever the client is. You never make an exception based on knowing someone.</p><h2>In Depth</h2><p>The incident sequence is fixed. Stop the service. Glove up (if not already). Care for the client first — clean the wound, apply pressure with clean gauze, cover it. Then clean and disinfect the area and any contaminated surfaces with an EPA-registered product labeled for bloodborne pathogens (or a freshly mixed bleach solution per facility plan, commonly 1:10 for blood spills), keeping the surface wet for the product's contact time. Contaminated disposables go to the regulated-waste stream the plan specifies; sharps go to the sharps container, never the open trash, and containers are replaced at about ¾ full. Wash hands thoroughly after glove removal. Record the incident — date, task, persons, actions — in the exposure log the plan maintains, and follow the plan's medical-follow-up steps.</p><h2>Procedure and Practice Sequence</h2><ol><li>Write the incident sequence in order for a brow-wax nick that draws blood, from stop to record.</li><li>State the three employer duties from this lesson: written plan, annual training, vaccination offer within 10 working days.</li><li>A sharps container is at its fill line. State the action: close and replace it; never press contents down.</li><li>Sort waste: blood-soaked gauze, used wax strips without blood, broken glass from a dropped bottle (use tongs/dustpan, never hands) into the streams the plan names.</li></ol><h2>Safety, Scope, and Correction</h2><p>Never pick up broken glass or a dropped sharp with your hands, gloved or not — use a dustpan, tongs, or cardboard. More salon exposures happen in cleanup than in the service itself.</p><h2>Worked Example</h2><p>During a brow wax, a small blood spot appears. You stop, glove, clean and cover the client's skin, disinfect the area with the plan's bloodborne-pathogen product for its full contact time, bag the contaminated disposables per the plan, wash your hands, and complete the incident record before the next client is seated.</p><h2>Supervised Practice</h2><p>Write the full incident sequence and the employer-duty list; then walk the training-room cleanup drill (glass, sharps, waste sort) for trainer observation.</p><h2>Key Terms Review</h2><ul><li><strong>OSHA Bloodborne Pathogens standard (29 CFR 1910.1030)</strong> — The federal rule requiring an exposure-control plan, training, PPE, and vaccination offers where workers may contact blood.</li><li><strong>Exposure-control plan</strong> — The facility's written plan naming tasks with exposure risk, controls, and the incident procedure; reviewed at least annually.</li><li><strong>Universal precautions</strong> — Treating all blood and certain body fluids as infectious, regardless of the source person.</li><li><strong>Sharps container</strong> — A puncture-resistant, labeled container for contaminated sharps; never overfilled past its line (about ¾ full).</li><li><strong>Hepatitis B vaccination</strong> — A vaccine series employers must offer at no cost to workers with occupational exposure, within 10 working days of assignment.</li><li><strong>PPE</strong> — Personal protective equipment — gloves, eye protection, aprons — provided by the employer and used for the tasks the plan names.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The hepatitis B vaccination must be offered to exposed workers within:",
+        "choices": [
+          "10 working days of assignment",
+          "6 months",
+          "1 year",
+          "Only after an incident"
+        ],
+        "answerIndex": 0,
+        "rationale": "The standard sets the 10-working-day offer window.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A blood spot appears during a brow wax. After caring for the client, surfaces are disinfected with:",
+        "choices": [
+          "An EPA-registered product labeled for bloodborne pathogens, kept wet for its contact time",
+          "Any pleasant-smelling spray",
+          "Water and a towel",
+          "The regular hand soap"
+        ],
+        "answerIndex": 0,
+        "rationale": "Blood cleanup requires a product labeled for the purpose and its full contact time.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A sharps container reaches its fill line. You should:",
+        "choices": [
+          "Empty it into the trash",
+          "Leave it for the next shift",
+          "Close and replace it — never press contents down",
+          "Press contents down to fit more"
+        ],
+        "answerIndex": 2,
+        "rationale": "Overfilled sharps containers are an exposure risk; pressing down is prohibited.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"OSHA Bloodborne Pathogens standard (29 CFR 1910.1030)\"?",
+        "choices": [
+          "The federal rule requiring an exposure-control plan, training, PPE, and vaccination offers where workers may contact blood.",
+          "The facility's written plan naming tasks with exposure risk, controls, and the incident procedure; reviewed at least annually.",
+          "Treating all blood and certain body fluids as infectious, regardless of the source person.",
+          "A puncture-resistant, labeled container for contaminated sharps; never overfilled past its line (about ¾ full)."
+        ],
+        "answerIndex": 0,
+        "rationale": "OSHA Bloodborne Pathogens standard (29 CFR 1910.1030): The federal rule requiring an exposure-control plan, training, PPE, and vaccination offers where workers may contact blood.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Exposure-control plan\"?",
+        "choices": [
+          "A puncture-resistant, labeled container for contaminated sharps; never overfilled past its line (about ¾ full).",
+          "The facility's written plan naming tasks with exposure risk, controls, and the incident procedure; reviewed at least annually.",
+          "The federal rule requiring an exposure-control plan, training, PPE, and vaccination offers where workers may contact blood.",
+          "Treating all blood and certain body fluids as infectious, regardless of the source person."
+        ],
+        "answerIndex": 1,
+        "rationale": "Exposure-control plan: The facility's written plan naming tasks with exposure risk, controls, and the incident procedure; reviewed at least annually.",
+        "type": "recall"
+      }
+    ]
+  }
+}

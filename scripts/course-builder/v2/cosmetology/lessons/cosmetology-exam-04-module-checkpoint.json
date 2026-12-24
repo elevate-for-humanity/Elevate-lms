@@ -1,0 +1,161 @@
+{
+  "slug": "cosmetology-exam-04-module-checkpoint",
+  "moduleSlug": "cosmetology-state-board-exam-prep",
+  "title": "Checkpoint: Exam Readiness Review",
+  "type": "checkpoint",
+  "durationMinutes": 60,
+  "hourCategory": "State Board Exam Preparation",
+  "objectives": [
+    "Verify the examination map, study system and demonstration readiness standards",
+    "Confirm personal study plan and error log are complete before the final examination",
+    "Produce the personal gap list the readiness audit exposes, with a dated fix for each gap"
+  ],
+  "keyTerms": [
+    {
+      "term": "Candidate readiness standard",
+      "definition": "A candidate is ready when mixed timed sets score consistently above the pass line with margin, the error log shows no recurring unclassified topic, and the demonstration rubric categories are all at 'observed.'"
+    },
+    {
+      "term": "Margin above the pass line",
+      "definition": "Practice performance targeted well above the minimum — a buffer against test-day variance, not a luxury."
+    },
+    {
+      "term": "Readiness audit",
+      "definition": "The structured check of plan, log and rubric status that converts a feeling of readiness into evidence of it."
+    },
+    {
+      "term": "Two-event map",
+      "definition": "Program demonstration decides completion; state theory examination decides licensure — neither substitutes for the other."
+    },
+    {
+      "term": "Study-plan currency",
+      "definition": "A plan is current only if it reflects the latest error log; last month's plan is a historical document."
+    }
+  ],
+  "contentHtml": "<h2>Checkpoint: Exam Readiness Review</h2><p>This short checkpoint verifies the readiness system itself before the final examination: the two-event map held correctly, the study plan built and running, the error log classified and current, and the demonstration standards understood. It is intentionally brief — the module's remaining time belongs to the final examination that follows it, which is the course's comprehensive test. Answer from the system you have actually built; if a question exposes a piece of the system you have not built yet (no error log, no spaced plan), that exposure is the checkpoint working as intended, and the fix is to build it this week.</p><p>Readiness, stated as a standard: mixed timed sets scoring consistently above the pass line with margin; no topic recurring in the error log without a cure in progress; demonstration rubric items all observed at least once in practice. The final examination ahead samples all ten modules in proportion to their hours — 48 questions, none repeated from the lesson quizzes. Take it under the pacing discipline of the previous lesson, flag and return, and let its classified results write the last page of your study plan.</p><h3>Guided review — work these aloud before you begin</h3><p>State the two-event map as one sentence that a first-week apprentice could repeat: what the program demonstration decides, what the state theory examination decides, and why neither result can be spent in the other's place. Describe your own study system as it actually exists today — not as planned in September: where the sessions sit in the week, what the re-test intervals are for a topic you missed this morning, and when the mixed timed sets begin. Open your error log in your head and name its current most frequent topic and the cure in progress for it; if you cannot, that is the audit finding this checkpoint exists to surface. Recite the readiness standard in its three elements and grade yourself against each in a word — met, close, or unbuilt — with the evidence you would show an instructor for each grade. Then the demonstration: kit standards, narration rule, dropped-implement rule, rubric categories. This checkpoint is deliberately about the system rather than the subjects, because candidates rarely fail examinations for one unknown fact; they fail for a preparation system that never converted effort into evidence, and systems can still be repaired in the weeks this checkpoint leaves you.</p><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Indiana cosmetology licensure is granted after:",
+        "choices": [
+          "The program demonstration alone",
+          "PLA eligibility approval and passing the state theory (written) examination",
+          "A state practical examination",
+          "One year of salon employment"
+        ],
+        "answerIndex": 1,
+        "rationale": "Licensure = PLA process + theory examination. The demonstration completes training.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A study plan is 'spaced' when review is:",
+        "choices": [
+          "Crammed into the final weekend",
+          "Distributed across weeks at widening intervals, with missed topics re-tested at +2 days, +1 week, +2 weeks",
+          "Done once, thoroughly",
+          "Delegated to a classmate's notes"
+        ],
+        "answerIndex": 1,
+        "rationale": "Spacing = distributed retrieval at widening intervals.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The readiness standard for practice sets is:",
+        "choices": [
+          "One set above the pass line, once",
+          "Consistently above the pass line with margin across mixed timed sets, with no recurring unclassified error topic",
+          "Any score, if you feel confident",
+          "100% or nothing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Consistency with margin, plus a clean error log, is the standard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The final examination in this course is constructed to:",
+        "choices": [
+          "Repeat the easiest lesson questions",
+          "Sample all ten modules roughly in proportion to their hours, with freshly written questions",
+          "Cover only chemical services",
+          "Be untimed and open-book"
+        ],
+        "answerIndex": 1,
+        "rationale": "Comprehensive, proportional, fresh — the design brief for the course final.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A dropped implement during the program demonstration is:",
+        "choices": [
+          "An automatic failure",
+          "Replaced from the clean disinfected supply — the correct professional act the rubric credits",
+          "Wiped and reused",
+          "Hidden from the observer"
+        ],
+        "answerIndex": 1,
+        "rationale": "Correct handling of errors is itself a scored competency.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Flag-and-return pacing means:",
+        "choices": [
+          "Skipping every hard question permanently",
+          "Marking an uncertain item, moving on, and returning with time banked from faster questions",
+          "Answering questions out of order randomly",
+          "Spending extra time early to build confidence"
+        ],
+        "answerIndex": 1,
+        "rationale": "Flag, bank time, return — the pacing discipline.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An error log entry without a classification is incomplete because:",
+        "choices": [
+          "Classification is a formality",
+          "The cure depends on the cause — gap, misread, slip and scope confusion each demand a different remedy",
+          "Instructors require the paperwork",
+          "Scores cannot be computed without it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Unclassified misses get the wrong cure and survive to test day.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The program demonstration and the state theory examination relate as:",
+        "choices": [
+          "The same event in two locations",
+          "Two separate events deciding two separate outcomes — training completion and licensure — neither substituting for the other",
+          "Alternatives: a candidate chooses one",
+          "The demonstration is a practice version of the state practical"
+        ],
+        "answerIndex": 1,
+        "rationale": "Separate events, separate decisions.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Vendor candidate information (identification, timing, test-center rules) should be obtained:",
+        "choices": [
+          "From a classmate's memory of last year",
+          "From the current official vendor/PLA materials when scheduling, because logistics change",
+          "From social media",
+          "It is unnecessary"
+        ],
+        "answerIndex": 1,
+        "rationale": "Current official sources govern logistics.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Margin above the pass line in practice is pursued because:",
+        "choices": [
+          "It impresses instructors",
+          "Test-day variance is real; a buffer converts a bad day from a failure into a pass",
+          "The state requires it",
+          "It shortens the examination"
+        ],
+        "answerIndex": 1,
+        "rationale": "Margin is insurance against variance — a professional standard, not vanity.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "slug": "cdl-hos-checkpoint",
+  "moduleSlug": "cdl-hours-of-service",
+  "title": "Checkpoint: Hours of Service & Fatigue",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Hours of Service & Fatigue Management",
+  "objectives": [
+    "Confirm HOS computation across daily, split, and weekly scenarios",
+    "Compute windows, splits, and weekly recaps from raw duty facts",
+    "State the conditions that make each HOS exception valid or void"
+  ],
+  "keyTerms": [
+    {
+      "term": "Binding limit",
+      "definition": "Whichever of the 11, 14, or weekly limits is reached first in the facts given."
+    },
+    {
+      "term": "Recap",
+      "definition": "The rolling computation of hours used and regained across the 7/8-day window."
+    },
+    {
+      "term": "Falsification",
+      "definition": "Any false entry in a record of duty status."
+    },
+    {
+      "term": "Window closing time",
+      "definition": "The clock time at which the 14-hour window ends for a given duty start; computed at dispatch, not discovered on the road."
+    },
+    {
+      "term": "Exception conditions",
+      "definition": "The factual requirements that must all hold before an HOS exception may be claimed."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers Module 5: the 10/11/14/30 framework and what counts as on-duty time, ELD and paper-log duties, the sleeper split (7/3 and 8/2) and its window-pausing effect, malfunction and personal-conveyance rules, the 70/8 rolling limit and 34-hour restart, the adverse-conditions, short-haul, and 16-hour exceptions with their conditions, and fatigue science with 49 CFR 392.3. Every question is a computation or an application — HOS is not a vocabulary subject. Score at least 80%, and redo any missed computation by hand before continuing.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "On duty at 07:00 after 10 off. Driving may not occur after what time?",
+        "choices": [
+          "18:00",
+          "19:00",
+          "21:00",
+          "Midnight"
+        ],
+        "answerIndex": 2,
+        "rationale": "Window closes at 21:00.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "You have driven 8 cumulative hours without a break. Before driving again you need what?",
+        "choices": [
+          "Nothing",
+          "A 30-minute qualifying break",
+          "A 10-hour reset",
+          "A meal receipt"
+        ],
+        "answerIndex": 1,
+        "rationale": "30-minute break after 8 driving hours.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 7-hour sleeper period paired later with 3 hours off duty does what to the 14-hour window?",
+        "choices": [
+          "Nothing",
+          "Both periods are excluded from the window calculation",
+          "It adds 10 hours to the window",
+          "It voids the day"
+        ],
+        "answerIndex": 1,
+        "rationale": "Valid split periods are excluded from the window.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Last 7 days total 66 hours. Today you may accumulate how many on-duty hours?",
+        "choices": [
+          "4",
+          "6",
+          "8",
+          "11"
+        ],
+        "answerIndex": 0,
+        "rationale": "70 − 66 = 4.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The 34-hour restart primarily resets what?",
+        "choices": [
+          "The daily window",
+          "The weekly cumulative total",
+          "The break clock",
+          "The split pairing"
+        ],
+        "answerIndex": 1,
+        "rationale": "The 60/70 accumulation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Adverse conditions can extend which limits?",
+        "choices": [
+          "The weekly limit only",
+          "The 11 and 14 by up to 2 hours, if unforeseeable",
+          "All limits by 4 hours",
+          "None — no such exception"
+        ],
+        "answerIndex": 1,
+        "rationale": "11 and 14, up to 2 hours, never the weekly.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Driving a carrier-directed repositioning move logged as personal conveyance is what?",
+        "choices": [
+          "Smart logging",
+          "Falsification — the move is driving time",
+          "Allowed under 50 miles",
+          "Off duty by definition"
+        ],
+        "answerIndex": 1,
+        "rationale": "PC serves the driver, not the carrier.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An ELD malfunction allows paper logs for at most how long (absent extension)?",
+        "choices": [
+          "24 hours",
+          "3 days",
+          "8 days",
+          "30 days"
+        ],
+        "answerIndex": 2,
+        "rationale": "8 days, with reconstruction and notification duties.",
+        "type": "recall"
+      },
+      {
+        "prompt": "392.3 prohibits a carrier from doing what?",
+        "choices": [
+          "Scheduling night runs",
+          "Requiring a fatigued driver to operate",
+          "Paying detention",
+          "Asking for ETAs"
+        ],
+        "answerIndex": 1,
+        "rationale": "No carrier shall require fatigued operation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Being awake 24 hours degrades performance comparably to a BAC of about what?",
+        "choices": [
+          "0.02",
+          "0.05",
+          "0.10",
+          "0.20"
+        ],
+        "answerIndex": 2,
+        "rationale": "≈0.10 equivalence in the research comparisons.",
+        "type": "recall"
+      }
+    ]
+  }
+}

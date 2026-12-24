@@ -1,0 +1,105 @@
+{
+  "slug": "bk8-02-banking-feeds-and-rules",
+  "moduleSlug": "bk-m08-quickbooks",
+  "title": "Banking Feeds in QBO: Categorize, Match, Add \u2014 and Bank Rules That Help Instead of Harm",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "QuickBooks Online Workflow (setup, banking feeds, month-end close)",
+  "objectives": [
+    "Process downloaded transactions by matching to existing entries before adding new ones",
+    "Categorize feed transactions to the correct accounts with vendor and customer detail",
+    "Build bank rules with conditions narrow enough to be safe, and audit them monthly"
+  ],
+  "keyTerms": [
+    {
+      "term": "Bank feed",
+      "definition": "Transactions downloaded from the bank into QBO's banking center, awaiting review."
+    },
+    {
+      "term": "Match",
+      "definition": "Linking a downloaded transaction to an entry already recorded in QBO, such as a check or an invoice payment."
+    },
+    {
+      "term": "Categorize",
+      "definition": "Assigning an account (and vendor/customer) to a downloaded transaction that has no existing entry."
+    },
+    {
+      "term": "Bank rule",
+      "definition": "An automatic categorization rule based on conditions like bank text, amount, or payee."
+    },
+    {
+      "term": "Excluded transaction",
+      "definition": "A downloaded item removed from review without posting; used for duplicates and transfers recorded elsewhere."
+    },
+    {
+      "term": "Transfer",
+      "definition": "Movement between the business's own accounts; recorded as a transfer, never as income or expense."
+    }
+  ],
+  "contentHtml": "<p>The banking center is where QBO files go right or wrong at scale. Every downloaded transaction gets exactly one of three decisions: Match it to an entry already in the books (a check you wrote, an invoice payment you recorded), Categorize it as a new entry with the correct account, or Exclude it because it is a duplicate or already recorded another way. Match before you add \u2014 always. Adding a second copy of a transaction that already exists is the feed-era version of the duplicate payment: expenses double, income doubles, and the reconciliation becomes archaeology. Work the feed weekly. A feed left for a quarter delivers hundreds of stale decisions to a tired bookkeeper, and tired decisions are how 'Miscellaneous' becomes the largest expense account in the file.</p><h3>How it works</h3><p>Categorize with the same discipline as manual entry. The feed shows a $214.36 debit described 'AMZN MKTP.' The receipt shows $160 of job cleaning supplies and $54.36 of office paper. Split the transaction in the feed: $160 to Job Supplies, $54.36 to Office Supplies, vendor named, receipt attached. A $1,900 credit arrives described 'STRIPE DEPOSIT' \u2014 that is not one sale; it is a batch of card sales minus processor fees. If the sales were already recorded as invoices or sales receipts totaling $1,958, match the deposit against them and record the $58 difference as merchant fees expense: $1,958 \u2212 $58 = $1,900. Recording the $1,900 as fresh revenue double-counts the sales and buries the fees. The feed proposes; the documents dispose \u2014 the bank text is a clue, never the classification.</p><h3>Worked example \u2014 follow the numbers</h3><p>Write bank rules like contracts: narrow conditions, specific outcomes, monthly audits. A safe rule: IF bank text contains 'COMCAST BUS' AND amount is between $100 and $160, THEN categorize to Utilities \u2014 Internet, vendor Comcast. An unsafe rule: IF text contains 'AMAZON,' THEN Office Supplies \u2014 because Amazon sells this business job supplies, equipment, and the owner's personal items on a business card by mistake, and one broad rule miscodes all three at machine speed. Rules should never auto-add without review until they have proven themselves for several cycles, and transfers between the business's own accounts must be recorded as transfers: moving $5,000 from checking to savings is neither income nor expense, and a rule that codes the savings-side credit as 'Other Income' invents $5,000 of revenue every time cash is moved.</p><h3>Procedure</h3><ol><li>For each downloaded item ask in order: does an entry already exist (Match)? Is it new (Categorize)? Is it a duplicate (Exclude)?</li><li>Attach or reference the source document before categorizing amounts over the business's threshold.</li><li>Split mixed purchases by their receipt lines, never by guess.</li><li>Write rules with at least two conditions and review rule-applied items monthly.</li><li>Record movements between business accounts as transfers, never as income or expense.</li></ol><h3>Common errors and how to catch them</h3><p>The feed's characteristic disaster is the auto-added duplicate payroll or loan payment: the bookkeeper recorded the loan payment splitting principal and interest, the feed downloads the same $612.44, someone clicks Add, and now the loan payment exists twice \u2014 cash is understated by $612.44 and the reconciliation will not prove until the duplicate is found. The second disaster is rule rot: a vendor changes its billing descriptor, the rule silently stops matching, and months of transactions pile into a default account. Audit rules quarterly against the P&L detail: any account whose transactions were 90% rule-coded deserves a sample check against receipts.</p><p><strong>Scope and honesty:</strong> this lesson teaches the bookkeeping procedure and the arithmetic behind it. Passing the quiz shows you understand the procedure on paper; it does not by itself establish practical competence on a live set of books. Competence is proven when you complete the workbook drills and the module simulations accurately, with source documents, under the same rules you would follow for a real client or employer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A downloaded $612.44 bank charge matches a loan payment already recorded with its principal/interest split. The correct feed action is:",
+        "choices": [
+          "Add it as a new expense",
+          "Match it to the existing entry",
+          "Exclude the recorded entry",
+          "Categorize it to Miscellaneous"
+        ],
+        "answerIndex": 1,
+        "rationale": "Matching links the download to the existing entry; adding would duplicate the payment.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Card sales of $1,958 were already recorded; the bank deposit is $1,900 net of fees. The $58 difference is recorded as:",
+        "choices": [
+          "A reduction of revenue accounts only",
+          "Merchant fees expense, matched against the recorded sales",
+          "New revenue of $1,900",
+          "Owner income"
+        ],
+        "answerIndex": 1,
+        "rationale": "$1,958 recorded sales \u2212 $58 fees = $1,900 deposited; fees are an expense.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Moving $5,000 from checking to the business savings account is recorded in QBO as:",
+        "choices": [
+          "Other Income",
+          "An expense",
+          "A transfer between accounts",
+          "A loan"
+        ],
+        "answerIndex": 2,
+        "rationale": "Internal movements are transfers; they are neither income nor expense.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which bank rule is safest?",
+        "choices": [
+          "Text contains 'AMAZON' \u2192 Office Supplies, auto-add",
+          "Text contains 'COMCAST BUS' and amount $100\u2013$160 \u2192 Utilities:Internet, vendor Comcast, review before posting",
+          "Any deposit \u2192 Sales Revenue",
+          "Any charge under $500 \u2192 Miscellaneous"
+        ],
+        "answerIndex": 1,
+        "rationale": "Narrow, multi-condition rules with human review are the safe pattern.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A feed left unworked for a full quarter most likely produces:",
+        "choices": [
+          "No effect; feeds are automatic",
+          "Hundreds of stale decisions and growth in default or miscellaneous coding",
+          "Automatic reconciliation",
+          "Lower bank fees"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stale feeds invite bulk, careless categorization \u2014 the classic QBO file failure.",
+        "type": "recall"
+      }
+    ]
+  }
+}

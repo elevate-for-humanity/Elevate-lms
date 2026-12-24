@@ -1,0 +1,102 @@
+{
+  "slug": "cna-24-restorative",
+  "moduleSlug": "cna-restorative",
+  "title": "Restorative Care, Bowel and Bladder Retraining, and ADL Independence",
+  "type": "lesson",
+  "durationMinutes": 150,
+  "hourCategory": "Restorative Care & Range of Motion",
+  "objectives": [
+    "Explain the key principles of restorative care, bowel and bladder retraining, and adl independence in your own words",
+    "Perform the step sequence for restorative principles and bowel/bladder retraining schedules in the correct order without omitting a safety step",
+    "State the numeric standards, ranges, or thresholds that govern restorative principles and bowel/bladder retraining schedules and act on values outside them",
+    "Identify changes in this topic area that must be reported to the charge nurse, and report them with facts and times"
+  ],
+  "keyTerms": [
+    {
+      "term": "Restorative care",
+      "definition": "Care aimed at maintaining or regaining a resident's function and independence."
+    },
+    {
+      "term": "Gastrocolic reflex",
+      "definition": "The bowel activity increase after meals — the best scheduled toileting time."
+    },
+    {
+      "term": "Assist level",
+      "definition": "The graded amount of help a resident needs: supervision, set-up, partial, total."
+    },
+    {
+      "term": "Adaptive device",
+      "definition": "Equipment modified to make a task possible — built-up handles, plate guards, reachers."
+    },
+    {
+      "term": "Bladder retraining",
+      "definition": "Scheduled toileting plus adequate fluids to rebuild continence."
+    }
+  ],
+  "contentHtml": "<h2>Restorative Care, Bowel and Bladder Retraining, and ADL Independence</h2><p>Restorative care is everything you do to help a resident keep or regain function instead of losing it to helpfulness. The rule: never do for a resident what they can do themselves, even when doing it yourself is faster. Set up the toothbrush, then let the resident brush. Lay out the washcloth, then let the resident wash their face and chest. Bowel and bladder retraining rebuilds continence with a schedule: toilet on waking, after meals (the gastrocolic reflex makes post-meal the most productive time), every 2 hours during the day, and at bedtime, with fluids of 1,500–2,000 mL spread through the day unless restricted.</p><h3>Procedure — step by step</h3><ol><li>Work to the care plan&#x27;s assist level — set up and supervise before you take over.</li><li>Toilet on the retraining schedule: waking, after meals, every 2 hours, bedtime.</li><li>Spread fluids through the day toward the resident&#x27;s goal unless restricted.</li><li>Use adaptive devices at every task they were provided for.</li><li>Apply splints/prostheses as ordered with skin checks under them.</li><li>Chart the resident&#x27;s own performance precisely, task by task.</li><li>Report gains and declines in function the day you notice them.</li></ol><p>Document what the resident did, not what you did: &#x27;resident washed face, neck, and both arms; CNA assisted with back and legs&#x27; tells the team the resident is progressing. Independence is graded in the care plan — supervision, set-up only, partial assist, total assist — and your job is to work at exactly that level, reporting when a resident does more (a gain to celebrate and chart) or less (a decline to catch early). Splints and prostheses are applied as ordered, with skin checks under them at application and removal. Adaptive devices — built-up handles, plate guards, reachers — exist to be used, not stored; put them in the resident&#x27;s hands at every relevant task.</p><h3>Scope and reporting</h3><p>Work only inside CNA scope on the tasks in this lesson: observe carefully, record exactly what you saw and measured, and report changes to the charge nurse promptly. A quiz score in this lesson shows knowledge of the material; it does not by itself establish hands-on competence. Practical skills in this program are verified in person, under a licensed instructor, in lab and clinical practicum. When a situation in this lesson's topic falls outside your training — a value far outside range, a resident whose condition has suddenly changed, a task you have not been signed off to perform — stop, keep the resident safe, and get the nurse. That judgment, repeated every shift, is what safe CNA practice is built on.</p><h3>Common errors to avoid</h3><ul><li>Doing the whole bath because it is faster — speed today costs the resident function next month.</li><li>Restricting evening fluids to reduce night toileting — dehydration and confusion follow.</li><li>Charting &#x27;ADLs done&#x27; without recording what the resident performed.</li></ul><p>Document your work on the same shift, in the resident's record, using facts and measurements rather than opinions: what you did, what you observed, the amounts and values involved, and who you reported to, with times. If it was not charted, it was not done — and charting care you did not give is falsification. Close every encounter the same way: resident safe and comfortable, belongings and call light within reach, bed in its lowest position, and your hands washed before the next resident.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A resident can wash her own face and arms slowly. The restorative action is to…",
+        "choices": [
+          "Set up supplies within reach and let her do it, helping only with what she cannot reach",
+          "Wash her completely — your shift is busy",
+          "Wash her today and let her try next week",
+          "Skip the bath so she rests"
+        ],
+        "answerIndex": 0,
+        "rationale": "Doing only the parts she cannot do preserves her strength and function.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The most productive scheduled toileting times include…",
+        "choices": [
+          "After meals, using the gastrocolic reflex",
+          "Only when the resident asks",
+          "Right before baths only",
+          "Once at bedtime"
+        ],
+        "answerIndex": 0,
+        "rationale": "Post-meal bowel activity makes scheduled toileting succeed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The chart entry that best serves restorative care is…",
+        "choices": [
+          "'Resident brushed teeth and washed face independently; CNA assisted with hair.'",
+          "'Morning care done.'",
+          "'Resident slow with ADLs.'",
+          "'CNA gave complete bath.'"
+        ],
+        "answerIndex": 0,
+        "rationale": "Task-by-task performance is the data the team uses to advance the plan.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Fluids during bladder retraining should be…",
+        "choices": [
+          "Spread through the day toward 1,500–2,000 mL unless restricted",
+          "Restricted to 500 mL to reduce voiding",
+          "Given all at bedtime",
+          "Withheld after lunch"
+        ],
+        "answerIndex": 0,
+        "rationale": "Adequate, well-timed fluids are part of retraining, not its enemy.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A resident who needed partial assist last week now buttons his shirt alone. You…",
+        "choices": [
+          "Document the gain and report it — the care plan may advance",
+          "Say nothing; it is a small thing",
+          "Do it for him anyway to save time",
+          "Assume he was over-assisted before"
+        ],
+        "answerIndex": 0,
+        "rationale": "Functional gains are charted and reported so goals move up.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

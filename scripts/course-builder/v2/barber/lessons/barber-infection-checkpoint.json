@@ -1,0 +1,161 @@
+{
+  "slug": "barber-infection-checkpoint",
+  "moduleSlug": "barber-infection-control-osha",
+  "title": "Checkpoint: Infection Control & Bloodborne Pathogens (OSHA)",
+  "type": "checkpoint",
+  "durationMinutes": 240,
+  "hourCategory": "Infection Control & Bloodborne Pathogens (OSHA)",
+  "objectives": [
+    "Demonstrate retained understanding of microbiology and the chain of infection, disinfection levels and labels, the OSHA bloodborne standard and shop safety systems",
+    "Identify and repair the weakest topic in this module before proceeding",
+    "Score at least 80% to confirm module readiness"
+  ],
+  "keyTerms": [
+    {
+      "term": "checkpoint",
+      "definition": "A module-closing assessment of at least 10 questions drawn from the module's lessons; the pass mark is 80%."
+    },
+    {
+      "term": "error log",
+      "definition": "The record of missed questions with the correct fact and the reason for each miss, used to target review."
+    },
+    {
+      "term": "readiness",
+      "definition": "The state of being able to state and apply a module's core numbers and procedures without notes."
+    },
+    {
+      "term": "pass mark",
+      "definition": "Checkpoints in this course require 80% to confirm module readiness."
+    },
+    {
+      "term": "spaced review",
+      "definition": "Revisiting material at expanding intervals (1 day, 3 days, 1 week) to consolidate memory."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint closes the module on microbiology and the chain of infection, disinfection levels and labels, the OSHA bloodborne standard and shop safety systems. It is not new instruction; it is verification. Answer from knowledge, not from the lesson text — the point is to discover, cheaply and now, which facts and procedures are not yet yours, while the module that teaches them is still open in front of you.</p><p>When you finish, process every miss through the error log: write the correct fact, name the reason (didn't know it, misread, or fell for a distractor), and schedule the repair before you start the next module. A checkpoint score below 80% means the module is not finished, whatever the calendar says — re-study the missed topics and retake. Competency sign-off by your mentor later in the program assumes this knowledge is present; the checkpoint is where you make that assumption true.</p><p>Before you begin, take two minutes to prime your memory honestly: close the lessons and write down, from memory alone, the five numbers or procedures from this module you would least want to be asked about in front of a client. Those five are your personal risk list for microbiology and the chain of infection, disinfection levels and labels, the OSHA bloodborne standard and shop safety systems. Students consistently find that two or three of their five appear in the questions they miss — which is precisely the diagnostic value of attempting the list first. After scoring, compare your risk list with your actual misses: where they match, you have located a known weakness and the repair is straightforward re-study; where a miss surprises you, the gap was invisible to you, and that topic deserves the deepest repair of all, because you would have carried it into the licensing examination — and into the shop — without ever knowing it was there.</p><h3>The procedure</h3><ol><li>Complete all questions in one sitting, without notes.</li><li>Score the checkpoint and enter every miss into the error log with its fact and reason.</li><li>Re-study the lessons behind your misses and note the page-level facts you had wrong.</li><li>Retake if below 80%; proceed only when the module's core numbers can be stated from memory.</li></ol><h3>Worked example</h3><p>Worked example — using a checkpoint honestly. A student scores 7 of 10 (70%) with all three misses in one topic. That is not a failed module; it is a located repair: one topic, one lesson re-read, one retake. The student who guesses to 8 of 10 and moves on carries three invisible gaps into the state examination, where they will be found at full price. Checkpoints are cheap places to be wrong; use them that way.</p><h3>Safety and scope</h3><p>Checkpoint honesty is professional honesty in miniature: no notes, no assistance, no inflated self-report. The score is information for you and your mentor — falsifying it falsifies the record your training decisions rest on.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The barbering standard level for reusable tools is:",
+        "choices": [
+          "Sanitising",
+          "Disinfection with an EPA-registered product per label",
+          "Sterilisation of everything",
+          "Rinsing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Disinfection is the tool/surface standard; blades are single-use.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Disinfection must be preceded by:",
+        "choices": [
+          "Sterilisation",
+          "Cleaning — disinfectants fail through soil",
+          "Oiling",
+          "Heating"
+        ],
+        "answerIndex": 1,
+        "rationale": "Clean first, always.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A standard jar solution's typical mix and contact time:",
+        "choices": [
+          "2 fl oz per 32 fl oz; 10 minutes wet contact",
+          "1 fl oz per gallon; 1 minute",
+          "Undiluted; instant",
+          "2 fl oz per gallon; 30 seconds"
+        ],
+        "answerIndex": 0,
+        "rationale": "Label governs; the standard jar runs 2 oz/quart at 10 minutes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The hepatitis B vaccine offer must be made:",
+        "choices": [
+          "At the employee's cost",
+          "Free, within 10 working days of exposure assignment",
+          "Only after an incident",
+          "Annually at renewal"
+        ],
+        "answerIndex": 1,
+        "rationale": "29 CFR 1910.1030: free, within 10 working days, written declination.",
+        "type": "recall"
+      },
+      {
+        "prompt": "After blood contacts your non-intact skin, first you:",
+        "choices": [
+          "Report, then wash",
+          "Wash immediately with soap and water, then report the same shift",
+          "Apply jar solution to the skin",
+          "Finish the client"
+        ],
+        "answerIndex": 1,
+        "rationale": "Wash first, report same shift, document, evaluation.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A sharps container is closed and replaced at:",
+        "choices": [
+          "100% full",
+          "Its fill line, about ¾ full",
+          "Year end",
+          "When it smells"
+        ],
+        "answerIndex": 1,
+        "rationale": "Never overfilled, never reopened.",
+        "type": "recall"
+      },
+      {
+        "prompt": "CALCULATION: Quat label: 2 fl oz per gallon. For 2 gallons of working solution you need:",
+        "choices": [
+          "2 fl oz",
+          "4 fl oz",
+          "1 fl oz",
+          "8 fl oz"
+        ],
+        "answerIndex": 1,
+        "rationale": "2 × 2 = 4 fl oz.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "An unlabelled spray bottle is:",
+        "choices": [
+          "Fine if it looks like water",
+          "A HazCom violation and a hazard — treat contents as unknown",
+          "Labelled later when convenient",
+          "The cleaner's job"
+        ],
+        "answerIndex": 1,
+        "rationale": "Secondary containers must be labelled; unknowns are never used.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Hepatitis B remains viable on dry surfaces for at least:",
+        "choices": [
+          "1 minute",
+          "1 hour",
+          "7 days",
+          "It cannot survive outside the body"
+        ],
+        "answerIndex": 2,
+        "rationale": "At least 7 days — the fact behind surface discipline.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: A colleague reuses a disposable blade after 'disinfecting' it in the jar. You:",
+        "choices": [
+          "Say nothing",
+          "Stop it: blades are single-use to the sharps container; immersion does not make a blade reusable, and the practice is reported/corrected",
+          "Help him dry it",
+          "Do the same to save money"
+        ],
+        "answerIndex": 1,
+        "rationale": "Single-use means single use; jar immersion never re-certifies a blade.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-anatomy-01-skeletal-muscular",
+  "moduleSlug": "cosmetology-anatomy-physiology-electricity",
+  "title": "Skeletal and Muscular Systems for the Cosmetologist",
+  "type": "lesson",
+  "durationMinutes": 220,
+  "hourCategory": "Anatomy & Physiology incl. Electricity & Light Therapy",
+  "objectives": [
+    "Name the skull and facial bones most relevant to head-shape analysis and massage",
+    "Identify the muscles of the scalp, face, neck and shoulder that massage and styling services engage",
+    "Explain origin, insertion and action for a muscle, and why that distinction guides massage direction"
+  ],
+  "keyTerms": [
+    {
+      "term": "Cranium and facial bones",
+      "definition": "The skull's cranium (including frontal, parietal, occipital and temporal bones) protects the brain; facial bones include the maxilla (upper jaw) and mandible (lower jaw, the only movable facial bone)."
+    },
+    {
+      "term": "Epicranius (occipitofrontalis)",
+      "definition": "The broad scalp muscle with frontal and occipital bellies joined by the aponeurosis; raises the eyebrows and wrinkles the forehead."
+    },
+    {
+      "term": "Masseter and temporalis",
+      "definition": "The chewing muscles: masseter runs from cheekbone to jaw; temporalis fans over the temple. Both matter in facial massage pressure and TMJ-area caution."
+    },
+    {
+      "term": "Sternocleidomastoid and trapezius",
+      "definition": "The neck and shoulder muscles a shampoo-bowl and massage routine meets: sternocleidomastoid turns the head; trapezius lifts and rotates the shoulders."
+    },
+    {
+      "term": "Origin and insertion",
+      "definition": "A muscle's origin is its fixed attachment; its insertion is the movable attachment that the contraction pulls toward the origin."
+    },
+    {
+      "term": "Platysma",
+      "definition": "The thin neck muscle that draws the lower lip and jaw downward; treated gently in facial and neck massage."
+    }
+  ],
+  "contentHtml": "<h2>Skeletal and Muscular Systems for the Cosmetologist</h2><p>Anatomy is not decoration for the theory examination — it is the map underneath every service in this course. Head-shape analysis in cutting reads the skull's landmarks. Scalp massage follows muscles, not random circles. Facial massage pressure is safe or unsafe depending on which bone, muscle or gland sits under your fingers. This lesson covers the two systems you touch most: skeletal and muscular. Physiology — how these structures work, not just where they sit — runs through every explanation.</p><p>The skull divides into the cranium, which encloses the brain, and the facial skeleton. Cranium bones to know cold: frontal (forehead), two parietal (crown and sides), occipital (back of the head, with the foramen magnum where the spinal cord passes), and two temporal bones (around the ears). In cutting, these are landmarks: the parietal ridge — where the head begins to curve inward at the sides — is the reference for clipper and sectioning work in Module 4, and the occipital bone anchors the nape sections. Facial bones: the maxilla forms the upper jaw and is fixed; the mandible is the lower jaw and the only movable bone of the face; the zygomatic bones form the cheek prominences that makeup contouring follows. The hyoid, a U-shaped bone in the neck that supports the tongue, is the one bone that articulates with no other.</p><p>Muscles move those bones, and massage works with their grain. The epicranius covers the top of the skull like a cap: a frontal belly that raises the eyebrows, an occipital belly at the back, joined by a sheet of tendon, the aponeurosis — scalp massage moves this whole sheet. The corrugator draws the brows together into a frown; the orbicularis oculi closes the eye; the orbicularis oris closes and puckers the lips. The masseter — cheekbone to jaw angle — is among the strongest muscles in the body by force and clenches when a client is tense; the temporalis assists it from the temple. In the neck, the sternocleidomastoid (breastbone and collarbone to the mastoid process behind the ear) turns the head side to side, and the trapezius spreads across the shoulders and upper back — the muscle your shampoo and scalp-massage clients most want worked, and the one carrying the day's tension.</p><p>Every muscle description uses three words: origin (the fixed end), insertion (the moving end), and action (what happens when it contracts — the insertion moves toward the origin). Massage technique follows from that anatomy: strokes generally work from insertion toward origin or along the fiber direction with pressure the tissue tolerates, and never with deep pressure over the front of the neck, where the platysma is thin and major vessels and the thyroid sit beneath. You are not memorizing a chart for its own sake — you are learning why a scalp massage moves the scalp as a sheet, why jaw tension releases under the masseter, and where your hands must stay light.</p><h3>Procedure — work through it in this order</h3><ol><li>Locate the landmarks on your own head: frontal bone, parietal ridge, temporal bones, occipital bone, mastoid process behind each ear.</li><li>Trace the epicranius: raise your eyebrows (frontal belly), then feel the scalp move as one sheet over the aponeurosis.</li><li>Find the masseter by clenching your teeth — the bulge at the jaw angle — and the temporalis at the temple.</li><li>Trace the sternocleidomastoid by turning your head against your hand; follow it from behind the ear to the breastbone and collarbone.</li><li>For each muscle, state origin, insertion and action aloud before moving to the next.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The parietal ridge matters to a cosmetologist primarily because it:",
+        "choices": [
+          "Is where the scalp massage begins",
+          "Is the landmark where the head begins to curve inward at the sides, used as a reference in sectioning and clipper work",
+          "Marks the location of the thyroid gland",
+          "Is the insertion of the masseter"
+        ],
+        "answerIndex": 1,
+        "rationale": "The parietal ridge is a cutting and sectioning landmark on the side of the head.",
+        "type": "recall"
+      },
+      {
+        "prompt": "When a muscle contracts, which attachment moves?",
+        "choices": [
+          "The origin moves toward the insertion",
+          "The insertion moves toward the origin",
+          "Both move equally",
+          "Neither — muscles only lengthen"
+        ],
+        "answerIndex": 1,
+        "rationale": "The origin is the fixed attachment; contraction pulls the insertion toward it.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client at the shampoo bowl carries visible tension in her shoulders and upper back. The muscle primarily involved is the:",
+        "choices": [
+          "Orbicularis oris",
+          "Trapezius",
+          "Corrugator",
+          "Platysma"
+        ],
+        "answerIndex": 1,
+        "rationale": "The trapezius spans the shoulders and upper back and carries postural tension.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why must massage pressure stay light over the front of the neck?",
+        "choices": [
+          "The platysma is the strongest muscle in the body",
+          "The area is thin muscle over major blood vessels and the thyroid gland",
+          "The hyoid bone would move out of place",
+          "Pressure there causes hair loss"
+        ],
+        "answerIndex": 1,
+        "rationale": "The front of the neck overlays major vessels and the thyroid with only thin muscle cover — light pressure only.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The only movable bone of the face is the:",
+        "choices": [
+          "Maxilla",
+          "Zygomatic",
+          "Mandible",
+          "Frontal"
+        ],
+        "answerIndex": 2,
+        "rationale": "The mandible (lower jaw) is the face's only movable bone; the maxilla is fixed.",
+        "type": "recall"
+      }
+    ]
+  }
+}

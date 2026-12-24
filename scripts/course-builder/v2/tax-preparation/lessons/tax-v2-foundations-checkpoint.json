@@ -1,0 +1,161 @@
+{
+  "slug": "tax-v2-foundations-checkpoint",
+  "moduleSlug": "tax-foundations",
+  "title": "Checkpoint: Filing Status, Dependents & Income",
+  "type": "checkpoint",
+  "durationMinutes": 240,
+  "hourCategory": "Tax Foundations: Filing Status, Dependents & Income",
+  "objectives": [
+    "Demonstrate the full gross-income-to-refund computation on mixed fact patterns",
+    "Decide filing status and dependent claims on multi-person household facts",
+    "Classify income items correctly under time pressure"
+  ],
+  "keyTerms": [
+    {
+      "term": "Provisional income",
+      "definition": "AGI plus tax-exempt interest plus one-half of Social Security benefits; used to compute taxable benefits."
+    },
+    {
+      "term": "Amount owed",
+      "definition": "Liability after credits minus payments, when positive; due by the filing deadline regardless of extensions."
+    },
+    {
+      "term": "Refund",
+      "definition": "Payments minus liability after credits, when positive."
+    },
+    {
+      "term": "Member of household",
+      "definition": "A non-relative who lives in the taxpayer's home the entire year and can meet the qualifying relative relationship test that way."
+    },
+    {
+      "term": "Temporary absence",
+      "definition": "Time away for school, medical care, business, or military service that still counts as living at home for residency tests."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint rehearses the whole first module as one working skill: given a household and a folder of documents, decide the status, decide the dependents, classify the income, and walk the return from gross income to the final number. Work each scenario in the fixed order — status first, because it sets deductions and credit eligibility; dependents second, because they change credits and sometimes status itself; income third, item by item against a document; then the arithmetic chain AGI, taxable income, tax, credits, payments, result. When two answers look plausible, the tie is broken by the written test, not by which outcome refunds more. A bigger refund is never a test in the Code.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>Decide status and dependents before touching income numbers.</li><li>Run each dependent through the qualifying child tests in order, then qualifying relative if needed.</li><li>Classify every receipt as taxable or excluded and name its document.</li><li>Compute the chain in order and sanity-check the result against the client's withholding.</li></ol><p><strong>Worked example.</strong> Household drill: a single mother pays all $14,000 of household costs; her 10-year-old son and her 19-year-old non-student son (earned $7,000, spent on himself) live with her. She files head of household on the younger child. The older son is not a qualifying child (age, not a student) and not a qualifying relative (he provides most of his own support and his income is over the limit). Her wages $38,000 plus $150 interest give AGI of $38,150 before any adjustments — status, one dependent, clean income classification.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Demonstrate the full gross-income-to-refund computation on mixed fact patterns; Decide filing status and dependent claims on multi-person household facts; Classify income items correctly under time pressure. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Provisional income — AGI plus tax-exempt interest plus one-half of Social Security benefits; used to compute taxable benefits.; Amount owed — Liability after credits minus payments, when positive; due by the filing deadline regardless of extensions.; Refund — Payments minus liability after credits, when positive.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>Scope reminder: this course teaches preparation knowledge for individual and small-business returns of the kinds covered in this module. It does not authorize the learner to promise any client a refund amount, a filing outcome, or an e-filing capability the practice has not documented for the current season.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Checkpoint scenario 1: A couple divorced by final decree on December 20. Their status for that year is:",
+        "choices": [
+          "Unmarried for the whole year",
+          "Married for the whole year",
+          "Married for part of the year",
+          "Chosen by the taxpayers"
+        ],
+        "answerIndex": 0,
+        "rationale": "A final decree by December 31 makes them unmarried for the entire year.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint scenario 2: AGI is $60,000, deductions total $15,000 (example figure), credits (nonrefundable) $800, tax before credits $5,100, payments $4,600. Result:",
+        "choices": [
+          "Refund of $300",
+          "Amount owed of $300",
+          "Refund of $500",
+          "Amount owed of $500"
+        ],
+        "answerIndex": 0,
+        "rationale": "Tax after credits $4,300; payments $4,600; refund $300.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Checkpoint scenario 3: Which person can be a qualifying relative but never a qualifying child?",
+        "choices": [
+          "A 45-year-old parent supported by the taxpayer",
+          "A 10-year-old daughter",
+          "A 21-year-old full-time student son",
+          "A 17-year-old foster child"
+        ],
+        "answerIndex": 0,
+        "rationale": "A parent is a listed relative for qualifying relative status only.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint scenario 4: Tax-exempt interest must still be reported because it:",
+        "choices": [
+          "Affects Social Security taxation and other computations",
+          "Is taxed at a lower rate",
+          "Counts as wages",
+          "Determines filing status"
+        ],
+        "answerIndex": 0,
+        "rationale": "It enters provisional income and several other calculations.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint scenario 5: A child at college 9 months a year, home summers, parents provide all support, age 20, full-time student. Qualifying child?",
+        "choices": [
+          "Yes — school is a temporary absence and the age/student test is met",
+          "No — she lives away most of the year",
+          "No — students cannot be dependents",
+          "Only if she files her own return"
+        ],
+        "answerIndex": 0,
+        "rationale": "Temporary absences for education count as living at home.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Checkpoint scenario 6: Head of household requires the taxpayer to be:",
+        "choices": [
+          "Unmarried or considered unmarried on the last day of the year",
+          "Married filing jointly",
+          "Any parent",
+          "A homeowner"
+        ],
+        "answerIndex": 0,
+        "rationale": "Status begins with unmarried or considered unmarried.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint scenario 7: Which receipt is generally excluded from gross income?",
+        "choices": [
+          "Qualified Roth IRA distribution",
+          "Cash tips",
+          "Unemployment compensation",
+          "Bank interest"
+        ],
+        "answerIndex": 0,
+        "rationale": "Qualified Roth distributions are excluded; the others are taxable.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint scenario 8: Withholding of $3,000, liability after credits $3,000. Result:",
+        "choices": [
+          "Neither refund nor amount owed",
+          "Refund of $3,000",
+          "Amount owed of $3,000",
+          "An automatic audit"
+        ],
+        "answerIndex": 0,
+        "rationale": "Payments equal liability, so the balance is zero.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Checkpoint scenario 9: A non-relative roommate lived in the home all 12 months, earned $1,500, and the taxpayer provided 80% of support. The roommate can be:",
+        "choices": [
+          "A qualifying relative through the member-of-household test",
+          "A qualifying child",
+          "Head of household for the home",
+          "Never a dependent under any test"
+        ],
+        "answerIndex": 0,
+        "rationale": "Full-year household membership satisfies the relationship test for a qualifying relative.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Checkpoint scenario 10: The Tax Table is used when taxable income is:",
+        "choices": [
+          "Under $100,000",
+          "Over $100,000",
+          "Negative",
+          "Only for joint filers"
+        ],
+        "answerIndex": 0,
+        "rationale": "The Tax Table covers taxable income below $100,000.",
+        "type": "recall"
+      }
+    ]
+  }
+}

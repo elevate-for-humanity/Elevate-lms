@@ -1,0 +1,165 @@
+{
+  "slug": "culinary-kitchen-operations-checkpoint",
+  "moduleSlug": "culinary-kitchen-operations",
+  "title": "Kitchen Operations, Stations & Service — Module Checkpoint",
+  "type": "checkpoint",
+  "durationMinutes": 900,
+  "hourCategory": "Kitchen Operations, Stations & Service",
+  "objectives": [
+    "Demonstrate consolidated command of Kitchen Operations, Stations & Service across all of the module's lessons",
+    "Apply the module's temperatures, dimensions, ratios and standards under checkpoint conditions",
+    "Identify personal gaps in this module and record a correction plan in the station log"
+  ],
+  "keyTerms": [
+    {
+      "term": "Brigade de cuisine",
+      "definition": "Escoffier's hierarchy — executive chef, sous chef, chef de partie (station chef), commis, apprentice — organized so every dish has an owner."
+    },
+    {
+      "term": "Chef de partie",
+      "definition": "The cook responsible for one station (saucier, garde manger, pâtissier, poissonnier, rôtisseur in the classic scheme)."
+    },
+    {
+      "term": "Expediter (expo)",
+      "definition": "The role at the pass that coordinates firing, checks plates against tickets and controls the flow to the dining room — the kitchen's air-traffic control."
+    },
+    {
+      "term": "Station mise en place",
+      "definition": "The complete, station-specific setup: tools, ingredients prepped to par, backups within reach, towels, sanitizer and labels."
+    },
+    {
+      "term": "Par level",
+      "definition": "The quantity of a prepped item that must be on hand at service start, set from forecast covers and the item's prep time."
+    },
+    {
+      "term": "86",
+      "definition": "Kitchen shorthand for an item that is out — '86 the halibut' — called loudly and early so servers stop selling what the kitchen cannot produce."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint closes the Kitchen Operations, Stations & Service module. It is taken under supervised conditions and draws on every lesson in the module; a passing score is 80 percent, and any missed standard is re-studied and re-checked with the instructor before the next module's lab work begins. The checkpoint does not replace the instructor's in-person sign-off on your station logs — it verifies the knowledge those sign-offs rest on.</p><p>Module review: The Kitchen Brigade and Station Setup: A kitchen is a system for turning tickets into plates under time pressure, and the brigade is its operating system. Escoffier's structure survives because the problem survives: someone must own the sauces (saucier), the . Service Execution: Tickets, Timing and the Pass: Service is arithmetic performed aloud. A ticket is read in full before anything is fired — proteins, temperatures, modifications, allergens — because the ticket's longest item sets the course's clock: on a table ordering. Receiving, Storage and Inventory Control: Money leaks at the back door before it ever reaches the stove. Receiving is a verification act: the delivery is checked against the purchase order and invoice for quantity, price and specification; temperatures are probe.</p><p>Before you begin, rebuild the module's key numbers from memory — temperatures, dimensions, ratios and times — and compare them against your station log. Answer from the standards, show calculation work where a question asks for it, and record your result and your correction plan in the workbook section for this checkpoint.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Kitchen Operations, Stations & Service checkpoint: Which term is defined as follows? \"The acceptance checks at the dock: temperature, quality, quantity, price and specification against the purchase order and invoice.\"",
+        "choices": [
+          "Firing",
+          "Brigade de cuisine",
+          "Receiving standards",
+          "86"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Receiving standards in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Kitchen Operations, Stations & Service checkpoint: Which term is defined as follows? \"The standing document listing every item, its par, the on-hand count and the computed order quantity.\"",
+        "choices": [
+          "Par level",
+          "Variance",
+          "Order guide / par sheet",
+          "On the fly"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Order guide / par sheet in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Kitchen Operations, Stations & Service checkpoint: Which term is defined as follows? \"The counted and valued stock on hand at period end; beginning inventory plus purchases minus ending inventory equals usage (cost of goods sold).\"",
+        "choices": [
+          "Inventory (physical)",
+          "Dying in the window",
+          "FIFO",
+          "86"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Inventory (physical) in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Kitchen Operations, Stations & Service checkpoint: Which term is defined as follows? \"Repeating an order or instruction aloud to confirm it was heard and understood — the kitchen's closed-loop communication.\"",
+        "choices": [
+          "Call-back",
+          "Dying in the window",
+          "86",
+          "On the fly"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Call-back in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Kitchen Operations, Stations & Service checkpoint: Which term is defined as follows? \"Kitchen shorthand for an item that is out — '86 the halibut' — called loudly and early so servers stop selling what the kitchen cannot produce.\"",
+        "choices": [
+          "86",
+          "Selling (calling for pickup)",
+          "Call-back",
+          "Chef de partie"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of 86 in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Kitchen Operations, Stations & Service checkpoint: Which term is defined as follows? \"The expo's call that a table's food is complete and ready to run — food is run immediately, never left to die in the window.\"",
+        "choices": [
+          "Firing",
+          "Dying in the window",
+          "Brigade de cuisine",
+          "Selling (calling for pickup)"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Selling (calling for pickup) in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Kitchen Operations, Stations & Service checkpoint: Which term is defined as follows? \"Starting the cooking of an item or course at the calculated moment so it finishes with its course-mates.\"",
+        "choices": [
+          "Par level",
+          "Inventory (physical)",
+          "FIFO",
+          "Firing"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Firing in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Kitchen Operations, Stations & Service checkpoint: Which term is defined as follows? \"The cook responsible for one station (saucier, garde manger, pâtissier, poissonnier, rôtisseur in the classic scheme).\"",
+        "choices": [
+          "Cost of goods sold (COGS)",
+          "Call-back",
+          "Chef de partie",
+          "Par level"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Chef de partie in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Kitchen Operations, Stations & Service checkpoint: Which term is defined as follows? \"The role at the pass that coordinates firing, checks plates against tickets and controls the flow to the dining room — the kitchen's air-traffic control.\"",
+        "choices": [
+          "Dying in the window",
+          "Selling (calling for pickup)",
+          "Expediter (expo)",
+          "Order guide / par sheet"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Expediter (expo) in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Kitchen Operations, Stations & Service checkpoint: Which term is defined as follows? \"Finished food losing quality while waiting for pickup or for a course-mate — the timing failure the firing calculation exists to prevent.\"",
+        "choices": [
+          "Dying in the window",
+          "Call-back",
+          "Selling (calling for pickup)",
+          "Station mise en place"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Dying in the window in this program.",
+        "type": "recall"
+      }
+    ]
+  }
+}

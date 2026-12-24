@@ -1,0 +1,105 @@
+{
+  "slug": "welding-gmaw-05-spray-pulsed-aluminum-intro",
+  "moduleSlug": "gmaw-mig",
+  "title": "Spray and Pulsed Transfer; GMAW Aluminum Introduction",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "objectives": [
+    "Set spray transfer on 90/10 gas and recognize the transition by arc sound and behavior",
+    "Explain pulsed-spray machine programs (synergic control, trim) in practical terms",
+    "Describe GMAW aluminum requirements: 100% argon, spool gun or push-pull, U-groove rolls"
+  ],
+  "keyTerms": [
+    {
+      "term": "Synergic control",
+      "definition": "One-knob machine logic: selecting wire type/diameter and a single control sets the matched voltage/WFS/pulse program from internal tables."
+    },
+    {
+      "term": "Trim",
+      "definition": "The fine adjustment of arc length (voltage) around a synergic program's preset — trim up = longer arc."
+    },
+    {
+      "term": "Spool gun",
+      "definition": "A gun carrying a small (1-lb) spool at the handle, solving aluminum wire feeding by shortening the feed path."
+    },
+    {
+      "term": "Push-pull gun",
+      "definition": "A system with drive rolls in the machine and an assist motor in the gun for feeding soft aluminum wire over distance."
+    },
+    {
+      "term": "5356 vs. 4043 filler (GMAW aluminum)",
+      "definition": "5356 (Mg alloy) is stronger and feeds better; 4043 (Si alloy) flows better and crack-resists on 6xxx base metals — selection follows base alloy and service."
+    },
+    {
+      "term": "Smoked/sooty bead (aluminum)",
+      "definition": "Black smut beside aluminum MIG beads is normal magnesium oxide soot; the bead itself should be bright under it."
+    }
+  ],
+  "contentHtml": "<p>With short-circuit mastered, this lesson opens the high-energy end of GMAW and its second metal.</p>\n<p><strong>Spray transfer, hands-on understanding.</strong> On 90/10 Ar/CO₂ with 0.035-in. wire, raise WFS from short-circuit settings and listen: crackle → harsh globular spatter → suddenly, above ~170A (26–28V, 380–450 ipm), the arc goes <em>quiet</em> — a steady hiss with a visible plasma cone and a fluid, digging puddle. That transition is unmistakable once heard. Spray beads are wide, deeply fused, and nearly spatter-free, but the puddle is too fluid for vertical or overhead, and heat input warps thin material. Production flat work — the 3/8-in. groove from the last lab — is transformed: what short-arc did in four careful passes, spray does in two with fusion to spare.</p>\n<p><strong>Pulsed spray</strong> puts that transfer on a leash. The machine alternates a high peak current (detaching one droplet per pulse) with a low background (maintaining the arc), typically 100–400 pulses per second. Average current can sit at 120–160A while every droplet transfers in spray mode — so pulsed welds out-of-position, on thinner stock, and with less distortion. On synergic machines you select wire and diameter, set wire speed (or material thickness), and use <strong>trim</strong> to lengthen or shorten the arc around the program. The skill shifts from memorizing numbers to understanding what the program is doing — and recognizing when it is wrong for the joint in front of you.</p>\n<p><strong>Aluminum GMAW</strong> changes the feeding and gas rules: <strong>100% argon</strong> (or argon/helium for thick sections), DCEP, and a wire too soft to push through a 10-ft liner — hence <strong>spool guns</strong> and push-pull systems, U-groove rolls, nylon liners, and oversize tips (aluminum expands into the tip). Settings run hot and fast: 0.035-in. 5356 on 1/8-in. plate ≈ 20–22V at 350–450 ipm with a push angle and a fast travel — aluminum MIG punishes hesitation with burn-through and rewards a brisk, steady pace. Cleanliness is absolute: dedicated stainless brush, solvent wipe, weld soon after cleaning; the oxide layer (melting at 3,700°F over 1,220°F metal) does not forgive. Expect black soot beside the bead (normal) and porosity if the gas lens, flow (30–40 CFH for aluminum), or cleaning lapses. Full aluminum depth belongs to GTAW in Module 6; this introduction makes you literate, not finished.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The audible signature of entering spray transfer is:",
+        "choices": [
+          "Louder crackling",
+          "The arc goes quiet to a steady hiss with a visible cone",
+          "Popping and spatter increase",
+          "The wire stops feeding"
+        ],
+        "answerIndex": 1,
+        "rationale": "Spray transfer is smooth and quiet compared with short-circuit crackle or globular spatter.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Pulsed GMAW achieves spray behavior at lower average current by:",
+        "choices": [
+          "Using CO₂ gas",
+          "Pulsing to a droplet-detaching peak while background current idles the arc between pulses",
+          "Feeding two wires",
+          "Reversing polarity each second"
+        ],
+        "answerIndex": 1,
+        "rationale": "One droplet per pulse at peak current; average heat stays position-friendly.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Aluminum GMAW requires a spool gun or push-pull system primarily because:",
+        "choices": [
+          "Aluminum wire is expensive",
+          "Soft aluminum wire buckles and bird-nests when pushed through a long standard liner",
+          "The gas is heavier",
+          "Tips wear faster"
+        ],
+        "answerIndex": 1,
+        "rationale": "Feeding distance is the constraint; spool guns shorten the push path to inches.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Shielding gas for aluminum GMAW is:",
+        "choices": [
+          "C25",
+          "100% CO₂",
+          "100% argon (or Ar/He on thick work)",
+          "75% CO₂"
+        ],
+        "answerIndex": 2,
+        "rationale": "Aluminum runs on straight argon (helium added for thick sections).",
+        "type": "recall"
+      },
+      {
+        "prompt": "On a synergic pulsed machine, 'trim' adjusts:",
+        "choices": [
+          "Gas flow",
+          "Arc length around the program's preset voltage",
+          "Wire diameter",
+          "Polarity"
+        ],
+        "answerIndex": 1,
+        "rationale": "Trim is the operator's arc-length (voltage) fine-tune on a synergic program.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "GMAW (MIG) Theory & Lab"
+}

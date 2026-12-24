@@ -1,0 +1,105 @@
+{
+  "slug": "bk10-01-exam-blueprint-and-strategy",
+  "moduleSlug": "bk-m10-cert-prep",
+  "title": "Certification Blueprint: What the ICBP and QBCU Exams Actually Test",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Certification Exam Preparation (ICBP + QBCU)",
+  "objectives": [
+    "Map course modules to the published ICBP and QuickBooks Certified User exam domains",
+    "Allocate remaining study time by domain weight and personal error patterns",
+    "Apply a question-triage method for timed multiple-choice exams"
+  ],
+  "keyTerms": [
+    {
+      "term": "ICBP",
+      "definition": "Intuit Certified Bookkeeping Professional \u2014 Certiport-delivered credential covering accounting basics, bookkeeping processes, and QuickBooks-related knowledge."
+    },
+    {
+      "term": "QBCU",
+      "definition": "QuickBooks Certified User \u2014 Certiport credential validating hands-on QuickBooks (Online) proficiency."
+    },
+    {
+      "term": "Exam domain",
+      "definition": "A published content area with an approximate weight; study time should follow the weights, not personal comfort."
+    },
+    {
+      "term": "Objective domain document",
+      "definition": "The vendor's official list of exam objectives \u2014 the only authoritative syllabus for the exam."
+    },
+    {
+      "term": "Practice exam",
+      "definition": "A timed, scored rehearsal under exam conditions; its error log, not its score alone, drives final study."
+    },
+    {
+      "term": "Error log",
+      "definition": "A written record of every missed practice question classified by cause: knowledge gap, misread, arithmetic slip, or time pressure."
+    }
+  ],
+  "contentHtml": "<p>Certification exams are not surprises; both of yours publish their objectives. The Intuit Certified Bookkeeping Professional exam tests the accounting cycle, debits and credits, receivables and payables, payroll, financial statements, and the bookkeeping use of QuickBooks. The QuickBooks Certified User exam tests demonstrated QBO proficiency: setting up a company, managing lists, sales and expense workflows, banking, and reports. Your course modules were built in that shape on purpose \u2014 Modules 1\u20137 are the ICBP's knowledge core, Module 8 is the QBCU's home ground, and Module 9 covers the compliance questions both exams sample. The strategy that follows from the blueprint is unglamorous: study by domain weight, rehearse under time, and let an error log \u2014 not a feeling of familiarity \u2014 decide what you review in the final week.</p><h3>How it works</h3><p>Budget the hours with arithmetic. You have 10 hours in this module. Suppose your practice-exam error log after two rehearsals shows misses distributed as: payroll 30%, bank reconciliation 20%, debits/credits and journal entries 20%, QBO workflow 20%, statements and compliance 10%. Allocate the 6 hours of targeted review in the same proportions: payroll 1.8 hours, reconciliation 1.2, entries 1.2, QBO 1.2, statements/compliance 0.6 \u2014 then reserve 2 hours for a final full timed rehearsal and 2 hours for re-working every logged error until each can be explained aloud. Notice what the method refuses to do: it does not allocate time by which topics you enjoy, and it does not re-read chapters you already score perfectly. Familiarity is not mastery; the log measures mastery, and the log is what you serve.</p><h3>Worked example \u2014 follow the numbers</h3><p>Triage questions under the clock. Both exams are multiple-choice and timed, so the method is: answer the certain questions first at a steady pace, flag anything requiring a long calculation or a second read, and return to flagged questions with the time remaining \u2014 never let one depreciation problem consume the time budgeted for five questions. For calculation items, write the formula before touching the numbers (gross-to-net, depreciation, reconciliation adjustments are all formula-first in this course), because most exam arithmetic errors are setup errors, not multiplication errors. For QBCU items that describe a QBO task, name the form or menu path before reading the options; the options are written to sound plausible, and the candidate who has already decided what the software should do reads them as a check, not a suggestion. Finally: an unanswered question is a certain zero; a reasoned elimination usually leaves a fifty-fifty guess. Always answer.</p><h3>Procedure</h3><ol><li>Download the current official objective documents for both exams and study against them, not summaries.</li><li>Take two full timed practice exams and log every error by cause before targeted review.</li><li>Allocate review hours in proportion to logged errors and domain weights.</li><li>Re-work each logged error until you can explain the correct answer aloud without notes.</li><li>In the final 48 hours, review formulas and the error log only \u2014 no new material.</li></ol><h3>Common errors and how to catch them</h3><p>The preparation error that fails more candidates than ignorance is recognition study: re-reading notes and nodding. Recognition feels like knowledge and evaporates under exam conditions; retrieval \u2014 answering questions cold, then checking \u2014 is what builds the recall the exam measures. The second error is rehearsing untimed and generously, then meeting a clock for the first time in the testing room. The third is neglecting the QBCU's practical character: it rewards candidates who have actually performed QBO workflows, which is why this course's Module 8 insists on forms, feeds, and a full close rather than menu trivia. Know also what a pass does and does not mean, because employers will test it: the credential certifies exam-level knowledge, and your workbook drills and simulation work are the evidence you can do the job \u2014 bring both stories to an interview.</p><p><strong>Scope and honesty:</strong> this lesson teaches the bookkeeping procedure and the arithmetic behind it. Passing the quiz shows you understand the procedure on paper; it does not by itself establish practical competence on a live set of books. Competence is proven when you complete the workbook drills and the module simulations accurately, with source documents, under the same rules you would follow for a real client or employer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Your error log shows 30% of misses in payroll. Of 6 targeted review hours, payroll should receive:",
+        "choices": [
+          "6 hours",
+          "1.8 hours",
+          "0.6 hours",
+          "Equal time with all topics regardless of the log"
+        ],
+        "answerIndex": 1,
+        "rationale": "Allocate in proportion to measured errors: 30% \u00d7 6 = 1.8 hours.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "For a timed calculation question, the first move is to:",
+        "choices": [
+          "Multiply the two largest numbers",
+          "Write the formula before substituting numbers",
+          "Skip all calculations",
+          "Read the options first"
+        ],
+        "answerIndex": 1,
+        "rationale": "Most exam arithmetic errors are setup errors; formula-first prevents them.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Recognition study (re-reading and nodding) fails candidates because:",
+        "choices": [
+          "It is too slow",
+          "It feels like knowledge but does not build the cold recall the exam measures; retrieval practice does",
+          "Notes are prohibited",
+          "It covers too much material"
+        ],
+        "answerIndex": 1,
+        "rationale": "Retrieval practice, not recognition, produces exam-ready recall.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A flagged question is consuming several minutes with many certain questions unanswered. Correct triage is:",
+        "choices": [
+          "Stay until it is solved",
+          "Leave it flagged, answer the certain questions, and return with remaining time",
+          "Guess randomly and never return",
+          "End the exam"
+        ],
+        "answerIndex": 1,
+        "rationale": "Protect the certain points first; return to hard items with leftover time.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The authoritative syllabus for either certification exam is:",
+        "choices": [
+          "This course's module list",
+          "The vendor's published objective domain document",
+          "A forum summary",
+          "Last year's study guide"
+        ],
+        "answerIndex": 1,
+        "rationale": "Only the vendor's current objectives define what the exam tests.",
+        "type": "recall"
+      }
+    ]
+  }
+}

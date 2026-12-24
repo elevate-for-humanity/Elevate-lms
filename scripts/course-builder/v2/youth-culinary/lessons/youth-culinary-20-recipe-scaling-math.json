@@ -1,0 +1,101 @@
+{
+  "slug": "youth-culinary-20-recipe-scaling-math",
+  "moduleSlug": "youth-culinary-nutrition-menus-kitchen-math",
+  "title": "Kitchen Math: Halving, Doubling & Baker's Percentages",
+  "type": "lesson",
+  "durationMinutes": 280,
+  "hourCategory": "Nutrition, Menus & Kitchen Math",
+  "objectives": [
+    "Demonstrate worked recipe halving, doubling, and simple baker's percentages to the standard taught in this lesson, with a supervising instructor present.",
+    "Explain, in your own words, kitchen math is multiplication and division with real consequences: wrong math wastes food or ruins a recipe and why it matters in a real kitchen.",
+    "Complete a fully worked halved recipe, a doubled recipe, and a baker's-percentage calculation checked by your instructor accurately and record the result for instructor review."
+  ],
+  "keyTerms": [
+    {
+      "term": "Conversion factor",
+      "definition": "The number every ingredient is multiplied by to scale a recipe: new servings ÷ original servings."
+    },
+    {
+      "term": "Baker's percentage",
+      "definition": "Expressing every ingredient as a percentage of the flour weight, which is always 100%."
+    },
+    {
+      "term": "Yield",
+      "definition": "The amount a recipe makes, stated in servings or weight."
+    },
+    {
+      "term": "Scale (verb)",
+      "definition": "To adjust a recipe up or down while keeping proportions the same."
+    },
+    {
+      "term": "Unit price",
+      "definition": "Cost per ounce, pound, or item, used to compare package sizes fairly."
+    }
+  ],
+  "contentHtml": "<p><strong>Kitchen Math: Halving, Doubling & Baker's Percentages.</strong> Welcome to a youth kitchen where every skill is learned with a supervising instructor or trained adult right beside you. In this program you never work alone with knives, hot pans, ovens, fryers, or cleaning chemicals: you ask, you show, and an adult checks before you move on. That supervision is not a lack of trust — professional cooks work in teams too, and calling for a check is a professional habit you are building from day one. This lesson teaches worked recipe halving, doubling, and simple baker's percentages. Read slowly, say the steps back in your own words, and stop and ask whenever a word or a step is unclear.</p><p><strong>Why this matters.</strong> Kitchens feed real people, including classmates, families, and guests who trust that the food is safe and well made. Learning kitchen math is multiplication and division with real consequences: wrong math wastes food or ruins a recipe protects those people and protects you. A quiz can check what you remember, but a quiz does not establish practical competence: only supervised, repeated practice that an instructor watches and signs off does that. Treat every number in this lesson as a promise you keep, not a suggestion you round off.</p><p><strong>The numbers you must know.</strong> Worked baker's percentage example: flour 500 g = 100%; water 325 g = 65%; yeast 10 g = 2%; salt 10 g = 2%. Total dough = 500 + 325 + 10 + 10 = 845 g. To make half the dough, halve every weight: 250 g flour, 162.5 g water, 5 g yeast, 5 g salt. Volume reminders: 1 cup = 16 tablespoons = 48 teaspoons; 1 quart = 4 cups; 1 gallon = 4 quarts = 16 cups.</p><p><strong>Procedure — follow these steps in order, with your supervisor.</strong></p><ol><li>Write the conversion factor first: new amount divided by original servings. Doubling is ×2; halving is ×0.5; going from 4 servings to 6 is ×1.5.</li><li>Multiply every ingredient by the same factor — never scale only some ingredients. Example: a 4-serving soup with 2 cups stock, 1 cup rice, and 4 chicken thighs, doubled for 8 servings, becomes 4 cups stock, 2 cups rice, and 8 thighs.</li><li>For baker's percentages, flour weight is always 100%. If flour is 500 g and water is 300 g, water is 300 ÷ 500 = 60%. Salt at 2% of 500 g flour is 0.02 × 500 = 10 g.</li><li>Scale small, powerful ingredients carefully: doubling salt and spices is correct mathematically, but taste and adjust at the end with your supervisor, because seasoning perception does not always double.</li><li>Show your written working to your instructor before you measure anything — math is checked on paper first, where mistakes are free.</li></ol><p><strong>How professionals check their work.</strong> Before you call a task finished, pause and inspect it the way a lead cook would: Is the station clean and dry? Are temperatures, times, and measurements recorded, not guessed? Did you taste or test only in the approved, safe way your instructor showed you — never by touching food that will be served with bare hands, and never by guessing doneness from colour alone? If anything looks, smells, or measures wrong, you do not serve it and you do not hide it: you tell your supervisor right away. Reporting a mistake early is respected in a kitchen; serving a doubtful plate is not.</p><p><strong>Common mistakes and how to fix them.</strong> Rushing is the most common youth-kitchen mistake: hands move faster than eyes. Slow down, set up completely before you start, and keep your workstation in the same order every time so a missing tool is obvious. A second mistake is working from memory instead of the recipe or checklist — professionals use the written standard every service, even for dishes they have made a hundred times. A third mistake is staying silent when you are unsure. Asking 'Can you check this before I continue?' takes five seconds and prevents burns, cuts, wasted food, and food that could make someone sick.</p><p><strong>Practice and reflection.</strong> Your hands-on task for this lesson is a fully worked halved recipe, a doubled recipe, and a baker's-percentage calculation checked by your instructor. Work at talking speed, narrate what you are doing as you do it ('Now I am checking the centre temperature'), and let your supervisor correct your grip, stance, or timing in the moment — that correction is the lesson. When you finish, clean as you go and then clean again at the end: wash, rinse, and sanitise surfaces in that order, put every tool back in its marked place, and record what you made, what you measured, and one thing you would do better next time. Kitchens run on that honest record.</p><p><strong>Age-appropriate expectations.</strong> You will not handle, taste, or serve any adult-only drinks or ingredients in this program — recipes here use stock, juice, or vinegar-based alternatives, and any dish that cannot be made that way is demonstrated by an adult or left out. You lift only what you can carry safely with two hands and a clear path, you never run, and you announce yourself around corners and hot pans with a clear 'Behind!' or 'Hot pan!' so the whole team stays safe.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A 4-serving recipe must feed 8. The conversion factor is:",
+        "choices": [
+          "×0.5",
+          "×1.5",
+          "×2",
+          "×4"
+        ],
+        "answerIndex": 2,
+        "rationale": "8 ÷ 4 = 2, so double every ingredient.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Halving a recipe that uses 3/4 cup sugar gives:",
+        "choices": [
+          "1/2 cup",
+          "3/8 cup",
+          "1/4 cup",
+          "2/3 cup"
+        ],
+        "answerIndex": 1,
+        "rationale": "3/4 × 0.5 = 3/8 cup.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Flour is 400 g and water is 240 g. The baker's percentage for water is:",
+        "choices": [
+          "40%",
+          "60%",
+          "240%",
+          "24%"
+        ],
+        "answerIndex": 1,
+        "rationale": "240 ÷ 400 = 0.60, so water is 60%.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Salt at 2% for 500 g of flour is:",
+        "choices": [
+          "2 g",
+          "20 g",
+          "10 g",
+          "100 g"
+        ],
+        "answerIndex": 2,
+        "rationale": "0.02 × 500 g = 10 g of salt.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Why check scaling on paper before measuring?",
+        "choices": [
+          "Paper is a recipe ingredient",
+          "Mistakes on paper are free; mistakes in the bowl waste food",
+          "Instructors require homework",
+          "It makes food cook faster"
+        ],
+        "answerIndex": 1,
+        "rationale": "Written working is checked before any ingredient is used.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

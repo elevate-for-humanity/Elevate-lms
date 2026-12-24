@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-chemical-02-color-theory-level-system",
+  "moduleSlug": "cosmetology-chemical-services",
+  "title": "Color Theory: The Level System, the Color Wheel and Contributing Pigment",
+  "type": "lesson",
+  "durationMinutes": 220,
+  "hourCategory": "Chemical Services — Color, Perm, Relaxer",
+  "objectives": [
+    "Use the 1–10 level system to identify natural and target levels and compute lift or deposit required",
+    "Apply the law of color — primary, secondary and tertiary colors and complementary neutralization",
+    "Predict underlying contributing pigment at each level and select the base that controls it"
+  ],
+  "keyTerms": [
+    {
+      "term": "Level system (1–10)",
+      "definition": "The scale of hair lightness: 1 = black, 2 = darkest brown, 3–4 = brown range, 5 = lightest brown, 6 = dark blonde, 7 = medium blonde, 8 = light blonde, 9 = very light blonde, 10 = lightest/palest blonde."
+    },
+    {
+      "term": "Tone / reflect",
+      "definition": "The warm or cool character seen at a level — ash (blue/green base), gold (yellow), copper (orange), red, violet — written after the level, as in 7.3 (level 7, gold reflect) in many lines."
+    },
+    {
+      "term": "Complementary neutralization",
+      "definition": "Colors opposite on the wheel cancel each other's visible cast: blue neutralizes orange, green neutralizes red, violet neutralizes yellow."
+    },
+    {
+      "term": "Underlying contributing pigment",
+      "definition": "The warm pigment exposed as hair lightens: levels 1–4 expose red, 5–6 red-orange to orange, 7 orange to orange-yellow, 8 yellow-gold, 9 yellow, 10 pale yellow."
+    },
+    {
+      "term": "Law of color",
+      "definition": "Primary colors (red, yellow, blue) cannot be created by mixing; secondaries (orange, green, violet) mix from two primaries; tertiaries from a primary plus a secondary — the system from which all formulation reasoning derives."
+    },
+    {
+      "term": "Natural remaining pigment",
+      "definition": "The melanin left in the hair at its current level, which combines with artificial pigment — the reason the tube color alone never predicts the result."
+    }
+  ],
+  "contentHtml": "<h2>Color Theory: The Level System, the Color Wheel and Contributing Pigment</h2><p>Formulation is prediction, and prediction starts with two numbers and a wheel. The level system ranks lightness from 1 (black) through 5 (lightest brown) and 6 (dark blonde) to 10 (palest blonde). Every formulation begins by identifying the natural level — at the root, on virgin hair, in daylight-balanced light — and the target level. The distance between them, in levels, decides what kind of service this is: target darker or equal is deposit; target lighter is lift, and lift is limited by developer and by hair condition, which the next lesson doses. Alongside level sits tone — the warm or cool reflect the client actually sees — because two heads can share a level and want opposite tones.</p><p>The color wheel supplies tone control. Primaries — red, yellow, blue — mix into secondaries: red + yellow = orange, yellow + blue = green, blue + red = violet; a primary plus its neighboring secondary gives the tertiaries. Complementary pairs sit opposite: blue opposite orange, green opposite red, violet opposite yellow. Opposite colors neutralize — they cancel each other's visible dominance toward a muted, natural result. That single fact is the working core of formulation: to kill brassiness (orange) you reach for blue base; to cancel unwanted yellow you reach for violet; to soften red, green. Neutralization mutes — it does not lighten — and over-neutralizing a light blonde with too much ash base is how hair goes dull, gray-green or darker than target.</p><p>The third input is what lightening uncovers. Hair does not lighten through 'lighter brown' — it lightens through its underlying contributing pigment: dark hair exposes red first (levels 1–4), then red-orange and orange (5–6), orange and orange-yellow at 7, yellow-gold at 8, yellow at 9 and pale yellow at 10. Every lift service must formulate against the pigment it will expose at the target level: a client lifted from level 4 to level 7 will be standing in orange at the destination, so the formula carries a blue-based ash to neutralize it — or embraces the warmth deliberately if the target is copper. Formulate for the pigment at the target level, not the pigment at the starting level, and not the swatch on the chart: the swatch assumes a neutral starting canvas your client does not have.</p><p>Put the three together as the formulator's equation: result = natural level + contributing pigment at target + artificial pigment applied, all filtered by porosity. Module 3's porosity reading re-enters here — porous lengths grab tone darker and cooler than roots do, which is why formulas are often mixed separately for new growth and for previously colored lengths. The next lesson turns this prediction into measured product: developer volumes, ratios and minutes.</p><h3>Procedure — work through it in this order</h3><ol><li>Identify natural level at the root in balanced light; state target level and tone; compute the level distance and classify the service as deposit or lift.</li><li>Name the contributing pigment the hair will expose at the target level.</li><li>Choose the base family that controls that pigment (blue for orange, violet for yellow, green for red) or that enhances it if warmth is the target.</li><li>Adjust for porosity: plan a separate, gentler or diluted-tone formula for porous previously colored lengths.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A natural level 4 client targets level 7 with a neutral-cool result. The formulation must account for the fact that at level 7 the hair exposes:",
+        "choices": [
+          "Pale yellow — use violet base",
+          "Orange contributing pigment — a blue-based (ash) formula is needed to neutralize it",
+          "No pigment — level 7 is pigment-free",
+          "Green pigment"
+        ],
+        "answerIndex": 1,
+        "rationale": "Levels 6–7 expose orange/orange-yellow. Blue neutralizes orange.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "To neutralize unwanted yellow in a level 9 blonde, the formulator reaches for a base of:",
+        "choices": [
+          "Blue",
+          "Green",
+          "Violet",
+          "Red"
+        ],
+        "answerIndex": 2,
+        "rationale": "Violet is opposite yellow on the wheel — the level 9–10 neutralizer.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A target two levels DARKER than natural is classified as:",
+        "choices": [
+          "A lift service requiring 30-volume developer",
+          "A deposit service — no lift is required, so low-volume developer suffices",
+          "A lightening service",
+          "Impossible without bleach"
+        ],
+        "answerIndex": 1,
+        "rationale": "Darker or equal = deposit. Lift is only needed when the target is lighter than the natural level.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why does the same tube of color give a different result on two clients at the same natural level?",
+        "choices": [
+          "It cannot — tube color determines the result",
+          "Contributing pigment, porosity and existing artificial pigment differ; the result is the combination, not the tube",
+          "One client must have used more product",
+          "Lighting in the salon differs"
+        ],
+        "answerIndex": 1,
+        "rationale": "Result = natural pigment + contributing pigment + artificial pigment, filtered by porosity. The tube is one input of four.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Over-neutralizing a pale blonde with heavy ash base predictably produces:",
+        "choices": [
+          "Extra lift",
+          "A dull, darker-appearing, possibly gray-green result — neutralization mutes and adds depth",
+          "A warmer result",
+          "No change"
+        ],
+        "answerIndex": 1,
+        "rationale": "Ash on pale hair over-cancels: the result reads darker and can take on the base's own cast.",
+        "type": "recall"
+      }
+    ]
+  }
+}

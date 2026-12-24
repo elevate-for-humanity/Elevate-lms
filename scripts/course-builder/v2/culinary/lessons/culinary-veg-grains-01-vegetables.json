@@ -1,0 +1,105 @@
+{
+  "slug": "culinary-veg-grains-01-vegetables",
+  "moduleSlug": "culinary-vegetables-grains-pasta-legumes",
+  "title": "Vegetables: Selection, Cuts and Cooking",
+  "type": "lesson",
+  "durationMinutes": 1500,
+  "hourCategory": "Vegetables, Grains, Pasta & Legumes",
+  "objectives": [
+    "Select vegetables by season and condition and store each family correctly",
+    "Cook vegetables by the method that protects their color, texture and nutrients — green, white, red and orange rules",
+    "Season and finish vegetables as composed dishes, not afterthoughts"
+  ],
+  "keyTerms": [
+    {
+      "term": "Chlorophyll",
+      "definition": "The green pigment in vegetables; protected by brief cooking in abundant boiling water, uncovered, and degraded by acid and long heat."
+    },
+    {
+      "term": "Carotenoids",
+      "definition": "Orange and yellow pigments (carrots, squash, sweet potato) that are stable to heat and acid and dissolve in fat — a little fat aids their absorption."
+    },
+    {
+      "term": "Anthocyanins",
+      "definition": "Red and purple pigments (red cabbage, beets) that shift with pH: acid brightens them toward red, alkaline turns them blue-gray."
+    },
+    {
+      "term": "Flavones",
+      "definition": "White pigments in cauliflower, onions and potatoes; acid keeps them white, alkaline water yellows them."
+    },
+    {
+      "term": "Glazing",
+      "definition": "Finishing vegetables in a small amount of water, butter, sugar and salt that reduces to a shiny coating."
+    },
+    {
+      "term": "Étuver",
+      "definition": "Cooking vegetables in their own juices with butter and a covered pan — 'smothering' — for delicate items like peas and lettuce."
+    }
+  ],
+  "contentHtml": "<p>Vegetables are cooked by chemistry, and the chemistry is organized by color. Green vegetables carry chlorophyll, which long heat and acid destroy: they cook briefly, in a large volume of boiling salted water, uncovered so volatile acids escape, and they are shocked if they must wait. Orange vegetables carry carotenoids, nearly indestructible by heat or acid, and they actually benefit from fat, which carries their flavor and their nutrients. Red vegetables carry anthocyanins that blush brighter with a touch of acid and go slate-blue in alkaline water — a pinch of baking soda in the pot is a color crime against red cabbage. White vegetables stay white with a little acid and yellow in alkaline or overcooked conditions. Selection precedes all of it: vegetables should be heavy for their size, firm, bright, and in season when the menu allows, because no technique rescues a woody, dried-out product. Storage splits by family: most vegetables refrigerate, but tomatoes lose flavor below about 55°F, potatoes convert starch to sugar in the cold and belong in a cool dark place (and never beside onions, which speed each other's spoilage), and cut vegetables are TCS-adjacent in discipline — labeled, dated, and used in order.</p><h3>Scope and supervision</h3><p>Work in this lesson is performed in a supervised kitchen lab with an instructor present. Treat every time, temperature, and dimension in this lesson as a working standard you will be measured against with a thermometer, a ruler, a scale, and a clock — not as trivia. A passing quiz score shows you know the standard; the signed station log shows you met it with your hands. Both are required, and neither substitutes for the other. When you are unsure whether a product is safe or a cut is to size, the professional move is to ask before service, never after.</p><h3>Procedure — step by step</h3><ol><li>Select by weight, firmness and color; reject wilt, slime, and dried ends, and log rejections the same as proteins.</li><li>Sort the day&#x27;s vegetables by pigment family before choosing methods: greens brief and uncovered, orange with fat welcome, reds with a touch of acid, whites protected from alkaline water.</li><li>Cook greens in abundant boiling salted water (about 1 tablespoon per quart), uncovered, 30 seconds to a few minutes by size; shock if holding, reheat gently at service.</li><li>Roast dense vegetables — roots, squash, cauliflower — at 400–450°F in a single uncrowded layer with oil and salt, cut to uniform size so edges caramelize together.</li><li>Steam or étuver delicate vegetables (peas, asparagus tips, baby carrots) briefly; their window between raw and ruined is minutes.</li><li>Glaze carrots, turnips or pearl onions: water to half-cover, butter, a pinch of sugar and salt, simmer until the liquid reduces to a coating that shines.</li><li>Season vegetables as dishes — acid at the finish, herbs at the end, salt in the cooking medium — and taste one piece from every batch before it leaves the station.</li></ol><h3>The numbers that govern this work</h3><p>Cooking benchmarks: green beans blanch 3–4 minutes; asparagus 2–4 by thickness; broccoli florets 3–4; carrots (1/4-inch coins) simmer 8–10; roasted root vegetables at 425°F run 25–40 minutes by size. Potato standards you will use again in the breakfast module: baked russets 45–60 minutes at 400°F to an internal 205–212°F; mashed potatoes hold their quality about 1 hour on the line. Vegetable yield reality: as-purchased to edible-portion losses run 10–30 percent by item (corn and artichokes far higher), and those percentages feed directly into the costing module. Salt for vegetable cooking water: about 1 tablespoon per quart — the vegetable is seasoned in the pot, not rescued at the pass.</p><h3>Common errors and how a chef corrects them</h3><p>The universal vegetable error is the gray-green batch: too little water, a lid on the pot, acid in the medium, or a long hold — each destroys chlorophyll by a slightly different route and all four are process choices. The second error is crowding the roasting pan, which steams instead of roasting and produces pale, soft vegetables with no caramelization; the fix is a second pan, not more time. The third is underseasoning from fear — vegetables cooked in plain water and salted timidly at the end taste like the water they were cooked in. And the storage errors quietly tax everything: tomatoes refrigerated to mealiness, potatoes greening beside onions (green potato skin carries solanine and is trimmed or discarded), herbs standing dry in the cooler instead of in water like flowers.</p><h3>Supervised lab assignment</h3><p>In the supervised lab you will cook the same green vegetable four ways — boiled covered, boiled uncovered in abundant water, steamed, and held too long — and compare color and flavor against the pigment rules; roast a mixed root set to uniform caramelization; and glaze a carrot batch to a shine. Results and times are logged for instructor tasting and sign-off.</p><p>Before you leave the station, complete the workbook section for Vegetables: Selection, Cuts and Cooking, record every temperature, weight, and time the assignment asks for, and present the station log to your instructor for sign-off. Work that is not logged did not happen; work that is not signed was not verified.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Green vegetables keep their color best when cooked:",
+        "choices": [
+          "Covered, in a little water, with lemon juice",
+          "Uncovered, briefly, in a large volume of boiling salted water",
+          "With a pinch of baking soda",
+          "Slowly, well ahead of service"
+        ],
+        "answerIndex": 1,
+        "rationale": "Abundant boiling water, uncovered, brief time: volatile acids escape instead of attacking the chlorophyll.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Red cabbage is turning blue-gray in the pot. The cause and correction are:",
+        "choices": [
+          "Too much acid; add soda",
+          "Alkaline conditions shift anthocyanins blue; a touch of acid restores the red",
+          "It is undercooked; cook longer",
+          "The cabbage is spoiled"
+        ],
+        "answerIndex": 1,
+        "rationale": "Anthocyanins are pH indicators: acid = red, alkaline = blue-gray. Acid corrects the color.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Roasted vegetables come out pale and soft instead of caramelized. The most likely cause is:",
+        "choices": [
+          "Oven too hot",
+          "The pan was crowded, so the vegetables steamed in their own moisture",
+          "Too much oil",
+          "They were cut too large"
+        ],
+        "answerIndex": 1,
+        "rationale": "Roasting needs a single uncrowded layer at 400–450°F; crowding drops surface temperature into steaming.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Potatoes should be stored:",
+        "choices": [
+          "In the refrigerator",
+          "Beside the onions for convenience",
+          "In a cool, dark, dry place, away from onions; green skin is trimmed or the potato discarded",
+          "In water overnight"
+        ],
+        "answerIndex": 2,
+        "rationale": "Cold converts potato starch to sugar; onions and potatoes accelerate each other's spoilage; green skin carries solanine.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Glazing vegetables means:",
+        "choices": [
+          "Frying them in sugar",
+          "Simmering them in a little water with butter, sugar and salt until the liquid reduces to a shiny coating",
+          "Dipping them in egg white",
+          "Serving them raw with dressing"
+        ],
+        "answerIndex": 1,
+        "rationale": "The glaze is the reduced cooking liquid itself — butter, sugar, salt — coating each piece.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "welding-inspection-02-defects-causes-corrections",
+  "moduleSlug": "inspection-defects-repair",
+  "title": "Defect Atlas: Causes and Corrective Settings",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "objectives": [
+    "Identify porosity, slag inclusion, undercut, lack of fusion, overlap, and cracking from descriptions and fracture faces",
+    "Trace each defect to its process variables and state the corrective setting or technique",
+    "Distinguish hydrogen cracking, hot cracking, and crater cracking by timing and location"
+  ],
+  "keyTerms": [
+    {
+      "term": "Porosity",
+      "definition": "Gas pockets in the weld — from lost shielding, contamination (oil, rust, paint, moisture), excessive arc length, or damp consumables."
+    },
+    {
+      "term": "Slag inclusion",
+      "definition": "Non-metallic slag trapped in the weld — from inadequate interpass cleaning, poor pass placement (valleys), or insufficient heat to float it out."
+    },
+    {
+      "term": "Lack of fusion (LOF)",
+      "definition": "Failure of weld metal to fuse to base metal or a previous pass — low heat, wrong angle, excessive speed, or arc riding the puddle instead of the leading edge."
+    },
+    {
+      "term": "Undercut",
+      "definition": "A groove at the toe left unfilled — excess amperage/voltage, excessive travel speed, long arc, or wrong work angle (especially vertical/horizontal top toes)."
+    },
+    {
+      "term": "Hot crack (solidification crack)",
+      "definition": "A crack forming as the weld freezes — centerline cracks in deep, narrow beads; sulfur/contamination and restraint are contributors."
+    },
+    {
+      "term": "Hydrogen (cold/delayed) crack",
+      "definition": "HAZ or weld-metal cracking appearing hours–48h after welding: hydrogen + hard microstructure + restraint (Module 2)."
+    }
+  ],
+  "contentHtml": "<p>Every defect is a variable out of range, recorded in metal. This atlas organizes the six you must diagnose on sight — by appearance, cause, and correction. Learn it as pairs: never name a defect without naming its variable.</p>\n<ol>\n<li><strong>Porosity</strong> — pinholes, surface pores, or wormholes. Causes by process: SMAW — long arc, damp electrodes, dirty joint; GMAW — gas flow low/high (turbulence), nozzle clogged with spatter, wind, long stickout; FCAW-S — voltage high (worm tracks), damp wire; GTAW — coverage loss, dirty filler/metal. Correction always starts with shielding and cleanliness, not amperage.</li>\n<li><strong>Slag inclusion</strong> — dark, glassy lines on a fracture face or radiograph, at toes and between passes. Causes: skipped or burnished cleaning, valley pass placement, heat too low to float slag, weave too wide. Correction: chip-and-brush discipline, flat overlapping passes, adequate heat.</li>\n<li><strong>Lack of fusion</strong> — a clean separation line at a toe, root, or sidewall; the break-test failure. Causes: heat too low for the thickness (short-arc GMAW on heavy plate is the classic), arc not on the leading edge, travel too fast, wrong work angle, mill scale/oil at the interface. Correction: more heat or a hotter process, angle and leading-edge discipline, clean joint.</li>\n<li><strong>Undercut</strong> — a sharp groove at the toe that also concentrates stress. Causes: amperage/voltage high, travel fast, arc long, weave without toe pauses, vertical/horizontal gravity at the top toe. Correction: trim heat, slow down, pause at the toes, correct angle — and note that undercut is the defect students most often create by 'fixing' a cold bead with more current alone.</li>\n<li><strong>Overlap (cold lap)</strong> — weld metal rolled over unfused base: too cold, too slow, or angle wrong; the metal flowed instead of fusing. Correction is fusion-side: heat and angle, not more metal.</li>\n<li><strong>Cracks</strong> — the zero-tolerance defect, in three families: <em>crater cracks</em> (unfilled craters, aluminum's freezing range — taper and fill), <em>hot cracks</em> (centerline, at freezing — bead shape too deep/narrow, contamination, restraint; widen the bead profile, control chemistry), and <em>hydrogen cold cracks</em> (delayed, HAZ or toe/root — the Module 2 triad; dry consumables, preheat, restraint management, and a 48-hour inspection hold on critical work).</li>\n</ol>\n<p><strong>Diagnostic order taught in this program:</strong> (1) identify the defect precisely; (2) name the process variable(s) that produce it; (3) change one variable; (4) verify on a test coupon; (5) record the pair (defect → fix) in the log. Guessing at dials without step 1 is how two defects get traded for each other all afternoon.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Wormhole porosity in FCAW-S most directly points to:",
+        "choices": [
+          "Low voltage",
+          "Voltage high for the wire speed, or damp wire",
+          "Excess gas flow",
+          "DCEP used correctly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Self-shielded porosity signatures tie to voltage excess and core moisture.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A break test shows a bright, clean separation along one toe with no fusion. This is:",
+        "choices": [
+          "Porosity",
+          "Lack of fusion — heat/angle/leading-edge failure",
+          "Slag inclusion",
+          "Undercut"
+        ],
+        "answerIndex": 1,
+        "rationale": "An unfused interface line is LOF; slag would appear dark and glassy.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Undercut appearing after a student 'fixed' a cold bead by raising current alone illustrates:",
+        "choices": [
+          "Good troubleshooting",
+          "Defect trading — the correction overshot into excess heat; angle/speed/pauses were the missing variables",
+          "A bad electrode lot",
+          "Nothing"
+        ],
+        "answerIndex": 1,
+        "rationale": "One-variable diagnosis considers the whole variable set, not just amperage.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A crack found in the HAZ 30 hours after welding a restrained, high-CE joint with damp E7018 is most likely:",
+        "choices": [
+          "A hot crack",
+          "Hydrogen (delayed cold) cracking — all three triad conditions were present",
+          "A crater crack",
+          "Lamellar tearing only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Timing (delayed), location (HAZ), and the triad identify hydrogen cracking.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Centerline hot cracks are associated with:",
+        "choices": [
+          "Shallow wide beads",
+          "Deep, narrow bead profiles freezing under restraint, with contamination as a contributor",
+          "Low amperage only",
+          "Excess purge"
+        ],
+        "answerIndex": 1,
+        "rationale": "Deep narrow beads concentrate shrinkage strain at the centerline as they freeze.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "Weld Inspection, Defects & Repair"
+}

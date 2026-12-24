@@ -1,0 +1,161 @@
+{
+  "slug": "welding-safety-checkpoint",
+  "moduleSlug": "welding-safety-ppe",
+  "title": "Checkpoint: Welding Safety & PPE",
+  "type": "checkpoint",
+  "durationMinutes": 240,
+  "objectives": [
+    "Demonstrate mastery of the module's safety rules, numbers, and judgments",
+    "Apply OSHA hot-work, PPE, fume, and electrical rules to scenario judgments",
+    "Identify missed topics and complete assigned remediation before the SMAW lab"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A module mastery assessment; 80% or better is required to proceed."
+    },
+    {
+      "term": "Mastery",
+      "definition": "Demonstrated command of the module's rules and numbers, not mere exposure to them."
+    },
+    {
+      "term": "Remediation",
+      "definition": "Targeted re-study of missed topics followed by a checkpoint re-attempt."
+    },
+    {
+      "term": "Stop-work authority",
+      "definition": "Every worker's right and duty to halt imminent-danger work."
+    },
+    {
+      "term": "Imminent danger",
+      "definition": "A condition reasonably expected to cause death or serious harm before normal correction can occur."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers Module 1: OSHA hot-work rules (35-foot clearance, 30-minute fire watch), shade selection from the OSHA table, fume hazards and ventilation placement, electrical safety and work-lead practice, and hazard classification. Ten questions, 80% to pass. Missed topics route you back to the specific lesson for remediation before a re-attempt — the goal is that no one walks into the SMAW lab unsure of the rules that keep the shop safe.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Combustibles that cannot be moved from the hot-work zone must be:",
+        "choices": [
+          "Ignored if small",
+          "Shielded with fire-resistant covers, with a fire watch posted",
+          "Wet down with water regardless of type",
+          "Marked with tape"
+        ],
+        "answerIndex": 1,
+        "rationale": "Unmovable combustibles are shielded with listed fire-resistant material and a fire watch is posted.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Minimum shade for GMAW at 200A is:",
+        "choices": [
+          "8",
+          "10",
+          "12",
+          "14"
+        ],
+        "answerIndex": 2,
+        "rationale": "GMAW 160–250A: minimum shade 12.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The contaminant of greatest concern when welding stainless, with PEL 5 µg/m³, is:",
+        "choices": [
+          "Zinc oxide",
+          "Hexavalent chromium",
+          "Iron oxide",
+          "Nitrogen dioxide"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hexavalent chromium from stainless fume, 1910.1026.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Extraction airflow at the arc must maintain at least:",
+        "choices": [
+          "25 fpm away from the welder",
+          "100 fpm away from the welder",
+          "500 fpm toward the welder",
+          "No specified velocity"
+        ],
+        "answerIndex": 1,
+        "rationale": "1910.252(c) requires airflow sufficient for at least 100 fpm velocity away from the welder.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A machine rated 40% duty cycle at 300A can weld how many minutes per 10 at 300A?",
+        "choices": [
+          "4",
+          "6",
+          "10",
+          "3"
+        ],
+        "answerIndex": 0,
+        "rationale": "40% of 10 minutes = 4 minutes.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Oxygen cylinders in storage must be separated from fuel-gas cylinders by:",
+        "choices": [
+          "A chain",
+          "20 feet or a 5-ft, 30-minute-rated barrier",
+          "Nothing if capped",
+          "10 feet"
+        ],
+        "answerIndex": 1,
+        "rationale": "1910.253(b)(4) separation rule.",
+        "type": "recall"
+      },
+      {
+        "prompt": "First sign of a smoldering fire 20 minutes after welding ends is smoke from a wall cavity. The system that catches this is:",
+        "choices": [
+          "The next shift",
+          "The 30-minute fire watch",
+          "The smoke alarm only",
+          "Luck"
+        ],
+        "answerIndex": 1,
+        "rationale": "The post-work fire watch exists precisely for delayed smoldering fires.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Wet leather gloves are dangerous because:",
+        "choices": [
+          "They shrink",
+          "Wet leather conducts, lowering skin resistance in the welding circuit",
+          "They stain the work",
+          "They void PPE certification"
+        ],
+        "answerIndex": 1,
+        "rationale": "Wet conditions drop body resistance so OCV can drive dangerous current.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A confined space tests at 18.9% oxygen. Entry decision:",
+        "choices": [
+          "Enter — close enough",
+          "Do not enter — below the 19.5% minimum until ventilated and retested",
+          "Enter with a dust mask",
+          "Enter quickly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Below 19.5% is oxygen-deficient; ventilate and retest before entry.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Flash burn pain arriving at 2 a.m. after a day of tacking without a helmet is:",
+        "choices": [
+          "Coincidence",
+          "Photokeratitis from UV exposure, onset 6–12 hours",
+          "An allergy",
+          "Eye strain from shade being too dark"
+        ],
+        "answerIndex": 1,
+        "rationale": "Delayed-onset UV keratitis is the classic flash burn presentation.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "Welding Safety & PPE (OSHA, Fumes, Electrical)"
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-health-01-medical-wellness",
+  "moduleSlug": "cdl-health-wellness-rights",
+  "title": "Driver Health: Medical Certification and Life on the Road",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "Health, Wellness & Whistleblower/Coercion Rules",
+  "objectives": [
+    "Maintain DOT medical certification: exam cycle, condition management, and carrying the card",
+    "Manage the road-health risks specific to driving: sleep apnea, blood pressure, diabetes, and inactivity",
+    "Build sustainable routines for food, movement, and rest during multi-day tours"
+  ],
+  "keyTerms": [
+    {
+      "term": "Medical certification cycle",
+      "definition": "Exams by a National Registry examiner; standard card up to 24 months, shorter for monitored conditions. Keep the card current and the state record updated."
+    },
+    {
+      "term": "Sleep apnea",
+      "definition": "Breathing interruptions in sleep that fragment rest and cause daytime sleepiness. Common in drivers, screenable, and treatable (e.g., CPAP); untreated apnea is both a crash risk and a certification issue."
+    },
+    {
+      "term": "Hypertension control",
+      "definition": "Blood pressure at or below 140/90 earns the full card term. Diet, medication adherence, sodium, and caffeine timing before the exam are the driver's levers."
+    },
+    {
+      "term": "Diabetes (insulin-treated)",
+      "definition": "Permitted under 49 CFR 391.46 with a treating clinician's assessment and the Insulin-Treated Diabetes Mellitus Assessment Form, provided control standards are met — no federal waiver needed since the 2018 rule."
+    },
+    {
+      "term": "Road fitness",
+      "definition": "The driver's countermeasure to a sedentary cab: planned movement at stops, resistance and walking routines, and food choices that do not trade alertness for calories."
+    },
+    {
+      "term": "Medication awareness",
+      "definition": "Any medication — prescription or over-the-counter — that causes drowsiness or impairment must be disclosed to the medical examiner and never used to drive impaired."
+    }
+  ],
+  "contentHtml": "<p>Your medical card is a license to work, and like the license it rewards maintenance and punishes neglect. The exam standards from Module 1 — vision 20/40 corrected each eye, hearing, blood pressure tiers — are not one-time gates; they are the recurring terms of your employment, re-examined at least every 24 months and more often when a condition needs watching. The professional manages certification like equipment maintenance: know your numbers, keep your appointments ahead of expiration, and never let the card lapse, because driving without a valid card is driving disqualified, with your state record downgraded automatically.</p><p><strong>The three conditions that define driver health.</strong> <em>Sleep apnea</em> is the industry's quiet epidemic: repeated airway collapse fragments sleep until the driver is functionally fatigued on a full night's 'sleep.' Snoring, witnessed apneas, morning headaches, and waking unrefreshed are the screening story; diagnosis is by sleep study, treatment by CPAP is effective and certification-compatible when used and documented. <em>Blood pressure</em> is the most controllable number you own: at or below 140/90 earns the two-year card, and the levers are unglamorous — medication taken as prescribed, sodium down, weight managed, and no caffeine-and-energy-drink gambit on exam morning. <em>Diabetes</em> is manageable within the rules: since 2018, insulin-treated drivers certify through their treating clinician's assessment form and stable control, without a federal exemption — provided hypoglycemia history and control meet the standard, which makes your clinician a member of your professional team.</p><p><strong>The road itself is the exposure.</strong> Driving is sedentary work performed in a vibrating chair, at irregular hours, surrounded by truck-stop food engineered for shelf life rather than drivers. The countermeasures are systems, not resolutions: a movement routine at every fuel stop (ten minutes of walking changes the day's physiology), resistance bands and bodyweight work that fit in a cab and a parking space, food defaults chosen in advance (the cooler you stock beats the counter you face), and hydration that does not fear the next rest area. None of this is decoration on the real job; alertness, blood pressure, and career length are built out of exactly these repetitions.</p><p><strong>Medications</strong> close the lesson. Any drug that can impair — sedating antihistamines, sleep aids, certain pain medications, anything with a drowsiness warning — must be disclosed to the medical examiner, and driving while impaired by any substance is prohibited regardless of prescription status. The question is never 'is it legal for me to possess' but 'am I safe and legal to drive on it,' and when the answer is uncertain, the safety department and the examiner, not the dispatch clock, decide.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Driving with an expired medical card is treated as what?",
+        "choices": [
+          "A paperwork warning",
+          "Driving while disqualified — the state record is downgraded",
+          "Acceptable for 30 days",
+          "Only a carrier problem"
+        ],
+        "answerIndex": 1,
+        "rationale": "An expired card means the driver is not medically certified; the CDL record reflects it.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Untreated sleep apnea endangers a driver primarily because it does what?",
+        "choices": [
+          "Raises blood sugar",
+          "Fragments sleep so the driver is fatigued despite hours in bed",
+          "Damages hearing",
+          "Causes motion sickness"
+        ],
+        "answerIndex": 1,
+        "rationale": "Apnea destroys sleep quality — the fatigue pathway to crashes.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Blood pressure must be at or below what to earn the full 24-month card?",
+        "choices": [
+          "120/80",
+          "140/90",
+          "150/100",
+          "160/100"
+        ],
+        "answerIndex": 1,
+        "rationale": "140/90 is the 24-month line.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Since the 2018 rule change, insulin-treated diabetes requires what for certification?",
+        "choices": [
+          "A federal waiver in all cases",
+          "The treating clinician's assessment (ITDM form) and meeting control standards — no exemption needed",
+          "It is permanently disqualifying",
+          "Only intrastate driving"
+        ],
+        "answerIndex": 1,
+        "rationale": "391.46 allows certification via clinician assessment when standards are met.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A prescribed medication carries a drowsiness warning and you feel slowed. The correct course is what?",
+        "choices": [
+          "Drive — a prescription makes it legal",
+          "Do not drive impaired; disclose to the examiner and consult the carrier's safety process",
+          "Take caffeine to balance it",
+          "Drive only short trips"
+        ],
+        "answerIndex": 1,
+        "rationale": "Impairment from any substance, prescribed or not, prohibits driving.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

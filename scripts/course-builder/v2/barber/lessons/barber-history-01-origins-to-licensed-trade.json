@@ -1,0 +1,117 @@
+{
+  "slug": "barber-history-01-origins-to-licensed-trade",
+  "moduleSlug": "barber-history-professional-development",
+  "title": "From Barbers' Guilds to a Licensed Trade: Barbering History",
+  "type": "lesson",
+  "durationMinutes": 160,
+  "hourCategory": "Barbering History & Professional Development",
+  "objectives": [
+    "Trace barbering from ancient barber-surgeons to the modern licensed trade, naming at least four dated milestones",
+    "Explain how licensing replaced guild control and why that change protects the public",
+    "Describe how the registered apprenticeship model differs from the historical guild model"
+  ],
+  "keyTerms": [
+    {
+      "term": "barber-surgeon",
+      "definition": "A historical practitioner who combined hair cutting and shaving with bloodletting and minor surgery, common in medieval Europe before the trades separated."
+    },
+    {
+      "term": "barber pole",
+      "definition": "The traditional shop symbol whose red, white and blue stripes recall the barber-surgeon's bloodletting era: red for blood, white for bandages, blue often read as veins."
+    },
+    {
+      "term": "guild",
+      "definition": "A medieval association of tradespeople that controlled training, standards and who could practise a trade in a town."
+    },
+    {
+      "term": "licensure",
+      "definition": "Government permission to practise an occupation, granted after the applicant meets education and examination requirements set in law."
+    },
+    {
+      "term": "apprenticeship",
+      "definition": "A registered training model combining paid supervised work (on-the-job learning) with related technical instruction (RTI)."
+    },
+    {
+      "term": "molar / tonsorial",
+      "definition": "Tonsorial means relating to haircutting and shaving; it appears in older trade names and school titles."
+    }
+  ],
+  "contentHtml": "<p>Barbering is one of the oldest recorded trades. Egyptian tomb paintings show razors and barbers at work more than 5,000 years ago, and in classical Greece and Rome the barbershop was already a social centre where news travelled as fast as hair fell. In medieval Europe the barber's role widened far beyond hair: the barber-surgeon let blood, pulled teeth and dressed wounds, because the razor and the lancet were both sharp steel and the barber owned both. That dual role is why the barber pole carries red and white stripes — blood and bandages — with blue commonly read as the vein.</p><p>The trades separated by law over time. In England, an act of 1745 split surgeons from barbers, and barbering narrowed back to hair, shaving and grooming. Control of who could practise passed first to guilds, which set training terms and standards town by town, and later to governments. In the United States the first barber licensing laws appeared in the late 1800s — Minnesota is commonly credited with the first state barber law in 1897 — driven by a practical problem: unsanitary shops spread infection, and the public needed a standard it could enforce.</p><p>The modern trade you are entering is built on that licensing settlement. Indiana licenses barbers through the State Board of Cosmetology and Barber Examiners under Indiana Code 25-8 and the board's rules at 820 IAC. Your route is a registered apprenticeship under RAPIDS occupation 0030CB: competency-based, with 260 hours of related technical instruction and supervised work in an approved host shop. The guild master has been replaced by the journeyworker mentor and the sponsor's records — but the core idea is unchanged from the guild: a beginner learns a skilled trade under someone the standard holds accountable.</p><h3>The procedure</h3><ol><li>Read the timeline in this lesson and place these milestones in order: barber-surgeons practising bloodletting; the 1745 English separation of barbers and surgeons; the first U.S. state barber licensing laws in the late 1800s; Indiana's modern board licensure under IC 25-8.</li><li>For each milestone, write one sentence naming the problem the change solved — infection, unaccountable practice, or inconsistent training.</li><li>Compare the guild model and your apprenticeship on three points: who teaches you, who decides you are competent, and what record proves it.</li><li>Write down your own registration facts: RAPIDS code 0030CB, 260 RTI hours, competency-based term, and your host shop's name.</li></ol><h3>Worked example</h3><p>Worked example — why the pole matters in a consultation. A client jokes that the pole means the shop 'does surgery.' The professional answer uses history accurately: barbers once did perform minor surgical work, which is exactly why the modern trade is licensed and why today's barber does NOT perform any medical procedure. History is not decoration here; it explains the scope line you will repeat all through this course: barbers cut, shave, style and advise on hair and scalp care — they do not diagnose or treat medical conditions.</p><h3>Safety and scope</h3><p>Scope honesty starts with history. Never let tradition justify a service outside your licence: no wart removal, no 'treatment' of scalp disease, no medical claims for a product. When a client needs care beyond grooming, the professional move — in 1745 and today — is referral to the right practitioner.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "What do the red and white stripes of the traditional barber pole recall?",
+        "choices": [
+          "The colours of the first barber union flag",
+          "Blood and bandages from the barber-surgeon era",
+          "The national colours of England",
+          "Red hair and white towels in early shops"
+        ],
+        "answerIndex": 1,
+        "rationale": "The pole dates to when barbers also let blood; red recalls blood and white the bandages.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In England, the 1745 separation changed barbering by:",
+        "choices": [
+          "Creating the first barber schools",
+          "Splitting surgeons from barbers so each trade had its own role",
+          "Banning straight razors",
+          "Requiring a university degree for barbers"
+        ],
+        "answerIndex": 1,
+        "rationale": "The 1745 act separated the surgical profession from barbering.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The main public-protection reason U.S. states began licensing barbers in the late 1800s was:",
+        "choices": [
+          "To raise tax revenue",
+          "To control prices",
+          "Unsanitary shops spreading infection, which required an enforceable standard",
+          "To limit the number of shops per town"
+        ],
+        "answerIndex": 2,
+        "rationale": "Licensing grew from sanitation and infection concerns, giving the public an enforceable standard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: A client asks you to lance a painful ingrown bump because 'barbers used to be surgeons.' The correct response is:",
+        "choices": [
+          "Do it carefully with a disinfected tool",
+          "Explain that modern barbers are licensed for grooming only and refer the client to a medical professional",
+          "Do it only if the client signs a waiver",
+          "Sell the client a treatment product instead"
+        ],
+        "answerIndex": 1,
+        "rationale": "Historical practice does not expand modern scope; referral is the professional response.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Your registered apprenticeship (RAPIDS 0030CB) requires how many hours of related technical instruction?",
+        "choices": [
+          "144 hours",
+          "154 hours",
+          "260 hours",
+          "1,500 hours"
+        ],
+        "answerIndex": 2,
+        "rationale": "The signed Appendix A RTI outline totals 260 hours.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which pairing correctly matches the guild model to its modern apprenticeship equivalent?",
+        "choices": [
+          "Guild master → journeyworker mentor; guild records → sponsor's competency and RTI records",
+          "Guild master → product salesman; guild records → shop receipts",
+          "Guild master → health inspector; guild records → advertising flyers",
+          "There is no modern equivalent"
+        ],
+        "answerIndex": 0,
+        "rationale": "The mentor and the sponsor's verified records carry the accountability the guild master once held.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

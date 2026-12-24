@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-trouble-04-osha-safety-sim-review",
+  "moduleSlug": "hvac-troubleshooting-diagnostics",
+  "title": "Simulation Review: Hazard Inspection on Real Service Calls",
+  "type": "lesson",
+  "durationMinutes": 260,
+  "hourCategory": "Troubleshooting & Diagnostics",
+  "objectives": [
+    "Re-apply the OSHA hazard-inspection method to live service environments — roofs, attics, mechanical rooms, and crawlspaces",
+    "Rank hazards found on actual calls and select controls from the top of the hierarchy before work begins",
+    "State the stop-work conditions a technician must enforce even against schedule and customer pressure"
+  ],
+  "keyTerms": [
+    {
+      "term": "Job hazard analysis (JHA)",
+      "definition": "A brief, written, per-job scan: tasks, hazards, controls — done before work, not after an incident."
+    },
+    {
+      "term": "Attic hazards",
+      "definition": "Extreme heat (attics exceed 130°F in summer), fragile decking, nails, insulation, and limited egress — heat illness is the attic's signature injury."
+    },
+    {
+      "term": "Roof hazards",
+      "definition": "Falls (the leading killer in construction), skylights that are not walking surfaces, and electrical service drops near roof edges."
+    },
+    {
+      "term": "Confined-space awareness",
+      "definition": "Crawlspaces and some mechanical spaces concentrate hazards: low oxygen from refrigerant pooling, pests, sewage, and single-exit entrapment."
+    },
+    {
+      "term": "Heat illness",
+      "definition": "Progresses from cramps to exhaustion to heat stroke (hot, dry, confused — a 911 call); prevention is water, rest, shade, and acclimatization, scheduled, not improvised."
+    },
+    {
+      "term": "Stop-work authority",
+      "definition": "Every technician's right and duty to halt work on an uncontrolled hazard, backed by the employer and OSHA's general-duty framework."
+    }
+  ],
+  "contentHtml": "<p>You met the hazard-inspection lab in Module 1 as a simulation. This lesson returns to it as a field method, because troubleshooting puts you in the worst spaces in the building: the 135°F attic over the air handler, the roof with the packaged unit, the crawlspace with the duct leak, the mechanical room with the chiller. The method does not change — scan, name, rank, control from the top of the hierarchy — but the hazards get specific. Attics: heat first (a summer attic is a heat-stroke machine; schedule attic work for morning, hydrate on a plan, work in rotations, and treat confusion or stopped sweating in a partner as a 911 event, not a toughness test), then footing (joists and catwalks only — drywall ceilings are not floors, and a leg through a ceiling is the trade's most preventable embarrassment-injury), then the nails, insulation, and wasp nests that come free with the territory.</p><p>Roofs: falls are the leading cause of death in construction, and HVAC techs work at edges with heavy parts in their hands. The rules are physical: a harness and anchor within 6 feet of an unguarded edge, ladders extended 3 feet above the landing and tied off, skylights treated as holes in the roof (they are — a weathered skylight will not hold a person), and the electrical service drop given its distance — aluminum ladders and overhead lines are a fatal pairing. Weather is a control too: a wet membrane roof, lightning within earshot, or wind that takes a panel out of your hands are all stop conditions, and 'the customer is hot' is not a counter-argument that has ever appeared in an incident report as a defense.</p><p>Crawlspaces and mechanical rooms concentrate the quiet hazards: refrigerant pooled in a low space displacing oxygen (ventilate and test before you commit your body to a pit or pit-like space), sewage and biological hazards after drain failures, live conductors in standing water, and single-exit entrapment when a duct or unit shifts. The JHA habit compresses all of this into ninety seconds before the first tool moves: What am I about to do? What here can hurt me? What control — elimination first, PPE last — goes on before I start? Who knows where I am? That last question is a control: a technician working alone in an attic or on a roof checks in, because the difference between an injury and a fatality is often just discovery time.</p><p>Stop-work authority is the lesson's spine, and it is where the simulation's hard-fail choices become professional identity. Unguarded machine: stop. Energized damaged wiring in water: stop. Roof edge without protection, lightning, a partner showing heat-stroke signs: stop. The customer, the dispatcher, and the schedule all lose to the hazard — and a technician who stops work states it plainly, offers the path to safe completion (the guard, the GFCI, the morning slot for the attic), and documents it. Companies keep the technicians who stop; incident reports keep the names of those who did not. Carry the lab's ranking logic onto every call in this module and every call after it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A partner in a 135°F attic becomes confused and stops sweating. This is:",
+        "choices": [
+          "Heat exhaustion — give water and continue slowly",
+          "Heat stroke — a 911 emergency: get him out, cool him aggressively, call for help",
+          "Normal attic work",
+          "Dehydration only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Confusion plus hot, dry skin is heat stroke — a life threat, not a break condition.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A weathered skylight on a commercial roof should be treated as:",
+        "choices": [
+          "A walking surface if you step gently",
+          "A hole in the roof — it will not reliably hold a person",
+          "A good anchor point",
+          "A hatch"
+        ],
+        "answerIndex": 1,
+        "rationale": "Skylights are openings with a cover story; guard and avoid them.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Before entering a low crawlspace where refrigerant may have pooled, the control is:",
+        "choices": [
+          "Hold your breath",
+          "Ventilate and test the atmosphere; refrigerant displaces oxygen in low spaces",
+          "Work faster",
+          "Send the smallest technician"
+        ],
+        "answerIndex": 1,
+        "rationale": "Oxygen displacement is invisible; ventilation and testing come first.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The job hazard analysis happens:",
+        "choices": [
+          "After an incident, for the report",
+          "Before work begins — tasks, hazards, controls, in about ninety seconds",
+          "Only on commercial jobs",
+          "At the office, monthly"
+        ],
+        "answerIndex": 1,
+        "rationale": "The JHA is a pre-work habit, not paperwork after the fact.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A customer threatens to call another company if you will not run an unguarded machine tonight. You:",
+        "choices": [
+          "Run it carefully",
+          "Stop the work, state the hazard and the path to safe completion (guard replaced), and document it",
+          "Run it at low speed",
+          "Let the customer run it while you watch"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stop-work authority does not negotiate with schedules or threats.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

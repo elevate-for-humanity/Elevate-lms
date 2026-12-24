@@ -1,0 +1,105 @@
+{
+  "slug": "welding-smaw-01-principles-machines-polarity",
+  "moduleSlug": "smaw-stick",
+  "title": "SMAW Principles: Arc, Machines, and Polarity",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "objectives": [
+    "Explain how the SMAW arc, flux shielding, and slag system work together",
+    "Distinguish AC, DCEP, and DCEN polarity and predict penetration differences",
+    "Set up a machine: cable connections, polarity switch, and amperage range selection"
+  ],
+  "keyTerms": [
+    {
+      "term": "SMAW",
+      "definition": "Shielded Metal Arc Welding — an arc between a flux-coated consumable electrode and the work; flux decomposes to shielding gas and forms slag."
+    },
+    {
+      "term": "DCEP (reverse polarity)",
+      "definition": "Electrode positive: heat distribution giving deep penetration; standard for E7018."
+    },
+    {
+      "term": "DCEN (straight polarity)",
+      "definition": "Electrode negative: shallower penetration, higher electrode melt-off; used for thin sheet and some hardfacing."
+    },
+    {
+      "term": "Arc length",
+      "definition": "Distance from electrode tip to work; the working rule is arc length ≈ electrode core diameter (1/8 in. rod → ~1/8 in. arc)."
+    },
+    {
+      "term": "Arc blow",
+      "definition": "Deflection of the arc by magnetic fields, worst at ends of joints and on DC; managed by ground placement, AC, or arc-length control."
+    },
+    {
+      "term": "Constant-current (CC) machine",
+      "definition": "A power source whose output current stays nearly constant as arc length varies — the SMAW/GTAW machine type."
+    }
+  ],
+  "contentHtml": "<p>Shielded Metal Arc Welding is the most versatile process in the trade: it works outdoors, in wind that would strip a gas shield, on dirty or rusty steel, in every position, with a machine that costs a fraction of the alternatives. It is also the process where the welder's hand controls everything — arc length, angle, travel — which is why it is taught first and tested hardest.</p>\n<p><strong>How it works.</strong> An arc struck between the flux-coated electrode and the work melts both. The flux coating does four jobs: it decomposes into a <strong>shielding gas</strong> cloud that excludes air (oxygen and nitrogen cause porosity and brittle welds), it forms a <strong>slag</strong> blanket that protects the cooling metal and shapes the bead, it adds <strong>deoxidizers and alloy elements</strong> to the deposit, and its <strong>arc stabilizers</strong> keep the arc lit — the potassium compounds in E7018's coating are why it restrikes easily. Slag is a feature, not dirt: a bead that self-releases its slag usually ran correctly; slag that must be beaten off hints at wrong settings or angle.</p>\n<p><strong>Polarity.</strong> On DC, current direction decides where the heat concentrates:</p>\n<ol>\n<li><strong>DCEP (electrode positive, \"reverse\"):</strong> deepest penetration, stable arc with most electrodes — the default for E7018 and most structural work.</li>\n<li><strong>DCEN (electrode negative, \"straight\"):</strong> shallower penetration, faster electrode melt-off — useful on thin material where burn-through is the risk.</li>\n<li><strong>AC:</strong> alternates 60 times per second, penetration between the two, and the cure for <strong>arc blow</strong> — the magnetic deflection that makes DC arcs wander at joint ends, corners, and on magnetized parts. Fixes for arc blow, in order: shorten the arc, change the work-lead position, weld toward the connection, wrap the lead around the work, or switch to AC.</li>\n</ol>\n<p><strong>The welder's three controls</strong> (remember CLAP: Current, Length of arc, Angle, Pace): amperage set on the machine, arc length held at roughly the core-wire diameter, electrode angles (work angle and travel angle, typically 10–15° drag for SMAW), and travel speed matched to puddle size. Every defect in Module 8 traces back to one of these four variables or to machine setup. A CC (constant-current) machine holds amperage nearly steady as your arc length wavers — that forgiveness is engineered in; a CV machine would surge. Know which machine type feeds which process: CC for SMAW/GTAW, CV (constant voltage) for GMAW/FCAW.</p>\n<p><strong>Setup sequence:</strong> machine off → connect work lead to clean metal near the joint → electrode holder on the correct terminal → polarity switch set → amperage in the electrode's published range → PPE and ventilation check → strike on a test plate, read the bead, adjust. Test-plate first is a career habit: two minutes of scrap saves a joint.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The flux coating on a SMAW electrode performs all of these EXCEPT:",
+        "choices": [
+          "Produces shielding gas",
+          "Forms protective slag",
+          "Adds deoxidizers and alloys",
+          "Cools the weld rapidly"
+        ],
+        "answerIndex": 3,
+        "rationale": "Flux shields, slags, deoxidizes, and stabilizes — it insulates and slows cooling rather than cooling the weld.",
+        "type": "recall"
+      },
+      {
+        "prompt": "For deepest penetration with E7018 on DC, select:",
+        "choices": [
+          "DCEN",
+          "DCEP (electrode positive)",
+          "AC at half frequency",
+          "Polarity does not matter"
+        ],
+        "answerIndex": 1,
+        "rationale": "DCEP concentrates heat for deep penetration and is the standard polarity for E7018.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Working rule for SMAW arc length is approximately:",
+        "choices": [
+          "1 inch",
+          "The electrode core diameter",
+          "Half the electrode length",
+          "As long as possible without breaking"
+        ],
+        "answerIndex": 1,
+        "rationale": "Arc length ≈ core diameter (1/8-in. rod → ~1/8-in. arc); longer arcs go porous and spattery.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your DC arc keeps blowing sideways at the end of a long joint. First corrective steps are:",
+        "choices": [
+          "Raise amperage 50 amps",
+          "Shorten the arc, move the work lead, weld toward the connection — or switch to AC",
+          "Lengthen the arc",
+          "Use a bigger rod"
+        ],
+        "answerIndex": 1,
+        "rationale": "Arc blow is managed by arc length, ground placement/direction, lead wrapping, or AC.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "SMAW/GTAW machines are constant-_____; GMAW/FCAW machines are constant-_____.",
+        "choices": [
+          "Voltage; current",
+          "Current; voltage",
+          "Wattage; amperage",
+          "Frequency; voltage"
+        ],
+        "answerIndex": 1,
+        "rationale": "CC (constant current) for stick/TIG; CV (constant voltage) for wire processes.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "SMAW (Stick) Theory & Lab"
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-install-01-load-sizing-manual-j",
+  "moduleSlug": "hvac-system-installation-start-up",
+  "title": "Load Calculation and Equipment Sizing (Manual J Thinking)",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "System Installation & Start-Up",
+  "objectives": [
+    "Explain what a Manual J load calculation counts — envelope, windows, orientation, infiltration, duct location, internal gains — and why square-foot rules of thumb fail",
+    "State the cost of oversizing (short cycles, humidity, wear) and undersizing (design-day shortfall) with numbers",
+    "Use design temperatures for Indianapolis (about 2°F heating / 91°F cooling at the 99%/1% levels) to frame a sizing decision"
+  ],
+  "keyTerms": [
+    {
+      "term": "Manual J",
+      "definition": "The ACCA load-calculation method that computes a structure's heating and cooling loads room by room from its actual construction and exposure."
+    },
+    {
+      "term": "Design temperature",
+      "definition": "The outdoor condition a system is sized for: Indianapolis runs about 2°F (99% heating) and 91°F (1% cooling) — conditions met or exceeded only ~1% of hours."
+    },
+    {
+      "term": "Rule-of-thumb failure",
+      "definition": "Sizing by square feet (e.g., 500 ft²/ton) ignores insulation, glass, orientation, and tightness; two identical-size houses can differ by a full ton or more."
+    },
+    {
+      "term": "Short cycling",
+      "definition": "Oversized equipment reaching setpoint in minutes, then stopping: poor dehumidification (the coil never runs long enough to wring moisture), wear, and temperature swings."
+    },
+    {
+      "term": "Sensible/latent split",
+      "definition": "Cooling load divides into temperature (sensible) and moisture (latent); in humid Indiana summers the latent share is large, and equipment must run long enough to remove it."
+    },
+    {
+      "term": "Duct location penalty",
+      "definition": "Ducts in a vented attic lose capacity to 130°F+ surroundings; the same system in conditioned space delivers measurably more."
+    }
+  ],
+  "contentHtml": "<p>Sizing is the decision every later number inherits, and the honest method is Manual J: a room-by-room accounting of the house as it actually is. It counts wall and ceiling areas with their insulation values, window area, glass type, and ORIENTATION (a west glass wall at 5 p.m. is a different load than the same glass facing north), infiltration from the home's tightness, duct location and leakage, occupants, lights, and appliances. Run it for Indianapolis design conditions — roughly 2°F for heating (the 99% level: colder only 1% of hours) and 91°F for cooling (the 1% level) — and it returns the BTU/hr the structure actually gains and loses. Two 1,800 ft² houses on the same street can honestly calculate a ton apart: the shaded, tight, well-insulated one at 2 tons, the leaky west-glass one at 3. Any method that gives them the same answer — 'a ton per 500 square feet' — is not a calculation; it is a guess with a uniform on.</p><p>Oversizing is the industry's favorite error because it feels safe and bills quietly. A 4-ton system on a 2.5-ton load satisfies the thermostat in 8-minute runs on a humid July day: the coil barely reaches its dehumidifying stride before the call ends, so indoor RH rides at 60%+ while the temperature reads fine — the 'cold and clammy' house, with mold risk in the ducts and closets. Short runs also mean more starts (the hardest miles on a compressor), wider temperature swings, and in heating, a furnace whose oversized flame on a small duct system trips limits. Worked comparison: at 95°F the 2.5-ton-correct system runs nearly continuously, holding 75°F and 48% RH; the 4-ton runs 40% of the time, holds 75°F and 61% RH. Same thermostat reading, different house. Undersizing has the opposite signature: on the 1% design afternoon the house drifts to 78–79°F and recovers by evening — an acceptable, standards-intended outcome that must be EXPLAINED at sale time so it is not diagnosed as a failure on the hottest day of the year.</p><p>Sizing interacts with everything else in this course. Equipment capacity is not a fixed number: a '3-ton' system's delivered BTU falls as outdoor temperature rises (check the manufacturer's expanded ratings at 95°F, not the 82°F headline), and its delivered capacity falls further when airflow is low or ducts leak into a 140°F attic — a system can be correctly sized on paper and undersized as installed, which is why commissioning (the module's last lesson) measures delivered performance rather than trusting the match. Heat pumps add the balance-point dimension from Module 7: size the pump primarily for the cooling load, then verify where its heating capacity crosses the house's loss line and stage the aux heat to cover below it. Two-stage and variable-capacity equipment widen the forgiving middle — they run long, low, and dry — but they do not repeal the arithmetic: the load calculation still comes first.</p><p>Your professional deliverable is a documented load: the Manual J inputs photographed or noted (insulation depths, window schedule, orientation), the design temperatures used, the resulting loads by room (which also sizes the duct runs and registers from Module 5), and the equipment selected against its EXPANDED ratings at design conditions. When a customer says 'the other company just looked and said 4 tons,' that document is the difference between a bid and a guess — and it is the record that defends you when the hottest week of the year tests everyone's work.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Two identical-size houses calculate a full ton apart under Manual J because it counts:",
+        "choices": [
+          "Only square footage",
+          "Insulation, glass area and orientation, infiltration, duct location, and internal gains",
+          "The age of the owner",
+          "The color of the roof only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Load lives in construction and exposure, not floor area alone.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An oversized AC on a humid day typically produces:",
+        "choices": [
+          "Lower humidity",
+          "Short cycles, indoor RH around 60%+, and 'cold and clammy' comfort",
+          "Longer runtimes",
+          "Lower bills in all cases"
+        ],
+        "answerIndex": 1,
+        "rationale": "Short runs never reach dehumidifying stride.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Indianapolis design temperatures for sizing are approximately:",
+        "choices": [
+          "−20°F / 105°F",
+          "2°F heating (99%) and 91°F cooling (1%)",
+          "32°F / 82°F",
+          "15°F / 100°F"
+        ],
+        "answerIndex": 1,
+        "rationale": "Design points are the 99%/1% conditions for the location.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A correctly sized system on the 1% design afternoon may:",
+        "choices": [
+          "Hold setpoint exactly all day",
+          "Drift a degree or two above setpoint and recover by evening — an intended outcome to explain at sale time",
+          "Freeze the coil",
+          "Trip the breaker"
+        ],
+        "answerIndex": 1,
+        "rationale": "Design-day drift is built into the standard; surprise is the failure.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Equipment capacity for selection should be taken from:",
+        "choices": [
+          "The nominal tonnage label",
+          "The manufacturer's expanded ratings at the actual design conditions",
+          "The old unit's size",
+          "The sales sheet headline at 82°F"
+        ],
+        "answerIndex": 1,
+        "rationale": "Delivered capacity moves with outdoor temperature; expanded ratings tell the truth.",
+        "type": "recall"
+      }
+    ]
+  }
+}

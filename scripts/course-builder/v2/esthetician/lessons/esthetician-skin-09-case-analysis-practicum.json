@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-skin-09-case-analysis-practicum",
+  "moduleSlug": "skin-types-conditions-product-selection",
+  "title": "Skin Analysis Practicum: Case Studies from Intake to Plan",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "hourCategory": "Skin Types, Conditions & Product Selection",
+  "objectives": [
+    "Work complete cases end to end — intake, analysis, typing, plan, documentation",
+    "Defend each plan decision by naming the finding that produced it",
+    "Catch the hidden contraindication planted in each case history"
+  ],
+  "keyTerms": [
+    {
+      "term": "Case method",
+      "definition": "Learning by working complete client cases in which every decision must cite its finding."
+    },
+    {
+      "term": "Deciding fact",
+      "definition": "The single history or observation item that determines a plan choice; naming it is the practicum's core discipline."
+    },
+    {
+      "term": "Plan defense",
+      "definition": "Explaining a treatment plan finding-by-finding, as you would to a trainer, an auditor, or the client."
+    },
+    {
+      "term": "Hidden contraindication",
+      "definition": "A screening item buried in a case narrative — a medication, a recent procedure, a healing lesion — that changes the plan."
+    },
+    {
+      "term": "Second read",
+      "definition": "Re-reading the intake after the first pass; the practicum rule is that the deciding contraindication is usually found on the second read."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>This practicum assembles the whole Skin Types module into working cases, because clients do not arrive in lesson-sized pieces. Case one: a 34-year-old, Fitzpatrick V, with jaw-line acne, dark marks, and a product shelf of strong acids — the deciding facts are her type (PIH risk), her barrier state (overuse), and the pattern (possibly hormonal, so referral language belongs in the plan). Case two: a 61-year-old, type II, thin, dry, telangiectasia across the cheeks, requesting 'the strongest anti-aging peel' — deciding facts are vessel fragility, thin skin, and age-slowed renewal; the plan is gentle, barrier-first, with honest outcome language. Case three: a 22-year-old athlete, type III, oily, congested, using a prescription acne medication he did not think to mention until the update question — the deciding fact is the medication, and it rewrites the extraction and exfoliation plan.</p><h2>In Depth</h2><p>Work each case in the module's fixed order: read the intake twice (the contraindication is always in the second read), complete the analysis chart, type the skin on both axes, list findings, and only then select services and products — each with its deciding fact written beside it. The practicum's grading is the defense: any plan line you cannot tie to a finding is a habit, and habits are what this module exists to replace. Documentation closes each case, written as the real record would be, in observational language with referrals stated where the case requires them.</p><h2>Procedure and Practice Sequence</h2><ol><li>Complete case one's full work-up: analysis chart, both typings, plan with deciding facts, and the record entry including referral language.</li><li>Complete case two with the same five parts; state explicitly why the requested 'strongest peel' is declined and what replaces it.</li><li>In case three, identify the hidden contraindication, name the question that surfaced it, and rewrite the plan it changed.</li><li>Peer-review another student's case: find one plan line without a deciding fact and return it for repair.</li></ol><h2>Safety, Scope, and Correction</h2><p>The practicum's cases are composites, but the discipline is the live one: in the treatment room, the second read of the intake and the named deciding fact are what stand between a plan and an incident.</p><h2>Worked Example</h2><p>In case three, the update question — 'any new medications since your last visit?' — surfaces a prescription started 6 weeks ago that the client considered 'not a skin thing.' Every downstream decision (no aggressive exfoliation, modified extraction, documented consultation) flows from that single catch, which is why the question is asked of everyone, every time.</p><h2>Supervised Practice</h2><p>Submit all three case work-ups with deciding facts and record entries; defend one case orally to your trainer in under 5 minutes.</p><h2>Key Terms Review</h2><ul><li><strong>Case method</strong> — Learning by working complete client cases in which every decision must cite its finding.</li><li><strong>Deciding fact</strong> — The single history or observation item that determines a plan choice; naming it is the practicum's core discipline.</li><li><strong>Plan defense</strong> — Explaining a treatment plan finding-by-finding, as you would to a trainer, an auditor, or the client.</li><li><strong>Hidden contraindication</strong> — A screening item buried in a case narrative — a medication, a recent procedure, a healing lesion — that changes the plan.</li><li><strong>Second read</strong> — Re-reading the intake after the first pass; the practicum rule is that the deciding contraindication is usually found on the second read.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The practicum's core discipline is that every plan line must name its:",
+        "choices": [
+          "Deciding fact",
+          "Product brand",
+          "Price point",
+          "Marketing claim"
+        ],
+        "answerIndex": 0,
+        "rationale": "A plan line without a deciding fact is a habit, not a decision.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In case three, the plan changed because of:",
+        "choices": [
+          "The season",
+          "A prescription medication surfaced by the update question",
+          "The client's age",
+          "His skin type alone"
+        ],
+        "answerIndex": 1,
+        "rationale": "The hidden contraindication — medication — is the deciding fact.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Case two's requested strongest peel is declined primarily because of:",
+        "choices": [
+          "Thin, vessel-fragile, slow-renewing skin where aggression buys injury, not results",
+          "The client's age alone",
+          "Peels are never appropriate after 60",
+          "The facility's schedule"
+        ],
+        "answerIndex": 0,
+        "rationale": "Findings, not birthdays, decide: vessels, thickness, and renewal rate.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Case method\"?",
+        "choices": [
+          "A screening item buried in a case narrative — a medication, a recent procedure, a healing lesion — that changes the plan.",
+          "Learning by working complete client cases in which every decision must cite its finding.",
+          "The single history or observation item that determines a plan choice; naming it is the practicum's core discipline.",
+          "Explaining a treatment plan finding-by-finding, as you would to a trainer, an auditor, or the client."
+        ],
+        "answerIndex": 1,
+        "rationale": "Case method: Learning by working complete client cases in which every decision must cite its finding.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Deciding fact\"?",
+        "choices": [
+          "Explaining a treatment plan finding-by-finding, as you would to a trainer, an auditor, or the client.",
+          "A screening item buried in a case narrative — a medication, a recent procedure, a healing lesion — that changes the plan.",
+          "The single history or observation item that determines a plan choice; naming it is the practicum's core discipline.",
+          "Learning by working complete client cases in which every decision must cite its finding."
+        ],
+        "answerIndex": 2,
+        "rationale": "Deciding fact: The single history or observation item that determines a plan choice; naming it is the practicum's core discipline.",
+        "type": "recall"
+      }
+    ]
+  }
+}

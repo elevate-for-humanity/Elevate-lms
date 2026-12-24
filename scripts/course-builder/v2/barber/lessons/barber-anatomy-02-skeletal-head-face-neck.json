@@ -1,0 +1,117 @@
+{
+  "slug": "barber-anatomy-02-skeletal-head-face-neck",
+  "moduleSlug": "barber-anatomy-physiology",
+  "title": "The Skeletal System: Bones of the Head, Face and Neck That Shape Every Cut",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "hourCategory": "Anatomy, Physiology & Skin/Nail Disorders",
+  "objectives": [
+    "Name the skull bones a barber must know: frontal, parietal (2), temporal (2), occipital, sphenoid, ethmoid",
+    "Locate the parietal ridge, occipital bone and mastoid process and state how each changes cutting decisions",
+    "Identify the facial bones and neck structures (cervical vertebrae, hyoid) relevant to shaving and positioning"
+  ],
+  "keyTerms": [
+    {
+      "term": "cranium",
+      "definition": "The eight bones that enclose the brain: frontal, two parietal, two temporal, occipital, sphenoid and ethmoid."
+    },
+    {
+      "term": "parietal ridge",
+      "definition": "The widest curve of the head where the parietal bones round toward the sides — the reference line for fade placement and graduation."
+    },
+    {
+      "term": "occipital bone",
+      "definition": "The bone at the back and base of the skull; its curve shapes the nape area and the occipital bone prominence some clients show strongly."
+    },
+    {
+      "term": "mastoid process",
+      "definition": "The bony bump behind the ear; a landmark for guiding clipper work around the ear and a point to protect from pressure."
+    },
+    {
+      "term": "mandible",
+      "definition": "The lower jaw — the only movable facial bone; its angle defines the jawline you edge during beard work."
+    },
+    {
+      "term": "cervical vertebrae",
+      "definition": "The seven neck vertebrae (C1–C7) that support the head; they are why head positioning must be guided, never forced."
+    }
+  ],
+  "contentHtml": "<p>A haircut is architecture built on a skull, and no two skulls are the same shape. The cranium's eight bones set the proportions you cut to: the frontal bone forms the forehead and front hairline; the two parietal bones form the crown and sides and meet at the top; the two temporal bones sit around the ears; the occipital bone rounds the back and base; the sphenoid and ethmoid sit deep as structural keystones. Where these bones curve, hair changes direction, density appears to change, and weight lines form — which is why Module 5 will keep sending you back to this lesson.</p><p>Three landmarks run your daily work. The parietal ridge is the widest horizontal curve of the head, roughly at the level where the sides meet the top; fades and graduations are planned relative to it, because hair above the ridge falls from the top plane and hair below it falls from the side plane. The occipital bone's prominence varies — a strong occipital bump pushes hair outward and can create a shelf in a fade if you cut straight through it. The mastoid process, the hard bump directly behind each ear, is both a guide for your around-the-ear arc and a structure to protect: clipper pressure over it is uncomfortable and unnecessary.</p><p>The face and neck complete the working map. The mandible (jaw) is the only facial bone that moves; its angle is the line a beard design either sharpens or softens. The zygomatic bones (cheeks) frame the mid-face and the temporal bones hold the sideburn's anatomical neighbourhood. In the neck, seven cervical vertebrae support the head — the reason you guide a client's head with an open palm and let them move it, rather than pushing it into position, and the reason a client with neck pain or a recent neck injury gets extra care, a supported position, or a deferred shave.</p><h3>The procedure</h3><ol><li>On a mannequin head, palpate and name: frontal, both parietals, both temporals, occipital, and the mastoid process behind each ear.</li><li>Find the parietal ridge with your fingertips on three different head shapes and mark where the top plane changes to the side plane.</li><li>Locate the occipital prominence and describe how you would adjust a fade's blend through it.</li><li>Practise guiding the mannequin's 'head' (a volunteer's, with permission) using an open palm cue — never a push — into shave positions.</li><li>Sketch a head diagram and label the six landmarks you will use in Module 5 cutting plans.</li></ol><h3>Worked example</h3><p>Worked example — the shelf in the fade. A mid fade keeps showing a dark shelf at the back even though the guideline was followed. The cause is skeletal, not technical: this client's occipital prominence is strong, so hair over the bump projects outward and reads darker. The correction is to soften through the bump zone with clipper-over-comb, taking less length off the bump itself and blending above and below it — cutting to the bone shape, not through it. Same tools, same guard sequence; the anatomy changed the plan.</p><h3>Safety and scope</h3><p>Never force a client's head or neck into position. Guide with cues and an open palm, support the head during reclined shaving, and stop and reposition if a client reports neck pain, dizziness or numbness. Bones and joints set the limits of positioning — the service adapts to the skeleton, never the reverse.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "How many bones form the cranium?",
+        "choices": [
+          "6",
+          "8",
+          "10",
+          "22"
+        ],
+        "answerIndex": 1,
+        "rationale": "Frontal, 2 parietal, 2 temporal, occipital, sphenoid, ethmoid = 8 cranial bones.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The parietal ridge matters to a barber because it:",
+        "choices": [
+          "Is where the sideburn ends",
+          "Marks the widest curve where the top plane of the head changes to the side plane — the reference for fade placement",
+          "Is the spot where hair always grows fastest",
+          "Determines the client's hat size only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fades and graduation are planned relative to the parietal ridge.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The bony bump directly behind the ear is the:",
+        "choices": [
+          "Occipital bone",
+          "Zygomatic bone",
+          "Mastoid process",
+          "Hyoid bone"
+        ],
+        "answerIndex": 2,
+        "rationale": "The mastoid process is the landmark behind the ear — a cutting guide and a pressure point to protect.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: A fade shows a persistent dark shelf over the back of the head despite a correct guideline. The anatomy-based correction is:",
+        "choices": [
+          "Take the whole cut one guard shorter",
+          "Soften through the occipital prominence with clipper-over-comb, removing less length over the bump",
+          "Press harder with the clipper over the bump",
+          "Tell the client his head shape makes fades impossible"
+        ],
+        "answerIndex": 1,
+        "rationale": "A strong occipital prominence projects hair outward; blend through it rather than cutting through it.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The only movable bone of the face is the:",
+        "choices": [
+          "Frontal",
+          "Maxilla",
+          "Mandible",
+          "Zygomatic"
+        ],
+        "answerIndex": 2,
+        "rationale": "The mandible (lower jaw) is the only movable facial bone; its angle defines the jawline in beard design.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why must head positioning during a shave be guided rather than forced?",
+        "choices": [
+          "Barbers are not strong enough",
+          "The cervical vertebrae support the head and forcing can injure the neck; guide with cues and an open palm",
+          "It is faster to force it",
+          "Clients prefer it for comfort only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Seven cervical vertebrae support the head — guide, support, and stop for pain or dizziness.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

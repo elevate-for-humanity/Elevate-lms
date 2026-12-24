@@ -1,0 +1,105 @@
+{
+  "slug": "esthetician-facial-02-station-3d-sim",
+  "moduleSlug": "facial-techniques-equipment",
+  "title": "SIMULATION: Facial Treatment Sequence at the 3D Treatment Station",
+  "type": "simulation",
+  "durationMinutes": 350,
+  "hourCategory": "Facial Techniques & Equipment Usage",
+  "objectives": [
+    "Set up the treatment station in service order before the client arrives",
+    "Perform the facial sequence on the station targets — T-zone focus, draping, magnifying lamp positioning, product placement",
+    "Recover correctly when a step is performed out of order in the simulated room"
+  ],
+  "keyTerms": [
+    {
+      "term": "Draping",
+      "definition": "Arranging towels and coverings to protect the client's clothing and hair and to keep her warm and modest during treatment."
+    },
+    {
+      "term": "T-zone",
+      "definition": "The forehead, nose, and chin area, typically oilier and more congested than the cheeks."
+    },
+    {
+      "term": "Station setup",
+      "definition": "Arranging products, implements, and equipment in the order of use before the service begins."
+    },
+    {
+      "term": "Magnifying lamp positioning",
+      "definition": "Placing the lamp close enough for examination without heat or glare on the client's eyes, with eye protection in place."
+    },
+    {
+      "term": "Treatment order",
+      "definition": "The fixed sequence of facial steps; products and tools are laid out to match it."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>This simulation places you in a 3D treatment room (beauty-station-3d, simId esthetician-station-3d) and scores the facial sequence where it actually happens: at the station. Before the client reclines, the room must already think for you — products in order of use, implements sterile or single-use and within reach, the magnifying lamp positioned, draping ready. Setup is not housekeeping; it is the difference between a flowing 60-minute service and a practitioner who leaves the client, breaks the contact rhythm, and hunts for a mask brush mid-treatment.</p><h2>In Depth</h2><p>Work the targets in the simulation as you would on a client. Draping first: hair protected, shoulders and chest covered, bolster under the knees. Analysis under the lamp, with the lamp close enough to read the skin and the client's eyes shielded. Cleansing with T-zone attention — the forehead, nose, and chin carry the oil and congestion, so they get deliberate, unhurried passes while the drier cheeks get lighter handling. Then the treatment steps in order, product applied in the amounts and sequence the plan specifies. When the simulation presents a step out of order — a mask offered before exfoliation, extraction tools appearing before cleansing — the correct move is the professional one: return to the sequence, because order is what makes each step safe for the next.</p><h2>Procedure and Practice Sequence</h2><ol><li>In the simulation, complete station setup before seating the client: list the six setup items you verify (products in order, sterile/single-use implements, lamp, draping, bolster, water and towels).</li><li>Perform the simulated sequence twice: once cleanly, once recovering from the out-of-order step the scenario inserts.</li><li>State the T-zone rule in one sentence: oilier zones get deliberate cleansing attention; drier zones get lighter handling.</li><li>Note your simulation score and the step where points were lost; write the correction you will carry to the live practical.</li></ol><h2>Safety, Scope, and Correction</h2><p>A simulation score does not establish practical competence. It proves you can order and explain the sequence; your trainer's observation of the live service proves you can perform it. Treat the sim as rehearsal with feedback, not as a sign-off.</p><h2>Worked Example</h2><p>In the simulated room, a trainee reaches for the mask immediately after cleansing because 'the client is in a hurry.' The scenario scores this as an error: exfoliation and extraction decisions come from analysis and belong before the mask, and hurry is absorbed by trimming time inside steps, never by deleting or reordering them.</p><h2>Supervised Practice</h2><p>Complete the simulation, record your score, and write the lost-point correction. Then set a real station in the training room in the same order and have your trainer check it against your simulation list.</p><h2>Key Terms Review</h2><ul><li><strong>Draping</strong> — Arranging towels and coverings to protect the client's clothing and hair and to keep her warm and modest during treatment.</li><li><strong>T-zone</strong> — The forehead, nose, and chin area, typically oilier and more congested than the cheeks.</li><li><strong>Station setup</strong> — Arranging products, implements, and equipment in the order of use before the service begins.</li><li><strong>Magnifying lamp positioning</strong> — Placing the lamp close enough for examination without heat or glare on the client's eyes, with eye protection in place.</li><li><strong>Treatment order</strong> — The fixed sequence of facial steps; products and tools are laid out to match it.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In the station simulation, when must setup be complete?",
+        "choices": [
+          "After analysis, while the client waits",
+          "Setup order does not matter",
+          "Before the client is seated, with products laid out in order of use",
+          "During the cleanse"
+        ],
+        "answerIndex": 2,
+        "rationale": "Setup before seating is what keeps the service flowing and hygienic.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The simulation offers the mask immediately after cleansing. The correct response is:",
+        "choices": [
+          "Skip exfoliation permanently for this client",
+          "Apply mask, then exfoliate over it",
+          "Return to the sequence — analysis-driven exfoliation and extraction decisions come before the mask",
+          "Apply the mask to save time"
+        ],
+        "answerIndex": 2,
+        "rationale": "Order is a safety property of the sequence, not a preference.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The T-zone receives what handling during cleansing?",
+        "choices": [
+          "Hotter water than the cheeks",
+          "Deliberate, unhurried passes, while drier cheeks are handled more lightly",
+          "The lightest touch in the service",
+          "Extraction before cleansing"
+        ],
+        "answerIndex": 1,
+        "rationale": "The T-zone carries the oil and congestion the cleanse must address.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Draping\"?",
+        "choices": [
+          "Arranging products, implements, and equipment in the order of use before the service begins.",
+          "Placing the lamp close enough for examination without heat or glare on the client's eyes, with eye protection in place.",
+          "Arranging towels and coverings to protect the client's clothing and hair and to keep her warm and modest during treatment.",
+          "The forehead, nose, and chin area, typically oilier and more congested than the cheeks."
+        ],
+        "answerIndex": 2,
+        "rationale": "Draping: Arranging towels and coverings to protect the client's clothing and hair and to keep her warm and modest during treatment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"T-zone\"?",
+        "choices": [
+          "Placing the lamp close enough for examination without heat or glare on the client's eyes, with eye protection in place.",
+          "The forehead, nose, and chin area, typically oilier and more congested than the cheeks.",
+          "Arranging towels and coverings to protect the client's clothing and hair and to keep her warm and modest during treatment.",
+          "Arranging products, implements, and equipment in the order of use before the service begins."
+        ],
+        "answerIndex": 1,
+        "rationale": "T-zone: The forehead, nose, and chin area, typically oilier and more congested than the cheeks.",
+        "type": "recall"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "beauty-station-3d",
+    "simId": "esthetician-station-3d"
+  }
+}

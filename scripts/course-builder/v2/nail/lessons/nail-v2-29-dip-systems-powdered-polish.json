@@ -1,0 +1,101 @@
+{
+  "slug": "nail-v2-29-dip-systems-powdered-polish",
+  "moduleSlug": "nail-v2-m07-nail-art-specialty-services",
+  "title": "Dip Systems & Powdered Polish (Competency K)",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Nail Art & Specialty Services",
+  "objectives": [
+    "Perform the dip-powder application sequence: base, dip, activate, shape, seal",
+    "Apply dip-specific sanitation rules: no double-dipping into shared powder",
+    "Connect competency K's powdered polish and buffing to modern dip practice"
+  ],
+  "keyTerms": [
+    {
+      "term": "Dip system",
+      "definition": "A resin-base + colored acrylic powder system hardened by an activator; no lamp or monomer liquid required."
+    },
+    {
+      "term": "Activator",
+      "definition": "The liquid that hardens the dip resin layers; applied after dipping, before shaping."
+    },
+    {
+      "term": "Double-dipping",
+      "definition": "Returning a client's nail to the shared powder jar \u2014 prohibited; powder is poured over or into a single-use portion instead."
+    },
+    {
+      "term": "Pour-over method",
+      "definition": "Pouring powder over the nail above a catch tray so unused powder never contacts the client."
+    },
+    {
+      "term": "Competency K",
+      "definition": "The signed standard's 'polish nails, using powdered polish and buffer' \u2014 the ancestor wording of today's dip and buffing practice."
+    }
+  ],
+  "contentHtml": "<p>Competency K reads 'polish nails, using powdered polish and buffer' \u2014 written before 'dip' was the industry's word, and describing the same family of work. The dip system: a resin base coat, colored acrylic powder, and an activator that hardens the layers without a lamp or monomer.</p>\n<p><strong>Sequence (training standard):</strong></p>\n<ol>\n<li>Prep the plate exactly as for other enhancements (cleanse, dehydrate, optional primer/bond per system).</li>\n<li>Apply base resin in a thin coat, stopping 1 mm short of the cuticle.</li>\n<li>Dip the nail into powder at a 45\u00b0 angle (or pour over), tap off excess, brush away dust after it sets.</li>\n<li>Repeat base + dip for 2\u20133 layers, building a small apex on the first full-coverage layer.</li>\n<li>Apply activator generously; allow it to harden the layers \u2014 about 2\u20133 minutes of air set before filing.</li>\n<li>Shape and refine (180 then 240 grit), apply activator again if the system directs, then seal with the system's top coat (air-dry gloss or gel top per brand).</li>\n</ol>\n<p>Total wear is typically 3\u20134 weeks; removal is a soak-off in acetone after breaking the surface, 15\u201320 minutes, like soft gel.</p>\n<p><strong>The sanitation rule that defines dip:</strong> a client's nail never goes back into a shared powder jar. Every salon uses one of the clean methods: pour powder over the nail into a disposable catch cup, or portion powder into a small single-client dish and discard the remainder. A jar that has hosted fifty clients' nails is a reservoir with a label on it \u2014 this is Module 3's chain of infection wearing a pink powder coat. Watch for it in any salon you enter; your standard does not bend because 'that's how this shop does it.'</p>\n<p><strong>Buffing (K's second half).</strong> Powdered-polish buffing finishes \u2014 the traditional buffed shine with powdered polish compounds and a chamois buffer \u2014 survive today as the natural-nail shine finish: descending buffer grits (240 \u2192 400 \u2192 high-shine), a few strokes each, stopping at gloss. The restraint rule from Module 5 governs: shine is a surface effect; plate thickness is the price of over-buffing.</p><p>Dip has one more professional consideration: client perception. Because there is no lamp and no monomer smell, clients often read dip as the 'natural' or 'chemical-free' option. Correct that gently and factually when it matters: dip is an acrylic-family resin-and-powder system \u2014 a good system, with real chemistry, real removal discipline and the same skin-margin rules as its cousins. Honest framing protects the client who has an acrylate sensitivity and believes dip is exempt from it \u2014 it is not, and a technician who lets the misconception stand has failed the consultation. Product knowledge includes knowing what your systems are, not only how they are applied.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The dip system's hardening step is performed by:",
+        "choices": [
+          "A UV lamp",
+          "An activator liquid applied after dipping",
+          "Monomer evaporation",
+          "Heat"
+        ],
+        "answerIndex": 1,
+        "rationale": "Activator hardens the resin/powder layers; no lamp is used.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The dip sanitation rule is:",
+        "choices": [
+          "Dip each nail twice for strength",
+          "Never return a client's nail to the shared powder jar \u2014 pour over or portion single-client powder",
+          "Share jars between related clients",
+          "Sterilize the powder weekly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Shared-jar dipping makes the jar a reservoir; pour-over or single-client portions only.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "After the final dip layer and activator, you wait about ___ before filing:",
+        "choices": [
+          "No wait",
+          "2\u20133 minutes for the layers to harden",
+          "30 minutes",
+          "Until the next client"
+        ],
+        "answerIndex": 1,
+        "rationale": "Activator needs a few minutes to harden layers before shaping.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Dip removal is:",
+        "choices": [
+          "File-off only",
+          "Acetone soak-off after breaking the surface, about 15\u201320 minutes",
+          "Peel off",
+          "Not removable"
+        ],
+        "answerIndex": 1,
+        "rationale": "Break the seal/surface, then soak off like soft gel.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Buffing to shine follows which rule from the tools module?",
+        "choices": [
+          "Coarsest grit last",
+          "Descending grits, a few strokes each, stop at gloss \u2014 over-buffing thins the plate",
+          "Buff until warm",
+          "Daily buffing is best"
+        ],
+        "answerIndex": 1,
+        "rationale": "Descending grit order and restraint protect plate thickness.",
+        "type": "recall"
+      }
+    ]
+  }
+}

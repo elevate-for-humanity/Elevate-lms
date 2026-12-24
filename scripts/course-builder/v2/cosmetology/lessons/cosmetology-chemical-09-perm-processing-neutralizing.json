@@ -1,0 +1,101 @@
+{
+  "slug": "cosmetology-chemical-09-perm-processing-neutralizing",
+  "moduleSlug": "cosmetology-chemical-services",
+  "title": "Permanent Waving II: Processing, Test Curls, Rinsing and Neutralizing",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "Chemical Services — Color, Perm, Relaxer",
+  "objectives": [
+    "Process a perm by test-curl evidence rather than by the clock alone",
+    "Execute the rinse–blot–neutralize sequence with correct times and state why each step's order matters",
+    "State post-perm care rules, including the 48-hour rule, and the causes of a weak or frizzy perm"
+  ],
+  "keyTerms": [
+    {
+      "term": "Test curl",
+      "definition": "Unwrapping one rod partway during processing to read the S-pattern: a firm, consistent S the size of the rod means processing is complete; a soft, expanding S means more time."
+    },
+    {
+      "term": "Processing times (typical)",
+      "definition": "Alkaline waves: about 10–20 minutes at room temperature by test curl; acid-balanced waves: longer, commonly 15–25 minutes, some with dryer heat per manufacturer. The test curl, not the range, makes the call."
+    },
+    {
+      "term": "Neutralizing sequence",
+      "definition": "Rinse thoroughly (about 5 minutes) with warm water, blot each rod to remove excess water, apply neutralizer and process about 5 minutes, then remove rods gently and work remaining neutralizer through the ends briefly."
+    },
+    {
+      "term": "Neutralizer function",
+      "definition": "An oxidizer (usually hydrogen peroxide based) that stops the waving action and re-forms disulfide bonds in the wrapped position — the step that locks the curl."
+    },
+    {
+      "term": "48-hour rule",
+      "definition": "No shampooing or wetting manipulation for about 48 hours after a perm, while the re-formed bonds fully stabilize — the standard post-service instruction."
+    }
+  ],
+  "contentHtml": "<h2>Permanent Waving II: Processing, Test Curls, Rinsing and Neutralizing</h2><p>Processing is where a perm is read, not timed. The clock gives a range — roughly 10–20 minutes for an alkaline wave, 15–25 for an acid-balanced wave, some with added heat as the manufacturer directs — but the test curl makes the decision. Unwrap one rod, at the most resistant area (usually the back), about one and a half turns and let the hair relax in your hand: a firm S that holds the rod's size and springs consistently means the bonds have broken sufficiently; an S that is soft, oversized or immediately slackening means processing continues, and you re-check in about five minutes. Over-processing is the symmetrical error: bonds broken past the plan leave hair that is curly at first and progressively frizzy, dry and weak — a perm cannot be un-processed, so the test curl is checked early and often rather than late and once.</p><p>When the test curl says done, the finishing sequence runs in an order that chemistry dictates. Rinse first — thoroughly, about five minutes of warm water with the rods still in — because neutralizer applied over lotion-saturated hair is diluted and blocked where the lotion remains. Blot each rod well: water standing in the wrap dilutes the neutralizer the same way. Apply neutralizer to every rod with the same completeness as the lotion, and process about five minutes — this is the oxidation that re-forms the disulfide bonds around the rod shape, and a rod missed here is a section that will not hold its curl. Remove the rods gently, without pulling the new curl straight, work the remaining neutralizer through the ends for a brief final set, rinse, and condition gently if the manufacturer directs.</p><p>Diagnosis closes the lesson, because perm failures are a short list. Weak or lost curl: under-processing, rods too large, insufficient lotion saturation, or neutralizer diluted by skipping the blot. Frizz: over-processing, fishhooked ends from wrapping, or rods removed roughly. Breakage at the rod line: bands too tight or hair wound under excessive tension. Uneven curl: uneven saturation or mixed processing across zones — the resistant back under-processed while the front finished. Every one of those causes lives in a step of the two perm lessons, which is the point of teaching them as one service. The client's instructions are the last step: no shampooing for about 48 hours while the bonds stabilize, no tight ponytails or clips that dent the new pattern, and moisturizing care thereafter — recorded on the client card with lotion, rods, pattern and processing evidence.</p><h3>Procedure — work through it in this order</h3><ol><li>Saturate the wrap completely with lotion; start timing; set a first test-curl check before the low end of the manufacturer's range.</li><li>Test curl at the most resistant zone: firm, rod-sized, consistent S = done; soft or expanding S = re-wrap and re-check in about 5 minutes.</li><li>Rinse rods-in for about 5 minutes with warm water; blot every rod thoroughly.</li><li>Apply neutralizer to every rod; process about 5 minutes; remove rods gently without stretching the curl; work remaining neutralizer through the ends briefly; rinse.</li><li>Give and record post-care: no shampoo for ~48 hours, no denting clips or tight ties, moisturizing care; log lotion, rods, pattern and test-curl evidence.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A test curl at 12 minutes shows an S that is soft, oversized and slackens immediately. The correct action is:",
+        "choices": [
+          "Neutralize now — 12 minutes is within range",
+          "Re-wrap the rod and continue processing; re-check in about 5 minutes",
+          "Add more lotion and neutralize immediately",
+          "Remove all rods and rinse"
+        ],
+        "answerIndex": 1,
+        "rationale": "The test curl governs: a soft, expanding S means bonds are not yet sufficiently broken.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why are rods blotted after rinsing and before neutralizer?",
+        "choices": [
+          "To dry the hair completely",
+          "Standing water dilutes the neutralizer and weakens bond re-formation — the same dilution logic as lotion over wet hair",
+          "Blotting is only for client comfort",
+          "It is not necessary; it is tradition"
+        ],
+        "answerIndex": 1,
+        "rationale": "Blotting protects neutralizer strength. Diluted neutralizer = weak curl.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A perm is frizzy with bent, rough ends but the curl size is right. The cause is most likely:",
+        "choices": [
+          "Under-neutralizing",
+          "Fishhooked ends from the wrapping stage — ends bent in the papers processed into bent, frizzy tips",
+          "The 48-hour rule",
+          "Rods too large"
+        ],
+        "answerIndex": 1,
+        "rationale": "End quality is decided at wrapping. Bent ends process bent.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Neutralizer left off one rod entirely would produce, in that section:",
+        "choices": [
+          "A firmer curl",
+          "A weak or lost curl — the disulfide bonds were never re-formed in the wrapped position",
+          "A straighter section that is healthier",
+          "No difference"
+        ],
+        "answerIndex": 1,
+        "rationale": "Neutralizing locks the curl by oxidation. A missed rod is an unlocked section.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The standard post-perm instruction about shampooing is:",
+        "choices": [
+          "Shampoo the same evening to remove odor",
+          "Wait about 48 hours before shampooing, while the re-formed bonds stabilize",
+          "Wait one week",
+          "Shampoo daily with clarifying shampoo"
+        ],
+        "answerIndex": 1,
+        "rationale": "The 48-hour rule protects newly re-formed bonds during stabilization.",
+        "type": "recall"
+      }
+    ]
+  }
+}

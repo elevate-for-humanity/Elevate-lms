@@ -1,0 +1,105 @@
+{
+  "slug": "esthetician-anatomy-08-disorders-pigment-lesions",
+  "moduleSlug": "anatomy-physiology-skin-disorders",
+  "title": "Skin Disorders II: Pigmentation, Lesions, and When to Refer",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "Anatomy, Physiology & Skin Disorders",
+  "objectives": [
+    "Distinguish common pigmentation patterns — melasma, post-inflammatory hyperpigmentation, lentigines — by appearance and history",
+    "Apply the ABCDE guide to describe lesions factually for referral without diagnosing",
+    "State the absolute deferral findings: undiagnosed changing, bleeding, or non-healing lesions"
+  ],
+  "keyTerms": [
+    {
+      "term": "Melasma",
+      "definition": "Symmetrical brownish pigmentation, often on cheeks, forehead, and upper lip, influenced by hormones and UV."
+    },
+    {
+      "term": "Post-inflammatory hyperpigmentation (PIH)",
+      "definition": "Darkening left after inflammation or injury; more common and more persistent in deeper skin tones."
+    },
+    {
+      "term": "Lentigines",
+      "definition": "Small, flat, sun-related spots ('sun spots') that accumulate with UV exposure over years."
+    },
+    {
+      "term": "ABCDE guide",
+      "definition": "A memory aid for describing moles: Asymmetry, Border irregularity, Color variation, Diameter over about 6 mm, Evolving (changing)."
+    },
+    {
+      "term": "Seborrheic keratosis",
+      "definition": "A common benign, waxy, 'stuck-on' appearing growth of mature skin — observed and documented, never treated cosmetically."
+    },
+    {
+      "term": "Referral",
+      "definition": "Directing a client to medical personnel for findings outside cosmetic scope (competency L); documented in neutral, factual terms."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Pigment is history written in melanin. Melasma arrives symmetrically — cheeks, forehead, upper lip — often with pregnancy or hormonal contraception, and it is managed, not cured: daily photoprotection and gentle, consistent care, with medical options belonging to physicians. PIH follows inflammation: the acne lesion heals and leaves a dark mark, deepest and longest-lasting in Fitzpatrick IV–VI skin, which is why aggressive treatment of deeper skin tones is doubly risky — the treatment itself can create the pigment. Lentigines accumulate with sun years. In all three, your honest counsel is the same: sun protection is the treatment's foundation, timelines are months, and any product promising fast 'removal' is overclaiming.</p><h2>In Depth</h2><p>Lesions require a colder discipline. You do not diagnose — but you do observe, describe, and refer, using the ABCDE guide as descriptive language: Asymmetry, irregular Borders, varied Color, Diameter above roughly 6 mm (a pencil eraser), and Evolving — changing in any way. A lesion that is new, changing, bleeding, crusting without healing, or painful is an absolute deferral zone: no treatment over it, no extraction near it, no waiting to 'see how it does' across a package of sessions. Document measurements and appearance factually ('dark brown spot, about 8 mm, irregular edge, client reports change over 2 months; advised medical evaluation today'), because that note may be the record that gets the client seen promptly.</p><h2>Procedure and Practice Sequence</h2><ol><li>Classify four pigment histories: symmetrical cheek patches in pregnancy (melasma pattern), dark marks after acne in type V skin (PIH), scattered flat spots on a 60-year-old's hands (lentigines), a single changing dark spot (refer — not a pigment-service case).</li><li>Measure and document a described lesion using ABCDE language, including an approximate millimeter diameter.</li><li>A 7 mm lesion is about how large compared with a pencil eraser (about 6 mm)? State the comparison you would write in the record.</li><li>Write the exact referral sentence for the changing lesion that informs without alarming or diagnosing.</li></ol><h2>Safety, Scope, and Correction</h2><p>The most dangerous sentence in a treatment room is 'it's probably nothing.' You are not qualified to say it, and saying it can delay care by months. Describe, defer, refer, document — every time, without exception for regulars, friends, or full books.</p><h2>Worked Example</h2><p>A long-time client has a mole on her cheek that she says has doubled in size and darkened since her last visit 3 months ago; she asks you to 'just work around it like always.' You decline to treat over or near it, describe it with ABCDE language in her record, and advise prompt medical evaluation before her next facial — even though she is disappointed.</p><h2>Supervised Practice</h2><p>Complete the pigment classification exercise and the ABCDE documentation entry for the changing-mole scenario, including the referral sentence. Trainer checks for factual, diagnosis-free language.</p><h2>Key Terms Review</h2><ul><li><strong>Melasma</strong> — Symmetrical brownish pigmentation, often on cheeks, forehead, and upper lip, influenced by hormones and UV.</li><li><strong>Post-inflammatory hyperpigmentation (PIH)</strong> — Darkening left after inflammation or injury; more common and more persistent in deeper skin tones.</li><li><strong>Lentigines</strong> — Small, flat, sun-related spots ('sun spots') that accumulate with UV exposure over years.</li><li><strong>ABCDE guide</strong> — A memory aid for describing moles: Asymmetry, Border irregularity, Color variation, Diameter over about 6 mm, Evolving (changing).</li><li><strong>Seborrheic keratosis</strong> — A common benign, waxy, 'stuck-on' appearing growth of mature skin — observed and documented, never treated cosmetically.</li><li><strong>Referral</strong> — Directing a client to medical personnel for findings outside cosmetic scope (competency L); documented in neutral, factual terms.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A spot measures about 8 mm with an irregular border and has changed over 2 months. The correct action is:",
+        "choices": [
+          "Lighten it with a pigment product series",
+          "Reassure the client it is probably nothing",
+          "Defer treatment over it, document with ABCDE language, and advise prompt medical evaluation",
+          "Treat around it and recheck next month"
+        ],
+        "answerIndex": 2,
+        "rationale": "Changing lesions are absolute defer-and-refer findings.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "PIH risk is highest and most persistent in:",
+        "choices": [
+          "Oily skin only",
+          "Fitzpatrick types IV–VI",
+          "Fitzpatrick type I only",
+          "Clients under 20"
+        ],
+        "answerIndex": 1,
+        "rationale": "Deeper skin tones pigment more readily and retain PIH longer — a core treatment-planning fact.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In the ABCDE guide, 'E' stands for:",
+        "choices": [
+          "Erythema",
+          "Exfoliating",
+          "Elevated",
+          "Evolving — changing in size, shape, color, or symptoms"
+        ],
+        "answerIndex": 3,
+        "rationale": "Change over time is the highest-weight warning sign in the guide.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Melasma\"?",
+        "choices": [
+          "Small, flat, sun-related spots ('sun spots') that accumulate with UV exposure over years.",
+          "A memory aid for describing moles: Asymmetry, Border irregularity, Color variation, Diameter over about 6 mm, Evolving (changing).",
+          "Symmetrical brownish pigmentation, often on cheeks, forehead, and upper lip, influenced by hormones and UV.",
+          "Darkening left after inflammation or injury; more common and more persistent in deeper skin tones."
+        ],
+        "answerIndex": 2,
+        "rationale": "Melasma: Symmetrical brownish pigmentation, often on cheeks, forehead, and upper lip, influenced by hormones and UV.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Post-inflammatory hyperpigmentation (PIH)\"?",
+        "choices": [
+          "Small, flat, sun-related spots ('sun spots') that accumulate with UV exposure over years.",
+          "A memory aid for describing moles: Asymmetry, Border irregularity, Color variation, Diameter over about 6 mm, Evolving (changing).",
+          "Darkening left after inflammation or injury; more common and more persistent in deeper skin tones.",
+          "Symmetrical brownish pigmentation, often on cheeks, forehead, and upper lip, influenced by hormones and UV."
+        ],
+        "answerIndex": 2,
+        "rationale": "Post-inflammatory hyperpigmentation (PIH): Darkening left after inflammation or injury; more common and more persistent in deeper skin tones.",
+        "type": "recall"
+      }
+    ]
+  }
+}

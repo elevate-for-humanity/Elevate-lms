@@ -1,0 +1,161 @@
+{
+  "slug": "nail-v2-46-checkpoint-final-readiness",
+  "moduleSlug": "nail-v2-m12-final-review-practical",
+  "title": "Checkpoint: Final Readiness Review",
+  "type": "checkpoint",
+  "durationMinutes": 300,
+  "hourCategory": "Final Review & Virtual Practical Demonstration",
+  "objectives": [
+    "Verify integrated readiness across law, safety, services and business before the final exam",
+    "Verify cross-module judgment at integration points",
+    "Confirm the final-examination plan and logistics"
+  ],
+  "keyTerms": [
+    {
+      "term": "Readiness",
+      "definition": "The state of being prepared across knowledge, judgment and performance \u2014 verified here before the final examination."
+    },
+    {
+      "term": "Gate item",
+      "definition": "A requirement whose failure ends an assessment regardless of other performance."
+    },
+    {
+      "term": "Integration point",
+      "definition": "A decision where rules from two or more modules apply at once \u2014 the level real clients test."
+    },
+    {
+      "term": "Miss log",
+      "definition": "The record of missed assessment items by module, used to direct re-study."
+    },
+    {
+      "term": "Defer threshold",
+      "definition": "The level of risk or uncertainty at which the correct action is to stop and refer."
+    }
+  ],
+  "contentHtml": "<p>Final readiness checkpoint. You should now hold, without notes: the apprenticeship terms (19 competencies, 210 hours, wages to $15.00, 500-hour probation, 1:1); the sanitation workflow and its numbers; anatomy and the disorder/disease line; the manicure and pedicure sequences with diabetic rules; acrylic, gel and dip systems with their cure, ratio and removal numbers; e-file speeds and fill discipline; business math for pay models and pricing; records/inventory/appointment standards; home-care advice and recovery; and the licensure pathway with its scope prohibitions. This checkpoint samples the integration points; the final examination that follows samples everything.</p><p><strong>How to use this checkpoint.</strong> Read your result diagnostically, not emotionally. A clean pass confirms readiness and sends you to the timed practice plan. A miss is more valuable than a pass if you use it correctly: name the two modules the missed question joined, and re-read those two checkpoint lessons back to back \u2014 integration is a distinct skill from knowledge, and it is trained by exactly that pairing exercise. Do not re-read the whole course; at this stage, breadth re-reading dilutes the targeted repair that actually moves a score.</p>\n<p><strong>A note on what readiness means.</strong> You are not expected to be fast yet, or to have a specialist's portfolio, or to never hesitate over a borderline nail. Readiness means: your defaults are safe, your numbers are loaded, your scope lines are bright, and your uncertainty has a procedure (pause, assess, ask, refer) instead of a guess. Mentors and examiners can work with a technician like that; so can clients. The final examination next measures the knowledge layer of that readiness one last time, under the same honest conditions you will meet at the state's testing center \u2014 one sitting, no notes, no exceptions offered that you should accept.</p><p>Sleep, timing and logistics are part of readiness too, and this checkpoint is the right place to settle them: confirm where and when you sit the final, what identification and materials you need, and how long the sitting is blocked for. Arrive with the same discipline you would bring to the state examination \u2014 rested, early, phone away. These sound like small things because each one is; examinations are lost to accumulations of small things far more often than to single large gaps in knowledge. Your knowledge has been verified module by module for 210 hours. Protect the verification with ordinary care.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A client with a known acrylate allergy requests a gel set. Integrated answer:",
+        "choices": [
+          "Proceed with hard gel only",
+          "No acrylate systems \u2014 offer natural-nail services and record the contraindication",
+          "Use dip instead (also acrylate-based resin chemistry \u2014 same problem)",
+          "Test one nail"
+        ],
+        "answerIndex": 1,
+        "rationale": "Acrylate allergy removes acrylate systems \u2014 gel, acrylic and dip resins alike.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Your disinfectant jar's solution was mixed yesterday and is visibly soiled at 9 a.m. You:",
+        "choices": [
+          "Use it until noon",
+          "Discard and remix before the first client",
+          "Add concentrate",
+          "Use it for pedicure tools only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Soiled solution is spent solution \u2014 remix before service.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The wage at 16 completed competencies is:",
+        "choices": [
+          "$9.00",
+          "$10.00",
+          "$11.50",
+          "$15.00"
+        ],
+        "answerIndex": 1,
+        "rationale": "Signed schedule: $10.00 at 16; $15.00 at 19.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A fill client at 3 weeks has one nail with a painful, warm, swollen fold. You:",
+        "choices": [
+          "Fill all ten nails",
+          "Fill the nine healthy nails if appropriate and refer the affected digit \u2014 no product on it",
+          "Remove everything and refer the whole hand",
+          "Apply extra antiseptic and fill it too"
+        ],
+        "answerIndex": 1,
+        "rationale": "The affected digit is a disease presentation: no service on it, referral; healthy digits are a mentor-guided judgment.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Pedicure water for a client with neuropathy is verified:",
+        "choices": [
+          "By the client's report ('feels fine')",
+          "By your own wrist/thermometer \u2014 her sensation cannot be trusted to detect excess heat",
+          "By the tap setting",
+          "By steam"
+        ],
+        "answerIndex": 1,
+        "rationale": "Neuropathy removes the client's heat warning system; you verify.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A salon's book shows 30-minute slots for 45-minute services. The predictable results include:",
+        "choices": [
+          "Happier clients",
+          "Rushed disinfection, skipped consultations and late-running services",
+          "Higher revenue long-term",
+          "Nothing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fantasy scheduling manufactures downstream safety failures.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Chrome powder over a no-wipe top that was under-cured will:",
+        "choices": [
+          "Look fine forever",
+          "Fail with its base \u2014 art inherits base defects",
+          "Cure the base",
+          "Last longer"
+        ],
+        "answerIndex": 1,
+        "rationale": "Every layer inherits the layer beneath it.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An expired disinfectant is discovered during setup. It is:",
+        "choices": [
+          "Used at double contact time",
+          "Removed from service and replaced with in-date product mixed to label",
+          "Used for surfaces only",
+          "Poured into the fresh jar"
+        ],
+        "answerIndex": 1,
+        "rationale": "Expired = not a disinfectant; replace before service.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Home-care advice for a new enhancement client must include:",
+        "choices": [
+          "Daily soaking",
+          "Oil daily, gloves for wet work, nails are not tools, and the 2\u20133 week fill interval",
+          "Home cuticle cutting",
+          "Weekly home buffing to shine"
+        ],
+        "answerIndex": 1,
+        "rationale": "The Q-competency core advice set.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The final exam's passing standard in this course is:",
+        "choices": [
+          "50%",
+          "80% (course passing score), with licensure governed separately by the state",
+          "100% required",
+          "Unguarded \u2014 any score passes"
+        ],
+        "answerIndex": 1,
+        "rationale": "Course assessments pass at 80%; the state exam has its own published standard.",
+        "type": "recall"
+      }
+    ]
+  }
+}

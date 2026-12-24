@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-makeup-02-foundation-complexion",
+  "moduleSlug": "makeup-fundamentals",
+  "title": "Skin Preparation, Foundation, and Complexion Work",
+  "type": "lesson",
+  "durationMinutes": 410,
+  "hourCategory": "Makeup Fundamentals",
+  "objectives": [
+    "Prepare skin for makeup by type and condition so products perform and wear",
+    "Apply foundation, concealer, powder, and setting products in correct order and amounts",
+    "Adapt complexion work for mature, oily, dry, and textured presentations"
+  ],
+  "keyTerms": [
+    {
+      "term": "Primer",
+      "definition": "A prep product that smooths texture or controls oil to extend wear; chosen by presentation, not habit."
+    },
+    {
+      "term": "Color correction",
+      "definition": "Thin, targeted use of complementary hues under foundation, from the color-theory lesson."
+    },
+    {
+      "term": "Setting",
+      "definition": "Fixing makeup with powder or spray to extend wear; amounts are small and placed, not dusted everywhere."
+    },
+    {
+      "term": "Flashback",
+      "definition": "The white cast some SPF or silica-heavy products show in flash photography; checked before photo events."
+    },
+    {
+      "term": "Skin prep",
+      "definition": "Cleansing, moisturizing, and priming steps that determine how makeup sits and lasts."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Makeup sits on skin, so complexion work starts with the esthetician's home ground: prep. Cleanse, moisturize to the skin's need (oily skin gets a light gel moisturizer, not a skip — dehydrated oily skin overproduces), prime only where a problem exists (pores at the nose, oil at the T-zone, texture on the cheeks). Foundation follows in thin layers — a pea-to-dime amount built up only where coverage is needed — blended at the jaw and hairline so no edge survives. Concealer goes after foundation (you need less than you think once foundation is on), corrector under it where the color lesson applies. Powder sets the T-zone and under-eye lightly; drowning dry or mature skin in powder ages it on contact.</p><h2>In Depth</h2><p>Adaptation is the professional content. Mature skin: hydrating prep, thin foundation, cream products over powders, powder only at the center, because product settles into lines it is asked to fill. Oily skin: mattifying primer at the T-zone, long-wear foundation in thin layers, powder pressed (not swept) onto shine zones, blotting papers for touch-up instead of more powder. Dry skin: rich prep, luminous foundation, cream blush and highlight, minimal powder. Textured or acne-presenting skin: no shimmer on texture (it spotlights it), stippled application instead of dragging, and the hygiene rules from the safety module for any skin with open lesions — some presentations defer makeup entirely and that, too, is a professional answer.</p><h2>Procedure and Practice Sequence</h2><ol><li>Build prep-and-product plans for the four presentations (mature, oily, dry, textured) with one-line rationales.</li><li>Apply a full complexion sequence on a model: prep, corrector, foundation (state your amount), concealer, placed powder. Trainer checks edges at jaw and hairline.</li><li>A bride will be photographed with flash. State the flashback check and which product categories you verify.</li><li>Write the touch-up instruction for an oily client: blot first, powder second — and why the order matters.</li></ol><h2>Safety, Scope, and Correction</h2><p>Less, placed precisely, beats more, spread hopefully. Every additional layer is a new chance for texture, oxidation, and edge lines — the three things clients photograph and blame on you.</p><h2>Worked Example</h2><p>A mature client arrives wearing heavy powder over full-coverage foundation and complains she 'looks older in makeup.' You rebuild her complexion: hydrating prep, a thin layer of luminous foundation only where needed, cream blush, powder only at the center of the face — and the lines she hated were product settling, not her skin.</p><h2>Supervised Practice</h2><p>Perform the full complexion sequence on a model and write the four presentation plans. Trainer checks blending edges and powder placement.</p><h2>Key Terms Review</h2><ul><li><strong>Primer</strong> — A prep product that smooths texture or controls oil to extend wear; chosen by presentation, not habit.</li><li><strong>Color correction</strong> — Thin, targeted use of complementary hues under foundation, from the color-theory lesson.</li><li><strong>Setting</strong> — Fixing makeup with powder or spray to extend wear; amounts are small and placed, not dusted everywhere.</li><li><strong>Flashback</strong> — The white cast some SPF or silica-heavy products show in flash photography; checked before photo events.</li><li><strong>Skin prep</strong> — Cleansing, moisturizing, and priming steps that determine how makeup sits and lasts.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Concealer is applied:",
+        "choices": [
+          "Instead of foundation everywhere",
+          "Under the corrector only",
+          "After foundation, so less is needed",
+          "Before any skin prep"
+        ],
+        "answerIndex": 2,
+        "rationale": "Foundation first reduces the area concealer must cover.",
+        "type": "recall"
+      },
+      {
+        "prompt": "For mature skin, powder should be:",
+        "choices": [
+          "Minimal and placed only at the center — heavy powder settles into lines",
+          "Applied heavily all over",
+          "Skipped along with moisturizer",
+          "Replaced by bronzer everywhere"
+        ],
+        "answerIndex": 0,
+        "rationale": "Powder placement, not powder volume, is the mature-skin skill.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "An oily client's touch-up order is:",
+        "choices": [
+          "Blot first, then powder if needed",
+          "Powder over the shine directly",
+          "Reapply foundation",
+          "Add primer over makeup"
+        ],
+        "answerIndex": 0,
+        "rationale": "Blotting removes oil so powder is not layered onto it.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Primer\"?",
+        "choices": [
+          "The white cast some SPF or silica-heavy products show in flash photography; checked before photo events.",
+          "A prep product that smooths texture or controls oil to extend wear; chosen by presentation, not habit.",
+          "Thin, targeted use of complementary hues under foundation, from the color-theory lesson.",
+          "Fixing makeup with powder or spray to extend wear; amounts are small and placed, not dusted everywhere."
+        ],
+        "answerIndex": 1,
+        "rationale": "Primer: A prep product that smooths texture or controls oil to extend wear; chosen by presentation, not habit.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Color correction\"?",
+        "choices": [
+          "Fixing makeup with powder or spray to extend wear; amounts are small and placed, not dusted everywhere.",
+          "The white cast some SPF or silica-heavy products show in flash photography; checked before photo events.",
+          "Thin, targeted use of complementary hues under foundation, from the color-theory lesson.",
+          "A prep product that smooths texture or controls oil to extend wear; chosen by presentation, not habit."
+        ],
+        "answerIndex": 2,
+        "rationale": "Color correction: Thin, targeted use of complementary hues under foundation, from the color-theory lesson.",
+        "type": "recall"
+      }
+    ]
+  }
+}

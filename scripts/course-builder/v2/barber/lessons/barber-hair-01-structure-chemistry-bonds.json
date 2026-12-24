@@ -1,0 +1,117 @@
+{
+  "slug": "barber-hair-01-structure-chemistry-bonds",
+  "moduleSlug": "barber-hair-scalp-theory",
+  "title": "Hair Structure and Chemistry: Shaft, Root and the Three Bonds",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "hourCategory": "Hair & Scalp Theory, Disorders & Treatments",
+  "objectives": [
+    "Label the hair shaft layers (cuticle, cortex, medulla) and root structures (follicle, bulb, papilla, sebaceous gland)",
+    "Explain the three side bonds — hydrogen, salt and disulfide — and which services change each",
+    "Relate pH to cuticle position and state the pH behaviour of water, relaxers and neutralisers"
+  ],
+  "keyTerms": [
+    {
+      "term": "cuticle",
+      "definition": "The overlapping scale-like outer layer of the shaft that protects the cortex; raised by alkalis and heat, smoothed by acids and conditioners."
+    },
+    {
+      "term": "cortex",
+      "definition": "The middle layer holding keratin chains, the side bonds and melanin pigment — the layer where texture and colour services do their work."
+    },
+    {
+      "term": "medulla",
+      "definition": "The central core, present in coarse hair and often absent in fine hair; it has no known service-changing function."
+    },
+    {
+      "term": "disulfide bond",
+      "definition": "The strong sulfur–sulfur cross-link between keratin chains; only chemical services (perms, relaxers) break and reform it, which is why chemical changes are permanent."
+    },
+    {
+      "term": "hydrogen bond",
+      "definition": "A weak bond broken by water and heat and reset on drying/cooling — the basis of wet sets and thermal styling's temporary change."
+    },
+    {
+      "term": "pH scale",
+      "definition": "The 0–14 measure of acidity/alkalinity (logarithmic: each step is 10×). Hair and skin sit near 4.5–5.5; hydroxide relaxers reach 12–14."
+    }
+  ],
+  "contentHtml": "<p>A hair strand is a manufactured fibre the body extrudes, and its engineering decides every service you offer. From outside in: the cuticle, a shingled sheath of overlapping cells that guards the strand and controls shine and feel; the cortex, the structural core of keratin chains where strength, elasticity, texture and colour (melanin) live; and the medulla, a central core found in coarse hair and often missing in fine hair. Below the surface, the root sits in the follicle, fed by the dermal papilla's blood supply at the bulb, lubricated by the sebaceous gland, and lifted by the tiny arrector pili muscle — the source of goosebumps and of the angle at which hair exits the scalp, which you will cut around for the rest of your career.</p><p>Hair's behaviour is bond behaviour. Keratin chains in the cortex are cross-linked by three bonds. Hydrogen bonds are weak and numerous: water or heat breaks them, and they reform as hair dries or cools — that is the entire science of the wet set and the blow-dry. Salt bonds, also weak, shift with pH changes and reset when pH normalises. Disulfide bonds are strong sulfur cross-links: only chemistry breaks them. A perm or relaxer breaks disulfide bonds, the hair is reshaped, and a neutraliser reforms the bonds in the new position — which is why a chemical texture change grows out instead of washing out, and why a chemical mistake cannot be rinsed away.</p><p>pH is the control dial. The scale runs 0–14 and is logarithmic: each whole step is ten times the previous, so a product at pH 13 is 100 times more alkaline than one at pH 11. Hair and skin live at about 4.5–5.5. Water at pH 7 already swells hair slightly and lifts the cuticle a little — enough to reset hydrogen bonds. Alkaline products (many shampoos at 5.5–7 for daily use; relaxers at 12–14) swell the strand and raise the cuticle further, which is how they admit chemistry into the cortex — and why they damage when timing or strength is wrong. Acidic products (conditioners and neutralisers at roughly 3.5–5.5) close the cuticle, restore surface smoothness and stop chemical action. Every chemical procedure in this module is, underneath the brand names, this paragraph applied in sequence.</p><h3>The procedure</h3><ol><li>Label a strand diagram: cuticle, cortex, medulla, and below the skin — follicle, bulb, papilla, sebaceous gland, arrector pili.</li><li>Demonstrate hydrogen bonds: wet a hair strand, stretch it gently around a finger, let it dry in the curl, then re-wet and watch it release.</li><li>Order these by pH and state the effect of each on the cuticle: neutraliser (pH ~4), water (7), daily shampoo (~6), hydroxide relaxer (~13).</li><li>Calculate: how many times more alkaline is pH 13 than pH 10? (10^(13−10) = 1,000×.)</li><li>Write which bond each service changes: blow-dry, wet set, perm, relaxer, single-process colour — and whether the change is temporary or grows out.</li></ol><h3>Worked example</h3><p>Worked example — why the relaxer cannot be 'rinsed out.' A client who relaxed at home yesterday hates the result and asks you to 'wash it back.' The chemistry forbids it: the hydroxide broke disulfide bonds and the hair was neutralised in its new, straighter configuration; there is no solvent for a reformed bond pattern. The honest service path is a consultation about condition (the hair may be too compromised for further chemistry), a strand test before anything else, conditioning care, and a grow-out or cut plan. Bond knowledge turned a false promise into a professional plan.</p><h3>Safety and scope</h3><p>Chemistry respects numbers, not confidence. Never layer a chemical service over hair whose bond state you have not tested (strand test, Module 3), never exceed the manufacturer's strength or timing, and never promise to reverse a disulfide change. When in doubt, the test strand decides — not the clock and not the client.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The layer where texture and colour services do their work is the:",
+        "choices": [
+          "Cuticle",
+          "Cortex",
+          "Medulla",
+          "Follicle"
+        ],
+        "answerIndex": 1,
+        "rationale": "The cortex holds keratin chains, side bonds and melanin — the working layer of chemical services.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A blow-dry's temporary change works by breaking and resetting:",
+        "choices": [
+          "Disulfide bonds",
+          "Hydrogen bonds",
+          "Salt bonds only",
+          "Peptide bonds"
+        ],
+        "answerIndex": 1,
+        "rationale": "Water and heat break hydrogen bonds; they reset as hair dries/cools — a temporary change.",
+        "type": "recall"
+      },
+      {
+        "prompt": "CALCULATION: A relaxer at pH 13 compared with a product at pH 11 is how many times more alkaline?",
+        "choices": [
+          "2×",
+          "20×",
+          "100×",
+          "1,000×"
+        ],
+        "answerIndex": 2,
+        "rationale": "Each pH step is 10×; two steps = 10² = 100×.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Why does a relaxer result grow out instead of washing out?",
+        "choices": [
+          "The product coats the hair",
+          "Disulfide bonds were broken and reformed in the new position; only new growth carries the old pattern",
+          "The hair is permanently dried",
+          "The cuticle was removed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Disulfide bonds reformed in the new shape make the change permanent until it grows out.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The structure that supplies blood to the growing hair is the:",
+        "choices": [
+          "Sebaceous gland",
+          "Dermal papilla",
+          "Arrector pili",
+          "Cuticle"
+        ],
+        "answerIndex": 1,
+        "rationale": "The papilla at the bulb carries the blood supply that feeds hair growth.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: A client asks you to relax hair that was relaxed four days ago because it 'didn't take.' The bond-correct response is:",
+        "choices": [
+          "Relax again at full strength",
+          "Assess condition and strand-test first; re-applying chemistry over freshly processed hair risks breaking it, and retouch targets new growth only",
+          "Use a stronger product this time",
+          "Shampoo it out first"
+        ],
+        "answerIndex": 1,
+        "rationale": "Freshly processed hair has already had disulfide bonds broken; strand test and condition assessment decide — retouch is for new growth.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

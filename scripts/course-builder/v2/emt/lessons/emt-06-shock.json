@@ -1,0 +1,105 @@
+{
+  "slug": "emt-06-shock",
+  "moduleSlug": "emt-shock-bls",
+  "title": "Shock: Pathophysiology, Types, and Field Management",
+  "type": "lesson",
+  "durationMinutes": 210,
+  "hourCategory": "Shock, Resuscitation & BLS",
+  "objectives": [
+    "Define shock as inadequate tissue perfusion and describe the compensated, decompensated, and irreversible stages.",
+    "Differentiate hypovolemic, cardiogenic, obstructive, and distributive shock by mechanism and field presentation.",
+    "Apply the EMT shock protocol: oxygen, bleeding control, warmth, positioning, and rapid transport."
+  ],
+  "keyTerms": [
+    {
+      "term": "Shock (hypoperfusion)",
+      "definition": "A state in which inadequate perfusion deprives tissues of oxygen and nutrients and fails to clear waste \u2014 a cellular emergency, not just a low blood pressure."
+    },
+    {
+      "term": "Compensated shock",
+      "definition": "The stage in which sympathetic responses (tachycardia, vasoconstriction) maintain blood pressure despite falling perfusion; the pressure looks fine while tissues starve."
+    },
+    {
+      "term": "Decompensated shock",
+      "definition": "The stage in which compensation fails: blood pressure falls, mental status deteriorates, and pulses weaken."
+    },
+    {
+      "term": "Pulse pressure",
+      "definition": "Systolic minus diastolic; narrowing (e.g., 104/82 = 22) signals compensation, widening can signal head injury or distributive causes."
+    },
+    {
+      "term": "Distributive shock",
+      "definition": "Shock from lost vascular tone \u2014 septic, anaphylactic, neurogenic, psychogenic \u2014 in which the tank is normal but the pipes have dilated."
+    },
+    {
+      "term": "Obstructive shock",
+      "definition": "Shock from mechanical obstruction of blood flow: tension pneumothorax, cardiac tamponade, massive pulmonary embolism."
+    }
+  ],
+  "contentHtml": "<p>Shock is the final common pathway of most of what kills your patients, and it is a perfusion failure at the cellular level \u2014 not a blood pressure reading. A patient can be in shock with a normal pressure; by the time the pressure falls, the patient is late. This lesson teaches you to see shock in its compensated stage, when you can still change the ending.</p>\n<p><strong>The physiology.</strong> Perfusion needs three things: a pump (heart), a fluid (blood volume), and a container (vascular tone). Failure of any one produces shock, and the classification is exactly those three plus obstruction: <em>hypovolemic</em> (fluid lost \u2014 hemorrhage, vomiting, diarrhea, burns; the most common shock in trauma), <em>cardiogenic</em> (pump failure \u2014 MI, lethal rhythms; the heart cannot move the volume it has), <em>distributive</em> (container failure \u2014 sepsis, anaphylaxis, spinal cord injury dilate the vessels so normal volume no longer fills them), and <em>obstructive</em> (flow blocked \u2014 tension pneumothorax, tamponade, massive PE). The body's defense is the sympathetic response from Module 2: heart rate climbs, vessels clamp, blood shunts to heart and brain, skin goes pale, cool, and sweaty, thirst and anxiety appear. That is <em>compensated</em> shock \u2014 pressure maintained, tissues already underperfused. When compensation exhausts: <em>decompensated</em> shock \u2014 falling pressure, weak or absent radial pulse, deteriorating mental status, mottled skin. Beyond that lies irreversible shock, where even restored pressure cannot save the tissues. Blood pressure math: a 70-kg adult holds about 5 L of blood; losing 750 mL may show almost nothing, 1,500 mL shows compensation straining, and 2,000 mL (40%) brings decompensation. Children compensate longer and crash faster \u2014 a child's pressure is the last vital sign to fall and the least reassuring.</p>\n<p><strong>Recognizing the types in the field.</strong> The bleeding trauma patient: cool, clammy, tachycardic, flat neck veins. The cardiogenic patient: same cool clammy picture <em>plus</em> chest pain, crackles in the lungs, and distended neck veins \u2014 the pump is failing, so fluid backs up. The septic patient: <em>warm</em>, flushed, bounding pulse early (warm shock), fever or hypothermia, from an infection source. The anaphylactic patient: hives, swelling, wheezing, after an exposure. The neurogenic patient (cord injury): warm dry skin and a <em>slow</em> pulse \u2014 the one shock that breaks the tachycardia rule, because the sympathetic accelerator itself is cut off. The obstructive patient: distended neck veins with absent breath sounds and tracheal deviation (tension pneumothorax) or muffled heart sounds (tamponade) \u2014 both need hospital or ALS interventions; your contribution is recognition, oxygen, and speed.</p>\n<p><strong>EMT management.</strong> The protocol is unglamorous and effective: control external bleeding (Module 8), high-flow oxygen, keep the patient warm (hypothermia worsens bleeding and outcomes \u2014 cover, including the head), position supine (legs elevated only per protocol; the head-injured and breathing-distressed get their own rules), nothing by mouth, and rapid transport to the right facility with early notification. EMTs do not give IV fluids \u2014 volume replacement is ALS \u2014 which makes your minutes the therapy: every intervention that delays transport must justify itself. Reassess every 5 minutes; the trend you chart is the hospital's early-warning system.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Shock is best defined as:",
+        "choices": [
+          "A systolic pressure below 90",
+          "Inadequate tissue perfusion at the cellular level",
+          "A fast heart rate",
+          "Blood loss of any amount"
+        ],
+        "answerIndex": 1,
+        "rationale": "Shock is hypoperfusion \u2014 tissues starved of oxygen delivery. Pressure can be normal in compensated shock.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A trauma patient has a pulse of 122, cool clammy skin, and BP 112/84. This is most consistent with:",
+        "choices": [
+          "No shock; the pressure is normal",
+          "Compensated shock \u2014 the narrowed pulse pressure (28) and tachycardia show compensation at work",
+          "Irreversible shock",
+          "Cardiogenic shock specifically"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tachycardia plus narrowed pulse pressure with maintained systolic = compensation. Waiting for hypotension waits too long.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The one shock type that classically presents with warm skin and a SLOW pulse is:",
+        "choices": [
+          "Hypovolemic",
+          "Cardiogenic",
+          "Neurogenic",
+          "Septic (late)"
+        ],
+        "answerIndex": 2,
+        "rationale": "Neurogenic shock from cord injury cuts sympathetic outflow: vessels dilate and the heart cannot speed up \u2014 warm, dry, bradycardic.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 70-kg adult who has lost about 2,000 mL of blood (40% of volume) will most likely show:",
+        "choices": [
+          "No signs at all",
+          "Compensated shock only",
+          "Decompensated shock with falling pressure and altered mentation",
+          "A slower-than-normal pulse"
+        ],
+        "answerIndex": 2,
+        "rationale": "Losses approaching 40% overwhelm compensation: hypotension, weak pulses, deteriorating mental status.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "EMT shock management includes all of the following EXCEPT:",
+        "choices": [
+          "High-flow oxygen",
+          "Keeping the patient warm",
+          "Giving IV fluids",
+          "Rapid transport with early notification"
+        ],
+        "answerIndex": 2,
+        "rationale": "IV fluid administration is AEMT/paramedic scope. The EMT's shock therapy is bleeding control, oxygen, warmth, positioning, and speed.",
+        "type": "recall"
+      }
+    ]
+  }
+}

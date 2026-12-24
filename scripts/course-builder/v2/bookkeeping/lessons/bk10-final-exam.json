@@ -1,0 +1,573 @@
+{
+  "slug": "bk10-final-exam",
+  "moduleSlug": "bk-m10-cert-prep",
+  "title": "Final Examination: Bookkeeping (ICBP + QBCU Readiness)",
+  "type": "exam",
+  "durationMinutes": 180,
+  "hourCategory": "Certification Exam Preparation (ICBP + QBCU)",
+  "objectives": [
+    "Demonstrate integrated command of the full accounting cycle taught in this course",
+    "Perform the course's core calculations accurately under exam conditions",
+    "Select correct procedures for scenarios drawn from every module"
+  ],
+  "keyTerms": [
+    {
+      "term": "Accounting cycle",
+      "definition": "The full sequence: analyze, journalize, post, trial balance, adjust, statements, close."
+    },
+    {
+      "term": "Adjusted balance",
+      "definition": "The proven cash figure produced by a completed bank reconciliation."
+    },
+    {
+      "term": "Gross-to-net",
+      "definition": "The payroll chain from gross pay through withholdings to net pay."
+    },
+    {
+      "term": "Control account",
+      "definition": "A ledger account whose balance must equal its supporting detail, such as an aging."
+    },
+    {
+      "term": "Accrual basis",
+      "definition": "Recording revenue when earned and expenses when incurred."
+    },
+    {
+      "term": "Audit trail",
+      "definition": "The unbroken chain from statement figure to source document."
+    }
+  ],
+  "contentHtml": "<p>The final examination samples all ten modules of the Bookkeeping course in proportion to their hours: accounting fundamentals and the equation, journals and the trial balance, receivables, payables, payroll, reconciliation and cash controls, financial statements, QuickBooks Online workflow, compliance, and certification readiness. Forty-four questions, none of them copied from the lesson quizzes, each with four options and one defensible answer grounded in the arithmetic and rules taught in this course. Work calculation questions formula-first, exactly as the lessons modeled: write the relationship (equity = assets \u2212 liabilities; adjusted bank balance = statement balance + deposits in transit \u2212 outstanding checks; depreciation = (cost \u2212 salvage) \u00f7 life) before substituting the question's numbers. The passing score is 80. A passing score certifies exam-level command of this course's material; as this course has stated throughout, practical competence is established by accurate work on real books over time \u2014 the credential, the workbook record, and the simulation results together are the evidence package you present to an employer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A business lists cash $13,275, receivables $4,610, equipment $22,000, a loan of $15,500, and payables of $3,385. Equity equals:",
+        "choices": [
+          "$20,000",
+          "$21,000",
+          "$39,885",
+          "$18,885"
+        ],
+        "answerIndex": 1,
+        "rationale": "Assets = $13,275 + $4,610 + $22,000 = $39,885. Liabilities = $15,500 + $3,385 = $18,885. Equity = $39,885 \u2212 $18,885 = $21,000.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Which event increases equity without any cash moving?",
+        "choices": [
+          "Paying a bill",
+          "The owner contributes equipment to the business",
+          "Borrowing from the bank",
+          "Collecting a receivable"
+        ],
+        "answerIndex": 1,
+        "rationale": "A non-cash owner contribution raises assets and equity simultaneously.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Under accrual accounting, revenue is recorded when:",
+        "choices": [
+          "Cash is received",
+          "The invoice is printed",
+          "It is earned, regardless of when cash arrives",
+          "The customer promises to pay"
+        ],
+        "answerIndex": 2,
+        "rationale": "Accrual records revenue when earned.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Account 6100 in a standard chart would be:",
+        "choices": [
+          "An asset",
+          "A liability",
+          "An expense",
+          "Revenue"
+        ],
+        "answerIndex": 2,
+        "rationale": "6000-series numbers are operating expenses.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A $900 customer deposit for next month's work, under accrual, is:",
+        "choices": [
+          "Revenue",
+          "Unearned revenue (liability)",
+          "Equity",
+          "An expense"
+        ],
+        "answerIndex": 1,
+        "rationale": "Work owed makes the deposit a liability until performed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which pair keeps an entry balanced when a $1,475 sale is made on account?",
+        "choices": [
+          "Debit Revenue $1,475; Credit Cash $1,475",
+          "Debit Accounts Receivable $1,475; Credit Revenue $1,475",
+          "Debit Cash $1,475; Credit Receivables $1,475",
+          "Debit Receivables $1,475; Credit Cash $1,475"
+        ],
+        "answerIndex": 1,
+        "rationale": "Earning on account debits the receivable and credits revenue.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Debits of $14,260 and credits of $13,980 differ by $280. The first test to run is:",
+        "choices": [
+          "Divide by 9 for a transposition",
+          "Check for a $140 item posted to the wrong side (difference = 2 \u00d7 amount)",
+          "Delete the last entry",
+          "Plug $280 to suspense permanently"
+        ],
+        "answerIndex": 1,
+        "rationale": "A wrong-side posting creates a difference of twice the amount: $280 \u00f7 2 = $140.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Supplies of $1,040 are bought on account; $365 are used by month end. The supplies asset is:",
+        "choices": [
+          "$1,040",
+          "$365",
+          "$675",
+          "$1,405"
+        ],
+        "answerIndex": 2,
+        "rationale": "$1,040 \u2212 $365 = $675.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A trial balance that foots equally proves:",
+        "choices": [
+          "No errors exist",
+          "Only that total debits equal total credits",
+          "All revenue is complete",
+          "The bank account is reconciled"
+        ],
+        "answerIndex": 1,
+        "rationale": "Equality of debits and credits is the only thing a trial balance proves.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The memo line of a journal entry should contain:",
+        "choices": [
+          "The bookkeeper's opinion",
+          "The source document reference and purpose of the entry",
+          "The customer's phone number",
+          "Nothing; memos are optional decoration"
+        ],
+        "answerIndex": 1,
+        "rationale": "Memos tie the entry to its evidence.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An invoice of $4,120 with terms 2/10 Net 30 is paid on day 10. The discount is:",
+        "choices": [
+          "$41.20",
+          "$82.40",
+          "$412.00",
+          "$0"
+        ],
+        "answerIndex": 1,
+        "rationale": "2% \u00d7 $4,120 = $82.40.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Aging shows over-90-day balances rising for three straight months. The most likely operational cause is:",
+        "choices": [
+          "Invoices are issued too quickly",
+          "Collection steps are not being worked oldest-first and consistently",
+          "Terms are too long",
+          "Credit memos are overused"
+        ],
+        "answerIndex": 1,
+        "rationale": "Aging deterioration reflects collection process, worked from the oldest column.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Under the allowance method, the period-end estimate entry is:",
+        "choices": [
+          "Debit Allowance; Credit Receivables",
+          "Debit Bad Debt Expense; Credit Allowance for Doubtful Accounts",
+          "Debit Cash; Credit Allowance",
+          "Debit Receivables; Credit Revenue"
+        ],
+        "answerIndex": 1,
+        "rationale": "The estimate expenses the expected loss and builds the contra-asset allowance.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A $2,400 retainer has $950 of work performed. The liability remaining is:",
+        "choices": [
+          "$2,400",
+          "$950",
+          "$1,450",
+          "$3,350"
+        ],
+        "answerIndex": 2,
+        "rationale": "$2,400 \u2212 $950 = $1,450 of work still owed.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A $3,875 bill with terms 2/10 Net 30 is paid on day 9. Cash paid equals:",
+        "choices": [
+          "$3,875.00",
+          "$3,797.50",
+          "$3,952.50",
+          "$3,100.00"
+        ],
+        "answerIndex": 1,
+        "rationale": "Discount $77.50; $3,875 \u2212 $77.50 = $3,797.50.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Wages for the last three days of the month, $2,475, are unpaid at month end. The accrual is:",
+        "choices": [
+          "Debit Wages Payable $2,475; Credit Wages Expense $2,475",
+          "Debit Wages Expense $2,475; Credit Wages Payable $2,475",
+          "No entry until payday",
+          "Debit Cash $2,475; Credit Wages Expense $2,475"
+        ],
+        "answerIndex": 1,
+        "rationale": "Incurred wages are expensed in the month with a payable.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Paying a previously entered bill with an entry that debits an expense account causes:",
+        "choices": [
+          "Nothing; it is equivalent",
+          "The expense to be recorded twice and the bill to remain open",
+          "The payable to clear correctly",
+          "A discount to be recorded"
+        ],
+        "answerIndex": 1,
+        "rationale": "Payments debit Accounts Payable, never the expense again.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A vendor credit of $188 against a $940 bill leaves an open balance of:",
+        "choices": [
+          "$1,128",
+          "$940",
+          "$752",
+          "$188"
+        ],
+        "answerIndex": 2,
+        "rationale": "$940 \u2212 $188 = $752.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "At $18.75/hour, an employee works 41 hours in a workweek. Gross pay is:",
+        "choices": [
+          "$768.75",
+          "$778.13",
+          "$787.50",
+          "$843.75"
+        ],
+        "answerIndex": 1,
+        "rationale": "41 \u00d7 $18.75 = $768.75 plus premium 1 \u00d7 $9.375 = $9.38 (rounded) \u2192 $778.13.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Gross pay is $1,562.00. Social Security withholding (below the wage base) is:",
+        "choices": [
+          "$113.03",
+          "$22.65",
+          "$96.84",
+          "$119.49"
+        ],
+        "answerIndex": 2,
+        "rationale": "$1,562.00 \u00d7 6.2% = $96.84.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Gross pay is $1,562.00. Medicare withholding is:",
+        "choices": [
+          "$22.65",
+          "$96.84",
+          "$119.49",
+          "$11.33"
+        ],
+        "answerIndex": 0,
+        "rationale": "$1,562.00 \u00d7 1.45% = $22.65.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "FICA withheld is $119.49, federal withholding $148.00, state $51.20, and a $30.00 deduction apply to $1,562.00 gross. Net pay is:",
+        "choices": [
+          "$1,243.31",
+          "$1,213.31",
+          "$1,562.00",
+          "$1,392.80"
+        ],
+        "answerIndex": 1,
+        "rationale": "$1,562.00 \u2212 $119.49 \u2212 $148.00 \u2212 $51.20 \u2212 $30.00 = $1,213.31.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "An employee's year-to-date wages pass the Social Security wage base in October. For the rest of the year:",
+        "choices": [
+          "All FICA stops",
+          "Only Medicare withholding continues",
+          "Only Social Security continues",
+          "Both continue at half rate"
+        ],
+        "answerIndex": 1,
+        "rationale": "The cap stops the 6.2% tax; the 1.45% Medicare tax is uncapped.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Five employees each earn at least $7,000 this year. Maximum net FUTA at the full state credit is:",
+        "choices": [
+          "$2,100",
+          "$210",
+          "$420",
+          "$1,050"
+        ],
+        "answerIndex": 1,
+        "rationale": "5 \u00d7 $7,000 \u00d7 0.6% = $210.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Bank balance $6,482.90, deposits in transit $845.00, outstanding checks $1,127.35. Adjusted bank balance is:",
+        "choices": [
+          "$7,327.90",
+          "$6,200.55",
+          "$5,355.55",
+          "$6,482.90"
+        ],
+        "answerIndex": 1,
+        "rationale": "$6,482.90 + $845.00 \u2212 $1,127.35 = $6,200.55.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A $265 NSF check requires which book entry?",
+        "choices": [
+          "Debit Bad Debt Expense $265; Credit Cash $265",
+          "Debit Accounts Receivable $265; Credit Cash $265",
+          "Debit Cash $265; Credit Fees $265",
+          "No entry"
+        ],
+        "answerIndex": 1,
+        "rationale": "The customer's obligation is reinstated as a receivable.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Under the imprest system, a $250 petty cash fund with $173.20 of vouchers should contain cash of:",
+        "choices": [
+          "$250.00",
+          "$173.20",
+          "$76.80",
+          "$423.20"
+        ],
+        "answerIndex": 2,
+        "rationale": "$250 \u2212 $173.20 = $76.80.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Which condition most enables lapping?",
+        "choices": [
+          "Numbered invoices",
+          "One person receives, posts, and deposits customer payments with no independent comparison",
+          "Monthly reconciliations",
+          "Customer statements mailed by a second person"
+        ],
+        "answerIndex": 1,
+        "rationale": "Undivided control over receipts is what lets a shortage be rolled forward.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Equipment costs $19,800 with $1,800 salvage and a 6-year life. Monthly straight-line depreciation is:",
+        "choices": [
+          "$275.00",
+          "$250.00",
+          "$300.00",
+          "$225.00"
+        ],
+        "answerIndex": 1,
+        "rationale": "($19,800 \u2212 $1,800) \u00f7 6 = $3,000/year; \u00f7 12 = $250.00/month.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Revenue $64,280, COGS $24,915, operating expenses $27,460, interest expense $385. Net income is:",
+        "choices": [
+          "$39,365",
+          "$11,905",
+          "$11,520",
+          "$12,290"
+        ],
+        "answerIndex": 2,
+        "rationale": "$64,280 \u2212 $24,915 \u2212 $27,460 \u2212 $385 = $11,520.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Current assets $18,940 and current liabilities $7,310 give a current ratio of:",
+        "choices": [
+          "0.39",
+          "2.59",
+          "11,630",
+          "1.59"
+        ],
+        "answerIndex": 1,
+        "rationale": "$18,940 \u00f7 $7,310 \u2248 2.59.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Net income is $11,520 and depreciation is $900; receivables rose $1,340 and payables rose $520. Operating cash flow is:",
+        "choices": [
+          "$11,520",
+          "$11,600",
+          "$12,940",
+          "$10,600"
+        ],
+        "answerIndex": 1,
+        "rationale": "$11,520 + $900 \u2212 $1,340 + $520 = $11,600.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Which item appears on the balance sheet but not the income statement?",
+        "choices": [
+          "Service revenue",
+          "Wages expense",
+          "Accumulated depreciation",
+          "Depreciation expense"
+        ],
+        "answerIndex": 2,
+        "rationale": "Accumulated depreciation is a contra-asset on the balance sheet.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In QBO, recording a customer's payment on an open invoice with a Sales Receipt instead of Receive Payment will:",
+        "choices": [
+          "Clear the invoice correctly",
+          "Double-count revenue and leave the invoice open",
+          "Create a vendor credit",
+          "Reconcile the bank account"
+        ],
+        "answerIndex": 1,
+        "rationale": "A second sale document duplicates income; Receive Payment is the correct form.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A bank feed item duplicates a loan payment already recorded with a split. The correct action is:",
+        "choices": [
+          "Add",
+          "Categorize to interest",
+          "Match",
+          "Exclude the original entry"
+        ],
+        "answerIndex": 2,
+        "rationale": "Match the download to the existing entry.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Opening Balance Equity still shows a balance a year after QBO setup. It indicates:",
+        "choices": [
+          "Strong profits",
+          "Setup was never completed; the amount belongs in real equity accounts",
+          "A bank error",
+          "Nothing of concern"
+        ],
+        "answerIndex": 1,
+        "rationale": "Opening Balance Equity must be cleared to zero at setup.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A QBO bank rule that sends every Amazon charge to Office Supplies is unsafe because:",
+        "choices": [
+          "Amazon is not a vendor",
+          "One merchant sells many categories; the rule miscodes at machine speed",
+          "Rules cannot contain amounts",
+          "It reconciles automatically"
+        ],
+        "answerIndex": 1,
+        "rationale": "Rules must be narrow; merchant name alone does not determine the account.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The QBO closing date is set at month end in order to:",
+        "choices": [
+          "Speed up the bank feed",
+          "Prevent silent edits to a period whose reports were already issued",
+          "Create the chart of accounts",
+          "File the sales tax return"
+        ],
+        "answerIndex": 1,
+        "rationale": "Locking closed periods protects issued reports.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Taxable sales are $12,480 at an 8% rate. Sales tax due is:",
+        "choices": [
+          "$998.40",
+          "$923.52",
+          "$1,080.00",
+          "$12,480.00"
+        ],
+        "answerIndex": 0,
+        "rationale": "$12,480 \u00d7 8% = $998.40.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A contractor paid $5,275 for services as a sole proprietor is reported on:",
+        "choices": [
+          "Form W-2",
+          "Form 1099-NEC",
+          "Form 1099-K by the business in all cases",
+          "No form; under $10,000"
+        ],
+        "answerIndex": 1,
+        "rationale": "Nonemployee compensation of $600+ to an unincorporated provider is 1099-NEC reportable.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Sales tax collected from customers is, in the business's books:",
+        "choices": [
+          "Revenue",
+          "A liability until remitted",
+          "Equity",
+          "An expense offset"
+        ],
+        "answerIndex": 1,
+        "rationale": "Collected tax is the state's money held in trust.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A candidate's practice-exam misses concentrate in reconciliation and payroll. The evidence-based plan is to:",
+        "choices": [
+          "Re-read the entire course evenly",
+          "Weight review time toward reconciliation and payroll, then re-test under time",
+          "Skip rehearsals and rest",
+          "Study only new material"
+        ],
+        "answerIndex": 1,
+        "rationale": "The error log directs review toward measured weaknesses.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "On a timed exam, a long calculation question should be:",
+        "choices": [
+          "Answered before all others",
+          "Flagged, with certain questions answered first, then revisited",
+          "Left blank permanently",
+          "Guessed immediately without reading"
+        ],
+        "answerIndex": 1,
+        "rationale": "Triage protects certain points before spending time on hard items.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A certification pass demonstrates:",
+        "choices": [
+          "Guaranteed job performance",
+          "Exam-level knowledge of the published objectives, which workplace evidence must complement",
+          "A CPA license",
+          "Tax preparation authority"
+        ],
+        "answerIndex": 1,
+        "rationale": "Credentials certify exam knowledge; competence is proven on real work.",
+        "type": "recall"
+      }
+    ]
+  }
+}

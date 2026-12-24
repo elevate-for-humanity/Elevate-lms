@@ -1,0 +1,105 @@
+{
+  "slug": "bk7-01-adjustments-and-depreciation",
+  "moduleSlug": "bk-m07-statements",
+  "title": "Adjusting Entries and Straight-Line Depreciation, Fully Worked",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "Financial Statements (P&L, Balance Sheet, Cash Flow)",
+  "objectives": [
+    "Record the four standard adjusting entries: prepaid, unearned, accrued expense, accrued revenue",
+    "Compute straight-line depreciation and record the monthly entry",
+    "Explain why adjusting entries never touch cash"
+  ],
+  "keyTerms": [
+    {
+      "term": "Adjusting entry",
+      "definition": "A period-end entry that brings an account to its correct balance under accrual accounting; it never involves cash."
+    },
+    {
+      "term": "Depreciation",
+      "definition": "The systematic allocation of a long-lived asset's cost over its useful life."
+    },
+    {
+      "term": "Straight-line depreciation",
+      "definition": "(Cost \u2212 Salvage Value) \u00f7 Useful Life in Years = annual depreciation expense, the same amount each year."
+    },
+    {
+      "term": "Book value",
+      "definition": "An asset's cost minus its accumulated depreciation."
+    },
+    {
+      "term": "Salvage (residual) value",
+      "definition": "The estimated value of an asset at the end of its useful life."
+    },
+    {
+      "term": "Accumulated depreciation",
+      "definition": "The contra-asset holding total depreciation recorded to date."
+    }
+  ],
+  "contentHtml": "<p>Adjusting entries are how accrual books tell the truth at period end. Four patterns cover nearly everything: a prepaid cost that has partly expired becomes expense; revenue collected in advance that has now been earned becomes revenue; a cost incurred but unbilled becomes an accrued expense; work performed but unbilled becomes accrued revenue. Every adjusting entry pairs an income-statement account with a balance-sheet account, and none of them touches cash \u2014 if your adjusting entry includes Cash, it is not an adjustment, it is a transaction you missed. Depreciation is the most familiar adjustment of all: it converts a chunk of an asset's cost into this period's expense, matching the cost of using the asset against the revenue the asset helped earn.</p><h3>How it works</h3><p>Compute straight-line depreciation completely. A delivery van costs $36,000, has an estimated salvage value of $4,000, and a useful life of 8 years. Depreciable cost = $36,000 \u2212 $4,000 = $32,000. Annual depreciation = $32,000 \u00f7 8 = $4,000 per year. Monthly depreciation = $4,000 \u00f7 12 = $333.33. The monthly entry: debit Depreciation Expense $333.33, credit Accumulated Depreciation $333.33. After 3 full years, accumulated depreciation = 3 \u00d7 $4,000 = $12,000, and book value = $36,000 \u2212 $12,000 = $24,000. After all 8 years, accumulated depreciation reaches $32,000 and book value equals the $4,000 salvage value \u2014 depreciation stops there; an asset is never depreciated below its salvage value. If the van is then sold for $5,500, the gain is $5,500 \u2212 $4,000 book value = $1,500, recorded as a gain on sale, not as service revenue.</p><h3>Worked example \u2014 follow the numbers</h3><p>Work the other three patterns with numbers. Prepaid insurance: a $2,880 policy paid January 1 covers 12 months, so $2,880 \u00f7 12 = $240 expires monthly; at March 31, three months have expired: debit Insurance Expense $720, credit Prepaid Insurance $720, leaving a prepaid asset of $2,160. Unearned revenue: a $1,800 deposit for a six-month service contract earns $300 monthly; after two months, debit Unearned Revenue $600, credit Service Revenue $600, leaving $1,200 still owed as work. Accrued revenue: $2,275 of completed work is unbilled at month end: debit Accounts Receivable (or Unbilled Revenue) $2,275, credit Service Revenue $2,275. Each entry follows the same interrogation: what does the balance sheet say now, what should it say, and what income-statement account absorbs the difference?</p><h3>Procedure</h3><ol><li>At period end, list every prepaid, unearned, accrued expense, and accrued revenue item before closing anything.</li><li>Compute depreciation from (cost \u2212 salvage) \u00f7 life; never depreciate below salvage value.</li><li>Date adjusting entries on the last day of the period they adjust.</li><li>Verify no adjusting entry touches the Cash account.</li><li>After adjustments, re-run the trial balance and confirm it still balances.</li></ol><h3>Common errors and how to catch them</h3><p>The most common depreciation error is expensing an asset at purchase and then depreciating it too \u2014 the cost hits the P&L twice. Buy a $36,000 van and the entry is debit Equipment, credit Cash or Payable; not one cent is expense on day one. The second error is depreciating land, which is never depreciated because it does not wear out. The third is continuing depreciation past book value equal to salvage, which understates assets. And a tax note worth stating plainly: tax depreciation (MACRS, Section 179, bonus) follows tax law, not book logic \u2014 the books in this course use straight-line, and the tax return may legitimately show a different figure; the difference is normal and documented, not an error.</p><p><strong>Scope and honesty:</strong> this lesson teaches the bookkeeping procedure and the arithmetic behind it. Passing the quiz shows you understand the procedure on paper; it does not by itself establish practical competence on a live set of books. Competence is proven when you complete the workbook drills and the module simulations accurately, with source documents, under the same rules you would follow for a real client or employer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A van costs $36,000 with $4,000 salvage value and an 8-year life. Annual straight-line depreciation is:",
+        "choices": [
+          "$4,500",
+          "$4,000",
+          "$3,600",
+          "$32,000"
+        ],
+        "answerIndex": 1,
+        "rationale": "($36,000 \u2212 $4,000) \u00f7 8 = $4,000 per year.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "After 3 years, the van's book value is:",
+        "choices": [
+          "$12,000",
+          "$24,000",
+          "$32,000",
+          "$4,000"
+        ],
+        "answerIndex": 1,
+        "rationale": "$36,000 cost \u2212 $12,000 accumulated depreciation = $24,000.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A $2,880 annual insurance policy is 3 months expired. The adjusting entry is:",
+        "choices": [
+          "Debit Prepaid Insurance $720; Credit Cash $720",
+          "Debit Insurance Expense $720; Credit Prepaid Insurance $720",
+          "Debit Insurance Expense $2,880; Credit Cash $2,880",
+          "No entry until renewal"
+        ],
+        "answerIndex": 1,
+        "rationale": "Three months \u00d7 $240 = $720 of the prepaid asset has become expense.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which adjusting entry is NEVER correct?",
+        "choices": [
+          "Debit Depreciation Expense; Credit Accumulated Depreciation",
+          "Debit Insurance Expense; Credit Prepaid Insurance",
+          "Debit Interest Expense; Credit Cash",
+          "Debit Unearned Revenue; Credit Service Revenue"
+        ],
+        "answerIndex": 2,
+        "rationale": "Adjusting entries never touch cash; a cash entry is a transaction, not an adjustment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An asset's book value has reached its salvage value. Depreciation should:",
+        "choices": [
+          "Continue at half rate",
+          "Stop \u2014 assets are not depreciated below salvage value",
+          "Reverse",
+          "Switch to double rate"
+        ],
+        "answerIndex": 1,
+        "rationale": "Depreciation allocates cost down to salvage value and stops.",
+        "type": "recall"
+      }
+    ]
+  }
+}

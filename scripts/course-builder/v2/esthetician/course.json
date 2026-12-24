@@ -1,0 +1,137 @@
+{
+  "key": "esthetician",
+  "newSlug": "esthetician-apprenticeship-v2-20261224",
+  "title": "Esthetician Apprenticeship",
+  "programSlug": "esthetician-apprenticeship",
+  "oldCourseSlugs": [
+    "esthetician-apprenticeship"
+  ],
+  "requiredHours": 300,
+  "hoursBasis": "Registered Appendix A RTI outline, RAPIDS 2089CB (July 10, 2025 Revised Standards)",
+  "modules": [
+    {
+      "slug": "esthetics-history-ethics",
+      "title": "Esthetics History & Professional Ethics",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "esthetician-history-01-origins-of-esthetics",
+        "esthetician-history-02-professional-ethics",
+        "esthetician-history-03-professional-development",
+        "esthetician-esthetics-history-ethics-checkpoint"
+      ]
+    },
+    {
+      "slug": "anatomy-physiology-skin-disorders",
+      "title": "Anatomy, Physiology & Skin Disorders",
+      "subjectHours": 60,
+      "lessonSlugs": [
+        "esthetician-anatomy-01-cells-tissues",
+        "esthetician-anatomy-02-skin-histology",
+        "esthetician-anatomy-03-glands-appendages",
+        "esthetician-anatomy-04-bones-muscles",
+        "esthetician-anatomy-05-nerves-circulation",
+        "esthetician-anatomy-06-endocrine-systems",
+        "esthetician-anatomy-07-disorders-inflammation",
+        "esthetician-anatomy-08-disorders-pigment-lesions",
+        "esthetician-anatomy-09-nutrition-lifestyle",
+        "esthetician-anatomy-physiology-skin-disorders-checkpoint"
+      ]
+    },
+    {
+      "slug": "skin-types-conditions-product-selection",
+      "title": "Skin Types, Conditions & Product Selection",
+      "subjectHours": 60,
+      "lessonSlugs": [
+        "esthetician-skin-01-fitzpatrick-typing",
+        "esthetician-skin-02-analysis-method",
+        "esthetician-skin-03-consultation-contraindications",
+        "esthetician-skin-04-conditions-field-guide",
+        "esthetician-skin-05-cosmetic-chemistry",
+        "esthetician-skin-06-product-selection-protocols",
+        "esthetician-skin-07-home-care-teachback",
+        "esthetician-skin-08-active-ingredients",
+        "esthetician-skin-09-case-analysis-practicum",
+        "esthetician-skin-10-environment-seasons",
+        "esthetician-skin-types-conditions-product-selection-checkpoint"
+      ]
+    },
+    {
+      "slug": "facial-techniques-equipment",
+      "title": "Facial Techniques & Equipment Usage",
+      "subjectHours": 40,
+      "lessonSlugs": [
+        "esthetician-facial-01-sequence-cleansing",
+        "esthetician-facial-02-station-3d-sim",
+        "esthetician-facial-03-steam-exfoliation-extraction",
+        "esthetician-facial-04-massage",
+        "esthetician-facial-05-masks-equipment-modalities",
+        "esthetician-facial-06-room-lab-sim",
+        "esthetician-facial-techniques-equipment-checkpoint"
+      ]
+    },
+    {
+      "slug": "methods-safety",
+      "title": "Methods & Safety",
+      "subjectHours": 40,
+      "lessonSlugs": [
+        "esthetician-safety-01-microbiology",
+        "esthetician-safety-02-cleaning-disinfection-sterilization",
+        "esthetician-safety-03-osha-bloodborne",
+        "esthetician-safety-04-hair-removal",
+        "esthetician-safety-05-peel-sim",
+        "esthetician-safety-06-chemical-electrical-safety",
+        "esthetician-methods-safety-checkpoint"
+      ]
+    },
+    {
+      "slug": "makeup-fundamentals",
+      "title": "Makeup Fundamentals",
+      "subjectHours": 60,
+      "lessonSlugs": [
+        "esthetician-makeup-01-color-theory",
+        "esthetician-makeup-02-foundation-complexion",
+        "esthetician-makeup-03-eyes-brows-lashes",
+        "esthetician-makeup-04-cheeks-lips-contour",
+        "esthetician-makeup-05-occasions",
+        "esthetician-makeup-06-teaching-retail",
+        "esthetician-makeup-07-tools-hygiene-kit",
+        "esthetician-makeup-08-diverse-clients",
+        "esthetician-makeup-09-airbrush-natural-special",
+        "esthetician-makeup-fundamentals-checkpoint"
+      ]
+    },
+    {
+      "slug": "state-laws-licensing",
+      "title": "State Laws & Licensing Requirements",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "esthetician-law-01-indiana-licensing",
+        "esthetician-law-02-scope-rules",
+        "esthetician-law-03-records-renewal-discipline",
+        "esthetician-state-laws-licensing-checkpoint"
+      ]
+    },
+    {
+      "slug": "retailing-client-care-business",
+      "title": "Retailing, Client Care & Business Practices",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "esthetician-business-01-spa-operations",
+        "esthetician-business-02-records-retail-ethics",
+        "esthetician-business-03-client-care-career",
+        "esthetician-retailing-client-care-business-checkpoint"
+      ]
+    },
+    {
+      "slug": "state-licensing-exam-preparation",
+      "title": "State Licensing Exam Preparation",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "esthetician-exam-01-strategy",
+        "esthetician-exam-02-review",
+        "esthetician-state-licensing-exam-preparation-checkpoint",
+        "esthetician-final-exam"
+      ]
+    }
+  ]
+}

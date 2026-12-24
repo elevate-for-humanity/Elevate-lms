@@ -1,0 +1,165 @@
+{
+  "slug": "bk2-checkpoint",
+  "moduleSlug": "bk-m02-recording",
+  "title": "Checkpoint: Recording Transactions: Journals, Ledgers & the Trial Balance",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Recording Transactions: Journals, Ledgers & the Trial Balance",
+  "objectives": [
+    "Demonstrate mastery of the core procedures in Recording Transactions: Journals, Ledgers & the Trial Balance",
+    "Apply the module's calculations accurately to restated figures",
+    "Identify the module's characteristic errors and their corrections"
+  ],
+  "keyTerms": [
+    {
+      "term": "Debit",
+      "definition": "The left side of an account entry. Debits increase assets and expenses, and decrease liabilities, equity, and revenue."
+    },
+    {
+      "term": "Credit",
+      "definition": "The right side of an account entry. Credits increase liabilities, equity, and revenue, and decrease assets and expenses."
+    },
+    {
+      "term": "Normal balance",
+      "definition": "The side \u2014 debit or credit \u2014 on which an account's balance normally grows."
+    },
+    {
+      "term": "Double-entry bookkeeping",
+      "definition": "Every transaction is recorded with at least one debit and one credit, and total debits always equal total credits."
+    },
+    {
+      "term": "Contra account",
+      "definition": "An account that offsets its parent account with the opposite normal balance, e.g., Accumulated Depreciation or Sales Returns."
+    },
+    {
+      "term": "T-account",
+      "definition": "A simple two-sided diagram used to trace debits and credits through one account."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers <strong>Recording Transactions: Journals, Ledgers & the Trial Balance</strong>. It draws ten questions from the module's lessons \u2014 the worked examples, the procedures, and the error patterns \u2014 and it is the gate you pass before the next module builds on this material. Answer from the arithmetic and the rules, not from recognition: several questions restate the module's numbers in new combinations, so a memorized answer pattern will not carry you. If you miss a question, the rationale names the lesson concept to revisit; rework that concept's worked example with different numbers before retaking the checkpoint, because the next module assumes this material is settled \u2014 journals assume the equation, payroll assumes debits and credits, and the close assumes reconciliations. A checkpoint score shows readiness to proceed with the course. It does not by itself establish practical competence on live books; that evidence comes from the workbook drills, the simulations, and reviewed real-world practice.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which account has a credit normal balance?",
+        "choices": [
+          "Prepaid Rent",
+          "Service Revenue",
+          "Wages Expense",
+          "Equipment"
+        ],
+        "answerIndex": 1,
+        "rationale": "Revenue grows with credits. Assets and expenses are debit-normal.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A business pays $480 cash for office supplies it will use over the next four months. The correct entry is:",
+        "choices": [
+          "Debit Supplies Expense $480; Credit Cash $480",
+          "Debit Supplies (asset) $480; Credit Cash $480",
+          "Debit Cash $480; Credit Supplies $480",
+          "Debit Office Expense $480; Credit Supplies $480"
+        ],
+        "answerIndex": 1,
+        "rationale": "Unused supplies are an asset; the expense is recognized as they are consumed.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "An entry debits Equipment $9,600 and credits Cash $2,600. What credit amount to Notes Payable makes it balance?",
+        "choices": [
+          "$12,200",
+          "$2,600",
+          "$7,000",
+          "$9,600"
+        ],
+        "answerIndex": 2,
+        "rationale": "Credits must total $9,600; $9,600 \u2212 $2,600 = $7,000.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "'Credit Cash $650' in the rent entry decreased the Cash account because:",
+        "choices": [
+          "Credits always decrease accounts",
+          "Cash is an asset with a debit normal balance, so a credit moves it down",
+          "Rent is a liability",
+          "The entry was reversed"
+        ],
+        "answerIndex": 1,
+        "rationale": "A credit to a debit-normal account reduces its balance.",
+        "type": "recall"
+      },
+      {
+        "prompt": "What should you do when an entry's debits exceed its credits by $120?",
+        "choices": [
+          "Plug $120 to Miscellaneous Expense",
+          "Re-derive each line from the source document and normal balances until the difference is found",
+          "Delete the entry",
+          "Post it anyway; the trial balance will fix it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Never plug. The difference is a real error with a findable cause.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A customer pays $1,500 on an invoice recorded last week. The correct entry is:",
+        "choices": [
+          "Debit Cash $1,500; Credit Service Revenue $1,500",
+          "Debit Cash $1,500; Credit Accounts Receivable $1,500",
+          "Debit Service Revenue $1,500; Credit Cash $1,500",
+          "Debit Accounts Receivable $1,500; Credit Cash $1,500"
+        ],
+        "answerIndex": 1,
+        "rationale": "Revenue was recorded when earned; collection converts receivable to cash.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Equipment of $3,250 is bought with $1,250 cash and the rest on account. The credits are:",
+        "choices": [
+          "Cash $3,250 only",
+          "Cash $1,250 and Accounts Payable $2,000",
+          "Accounts Payable $3,250 only",
+          "Cash $2,000 and Accounts Payable $1,250"
+        ],
+        "answerIndex": 1,
+        "rationale": "Credits must equal the $3,250 debit: $1,250 cash paid plus $2,000 owed.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Why is the original $875 supplies entry never edited when $500 is paid?",
+        "choices": [
+          "Editing is against the law",
+          "Corrections and payments are separate entries so the audit trail shows what actually happened",
+          "Software cannot edit entries",
+          "The vendor forbids it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Payments and corrections are new entries; the original record stands for auditability.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Supplies bought for $875; $210 used. The supplies asset balance is:",
+        "choices": [
+          "$875",
+          "$665",
+          "$210",
+          "$1,085"
+        ],
+        "answerIndex": 1,
+        "rationale": "$875 \u2212 $210 = $665, which should match the physical count.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "An owner contributes a $900 laptop to the business. The entry is:",
+        "choices": [
+          "Debit Cash $900; Credit Revenue $900",
+          "Debit Equipment $900; Credit Owner Contributions $900",
+          "No entry \u2014 no cash moved",
+          "Debit Owner Draws $900; Credit Equipment $900"
+        ],
+        "answerIndex": 1,
+        "rationale": "Non-cash contributions change the equation and require an entry at agreed value.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

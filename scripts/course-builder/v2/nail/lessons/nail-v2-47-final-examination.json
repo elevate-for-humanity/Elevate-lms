@@ -1,0 +1,569 @@
+{
+  "slug": "nail-v2-47-final-examination",
+  "moduleSlug": "nail-v2-m12-final-review-practical",
+  "title": "Final Examination: Nail Technician Apprenticeship (2090CB)",
+  "type": "exam",
+  "durationMinutes": 480,
+  "hourCategory": "Final Review & Virtual Practical Demonstration",
+  "objectives": [
+    "Demonstrate integrated knowledge across all twelve modules of the signed RTI outline",
+    "Apply course numbers, sequences and scope rules under examination conditions",
+    "Demonstrate scope and law judgment consistent with the signed standard"
+  ],
+  "keyTerms": [
+    {
+      "term": "Final examination",
+      "definition": "The course's cumulative written assessment: 44 questions sampled across all modules roughly in proportion to their hours, none reused verbatim from lesson quizzes."
+    },
+    {
+      "term": "Passing score",
+      "definition": "80% for this course examination; state licensure examination standards are set and published separately by the PLA."
+    },
+    {
+      "term": "Cumulative assessment",
+      "definition": "An examination sampling the whole course rather than one module."
+    },
+    {
+      "term": "Sampling weight",
+      "definition": "Question counts per module roughly proportional to that module's hours in the signed outline."
+    },
+    {
+      "term": "Miss log",
+      "definition": "The post-exam record of missed items by module that directs any re-study."
+    }
+  ],
+  "contentHtml": "<p>This is the cumulative final examination for the Nail Technician Apprenticeship (Manicurist, RAPIDS 2090CB). It contains <strong>44 questions</strong> sampled across all twelve modules of the signed Related Instruction Outline, weighted toward the largest subjects \u2014 sanitation and disinfection (40 hours) and nail art & specialty services (30 hours) \u2014 and it reuses no lesson quiz question verbatim. The passing score is 80%.</p>\n<p>Conditions: sit it in one uninterrupted, timed block, without notes \u2014 the same discipline you will use for the state written examination. Answer from the taught standards: the numbers, sequences and scope rules verified in your checkpoints. When a question offers an exception to a safety or scope rule, treat the exception the way this course taught you to treat it.</p>\n<p>Passing this examination completes the knowledge assessment of your related instruction. It is not the state license: licensure follows the PLA's application and examination process, and your competencies are signed by your mentor from observed work. All three \u2014 course, competencies, license \u2014 are the credential set you carry into the profession.</p><p><strong>Question design note, for the record.</strong> The 44 questions are distributed approximately in proportion to the signed outline's hours: the sanitation block and the specialty-systems block carry the most questions because they carry the most hours (40 and 30) and the most client risk; anatomy and the service procedures follow; the smaller business, relations and career blocks are sampled at their weight. Scenario and calculation items appear throughout, because the state examination \u2014 and the salon \u2014 test application, not recitation. No question is copied from a lesson quiz: a final that repeats rehearsed items measures memory of the course rather than command of the trade, and this program's standard, from its first lesson, has been to measure the real thing.</p>\n<p><strong>After the examination.</strong> Your result, your miss log by module, and your workbook together form the knowledge record of your 210 hours. File them with your apprenticeship documents. If a re-sitting is required, the miss log \u2014 not a general re-read \u2014 sets the study plan, and your program will schedule it. If you passed, the same log tells you where the state examination deserves your remaining preparation hours. Either way, the document trail continues: that is what professionals' records do.</p><p>Good luck \u2014 though if you have worked the course as designed, luck is the smallest factor in the room with you.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which pair correctly states the signed Manicurist term?",
+        "choices": [
+          "7 competencies / 200 hours",
+          "19 competencies / 210 hours of related instruction",
+          "14 competencies / 260 hours",
+          "8 competencies / 300 hours"
+        ],
+        "answerIndex": 1,
+        "rationale": "Signed Appendix A: 19 competencies, 210 RTI hours.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The mentor hourly rate in the signed Manicurist wage schedule is:",
+        "choices": [
+          "$10.00",
+          "$13.00",
+          "$15.00",
+          "$9.25"
+        ],
+        "answerIndex": 2,
+        "rationale": "Mentor rate $15.00; apprentice reaches it at 19 competencies.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Soak-off gel polish became a salon-transforming service around:",
+        "choices": [
+          "1975",
+          "1995",
+          "2010",
+          "2020"
+        ],
+        "answerIndex": 2,
+        "rationale": "Post-2010 spread of soak-off gel polish.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which is a booth renter's obligation that an employee typically does not carry?",
+        "choices": [
+          "License renewal",
+          "Paying fixed station rent and own liability insurance",
+          "Following sanitation rules",
+          "Client confidentiality"
+        ],
+        "answerIndex": 1,
+        "rationale": "Renters carry rent, products, taxes and own insurance.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A claim that a cosmetic oil 'eliminates fungal infection' is:",
+        "choices": [
+          "Good marketing",
+          "An out-of-scope medical claim",
+          "Allowed if the client believes it",
+          "Fine in writing only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Disease-treatment claims are medical and prohibited.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Cleaning must precede disinfection because:",
+        "choices": [
+          "It is traditional",
+          "Organic debris inactivates disinfectants",
+          "It warms the implement",
+          "Labels require hot water"
+        ],
+        "answerIndex": 1,
+        "rationale": "Debris blocks and inactivates disinfectant action.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The benchmark autoclave reference for steam sterilization is:",
+        "choices": [
+          "100\u00b0C at 5 psi",
+          "121\u00b0C (250\u00b0F) at 15 psi for the manufacturer's time",
+          "150\u00b0C dry for 5 minutes",
+          "Boiling for 10 minutes"
+        ],
+        "answerIndex": 1,
+        "rationale": "121\u00b0C / 15 psi / manufacturer time.",
+        "type": "recall"
+      },
+      {
+        "prompt": "To mix a gallon of quat at 1:64 from concentrate, you use:",
+        "choices": [
+          "1 oz",
+          "2 oz",
+          "4 oz",
+          "8 oz"
+        ],
+        "answerIndex": 1,
+        "rationale": "2 oz per gallon is the 1:64 training standard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Blood contacts a work surface. The disinfectant used must:",
+        "choices": [
+          "Be fragrance-free",
+          "Carry effectiveness claims against HBV/HIV",
+          "Be a glass cleaner",
+          "Be diluted double"
+        ],
+        "answerIndex": 1,
+        "rationale": "Blood-area disinfection requires HBV/HIV-effective product at full contact time.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The HBV vaccination offer deadline after assignment to exposed work is:",
+        "choices": [
+          "10 working days, at no cost",
+          "90 days, employee's cost",
+          "After the first incident",
+          "Optional"
+        ],
+        "answerIndex": 0,
+        "rationale": "OSHA: offered free within 10 working days.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A foot-spa's internal circulation parts are disinfected by:",
+        "choices": [
+          "Wiping the basin rim",
+          "Running the disinfectant through the system per its written procedure",
+          "Air drying",
+          "Adding scent"
+        ],
+        "answerIndex": 1,
+        "rationale": "Internal parts require the written circulation procedure.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An implement is immersed but the solution only covers half of it. The covered half is:",
+        "choices": [
+          "Sterilized",
+          "Disinfected if it stayed wet for the full contact time; the exposed half is not disinfected",
+          "Cleaned only",
+          "Safe to use"
+        ],
+        "answerIndex": 1,
+        "rationale": "Disinfection applies only where solution contacted for the full time.",
+        "type": "recall"
+      },
+      {
+        "prompt": "MMA monomer's status for Indiana nail services is:",
+        "choices": [
+          "Permitted with ventilation",
+          "Prohibited",
+          "Permitted for pedicures",
+          "Unregulated"
+        ],
+        "answerIndex": 1,
+        "rationale": "MMA is banned for nail use.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The visible half-moon at the nail base is the:",
+        "choices": [
+          "Hyponychium",
+          "Lunula \u2014 the visible front of the matrix",
+          "Eponychium",
+          "Free edge"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lunula = visible matrix front.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A fingernail grows from matrix to free edge in about:",
+        "choices": [
+          "6 weeks",
+          "4\u20136 months",
+          "1 year",
+          "2 weeks"
+        ],
+        "answerIndex": 1,
+        "rationale": "Full fingernail replacement: 4\u20136 months at ~3 mm/month.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "White spots in the plate (leukonychia) most often result from:",
+        "choices": [
+          "Fungus",
+          "Minor knocks/trauma to the matrix",
+          "Polish",
+          "Vitamin deficiency diagnosed at the table"
+        ],
+        "answerIndex": 1,
+        "rationale": "Leukonychia is usually minor matrix trauma; it grows out.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A nail that is thickened, yellow-brown and crumbly should receive:",
+        "choices": [
+          "An enhancement to protect it",
+          "No service; factual description and physician referral",
+          "A wrap",
+          "Dark polish"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fungal presentation: refer, never cover.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The correct record entry for a lifted nail is:",
+        "choices": [
+          "'Onycholysis, moderate'",
+          "'Plate separated from bed at free edge of right index nail; client reports catching it on a car door'",
+          "'Infected nail'",
+          "'Normal'"
+        ],
+        "answerIndex": 1,
+        "rationale": "Observations and client reports only \u2014 no diagnoses.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The coarsest grit that belongs in natural-nail shaping work is:",
+        "choices": [
+          "100",
+          "180 with a light hand at the free edge; 240 is the shaping standard",
+          "80",
+          "Any grit with practice"
+        ],
+        "answerIndex": 1,
+        "rationale": "240 is the natural-nail standard; coarse grits are enhancement-only.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A pusher used steeply with force at the base of the nail can:",
+        "choices": [
+          "Strengthen the matrix",
+          "Dent the soft plate over the matrix \u2014 a defect that grows out for months",
+          "Improve adhesion",
+          "Sterilize the cuticle"
+        ],
+        "answerIndex": 1,
+        "rationale": "Low angle and gentle pressure protect the matrix area.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The manicure soak's purpose and length are:",
+        "choices": [
+          "Hydrating the plate for 15 minutes",
+          "Softening cuticle in about 3\u20135 minutes of warm water",
+          "Sterilizing the fingertips",
+          "Removing polish"
+        ],
+        "answerIndex": 1,
+        "rationale": "3\u20135 minutes softens cuticle without waterlogging.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Pedicure water temperature is verified:",
+        "choices": [
+          "By the client's comfort report alone",
+          "Before the feet enter, at about 96\u2013101\u00b0F",
+          "By the color of the water",
+          "After the soak"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tested warm range, verified by the technician.",
+        "type": "recall"
+      },
+      {
+        "prompt": "For a diabetic pedicure client, moisturizer is applied:",
+        "choices": [
+          "Between the toes generously",
+          "To the foot but not between the toes, where moisture feeds fungus",
+          "Only to the heels",
+          "Not at all"
+        ],
+        "answerIndex": 1,
+        "rationale": "Skip interdigital moisturizer.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Polish adhesion after a manicure massage depends on:",
+        "choices": [
+          "The massage length",
+          "Removing all lotion/oil from the plate before base coat",
+          "Skipping base coat",
+          "Applying color first"
+        ],
+        "answerIndex": 1,
+        "rationale": "Plate prep after massage is the adhesion step.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Massage over a hot, swollen, red calf is:",
+        "choices": [
+          "Therapeutic",
+          "Prohibited \u2014 stop and refer for same-day medical evaluation",
+          "Fine with light pressure",
+          "Done after the other leg"
+        ],
+        "answerIndex": 1,
+        "rationale": "Possible clot signs: no massage, same-day referral.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A correct medium-wet acrylic bead is best described as:",
+        "choices": [
+          "Matte and crumbly",
+          "A smooth, glossy ball that holds shape without running \u2014 about 1.5:1 liquid to powder",
+          "Mostly liquid",
+          "Mostly powder"
+        ],
+        "answerIndex": 1,
+        "rationale": "The 1.5:1 medium-wet bead standard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Enhancement product is kept off skin by a margin of about:",
+        "choices": [
+          "No margin needed",
+          "0.5\u20131 mm",
+          "5 mm",
+          "Product should touch skin to seal"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hairline margin prevents lift and sensitization.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Gel polish layers in an LED lamp cure in typically:",
+        "choices": [
+          "5\u201310 seconds",
+          "30\u201360 seconds per manufacturer",
+          "3\u20134 minutes",
+          "They do not cure"
+        ],
+        "answerIndex": 1,
+        "rationale": "30\u201360 s LED per label for gel polish layers.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A lamp's wattage alone does not guarantee cure because:",
+        "choices": [
+          "Wattage is irrelevant entirely",
+          "Wavelength match (365\u2013405 nm) and diode condition also determine output",
+          "Clients hold still matters more",
+          "Gel cures in air too"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cure needs wavelength match and healthy diodes, not just watts.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Soak-off gel removal that requires prying indicates:",
+        "choices": [
+          "Good technique",
+          "Insufficient soak time \u2014 re-wrap and wait rather than pry",
+          "The product is hard gel (verify system)",
+          "The plate is strong"
+        ],
+        "answerIndex": 1,
+        "rationale": "Prying means not ready (or wrong system); re-wrap 5 more minutes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Dip powder sanitation requires:",
+        "choices": [
+          "One shared jar for the salon",
+          "Pour-over or single-client portions \u2014 never dipping into the shared jar",
+          "Refrigerating the jar",
+          "Adding disinfectant to powder"
+        ],
+        "answerIndex": 1,
+        "rationale": "The shared jar is a reservoir; portion or pour.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Carbide e-file product removal runs at roughly:",
+        "choices": [
+          "2,000 RPM",
+          "15,000\u201325,000 RPM with the bit moving",
+          "Maximum speed always",
+          "Speed is irrelevant"
+        ],
+        "answerIndex": 1,
+        "rationale": "Carbide removal range with constant movement.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A 3-week fill must include:",
+        "choices": [
+          "Only gap filling",
+          "Lift removal, re-prep of new growth, and apex rebuilt over the stress area",
+          "A color change",
+          "Cuticle cutting"
+        ],
+        "answerIndex": 1,
+        "rationale": "A fill is a rebalance.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Self-employment tax on a renter's net income is:",
+        "choices": [
+          "7.65%",
+          "15.3%",
+          "10%",
+          "Waived in year one"
+        ],
+        "answerIndex": 1,
+        "rationale": "Renters pay both halves: 15.3%.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 60-minute service with $4 product, $40/hour target rate and $5 overhead prices near:",
+        "choices": [
+          "$25",
+          "$49",
+          "$69",
+          "$40"
+        ],
+        "answerIndex": 1,
+        "rationale": "$4 + $40 + $5 = $49.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Reorder point is calculated from:",
+        "choices": [
+          "Shelf space",
+          "Usage rate multiplied by delivery lead time, plus safety stock",
+          "The supplier's minimum only",
+          "Last month's sales"
+        ],
+        "answerIndex": 1,
+        "rationale": "Usage \u00d7 lead time + safety.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The price charged at checkout should be:",
+        "choices": [
+          "Negotiated fresh",
+          "The price agreed at consultation, itemized on the receipt",
+          "Whatever the book says that day",
+          "Rounded up"
+        ],
+        "answerIndex": 1,
+        "rationale": "Consulted price = charged price, itemized.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Enhancement and gel-polish clients rebook at:",
+        "choices": [
+          "1 week",
+          "2\u20133 weeks",
+          "6\u20138 weeks",
+          "When product fails"
+        ],
+        "answerIndex": 1,
+        "rationale": "Maintenance interval: 2\u20133 weeks.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The service-recovery sequence is:",
+        "choices": [
+          "Defend, discount, document, dismiss",
+          "Listen, own, fix or refer, follow up",
+          "Apologize, refund everything, rebook",
+          "Listen, blame the product, replace free"
+        ],
+        "answerIndex": 1,
+        "rationale": "Listen \u2192 own \u2192 fix/refer \u2192 follow up.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Portfolio photos of clients require:",
+        "choices": [
+          "No permission for hands",
+          "Written consent",
+          "Only verbal thanks",
+          "Salon ownership of the images"
+        ],
+        "answerIndex": 1,
+        "rationale": "Written consent for client images.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Indiana's conventional school route to manicurist licensure is:",
+        "choices": [
+          "450 hours then the state written examination",
+          "200 hours, no exam",
+          "1,500 hours then a practical only",
+          "An apprenticeship is the only route"
+        ],
+        "answerIndex": 0,
+        "rationale": "450 school hours + written exam; the apprenticeship is the approved alternative route.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In the practical demonstration, the gate item is:",
+        "choices": [
+          "Speed",
+          "Setup and sanitation",
+          "Nail art",
+          "Retail pitch"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sanitation gates the practical.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A sympathetic exception in a law exam question ('the client insisted') is:",
+        "choices": [
+          "The correct answer",
+          "The trap \u2014 scope rules do not bend",
+          "Correct with documentation",
+          "Correct for diabetic clients"
+        ],
+        "answerIndex": 1,
+        "rationale": "Scope prohibitions are absolute.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Trainee demonstration time standards (zero skipped steps) are:",
+        "choices": [
+          "All services 15 minutes",
+          "Manicure ~60, pedicure ~60, enhancement set ~90, removal ~30 minutes",
+          "Unlimited",
+          "Manicure 90, pedicure 30"
+        ],
+        "answerIndex": 1,
+        "rationale": "The program's demonstration clocks.",
+        "type": "recall"
+      }
+    ]
+  }
+}

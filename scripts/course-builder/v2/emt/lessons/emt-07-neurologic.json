@@ -1,0 +1,105 @@
+{
+  "slug": "emt-07-neurologic",
+  "moduleSlug": "emt-medical-emergencies",
+  "title": "Neurologic Emergencies: Stroke, Seizure, and Altered Mental Status",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "hourCategory": "Medical Emergencies",
+  "objectives": [
+    "Perform a stroke assessment using a validated scale and establish last-known-well time.",
+    "Manage seizures by phase and provide postictal care, recognizing status epilepticus.",
+    "Work the altered-mental-status differential (AEIOU-TIPS) and identify the causes an EMT can reverse."
+  ],
+  "keyTerms": [
+    {
+      "term": "Stroke (CVA)",
+      "definition": "Brain injury from interrupted blood flow \u2014 ischemic (about 87%, clot) or hemorrhagic (bleed) \u2014 treated by reperfusion on a strict clock."
+    },
+    {
+      "term": "Last known well (LKW)",
+      "definition": "The last time the patient was confirmed at baseline \u2014 the time from which all stroke treatment windows are measured."
+    },
+    {
+      "term": "BE-FAST",
+      "definition": "The stroke screen: Balance, Eyes, Face droop, Arm drift, Speech difficulty, Time to call \u2014 building on the Cincinnati Prehospital Stroke Scale."
+    },
+    {
+      "term": "Postictal state",
+      "definition": "The confused, drowsy recovery period after a generalized seizure, lasting minutes to hours."
+    },
+    {
+      "term": "Status epilepticus",
+      "definition": "Seizure activity over 5 minutes or repeated seizures without regaining consciousness \u2014 a true emergency treated by ALS benzodiazepines and rapid transport."
+    },
+    {
+      "term": "AEIOU-TIPS",
+      "definition": "The altered-mental-status differential mnemonic: Alcohol, Epilepsy/Endocrine, Insulin, Overdose/Oxygen, Uremia, Trauma, Infection, Psychiatric/Poisoning, Stroke/Shock."
+    }
+  ],
+  "contentHtml": "<p>The brain fails in patterns, and two of its emergencies run on clocks you start. This lesson covers stroke, seizure, and the master differential for altered mental status.</p>\n<p><strong>Stroke.</strong> A stroke is a blocked or burst brain artery. Ischemic strokes (about 87%) come from clots; hemorrhagic strokes from bleeding, often with sudden severe headache ('worst of my life'), vomiting, and rapid decline. Hospital treatments \u2014 thrombolytics (typically within 3 to 4.5 hours of onset) and thrombectomy for large-vessel occlusions (up to 24 hours in selected patients) \u2014 are gated entirely by <em>last known well</em>: the last time anyone can confirm the patient was normal, which is not the time they were found. Your assessment: the Cincinnati scale (facial droop \u2014 smile; arm drift \u2014 eyes closed, arms up, 10 seconds; speech \u2014 repeat a phrase) or BE-FAST (adding Balance and Eyes). Any positive element is a stroke alert. Field care: protect the airway (the stroke patient who cannot swallow aspirates \u2014 nothing by mouth, including glucose gel, until swallowing is proven), position head elevated about 30\u00b0 if pressure allows, check glucose (hypoglycemia is the great stroke mimic \u2014 treat it and watch the 'stroke' vanish), establish LKW precisely and interview witnesses by phone if needed, notify the stroke center early, and transport to a stroke-capable facility even if it is farther. Document the scale findings element by element; 'stroke scale negative' without the elements is not an assessment.</p>\n<p><strong>Seizure.</strong> Generalized (tonic-clonic) seizures run phases: tonic rigidity, clonic jerking (usually 1\u20133 minutes), then the postictal period of confusion and sleep. Your during-seizure job is protection, not restraint: clear the area, cushion the head, time the seizure, loosen nothing into the mouth \u2014 never insert anything between the teeth \u2014 and roll the patient to the recovery position when the jerking stops to protect the airway. Afterward: airway and oxygen, glucose check (hypoglycemia causes seizures), and a history hunt \u2014 missed medications, alcohol withdrawal, fever (in children 6 months\u20135 years, febrile seizures), trauma, overdose. <em>Status epilepticus</em> \u2014 continuous activity beyond 5 minutes or seizures repeating without regaining consciousness \u2014 kills by hypoxia and exhaustion: high-flow oxygen, ventilatory support, ALS for benzodiazepines, and rapid transport. Absence seizures (brief staring, unresponsive seconds) and focal seizures (one limb, preserved awareness) are documented carefully and transported for evaluation; a first-time seizure of any kind earns a hospital workup.</p>\n<p><strong>Altered mental status \u2014 AEIOU-TIPS.</strong> The undifferentiated altered patient is worked with the mnemonic: <em>A</em>lcohol, <em>E</em>pilepsy and endocrine, <em>I</em>nsulin (hypo- or hyperglycemia), <em>O</em>verdose and oxygen lack, <em>U</em>remia (kidney failure), <em>T</em>rauma, <em>I</em>nfection (sepsis, meningitis), <em>P</em>sychiatric and poisoning, <em>S</em>troke and shock. Your reversible-in-the-field list is short and precious: hypoxia (oxygen/ventilation), hypoglycemia (glucose \u2014 check every altered patient), opioid overdose (naloxone), and shock (Module 6 care). Check glucose before naloxone arguments and before psychiatric labels; the 'drunk' who is actually hypoglycemic, septic, or bleeding into his brain is the classic EMS miss. Never anchor on alcohol because you smell it \u2014 alcohol explains nothing until the reversible killers are excluded.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Last known well for a stroke patient found down at 9:00 a.m. who was normal at 11:00 p.m. is:",
+        "choices": [
+          "9:00 a.m., when found",
+          "11:00 p.m., the last confirmed-normal time",
+          "Midnight by default",
+          "Irrelevant to treatment"
+        ],
+        "answerIndex": 1,
+        "rationale": "Treatment windows run from last known well, not discovery time. Establish it precisely \u2014 it decides thrombolytic eligibility.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During a generalized seizure you should:",
+        "choices": [
+          "Insert a bite block",
+          "Restrain the patient's limbs",
+          "Protect from injury, time the seizure, and insert nothing in the mouth",
+          "Give oral glucose"
+        ],
+        "answerIndex": 2,
+        "rationale": "Protection and timing only. Nothing goes in the mouth; restraint injures patient and rescuer.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 'stroke' patient with facial droop and slurred speech has a glucose of 48 mg/dL. The likely explanation and treatment are:",
+        "choices": [
+          "True stroke; ignore the glucose",
+          "Hypoglycemia mimicking stroke; give glucose per protocol if he can swallow safely, and reassess",
+          "A seizure; give naloxone",
+          "Alcohol intoxication; let him sleep"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hypoglycemia is the great stroke mimic. Check glucose on every neuro patient and treat it \u2014 safely, by the swallowing rule.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Status epilepticus is defined as:",
+        "choices": [
+          "Any first seizure",
+          "Seizure over 5 minutes or repeated seizures without regaining consciousness",
+          "A postictal period over 10 minutes",
+          "A febrile seizure in a toddler"
+        ],
+        "answerIndex": 1,
+        "rationale": "Beyond 5 minutes or without recovery between seizures = status epilepticus, an ALS-and-transport emergency.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The EMT-reversible causes of altered mental status include:",
+        "choices": [
+          "Uremia and stroke",
+          "Hypoxia, hypoglycemia, opioid overdose, and shock",
+          "Meningitis and tumor",
+          "Psychiatric disease"
+        ],
+        "answerIndex": 1,
+        "rationale": "Your reversible list: oxygen for hypoxia, glucose for hypoglycemia, naloxone for opioids, shock care. Check glucose on every altered patient.",
+        "type": "recall"
+      }
+    ]
+  }
+}

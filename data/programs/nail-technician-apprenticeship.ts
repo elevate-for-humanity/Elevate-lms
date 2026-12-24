@@ -20,7 +20,7 @@ export const NAIL_TECH: ProgramSchema = {
   hoursPerWeekMin: 30,
   hoursPerWeekMax: 40,
   hoursBreakdown: { onlineInstruction: 210, handsOnLab: 0, examPrep: 0, careerPlacement: 0 },
-  schedule: 'Competency-based progression through 19 Appendix A competencies, with 210 required RTI hours and supervised host-site practice. Work hours are documented as training evidence rather than used as a fixed completion denominator.',
+  schedule: 'Competency-based progression through 19 Appendix A competencies, with 210 required RTI hours and supervised host-site practice. Work hours are documented as training evidence rather than used as a fixed completion denominator. Signed wage schedule (mentor rate $15.00/hour): apprentices start at $7.50/hour and step up with completed competencies — $8.00 at 4 competencies, $8.50 at 8, $9.00 at 12, $10.00 at 16, and $15.00 at all 19. Probationary period: 500 hours. Apprentice-to-mentor ratio: 1:1.',
   cohortSize: '1–3 apprentices per salon',
   fundingStatement: 'Apprenticeship enrollment is self-pay only. Review the published tuition and available payment terms before applying.',
   selfPayCost: '$6,000',
@@ -245,7 +245,7 @@ export const NAIL_TECH: ProgramSchema = {
     },
     {
       question: 'Do I get paid?',
-      answer: 'Yes. Apprentices are employees of the host salon and receive wages during training.',
+      answer: 'Yes. Apprentices are employees of the host salon and are paid under the signed Appendix A wage schedule: starting pay is $7.50/hour (mentor rate $15.00/hour), rising to $8.00 at 4 completed competencies, $8.50 at 8, $9.00 at 12, $10.00 at 16, and $15.00 at all 19 competencies. The probationary period is 500 hours and the apprentice-to-mentor ratio is 1:1.',
     },
   ],
   breadcrumbs: [

@@ -1,0 +1,161 @@
+{
+  "slug": "cosmetology-skin-04-checkpoint",
+  "moduleSlug": "cosmetology-skin-facials-makeup",
+  "title": "Checkpoint: Skin, Facials & Makeup Basics",
+  "type": "checkpoint",
+  "durationMinutes": 100,
+  "hourCategory": "Skin, Facials & Makeup Basics",
+  "objectives": [
+    "Verify skin typing, Fitzpatrick reasoning, facial sequence and manipulation vocabulary",
+    "Verify makeup correction logic and hygiene in mixed scenarios",
+    "Carry one analysis finding through product, pressure, mask and makeup decisions consistently"
+  ],
+  "keyTerms": [
+    {
+      "term": "Couperose skin",
+      "definition": "Skin showing visible dilated capillaries and persistent redness, typically across the cheeks and nose — handled gently, without aggressive exfoliation or heavy friction."
+    },
+    {
+      "term": "SPF in the facial finish",
+      "definition": "Daytime sun protection as the standard final step of a daytime facial, because exfoliated skin is more sun-sensitive."
+    },
+    {
+      "term": "Magnifying-lamp analysis",
+      "definition": "Examining cleansed skin under magnification and strong light so pore, lesion and pigment findings are actually visible."
+    },
+    {
+      "term": "Zone treatment",
+      "definition": "Applying different products and masks to different facial zones according to each zone's type — the combination-skin method."
+    },
+    {
+      "term": "Single-use applicator rule",
+      "definition": "Mascara wands, lip brushes and sponges are used on one client and discarded — never returned to a shared container."
+    }
+  ],
+  "contentHtml": "<h2>Checkpoint: Skin, Facials & Makeup Basics</h2><p>Module 6's checkpoint tests the treatment room as one flow: analysis deciding products, products deciding sequence, sequence deciding results — and the referral line running underneath all of it. The questions mix typing, Fitzpatrick reasoning, manipulation names, extraction restraint and makeup correction, because a real facial mixes them in the same forty-five minutes. Reason from the skin in front of you as described; where a scenario offers force — harder pressure, stronger product, one more extraction attempt — the professional answer is almost always the measured one.</p><p>Hold the standards: five skin types read by zone; Fitzpatrick I always burns and VI never does, with IV–VI carrying the hyperpigmentation caution; steam 12–18 inches for 5–10 minutes; extraction at two gentle attempts maximum and never on inflamed lesions; effleurage glides, petrissage kneads, tapotement taps; clay masks absorb for oily skin while gel and cream hydrate dry and sensitive skin; foundation proven at the jawline in natural light; correctors matched in depth as well as hue. Eighty percent passes, and the missed area — analysis, procedure, massage, makeup — is the restudy assignment.</p><h3>Guided review — work these aloud before you begin</h3><p>Read an imaginary face the way the module taught: pore size and oil by zone until the type names itself — and if the T-zone disagrees with the cheeks, say 'combination' and treat by zone. Place the client on the Fitzpatrick scale from her burn-and-tan history, then state what her position on the scale changes about exfoliation strength, extraction pressure and the marks irritation can leave. Run the contraindication screen as questions: recent procedures, medications, sunburn, cold sores, anything broken or changing. Then perform the sequence in words: cleanse, analyze, exfoliate, soften — with the steam distance and minutes attached — extract under the two-attempt rule, massage through the five manipulations in order with stroke direction explained, mask by type with the reason, tone, moisturize, protect. Cross to makeup: the jawline match test in natural light, the corrector for redness and for under-eye shadow at depth, the contour-as-shadow rule, and the single-use list. Close with the record: findings, products, extractions and deferrals, written the same day. A facial is analysis wearing gloves; this review checks that the analysis still drives when the gloves come off.</p><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A client's cheeks are dry with small pores while her T-zone is oily with enlarged pores. Her plan is built on:",
+        "choices": [
+          "Treating the whole face as oily",
+          "Combination skin — zone-specific product and mask choices",
+          "Sensitive skin protocol",
+          "Normal skin protocol"
+        ],
+        "answerIndex": 1,
+        "rationale": "Combination skin is treated by zone.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Fitzpatrick type II skin:",
+        "choices": [
+          "Never burns",
+          "Burns easily and tans minimally",
+          "Tans deeply and rarely burns",
+          "Is always deeply pigmented"
+        ],
+        "answerIndex": 1,
+        "rationale": "Type II: burns easily, tans minimally.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The manipulation characterized by light, rapid fingertip tapping is:",
+        "choices": [
+          "Friction",
+          "Vibration",
+          "Tapotement",
+          "Effleurage"
+        ],
+        "answerIndex": 2,
+        "rationale": "Tapotement is percussion — light tapping.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Extraction of an inflamed pustule during a facial is:",
+        "choices": [
+          "Standard if pressure is gentle",
+          "Never performed — inflamed lesions are worked around and, when widespread, referred",
+          "Done only with a lancet",
+          "Done at the end of the facial"
+        ],
+        "answerIndex": 1,
+        "rationale": "Inflamed lesions are never extracted.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A green corrector is used to neutralize:",
+        "choices": [
+          "Under-eye shadow",
+          "Redness",
+          "Sallowness",
+          "Freckles"
+        ],
+        "answerIndex": 1,
+        "rationale": "Green cancels red — thinly, and only where the red is.",
+        "type": "recall"
+      },
+      {
+        "prompt": "For a Fitzpatrick V client, aggressive exfoliation is moderated chiefly because:",
+        "choices": [
+          "Her skin cannot be exfoliated at all",
+          "Irritation risks post-inflammatory hyperpigmentation — dark marks where the skin was stressed",
+          "Products cost more",
+          "She will not feel it working"
+        ],
+        "answerIndex": 1,
+        "rationale": "Types IV–VI darken at irritation sites; gentleness protects the result.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The correct order within a facial is:",
+        "choices": [
+          "Mask, cleanse, extract, analyze",
+          "Cleanse, analyze, exfoliate, soften, extract, massage, mask, tone, moisturize/protect",
+          "Extract, cleanse, steam, mask",
+          "Massage, cleanse, mask, extract"
+        ],
+        "answerIndex": 1,
+        "rationale": "The standard sequence: each step prepares the next.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A mascara wand used on a client is then:",
+        "choices": [
+          "Returned to the tube for the next client",
+          "Discarded — mascara is applied with a single-use wand per client",
+          "Rinsed and reused",
+          "Shared if the client is a regular"
+        ],
+        "answerIndex": 1,
+        "rationale": "Single-use applicators for mascara and lip products, every client.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Steam is positioned 12–18 inches from the face primarily as:",
+        "choices": [
+          "A time-saving measure",
+          "A burn control — distance and the 5–10 minute limit keep softening safe",
+          "A product-saving measure",
+          "An aesthetic choice"
+        ],
+        "answerIndex": 1,
+        "rationale": "Distance and time are the steam safety controls.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A new, changing mole-like lesion is noticed during analysis. You:",
+        "choices": [
+          "Exfoliate it gently to see it better",
+          "Record it factually, avoid working over it, and recommend the client have it evaluated by a medical professional",
+          "Cover it with corrector and proceed silently",
+          "Diagnose it as harmless if it is small"
+        ],
+        "answerIndex": 1,
+        "rationale": "Unidentified lesions are recorded, avoided and referred — never diagnosed.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

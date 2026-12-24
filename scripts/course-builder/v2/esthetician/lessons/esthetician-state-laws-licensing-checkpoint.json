@@ -1,0 +1,189 @@
+{
+  "slug": "esthetician-state-laws-licensing-checkpoint",
+  "moduleSlug": "state-laws-licensing",
+  "title": "Checkpoint: State Laws & Licensing Requirements",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "State Laws & Licensing Requirements",
+  "objectives": [
+    "Demonstrate recall of the core terms and figures from State Laws & Licensing Requirements",
+    "Apply the safety and scope rules of State Laws & Licensing Requirements to new situations",
+    "Identify personal weak areas in this module and restudy them before proceeding"
+  ],
+  "keyTerms": [
+    {
+      "term": "Indiana Professional Licensing Agency (PLA)",
+      "definition": "The state agency administering professional licenses, including esthetician licenses, under its boards."
+    },
+    {
+      "term": "State Board of Cosmetology and Barber Examiners",
+      "definition": "The Indiana board overseeing cosmetology and esthetician licensure and rules (820 IAC)."
+    },
+    {
+      "term": "License requirements",
+      "definition": "The education, examination, age, and application conditions Indiana sets for an esthetician license — verified from current PLA sources."
+    },
+    {
+      "term": "Registered apprenticeship completion",
+      "definition": "Finishing the RAPIDS program's competencies and 300 RTI hours; a program record, distinct from the state license."
+    },
+    {
+      "term": "Examination",
+      "definition": "The state-required licensing examination(s) administered through the board's designated testing route."
+    },
+    {
+      "term": "Scope of practice",
+      "definition": "The legal boundary of services an Indiana esthetician may perform; services outside it are referred or declined."
+    }
+  ],
+  "contentHtml": "<h2>Module Checkpoint: State Laws &amp; Licensing Requirements</h2><p>This checkpoint verifies recall and judgment across every lesson in State Laws &amp; Licensing Requirements before you move on. Work through the lesson summaries below, then answer at least 10 questions drawn from this module. A checkpoint score does not establish practical competence; your trainer's observation signs off live skills.</p><h3>Indiana Esthetician Licensing: Requirements and the PLA</h3><p>Two finish lines govern your career, and confusing them misleads clients and employers. Finish line one is this program: the signed Appendix A for Esthetician (RAPIDS 2089CB) — 20 competencies (A–T) and 300 hours of related instruction, recorded by the sponsor. Finish line two is the Indiana esthetician license, issued by the Professional Licensing Agency under the State Board of Cosmetology and Barber Examiners, on the state's own conditions: approved education, examination, application, and fees as current Indiana law and rule (IC 25-8 and 820 IAC) provide. Completing the apprenticeship supports the licensing pathway the state recognizes; it does not itself print a license, and no one in this program may tell a student otherwise.</p><h3>Scope, Facility Rules, and Prohibited Services</h3><p>Scope is the line this whole course keeps meeting: superficial cosmetic work on intact skin is yours; diagnosis, treatment of disease, medium and deep peels, injectables, laser procedures reserved to other licenses, and any service your license does not name are not. Indiana's facility rules make the boundary physical: licensed establishments, sanitation per 820 IAC (disinfection, linens, water supply, waste), licenses displayed or available as the rules require, and services matched to the licenses actually held in the room. A service does not become legal because the facility is busy, the client insists, or the machine was expensive.</p><h3>Records, Renewal, and Professional Accountability</h3><p>Your paperwork is your license's memory. Client records (competency R in daily dress) are dated, factual, and corrected by amendment, never by erasure: an error is struck through, initialed, and dated, so the trail shows both the mistake and its correction. Service records capture what an auditor needs — consultation findings, products and protocols used, reactions, referrals — and nothing they do not (no card numbers, no gossip, no diagnoses). Retention follows current rule and facility policy; when the two differ, keep the longer. The same discipline covers your own credentials: certificates, training records for devices and products, and this program's competency sign-offs.</p><h2>Module Glossary</h2><ul><li><strong>Indiana Professional Licensing Agency (PLA)</strong> — The state agency administering professional licenses, including esthetician licenses, under its boards.</li><li><strong>State Board of Cosmetology and Barber Examiners</strong> — The Indiana board overseeing cosmetology and esthetician licensure and rules (820 IAC).</li><li><strong>License requirements</strong> — The education, examination, age, and application conditions Indiana sets for an esthetician license — verified from current PLA sources.</li><li><strong>Registered apprenticeship completion</strong> — Finishing the RAPIDS program's competencies and 300 RTI hours; a program record, distinct from the state license.</li><li><strong>Examination</strong> — The state-required licensing examination(s) administered through the board's designated testing route.</li><li><strong>Scope of practice</strong> — The legal boundary of services an Indiana esthetician may perform; services outside it are referred or declined.</li><li><strong>Prohibited service</strong> — A service the license does not authorize — for example medium/deep peels, diagnosis, or procedures reserved to medical licensees.</li><li><strong>Facility license</strong> — The establishment's own authorization, separate from individual licenses, with its own sanitation and operation rules.</li><li><strong>820 IAC</strong> — The Indiana Administrative Code title carrying cosmetology and esthetics board rules, including sanitation requirements.</li><li><strong>Unlicensed activity</strong> — Performing regulated services without the required license — a violation for the performer and the facility.</li><li><strong>Renewal</strong> — The periodic license renewal process set by current Indiana rule, tracked from PLA sources.</li><li><strong>Client record</strong> — The dated, factual documentation of consultations, services, products, and referrals for each client (competency R).</li><li><strong>Complaint process</strong> — The route by which the public reports violations to the PLA/board, triggering review and possible discipline.</li><li><strong>Discipline</strong> — Board action on a license — from reprimand to revocation — for rule violations.</li><li><strong>Audit trail</strong> — A record sequence that lets a third party reconstruct what happened, when, and by whom.</li></ul><p>Review any term or summary you cannot explain in your own words by returning to its lesson before attempting the checkpoint a second time.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Indiana Professional Licensing Agency (PLA)\"?",
+        "choices": [
+          "Finishing the RAPIDS program's competencies and 300 RTI hours; a program record, distinct from the state license.",
+          "The state agency administering professional licenses, including esthetician licenses, under its boards.",
+          "The Indiana board overseeing cosmetology and esthetician licensure and rules (820 IAC).",
+          "The education, examination, age, and application conditions Indiana sets for an esthetician license — verified from current PLA sources."
+        ],
+        "answerIndex": 1,
+        "rationale": "Indiana Professional Licensing Agency (PLA): The state agency administering professional licenses, including esthetician licenses, under its boards.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"State Board of Cosmetology and Barber Examiners\"?",
+        "choices": [
+          "Finishing the RAPIDS program's competencies and 300 RTI hours; a program record, distinct from the state license.",
+          "The Indiana board overseeing cosmetology and esthetician licensure and rules (820 IAC).",
+          "The state agency administering professional licenses, including esthetician licenses, under its boards.",
+          "The education, examination, age, and application conditions Indiana sets for an esthetician license — verified from current PLA sources."
+        ],
+        "answerIndex": 1,
+        "rationale": "State Board of Cosmetology and Barber Examiners: The Indiana board overseeing cosmetology and esthetician licensure and rules (820 IAC).",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"License requirements\"?",
+        "choices": [
+          "The Indiana board overseeing cosmetology and esthetician licensure and rules (820 IAC).",
+          "Finishing the RAPIDS program's competencies and 300 RTI hours; a program record, distinct from the state license.",
+          "The education, examination, age, and application conditions Indiana sets for an esthetician license — verified from current PLA sources.",
+          "The state agency administering professional licenses, including esthetician licenses, under its boards."
+        ],
+        "answerIndex": 2,
+        "rationale": "License requirements: The education, examination, age, and application conditions Indiana sets for an esthetician license — verified from current PLA sources.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Registered apprenticeship completion\"?",
+        "choices": [
+          "The Indiana board overseeing cosmetology and esthetician licensure and rules (820 IAC).",
+          "The education, examination, age, and application conditions Indiana sets for an esthetician license — verified from current PLA sources.",
+          "Finishing the RAPIDS program's competencies and 300 RTI hours; a program record, distinct from the state license.",
+          "The state agency administering professional licenses, including esthetician licenses, under its boards."
+        ],
+        "answerIndex": 2,
+        "rationale": "Registered apprenticeship completion: Finishing the RAPIDS program's competencies and 300 RTI hours; a program record, distinct from the state license.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Examination\"?",
+        "choices": [
+          "The state-required licensing examination(s) administered through the board's designated testing route.",
+          "The state agency administering professional licenses, including esthetician licenses, under its boards.",
+          "The Indiana board overseeing cosmetology and esthetician licensure and rules (820 IAC).",
+          "The education, examination, age, and application conditions Indiana sets for an esthetician license — verified from current PLA sources."
+        ],
+        "answerIndex": 0,
+        "rationale": "Examination: The state-required licensing examination(s) administered through the board's designated testing route.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Scope of practice\"?",
+        "choices": [
+          "The Indiana board overseeing cosmetology and esthetician licensure and rules (820 IAC).",
+          "The education, examination, age, and application conditions Indiana sets for an esthetician license — verified from current PLA sources.",
+          "The legal boundary of services an Indiana esthetician may perform; services outside it are referred or declined.",
+          "The state agency administering professional licenses, including esthetician licenses, under its boards."
+        ],
+        "answerIndex": 2,
+        "rationale": "Scope of practice: The legal boundary of services an Indiana esthetician may perform; services outside it are referred or declined.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Prohibited service\"?",
+        "choices": [
+          "The education, examination, age, and application conditions Indiana sets for an esthetician license — verified from current PLA sources.",
+          "A service the license does not authorize — for example medium/deep peels, diagnosis, or procedures reserved to medical licensees.",
+          "The state agency administering professional licenses, including esthetician licenses, under its boards.",
+          "The Indiana board overseeing cosmetology and esthetician licensure and rules (820 IAC)."
+        ],
+        "answerIndex": 1,
+        "rationale": "Prohibited service: A service the license does not authorize — for example medium/deep peels, diagnosis, or procedures reserved to medical licensees.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Facility license\"?",
+        "choices": [
+          "The education, examination, age, and application conditions Indiana sets for an esthetician license — verified from current PLA sources.",
+          "The establishment's own authorization, separate from individual licenses, with its own sanitation and operation rules.",
+          "The state agency administering professional licenses, including esthetician licenses, under its boards.",
+          "The Indiana board overseeing cosmetology and esthetician licensure and rules (820 IAC)."
+        ],
+        "answerIndex": 1,
+        "rationale": "Facility license: The establishment's own authorization, separate from individual licenses, with its own sanitation and operation rules.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"820 IAC\"?",
+        "choices": [
+          "The Indiana Administrative Code title carrying cosmetology and esthetics board rules, including sanitation requirements.",
+          "The state agency administering professional licenses, including esthetician licenses, under its boards.",
+          "The Indiana board overseeing cosmetology and esthetician licensure and rules (820 IAC).",
+          "The education, examination, age, and application conditions Indiana sets for an esthetician license — verified from current PLA sources."
+        ],
+        "answerIndex": 0,
+        "rationale": "820 IAC: The Indiana Administrative Code title carrying cosmetology and esthetics board rules, including sanitation requirements.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Unlicensed activity\"?",
+        "choices": [
+          "The state agency administering professional licenses, including esthetician licenses, under its boards.",
+          "The Indiana board overseeing cosmetology and esthetician licensure and rules (820 IAC).",
+          "The education, examination, age, and application conditions Indiana sets for an esthetician license — verified from current PLA sources.",
+          "Performing regulated services without the required license — a violation for the performer and the facility."
+        ],
+        "answerIndex": 3,
+        "rationale": "Unlicensed activity: Performing regulated services without the required license — a violation for the performer and the facility.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Renewal\"?",
+        "choices": [
+          "The periodic license renewal process set by current Indiana rule, tracked from PLA sources.",
+          "The state agency administering professional licenses, including esthetician licenses, under its boards.",
+          "The Indiana board overseeing cosmetology and esthetician licensure and rules (820 IAC).",
+          "The education, examination, age, and application conditions Indiana sets for an esthetician license — verified from current PLA sources."
+        ],
+        "answerIndex": 0,
+        "rationale": "Renewal: The periodic license renewal process set by current Indiana rule, tracked from PLA sources.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Client record\"?",
+        "choices": [
+          "The state agency administering professional licenses, including esthetician licenses, under its boards.",
+          "The Indiana board overseeing cosmetology and esthetician licensure and rules (820 IAC).",
+          "The education, examination, age, and application conditions Indiana sets for an esthetician license — verified from current PLA sources.",
+          "The dated, factual documentation of consultations, services, products, and referrals for each client (competency R)."
+        ],
+        "answerIndex": 3,
+        "rationale": "Client record: The dated, factual documentation of consultations, services, products, and referrals for each client (competency R).",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "slug": "hvac-controls-checkpoint",
+  "moduleSlug": "hvac-controls-thermostats-smart-systems",
+  "title": "Checkpoint: Controls, Thermostats & Smart Systems",
+  "type": "checkpoint",
+  "durationMinutes": 210,
+  "hourCategory": "Controls, Thermostats & Smart Systems",
+  "objectives": [
+    "Demonstrate thermostat wiring, power, configuration, and zoning fluency across the module",
+    "Score at least 80%; review the lesson behind any missed question before retaking",
+    "Force every thermostat call and witness it at the equipment before calling an install complete"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A module gate of at least 10 questions drawn from the whole module; 80% is required to proceed."
+    },
+    {
+      "term": "Configuration as installation",
+      "definition": "The rule that settings are part of the install and are verified, not assumed."
+    },
+    {
+      "term": "Power stealing",
+      "definition": "A thermostat's trickle-charging through a load circuit; a cause of contactor chatter and hottest-hour reboots."
+    },
+    {
+      "term": "Bypass damper",
+      "definition": "The pressure-relief path from supply to return in a zoned system, guarded by discharge-air limits."
+    },
+    {
+      "term": "Anti-short-cycle delay",
+      "definition": "The enforced minimum off-time that protects compressors from restarting against pressure."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers the Controls, Thermostats & Smart Systems module: terminal language, C-wire and power-stealing diagnosis, VA budgeting, heat-pump configuration (O/B, aux lockouts, adaptive recovery), anti-short-cycle protection, zoning physics and bypass strategy, and sensor placement. Below 80%, return to the lesson behind each miss and retake.</p> Every question on this gate is drawn from the module's stated numbers and procedures, and the remediation path for a miss is the lesson that taught it — return there first, then retake.",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The C terminal provides:",
+        "choices": [
+          "Compressor control",
+          "The common return that completes the thermostat's power circuit",
+          "Cooling fan speed",
+          "Emergency heat"
+        ],
+        "answerIndex": 1,
+        "rationale": "C completes the 24V power loop for the stat.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A contactor chatters after a smart-stat install with no C wire. The mechanism is:",
+        "choices": [
+          "Defective contactor in all cases",
+          "Power stealing sipping current through the coil circuit and starving both devices",
+          "High head pressure",
+          "A dirty filter"
+        ],
+        "answerIndex": 1,
+        "rationale": "Power stealing starves the stat and teases the coil.",
+        "type": "recall"
+      },
+      {
+        "prompt": "O/B set wrong for the brand produces:",
+        "choices": [
+          "No fan",
+          "Heating on a cooling call (and vice versa)",
+          "Low voltage",
+          "Defrost failure"
+        ],
+        "answerIndex": 1,
+        "rationale": "The valve energizes in the wrong mode.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Aux heat lockout above ~35–40°F exists to:",
+        "choices": [
+          "Save the strips' lifespan only",
+          "Keep COP-1 strip heat from doing work the heat pump can do more cheaply",
+          "Satisfy code in all states",
+          "Prevent defrost"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lockouts protect the efficiency the customer bought.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Zoning's worst case to measure is:",
+        "choices": [
+          "All zones calling",
+          "Smallest zone calling alone — static and supply temperature",
+          "No zones calling",
+          "Defrost"
+        ],
+        "answerIndex": 1,
+        "rationale": "Smallest-zone-alone is the design verdict.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A sensor washed by supply air causes:",
+        "choices": [
+          "Perfect comfort",
+          "Short calls: the stat satisfies while the room is still uncomfortable",
+          "High humidity only",
+          "Nothing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Placement faults make controls lie.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Anti-short-cycle delay protects the compressor from:",
+        "choices": [
+          "Low voltage",
+          "Restarting against un-equalized pressure and overheating on repeated starts",
+          "Dirty coils",
+          "Power stealing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Minimum off-time is compressor protection.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Averaging sensors require what check?",
+        "choices": [
+          "None",
+          "Each sensor compared to a trusted thermometer so one bad placement cannot skew the average",
+          "Monthly batteries only",
+          "Wi-Fi speed tests"
+        ],
+        "answerIndex": 1,
+        "rationale": "One lying sensor poisons the average.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The board fuse (3A/5A) blowing after a stat swap most likely means:",
+        "choices": [
+          "The new stat draws too much by design",
+          "A wiring short was created during the swap — find it before replacing fuses",
+          "The transformer is oversized",
+          "Normal break-in"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fuses report shorts; swaps create them.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A thermostat install is complete when:",
+        "choices": [
+          "It lights up",
+          "Every mode has been forced at the stat and witnessed at the equipment, with settings configured and explained",
+          "The box is recycled",
+          "Wi-Fi connects"
+        ],
+        "answerIndex": 1,
+        "rationale": "Verified modes and configuration are the deliverable.",
+        "type": "recall"
+      }
+    ]
+  }
+}

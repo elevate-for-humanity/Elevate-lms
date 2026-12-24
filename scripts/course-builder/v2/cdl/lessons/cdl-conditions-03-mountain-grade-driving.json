@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-conditions-03-mountain-grade-driving",
+  "moduleSlug": "cdl-special-conditions",
+  "title": "Mountain and Grade Driving",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Driving in Special Conditions",
+  "objectives": [
+    "Select the descent gear before the grade using the climb-gear rule and read grade signs correctly",
+    "Manage brake temperature with snub braking and engine braking/retarders, and recognize fade early",
+    "Use escape ramps correctly and state the driver's duties approaching runaway-truck ramps"
+  ],
+  "keyTerms": [
+    {
+      "term": "Grade percentage",
+      "definition": "Rise over run: a 6% grade climbs or drops 6 feet per 100 feet of road. Signs post the percentage and often the length — both numbers plan your descent."
+    },
+    {
+      "term": "Safe speed for a grade",
+      "definition": "The speed at which your gear and engine braking hold the truck with only occasional snub applications. It is chosen at the top, not discovered at the bottom."
+    },
+    {
+      "term": "Engine brake / retarder",
+      "definition": "Devices that turn the engine or driveline into a brake (compression-release 'Jake' brake, exhaust brake, hydraulic retarder). Powerful on grades; on slick surfaces they can break drive-axle traction and start a jackknife — use per conditions."
+    },
+    {
+      "term": "Brake fade (grade)",
+      "definition": "Heat-soaked brakes losing friction on a long descent; early signs are a rising pedal effort need, a burning smell, and smoke from the wheels."
+    },
+    {
+      "term": "Runaway (escape) ramp",
+      "definition": "An arrester bed of deep gravel or sand, or an uphill ramp, that stops a truck whose brakes have failed. Entering at speed is the correct use; never park, stop, or block one."
+    },
+    {
+      "term": "Gear-down rule",
+      "definition": "Descend in the gear you would need to climb the same grade — selected before the descent begins, while speed is low and the transmission will still accept it."
+    }
+  ],
+  "contentHtml": "<p>A long grade is an energy problem with a time limit. A loaded truck descending 6 miles of 6% grade must dispose of enormous potential energy, and it has exactly three places to put it: the engine (through gearing and engine braking), the service brakes (as heat), and — the option you are managing to avoid — speed. Module 3 gave you the tools; this lesson is their campaign plan. It begins, always, <strong>before the descent</strong>: read the sign (percentage and length), check your brakes at the brake-check area where one exists, and select the gear that would climb this grade. Once speed builds on the way down, downshifting may become impossible — the transmission will not accept a lower gear at high road speed — and the truck is committed to whatever the brakes can survive.</p><p><strong>The descent itself</strong> is a rhythm: engine braking holds the base speed; when speed creeps about 5 mph above your target, snub — one firm service-brake application back down to 5 below target — then release completely and let the drums cool in the airflow. Your target speed is the one at which snubs are occasional. If you are snubbing constantly, your gear is too high or your target too fast: the correct response is a lower gear, taken at the next safe moment while speed is controlled, not a braver right foot. Watch the mirrors for brake smoke and respect the smell of hot brakes — both are fade announcing itself while options remain. Engine brakes and retarders are powerful allies here, with one condition-based caution: on slick surfaces, a strong engine brake acting only on the drive axles can break their traction and start a trailer swing; reduce or disengage it on ice and packed snow, exactly as Module 7's weather lesson implies.</p><p><strong>Escape ramps</strong> are part of the plan, not an admission of failure. Note their locations from the signs as you descend — they are placed where runaways historically happen. If your brakes fade to ineffectiveness: steer for the ramp, enter it straight and at whatever speed you have (the gravel bed is engineered to absorb it), keep the wheels straight in the bed, and do not attempt to exit under your own power afterward. Never stop, park, or stage in a ramp approach, and give a truck that is clearly running away — smoking brakes, horn sounding, speed building — every inch of road it needs. On the climb side of the mountain, the disciplines mirror: maintain momentum in the right lane, watch temperature gauges (a climbing coolant needle is the engine's version of brake fade), and never stop on the grade where a restart may be impossible.</p><p>Close with the professional's summary: grades are descended at the speed of your preparation. The drivers who have grade stories are the ones who treated the top of the mountain as paperwork — sign read, gear chosen, brakes checked. The drivers with no stories did the same things and found the descent boring. Boring is the objective.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The gear for a descent is selected when?",
+        "choices": [
+          "Halfway down, based on speed",
+          "Before the descent, using the gear you would need to climb the grade",
+          "At the bottom",
+          "Grades do not require gear selection with air brakes"
+        ],
+        "answerIndex": 1,
+        "rationale": "Gear down at the top; at speed the lower gear may be unreachable.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Snub braking on a grade means what?",
+        "choices": [
+          "Light continuous pressure",
+          "A firm application cutting about 5 mph, then full release to cool, repeated as needed",
+          "Using the trailer brake only",
+          "Downshifting during braking"
+        ],
+        "answerIndex": 1,
+        "rationale": "Snub = firm, brief, released. Dragging = fade.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your snubs are needed every few seconds to hold speed. The correct interpretation and action?",
+        "choices": [
+          "Brakes are working well",
+          "Your gear is too high or target speed too fast — get to a lower gear at the next controlled opportunity",
+          "Speed up to cool the brakes",
+          "Turn off the engine brake"
+        ],
+        "answerIndex": 1,
+        "rationale": "Frequent snubbing is the system telling you the energy balance is wrong.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "On an icy descent, strong engine braking on the drive axles can cause what?",
+        "choices": [
+          "Better traction",
+          "Drive-axle traction loss and a jackknife start",
+          "Faster stops",
+          "Nothing different"
+        ],
+        "answerIndex": 1,
+        "rationale": "Retarders act on drives only; on slick surfaces they can break the drives loose.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "If brakes fade to near-useless on a descent with an escape ramp ahead, you should do what?",
+        "choices": [
+          "Steer around the ramp to save the truck",
+          "Enter the ramp straight at your current speed and let the bed stop you",
+          "Jump clear",
+          "Turn into the uphill lane"
+        ],
+        "answerIndex": 1,
+        "rationale": "Ramps are engineered for exactly this; use them without hesitation.",
+        "type": "recall"
+      }
+    ]
+  }
+}

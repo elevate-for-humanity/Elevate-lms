@@ -1,0 +1,105 @@
+{
+  "slug": "tax-v2-business-02-self-employment-tax",
+  "moduleSlug": "business-income-schedule-c",
+  "title": "Self-Employment Tax: The 15.3% Computation, Step by Step",
+  "type": "lesson",
+  "durationMinutes": 270,
+  "hourCategory": "Business Income: Schedule C & Self-Employment Tax",
+  "objectives": [
+    "Compute net earnings from self-employment using the 92.35% factor and the Social Security wage-base cap (season-verified)",
+    "Apply the 15.3% combined rate, split it between the Social Security and Medicare components, and handle the additional Medicare tax threshold structurally",
+    "Claim the one-half SE tax adjustment and coordinate SE tax with W-2 wages already subject to FICA"
+  ],
+  "keyTerms": [
+    {
+      "term": "Self-employment tax",
+      "definition": "The Social Security and Medicare tax on net self-employment earnings, computed on Schedule SE: 12.4% Social Security (up to the wage base) plus 2.9% Medicare."
+    },
+    {
+      "term": "Net earnings from self-employment",
+      "definition": "Net business profit multiplied by 92.35%, which removes the employer-equivalent share before the rate applies."
+    },
+    {
+      "term": "Wage base",
+      "definition": "The annual cap on earnings subject to the 12.4% Social Security portion; set each year — verify the current figure from the IRS/SSA release."
+    },
+    {
+      "term": "Additional Medicare tax",
+      "definition": "An extra 0.9% Medicare tax on earnings above filing-status thresholds, computed on Form 8959."
+    },
+    {
+      "term": "Estimated tax (SE)",
+      "definition": "Self-employed taxpayers pay tax as they earn through quarterly estimates; SE tax is part of that obligation."
+    },
+    {
+      "term": "Church employee / optional methods",
+      "definition": "Special SE rules exist for certain church employees and optional methods for farmers and low-earnings years — flag, do not improvise."
+    }
+  ],
+  "contentHtml": "<p>Self-employment tax surprises every first-year freelancer, because it is two taxes wearing one coat: the employee share and the employer share of Social Security and Medicare, combined at 15.3% — 12.4% for Social Security and 2.9% for Medicare. The computation has a built-in correction for that double role. Step 1: start with net profit from Schedule C. Step 2: multiply by 92.35% — this strips out the employer-equivalent 7.65% so the tax is not charged on itself. Step 3: apply 12.4% to the result up to the year's Social Security wage base (a figure the Social Security Administration announces annually — verify it for the season; wages from a W-2 job count against the same base), and 2.9% to the entire result with no cap. Step 4: above filing-status thresholds, an additional 0.9% Medicare tax applies via Form 8959. Step 5: half of the resulting SE tax becomes an adjustment to income — the Code's way of treating the employer share as a business cost.</p><p>The worked math every preparer must be able to do on paper: a consultant nets $60,000 on Schedule C. Net earnings from self-employment: $60,000 × 0.9235 = $55,410. Social Security portion: $55,410 × 12.4% = $6,870.84 (under the wage base in this example). Medicare portion: $55,410 × 2.9% = $1,606.89. Total SE tax: $8,477.73. The adjustment to income is half: $4,238.87. Notice the effective bite: about 14.1% of the original $60,000, before any income tax — which is why quarterly estimates (Module 4's companion skill and Module 8's process) must include SE tax from the first quarter, not as an April discovery. When the client also has W-2 wages, those wages consume wage base first; the preparer checks the combined total before applying the 12.4% rate to SE earnings.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>Take net profit from Schedule C (and any other SE sources) and total them.</li><li>Multiply by 92.35% to get net earnings from self-employment.</li><li>Subtract any W-2 Social Security wages from the season's wage base; apply 12.4% only to the remaining room.</li><li>Apply 2.9% Medicare to all net SE earnings; test the additional 0.9% thresholds on Form 8959.</li><li>Total the SE tax onto the return's other taxes, and enter one-half as the Schedule 1 adjustment.</li><li>Set up or revise the client's quarterly estimates so SE tax is prepaid, not discovered.</li></ol><p><strong>Worked example.</strong> Full worked example: Schedule C profit $40,000, no W-2 wages. Net SE earnings: $40,000 × 0.9235 = $36,940. Social Security: $36,940 × 12.4% = $4,580.56. Medicare: $36,940 × 2.9% = $1,071.26. SE tax: $5,651.82. Half as an adjustment: $2,825.91, which also lowers AGI and therefore income tax — the preparer shows the client both numbers, because '15.3%' alone overstates the final cost and understates the planning need.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Compute net earnings from self-employment using the 92.35% factor and the Social Security wage-base cap (season-verified); Apply the 15.3% combined rate, split it between the Social Security and Medicare components, and handle the additional Medicare tax threshold structurally; Claim the one-half SE tax adjustment and coordinate SE tax with W-2 wages already subject to FICA. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Self-employment tax — The Social Security and Medicare tax on net self-employment earnings, computed on Schedule SE: 12.4% Social Security (up to the wage base) plus 2.9% Medicare.; Net earnings from self-employment — Net business profit multiplied by 92.35%, which removes the employer-equivalent share before the rate applies.; Wage base — The annual cap on earnings subject to the 12.4% Social Security portion; set each year — verify the current figure from the IRS/SSA release.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>A note in this program's standing honesty: completing a lesson or passing its quiz measures knowledge of the rules taught here. It does not by itself establish practical competence, confer any credential, or authorize independent practice — those require the PTIN, the credentials, and the supervised experience the law and the practice require.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Net Schedule C profit is $50,000 with no W-2 wages. Net earnings from self-employment are:",
+        "choices": [
+          "$46,175",
+          "$50,000",
+          "$42,500",
+          "$53,825"
+        ],
+        "answerIndex": 0,
+        "rationale": "$50,000 × 0.9235 = $46,175.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "On $36,940 of net SE earnings (below the wage base), the Medicare portion at 2.9% is:",
+        "choices": [
+          "$1,071.26",
+          "$4,580.56",
+          "$1,606.89",
+          "$535.63"
+        ],
+        "answerIndex": 0,
+        "rationale": "$36,940 × 0.029 = $1,071.26.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The 15.3% SE rate consists of:",
+        "choices": [
+          "12.4% Social Security plus 2.9% Medicare",
+          "15.3% Medicare only",
+          "7.65% charged twice on the full profit with no adjustment",
+          "10% federal plus 5.3% state"
+        ],
+        "answerIndex": 0,
+        "rationale": "The combined rate splits 12.4 / 2.9.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client has $120,000 of W-2 Social Security wages and $30,000 of SE profit. Before applying the 12.4% rate, the preparer must:",
+        "choices": [
+          "Check how much wage base remains after the W-2 wages, using the season's announced base",
+          "Apply 12.4% to the full SE amount regardless",
+          "Skip SE tax entirely",
+          "Use last year's wage base from memory"
+        ],
+        "answerIndex": 0,
+        "rationale": "W-2 wages consume the same wage base; verify the current figure.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "One-half of SE tax is claimed as:",
+        "choices": [
+          "An adjustment to income",
+          "A Schedule C expense",
+          "A refundable credit",
+          "Withholding"
+        ],
+        "answerIndex": 0,
+        "rationale": "Half of SE tax is an above-the-line adjustment.",
+        "type": "recall"
+      }
+    ]
+  }
+}

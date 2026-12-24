@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-hos-03-weekly-limits-exceptions",
+  "moduleSlug": "cdl-hours-of-service",
+  "title": "The 70-Hour Rule, Restarts, and Exceptions",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "Hours of Service & Fatigue Management",
+  "objectives": [
+    "Apply the 60/7 and 70/8 weekly limits and compute available hours across a rolling week",
+    "Use the 34-hour restart correctly and state what it resets",
+    "Identify the short-haul and adverse-driving exceptions and the conditions that make each valid or invalid"
+  ],
+  "keyTerms": [
+    {
+      "term": "70-hour / 8-day limit",
+      "definition": "A driver may not drive after 70 hours on duty in 8 consecutive days (60 in 7 for carriers not operating every day). The limit rolls: hours fall off as days age out."
+    },
+    {
+      "term": "34-hour restart",
+      "definition": "At least 34 consecutive hours off duty resets the weekly cumulative total to zero. Optional — the rolling limit keeps working without it."
+    },
+    {
+      "term": "Short-haul exception (395.1(e))",
+      "definition": "Drivers within a 150 air-mile radius who return to the same work location within 14 hours and meet the other conditions are excepted from the 30-minute break and log/ELD requirements."
+    },
+    {
+      "term": "Adverse driving conditions",
+      "definition": "Unforeseeable conditions (sudden storm, accident, road closure) extend the driving and window limits by up to 2 hours. The condition must not have been known before dispatch; it never extends the weekly limit."
+    },
+    {
+      "term": "16-hour short-haul extension",
+      "definition": "Once per reset cycle, qualifying short-haul drivers may extend the window to 16 hours when returning to the normal work location."
+    },
+    {
+      "term": "Sleeper berth (full)",
+      "definition": "8 consecutive hours in the sleeper plus a separate 2 hours off duty/sleeper historically paired; today governed by the split rules of Lesson 2."
+    }
+  ],
+  "contentHtml": "<p>The daily limits govern a day; the <strong>weekly limit</strong> governs a life. A property-carrying driver may not drive after accumulating <strong>70 hours on duty in 8 consecutive days</strong> (60 in 7 for carriers that do not operate daily). The count is rolling: at midnight, the oldest day falls off and its hours return to you. <strong>Worked example:</strong> your last 7 days total 62 on-duty hours. Today you may work up to 8 hours before reaching 70 — and you may not drive after the 70th hour, though non-driving duty after reaching the limit is also barred until hours fall off or you restart (the rule prohibits driving after 70; prudent carriers park the driver entirely). Tomorrow, your oldest day (say 9 hours) drops off: you regain those 9 hours, minus what today added. Drivers who track the rolling total on paper never meet the limit as a surprise at a scale house.</p><p><strong>The 34-hour restart</strong> is the reset button: 34 or more consecutive hours off duty returns the cumulative total to zero, letting a driver start a fresh 70. It is optional — many drivers run the rolling recap indefinitely — and it is purely a weekly-limit tool: a restart does not give you a new 14-hour window until you also satisfy the daily 10-hour reset, which 34 hours obviously includes. Plan restarts around home time and load schedules; a restart that ends at 03:00 Tuesday because the math was careless is a week mis-spent.</p><p><strong>Exceptions, with their fences.</strong> <em>Adverse conditions:</em> if unforeseeable weather, a crash scene, or a sudden closure slows you, the 11 and 14 limits extend by up to 2 hours to complete the run or reach a safe place — but only if the condition was not known or knowable at dispatch (forecast snow is not adverse; a jackknifed tanker around a blind curve is), and the weekly limit never extends. <em>Short-haul:</em> drivers who operate within 150 air-miles, return to the same location, and are released within 14 hours (with 10 hours off before the next tour) are excepted from the break and logging rules — a fence of conditions, every one of which must hold, every day it is claimed. <em>16-hour extension:</em> qualifying short-haul drivers may stretch the window to 16 hours once after a reset when returning to their normal location — it is not a weekly habit. Exceptions fail in audits on their conditions, not their intentions; if you claim one, document the facts that qualify you, in the remarks, that day.</p><p>The through-line of Module 5 is that HOS is a planning system, not a police system. Drivers who compute windows, splits, and recaps before they need them experience the rules as scheduling; drivers who meet the rules at the roadside experience them as enforcement. The next module turns to fatigue itself — the human condition the rules exist to manage.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Your last 7 days total 64 on-duty hours. Under the 70/8 limit, how many hours may you work today before you must stop driving?",
+        "choices": [
+          "70 hours",
+          "6 hours",
+          "10 hours",
+          "Unlimited until midnight"
+        ],
+        "answerIndex": 1,
+        "rationale": "70 − 64 = 6 hours of on-duty room today.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The 34-hour restart resets what?",
+        "choices": [
+          "Only the 14-hour window",
+          "The weekly cumulative total to zero",
+          "Your medical card",
+          "Nothing — it is a myth"
+        ],
+        "answerIndex": 1,
+        "rationale": "34+ consecutive hours off resets the 60/70 accumulation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Forecast blizzard conditions were known at dispatch; the run runs long. The adverse-conditions extension applies?",
+        "choices": [
+          "Yes — weather is always adverse",
+          "No — the condition must be unforeseeable and unknown at dispatch",
+          "Yes, up to 4 hours",
+          "Only the dispatcher decides"
+        ],
+        "answerIndex": 1,
+        "rationale": "Known conditions are plannable, not adverse; the extension also never stretches the weekly limit.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The short-haul exception requires operating within what radius?",
+        "choices": [
+          "100 air-miles",
+          "150 air-miles",
+          "200 air-miles",
+          "No radius limit"
+        ],
+        "answerIndex": 1,
+        "rationale": "150 air-miles, with return to the same location within 14 hours and other conditions.",
+        "type": "recall"
+      },
+      {
+        "prompt": "At midnight your oldest day (11 hours) falls off your 8-day window and you added 9 hours today. Your available hours change by what?",
+        "choices": [
+          "No change",
+          "You net +2 hours available",
+          "You lose 2 hours",
+          "The week resets"
+        ],
+        "answerIndex": 1,
+        "rationale": "−9 added, +11 regained = net +2 hours of room.",
+        "type": "calculation"
+      }
+    ]
+  }
+}

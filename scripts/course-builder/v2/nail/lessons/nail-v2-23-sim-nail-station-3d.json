@@ -1,0 +1,105 @@
+{
+  "slug": "nail-v2-23-sim-nail-station-3d",
+  "moduleSlug": "nail-v2-m06-manicure-pedicure-techniques",
+  "title": "Simulation: 3D Nail Station \u2014 Plate, Cuticle, Cleanliness Zones & Used-Tool Container",
+  "type": "simulation",
+  "durationMinutes": 120,
+  "hourCategory": "Manicure & Pedicure Techniques",
+  "objectives": [
+    "Identify nail-station targets in the 3D environment: nail plate, cuticle area, cleanliness zones, used-tool container",
+    "Apply clean/dirty zone discipline in a spatial, hands-on format",
+    "Connect 3D station practice to the live station workflow used at the host salon"
+  ],
+  "keyTerms": [
+    {
+      "term": "3D station simulation",
+      "definition": "A spatial simulation of the nail station where targets are worked in three dimensions: anatomy points and sanitation zones."
+    },
+    {
+      "term": "Cleanliness zones",
+      "definition": "The station's mapped areas: clean zone (disinfected tools, fresh supplies), service zone (active work), dirty zone (used-tool container and waste)."
+    },
+    {
+      "term": "Target identification",
+      "definition": "Locating a named structure or zone in the simulation \u2014 plate, cuticle, zones, container \u2014 before acting on it."
+    },
+    {
+      "term": "Transfer of training",
+      "definition": "Carrying a simulated routine into live work; the simulation rehearses the map, the salon builds the hand skill."
+    },
+    {
+      "term": "One-way traffic",
+      "definition": "The zone rule that items move clean to service to dirty, and never return without full reprocessing."
+    }
+  ],
+  "contentHtml": "<p>This simulation moves you from reading about the station to moving around one. In the 3D nail-station environment you will work four target groups, and each maps to a live habit:</p>\n<ol>\n<li><strong>The nail plate</strong> \u2014 locate it, and distinguish it from the bed beneath and the free edge beyond. In the simulation you identify the plate's zones (base over the lunula, mid-plate, free edge) because pressure and product placement differ by zone in real work.</li>\n<li><strong>The cuticle area</strong> \u2014 find the cuticle on the plate and the living eponychium fold behind it. The simulation makes you point to each separately, because confusing them is the classic scope injury: one may be lifted, the other is never cut.</li>\n<li><strong>Cleanliness zones</strong> \u2014 the station is mapped into clean, service and dirty zones. You will place items: disinfected implements and sealed single-use supplies in the clean zone; active work in the service zone; used items on a one-way trip to the dirty zone. An item that crosses back is a contamination event, in simulation and in life.</li>\n<li><strong>The used-tool container</strong> \u2014 locate it, use it every time, without carrying used implements across the clean zone. Its position within reach on the dirty side is a design decision, not an afterthought.</li>\n</ol>\n<p>Work the simulation until target identification is instant. Then be clear about the boundary of what it proves: it rehearses the map \u2014 where things are and where they go. It does not grade the pressure of your hand or the steadiness of your file; your mentor does that at the real station. Simulation first, supervised live practice second, competency sign-off third \u2014 in that order, every time.</p><p>A note on how to use the 3D environment well. Move slowly on your first pass and name every target aloud before you select or act on it \u2014 plate, lunula zone, cuticle, eponychium, clean zone, service zone, dirty zone, used-tool container. Naming is not ceremony; it is how spatial memory is built, and spatial memory is what lets your hands go to the right place while your eyes stay on the client. On later passes, add the time dimension: run a full simulated service \u2014 setup, service actions, breakdown \u2014 and count your zone violations. The goal is a clean run at natural speed. When you can produce one, you have rehearsed the geography of competency A and of cuticle safety more thoroughly than any diagram could teach, and you are ready to have your mentor watch the same geography at a real station.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In the 3D station, the used-tool container belongs:",
+        "choices": [
+          "In the clean zone for convenience",
+          "On the dirty side, within reach, so used items never cross the clean zone",
+          "Under the table",
+          "Next to the client's chair"
+        ],
+        "answerIndex": 1,
+        "rationale": "Dirty-zone placement within reach protects the clean zone.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The cuticle and the eponychium must be identified separately because:",
+        "choices": [
+          "They are the same structure",
+          "Cuticle (dead, on the plate) may be lifted; eponychium (living fold) is never cut",
+          "Only the eponychium matters",
+          "The simulation requires two clicks"
+        ],
+        "answerIndex": 1,
+        "rationale": "The distinction is the scope line in cuticle work.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "An item placed in the dirty zone is needed again mid-service. Correct action:",
+        "choices": [
+          "Retrieve and use it",
+          "Retrieve, reprocess fully, then use \u2014 or take a fresh disinfected item",
+          "Spray it in place",
+          "Use it only on the same client without processing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Zone crossing back requires full reprocessing; clean stock is the faster correct answer.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The plate zone over the lunula requires:",
+        "choices": [
+          "Extra pressure",
+          "Lighter pressure \u2014 the plate is thinner there",
+          "No product ever",
+          "Coarser filing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Thin plate over the matrix front = gentle handling.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Completing the 3D simulation proves:",
+        "choices": [
+          "Practical competency sign-off",
+          "Spatial familiarity with targets and zones; live skill is mentor-observed",
+          "Licensure",
+          "Nothing of value"
+        ],
+        "answerIndex": 1,
+        "rationale": "Honest scope: the sim rehearses the map; the salon builds and signs the skill.",
+        "type": "recall"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "beauty-station-3d",
+    "simId": "nail-station-3d"
+  }
+}

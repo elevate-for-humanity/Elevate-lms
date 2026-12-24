@@ -1,0 +1,117 @@
+{
+  "slug": "barber-cutting-07-client-lab-consultation-cut",
+  "moduleSlug": "barber-hair-cutting-techniques",
+  "title": "Simulation Lab: The Client Service — Consultation to Finished Cut",
+  "type": "simulation",
+  "durationMinutes": 480,
+  "hourCategory": "Hair Cutting Theory, Tool Safety & Techniques",
+  "objectives": [
+    "Run a complete client service in the scenario lab: consultation (signed competency E), analysis, plan confirmation with price, service execution decisions and the client record (competency M)",
+    "Handle the lab's branching events — a vague request ('just clean it up'), a photo reference, a scalp finding mid-service, a mid-service change request — with professional responses",
+    "Close the service correctly: mirror check, price as quoted, record completed, and a rebooking recommendation"
+  ],
+  "keyTerms": [
+    {
+      "term": "consultation sequence",
+      "definition": "The fixed opening: greet by name → listen to the request → analyse hair/scalp → restate the plan with length in inches → confirm price and time → begin. Skipping the restate is where wrong cuts are born."
+    },
+    {
+      "term": "photo reference protocol",
+      "definition": "A photo is a starting point to interrogate: which elements does the client want (length? texture? fringe?), and how will their head shape and hair type adapt it — agreed before cutting."
+    },
+    {
+      "term": "mid-service change",
+      "definition": "A request made after cutting has begun; handled by pausing, restating the new total (length/price/time) and confirming before proceeding — never by silently absorbing it."
+    },
+    {
+      "term": "mirror check",
+      "definition": "The closing inspection done with the client: front, sides and back (hand mirror), at conversational distance, with adjustments offered before payment."
+    },
+    {
+      "term": "service record (card)",
+      "definition": "The written close: date, services performed, products used, fee charged, observations and next-visit notes — signed competency M, completed before the next client is seated."
+    }
+  ],
+  "contentHtml": "<p>This lab rehearses the service that contains all the others: a complete client visit, scored on decisions rather than dexterity. Its spine is the consultation sequence. 'Just clean it up' is not a specification — in the lab, as in the shop, it is an invitation to ask: how much off the top, in inches? What guard on the sides last time, and was it right? What do you do with the fringe? The professional converts vagueness into numbers the client confirms ('So: half an inch off the top, a #3 taper on the sides, fringe left forward — $35, about 40 minutes. Correct?') before the cape is fastened. Every wrong-cut story in the trade is a story about a restate that never happened.</p><p>The lab's branches test the judgement calls. A photo reference must be interrogated, not copied: the model's head shape, hair density and styling time are not the client's, and your job is to name which elements transfer and which adapt — before cutting, while adaptation is still free. A scalp finding mid-service (the lab plants a tinea-pattern patch) triggers Module 2's protocol inside a live service: stop over the area, explain factually and privately, adjust or defer, disinfect, record. A mid-service change ('actually, take the sides much shorter') triggers the pause-restate-confirm rule, including the new price if the change adds a service. And a client who dislikes the result at the mirror check gets the professional close: listen, identify the specific element, adjust what can be adjusted now, and agree the plan for what must grow — without defensiveness and without discounting work that matched the confirmed plan.</p><p>The close is part of the grade. Mirror check front, sides and back at conversational distance. The charge equals the confirmed quote (plus any confirmed mid-service change, nothing else). The record is completed — services, products, fee, observations, next-visit notes — before the next client. And the rebooking recommendation is specific ('your fade will want refreshing in about three weeks; the top in five') rather than a vague hope to see them again. Run the lab until the sequence is boring; in the shop, boring is what reliable feels like.</p><h3>The procedure</h3><ol><li>Open with the consultation sequence: greet by name, listen, analyse, restate the plan with lengths in inches/guards, confirm price and time.</li><li>Interrogate any photo reference: name what transfers, what adapts, and get agreement before cutting.</li><li>On a mid-service finding: stop over the area, explain factually, adjust or defer, note the disinfection and record actions.</li><li>On a mid-service change: pause, restate the new plan and any new price, confirm, then proceed.</li><li>Close: mirror check (front/sides/back), charge exactly the confirmed total, complete the card record, give a specific rebooking interval.</li></ol><h3>Worked example</h3><p>Worked example — 'just clean it up.' In the lab's first branch, accepting the phrase at face value and cutting your default loses points at the mirror check, where the client wanted only the sides tidied and the top untouched. The scored path asks three questions — top length in inches, side guard and its last verdict, fringe direction — and restates: 'Top untouched except a light clean of the ends, #2 taper on the sides, fringe left forward.' Thirty seconds of questions is the entire difference between the two outcomes; the lab exists so you learn that here rather than on a paying client.</p><h3>Safety and scope</h3><p>The lab's professional standards are the shop's: no service over a suspicious scalp finding, no silent price changes, no arguing at the mirror. A simulation score is feedback, not competence — practical sign-off still requires your mentor's observation on real clients, and this course will keep saying so.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A client says 'just clean it up.' The professional response is:",
+        "choices": [
+          "Cut your standard clean-up",
+          "Ask converting questions (top length in inches, side guard and last verdict, fringe), then restate the full plan with price and time for confirmation",
+          "Ask the next client to wait while you guess",
+          "Start with the sides and decide the top later"
+        ],
+        "answerIndex": 1,
+        "rationale": "Vagueness is converted to confirmed numbers before the cape is fastened.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A photo reference should be:",
+        "choices": [
+          "Copied exactly",
+          "Interrogated — which elements transfer to this client's head shape and hair type, and which adapt — and agreed before cutting",
+          "Refused",
+          "Used only for the fringe"
+        ],
+        "answerIndex": 1,
+        "rationale": "Photos are starting points; adaptation is agreed before cutting, while it is free.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Mid-service, the client asks to add a beard trim to a haircut. You:",
+        "choices": [
+          "Add it and adjust the bill at the end",
+          "Pause, restate the addition and the new total price, confirm, then proceed",
+          "Refuse all changes",
+          "Do it free to keep him happy"
+        ],
+        "answerIndex": 1,
+        "rationale": "Mid-service changes follow pause → restate (including price) → confirm → proceed.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "You find a tinea-pattern patch mid-cut in the lab. The correct branch is:",
+        "choices": [
+          "Finish the cut quickly and mention it at payment",
+          "Stop over the area, explain factually and privately, adjust or defer the service, disinfect, and record",
+          "Spray it with disinfectant and continue",
+          "Ignore it — simulations exaggerate"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 2's protocol applies inside live services: stop, explain, adjust/defer, disinfect, record.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "CALCULATION: Confirmed quote: cut $35. Confirmed mid-service addition: beard trim $15. At the till the correct charge is:",
+        "choices": [
+          "$35",
+          "$45",
+          "$50",
+          "Whatever the client offers"
+        ],
+        "answerIndex": 2,
+        "rationale": "35 + 15 = 50 — the confirmed total, no more and no less.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The service record (competency M) is completed:",
+        "choices": [
+          "At the end of the week from memory",
+          "Before the next client is seated: date, services, products, fee, observations, next-visit notes",
+          "Only for new clients",
+          "By the receptionist monthly"
+        ],
+        "answerIndex": 1,
+        "rationale": "The card is written at the close of each service, while the facts are present.",
+        "type": "recall"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "scenario-sim",
+    "simId": "barbering-client-lab"
+  }
+}

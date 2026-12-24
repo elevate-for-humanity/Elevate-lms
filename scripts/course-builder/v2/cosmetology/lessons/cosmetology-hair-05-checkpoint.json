@@ -1,0 +1,161 @@
+{
+  "slug": "cosmetology-hair-05-checkpoint",
+  "moduleSlug": "cosmetology-hair-theory-scalp-analysis",
+  "title": "Checkpoint: Hair Theory, Scalp & Hair Analysis",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Hair Theory, Scalp & Hair Analysis",
+  "objectives": [
+    "Verify mastery of hair structure, bonds, pH, growth cycle and the four service properties",
+    "Verify disorder recognition and the referral line in new scenarios",
+    "Convert analysis findings into explicit serve, redesign or refer decisions with stated reasons"
+  ],
+  "keyTerms": [
+    {
+      "term": "Lanthionization",
+      "definition": "The permanent bond change produced by hydroxide relaxers, in which disulfide bonds are converted and cannot be re-formed as cystine links."
+    },
+    {
+      "term": "Hair bulb and papilla",
+      "definition": "The base of the follicle where cells are produced; the papilla is the small cone of tissue carrying the blood supply that feeds growth."
+    },
+    {
+      "term": "Cortex check",
+      "definition": "Reading elasticity and porosity as the cortex's report before any chemical decision."
+    },
+    {
+      "term": "Referral line",
+      "definition": "The boundary at which an observed finding leaves the salon for a medical professional: contagious, inflamed, oozing, painful, unidentified or suddenly changing."
+    },
+    {
+      "term": "Growth-cycle arithmetic",
+      "definition": "Using anagen/telogen percentages to judge whether shedding is normal (50–100 hairs/day) or a referral pattern."
+    }
+  ],
+  "contentHtml": "<h2>Checkpoint: Hair Theory, Scalp & Hair Analysis</h2><p>Module 3's checkpoint tests whether analysis has become a reflex. The examination will not ask you to 'do an analysis' — it will hand you a described head of hair inside a color, perm or cutting question and expect the analysis to have already happened inside your reasoning. That is what these questions rehearse: porosity changing a timing answer, elasticity vetoing a service, a flake description sorting into serve or refer. If a question feels like it belongs to Module 5, that is the point — analysis is where chemical services are actually decided.</p><p>Hold the numbers: anagen 2–6 years at ~90%, telogen ~3 months at ~10%, normal shedding 50–100 hairs a day, wet elasticity up to ~50% stretch-and-return, hair pH 4.5–5.5, color at 9–10, hydroxide relaxer at 12–14. Hold the vocabulary: cortex, disulfide, pityriasis, trichoptilosis, traction. And hold the line: describe, record, refer — never diagnose. Eighty percent passes; anything less sends you back to the lesson behind the miss before Module 4 puts scissors in your hand.</p><h3>Guided review — work these aloud before you begin</h3><p>Draw the shaft from memory: cuticle, cortex, medulla, with pigment and strength placed, and the three side bonds drawn across the cortex with one service named for each — a blowout for hydrogen bonds, a perm for disulfide bonds, and the bond a relaxer converts permanently, with its process named. Lay the pH landmarks on a number line: hair at 4.5–5.5, acid-balanced shampoo beside it, permanent color at 9–10, alkaline wave lotion beside that, hydroxide relaxer alone at 12–14 — and state the tenfold rule that makes the last gap enormous. Recite the cycle: anagen's years and ninety percent, catagen's weeks, telogen's months and the fifty-to-one-hundred hairs a day that fall out of the arithmetic. Then the five properties with their tests: texture by roll, density by parting, porosity by slide, elasticity by wet stretch with its fifty-percent standard, wave pattern read dry. Finish at the referral line: sort dandruff's two forms, a psoriasis plaque, a traction-thinned hairline and a weeping patch into serve, serve-with-care and stop-and-refer, saying the factual record sentence for the last one. Analysis is the course's first chemical decision; this review is where you prove the decision procedure runs without the book open.</p><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which bond type does a hydroxide relaxer permanently alter, and by what named process?",
+        "choices": [
+          "Hydrogen bonds, by heat",
+          "Disulfide bonds, by lanthionization",
+          "Salt bonds, by pH",
+          "Peptide bonds, by oxidation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hydroxide relaxers convert disulfide bonds (lanthionization) permanently.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A strand from previously lightened hair absorbs water instantly and feels gummy when wet and stretched. The readings are:",
+        "choices": [
+          "Low porosity, good elasticity — proceed with any service",
+          "High porosity and poor elasticity — chemical service is high-risk and should be deferred or redesigned",
+          "Coarse texture, high density",
+          "Normal for all lightened hair"
+        ],
+        "answerIndex": 1,
+        "rationale": "Instant absorption = high porosity; gummy stretch = failed elasticity. Together they veto or redesign chemical work.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Normal daily hair shedding is approximately:",
+        "choices": [
+          "5–10 hairs",
+          "50–100 hairs",
+          "300–400 hairs",
+          "None — shedding is always abnormal"
+        ],
+        "answerIndex": 1,
+        "rationale": "Telogen arithmetic gives 50–100 hairs a day from ~100,000 follicles.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Split ends are correctly termed:",
+        "choices": [
+          "Trichorrhexis nodosa",
+          "Trichoptilosis",
+          "Pityriasis steatoides",
+          "Tinea capitis"
+        ],
+        "answerIndex": 1,
+        "rationale": "Trichoptilosis = split ends; trichorrhexis nodosa = fragile mid-shaft nodes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Hair and skin sit at approximately what pH?",
+        "choices": [
+          "2.0–3.0",
+          "4.5–5.5",
+          "7.0 exactly",
+          "9.0–10.0"
+        ],
+        "answerIndex": 1,
+        "rationale": "Healthy hair/skin: mildly acidic, 4.5–5.5.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client with tight braids for two years shows thinning at the front hairline. Your record and response:",
+        "choices": [
+          "Diagnose traction alopecia and prescribe a serum",
+          "Record the thinning pattern factually, discuss the tension-styling connection, recommend looser styling and refer if it progresses",
+          "Say nothing — it is a styling matter, not analysis",
+          "Refuse all braiding forever"
+        ],
+        "answerIndex": 1,
+        "rationale": "Traction patterns are recorded factually, styling tension is addressed, progression is referred — no diagnosis or prescription.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The cortex is responsible for all of the following EXCEPT:",
+        "choices": [
+          "Pigment",
+          "Elasticity",
+          "The overlapping scale barrier that protects the shaft",
+          "Most of the hair's strength"
+        ],
+        "answerIndex": 2,
+        "rationale": "The scale barrier is the cuticle; the cortex carries pigment, elasticity and strength.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Before which service is a fresh porosity and elasticity test MOST critical?",
+        "choices": [
+          "A blowout",
+          "A chemical service (color, perm or relaxer)",
+          "A trim of dry ends",
+          "A scalp massage"
+        ],
+        "answerIndex": 1,
+        "rationale": "Chemical services consume bond strength; porosity and elasticity decide whether and how they proceed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Chelating shampoo is selected when the analysis finds:",
+        "choices": [
+          "Product buildup before a perm",
+          "Mineral deposits from hard water or pool chemicals",
+          "Fresh color to protect",
+          "A dry, fragile scalp"
+        ],
+        "answerIndex": 1,
+        "rationale": "Chelating targets mineral/chemical deposits; clarifying targets product buildup.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which scalp finding combination means stop and refer before any service?",
+        "choices": [
+          "Loose dry flakes, no redness",
+          "Slight oiliness at the crown",
+          "Yellowish greasy scales with spreading redness, itching and a weeping area behind the ear",
+          "A client who reports stress"
+        ],
+        "answerIndex": 2,
+        "rationale": "Inflammation plus weeping plus spread is over the referral line.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

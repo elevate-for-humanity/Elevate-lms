@@ -1,0 +1,106 @@
+{
+  "slug": "ai-v2-04-python-core-for-ai",
+  "moduleSlug": "python-for-ai",
+  "title": "Python Core for AI Work: Data Structures, Functions, and Environments",
+  "type": "lesson",
+  "durationMinutes": 450,
+  "hourCategory": "Python for AI Engineering",
+  "objectives": [
+    "Use lists, dicts, sets, and comprehensions to transform API-shaped JSON data correctly",
+    "Write small functions with type hints, docstrings, and explicit error handling for bad inputs",
+    "Create and reproduce a Python virtual environment with pinned dependencies from requirements.txt",
+    "Read a traceback and locate the failing line, value, and type within two minutes"
+  ],
+  "keyTerms": [
+    {
+      "term": "Virtual environment",
+      "definition": "An isolated Python interpreter and package set per project (python -m venv). It stops one project's dependencies from breaking another's."
+    },
+    {
+      "term": "requirements.txt",
+      "definition": "The pinned list of package versions a project needs; pip install -r requirements.txt reproduces the environment exactly."
+    },
+    {
+      "term": "Dict",
+      "definition": "Python's key-value mapping \u2014 the native shape of JSON. Nearly every API payload you touch arrives as nested dicts and lists."
+    },
+    {
+      "term": "List comprehension",
+      "definition": "A compact expression that builds a list by transforming and filtering another iterable: [f(x) for x in items if cond]."
+    },
+    {
+      "term": "Exception",
+      "definition": "An error raised at runtime (KeyError, ValueError, TypeError). AI code must expect malformed model output and handle exceptions deliberately, not crash."
+    },
+    {
+      "term": "Type hint",
+      "definition": "An annotation like def score(text: str) -> float that documents expected types and lets tooling catch mismatches before runtime."
+    }
+  ],
+  "contentHtml": "<p>AI engineering is mostly data plumbing with a model in the middle, and Python is the pipe. The data you will touch arrives as JSON: nested dicts and lists from APIs, model outputs, and dataset files. Fluency means transforming that data without thinking hard about syntax \u2014 extracting a field from 10,000 records, filtering malformed rows, reshaping a response for the next stage. This lesson builds that fluency on the four structures that carry nearly all of it: lists (ordered collections), dicts (key-value records), sets (uniqueness and membership), and tuples (fixed records).</p><p>Work the pattern until it is reflex: a model returns a list of dicts, each supposedly carrying 'text' and 'score'. Production code does not trust 'supposedly'. It iterates defensively \u2014 record.get('score') with a default, a comprehension that keeps only well-formed rows, a counter for the rows it dropped \u2014 because a pipeline that crashes on row 9,412 at 2 a.m. is worse than one that logs the bad row and continues. You will write exactly this pattern in the code block below and meet it again in every module.</p><p>Functions are how plumbing becomes engineering. Keep them small, name them by what they return, annotate the types, and handle the failure you can foresee at the boundary: raise a clear ValueError for an empty input rather than letting a confusing IndexError escape three calls later. When something does fail, read the traceback from the bottom up: the last line names the exception and the message; the frames above show the path your code took to get there. The failing line, the actual value, and its type answer most bugs before any debugger opens.</p><p>Environments are the other half of 'it works on my machine'. A virtual environment isolates each project's interpreter and packages; requirements.txt pins the versions so a teammate \u2014 or you, in four months, on a fresh laptop \u2014 rebuilds the identical environment with two commands. Unpinned dependencies are a slow-motion outage: the library that updates on Tuesday changes the behaviour your code depended on from Monday. Pin everything, commit the file, and treat a dependency upgrade as a change that must pass the same tests as your own code.</p><ol><li>Create the virtual environment and activate it before installing anything.</li><li>Write the transformation as a small function with type hints before writing the script around it.</li><li>Handle the malformed record explicitly: default, validate, count, and log \u2014 never let it crash the run.</li><li>Pin dependencies into requirements.txt and verify a fresh shell reproduces the environment.</li></ol><pre><code># Defensive transformation of model-shaped output \u2014 the pattern you will reuse all course\nraw = [\n    {&quot;text&quot;: &quot;Great service&quot;, &quot;score&quot;: 0.92},\n    {&quot;text&quot;: &quot;Arrived late&quot;, &quot;score&quot;: 0.31},\n    {&quot;text&quot;: &quot;No score on this one&quot;},            # malformed: missing key\n    {&quot;text&quot;: &quot;Damaged box&quot;, &quot;score&quot;: &quot;high&quot;},    # malformed: wrong type\n]\n\ndef clean(records: list[dict]) -&gt; tuple[list[dict], int]:\n    &quot;&quot;&quot;Keep records whose score is a real number in [0, 1]; count the rest.&quot;&quot;&quot;\n    kept, dropped = [], 0\n    for r in records:\n        s = r.get(&quot;score&quot;)\n        if isinstance(s, (int, float)) and 0.0 &lt;= s &lt;= 1.0 and r.get(&quot;text&quot;):\n            kept.append({&quot;text&quot;: r[&quot;text&quot;], &quot;score&quot;: float(s)})\n        else:\n            dropped += 1\n    return kept, dropped\n\nkept, dropped = clean(raw)\npositives = [r[&quot;text&quot;] for r in kept if r[&quot;score&quot;] &gt;= 0.5]\nprint(kept)      # [{&#x27;text&#x27;: &#x27;Great service&#x27;, &#x27;score&#x27;: 0.92}, {&#x27;text&#x27;: &#x27;Arrived late&#x27;, &#x27;score&#x27;: 0.31}]\nprint(dropped)   # 2\nprint(positives) # [&#x27;Great service&#x27;]\n\n# Reproducible environment:\n#   python -m venv .venv &amp;&amp; source .venv/bin/activate\n#   pip install -r requirements.txt        # pinned versions, same everywhere</code></pre><p>A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A pipeline crashes on record 9,412 because one dict lacks the 'score' key. The professional pattern is\u2026",
+        "choices": [
+          "Wrap the whole script in try/except and print 'error'",
+          "Access with .get(), validate type and range, drop-and-count malformed rows, and log them",
+          "Delete the dataset and re-download it",
+          "Sort the records so bad ones come last"
+        ],
+        "answerIndex": 1,
+        "rationale": "Defensive transformation at the boundary: validate, keep the good, count and log the bad.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "What does a virtual environment actually isolate?",
+        "choices": [
+          "The GPU from other processes",
+          "The project's Python interpreter and installed packages from other projects",
+          "The dataset from the model",
+          "Network access"
+        ],
+        "answerIndex": 1,
+        "rationale": "One venv per project stops dependency conflicts between projects.",
+        "type": "recall"
+      },
+      {
+        "prompt": "[r['text'] for r in kept if r['score'] >= 0.5] produces\u2026",
+        "choices": [
+          "A dict of scores",
+          "A list of the text values whose score is at least 0.5",
+          "The count of positive records",
+          "A set of unique texts"
+        ],
+        "answerIndex": 1,
+        "rationale": "A list comprehension transforms and filters in one expression.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Reading a traceback, where do you look first?",
+        "choices": [
+          "The first line",
+          "The last line \u2014 it names the exception type and message; then read frames upward to your code",
+          "The middle frame",
+          "The file with the longest path"
+        ],
+        "answerIndex": 1,
+        "rationale": "Bottom line: what failed. Frames above: how your code got there.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why pin exact versions in requirements.txt?",
+        "choices": [
+          "To make installs slower",
+          "So the environment is reproducible; an unpinned library update can silently change behaviour your code depends on",
+          "Pinned files are smaller",
+          "Providers require it for API keys"
+        ],
+        "answerIndex": 1,
+        "rationale": "Reproducibility: same versions, same behaviour, on every machine.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

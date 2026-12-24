@@ -1,0 +1,956 @@
+{
+  "title": "Emergency Medical Technician (EMT) Workbook",
+  "slug": "emt-apprenticeship-workbook-v2",
+  "sections": [
+    {
+      "sectionNumber": 1,
+      "title": "EMS Systems: History, Components, and Levels of Care",
+      "unit": "EMS Systems, Safety & Professional Practice",
+      "pdfPage": 1,
+      "lessonSlug": "emt-01-ems-systems-overview",
+      "teaching": "The EMT never works as a free agent. Every assessment, medication, and transport decision traces back to a physician medical director working through written protocols (offline direction) or a live voice order (online direction), and every skill you perform must sit inside the EMT scope of practice defined by the National EMS Scope of Practice Model and your state. EMR, EMT, AEMT, and Paramedic are four distinct legal levels: IV lines, intubation, and rhythm interpretation belong to the higher levels, and reaching for them as an EMT is practicing medicine without a license, no matter how urgent the call feels. NREMT certification proves you passed a competency examination; your state license is what actually authorizes you to work.",
+      "prompts": {
+        "explain": "Explain, in your own words, the difference between offline and online medical direction, and give one example of a treatment you would deliver under each type on a chest-pain call.",
+        "checklist": [
+          "List the four national EMS practitioner levels in order",
+          "Write one skill that belongs to the EMT level and one that belongs only to AEMT or Paramedic",
+          "Name the agency that licenses you to practice in your state",
+          "Write the name of your system's medical director role and where protocols are kept"
+        ],
+        "practice": "Draw a four-column scope chart (EMR / EMT / AEMT / Paramedic) and place these ten interventions in the lowest column allowed to perform them: tourniquet, oral glucose, IV fluids, AED, intubation, bag-mask ventilation, nitroglycerin assistance, 12-lead interpretation, splinting, supraglottic airway.",
+        "scenario": "Your partner, an EMT, says: 'The IV will take the paramedic 15 minutes to get here \u2014 just start it, I watched a video.' Write exactly what you would say and do, and which two concepts from this lesson support your answer."
+      }
+    },
+    {
+      "sectionNumber": 2,
+      "title": "Medical-Legal and Ethical Issues in EMS",
+      "unit": "EMS Systems, Safety & Professional Practice",
+      "pdfPage": 2,
+      "lessonSlug": "emt-01-medical-legal-ethics",
+      "teaching": "Consent is the legal foundation of every touch. Competent adults control their own care: they grant expressed consent after being informed, and they may refuse even lifesaving transport if they have decision-making capacity. Patients who cannot decide \u2014 unconscious, hypoxic, intoxicated, or in crisis \u2014 are treated under implied consent. Negligence law then judges what you did against the standard of care through four elements: duty, breach, damages, and causation. Your patient care report is the record that proves or disproves each element years later, which is why refusal documentation must show a capacity assessment, the risks you explained, medical-direction involvement, and a witnessed signature \u2014 not just a signature on a line.",
+      "prompts": {
+        "explain": "Explain why a signed refusal form by itself does NOT protect an EMT, and list the four additional things your refusal documentation must show.",
+        "checklist": [
+          "Write the four elements of negligence in order",
+          "Give one field example each of expressed, implied, and involuntary consent",
+          "List three findings that would make you doubt a refusing patient's capacity",
+          "State who you may share patient information with under HIPAA"
+        ],
+        "practice": "Role-play a refusal: a 58-year-old with pressure-like chest pain, alert and oriented \u00d74, wants to 'sleep it off.' Write your full script \u2014 capacity questions, the risks you disclose, the alternatives you offer, and the exact sentences you would chart afterward.",
+        "scenario": "Mid-transport, your patient with a valid-appearing DNR bracelet arrests. Your partner says the bracelet 'isn't the right color for this state, keep going.' Write what you do in the next two minutes and what you document, and name the resource you contact for direction."
+      }
+    },
+    {
+      "sectionNumber": 3,
+      "title": "EMT Well-Being, Scene Safety, and Infection Control",
+      "unit": "EMS Systems, Safety & Professional Practice",
+      "pdfPage": 3,
+      "lessonSlug": "emt-01-wellbeing-safety",
+      "teaching": "An EMT's first patient is the EMT. Infection control starts with standard precautions \u2014 gloves on every call, eye and respiratory protection matched to the task, ruthless hand hygiene, and immediate sharps discipline \u2014 because hepatitis, HIV, tuberculosis, and influenza do not announce themselves on the dispatch notes. Lifting injuries end more careers than violence does, so leg-driven lifts, a straight back, a close load, and early requests for lift assists are clinical skills, not comforts. Stress is the third exposure: sleep loss, critical incidents, and cumulative calls change judgment and health, and using peer support or a debriefing is the same category of professional act as requesting a second unit. Scene safety has a fixed order \u2014 self, crew, patient, bystanders \u2014 and hazmat work for an EMT stops at recognize, isolate, and notify.",
+      "prompts": {
+        "explain": "Explain why hand hygiene is required even after removing intact gloves, and name two bloodborne and two airborne pathogens an EMT plans around.",
+        "checklist": [
+          "List the minimum PPE for a routine call and the added PPE for childbirth",
+          "Write the four steps of your post-exposure response to a needlestick",
+          "List four body-mechanics rules for lifting the stretcher",
+          "Write the fixed order of scene-safety priorities"
+        ],
+        "practice": "Audit your (imagined) jump kit and uniform for one full shift: list every PPE item you would stage before a respiratory-distress call at 3 a.m., where each item lives, and the exact moment in the call you don each piece.",
+        "scenario": "After a pediatric fatality call, your partner has gone quiet, skipped two meals, and jokes about quitting. Write the conversation you start in the bay, the two resources you name, and the one sentence you will not say."
+      }
+    },
+    {
+      "sectionNumber": 4,
+      "title": "Module 1 Checkpoint: EMS Systems, Law, and Safety",
+      "unit": "EMS Systems, Safety & Professional Practice",
+      "pdfPage": 4,
+      "lessonSlug": "emt-01-checkpoint",
+      "teaching": "Module 1 ties the whole system together: a physician medical director authorizes your care through protocols, your state license defines what your hands may do, consent law governs whether you may touch the patient at all, and negligence law will judge the result against the standard of care using your own documentation. Layered over every call are the safety disciplines \u2014 standard precautions, lifting mechanics, stress management, and a fixed scene-safety order \u2014 that keep the crew functional. This checkpoint section asks you to integrate those ideas rather than recite them: scope, law, and safety collide on real calls, and the EMT who has rehearsed the collisions makes fewer of them in the field.",
+      "prompts": {
+        "explain": "Explain how scope of practice, medical direction, and consent interact on a single call: trace a nitroglycerin administration from the protocol that authorizes it, through the consent you obtain, to the documentation that defends it.",
+        "checklist": [
+          "Name the four practitioner levels and one exclusive skill at each of the top three",
+          "Write the four negligence elements and one chart entry that addresses each",
+          "List the PPE changes between a routine medical call and a childbirth call",
+          "Write your first three actions arriving at a scene with an agitated, armed bystander reported"
+        ],
+        "practice": "Build a one-page 'legal self-audit' you could run after any call: five yes/no questions covering consent, capacity, handoff, confidentiality, and documentation, each with the corrective action if the answer is no.",
+        "scenario": "You arrive to find a 70-year-old who fell, is confused and hypoglycemic, and is pushing your hands away saying 'leave me alone.' Write your reasoning, step by step, for treating or not treating \u2014 naming the consent doctrine you rely on and what you document either way."
+      }
+    },
+    {
+      "sectionNumber": 5,
+      "title": "Body Systems Overview: Organization, Cavities, and Homeostasis",
+      "unit": "Anatomy, Physiology & Medical Terminology",
+      "pdfPage": 5,
+      "lessonSlug": "emt-02-body-systems-overview",
+      "teaching": "The body is a set of interlocking systems holding a narrow internal steady state \u2014 temperature near 98.6\u00b0F, pH 7.35\u20137.45, glucose in range \u2014 through negative-feedback loops that reverse every deviation. Anatomy gives those systems addresses: the thoracic cavity above the diaphragm, four abdominal quadrants below it, retroperitoneal organs hidden behind the lining, and the pelvis ringed in bone. Assessment is applied geography plus applied physiology: right-lower-quadrant pain points at the appendix, and a racing pulse with clamped-down vessels is homeostasis spending its reserves. When compensation fails, the result has a name you will meet all course long \u2014 shock.",
+      "prompts": {
+        "explain": "Explain homeostasis using blood CO\u2082 as your example: name the deviation, the sensor response, and the correction, then state what happens to the patient when that loop is overwhelmed.",
+        "checklist": [
+          "Draw the four abdominal quadrants and place liver, spleen, appendix, and stomach",
+          "List the contents of the thoracic cavity",
+          "Write the normal ranges for temperature and blood pH",
+          "Name two retroperitoneal organs and why their location matters to an EMT"
+        ],
+        "practice": "On a blank torso diagram (draw your own), shade the five major cavities, label the diaphragm, and write one injury per cavity that can kill without external bleeding \u2014 then note the earliest external sign you could detect for each.",
+        "scenario": "A patient with internal bleeding has a pulse of 118, cool clammy skin, and a normal blood pressure. Explain to a new partner, in plain language, why the normal pressure does NOT mean the patient is stable, using the word homeostasis at least twice."
+      }
+    },
+    {
+      "sectionNumber": 6,
+      "title": "Cardiovascular and Respiratory Anatomy and Physiology",
+      "unit": "Anatomy, Physiology & Medical Terminology",
+      "pdfPage": 6,
+      "lessonSlug": "emt-02-cardio-respiratory",
+      "teaching": "The cardiovascular and respiratory systems are one circuit: the right heart sends oxygen-poor blood to the lungs, the alveoli load it, and the left heart drives it to the tissues at a cardiac output equal to heart rate times stroke volume \u2014 about 70 \u00d7 70 mL \u2248 5 L/min at rest, the whole blood volume every minute. That single equation explains most of emergency physiology: when stroke volume falls from bleeding, the heart rate climbs to defend output, and shock is what happens when the arithmetic no longer works. On the air side, the diaphragm moves about 500 mL per breath past 300 million alveoli, and the drive to breathe is rising CO\u2082, not falling oxygen. Every monitor reading in later modules is these two systems reporting their numbers.",
+      "prompts": {
+        "explain": "Explain why the left ventricle has the thickest wall of the four chambers, and trace a drop of blood from the vena cava to the aorta naming every chamber, valve, and vessel in order.",
+        "checklist": [
+          "Write the cardiac output formula and the normal resting value",
+          "Calculate CO for HR 130 \u00d7 SV 35 mL and state what it suggests",
+          "Name the two shockable rhythms an AED treats",
+          "State normal adult tidal volume and respiratory rate range"
+        ],
+        "practice": "Build a two-column drill card: on the left, five values (HR, SV, CO, tidal volume, blood volume); on the right, their normal adult values and the formula or fact that produces each. Quiz yourself aloud until you can produce all five without looking.",
+        "scenario": "Your patient lost blood at a farm accident. HR is 128, skin is pale and cool, and the pressure still reads 108/70. Using HR \u00d7 SV = CO, explain the physiology to the arriving paramedic in three sentences, including why the pressure is the last number to fall."
+      }
+    },
+    {
+      "sectionNumber": 7,
+      "title": "Nervous, Musculoskeletal, and Integumentary Systems",
+      "unit": "Anatomy, Physiology & Medical Terminology",
+      "pdfPage": 7,
+      "lessonSlug": "emt-02-neuro-musculoskeletal",
+      "teaching": "Three systems, three field jobs. The nervous system commands: cerebrum for thought and movement, cerebellum for coordination, brainstem for the breathing and arousal you assess first, and an autonomic accelerator \u2014 the sympathetic branch \u2014 whose fingerprints (racing pulse, clamped vessels, sweaty pale skin) are the visible signature of compensation. The musculoskeletal system is frame and blood bank at once: 206 bones, joints from fused sutures to the mobile shoulder, and fracture spaces that can hide 1,000\u20131,500 mL in a thigh. The skin is barrier, thermostat, and bulletin board \u2014 color, temperature, and moisture report perfusion before any monitor does. Assessment in later modules is these three systems being read in the right order.",
+      "prompts": {
+        "explain": "Explain why a spinal cord injury can produce warm, dry skin and a slow pulse while a bleeding patient shows cold, clammy skin and a fast pulse \u2014 name the system responsible for the difference.",
+        "checklist": [
+          "List the three parts of the brainstem's job that matter most to an EMT",
+          "Write the vertebral counts: cervical, thoracic, lumbar",
+          "State blood loss estimates for femur and pelvis fractures",
+          "Name the three layers of skin and one EMS job of the skin per layer's structures"
+        ],
+        "practice": "Practice the skin read: on three volunteers (or three written profiles), record color, temperature, and moisture findings and write the perfusion conclusion each combination supports \u2014 normal, compensated shock, or heat emergency \u2014 with the physiology in one sentence each.",
+        "scenario": "A patient who fell from a ladder cannot move or feel his legs, his skin is warm and dry, and his pulse is 52. Explain which system is injured, why the vital signs look 'wrong' compared with bleeding shock, and what you will tell the receiving hospital."
+      }
+    },
+    {
+      "sectionNumber": 8,
+      "title": "Medical Terminology and Directional Language",
+      "unit": "Anatomy, Physiology & Medical Terminology",
+      "pdfPage": 8,
+      "lessonSlug": "emt-02-terminology",
+      "teaching": "Medical language is built, not memorized: roots name the structure, prefixes modify it, suffixes finish the thought, and reading a word right-to-left decodes it \u2014 hypoglycemia is low sugar in the blood, dyspnea is difficult breathing, tachycardia is a fast heart. Directional terms anchor every finding to the anatomical position so that 'anterior,' 'distal,' and 'bilateral' mean the same thing in your chart, your radio report, and the hospital's record. Abbreviations are a privilege with rules: the standard field set is safe, invented or error-prone ones \u2014 a 'U' for units, a trailing zero \u2014 have injured real patients. Precision here is not pedantry; it is how a finding survives the handoff intact.",
+      "prompts": {
+        "explain": "Explain the right-to-left reading method for medical terms, then decode these four words part by part: tachypnea, hepatitis, cardiomegaly, and hypoxemia.",
+        "checklist": [
+          "List five roots and the structure each names",
+          "List five prefixes with meanings",
+          "List five suffixes with meanings",
+          "Write the position names: face up, face down, sitting at 45\u00b0"
+        ],
+        "practice": "Translate this radio report into plain English, then translate the plain version back into correct medical terms: 'Elderly male, difficulty breathing, fast pulse, low oxygen, pain in the upper middle abdomen, both lungs noisy at the bases.'",
+        "scenario": "Your partner charts: 'Pt c/o SOB, wound to L arm prox to elbow, Rx given per U.' Identify every terminology or abbreviation problem in the sentence and rewrite it to a standard a jury could read."
+      }
+    },
+    {
+      "sectionNumber": 9,
+      "title": "Module 2 Checkpoint: Anatomy, Physiology, and Terminology",
+      "unit": "Anatomy, Physiology & Medical Terminology",
+      "pdfPage": 9,
+      "lessonSlug": "emt-02-checkpoint",
+      "teaching": "Module 2 is the reference shelf for the rest of the course. The checkpoint section asks you to prove you can move in both directions: from structure to function (what happens when this chamber, vessel, or brain region fails) and from finding to structure (which quadrant, cavity, or system explains this sign). Keep the core numbers at your fingertips \u2014 70 \u00d7 70 \u2248 5 L/min of cardiac output, 5 L of blood, pH 7.35\u20137.45, 33 vertebrae, 1,000\u20131,500 mL hiding in a fractured femur \u2014 because Modules 4 through 8 will spend them constantly. If any checkpoint question exposed a gap, the corrective move is targeted: rebuild the word, redraw the circuit, rerun the equation.",
+      "prompts": {
+        "explain": "Explain the difference between ventilation, respiration, and perfusion, and give one field failure of each (a patient presentation) that an EMT might meet this month.",
+        "checklist": [
+          "Trace blood from the inferior vena cava to the aorta in eight steps",
+          "Compute cardiac output for HR 88 \u00d7 SV 70 mL",
+          "Place these in quadrants: appendix, gallbladder, spleen, sigmoid colon",
+          "Decode: bradypnea, osteoarthritis, gastroenteritis"
+        ],
+        "practice": "Draw the heart as four labeled boxes with arrows, add the great vessels, and annotate the drawing with where an MI, a right-heart failure backup, and pulmonary edema would each 'show up' first.",
+        "scenario": "A trauma patient has a pelvis fracture, HR 124, BP 96/64, and cool mottled legs. Write a five-sentence physiology narrative connecting the fracture's blood-loss capacity, the cardiac output equation, sympathetic compensation, and the narrowing pulse pressure (96 \u2212 64 = 32)."
+      }
+    },
+    {
+      "sectionNumber": 10,
+      "title": "Airway Anatomy, Assessment, and Opening Maneuvers",
+      "unit": "Airway Management & Ventilation",
+      "pdfPage": 10,
+      "lessonSlug": "emt-03-airway-assessment",
+      "teaching": "The airway fails in predictable ways and announces each one: snoring is the tongue, gurgling is liquid, stridor is a narrowed upper airway, and silence with effort is complete obstruction or exhaustion. Your hands answer first \u2014 head tilt\u2013chin lift for medical patients, jaw thrust with in-line stabilization for trauma \u2014 and adjuncts hold what your hands achieve. The OPA belongs only in the unresponsive patient without a gag; the NPA serves the semiconscious patient but is forbidden when a basilar skull fracture is suspected. Every device is sized before it is inserted (mouth corner to jaw angle for the OPA, nostril to earlobe for the NPA), and every intervention is followed by reassessment, because an airway is a condition you maintain, not a task you finish.",
+      "prompts": {
+        "explain": "Explain why the jaw thrust is preferred in trauma but the head tilt\u2013chin lift remains the fallback even when spinal injury is suspected \u2014 what principle decides the conflict?",
+        "checklist": [
+          "Match each sound to its cause: snoring, gurgling, stridor, wheezing",
+          "State the sizing landmarks for the OPA and the NPA",
+          "List three signs of basilar skull fracture",
+          "Write the infant positioning adjustment and why it is needed"
+        ],
+        "practice": "Skills drill: with a partner or manikin, run the sequence position \u2192 adjunct \u2192 reassess five times, alternating OPA and NPA, verbalizing the sizing measurement and the contraindication check aloud before each insertion.",
+        "scenario": "A post-seizure patient is snoring, has a strong gag, and clenched teeth. Your partner reaches for an OPA. Write what you stop, what you choose instead, and the two findings you recheck after placement."
+      }
+    },
+    {
+      "sectionNumber": 11,
+      "title": "Oxygen Therapy: Devices, Flow Rates, and Cylinders",
+      "unit": "Airway Management & Ventilation",
+      "pdfPage": 11,
+      "lessonSlug": "emt-03-oxygen-therapy",
+      "teaching": "Oxygen is dosed like any drug, and the dose is set by the device: nasal cannula 1\u20136 L/min for roughly 24\u201344%, nonrebreather at 10\u201315 L/min for up to about 90%, Venturi adapters for precise fixed concentrations. You titrate to a target \u2014 generally an SpO\u2082 of at least 94%, and 88\u201392% for the chronic CO\u2082 retainer \u2014 while remembering the oximeter's failure modes, including its falsely reassuring reading in carbon monoxide poisoning. Supply is the other half of the dose: cylinder duration equals (pressure \u2212 200) \u00d7 tank constant \u00f7 flow, with constants 0.16 for D, 0.28 for E, and 1.56 for M. The EMT who runs that arithmetic at the bedside never watches a bag deflate halfway to the hospital.",
+      "prompts": {
+        "explain": "Explain why 'the more oxygen the better' is wrong: name two situations where overshooting the saturation target harms patients, and state the correct targets for a general patient and a COPD patient.",
+        "checklist": [
+          "Write device, flow range, and FiO\u2082 for cannula, simple mask, nonrebreather, and Venturi",
+          "Memorize the three tank constants: D, E, M",
+          "List three conditions that make SpO\u2082 readings unreliable",
+          "State the safe residual pressure used in duration math"
+        ],
+        "practice": "Run five duration calculations from written scenarios (vary tank size, starting pressure, and flow), showing each step of the formula, then state for each whether the cylinder survives a 30-minute transport.",
+        "scenario": "Your patient with COPD is at 86% on room air, working hard to breathe, and your partner refuses oxygen: 'You'll knock out his drive to breathe.' Write your response, the device and target you choose, and the two ventilation findings you monitor continuously."
+      }
+    },
+    {
+      "sectionNumber": 12,
+      "title": "Ventilation: Bag-Mask Technique and Airway Adjuncts in Practice",
+      "unit": "Airway Management & Ventilation",
+      "pdfPage": 12,
+      "lessonSlug": "emt-03-ventilation-bvm",
+      "teaching": "Bag-mask ventilation is a dosed intervention like oxygen: adults at 10\u201312 breaths per minute, infants and children at 20\u201330, each breath over about 1 second with only enough volume \u2014 roughly 500\u2013600 mL in an adult \u2014 to raise the chest. More is worse: hyperventilation raises intrathoracic pressure, cuts venous return, and fills the stomach, trading oxygenation for aspiration risk and falling cardiac output. Technique carries the dose: two rescuers whenever possible, one owning the seal and jaw with both hands while the other bags; one rescuer uses the E-C clamp and lifts the face into the mask. The bag talks back through compliance \u2014 a bag that stiffens is reporting obstruction or a tension pneumothorax \u2014 and the chest, color, heart rate, and SpO\u2082 grade every breath you give.",
+      "prompts": {
+        "explain": "Explain the physiology of why hyperventilating a cardiac arrest patient reduces survival, tracing the chain from bag rate to venous return to cardiac output.",
+        "checklist": [
+          "Write ventilation rates for apneic adult, child, and infant with pulses",
+          "List the steps of the two-rescuer BVM setup in order",
+          "Name three signs of adequate ventilation",
+          "State the oxygen flow and reservoir requirement for near-100% delivery"
+        ],
+        "practice": "Manikin drill with a timer: ventilate an adult manikin at 10\u201312/min for two full minutes while a partner counts rate, watches chest rise, and calls out any breath that is too fast or too large; then switch roles and repeat at the pediatric rate.",
+        "scenario": "Mid-transport your apneic patient's abdomen is visibly swelling and the bag feels normal. Write your diagnosis, the three technique corrections you make immediately, and what you prepare for in case she vomits."
+      }
+    },
+    {
+      "sectionNumber": 13,
+      "title": "Suctioning, Airway Emergencies, and Special Airway Situations",
+      "unit": "Airway Management & Ventilation",
+      "pdfPage": 13,
+      "lessonSlug": "emt-03-suctioning-special",
+      "teaching": "Suctioning is timed because the catheter steals oxygen while it clears debris: 15 seconds maximum for an adult, 10 for a child, 5 for an infant, with re-oxygenation between passes and a rigid Yankauer measured mouth-corner to earlobe. Choking care splits by age and consciousness \u2014 abdominal thrusts (chest thrusts in pregnancy) for the responsive adult or older child, back slaps and chest thrusts for the infant, CPR with a visual mouth check for anyone who becomes unresponsive, and no blind finger sweeps at any age. Special airways follow simple first moves: a distressed tracheostomy is a mucus plug until proven otherwise, so suction the tube; a bleeding face drains best sitting up and leaning forward with suction running. Equipment discipline underlies all of it \u2014 a suction unit checked at shift start or not at all.",
+      "prompts": {
+        "explain": "Explain why suction passes are time-limited and why the limit shrinks with patient size, then state what you do between passes.",
+        "checklist": [
+          "Write suction time limits for adult, child, infant",
+          "List the infant choking sequence in order",
+          "State the two modifications to standard choking care (pregnancy; unresponsive patient)",
+          "Name the first action for a tracheostomy patient in distress"
+        ],
+        "practice": "Set up a suction station from scratch: assemble unit, tubing, canister, and both catheter types, test vacuum, and verbalize the equipment check you would document at shift start \u2014 then time three adult suction passes against the 15-second limit.",
+        "scenario": "A nursing-home patient with a tracheostomy is cyanotic, the tube whistles, and staff are panicking. Write your first four actions in order and the sentence you say to the staff member you assign to bring the patient's spare tube and obturator."
+      }
+    },
+    {
+      "sectionNumber": 14,
+      "title": "Module 3 Checkpoint: Airway and Ventilation",
+      "unit": "Airway Management & Ventilation",
+      "pdfPage": 14,
+      "lessonSlug": "emt-03-checkpoint",
+      "teaching": "Module 3 is one continuous discipline: assess the airway by sound, open it with hands before devices, size every adjunct, dose oxygen by device and target saturation, ventilate at rates that protect cardiac output and the stomach, and clear liquid or solid obstructions within strict time and age rules. The checkpoint section now asks you to integrate across those skills, because real airway calls do not announce which sub-skill they are testing \u2014 the vomiting overdose patient needs positioning, an NPA, suction discipline, and assisted ventilation in the same five minutes. Work the scenarios below as full sequences, in order, out loud.",
+      "prompts": {
+        "explain": "Explain the complete airway sequence for an unresponsive overdose patient who is snoring and breathing 6 times a minute: every step in order, with the rate and device numbers attached.",
+        "checklist": [
+          "Write the four airway sounds and their causes",
+          "State BVM rates for adult and infant with a pulse",
+          "Compute the duration of an M cylinder (1.56) at 2,200 psi running 15 L/min",
+          "List the steps when a choking patient becomes unresponsive"
+        ],
+        "practice": "Timed integrated drill: on a manikin, go from discovery (snoring, slow rate) through positioning, NPA insertion, suction pass within limits, and one minute of assisted BVM ventilation at the correct rate, narrating each decision as you make it.",
+        "scenario": "Your only oxygen cylinder reads 600 psi (E tank) and the nonrebreather patient is 20 minutes from the hospital. Show the math, state your decision, and write the radio call you make about it."
+      }
+    },
+    {
+      "sectionNumber": 15,
+      "title": "Scene Size-Up and the Primary Assessment",
+      "unit": "Patient Assessment",
+      "pdfPage": 15,
+      "lessonSlug": "emt-04-scene-primary",
+      "teaching": "Assessment begins before contact: the size-up reads safety, mechanism or nature of illness, patient count, and resource needs from the doorway, because the findings there \u2014 the second patient, the intrusion, the medication bottles \u2014 redirect the whole call. The primary assessment then runs in a fixed order with treatment attached: general impression, responsiveness by AVPU, airway, breathing, circulation (with catastrophic bleeding controlled the moment it is seen), and a spoken priority decision. Nothing in the sequence is paperwork; each step either fixes a life threat or proves one absent. The loop repeats after every intervention and every move, because patients change and first impressions expire.",
+      "prompts": {
+        "explain": "Explain why the primary assessment is described as a treatment loop rather than a checklist, using one airway and one circulation example.",
+        "checklist": [
+          "List the five elements of scene size-up",
+          "Write the AVPU scale with a patient example for each letter",
+          "State three findings that make a patient high priority",
+          "Write the circulation findings you assess in the primary survey"
+        ],
+        "practice": "Walk three written scenarios (a fall from a roof, an overdose in a bathroom, a two-car crash) and produce a 20-second doorway size-up for each: safety threats, MOI/NOI, patient count, and the first resource you request.",
+        "scenario": "You find one patient moaning in a car and your partner starts a secondary assessment. From the back seat you hear a child crying who was not in the dispatch notes. Write what you say, what changes about the call, and which size-up step your partner skipped."
+      }
+    },
+    {
+      "sectionNumber": 16,
+      "title": "Patient Assessment Laboratory: The Full Sequence Under Pressure",
+      "unit": "Patient Assessment",
+      "pdfPage": 16,
+      "lessonSlug": "emt-04-assessment-simulation",
+      "teaching": "The Patient Assessment Lab exists to make the sequence automatic: size-up, general impression, responsiveness and glucose, airway, breathing, circulation, priority decision, history, secondary assessment, reassessment \u2014 run as a loop under time pressure, with a patient who deteriorates when the order breaks. Its three designed punishments mirror the field's three classic errors: sequence drift (vitals before airway), fixation (the loud injury hiding the quiet one), and skipped reassessment (the stable patient who was not rechecked). This workbook section is your lab notebook: record each run, name the branch points where the case turned, and write the correction before you run it again. Repetition with reflection is what converts a checklist into a reflex.",
+      "prompts": {
+        "explain": "Explain the difference between what the simulation can certify (decision sequence) and what it cannot (psychomotor competence), and name where each is actually verified in your program.",
+        "checklist": [
+          "Write the ten steps of the lab sequence in order",
+          "Note your reassessment interval for stable and unstable patients",
+          "List the lab's three designed failure patterns",
+          "Record the simId and simulator name for this lesson's lab"
+        ],
+        "practice": "Run the lab twice. After each run, log: your priority decision and its timing, the first branch point where the case changed, one cue you noticed late, and one specific behavior you will change on the next run.",
+        "scenario": "In your second run, deliberately delay the airway intervention by one step and record what the patient does. Then write a short analysis: which real-world habit does that delay represent, and what cue should have interrupted it?"
+      }
+    },
+    {
+      "sectionNumber": 17,
+      "title": "History Taking and Vital Signs: SAMPLE, OPQRST, and the Numbers",
+      "unit": "Patient Assessment",
+      "pdfPage": 17,
+      "lessonSlug": "emt-04-history-vitals",
+      "teaching": "History and vitals convert a sick-looking patient into a documented, trendable case. SAMPLE guarantees the six history elements every receiving clinician will ask for; OPQRST turns 'it hurts' into onset, character, radiation, severity, and time course. Vital signs only mean something against age-specific normals \u2014 an infant's pulse of 140 is health, an adult's is alarm \u2014 and the Glasgow Coma Scale compresses brain function into three scored behaviors that must be charted by component (E3 V4 M5), not as a bare total. A single set of vitals is a photograph; serial sets are the film. Your job is to shoot the film: baseline, trend, and the glucose check on every altered patient, without exception.",
+      "prompts": {
+        "explain": "Explain why trending vital signs matters more than any single set, and give an example of a 'normal' single value that becomes alarming as the second point of a trend.",
+        "checklist": [
+          "Write out SAMPLE and OPQRST in full",
+          "List normal pulse/respiration ranges for adult, toddler, and infant",
+          "Compute GCS for: eyes to voice, confused words, localizes pain",
+          "State the glucose threshold that defines hypoglycemia"
+        ],
+        "practice": "Take full vital signs (pulse, respirations counted covertly, BP, SpO\u2082 if available) on two volunteers, chart them with GCS components and pupil findings, and write the one-line interpretation you would give in a radio report for each.",
+        "scenario": "A 6-year-old post-fall is drowsy: eyes open to voice, she speaks in confused phrases, and she pulls away from a trapezius pinch. Compute her GCS by components, state her transport priority, and write the exact radio sentence reporting her neurologic status."
+      }
+    },
+    {
+      "sectionNumber": 18,
+      "title": "Secondary Assessment, Reassessment, and Documentation",
+      "unit": "Patient Assessment",
+      "pdfPage": 18,
+      "lessonSlug": "emt-04-secondary-reassessment",
+      "teaching": "The secondary assessment is a search strategy: focused for the talking medical patient, head-to-toe with DCAP-BTLS for the trauma patient and the unresponsive, always including the quiet evidence \u2014 medic-alert tags, medication lists, the back you only see on the log roll. Reassessment converts that search into surveillance: every 5 minutes for the unstable, every 15 for the stable, and after every intervention, with specific questions about airways, bleeding, and splint perfusion. Documentation is the third discipline: objective language, timed entries, pertinent negatives, corrections made transparently, and a structured handoff that ends only when another clinician accepts the patient. Together these habits are how a 20-minute encounter becomes a record that protects the patient's next hour and your next decade.",
+      "prompts": {
+        "explain": "Explain why the full secondary assessment of an unstable trauma patient belongs in the moving ambulance rather than on the roadside, and name the two competing risks the decision balances.",
+        "checklist": [
+          "Write out DCAP-BTLS in full",
+          "State reassessment intervals and three intervention-effect checks",
+          "List six required elements of a complete PCR",
+          "Write the elements of a structured radio report in order"
+        ],
+        "practice": "Documentation exercise: from a written scenario provided by your instructor (or one you invent with six findings, two interventions, and three vital-sign sets), produce a complete PCR narrative and a 30-second radio report; then trade with a partner and audit each other's for objective language and missing times.",
+        "scenario": "Your reassessment at minute 10 shows a trauma patient's BP has fallen from 118/76 to 92/60 and the pulse risen from 104 to 128. Write your next three actions and the exact updated radio report you transmit."
+      }
+    },
+    {
+      "sectionNumber": 19,
+      "title": "Module 4 Checkpoint: Patient Assessment",
+      "unit": "Patient Assessment",
+      "pdfPage": 19,
+      "lessonSlug": "emt-04-checkpoint",
+      "teaching": "Module 4's checkpoint closes the assessment foundation: a fixed sequence (size-up, primary, history, secondary, reassessment) that produces comparable, trendable data on every patient, in language \u2014 SAMPLE, OPQRST, DCAP-BTLS, GCS components \u2014 that the whole system shares. The workbook work here is deliberately integrative: full cases that force the sequence to run end-to-end, with numbers that change between the first and second set of vitals so the trend, not the snapshot, drives your decisions. If the checkpoint exposed a weak step, name it precisely \u2014 'my GCS verbal scoring in children' is fixable in an evening; 'assessment' is not a study plan.",
+      "prompts": {
+        "explain": "Explain the relationship between the primary assessment and the priority decision, and describe what changes in your behavior (scene time, assessment location, radio traffic) when the decision flips from low to high priority.",
+        "checklist": [
+          "Write the primary assessment order and the AVPU grades",
+          "Compute GCS for eyes-to-pain, inappropriate words, abnormal extension",
+          "Give normal vitals for a 6-month-old",
+          "List what a reassessment must recheck after a splint is applied"
+        ],
+        "practice": "Full-case documentation drill: invent a two-patient car-crash case and produce, for the sicker patient, a complete PCR narrative including size-up, primary findings, SAMPLE/OPQRST, two trended vital sets, GCS by components, interventions with responses, and a radio report.",
+        "scenario": "A medical patient's vitals move from 128/82, pulse 88 to 104/68, pulse 116 over 15 minutes while his abdominal pain worsens. Write your interpretation, your priority decision, and the three things you do before the next reassessment interval arrives."
+      }
+    },
+    {
+      "sectionNumber": 20,
+      "title": "Pharmacology Principles and the EMT Medication List",
+      "unit": "Pharmacology & Medication Administration",
+      "pdfPage": 20,
+      "lessonSlug": "emt-05-pharm-principles",
+      "teaching": "The EMT formulary is short on purpose: oxygen, oral glucose, aspirin, nitroglycerin assistance, epinephrine auto-injector, naloxone, and albuterol \u2014 each with one indication story, one dose, one route, and a short list of ways it can hurt. The discipline is the six questions asked before every administration: what is it, why give it, when must I not, how much by what route, what does it do, and what can go wrong. Two categories organize the list legally: medications you carry and give, and the patient's own prescribed medications you assist with. Anything outside the protocol list is outside your scope, no matter who hands it to you or how reasonable it sounds at the scene.",
+      "prompts": {
+        "explain": "Explain the difference between carrying a medication and assisting with a patient's own medication, and sort the EMT list into the two categories with one legal implication of the distinction.",
+        "checklist": [
+          "Write the six pre-administration questions",
+          "Give dose and route for aspirin, epinephrine (adult and pediatric), and oral glucose",
+          "Define agonist and antagonist with one EMT drug each",
+          "State the two route families and one example of each in EMT practice"
+        ],
+        "practice": "Build a pocket drug card for the seven core EMT medications: name, indication, contraindication, dose/route, action, and top side effect \u2014 small enough to fit a glove pouch, complete enough to pass a protocol quiz from it.",
+        "scenario": "A well-meaning bystander offers her own prescription pain medication for your trauma patient and insists 'it works great.' Write your refusal \u2014 polite, final, and scope-based \u2014 and the alternative comfort measures you offer instead."
+      }
+    },
+    {
+      "sectionNumber": 21,
+      "title": "Administering Medications: Rights, Routes, and the Core Drugs",
+      "unit": "Pharmacology & Medication Administration",
+      "pdfPage": 21,
+      "lessonSlug": "emt-05-administration",
+      "teaching": "Administration is a ritual with no shortcuts: confirm indication, run the contraindication check aloud, verify the rights and the expiration, explain, give with correct technique, reassess, and document drug, dose, route, time, and response. Each core drug adds its own non-negotiables \u2014 aspirin chewed, nitroglycerin only with an adequate pressure and no recent ED medication, epinephrine into the lateral thigh for a full 10 seconds with no absolute contraindication in anaphylaxis, naloxone titrated to breathing rather than alertness, oral glucose only for a patient who can swallow, albuterol coached or nebulized for bronchospasm. The reassessment is part of the dose: a medication whose effect nobody checked is a medication half given.",
+      "prompts": {
+        "explain": "Explain why nitroglycerin requires a blood pressure and an ED-medication question while epinephrine in anaphylaxis has no absolute contraindication \u2014 what makes the risk calculus different?",
+        "checklist": [
+          "Write the universal administration sequence in order",
+          "Give dose, route, and one contraindication for each of the six core drugs",
+          "State naloxone's duration and the transport implication",
+          "State the post-nitro reassessment interval and dose limit"
+        ],
+        "practice": "Technique stations: practice the auto-injector on a trainer (thigh, 10-second hold, verbalized checks), the MDI with a spacer on a partner, and a full nitroglycerin assist role-play including the BP check and the ED-medication question asked word-for-word.",
+        "scenario": "Five minutes after a nitro dose, your chest-pain patient's BP falls from 124/80 to 84/58 and he feels faint. Write your next four actions in order and the documentation entry for the event."
+      }
+    },
+    {
+      "sectionNumber": 22,
+      "title": "Module 5 Checkpoint: Pharmacology",
+      "unit": "Pharmacology & Medication Administration",
+      "pdfPage": 22,
+      "lessonSlug": "emt-05-checkpoint",
+      "teaching": "Module 5's checkpoint confirms the formulary as a working system rather than a list: each drug tied to its indication, its dose and route, its contraindication trap, and its reassessment. The workbook section pushes past recall into the moments where medication errors actually happen \u2014 the rushed assist, the unasked question, the unrecorded dose. Complete the drug-table exercise from memory before checking the lesson; the gaps it exposes are precisely the gaps a 3 a.m. call would find. Pharmacology competence for an EMT is narrow and deep: seven drugs, zero improvisation. Every dose and contraindication in this module should be reachable from memory in seconds, in the dark, with a patient waiting and no reference card in reach \u2014 that fluency, not the drug list itself, is what this checkpoint certifies.",
+      "prompts": {
+        "explain": "Explain why the EMT medication list is deliberately short, and connect that design to scope of practice and patient safety in two or three sentences.",
+        "checklist": [
+          "Reproduce the full EMT drug table from memory: drug, dose, route, indication",
+          "List the three nitroglycerin hard stops",
+          "State epinephrine's repeat interval in anaphylaxis",
+          "Write the documentation five elements for any administration"
+        ],
+        "practice": "Error-hunt exercise: read three written medication scenarios seeded with one error each (wrong route, missed contraindication, missing reassessment), identify each error, and write the corrected sequence for each scenario.",
+        "scenario": "Your patient took his own nitro before you arrived \u2014 two doses, pain unchanged, BP now 96/64. Write your assessment of the situation, whether you assist a third dose, and the medical-direction call you make."
+      }
+    },
+    {
+      "sectionNumber": 23,
+      "title": "Shock: Pathophysiology, Types, and Field Management",
+      "unit": "Shock, Resuscitation & BLS",
+      "pdfPage": 23,
+      "lessonSlug": "emt-06-shock",
+      "teaching": "Shock is cellular starvation, staged by the body's ability to compensate: sympathetic tachycardia and vasoconstriction first defend the pressure while tissues already suffer, then fail, then fail irreversibly. The classification is mechanical \u2014 pump, fluid, container, obstruction \u2014 and each type writes a recognizable field picture, from the cool clammy bleeder to the warm bradycardic cord injury that breaks the tachycardia rule. EMT treatment is deliberately narrow: stop the bleeding, give oxygen, preserve warmth, position, and move \u2014 because volume replacement belongs to ALS and the definitive fix for most shock lives in a hospital. Your trend chart, taken every five minutes, is how the receiving team sees the trajectory you witnessed.",
+      "prompts": {
+        "explain": "Explain why a normal blood pressure does not exclude shock, tracing the compensated stage through the cardiac output equation from Module 2.",
+        "checklist": [
+          "List the four shock categories with one cause each",
+          "State the signs of compensated versus decompensated shock",
+          "Write the approximate blood-loss volumes for a 70-kg adult at each stage",
+          "Name the shock type with warm skin and bradycardia and its mechanism"
+        ],
+        "practice": "Classification drill: write six one-line patient vignettes (one per shock type plus two distractors) and sort them by category, defending each sort with the two findings that decided it.",
+        "scenario": "Your trauma patient's vitals trend 118/78 \u2192 106/80 \u2192 94/70 with pulse climbing 108 \u2192 124 \u2192 138. Write your stage assessment at each set, and the radio report you send after the third set."
+      }
+    },
+    {
+      "sectionNumber": 24,
+      "title": "BLS and CPR: Compressions, Airway, and Age-Specific Technique",
+      "unit": "Shock, Resuscitation & BLS",
+      "pdfPage": 24,
+      "lessonSlug": "emt-06-bls-cpr",
+      "teaching": "CPR quality is arithmetic performed by your shoulders: 100\u2013120 compressions a minute, 2\u20132.4 inches deep in the adult (about 2 in the child, 1.5 in the infant \u2014 always near one-third of chest depth), full recoil, compressor changes every two minutes, and no pause longer than ten seconds. The chain of survival explains why those numbers matter: survival in fibrillation falls roughly 7\u201310% per minute without CPR and defibrillation, so the EMT's links \u2014 immediate compressions, restrained ventilation, fast defibrillation \u2014 are where outcomes are decided. Special situations modify the edges, not the core: displace the pregnant uterus leftward, ventilate the drowned patient early, handle the hypothermic patient gently and transport, and stop only for the protocol reasons \u2014 obvious death, valid DNR, danger, or a physician's order.",
+      "prompts": {
+        "explain": "Explain the physiology connecting compression fraction and full recoil to coronary perfusion \u2014 why do pauses and leaning each reduce the chance of ROSC?",
+        "checklist": [
+          "Write rate, depth, and ratio for adult, child (two-rescuer), and infant CPR",
+          "List the six links of the chain of survival",
+          "State the compressor-switch interval and maximum pause",
+          "Give the arrest modification for pregnancy and for hypothermia"
+        ],
+        "practice": "Manikin drill with a metronome at 110: perform two 2-minute compression rounds with a partner switching on time, and have the partner score depth consistency, recoil, and pause length for rhythm checks \u2014 then trade and compare scores.",
+        "scenario": "You arrive at a drowning arrest: a 6-year-old pulled from a pool, apneic and pulseless, bystanders frozen. Write your first five actions in order, including the ratio you use with your partner and why ventilation matters more here than in a witnessed adult collapse."
+      }
+    },
+    {
+      "sectionNumber": 25,
+      "title": "AED Use and Cardiac Arrest Management",
+      "unit": "Shock, Resuscitation & BLS",
+      "pdfPage": 25,
+      "lessonSlug": "emt-06-aed-arrest",
+      "teaching": "The AED shocks exactly two rhythms \u2014 ventricular fibrillation and pulseless ventricular tachycardia \u2014 and the resuscitation is choreographed around that fact: pads on during compressions, a cleared patient and a single shock, then compressions resumed instantly for a full two-minute cycle before reanalysis. Pediatric care attenuates the dose when equipment allows and uses adult pads without hesitation when it does not. The EMT's cause-hunting is focused on the reversible problems inside EMT scope \u2014 hypoxia, bleeding, cold, opioids \u2014 while ALS handles the rest of the Hs and Ts. ROSC converts the call rather than ending it: titrated oxygen, supported ventilation, five-minute vitals, and fast transport, with the AED still attached because rearrest is a when, not an if, in the first fragile minutes.",
+      "prompts": {
+        "explain": "Explain why compressions resume immediately after a shock instead of pausing for a pulse check, using coronary perfusion pressure in your answer.",
+        "checklist": [
+          "Name the two shockable and two non-shockable arrest rhythms",
+          "State pediatric AED rules by age/weight and the fallback",
+          "List the EMT-fixable Hs and Ts",
+          "Write the post-ROSC oxygen target and vital-sign interval"
+        ],
+        "practice": "Arrest choreography drill: with a training AED and manikin, run three full cycles with a partner \u2014 pads during compressions, clear-and-shock, instant resumption, compressor swap \u2014 while a third person times every pause against the 10-second limit.",
+        "scenario": "Your patient achieves ROSC at minute 14, then rearrests in the ambulance at minute 19. Write your actions in order and the times you will document for the full resuscitation record."
+      }
+    },
+    {
+      "sectionNumber": 26,
+      "title": "Module 6 Checkpoint: Shock and Resuscitation",
+      "unit": "Shock, Resuscitation & BLS",
+      "pdfPage": 26,
+      "lessonSlug": "emt-06-checkpoint",
+      "teaching": "Module 6 joins two halves of the same emergency: shock is perfusion failing by degrees, and cardiac arrest is perfusion at zero. The checkpoint section asks you to move between them \u2014 staging the bleeding patient whose pressure still reads normal, choosing compression parameters by the patient's size without hesitating, and running the AED cycle as choreography rather than improvisation. Keep the through-line in view: every number in this module is a time-buying device. Compensation buys minutes, compressions buy minutes, and the shock buys the heart a chance \u2014 the EMT's craft is spending those minutes on transport and definitive care rather than on delay.",
+      "prompts": {
+        "explain": "Explain the relationship between compensated shock and cardiac arrest as points on one perfusion continuum, and name the EMT intervention that matters most at each point.",
+        "checklist": [
+          "Give blood volume and 40% loss for a 70-kg adult",
+          "Write CPR parameters for all three age groups in a single table",
+          "List the four shock types and their container/pump/fluid/obstruction logic",
+          "State the AED pad placement and the pediatric fallback"
+        ],
+        "practice": "Build a one-page arrest-and-shock quick reference: shock stages down the left, CPR numbers across the top, AED cycle steps down the right \u2014 then test it against three timed vignettes, finding each answer on the page within 15 seconds.",
+        "scenario": "A 3-year-old pulled from a pond is in arrest; your partner starts compressions at an adult depth and rate while you set up the AED with adult pads only. Write every correction you make, with the correct numbers, in the order you make them."
+      }
+    },
+    {
+      "sectionNumber": 27,
+      "title": "Cardiac Emergencies: Chest Pain, ACS, and Heart Failure",
+      "unit": "Medical Emergencies",
+      "pdfPage": 27,
+      "lessonSlug": "emt-07-cardiac",
+      "teaching": "Cardiac emergencies are sorted by story: angina is exertional ischemia that rests away in minutes, infarction is a blocked artery killing muscle on a 90-minute reperfusion clock, and dissection, embolism, and failure each carry a signature \u2014 tearing pain to the back, sudden pleuritic dyspnea after immobility, orthopnea with crackles and pink froth. The EMT's contribution is pattern recognition plus four acts: rest the patient completely, chew the aspirin early, assist nitroglycerin only through its safety checks, and notify the hospital so the catheterization lab is waiting. Atypical presentations \u2014 the diabetic's 'indigestion,' the elderly woman's fatigue \u2014 are where suspicion earns its keep, because the heart that is not suspected is the heart that arrests in your stairwell.",
+      "prompts": {
+        "explain": "Explain 'time is muscle' quantitatively: what is happening to myocardium during an MI, what is the door-to-balloon goal, and which three EMT actions shorten the total ischemic time?",
+        "checklist": [
+          "Contrast angina and MI across onset, duration, relief, and symptoms",
+          "List the EMT ACS sequence in order",
+          "Give three atypical MI presentations and the populations prone to them",
+          "State the CHF positioning and the reason behind it"
+        ],
+        "practice": "Case-sorting drill: write eight chest-pain vignettes (two MI, one angina, one dissection, one PE, one CHF, two non-cardiac) and sort them, naming the deciding clue in each and the first EMT action for the four dangerous ones.",
+        "scenario": "Your 68-year-old diabetic patient insists his epigastric burning is 'just reflux' and wants to sign a refusal. He is pale and sweaty. Write your refusal-discouragement conversation, the capacity points you document, and the medical-direction call you make."
+      }
+    },
+    {
+      "sectionNumber": 28,
+      "title": "Respiratory Emergencies: Asthma, COPD, and Respiratory Failure",
+      "unit": "Medical Emergencies",
+      "pdfPage": 28,
+      "lessonSlug": "emt-07-respiratory",
+      "teaching": "Respiratory emergencies are graded by work and mind before they are graded by number: rate, accessory muscles, speech, sounds, and mentation tell you whether the patient is compensating or failing, and the oximeter advises rather than decides. The diseases separate by pattern \u2014 asthma's reversible expiratory wheeze, COPD's chronic decline with an 88\u201392% oxygen target, pneumonia's fever and focal crackles, embolism's sudden pain with clear lungs. Treatment climbs a ladder \u2014 position, titrated oxygen, bronchodilator, assisted ventilation \u2014 and the two fatal errors are waiting too long on the tiring patient and trusting a reassuring saturation while the work of breathing climbs. The silent chest of the exhausted asthmatic is the module's emblem: quiet is not the same as better.",
+      "prompts": {
+        "explain": "Explain why a disappearing wheeze in a tiring asthmatic is an ominous sign, tracing the airflow physiology, and state your next three actions.",
+        "checklist": [
+          "List the severity markers of respiratory distress in assessment order",
+          "Contrast asthma and COPD exacerbation across age, history, and oxygen target",
+          "Give the presentation signatures of pneumonia and pulmonary embolism",
+          "Write the respiratory escalation ladder in order"
+        ],
+        "practice": "Severity-grading drill: from six written vignettes, grade each patient mild/moderate/severe/failure using rate, speech, sounds, and mentation \u2014 then assign the first treatment step on the ladder for each and defend it in one sentence.",
+        "scenario": "Your COPD patient on 2 L/min sits at 90% but is growing drowsy with a respiratory rate falling from 26 to 10. Explain what is happening, why the saturation is lying to you, and the intervention you start."
+      }
+    },
+    {
+      "sectionNumber": 29,
+      "title": "Neurologic Emergencies: Stroke, Seizure, and Altered Mental Status",
+      "unit": "Medical Emergencies",
+      "pdfPage": 29,
+      "lessonSlug": "emt-07-neurologic",
+      "teaching": "Neurologic emergencies run on information and clocks. Stroke care is a race gated by last known well: your Cincinnati or BE-FAST findings, your glucose check that unmasks the great mimic, your nothing-by-mouth discipline, and your early stroke-center notification are the treatment as surely as the hospital's thrombolytic. Seizure care inverts the instinct to intervene \u2014 protect, time, insert nothing, roll and recover \u2014 until status epilepticus flips it back to oxygen, ventilation, and ALS speed. Altered mental status is the module's discipline test: AEIOU-TIPS worked in order, the four EMT-reversible causes hunted first, and no anchoring on the smell of alcohol while a glucose of 40 or a bleeding brain goes unexamined.",
+      "prompts": {
+        "explain": "Explain why last known well \u2014 not the time found \u2014 gates stroke treatment, and describe the two hospital therapies whose windows it controls.",
+        "checklist": [
+          "Write the Cincinnati scale elements and the BE-FAST additions",
+          "List seizure-phase care for tonic-clonic, postictal, and status",
+          "Write out AEIOU-TIPS in full",
+          "Name the four EMT-reversible causes of altered mental status"
+        ],
+        "practice": "Stroke drill: run three vignettes and for each produce the full stroke package \u2014 scale findings element by element, LKW with its source, glucose, position, destination, and the exact notification sentence.",
+        "scenario": "A postictal patient is confused and combative; bystanders insist he is 'just drunk' and you can smell alcohol. Write your differential in AEIOU-TIPS order and the three checks you complete before accepting any explanation."
+      }
+    },
+    {
+      "sectionNumber": 30,
+      "title": "Endocrine, Allergic, and Toxicologic Emergencies",
+      "unit": "Medical Emergencies",
+      "pdfPage": 30,
+      "lessonSlug": "emt-07-metabolic-allergy-tox",
+      "teaching": "Chemistry emergencies present through the brain and airway, and each has a decisive EMT act. Hypoglycemia \u2014 glucose under 70 with a starving brain imitating stroke, seizure, and drunkenness \u2014 is reversed with 15 grams of oral glucose in the patient who can swallow, and never by mouth in the one who cannot. Anaphylaxis has exactly one first-line drug, epinephrine into the thigh, and punishes delay and antihistamine detours. Poisonings are read as toxidromes \u2014 opioid, sympathomimetic, cholinergic \u2014 while the ABCs are supported, containers are collected, and poison control is consulted. Carbon monoxide adds the scene-safety lesson: the rescuer who walks into the atmosphere becomes the next patient, and the oximeter will lie reassuringly over the whole scene.",
+      "prompts": {
+        "explain": "Explain why hypoglycemia is called the great imitator, listing four presentations it produces and the single check that unmasks all of them.",
+        "checklist": [
+          "Give glucose thresholds and the 15-g rule with its recheck interval",
+          "Contrast DKA and HHNS across type, glucose, ketones, and onset",
+          "Write anaphylaxis signs by system and the epinephrine doses by age",
+          "Name the four toxidromes in the lesson with one signature sign each"
+        ],
+        "practice": "Toxidrome sorting drill: create six case cards (opioid, sympathomimetic, cholinergic, CO, alcohol withdrawal, hypoglycemia) with five findings each; sort them blind, then write the first EMT action for each card.",
+        "scenario": "A bee-sting patient improves beautifully after one epinephrine dose and demands to sign a refusal because 'the shot fixed it.' Explain biphasic reaction risk in your refusal discussion and document the capacity conversation."
+      }
+    },
+    {
+      "sectionNumber": 31,
+      "title": "Environmental Emergencies and Abdominal, GU, and Hematologic Emergencies",
+      "unit": "Medical Emergencies",
+      "pdfPage": 31,
+      "lessonSlug": "emt-07-environmental-abdominal",
+      "teaching": "Environmental and abdominal emergencies punish vague thinking. Heat illness is a spectrum whose end \u2014 heat stroke, temperature over 104\u00b0F with a failing brain \u2014 is treated by cooling as aggressively as arrest is treated with compressions, while hypothermia inverts every instinct: gentle hands, horizontal patient, core-first warmth, and a full minute spent finding a pulse before declaring arrest. The abdomen's killers announce themselves by pattern rather than drama \u2014 the ruptured aneurysm's pain-pressure-mass triad, GI bleeding's coffee grounds and melena, the ectopic hiding behind a missed period. Around them orbit the special populations of internal medicine: the dialysis patient whose fistula arm is off-limits, the sickle cell patient whose chest crisis is lethal, and the drowning patient whose arrest is an oxygen problem first.",
+      "prompts": {
+        "explain": "Explain the physiologic difference between heat exhaustion and heat stroke, and why antipyretics (acetaminophen) do not treat heat stroke.",
+        "checklist": [
+          "Give the temperature thresholds for heat stroke and hypothermia",
+          "List hypothermia care in order, including the pulse-check duration",
+          "Write the field signatures of AAA rupture, upper GI bleed, and ectopic pregnancy",
+          "State the two rules for the dialysis patient's fistula arm"
+        ],
+        "practice": "Environmental decision drill: sort six vignettes (heat cramps, heat exhaustion, exertional heat stroke, mild hypothermia, severe hypothermia, frostbite with refreeze risk) and write the first three field actions for each, in order.",
+        "scenario": "A January MVC patient is cold, confused, and shivering has stopped; the extrication will take 20 minutes. Write your hypothermia-protection plan for the extrication window and the handling instructions you give the fire crew."
+      }
+    },
+    {
+      "sectionNumber": 32,
+      "title": "Module 7 Checkpoint: Medical Emergencies",
+      "unit": "Medical Emergencies",
+      "pdfPage": 32,
+      "lessonSlug": "emt-07-checkpoint",
+      "teaching": "Module 7's checkpoint closes the medical half of the course, and this workbook section is its integration exercise: mixed cases in which the pattern is not announced by the module title. In the field, the call arrives as 'man down' or 'sick person,' and the sorting \u2014 cardiac, respiratory, neurologic, metabolic, toxic, environmental \u2014 is the EMT's first diagnostic act. Work the cases below by writing the pattern, the reversible causes you will exclude, the EMT interventions in sequence, and the destination, before you check anything against the lessons. Speed matters less than order: the EMT who runs the right sequence at a walk outperforms the one who runs the wrong one at a sprint.",
+      "prompts": {
+        "explain": "Explain how the altered-mental-status differential (AEIOU-TIPS) functions as a safety net across all of Module 7's separate emergencies, with two examples of cross-module mimics.",
+        "checklist": [
+          "Build the one-line signature for: MI, dissection, PE, CHF, status asthmaticus, stroke, status epilepticus, DKA, anaphylaxis, opioid overdose, CO poisoning, heat stroke",
+          "State the EMT drug and dose used in four of those conditions",
+          "List the three presentations where a glucose check changes management",
+          "Write the destination logic for stroke versus STEMI"
+        ],
+        "practice": "Mixed-case marathon: write six 'sick person' vignettes, one from each lesson of Module 7, shuffle them, and for each produce pattern, first three actions, and destination \u2014 timed, no references, then score against the lessons.",
+        "scenario": "Dispatch gives you '56-year-old, abdominal pain.' On arrival she is pale, sweating, clutching her lower abdomen, with a BP of 88/54 and a missed period two months ago. Write the full case: working diagnosis, the five actions in order, and the hospital notification."
+      }
+    },
+    {
+      "sectionNumber": 33,
+      "title": "Trauma Kinematics and Multisystem Trauma",
+      "unit": "Trauma Emergencies",
+      "pdfPage": 33,
+      "lessonSlug": "emt-08-kinematics",
+      "teaching": "Kinematics turns the scene into a preview: energy rises with the square of speed, falls injure along the landing chain, intrusion measurements and ejection histories predict the internal damage, and blast waves injure by pressure before fragments fly. Triage converts that preview into a destination through stepped criteria \u2014 physiology first, then anatomy, then mechanism, then special considerations \u2014 with undertriage as the expensive error. The trimodal death curve gives the EMT a job description: the second peak, minutes to hours, is where bleeding control, airway, oxygen, and a ten-minute scene time change outcomes. The golden period is not a slogan; it is the sum of every delay you refuse.",
+      "prompts": {
+        "explain": "Explain why mechanism can mandate a trauma center for a patient who 'looks fine,' using the second-peak injuries as your examples.",
+        "checklist": [
+          "Write the KE relationship and one worked comparison (30 vs 60 mph)",
+          "List the physiologic triage criteria with thresholds",
+          "Give the fall-height thresholds for adults and children",
+          "Name the four blast injury categories"
+        ],
+        "practice": "Scene-reading drill: from five crash/fall descriptions (photos or written), produce the predicted injury list, the triage step that captures the patient, and the destination \u2014 before reading any patient findings.",
+        "scenario": "Your patient was the restrained driver in a 45-mph frontal crash with 14 inches of intrusion and a bent steering wheel; he is alert, joking, with normal vitals and 'just a sore knee.' Write your destination argument to your partner and the exam findings you hunt en route."
+      }
+    },
+    {
+      "sectionNumber": 34,
+      "title": "Bleeding Control and Soft-Tissue Injuries",
+      "unit": "Trauma Emergencies",
+      "pdfPage": 34,
+      "lessonSlug": "emt-08-bleeding-soft-tissue",
+      "teaching": "Bleeding control is a ladder climbed without hesitation: pressure, tourniquet tightened until bleeding stops and the pulse vanishes (time noted, never loosened), packing for the junctional wounds a tourniquet cannot reach, and dressings for everything else. The wound taxonomy drives the details \u2014 amputated parts travel moist, bagged, and cool; impaled objects are stabilized as the plugs they may be; eviscerations are covered moist and never reduced. Internal bleeding is the inferential half of the lesson: mechanism plus shock trend plus the five reservoirs (chest, abdomen, pelvis, long bones, floor) equals a load-and-go decision with no visible wound to justify it. The EMT who waits for proof of internal bleeding has misunderstood the assignment \u2014 the trend is the proof.",
+      "prompts": {
+        "explain": "Explain why a tourniquet must abolish the distal pulse to be considered effective, and why field loosening is forbidden even when the patient begs from the pain.",
+        "checklist": [
+          "Write the hemorrhage-control ladder in order",
+          "Give tourniquet placement rules (distance, joints, second tourniquet)",
+          "List the five internal-bleeding reservoirs",
+          "State amputated-part care step by step"
+        ],
+        "practice": "Timed skills drill: on a training limb, apply a tourniquet to full occlusion in under 60 seconds, then pack a junctional wound simulator and hold pressure for the full 3 minutes while narrating the shock reassessment you would run concurrently.",
+        "scenario": "A stab wound to the upper thigh is bleeding through two soaked dressings; the pulse is 128 and the patient is anxious. Write your escalation \u2014 the exact next step, its placement, and the two things you document about it."
+      }
+    },
+    {
+      "sectionNumber": 35,
+      "title": "Head, Spine, and Chest Trauma",
+      "unit": "Trauma Emergencies",
+      "pdfPage": 35,
+      "lessonSlug": "emt-08-head-spine-chest",
+      "teaching": "Three regions, three disciplines. The injured brain is defended indirectly: oxygen, pressure, glucose, and position guard it against the secondary injury that decides outcomes, while GCS components, pupils, and Cushing's triad report its trajectory. The spine is protected selectively \u2014 motion restriction by criteria, the board as an extrication tool rather than a bed, motor and sensation checked around every move. The chest is read by sound and symmetry: the paradoxical flail segment, the silent tension side with its distended neck veins, the sucking wound that gets a seal and a watchful eye. Scope honesty runs through the lesson \u2014 decompression and neurosurgery are other people's hands; recognition, oxygen, and minutes are yours, and in these injuries minutes are the therapy.",
+      "prompts": {
+        "explain": "Explain secondary brain injury and list the four physiologic insults the EMT prevents, with the target or action attached to each.",
+        "checklist": [
+          "Write Cushing's triad and Beck's triad side by side",
+          "State the SMR indications and the board's proper role",
+          "Give the field picture of tension pneumothorax in five findings",
+          "State flail chest care, including what NOT to do"
+        ],
+        "practice": "Assessment drill: examine a partner or manikin through the head-spine-chest sequence \u2014 GCS by components, pupils, collar sizing, chest symmetry and sounds \u2014 narrating the finding and the action each would trigger in a real patient.",
+        "scenario": "A head-injured patient's GCS falls from 13 to 9 over ten minutes and the right pupil is now larger and sluggish. Write your interpretation, your four immediate actions, and the trauma-center notification."
+      }
+    },
+    {
+      "sectionNumber": 36,
+      "title": "Abdominal, Musculoskeletal, and Burn Emergencies",
+      "unit": "Trauma Emergencies",
+      "pdfPage": 36,
+      "lessonSlug": "emt-08-abdominal-msk-burns",
+      "teaching": "The abdomen hides its injuries behind a quiet exam, so mechanism and trend do the diagnostic work while gentle hands, moist dressings for eviscerations, and a trochanter-level pelvic binder do the treatment. Musculoskeletal care is stabilization with a feedback loop: PMS before and after, joints above and below, traction for the isolated midshaft femur whose thigh can swallow 1,500 mL, and splinting-as-found for joints whose perfusion is intact. Burns are arithmetic plus priorities \u2014 depth by appearance and sensation, size by the rule of nines (18 + 9 + 9 = 36% in the worked case), burn-center criteria memorized, and after the burning stops, a war on hypothermia for a patient whose thermostat has been burned away. Airway involvement \u2014 soot, singeing, hoarseness \u2014 outranks every percentage you calculate.",
+      "prompts": {
+        "explain": "Explain why the fractured pelvis is treated as a hemorrhage emergency rather than an orthopedic one, including the volume it can hold and the binder's mechanical purpose.",
+        "checklist": [
+          "Reproduce the adult rule of nines in full",
+          "Compute TBSA: both arms and anterior trunk burned",
+          "List traction-splint contraindications",
+          "Write the critical-burn (burn-center) criteria categories"
+        ],
+        "practice": "Splinting circuit: splint a forearm fracture (PMS before/after), apply a traction splint to a training leg, and place a pelvic binder on a partner at the trochanters \u2014 each station narrated with its indications and contraindications.",
+        "scenario": "A house-fire patient has burns to the face, anterior trunk, and both arms, with soot in the mouth and a hoarse voice. Calculate the TBSA, state the finding that outranks the burn size, and write your first five actions in order."
+      }
+    },
+    {
+      "sectionNumber": 37,
+      "title": "Trauma Assessment and Transport Decisions",
+      "unit": "Trauma Emergencies",
+      "pdfPage": 37,
+      "lessonSlug": "emt-08-trauma-assessment",
+      "teaching": "The trauma call is a time-allocation problem solved by priority: life threats and packaging own the scene minutes, the rapid survey and splinting own the road, and the alert owns the hospital's preparation. Destination is a clinical decision made from stepped triage criteria and bent toward caution for the old, the young, the pregnant, and the anticoagulated \u2014 with the reasoning documented like any other intervention. Reassessment is the discipline that keeps the plan honest: tourniquets, seals, splints, and airways are re-verified on the five-minute cycle because each of them fails silently. The handoff compresses all of it into a headline \u2014 mechanism, injuries, trend, treatment, time \u2014 delivered while the trauma team is already moving.",
+      "prompts": {
+        "explain": "Explain the platinum-ten-minutes discipline: which three categories of intervention earn scene time in critical trauma, and what happens to everything else on the task list?",
+        "checklist": [
+          "Write the trauma alert skeleton in order",
+          "List the en-route reassessment checks for tourniquet, seal, and splint",
+          "Name four special populations with lowered triage thresholds and why",
+          "State where the rapid trauma assessment is performed and its time target"
+        ],
+        "practice": "Full-call simulation on paper: a rollover with ejection \u2014 write the call minute by minute (0\u201310 on scene, 10\u201325 en route) with every action placed in its correct window, then compose the trauma alert for minute 12.",
+        "scenario": "Your stable-appearing passenger from the same crash has only a seat-belt bruise but complains of increasing abdominal pain at minute 15, with pulse up 20 from baseline. Write your reinterpretation, your destination decision, and the updated alert."
+      }
+    },
+    {
+      "sectionNumber": 38,
+      "title": "Module 8 Checkpoint: Trauma Emergencies",
+      "unit": "Trauma Emergencies",
+      "pdfPage": 38,
+      "lessonSlug": "emt-08-checkpoint",
+      "teaching": "Module 8's checkpoint closes the trauma block, and this section integrates it the way a real multisystem call does: mechanism read at the door, XABC in the first minutes, the survey and splinting on the road, the alert ahead of the wheels. The through-line of the module is respect for hidden things \u2014 energy you cannot see in the patient, blood collecting in spaces you cannot compress, a brain swelling inside a closed skull \u2014 answered by suspicion, trend-watching, and destination discipline. Complete the integrated case below in full sentences and timed; it is the closest paper analogue to the platinum ten minutes you will get before the field.",
+      "prompts": {
+        "explain": "Explain the trimodal death distribution and argue, from it, which single EMT behavior (of speed, bleeding control, airway, or documentation) most deserves the title 'the trauma intervention.'",
+        "checklist": [
+          "Write the hemorrhage ladder and the internal-bleeding reservoirs",
+          "Compute TBSA for: head, both arms, posterior trunk (adult)",
+          "List the tension pneumothorax picture and the EMT response",
+          "State the triage steps in order with one criterion each"
+        ],
+        "practice": "Integrated case: a 30-year-old motorcyclist, helmet cracked, GCS 13, left chest with diminished sounds, open femur fracture bleeding heavily, BP 96/58. Produce the full call: first-ten-minutes actions in order, en-route survey plan, destination with triage justification, and the complete trauma alert.",
+        "scenario": "Mid-transport your case patient's pressure falls to 78/40 and the left chest sounds vanish. Write the three most likely causes in priority order and the EMT action attached to each."
+      }
+    },
+    {
+      "sectionNumber": 39,
+      "title": "Pediatric Emergencies: Assessment and Care",
+      "unit": "Special Populations",
+      "pdfPage": 39,
+      "lessonSlug": "emt-09-pediatrics",
+      "teaching": "Pediatrics runs on a different operating system: the assessment triangle reads brain, breathing, and skin from the doorway before a hand touches the child; the vital-sign ranges shift with every birthday; and compensation is so effective that hypotension arrives as a pre-arrest event rather than a warning. The airway diseases split by anatomy and age \u2014 croup's bark below the cords' neighborhood, epiglottitis's drooling emergency that forbids instrumentation, bronchiolitis's clogged nose in an obligate nose breather. Fever, dehydration, and trauma each carry pediatric signatures, from the febrile seizure window of 6 months to 5 years to the sunken fontanelle. Over everything stands the mandated reporter's duty: document the inconsistent injury objectively and report it, because the child cannot.",
+      "prompts": {
+        "explain": "Explain why the appearance arm of the Pediatric Assessment Triangle is considered a brain-oxygenation readout, and name the five TICLS elements.",
+        "checklist": [
+          "Write vital-sign ranges for infant, toddler, and school-age child",
+          "Contrast croup and epiglottitis across age, sound, position, and the EMT's forbidden action",
+          "List six dehydration findings in infants",
+          "State the systolic lower-limit formula for children"
+        ],
+        "practice": "Triangle drill: from six written doorway descriptions (no vitals given), complete the three PAT arms for each child and rank the six from 'observe' to 'act now,' defending each ranking in one sentence.",
+        "scenario": "A 3-year-old is barking like a seal at 2 a.m., stridorous at rest, and clinging to his mother; your partner wants a blood pressure and a tongue-blade look. Write what you allow, what you forbid, and the transport posture for the child."
+      }
+    },
+    {
+      "sectionNumber": 40,
+      "title": "Geriatric Emergencies and the Aging Patient",
+      "unit": "Special Populations",
+      "pdfPage": 40,
+      "lessonSlug": "emt-09-geriatrics",
+      "teaching": "Geriatric care is adult care with the margins removed: stiff vessels and dulled receptors erase the classic signs (no tachycardia on beta blockers, no fever in sepsis, no chest pain in infarction), narrowed reserves shorten every timeline, and polypharmacy rewrites the pharmacology of every drug on the list. The GEMS diamond widens the assessment to the home that produced the fall and the support system that will receive the patient back. Falls in elders are presentations, not just mechanisms \u2014 the syncope, infection, or hypoglycemia underneath matters as much as the fracture on top. Communication and handling adapt to the body in front of you: face the patient, restore glasses and hearing aids before judging mentation, pad the kyphotic spine, and protect skin that tears under tape.",
+      "prompts": {
+        "explain": "Explain why tachycardia and fever \u2014 two of the EMT's most trusted alarms \u2014 are unreliable in the elderly, naming the physiologic or pharmacologic reason for each.",
+        "checklist": [
+          "Write the four GEMS elements with one assessment item each",
+          "List four atypical geriatric presentations of serious illness",
+          "State three handling adaptations for elderly patients",
+          "Name the two directions a geriatric fall must be assessed"
+        ],
+        "practice": "Medication-list exercise: given a sample 9-drug list for an 84-year-old (including a beta blocker, an anticoagulant, a sulfonylurea, and a sedative), annotate each drug with the emergency presentation it can create, mask, or worsen.",
+        "scenario": "An 88-year-old fell at home, has a hip deformity, and insists she is 'fine, just clumsy.' Her daughter whispers that she has been confused for two days and barely eating. Write your two-direction assessment plan and the history questions you ask the daughter."
+      }
+    },
+    {
+      "sectionNumber": 41,
+      "title": "Obstetric, Neonatal, and Gynecologic Emergencies",
+      "unit": "Special Populations",
+      "pdfPage": 41,
+      "lessonSlug": "emt-09-ob-neonatal",
+      "teaching": "Obstetrics doubles every assessment: the mother's physiology is the baby's life support, and her emergencies \u2014 preeclampsia's quiet hypertension, previa's painless bleeding, abruption's rigid concealed hemorrhage, the prolapsed cord being crushed with every contraction \u2014 are raced, not managed at leisure. The delivery itself is a supported natural process: control, warmth, a checked neck for cord, and hands that guide without pulling. The newborn is scored by APGAR but resuscitated by vigor and heart rate \u2014 warm, position, clear, stimulate, ventilate at 40\u201360 per minute for the baby who does not respond, compress at 3:1 only when ventilation has failed to lift the rate above 60. Fundal massage and honest blood-loss estimation close the call, because postpartum hemorrhage hides behind politeness about amounts.",
+      "prompts": {
+        "explain": "Explain why 'treat the mother first' is also the correct fetal strategy, using placental perfusion in your answer.",
+        "checklist": [
+          "Write the APGAR elements and score a baby described by your instructor",
+          "Contrast previa and abruption across pain, blood, and uterine tone",
+          "List the prolapsed-cord actions in order",
+          "State newborn ventilation and compression thresholds and rates"
+        ],
+        "practice": "Delivery sequence drill: with a birthing manikin or a narrated walkthrough, run imminent delivery from crowning to fundal check, verbalizing the cord check, the suction rule, the warmth steps, and the two times you record (birth, placenta).",
+        "scenario": "At a delivery, the cord is found tight around the baby's neck and will not slip over the head, and the mother is pushing. Write your actions per protocol, your radio call, and the transport decision \u2014 and name the one thing you must not do."
+      }
+    },
+    {
+      "sectionNumber": 42,
+      "title": "Behavioral Emergencies and Patients with Special Challenges",
+      "unit": "Special Populations",
+      "pdfPage": 42,
+      "lessonSlug": "emt-09-behavioral-special",
+      "teaching": "Behavioral emergencies are medical emergencies wearing a disguise, and the disguise is the danger: glucose, oxygen, pupils, and temperature are checked before any psychiatric label is allowed to stick. De-escalation is a craft of one voice, honest statements, preserved exits, and bounded choices \u2014 and when it fails against agitated delirium, the answer is sedation and speed, not a longer struggle in a lethal position. Restraint, when unavoidable, is a monitored medical intervention with forbidden positions and heavy documentation. Patients with lifelong challenges ask something simpler: communication adapted without condescension, devices and service animals respected, and caregivers treated as the experts they are. The EMT's manner is part of the medicine on every one of these calls.",
+      "prompts": {
+        "explain": "Explain why a psychiatric history must never close the medical differential, using two Module 7 conditions that present as 'behavioral' problems.",
+        "checklist": [
+          "List the medical checks that precede a psychiatric attribution",
+          "Write the de-escalation principles (voice, distance, choices, stimulation)",
+          "State the forbidden restraint positions and the monitoring duties",
+          "Give three care adaptations: deaf patient, autistic patient, patient with a service animal"
+        ],
+        "practice": "De-escalation role-play: run a 5-minute scenario with an agitated partner-patient, using one voice, bounded choices, and a stated purpose; have an observer score space management, honesty of statements, and exit awareness \u2014 then repeat with roles reversed.",
+        "scenario": "Police ask you to transport a handcuffed, prone, still-struggling prisoner who is sweating profusely and shouting incoherently. Write your medical assessment of the risk, the position change you insist on, and the ALS request you make."
+      }
+    },
+    {
+      "sectionNumber": 43,
+      "title": "Module 9 Checkpoint: Special Populations",
+      "unit": "Special Populations",
+      "pdfPage": 43,
+      "lessonSlug": "emt-09-checkpoint",
+      "teaching": "Module 9's checkpoint confirms the habit that unifies the special populations: establish the individual's baseline before judging the deviation. The child's baseline is age-banded and read through the triangle; the elder's is personal and often medication-edited; the pregnant patient's is anatomically shifted; the behavioral patient's is medical until the reversible causes are cleared. This workbook section asks you to practice baseline-hunting deliberately \u2014 every vignette below withholds the 'normal' for its patient and makes you ask for it. In the field, that question ('What is she usually like?' 'What does he weigh?' 'When did the behavior change?') is frequently the highest-yield intervention of the call.",
+      "prompts": {
+        "explain": "Explain the baseline principle across all four populations in this module, with one example per population of an emergency that is missed when the baseline is assumed instead of asked.",
+        "checklist": [
+          "Give PAT arms and one red flag per arm",
+          "State three geriatric sign-erasures and their causes",
+          "Write the obstetric emergency list with one-line signatures",
+          "Name the four EMT checks before a psychiatric label"
+        ],
+        "practice": "Baseline drill: for five vignettes (toddler, elder, pregnant, postictal, autistic adult), write the three baseline questions you ask the family or caregiver and what each answer changes in your care.",
+        "scenario": "A nursing home sends a 79-year-old for 'altered mental status \u2014 baseline dementia.' The aide who knows her says she was sharp yesterday. Write your response to the word 'baseline,' your first five checks, and the differential you work."
+      }
+    },
+    {
+      "sectionNumber": 44,
+      "title": "Ambulance Operations, Transport, and Communications",
+      "unit": "EMS Operations",
+      "pdfPage": 44,
+      "lessonSlug": "emt-10-ambulance-ops",
+      "teaching": "Operations is the chassis under every clinical skill: due-regard driving that treats intersections as the lethal environment they are, lights-and-sirens use governed by an honest risk-benefit calculation, a call arc that runs from the morning's equipment check to the restock that ends the run, and radio discipline that treats every transmission as a legal record. The destination decisions of the clinical modules \u2014 trauma, stroke, STEMI, pediatric centers \u2014 are operations decisions executed at the wheel. Crews are injured in vehicles more than in any procedure, which makes the unglamorous habits of this lesson \u2014 restraints for everyone, secured equipment, a parked-for-departure ambulance, a completed PCR \u2014 the statistical core of EMT safety.",
+      "prompts": {
+        "explain": "Explain the due-regard doctrine and apply it to a red-light intersection approach: what privileges exist, what duties remain, and what the driver physically does lane by lane.",
+        "checklist": [
+          "List the eight phases of a call",
+          "State the evidence summary on lights-and-sirens time savings and risk",
+          "Write the hospital notification format",
+          "Name four post-run duties"
+        ],
+        "practice": "Readiness audit: build the start-of-shift check you would actually run \u2014 vehicle, oxygen (with the cylinder math from Module 3), suction, AED, trauma bag, OB kit \u2014 as a timed checklist and run it against an imagined unit, logging three seeded defects.",
+        "scenario": "Your stable patient asks you to 'run it hot' to the hospital because she is late for work, while your critical-patient protocol says the opposite for another call type. Write your explanation to the patient and the general rule you are applying."
+      }
+    },
+    {
+      "sectionNumber": 45,
+      "title": "Extrication Awareness and Rescue Operations",
+      "unit": "EMS Operations",
+      "pdfPage": 45,
+      "lessonSlug": "emt-10-extrication-rescue",
+      "teaching": "Rescue operations divide labor by training: fire and technical teams own stabilization, cutting, water entry, and confined spaces, while the EMT owns the patient's airway, bleeding, protection from the work itself, and the clinical clock that tells the rescue officer how much time the disentanglement has. The hazards are modern \u2014 undeployed airbags with their clearance zones, laminated glass, orange high-voltage cabling, thermal-runaway batteries \u2014 and the oldest statistic in rescue still governs the rest: most confined-space and many water-rescue deaths are rescuers who entered untrained. Awareness level is not a lesser role; it is the discipline that keeps the incident's patient count from growing while the specialists do their work.",
+      "prompts": {
+        "explain": "Explain the EMT's three contributions during a prolonged extrication and how each one changes the rescue team's decisions.",
+        "checklist": [
+          "Write the extrication sequence owned by rescue teams",
+          "Give the airbag clearance distances (side, driver, passenger)",
+          "State the water-rescue ladder in order",
+          "Name four environments where the EMT stays at the perimeter"
+        ],
+        "practice": "Scene-walk exercise: from a written crash description (overturned hybrid SUV, patient trapped, fuel leaking, undeployed passenger airbag), produce the hazard list, your positioning, your first patient-contact plan, and the three messages you send the rescue officer in the first ten minutes.",
+        "scenario": "A bystander is preparing to swim out to a struggling swimmer 40 yards offshore and looks to you for encouragement. Write what you say and do instead, including the exact throw-bag or flotation alternative you deploy."
+      }
+    },
+    {
+      "sectionNumber": 46,
+      "title": "Mass-Casualty Incidents, Triage, and Hazmat Awareness",
+      "unit": "EMS Operations",
+      "pdfPage": 46,
+      "lessonSlug": "emt-10-mci-hazmat",
+      "teaching": "Mass-casualty medicine inverts single-patient logic: the objective becomes the greatest good for the greatest number, executed through a 60-second sort (START's RPM \u2014 respirations, perfusion, mental status \u2014 with JumpSTART's pediatric rescue-breath modification), only two permitted interventions during sorting, and a command structure that counts, tags, and distributes patients so no hospital drowns alone. Hazmat discipline wraps the whole scene in zones \u2014 hot, warm, cold \u2014 with decontamination as the gate between the patient and your ambulance. The emotional weight of the black tag is real and is carried by the system design: the classification exists so that salvageable patients are not lost while resources are spent where they cannot change the outcome. Declaring the incident early, with an honest count, is the EMT's highest-leverage act.",
+      "prompts": {
+        "explain": "Explain the ethical logic of MCI triage \u2014 why an apneic adult is tagged expectant while a breathing patient is treated first \u2014 and how that logic differs from single-patient care.",
+        "checklist": [
+          "Write the START RPM thresholds",
+          "Give the JumpSTART modifications (3)",
+          "Name four ICS roles an EMT may fill",
+          "State the three zones and what happens in each"
+        ],
+        "practice": "Triage drill: sort ten written patients (varied rates, refill, mentation, ambulation, one apneic child with a pulse) into the four categories with the deciding letter of RPM cited for each; then re-sort the same ten as a single-patient exercise and note where the answers change.",
+        "scenario": "You are first on scene at a bus crash with an estimated 25 patients and one additional ambulance responding. Write your first radio declaration (with the estimate), your first three assignments, and the sentence you use to direct the walking wounded."
+      }
+    },
+    {
+      "sectionNumber": 47,
+      "title": "Module 10 Checkpoint: EMS Operations",
+      "unit": "EMS Operations",
+      "pdfPage": 47,
+      "lessonSlug": "emt-10-checkpoint",
+      "teaching": "Module 10's checkpoint closes the operations block: the law of the road (due regard), the structure of the call (eight phases ending in readiness), the boundaries of rescue (awareness, perimeter, specialists), the sorting mathematics of START and JumpSTART, and the zone discipline of hazardous materials. This workbook section treats operations as the integrative skill it is \u2014 every vignette below is a scene where the clinical answer is known but the operational answer decides whether it matters. Write the operational plan, not just the treatment: positions, declarations, assignments, destinations, and the radio traffic that makes them real.",
+      "prompts": {
+        "explain": "Explain how the MCI transport officer's distribution discipline protects patients who are not yours, and connect it to the single-patient destination decisions of Modules 7 and 8.",
+        "checklist": [
+          "Write the START algorithm as a flowchart in words",
+          "State the due-regard rule for intersections",
+          "List the ICS roles and the unity-of-command principle",
+          "Give the hazmat zone order and the EMS zone"
+        ],
+        "practice": "Full-incident planning exercise: a train-versus-bus crash, 30 patients, a diesel spill, and rain \u2014 produce the first-due EMT's complete first-five-minutes script: declaration, staging, triage start point, hazmat precautions, and hospital notification plan.",
+        "scenario": "During an MCI, a hospital calls your transport officer demanding 'send us everyone, we can handle it.' Write the professional response and the distribution principle behind it."
+      }
+    },
+    {
+      "sectionNumber": 48,
+      "title": "Psychomotor Skills Review: The NREMT Stations",
+      "unit": "NREMT Exam Preparation & Skills Review",
+      "pdfPage": 48,
+      "lessonSlug": "emt-11-skills-review",
+      "teaching": "The psychomotor examination samples the course's hands: two assessment stations that run the Module 4 sequence under critical-criteria rules, and standalone stations for arrest management, bag-mask ventilation, oxygen, bleeding control, splinting, and spinal immobilization. Its scoring logic is transparent \u2014 published sheets, verbalized findings, sequence discipline \u2014 which makes it trainable: practice against the sheets, aloud, timed, with a partner holding you to the critical criteria. Its limits are equally clear, and this course has named them at every step: passing a station demonstrates a skill on a manikin on one day; competence is the same skill, on a person, on your worst night, maintained across a career. Prepare for the exam seriously and hold both truths at once.",
+      "prompts": {
+        "explain": "Explain the concept of critical criteria and why they, rather than total points, decide most skills-station failures \u2014 with two examples from different stations.",
+        "checklist": [
+          "List the standalone stations and one critical action in each",
+          "Write the assessment-station sequence in order",
+          "State the board-station strap order and its reason",
+          "Name the first-minute priority in every station"
+        ],
+        "practice": "Sheet-scored practice circuit: run four stations (BVM, bleeding control, long-bone splinting, oxygen administration) with a partner scoring against the published criteria, logging every critical-criteria near-miss and repeating each station until it runs clean twice.",
+        "scenario": "A candidate performs a flawless secondary exam on the trauma assessment station but never treats the spurting arm wound found in the primary. Write the examiner's likely outcome and the course principle it illustrates."
+      }
+    },
+    {
+      "sectionNumber": 49,
+      "title": "Written Examination Strategy and Domain Review",
+      "unit": "NREMT Exam Preparation & Skills Review",
+      "pdfPage": 49,
+      "lessonSlug": "emt-11-exam-strategies",
+      "teaching": "The cognitive examination adapts to you: 70\u2013120 questions, difficulty chasing your ability until the system is confident which side of the competency line you stand on. Its questions are engineered with predictable distractors \u2014 the true-but-later action, the scope trap, the dose twin, the false absolute, the reassuring wait \u2014 and each type has a counter taught in this lesson. Study is therefore a diagnostic activity: retrieval practice in blueprint proportions, an error log sorted by root cause, and the course's arithmetic and drug doses drilled to reflex. Your checkpoints across Modules 1\u201310 are the map of where to spend the hours; the final exam in this module is the rehearsal that proves the map was read correctly.",
+      "prompts": {
+        "explain": "Explain how computer-adaptive testing changes test-taking psychology \u2014 why a brutal question at item 40 is good news and why answer-changing strategy does not apply.",
+        "checklist": [
+          "List the five blueprint domains",
+          "Name the five distractor types with one counter each",
+          "Write the ten-second arithmetic list (six items) you must produce from memory",
+          "State the exam's question range and time limit"
+        ],
+        "practice": "Build your personal study plan: rank the five domains by your checkpoint scores, assign hours in blueprint proportion adjusted for weakness, and schedule three mixed timed sets \u2014 then write the error-log categories you will use.",
+        "scenario": "Dissect this item in writing: 'A 45-year-old with crushing chest pain has a BP of 92/60. After aspirin, the FIRST next action is\u2026' \u2014 construct four choices embodying four distractor types and defend the keyed answer."
+      }
+    },
+    {
+      "sectionNumber": 50,
+      "title": "EMT Comprehensive Final Examination",
+      "unit": "NREMT Exam Preparation & Skills Review",
+      "pdfPage": 50,
+      "lessonSlug": "emt-final-exam",
+      "teaching": "The final examination closes the course the way the NREMT will open your career: mixed, unannounced, and indifferent to which module a question came from. This workbook section is your post-examination instrument, not a victory lap. When your score returns, sort every missed item by module and by root cause \u2014 knowledge, sequence, scope, or arithmetic \u2014 and write the remediation you will complete for each cluster before your NREMT date. A miss on a scope question is the most serious miss on the page, because in the field it is not a wrong answer but an unauthorized act. Complete the analysis honestly; the exam you are really preparing for does not offer retakes on its worst questions.",
+      "prompts": {
+        "explain": "Explain how you will convert your final-examination results into an NREMT study plan: the sorting method, the root-cause categories, and the rule you will apply to any missed scope-of-practice item.",
+        "checklist": [
+          "Record your score and the passing standard",
+          "List your missed items by module",
+          "Classify each miss: knowledge, sequence, scope, or arithmetic",
+          "Write one remediation task per cluster with a completion date"
+        ],
+        "practice": "Remediation practicum: for your three weakest items, return to the source lesson, write the correct principle in your own words with a new example of your own invention, and teach it aloud to a partner as if they had missed the same question.",
+        "scenario": "Write the one-page 'first month as an EMT' memo to yourself: the five errors this course most warned against, the protocol numbers you will keep on a pocket card, and the sentence you will say to a partner who suggests practicing beyond scope."
+      }
+    }
+  ]
+}

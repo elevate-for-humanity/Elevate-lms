@@ -188,7 +188,7 @@ export const CNA: ProgramSchema = {
     {
       standard: 'Indiana State Department of Health — CNA Curriculum',
       description:
-        "Program meets Indiana's minimum 75-hour CNA training requirement including required clinical hours, delivered in an accelerated 4-week format.",
+        "Program meets Indiana's 105-hour CNA training requirement including required clinical hours, delivered in an accelerated 4-week format.",
     },
     {
       standard: 'OBRA 1987 (Omnibus Budget Reconciliation Act)',

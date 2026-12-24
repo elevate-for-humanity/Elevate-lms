@@ -1,0 +1,161 @@
+{
+  "slug": "cdl-control-checkpoint",
+  "moduleSlug": "cdl-basic-control-shifting",
+  "title": "Checkpoint: Basic Vehicle Control & Shifting",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Basic Vehicle Control & Shifting",
+  "objectives": [
+    "Confirm clutch, shifting, turning, and backing theory before hazard-perception work",
+    "Explain the double-clutch sequences and rpm arithmetic for the training truck",
+    "Apply offtracking, following-distance, and backing rules to scenarios"
+  ],
+  "keyTerms": [
+    {
+      "term": "Snub braking",
+      "definition": "Firm brake applications that cut about 5 mph, released to cool, repeated on grades."
+    },
+    {
+      "term": "Rev-matching",
+      "definition": "Raising rpm in neutral during a downshift to match the lower gear."
+    },
+    {
+      "term": "GOAL",
+      "definition": "Get Out And Look before and during backing when the view is incomplete."
+    },
+    {
+      "term": "Working rpm range",
+      "definition": "The engine-speed band in which the training truck pulls cleanly; shift points are chosen inside it."
+    },
+    {
+      "term": "Correction discipline",
+      "definition": "Small, early steering and clutch inputs that keep small errors from becoming large ones."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers Module 3: the start ritual and gauge sweep, friction point and the prohibitions on riding the clutch and coasting, snub braking and the downgrade gear rule, double-clutch up- and downshift sequences with rpm arithmetic, progressive shifting and missed-shift recovery, offtracking and tailswing with the buttonhook and jug-handle patterns, mirror systems and the no-zones, following-distance rules, and backing discipline including GOAL, spotters, and the three scored maneuvers. Score at least 80%. Module 4 builds the judgment that tells these hands what to do; the hands must be ready.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Coasting downhill in neutral is dangerous primarily because what?",
+        "choices": [
+          "It overheats the clutch",
+          "There is no engine braking and speed can run away",
+          "It drains the air tanks",
+          "It confuses the ABS"
+        ],
+        "answerIndex": 1,
+        "rationale": "No engine braking on a grade = runaway risk.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Snub braking on a downgrade cuts speed by about how much per application?",
+        "choices": [
+          "1 mph",
+          "5 mph",
+          "15 mph",
+          "To a full stop each time"
+        ],
+        "answerIndex": 1,
+        "rationale": "About 5 mph below safe speed, then release.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In a double-clutch upshift, after shifting to neutral and releasing the clutch, you shift into gear as rpm does what?",
+        "choices": [
+          "Rises to redline",
+          "Falls to the matching point for the next gear",
+          "Stays at idle",
+          "Doubles"
+        ],
+        "answerIndex": 1,
+        "rationale": "Upshift engagement happens as rpm falls to the match point.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A missed shift on approach to a downgrade with no gear engaging — the correct recovery is what?",
+        "choices": [
+          "Coast and keep trying at speed",
+          "Brake to a safe stop and restart the pattern from first",
+          "Use the parking brake to hold speed",
+          "Shut the engine off"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stop safely; restart the pattern.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Offtracking is greatest with what?",
+        "choices": [
+          "Short wheelbase",
+          "Long wheelbase and sharp turns",
+          "Empty trailers only",
+          "Straight roads"
+        ],
+        "answerIndex": 1,
+        "rationale": "Longer wheelbase, sharper turn = more offtrack.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The squeeze-play danger in a right turn comes from what?",
+        "choices": [
+          "A car entering the gap opened on your right as you swing wide",
+          "Pedestrians on the left",
+          "Your own speed",
+          "Signal timing"
+        ],
+        "answerIndex": 0,
+        "rationale": "The right-side gap is where the trailer's path goes.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Following distance above 40 mph for a 65-foot combination in good conditions is at least what?",
+        "choices": [
+          "4 seconds",
+          "6 seconds",
+          "About 8 seconds",
+          "15 seconds"
+        ],
+        "answerIndex": 2,
+        "rationale": "7 seconds by length plus 1 second above 40 mph = about 8.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which backing is preferred whenever possible?",
+        "choices": [
+          "Blind-side with mirrors only",
+          "Sight-side, watched directly",
+          "High-speed straight back",
+          "Backing without a setup"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sight-side, direct view.",
+        "type": "recall"
+      },
+      {
+        "prompt": "If you lose sight of your spotter while backing, you must do what?",
+        "choices": [
+          "Stop immediately",
+          "Speed up",
+          "Rely on the convex mirror",
+          "Ask a bystander to shout"
+        ],
+        "answerIndex": 0,
+        "rationale": "Stop until guidance is restored.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Shifts should be completed when relative to a railroad crossing?",
+        "choices": [
+          "While crossing",
+          "Never shift while crossing tracks",
+          "Only in high range",
+          "It does not matter"
+        ],
+        "answerIndex": 1,
+        "rationale": "Never shift on tracks — a stall there is catastrophic.",
+        "type": "recall"
+      }
+    ]
+  }
+}

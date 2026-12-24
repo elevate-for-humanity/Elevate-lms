@@ -1,0 +1,105 @@
+{
+  "slug": "emt-11-skills-review",
+  "moduleSlug": "emt-nremt-prep",
+  "title": "Psychomotor Skills Review: The NREMT Stations",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "NREMT Exam Preparation & Skills Review",
+  "objectives": [
+    "Sequence the patient assessment stations (medical and trauma) in the order the NREMT critical criteria demand.",
+    "Demonstrate the standalone skills stations: bleeding control/shock, BVM ventilation, oxygen administration, spinal immobilization, splinting, and cardiac arrest management.",
+    "Identify the critical-fail criteria for each station and the habits that avoid them."
+  ],
+  "keyTerms": [
+    {
+      "term": "Critical criteria",
+      "definition": "The pass/fail elements on an NREMT skills sheet \u2014 omissions (no oxygen on the hypoxic patient, failure to voice scene safety) that fail the station regardless of other performance."
+    },
+    {
+      "term": "Verbalization",
+      "definition": "Stating assessments and findings aloud during a skills station so the examiner can score what you checked \u2014 silent competence is unscored competence."
+    },
+    {
+      "term": "BVM station",
+      "definition": "The bag-mask ventilation skills station: assembly, oxygen connection, rate and volume on a manikin within one minute of the scenario's start."
+    },
+    {
+      "term": "Bleeding control/shock station",
+      "definition": "The station requiring direct pressure, tourniquet application, oxygen, and shock positioning/treatment in sequence."
+    },
+    {
+      "term": "Long-bone and joint immobilization stations",
+      "definition": "Splinting stations graded on PMS checks before and after, immobilization of the correct adjacent structures, and minimal patient movement."
+    },
+    {
+      "term": "Seated and supine spinal immobilization",
+      "definition": "The two board stations (KED-type seated device and long board) graded on sequence: manual stabilization, collar, device order, and neuro checks."
+    }
+  ],
+  "contentHtml": "<p>The NREMT psychomotor examination tests the skills of this course one station at a time, against published sheets with critical criteria. This lesson is the review map: what each station demands, in what order, and how candidates fail.</p>\n<p><strong>The assessment stations</strong> (medical and trauma) are the exam's twin pillars, and both run the Module 4 sequence you rehearsed in the simulation lab: scene size-up verbalized (BSI, safety, mechanism/nature, patient count, resources, spine decision), primary assessment with treatment as found, transport decision stated, history (SAMPLE, OPQRST), secondary assessment, vitals, interventions with reassessment, and a field impression with a management plan. The medical station adds a medication or oxygen intervention executed per Module 5's ritual; the trauma station adds bleeding control and shock management. Candidates fail these stations on <em>critical criteria</em>: not verbalizing scene safety, missing a life threat and moving on, failing to oxygenate, or never stating a transport decision. The habits that pass are the habits of the course: sequence, verbalization, and treating what you find before you hunt for more.</p>\n<p><strong>The standalone stations.</strong> <em>Cardiac arrest management/AED:</em> confirm unresponsiveness and apnea/pulselessness, direct compressions, attach the AED with minimal interruption, clear and shock, resume compressions \u2014 the Module 6 choreography, narrated. <em>BVM ventilation of an apneic patient:</em> assemble the device, connect oxygen at 15 L/min with the reservoir, insert an adjunct, and ventilate at the adult rate with visible chest rise, all inside the station's time discipline. <em>Oxygen administration:</em> assemble the regulator on a full cylinder (check the pressure), select the nonrebreather, set 15 L/min, prefill the reservoir, apply and assess. <em>Bleeding control and shock management:</em> direct pressure, then tourniquet when the scenario's bleeding demands it, oxygen, shock positioning and warmth, and reassessment \u2014 in the order the sheet rewards. <em>Immobilization stations:</em> long bone (measure, manual stabilization, PMS, splint with the joints above and below, PMS again), joint (position found, PMS, splint, PMS), traction splint where offered (contraindication check verbalized first), and the two spinal stations (seated device and supine board \u2014 strap order matters: torso before head on the board, and neuro checks at the sheet's specified moments).</p>\n<p><strong>How to practice.</strong> Run stations against the published skill sheets with a partner scoring, aloud, timed, and with the equipment you will actually touch \u2014 the exam's manikins and bags differ from your service's, and familiarity is free points. Verbalize everything: findings, decisions, contraindication checks, and the phrase examiners listen for at every station's start \u2014 your BSI and scene-safety statement. Manage the clock the way you manage a scene: the first minute belongs to the primary sequence, and no station rewards a perfect secondary exam performed over an untreated airway. Finally, treat the exam honestly: it samples competence; it does not complete it. The skills you pass belong afterward to real patients, whose critical criteria are not published on a sheet.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The most common reason candidates fail assessment stations is:",
+        "choices": [
+          "Weak anatomy knowledge",
+          "Critical-criteria omissions \u2014 unspoken scene safety, untreated life threats, no transport decision stated",
+          "Slow handwriting",
+          "Incorrect uniform"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stations fail on critical criteria: sequence breaks and unspoken essentials, not on obscure facts.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In the BVM station, oxygen is connected at ___ with the reservoir attached:",
+        "choices": [
+          "6 L/min",
+          "10 L/min",
+          "15 L/min",
+          "2 L/min"
+        ],
+        "answerIndex": 2,
+        "rationale": "BVM with reservoir runs at 15 L/min for near-100% delivery.",
+        "type": "recall"
+      },
+      {
+        "prompt": "On the supine spinal immobilization station, the head is secured:",
+        "choices": [
+          "First, before the torso straps",
+          "After the torso is secured, so the body cannot shift the head",
+          "Only if the patient complains",
+          "With tape across the chin"
+        ],
+        "answerIndex": 1,
+        "rationale": "Torso first, head last \u2014 securing the head first lets body movement lever the neck.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Verbalization during a skills station matters because:",
+        "choices": [
+          "Examiners enjoy conversation",
+          "Examiners can only score what they observe \u2014 stated findings and decisions are the observable record",
+          "It fills silence",
+          "It is optional decoration"
+        ],
+        "answerIndex": 1,
+        "rationale": "Silent competence is unscored competence. Say what you check, find, and decide.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The bleeding-control station's rewarded sequence is:",
+        "choices": [
+          "Tourniquet first for every wound",
+          "Direct pressure, escalating to a tourniquet for uncontrolled life-threatening bleeding, with oxygen and shock care",
+          "Oxygen before any bleeding control",
+          "Splinting before pressure"
+        ],
+        "answerIndex": 1,
+        "rationale": "The sheet rewards the Module 8 ladder: pressure, tourniquet on escalation, then oxygen and shock management.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

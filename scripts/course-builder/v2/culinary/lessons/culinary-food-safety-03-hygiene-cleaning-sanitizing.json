@@ -1,0 +1,105 @@
+{
+  "slug": "culinary-food-safety-03-hygiene-cleaning-sanitizing",
+  "moduleSlug": "culinary-food-safety-sanitation",
+  "title": "Personal Hygiene, Cleaning and Sanitizing",
+  "type": "lesson",
+  "durationMinutes": 1200,
+  "hourCategory": "Food Safety & Sanitation (ServSafe)",
+  "objectives": [
+    "Demonstrate the full handwashing procedure and name every occasion that requires it",
+    "Distinguish cleaning from sanitizing and run a three-compartment sink in correct order",
+    "Mix and test chlorine and quat sanitizers to concentration and state when a food worker is restricted or excluded"
+  ],
+  "keyTerms": [
+    {
+      "term": "Sanitizing",
+      "definition": "Reducing pathogens on a cleaned surface to safe levels, using heat or chemicals at a verified concentration and contact time."
+    },
+    {
+      "term": "Cleaning",
+      "definition": "Removing food and soil from a surface — the step that must happen before sanitizing can work."
+    },
+    {
+      "term": "Concentration (ppm)",
+      "definition": "The strength of a sanitizer solution in parts per million; too weak fails, too strong can leave chemical residue and is itself a hazard."
+    },
+    {
+      "term": "Exclusion",
+      "definition": "Keeping a food worker out of the operation entirely — required for vomiting, diarrhea, jaundice or a diagnosed illness such as norovirus or hepatitis A."
+    },
+    {
+      "term": "Restriction",
+      "definition": "Limiting a worker to duties away from food — for example with a sore throat and fever — until cleared to return."
+    },
+    {
+      "term": "Contact time",
+      "definition": "The time a sanitizer must stay wet on a surface to work — for chlorine, at least 7 seconds at the correct ppm and pH."
+    }
+  ],
+  "contentHtml": "<p>Clean is a process, not an appearance. This lesson covers the two systems that keep a kitchen safe between cooks: the hygiene of the people and the sanitation of the surfaces. Personal hygiene starts with the handwash sink — a dedicated sink that is never used for dumping, rinsing or prep — and a 20-second procedure: wet under warm water, apply soap, scrub vigorously for 10–15 seconds including under the nails and between fingers, rinse, and dry with a single-use towel or air dryer. Hands are washed on arrival, before starting work, after the restroom, after touching the face, hair or body, after handling raw meat, seafood or poultry, after touching garbage, after handling money, and at least every four hours during continuous tasks. Fingernails are kept short and clean, polish and artificial nails are out unless covered by gloves, and the only jewelry on hands and arms is a plain wedding band. On the surface side, cleaning removes soil; sanitizing reduces pathogens on the already-clean surface. Confusing the two — spraying sanitizer on a dirty board — is the most common sanitation failure in working kitchens, because soil neutralizes sanitizer before it can act.</p><h3>Scope and supervision</h3><p>This is supervised, in-person kitchen training. The reading and quiz in this lesson prepare you for the lab; they do not, by themselves, establish cooking competence and they never replace the instructor sign-off on your station log. Your program chef instructor watches the actual work — grip, temperature, timing, taste — and signs only what was demonstrated in the kitchen, in person, to standard. If a step here conflicts with what your instructor demonstrates on the day, stop and ask: the instructor in the room governs the lab, and this text governs the theory you are tested on.</p><h3>Procedure — step by step</h3><ol><li>Report symptoms before the shift: vomiting, diarrhea, jaundice, sore throat with fever, or an infected cut changes your assignment — restriction or exclusion is decided by the person in charge, not by you quietly working through it.</li><li>Wash hands by the full 20-second procedure at every trigger point; use the designated hand sink only.</li><li>Cover cuts with a clean bandage plus a glove; remove all hand and arm jewelry except a plain band band before food work.</li><li>Set the three-compartment sink in order: wash solution, clean rinse water, sanitizer at tested concentration — and test the sanitizer with a strip every time it is mixed.</li><li>Wash, rinse, sanitize, then air-dry. Never towel-dry; never stack wet-nested pans that trap moisture where bacteria grow.</li><li>Build the master cleaning schedule into the shift: what is cleaned, how, when, and by whom — including the items nobody owns by default, like can openers, slicer blades and cooler gaskets.</li><li>Store wiping cloths in sanitizer solution between uses and change the solution when the test strip says it has fallen below concentration.</li></ol><h3>The numbers that govern this work</h3><p>Sanitizer standards you will mix and test: chlorine 50–99 ppm (commonly 100 ppm) in water 75–100°F, pH 10 or less, contact at least 7 seconds; iodine 12.5–25 ppm, water at least 68°F, contact 30 seconds; quat per the manufacturer's label, commonly 200 ppm, water typically 75°F, contact 30 seconds. Hot-water sanitizing in a three-compartment sink means immersion at 171°F for 30 seconds. Handwashing water runs at least 100°F. A high-temperature dish machine sanitizes at 180°F final rinse (165°F for stationary-rack machines). Test strips are matched to the chemical — a chlorine strip cannot verify a quat bucket, and an untested bucket is an assumption, not a control.</p><h3>Common errors and how a chef corrects them</h3><p>Errors repeat in patterns. Sanitizer mixed 'by eye' is either too weak to work or strong enough to become a chemical hazard on a food surface. A wiping cloth draped over a shoulder or apron is out of solution and out of spec. The hand sink blocked by a bus tub has quietly converted handwashing into an obstacle course, and people skip obstacles during a rush — keep it accessible and stocked at all times. The personal-side errors are presenteeism and concealment: working with symptoms because the shift is short-staffed. The standard is blunt — vomiting, diarrhea or jaundice means exclusion, and returning after vomiting or diarrhea requires 24 hours symptom-free. Protecting the crew means saying it early, to the person in charge, before touching food.</p><h3>Supervised lab assignment</h3><p>In the supervised lab you will mix chlorine and quat buckets, verify both with the correct test strips, run a full three-compartment wash of the day's smallwares, and demonstrate the handwashing procedure on demand at three random instructor checks during the session. Your cleaning-schedule exercise assigns every item in the training kitchen a method, a frequency and an owner. All results go in the station log for sign-off.</p><p>Before you leave the station, complete the workbook section for Personal Hygiene, Cleaning and Sanitizing, record every temperature, weight, and time the assignment asks for, and present the station log to your instructor for sign-off. Work that is not logged did not happen; work that is not signed was not verified.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "What is the correct order at a three-compartment sink?",
+        "choices": [
+          "Sanitize, wash, rinse, towel-dry",
+          "Wash, rinse, sanitize, air-dry",
+          "Rinse, sanitize, wash, air-dry",
+          "Wash, sanitize, rinse, towel-dry"
+        ],
+        "answerIndex": 1,
+        "rationale": "Wash, rinse, sanitize, air-dry — towel-drying recontaminates the surface.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A cook reports vomiting twice this morning but says he feels fine now and the shift is short. The person in charge must:",
+        "choices": [
+          "Restrict him to dish pit only",
+          "Let him work with gloves",
+          "Exclude him from the operation until 24 hours symptom-free",
+          "Have him wash hands extra often"
+        ],
+        "answerIndex": 2,
+        "rationale": "Vomiting is an exclusion symptom; return requires at least 24 hours without symptoms.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Your chlorine sanitizer tests at 20 ppm. The standard range is 50–99 ppm. The bucket is:",
+        "choices": [
+          "Fine — some chlorine is better than none",
+          "Too weak to sanitize; remake and retest to concentration",
+          "Too strong; dilute it",
+          "Only a problem for produce"
+        ],
+        "answerIndex": 1,
+        "rationale": "Below concentration the solution does not sanitize. Remake it and verify with the correct test strip.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why must a surface be cleaned before it is sanitized?",
+        "choices": [
+          "Sanitizer is more expensive than detergent",
+          "Soil and food residue neutralize sanitizer before it can act on pathogens",
+          "Cleaning makes the surface shinier",
+          "It is only a suggestion for glassware"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sanitizers work on clean surfaces; organic soil consumes the chemical and shields pathogens.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which is the only jewelry permitted on hands and arms during food prep?",
+        "choices": [
+          "A watch with a metal band",
+          "A plain wedding band",
+          "A medical alert bracelet",
+          "A stone-set ring under a glove"
+        ],
+        "answerIndex": 1,
+        "rationale": "A plain band only; stones, settings and bands harbor soil and can fall into food.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "slug": "tax-v2-credits-checkpoint",
+  "moduleSlug": "tax-credits",
+  "title": "Checkpoint: Tax Credits",
+  "type": "checkpoint",
+  "durationMinutes": 240,
+  "hourCategory": "Tax Credits (CTC, EITC, AOTC, Premium Tax Credit)",
+  "objectives": [
+    "Sort dependents and students into the correct credit buckets on combined fact patterns",
+    "Compute credit ordering and refund outcomes with mixed refundable and nonrefundable credits",
+    "Catch the EIC cliff, tie-breaker, and double-benefit errors before filing"
+  ],
+  "keyTerms": [
+    {
+      "term": "Schedule 3",
+      "definition": "The schedule collecting many nonrefundable credits (Part I) and other payments and refundable credits (Part II)."
+    },
+    {
+      "term": "Shared policy allocation",
+      "definition": "The Form 8962 allocation used when one Marketplace policy covers individuals who file different returns."
+    },
+    {
+      "term": "Recertification",
+      "definition": "The process after certain credit disallowances in which the taxpayer must demonstrate eligibility before claiming again."
+    },
+    {
+      "term": "Earned income (EIC)",
+      "definition": "Includes net self-employment earnings and can be affected by combat pay elections and strike benefits."
+    },
+    {
+      "term": "Credit for child and dependent care expenses",
+      "definition": "A nonrefundable credit for work-related care costs for a qualifying individual, computed on Form 2441."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint stacks the module's credits the way real returns do: a household with children of different ages, a student, Marketplace coverage, and income near a phase-out. The graded skill is bucketing — each person and each expense dollar assigned to exactly one benefit, in the right order, with the disallowance question asked. Work the pattern in order: CTC/ODC sorting, ACTC mechanics, EIC gates including the investment cliff and tie-breakers, education coordination, then the PTC reconciliation, and only then the payments arithmetic.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>Sort every dependent into CTC, ODC, or no-credit before computing anything.</li><li>Run the EIC gates in order, including investment income and tie-breakers.</li><li>Assign each education expense dollar to one benefit only.</li><li>Reconcile any 1095-A on Form 8962 before finalizing the refund figure.</li></ol><p><strong>Worked example.</strong> Stacked drill: tax before credits $3,100; nonrefundable credits $2,600; withholding $1,200; EIC $2,050; ACTC $700. Tax falls to $500; payments total $1,200 + $2,050 + $700 = $3,950; refund is $3,450. If the preparer had let the EIC absorb tax ahead of the nonrefundable credits, the refund would shrink — ordering is not presentation, it is arithmetic with consequences.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Sort dependents and students into the correct credit buckets on combined fact patterns; Compute credit ordering and refund outcomes with mixed refundable and nonrefundable credits; Catch the EIC cliff, tie-breaker, and double-benefit errors before filing. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Schedule 3 — The schedule collecting many nonrefundable credits (Part I) and other payments and refundable credits (Part II).; Shared policy allocation — The Form 8962 allocation used when one Marketplace policy covers individuals who file different returns.; Recertification — The process after certain credit disallowances in which the taxpayer must demonstrate eligibility before claiming again.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>Scope reminder: this course teaches preparation knowledge for individual and small-business returns of the kinds covered in this module. It does not authorize the learner to promise any client a refund amount, a filing outcome, or an e-filing capability the practice has not documented for the current season.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Credits checkpoint 1: A credit that can only reduce tax to zero is called:",
+        "choices": [
+          "Nonrefundable",
+          "Refundable",
+          "An adjustment",
+          "A withholding"
+        ],
+        "answerIndex": 0,
+        "rationale": "Nonrefundable credits floor at zero tax.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Credits checkpoint 2: Tax $2,000; nonrefundable credits $2,000; refundable credits $900; withholding $0. Refund:",
+        "choices": [
+          "$900",
+          "$2,900",
+          "$0",
+          "$2,000"
+        ],
+        "answerIndex": 0,
+        "rationale": "Tax is zeroed by nonrefundable credits; refundable credits pay out $900.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Credits checkpoint 3: An ITIN-holding dependent child may qualify the taxpayer for:",
+        "choices": [
+          "The credit for other dependents",
+          "The full CTC",
+          "The EIC as a qualifying child",
+          "The AOTC automatically"
+        ],
+        "answerIndex": 0,
+        "rationale": "ITIN dependents fall to the ODC.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Credits checkpoint 4: EIC investment income is:",
+        "choices": [
+          "A cliff — exceeding the cap zeroes the credit",
+          "A phase-out",
+          "Ignored for wage earners",
+          "Capped at wages"
+        ],
+        "answerIndex": 0,
+        "rationale": "The investment limit is an eligibility cliff.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Credits checkpoint 5: Only one taxpayer may claim a child for the EIC because of:",
+        "choices": [
+          "The tie-breaker and one-claimant rules",
+          "First-to-file software locks",
+          "State law",
+          "The child's preference"
+        ],
+        "answerIndex": 0,
+        "rationale": "Tie-breaker rules assign the claim.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Credits checkpoint 6: AOTC requires the student to be:",
+        "choices": [
+          "Degree-seeking and at least half-time for at least one term, within the first four years",
+          "Any age, any course",
+          "A graduate student",
+          "Enrolled full-time all year"
+        ],
+        "answerIndex": 0,
+        "rationale": "Those are core AOTC gates.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Credits checkpoint 7: Form 8962 is used to:",
+        "choices": [
+          "Reconcile advance premium tax credit against the final credit",
+          "Compute self-employment tax",
+          "Claim the CTC",
+          "Report wages"
+        ],
+        "answerIndex": 0,
+        "rationale": "Form 8962 is the PTC reconciliation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Credits checkpoint 8: After a credit disallowance (not a math error), claiming again may require:",
+        "choices": [
+          "Form 8862",
+          "Form 8332",
+          "Schedule A",
+          "A new SSN"
+        ],
+        "answerIndex": 0,
+        "rationale": "Form 8862 follows disallowance.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Credits checkpoint 9: The ACTC is generally driven by:",
+        "choices": [
+          "Earned income above the season's threshold (Schedule 8812 mechanics)",
+          "Itemized deductions",
+          "Investment income",
+          "Filing jointly only"
+        ],
+        "answerIndex": 0,
+        "rationale": "Schedule 8812 computes the ACTC from earned income.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Credits checkpoint 10: Expenses paid with tax-free scholarship money:",
+        "choices": [
+          "Cannot also support an education credit",
+          "Double the AOTC",
+          "Are added to income",
+          "Are ignored entirely"
+        ],
+        "answerIndex": 0,
+        "rationale": "Tax-free assistance reduces qualified expenses.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

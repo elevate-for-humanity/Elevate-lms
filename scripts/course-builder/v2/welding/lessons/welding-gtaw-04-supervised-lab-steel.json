@@ -1,0 +1,101 @@
+{
+  "slug": "welding-gtaw-04-supervised-lab-steel",
+  "moduleSlug": "gtaw-tig",
+  "title": "Supervised Shop Lab: GTAW Steel Plate and Purged Stainless Root",
+  "type": "lesson",
+  "durationMinutes": 1800,
+  "objectives": [
+    "Produce GTAW butt and fillet coupons on carbon steel sheet and plate to visual standard",
+    "Execute a back-purged stainless root pass and verify the root surface quality",
+    "Demonstrate tungsten management: grinding, contamination recovery, and diameter changes"
+  ],
+  "keyTerms": [
+    {
+      "term": "Purge verification",
+      "definition": "Confirming oxygen displacement in a purged joint (by time/volume exchange or an oxygen monitor reading for quality roots)."
+    },
+    {
+      "term": "Root surface quality",
+      "definition": "A sound purged root is smooth and bright/straw-colored; sugaring (black crust) is a reject and a re-do."
+    },
+    {
+      "term": "Tungsten log",
+      "definition": "Recording tungsten type/diameter/grind changes and contamination events during the lab."
+    },
+    {
+      "term": "Sheet-metal stitch (TIG)",
+      "definition": "Short, spaced beads managing heat on thin material to prevent warping and burn-through."
+    },
+    {
+      "term": "Coupon standard (GTAW)",
+      "definition": "Full fusion, uniform width, clean color (steel: bright; stainless: straw to light gold on the cap for training quality)."
+    }
+  ],
+  "contentHtml": "<p>This is an <strong>in-person, supervised shop lab</strong> (30 hours across scheduled sessions) for GTAW on ferrous work: carbon steel from sheet to plate, then the purged stainless root that teaches why preparation is half the process. Instructor-observed; every coupon logged with tungsten, filler, gas, and amperage.</p>\n<p><strong>Series to complete:</strong></p>\n<ol>\n<li><strong>Bead drills:</strong> puddle control without filler (fusion beads), then with filler on flat plate, until width variation is under 1/32 in. across a 6-in. bead.</li>\n<li><strong>Sheet butt joints:</strong> 1/16-in. and 14-gauge steel butts, stitch technique where needed, no burn-through, full penetration without a root icicle.</li>\n<li><strong>Plate fillets and groove:</strong> 1/8-in. and 1/4-in. T-fillets (two-pass on the 1/4), and a 1/4-in. single-V groove, root and cap.</li>\n<li><strong>Tungsten management drill:</strong> instructor contaminates a tungsten mid-bead (or you will, honestly); stop, recover, regrind, restart with a clean tie-in — graded as a procedure, not an embarrassment.</li>\n<li><strong>Purged stainless root:</strong> 2-in. schedule-10 304 pipe or plate groove with taped dams, argon purge established and verified, ER308L root walked or freehanded per instructor, root inspected from the back side: bright and smooth passes; sugared gets cut out and the purge procedure — not just the weld — is redone.</li>\n</ol>\n<p><strong>Standards:</strong> GTAW visual criteria are the strictest in the program because the process allows them to be: uniform width and ripple, no undercut, no porosity, no tungsten inclusions visible, stainless cap color straw-to-light-gold (heavy blue/gray = excess heat or lost coverage, diagnosed in the log). Cleanliness is graded as part of every coupon: joints arrive at the arc bright, wiped, and fitted — or they do not get welded.</p><p><strong>Session structure:</strong> bead drills open every session until the width standard is met without thinking; the purge exercise is scheduled as a pair exercise (one welds, one manages the purge and the clock) because production purge work is a two-person discipline and the second pair of eyes is a quality control, not a courtesy.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A purged stainless root is acceptable when it is:",
+        "choices": [
+          "Black and crusty",
+          "Smooth and bright/straw-colored on the root side",
+          "Invisible",
+          "Fully sugared but capped well"
+        ],
+        "answerIndex": 1,
+        "rationale": "Root-side appearance is the purge verdict: bright and smooth passes, sugared fails.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The tungsten contamination drill grades:",
+        "choices": [
+          "Speed of hiding the mistake",
+          "The recovery procedure — stop, cut back/regrind, inspect the bead, clean restart",
+          "Never dipping again (unrealistic)",
+          "Grinding technique only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Contamination recovery is a procedure; professionals execute it without drama.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Stainless cap color of heavy blue-gray indicates:",
+        "choices": [
+          "Perfect shielding",
+          "Excess heat input or lost gas coverage — a log diagnosis, not a pass",
+          "Correct purge",
+          "Low amperage"
+        ],
+        "answerIndex": 1,
+        "rationale": "Color is a heat/coverage report on stainless; dark colors mean the metal got too hot unprotected.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Sheet TIG burn-through is managed primarily by:",
+        "choices": [
+          "More pedal",
+          "Stitch technique, pedal control, and fit-up with no gaps",
+          "Bigger filler",
+          "Faster gas"
+        ],
+        "answerIndex": 1,
+        "rationale": "Thin material is a heat-budget problem: stitches, taper, and tight fit-up.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Joints arriving at the TIG arc must be:",
+        "choices": [
+          "As-cut is fine",
+          "Bright, clean, wiped, and properly fitted — cleanliness is graded with the coupon",
+          "Oiled to prevent rust",
+          "Painted with layout dye only"
+        ],
+        "answerIndex": 1,
+        "rationale": "GTAW has no flux; joint cleanliness is a weld-quality input.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "GTAW (TIG) Theory & Lab"
+}

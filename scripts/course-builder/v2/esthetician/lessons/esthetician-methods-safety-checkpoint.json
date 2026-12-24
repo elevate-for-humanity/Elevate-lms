@@ -1,0 +1,189 @@
+{
+  "slug": "esthetician-methods-safety-checkpoint",
+  "moduleSlug": "methods-safety",
+  "title": "Checkpoint: Methods & Safety",
+  "type": "checkpoint",
+  "durationMinutes": 300,
+  "hourCategory": "Methods & Safety",
+  "objectives": [
+    "Demonstrate recall of the core terms and figures from Methods & Safety",
+    "Apply the safety and scope rules of Methods & Safety to new situations",
+    "Identify personal weak areas in this module and restudy them before proceeding"
+  ],
+  "keyTerms": [
+    {
+      "term": "Pathogen",
+      "definition": "A microorganism capable of causing disease; most microbes are nonpathogenic and harmless."
+    },
+    {
+      "term": "Chain of infection",
+      "definition": "The sequence — infectious agent, reservoir, exit, transmission, entry, susceptible host — that an infection needs; breaking any link prevents it."
+    },
+    {
+      "term": "Staphylococcus",
+      "definition": "A bacterium living on skin that can infect breaks in it; the reason broken skin defers services."
+    },
+    {
+      "term": "Tinea",
+      "definition": "Fungal infections named by site (tinea pedis, tinea capitis); contagious and a deferral finding."
+    },
+    {
+      "term": "Herpes simplex",
+      "definition": "The virus behind cold sores; an active lesion defers facial and lip-area services."
+    },
+    {
+      "term": "Bloodborne pathogen",
+      "definition": "A disease-causing organism carried in blood, principally hepatitis B and HIV in salon exposure planning."
+    }
+  ],
+  "contentHtml": "<h2>Module Checkpoint: Methods &amp; Safety</h2><p>This checkpoint verifies recall and judgment across every lesson in Methods &amp; Safety before you move on. Work through the lesson summaries below, then answer at least 10 questions drawn from this module. A checkpoint score does not establish practical competence; your trainer's observation signs off live skills.</p><h3>Microbiology and the Chain of Infection</h3><p>You cannot manage what you cannot picture. Bacteria are single-celled organisms — most harmless, some (staphylococcus, streptococcus) ready to infect any break in the skin, which is why intact skin is the first safety device in the building. Viruses are smaller, need living cells to multiply, and include herpes simplex — the cold sore that defers a facial — and the bloodborne viruses hepatitis B and HIV that drive the exposure-control rules. Fungi produce tinea (ringworm, athlete's foot) and thrive in warm, damp places like unwashed linens and footbaths. Parasites such as head lice and scabies mites complete the salon-relevant set: all are deferral findings, none is a judgment about the client's worth or cleanliness.</p><h3>Cleaning, Disinfection, and Sterilization Decisions (Competencies A, B)</h3><p>Competencies A and B both read 'sterilize equipment and clean work areas' in the signed standard's shorthand — this lesson gives those words their precise working meanings. Cleaning removes; disinfection kills most; sterilization kills everything including spores. The order never changes: an implement is cleaned first (disinfectant cannot work through debris), then disinfected by immersion for the label's full contact time, or sterilized if its class requires it. Implements that contact blood or penetrate skin belong to sterilization or single-use. Nonporous implements that touch intact skin are cleaned and disinfected. Porous and single-use items are neither — they are discarded, because a porous item cannot be disinfected and pretending otherwise is how infections travel between clients.</p><h3>OSHA Bloodborne Pathogens, PPE, and the Exposure-Control Plan</h3><p>Esthetics draws blood occasionally — a nicked brow during waxing, an extraction that goes wrong, a cut from a sharp — so the Bloodborne Pathogens standard is a salon rule, not a hospital rule. Its machinery: a written exposure-control plan for the facility, annual training for exposed workers, PPE provided free, hepatitis B vaccination offered within 10 working days of assignment to exposed duties, and a defined incident procedure. Universal precautions simplify every decision: all blood is treated as infectious, every time, whoever the client is. You never make an exception based on knowing someone.</p><h3>Hair Removal: Waxing, Tweezing, and Dermaplaning Boundaries (Competency G)</h3><p>Competency G names waxing; this lesson covers the full removal family with its boundaries stated plainly. Waxing fundamentals: test temperature on your inner wrist and per the manufacturer's range (many soft waxes work around 55–65°C), apply soft wax thinly in the direction of growth, press the strip, hold skin taut, and remove quickly against growth, parallel to the skin — never straight up. Hard wax goes on thicker, sets, and lifts off without a strip, gripping hair more than skin, which suits sensitive areas. Hygiene is absolute: one applicator, one dip; a stick that touched skin never re-enters the pot. Pre-wax screening repeats the contraindication list — retinoids, isotretinoin, sunburn, broken or inflamed skin, recent exfoliation — because wax removes surface cells along with hair, and on thinned skin it removes more than that.</p><h3>SIMULATION: Chemical Peel Protocol Selection Lab (Competency H)</h3><p>Competency H is chemical peels, and this simulation (scenario-sim, simId esthetician-peel-protocol-lab) trains the decision chain before a drop touches skin. Selection comes first and uses everything you have learned: the analysis findings, the Fitzpatrick type (pigment risk rises with type, so IV–VI starts gentler), the history (isotretinoin, active cold sore, sunburn, broken skin, recent waxing or procedures, photosensitizing medication — any one can defer), and the product's own protocol, which fixes acid, percentage, pH, layering, timing, and how the peel ends — neutralizer for systems that require it, water removal for systems that specify it, never a borrowed method from another brand.</p><h3>Chemical Safety, SDS, and Safe Equipment Practice</h3><p>Every professional chemical in the building has an SDS, and three of its sixteen sections run your safety: Section 2 names the hazards in plain signal words, Section 4 gives first aid by exposure route, and Section 7 states storage and handling. The rules that follow are mechanical. Original containers stay labeled. Anything decanted gets a secondary label with the product name and hazard information — an unlabeled spray bottle is a violation and a hazard, full stop. Acids and bleach-containing products store apart. Mixing is limited to what a label directs; the classic salon catastrophe, bleach plus acid or ammonia, produces toxic gas, and 'a little of each' is still the catastrophe.</p><h2>Module Glossary</h2><ul><li><strong>Pathogen</strong> — A microorganism capable of causing disease; most microbes are nonpathogenic and harmless.</li><li><strong>Chain of infection</strong> — The sequence — infectious agent, reservoir, exit, transmission, entry, susceptible host — that an infection needs; breaking any link prevents it.</li><li><strong>Staphylococcus</strong> — A bacterium living on skin that can infect breaks in it; the reason broken skin defers services.</li><li><strong>Tinea</strong> — Fungal infections named by site (tinea pedis, tinea capitis); contagious and a deferral finding.</li><li><strong>Herpes simplex</strong> — The virus behind cold sores; an active lesion defers facial and lip-area services.</li><li><strong>Bloodborne pathogen</strong> — A disease-causing organism carried in blood, principally hepatitis B and HIV in salon exposure planning.</li><li><strong>Cleaning</strong> — Physical removal of debris and most microbes with soap/detergent and water; the required first step before disinfection or sterilization.</li><li><strong>Disinfection</strong> — Chemical destruction of most vegetative bacteria and viruses on nonporous surfaces and implements; it does not reliably kill bacterial spores.</li><li><strong>Sterilization</strong> — Complete destruction of all microbial life including spores, by autoclave or other approved methods; required for implements that penetrate skin.</li><li><strong>EPA-registered disinfectant</strong> — A product registered with the Environmental Protection Agency for the organisms and uses on its label; the label is the law for its use.</li><li><strong>Autoclave</strong> — A steam-under-pressure sterilizer; a typical cycle runs about 121°C (250°F) at 15 psi for 15–30 minutes per the device's instructions.</li><li><strong>Contact time</strong> — The wet time a disinfectant label requires — commonly 10 minutes for salon immersion and surface products.</li><li><strong>OSHA Bloodborne Pathogens standard (29 CFR 1910.1030)</strong> — The federal rule requiring an exposure-control plan, training, PPE, and vaccination offers where workers may contact blood.</li><li><strong>Exposure-control plan</strong> — The facility's written plan naming tasks with exposure risk, controls, and the incident procedure; reviewed at least annually.</li><li><strong>Universal precautions</strong> — Treating all blood and certain body fluids as infectious, regardless of the source person.</li><li><strong>Sharps container</strong> — A puncture-resistant, labeled container for contaminated sharps; never overfilled past its line (about ¾ full).</li><li><strong>Hepatitis B vaccination</strong> — A vaccine series employers must offer at no cost to workers with occupational exposure, within 10 working days of assignment.</li><li><strong>PPE</strong> — Personal protective equipment — gloves, eye protection, aprons — provided by the employer and used for the tasks the plan names.</li><li><strong>Soft wax</strong> — A resin wax applied thinly and removed with a strip; suited to large areas such as legs and brows with strip technique.</li><li><strong>Hard wax</strong> — A wax applied thicker, allowed to set, and removed without a strip; suited to sensitive and coarse-hair areas.</li><li><strong>No double-dipping</strong> — The rule that a wax applicator touches the wax pot once; a used applicator never re-enters the pot.</li><li><strong>Wax temperature</strong> — Working ranges are manufacturer-set, commonly around 55–65°C (about 130–150°F) for many soft waxes; the label and a wrist test govern, never habit.</li><li><strong>Tweezing</strong> — Hair removal by grasping individual hairs with disinfected tweezers and removing them in the direction of growth.</li><li><strong>Dermaplaning</strong> — Exfoliation with a guarded blade; in this course it is taught as a scope-and-screening topic — performed only where current Indiana scope, facility policy, and specific training all allow.</li><li><strong>Chemical peel (superficial)</strong> — A professional exfoliation using acids at manufacturer-set percentage and pH to renew the surface; estheticians work in the superficial range only.</li><li><strong>Neutralization</strong> — The protocol step that stops acid activity — required by some systems, water-removal for others; the manufacturer's method for that product governs.</li><li><strong>Frosting</strong> — A white surface appearance during some peels indicating protein coagulation; its expected level is defined by the product's protocol.</li><li><strong>Contraindication screen (peels)</strong> — The check for isotretinoin, active herpes, sunburn, broken skin, recent procedures, photosensitivity, and pregnancy-related cautions per the product's list.</li><li><strong>Medium/deep peel</strong> — Peels reaching the dermis — physician territory, outside esthetician scope in this program.</li><li><strong>Safety Data Sheet (SDS)</strong> — The manufacturer's 16-section hazard document for a chemical product; sections 2 (hazards), 4 (first aid), and 7 (handling/storage) are the treatment-room essentials.</li><li><strong>Decanting</strong> — Transferring a product to a secondary container, which must be labeled with product name and hazards.</li><li><strong>Eyewash</strong> — The emergency eye-flushing provision; a chemical eye splash is flushed with water for at least 15 minutes while help is summoned.</li><li><strong>Incompatible storage</strong> — Storing chemicals whose mixing is dangerous (for example acids beside bleach products) — prevented by separation and labels.</li><li><strong>Ventilation</strong> — Air exchange that keeps vapors from accumulating where chemicals are mixed or applied.</li></ul><p>Review any term or summary you cannot explain in your own words by returning to its lesson before attempting the checkpoint a second time.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Pathogen\"?",
+        "choices": [
+          "The sequence — infectious agent, reservoir, exit, transmission, entry, susceptible host — that an infection needs; breaking any link prevents it.",
+          "A bacterium living on skin that can infect breaks in it; the reason broken skin defers services.",
+          "Fungal infections named by site (tinea pedis, tinea capitis); contagious and a deferral finding.",
+          "A microorganism capable of causing disease; most microbes are nonpathogenic and harmless."
+        ],
+        "answerIndex": 3,
+        "rationale": "Pathogen: A microorganism capable of causing disease; most microbes are nonpathogenic and harmless.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Chain of infection\"?",
+        "choices": [
+          "A bacterium living on skin that can infect breaks in it; the reason broken skin defers services.",
+          "Fungal infections named by site (tinea pedis, tinea capitis); contagious and a deferral finding.",
+          "The sequence — infectious agent, reservoir, exit, transmission, entry, susceptible host — that an infection needs; breaking any link prevents it.",
+          "A microorganism capable of causing disease; most microbes are nonpathogenic and harmless."
+        ],
+        "answerIndex": 2,
+        "rationale": "Chain of infection: The sequence — infectious agent, reservoir, exit, transmission, entry, susceptible host — that an infection needs; breaking any link prevents it.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Staphylococcus\"?",
+        "choices": [
+          "The sequence — infectious agent, reservoir, exit, transmission, entry, susceptible host — that an infection needs; breaking any link prevents it.",
+          "Fungal infections named by site (tinea pedis, tinea capitis); contagious and a deferral finding.",
+          "A bacterium living on skin that can infect breaks in it; the reason broken skin defers services.",
+          "A microorganism capable of causing disease; most microbes are nonpathogenic and harmless."
+        ],
+        "answerIndex": 2,
+        "rationale": "Staphylococcus: A bacterium living on skin that can infect breaks in it; the reason broken skin defers services.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Tinea\"?",
+        "choices": [
+          "A bacterium living on skin that can infect breaks in it; the reason broken skin defers services.",
+          "Fungal infections named by site (tinea pedis, tinea capitis); contagious and a deferral finding.",
+          "A microorganism capable of causing disease; most microbes are nonpathogenic and harmless.",
+          "The sequence — infectious agent, reservoir, exit, transmission, entry, susceptible host — that an infection needs; breaking any link prevents it."
+        ],
+        "answerIndex": 1,
+        "rationale": "Tinea: Fungal infections named by site (tinea pedis, tinea capitis); contagious and a deferral finding.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Herpes simplex\"?",
+        "choices": [
+          "The virus behind cold sores; an active lesion defers facial and lip-area services.",
+          "A microorganism capable of causing disease; most microbes are nonpathogenic and harmless.",
+          "The sequence — infectious agent, reservoir, exit, transmission, entry, susceptible host — that an infection needs; breaking any link prevents it.",
+          "A bacterium living on skin that can infect breaks in it; the reason broken skin defers services."
+        ],
+        "answerIndex": 0,
+        "rationale": "Herpes simplex: The virus behind cold sores; an active lesion defers facial and lip-area services.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Bloodborne pathogen\"?",
+        "choices": [
+          "A disease-causing organism carried in blood, principally hepatitis B and HIV in salon exposure planning.",
+          "A microorganism capable of causing disease; most microbes are nonpathogenic and harmless.",
+          "The sequence — infectious agent, reservoir, exit, transmission, entry, susceptible host — that an infection needs; breaking any link prevents it.",
+          "A bacterium living on skin that can infect breaks in it; the reason broken skin defers services."
+        ],
+        "answerIndex": 0,
+        "rationale": "Bloodborne pathogen: A disease-causing organism carried in blood, principally hepatitis B and HIV in salon exposure planning.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Cleaning\"?",
+        "choices": [
+          "A microorganism capable of causing disease; most microbes are nonpathogenic and harmless.",
+          "The sequence — infectious agent, reservoir, exit, transmission, entry, susceptible host — that an infection needs; breaking any link prevents it.",
+          "A bacterium living on skin that can infect breaks in it; the reason broken skin defers services.",
+          "Physical removal of debris and most microbes with soap/detergent and water; the required first step before disinfection or sterilization."
+        ],
+        "answerIndex": 3,
+        "rationale": "Cleaning: Physical removal of debris and most microbes with soap/detergent and water; the required first step before disinfection or sterilization.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Disinfection\"?",
+        "choices": [
+          "Chemical destruction of most vegetative bacteria and viruses on nonporous surfaces and implements; it does not reliably kill bacterial spores.",
+          "A microorganism capable of causing disease; most microbes are nonpathogenic and harmless.",
+          "The sequence — infectious agent, reservoir, exit, transmission, entry, susceptible host — that an infection needs; breaking any link prevents it.",
+          "A bacterium living on skin that can infect breaks in it; the reason broken skin defers services."
+        ],
+        "answerIndex": 0,
+        "rationale": "Disinfection: Chemical destruction of most vegetative bacteria and viruses on nonporous surfaces and implements; it does not reliably kill bacterial spores.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Sterilization\"?",
+        "choices": [
+          "A microorganism capable of causing disease; most microbes are nonpathogenic and harmless.",
+          "The sequence — infectious agent, reservoir, exit, transmission, entry, susceptible host — that an infection needs; breaking any link prevents it.",
+          "A bacterium living on skin that can infect breaks in it; the reason broken skin defers services.",
+          "Complete destruction of all microbial life including spores, by autoclave or other approved methods; required for implements that penetrate skin."
+        ],
+        "answerIndex": 3,
+        "rationale": "Sterilization: Complete destruction of all microbial life including spores, by autoclave or other approved methods; required for implements that penetrate skin.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"EPA-registered disinfectant\"?",
+        "choices": [
+          "A product registered with the Environmental Protection Agency for the organisms and uses on its label; the label is the law for its use.",
+          "A microorganism capable of causing disease; most microbes are nonpathogenic and harmless.",
+          "The sequence — infectious agent, reservoir, exit, transmission, entry, susceptible host — that an infection needs; breaking any link prevents it.",
+          "A bacterium living on skin that can infect breaks in it; the reason broken skin defers services."
+        ],
+        "answerIndex": 0,
+        "rationale": "EPA-registered disinfectant: A product registered with the Environmental Protection Agency for the organisms and uses on its label; the label is the law for its use.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Autoclave\"?",
+        "choices": [
+          "A microorganism capable of causing disease; most microbes are nonpathogenic and harmless.",
+          "The sequence — infectious agent, reservoir, exit, transmission, entry, susceptible host — that an infection needs; breaking any link prevents it.",
+          "A bacterium living on skin that can infect breaks in it; the reason broken skin defers services.",
+          "A steam-under-pressure sterilizer; a typical cycle runs about 121°C (250°F) at 15 psi for 15–30 minutes per the device's instructions."
+        ],
+        "answerIndex": 3,
+        "rationale": "Autoclave: A steam-under-pressure sterilizer; a typical cycle runs about 121°C (250°F) at 15 psi for 15–30 minutes per the device's instructions.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Contact time\"?",
+        "choices": [
+          "The sequence — infectious agent, reservoir, exit, transmission, entry, susceptible host — that an infection needs; breaking any link prevents it.",
+          "A bacterium living on skin that can infect breaks in it; the reason broken skin defers services.",
+          "The wet time a disinfectant label requires — commonly 10 minutes for salon immersion and surface products.",
+          "A microorganism capable of causing disease; most microbes are nonpathogenic and harmless."
+        ],
+        "answerIndex": 2,
+        "rationale": "Contact time: The wet time a disinfectant label requires — commonly 10 minutes for salon immersion and surface products.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-heatpumps-01-cycle-reversing-valve",
+  "moduleSlug": "hvac-heat-pumps-defrost-systems",
+  "title": "Heat Pumps: The Reversed Cycle and the Reversing Valve",
+  "type": "lesson",
+  "durationMinutes": 270,
+  "hourCategory": "Heat Pumps & Defrost Systems",
+  "objectives": [
+    "Explain how a reversing valve swaps the roles of the indoor and outdoor coils so one machine heats and cools",
+    "State how heat-pump capacity and COP change with outdoor temperature and calculate COP from delivered BTU and electrical input",
+    "Diagnose a stuck or leaking reversing valve from temperature evidence across its tubes"
+  ],
+  "keyTerms": [
+    {
+      "term": "Reversing valve",
+      "definition": "A four-way valve, shifted by a solenoid-driven pilot, that routes compressor discharge gas to either the outdoor coil (cooling) or the indoor coil (heating)."
+    },
+    {
+      "term": "COP (coefficient of performance)",
+      "definition": "Heat delivered divided by electrical energy consumed, in the same units: a COP of 3 delivers 3 BTU of heat per BTU of electricity — the heat pump's advantage over resistance heat (COP 1)."
+    },
+    {
+      "term": "Balance point (thermal)",
+      "definition": "The outdoor temperature where the heat pump's capacity exactly equals the house's heat loss; below it, supplemental heat must help."
+    },
+    {
+      "term": "O/B terminal",
+      "definition": "The thermostat's reversing-valve control: most brands energize the valve in COOLING (O), Rheem/Ruud-style systems energize in HEATING (B) — a mis-set thermostat makes a system heat when it should cool."
+    },
+    {
+      "term": "Bi-flow metering",
+      "definition": "Heat pumps meter in both directions: TXVs with check valves or a piston pair, so each coil gets the right device in each mode."
+    },
+    {
+      "term": "Discharge-gas routing",
+      "definition": "In heating, hot discharge gas goes straight to the indoor coil, making it the condenser; the outdoor coil becomes the evaporator."
+    }
+  ],
+  "contentHtml": "<p>A heat pump is an air conditioner with a magic trick: a reversing valve that swaps which coil is the condenser and which is the evaporator. In cooling, discharge gas flows to the outdoor coil, exactly as you learned. Flip the valve — the thermostat's O/B call energizes (or de-energizes) a solenoid, a pilot valve shifts a sliding piston with discharge pressure — and discharge gas now flows to the INDOOR coil, which becomes the condenser and gives up its heat to the house air. The outdoor coil becomes the evaporator, boiling refrigerant with heat pulled out of cold outdoor air. Yes, out of 20°F air: 'cold' air still holds enormous heat energy above absolute zero, and the cycle moves it rather than making it, which is the entire economics of the machine.</p><p>The economics are one number: COP. A resistance strip converts electricity to heat at COP 1.0 — 3,412 BTU per kWh. A heat pump at 40°F outdoors might run COP 3.0: from the sensible-heat side, a unit drawing 3.0 kW and delivering 27,000 BTU/hr has COP = 27,000 ÷ (3.0 × 3,412) = 27,000 ÷ 10,236 ≈ 2.64. At 50°F it may reach COP 3.5–4; at 10°F it may sag to 1.8–2.2 — still beating strips, but its CAPACITY also falls (a 3-ton unit rated 36,000 BTU/hr cooling may deliver only ~22,000 BTU/hr of heat at 17°F) while the house's heat LOSS rises as it gets colder. The two lines cross at the thermal BALANCE POINT, commonly somewhere in the 25–35°F band for Indianapolis housing stock; below it, auxiliary heat stages in to hold the setpoint. That crossing — not a defect — is why aux heat exists, and the next lesson's defrost cycle is the other reason it runs.</p><p>Reversing-valve diagnosis is temperature detective work. A valve stuck mid-position or leaking internally lets discharge gas bleed toward the suction side: capacity falls in both modes, suction pressure runs high, discharge runs low, and the compressor sounds strained. The field test: measure temperatures on the valve's tubes — the true suction line leaving the valve should be within a few degrees (roughly 3°F) of the suction line entering it from the active evaporator; a large difference means hot gas is leaking across. A valve that will not shift at all gets its solenoid checked first (is it magnetized? pull it off the stem and feel for pull with a screwdriver; is it receiving 24V in the right mode — remembering the O-versus-B brand trap), then its pilot passages, before the valve itself is condemned — because replacing a reversing valve means a full recovery, a careful braze on four joints, and a recharge, and you do not do that surgery for a dead $30 coil.</p><p>Metering follows the flip: each coil needs its metering device active in the mode where it is the evaporator, so heat pumps use TXVs with internal check valves or paired pistons with external checks, plus a bi-flow filter-drier that cleans in both directions (install a standard one-way drier in a heat pump and you have installed a restriction). Accumulators are standard on heat pumps to protect the compressor from the floodback that mode changes and defrost terminations can send down the suction line. Every one of these parts exists because the machine lives two lives — judge each in the mode the complaint is about.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A heat pump draws 3.0 kW and delivers 27,000 BTU/hr of heat. Its COP is about:",
+        "choices": [
+          "9.0",
+          "2.64",
+          "1.0",
+          "0.38"
+        ],
+        "answerIndex": 1,
+        "rationale": "27,000 ÷ (3.0 × 3,412) = 27,000 ÷ 10,236 ≈ 2.64.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "In HEATING mode, the indoor coil acts as the:",
+        "choices": [
+          "Evaporator",
+          "Condenser — discharge gas gives up its heat to the house air",
+          "Metering device",
+          "Accumulator"
+        ],
+        "answerIndex": 1,
+        "rationale": "The reversing valve sends discharge gas indoors in heating; the indoor coil condenses.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A system heats when set to cool after a thermostat replacement. First suspicion:",
+        "choices": [
+          "The compressor is reversed",
+          "The O/B energizing convention is set wrong for this brand (most energize in cooling; some in heating)",
+          "The reversing valve is stuck",
+          "Low charge"
+        ],
+        "answerIndex": 1,
+        "rationale": "The O/B setting mismatch is the classic post-thermostat-swap fault.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A temperature difference of 12°F between the suction line entering and leaving the reversing valve (limit ~3°F) indicates:",
+        "choices": [
+          "A healthy valve",
+          "Internal leakage across the valve — hot gas bleeding to suction",
+          "Low airflow",
+          "A dirty filter"
+        ],
+        "answerIndex": 1,
+        "rationale": "Excess ΔT across the valve is the leak-across signature.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "As outdoor temperature falls from 40°F to 15°F, a heat pump's capacity and COP both:",
+        "choices": [
+          "Rise",
+          "Fall — which is why auxiliary heat exists below the balance point",
+          "Stay constant",
+          "Double"
+        ],
+        "answerIndex": 1,
+        "rationale": "Capacity and COP decline together as the source air gets colder.",
+        "type": "recall"
+      }
+    ]
+  }
+}

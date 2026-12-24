@@ -1,0 +1,161 @@
+{
+  "slug": "tax-v2-efile-checkpoint",
+  "moduleSlug": "efile-process-rejects-and-amendments",
+  "title": "Checkpoint: E-File Process, Rejects & Amendments",
+  "type": "checkpoint",
+  "durationMinutes": 200,
+  "hourCategory": "E-File Process, Rejects & Amendments",
+  "objectives": [
+    "Run the full transmission chain from signed authorization to acknowledgment on a scenario",
+    "Resolve the four common reject families with the correct remedy for each",
+    "Build a complete 1040-X change set from one new document"
+  ],
+  "keyTerms": [
+    {
+      "term": "Name control",
+      "definition": "The first four letters of the taxpayer's surname (or business name) the IRS matches against SSA records."
+    },
+    {
+      "term": "Superseding return",
+      "definition": "A return filed before the due date that replaces the original entirely, unlike an amendment filed after the due date."
+    },
+    {
+      "term": "Statute of limitations (refund)",
+      "definition": "The period within which a refund claim must be filed to be payable."
+    },
+    {
+      "term": "Form 1040-SR / 1040-NR",
+      "definition": "Variant individual returns (seniors; nonresident aliens) — flag for correct-form analysis rather than defaulting to Form 1040."
+    },
+    {
+      "term": "Direct debit",
+      "definition": "Payment of a balance due from the taxpayer's bank account, authorized on the e-filed return or Form 8879's companion elections."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint follows one return through trouble: transmitted, rejected for two different reasons in sequence, corrected inside the perfection window, accepted — and then amended months later when a document surfaces. The graded habits are sequencing (authorization before transmission), fact-based reject resolution (documents over recollection), and amendment completeness (every line the new fact touches moves together).</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>Confirm the signed 8879 exists before any transmission step.</li><li>Resolve rejects against source documents and record code, cause, correction, and new acknowledgment.</li><li>For amendments, list every affected line before computing the 1040-X.</li><li>State filing-channel and timeline facts exactly — no invented dates or capabilities.</li></ol><p><strong>Worked example.</strong> Sequence drill: the return rejects first for an AGI mismatch (cured with the prior-year AGI as originally filed), then for a dependent already claimed (not curable by retransmission — the entitled parent paper-files with school and residency records). Two rejects, two different remedies; treating the second like the first is the error this checkpoint exists to eliminate.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Run the full transmission chain from signed authorization to acknowledgment on a scenario; Resolve the four common reject families with the correct remedy for each; Build a complete 1040-X change set from one new document. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Name control — The first four letters of the taxpayer's surname (or business name) the IRS matches against SSA records.; Superseding return — A return filed before the due date that replaces the original entirely, unlike an amendment filed after the due date.; Statute of limitations (refund) — The period within which a refund claim must be filed to be payable.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>Scope reminder: this course teaches preparation knowledge for individual and small-business returns of the kinds covered in this module. It does not authorize the learner to promise any client a refund amount, a filing outcome, or an e-filing capability the practice has not documented for the current season.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "E-file checkpoint 1: The signature authorization form for an e-filed individual return is:",
+        "choices": [
+          "Form 8879",
+          "Form 4868",
+          "Form 1040-X",
+          "Form 2848"
+        ],
+        "answerIndex": 0,
+        "rationale": "Form 8879 authorizes e-filing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "E-file checkpoint 2: A return that was transmitted but rejected is:",
+        "choices": [
+          "Not yet filed — filing occurs on acceptance",
+          "Filed on the transmit date",
+          "Filed when the fee was paid",
+          "Filed when printed"
+        ],
+        "answerIndex": 0,
+        "rationale": "Acceptance is filing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "E-file checkpoint 3: Identity verification for a self-filer's PIN uses:",
+        "choices": [
+          "Prior-year AGI as originally filed (or the prior PIN)",
+          "Current-year AGI",
+          "The refund amount",
+          "The preparer's PTIN"
+        ],
+        "answerIndex": 0,
+        "rationale": "Prior-year AGI verifies identity.",
+        "type": "recall"
+      },
+      {
+        "prompt": "E-file checkpoint 4: A superseding return is filed:",
+        "choices": [
+          "Before the due date and replaces the original",
+          "After the due date",
+          "Only on paper",
+          "Only by the IRS"
+        ],
+        "answerIndex": 0,
+        "rationale": "Superseding returns precede the due date.",
+        "type": "recall"
+      },
+      {
+        "prompt": "E-file checkpoint 5: An amendment's Part III must:",
+        "choices": [
+          "Explain each change and its reason",
+          "Repeat the whole return",
+          "Be left blank for simple changes",
+          "Contain the client's apology"
+        ],
+        "answerIndex": 0,
+        "rationale": "Part III explains the changes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "E-file checkpoint 6: A client asks when the refund will arrive, three days after acceptance. The honest answer:",
+        "choices": [
+          "Use the IRS refund tool's milestones; no exact date can be promised",
+          "Guarantee nine days",
+          "Say it was already issued",
+          "Refuse to discuss refunds"
+        ],
+        "answerIndex": 0,
+        "rationale": "Refund timing is stated from the IRS tool, not promised.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "E-file checkpoint 7: The perfection period exists to:",
+        "choices": [
+          "Let a corrected retransmission keep timely status",
+          "Extend the payment deadline",
+          "Waive penalties automatically",
+          "Replace the 8879"
+        ],
+        "answerIndex": 0,
+        "rationale": "It preserves timeliness for corrected returns.",
+        "type": "recall"
+      },
+      {
+        "prompt": "E-file checkpoint 8: A missing IP PIN causes:",
+        "choices": [
+          "An e-file reject until the current IP PIN is entered",
+          "A paper-only penalty",
+          "Loss of the filing season",
+          "An automatic audit"
+        ],
+        "answerIndex": 0,
+        "rationale": "The IP PIN is required to e-file for participants.",
+        "type": "recall"
+      },
+      {
+        "prompt": "E-file checkpoint 9: Form 4868 requires:",
+        "choices": [
+          "A good-faith estimate of liability; payment should accompany it when tax will be owed",
+          "No figures at all",
+          "The full return attached",
+          "A signed 8879"
+        ],
+        "answerIndex": 0,
+        "rationale": "Extensions carry an estimated liability.",
+        "type": "recall"
+      },
+      {
+        "prompt": "E-file checkpoint 10: Retention of Form 8879 is generally:",
+        "choices": [
+          "Three years from the filing season's applicable date",
+          "Until the refund arrives",
+          "One year",
+          "Optional"
+        ],
+        "answerIndex": 0,
+        "rationale": "ERO retention runs three years.",
+        "type": "recall"
+      }
+    ]
+  }
+}

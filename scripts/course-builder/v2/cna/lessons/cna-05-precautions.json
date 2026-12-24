@@ -1,0 +1,102 @@
+{
+  "slug": "cna-05-precautions",
+  "moduleSlug": "cna-infection-safety",
+  "title": "Standard and Transmission-Based Precautions, Bloodborne Pathogens",
+  "type": "lesson",
+  "durationMinutes": 200,
+  "hourCategory": "Infection Control & Safety",
+  "objectives": [
+    "Explain the key principles of standard and transmission-based precautions, bloodborne pathogens in your own words",
+    "Perform the step sequence for matching precaution types to infections and sharps safety in the correct order without omitting a safety step",
+    "State the numeric standards, ranges, or thresholds that govern matching precaution types to infections and sharps safety and act on values outside them",
+    "Identify changes in this topic area that must be reported to the charge nurse, and report them with facts and times"
+  ],
+  "keyTerms": [
+    {
+      "term": "Contact precautions",
+      "definition": "Gown and gloves for all entry, used for infections spread by touch such as MRSA and C. difficile."
+    },
+    {
+      "term": "Droplet precautions",
+      "definition": "Surgical mask within about 6 feet for infections spread by large respiratory droplets, such as influenza."
+    },
+    {
+      "term": "Airborne precautions",
+      "definition": "Fit-tested respirator and negative-pressure room for infections carried on small airborne particles, such as TB."
+    },
+    {
+      "term": "Bloodborne pathogens",
+      "definition": "Microorganisms in blood that cause disease — hepatitis B and C and HIV are the key examples."
+    },
+    {
+      "term": "Sharps container",
+      "definition": "A puncture-resistant, labeled container for used needles and blades, replaced at about three-quarters full."
+    }
+  ],
+  "contentHtml": "<h2>Standard and Transmission-Based Precautions, Bloodborne Pathogens</h2><p>Standard precautions apply to every resident: treat blood, body fluids, secretions, non-intact skin, and mucous membranes as potentially infectious. Transmission-based precautions add barriers for known infections. Contact precautions (gown and gloves on entry) cover MRSA, VRE, and C. difficile. Droplet precautions (surgical mask within 6 feet) cover influenza and pertussis — droplets travel about 3–6 feet. Airborne precautions (fit-tested N95 or higher, negative-pressure room, door closed) cover tuberculosis, measles, and chickenpox. Read the sign on the door before you enter, every time — it tells you exactly what to wear.</p><h3>Procedure — step by step</h3><ol><li>Read the precautions sign on the door before entering any isolation room.</li><li>Put on the listed PPE in the room&#x27;s anteroom or doorway area.</li><li>Bring everything you need in one trip to limit door openings.</li><li>Perform care, keeping soiled items bagged inside the room.</li><li>Remove PPE before leaving (airborne rooms: mask after the door closes, per facility policy).</li><li>Wash hands, then report any exposure — stick, splash, torn glove with blood — immediately.</li></ol><p>Bloodborne pathogens — hepatitis B, hepatitis C, and HIV — spread through blood and certain body fluids. Sharps safety prevents most exposures: never recap a used needle, activate the safety device, and drop the whole syringe into the sharps container at the point of use; containers are replaced at the fill line (about three-quarters full), never overfilled. If you are stuck by a needle or splashed in the eyes: wash or flush immediately, report to the nurse and supervisor at once, and complete an exposure report the same shift — post-exposure treatment is time-critical, ideally within hours. Soiled linen is bagged at the bedside, held away from your uniform, and never carried against your body or sorted in resident areas.</p><h3>Scope and reporting</h3><p>Work only inside CNA scope on the tasks in this lesson: observe carefully, record exactly what you saw and measured, and report changes to the charge nurse promptly. A quiz score in this lesson shows knowledge of the material; it does not by itself establish hands-on competence. Practical skills in this program are verified in person, under a licensed instructor, in lab and clinical practicum. When a situation in this lesson's topic falls outside your training — a value far outside range, a resident whose condition has suddenly changed, a task you have not been signed off to perform — stop, keep the resident safe, and get the nurse. That judgment, repeated every shift, is what safe CNA practice is built on.</p><h3>Common errors to avoid</h3><ul><li>Recapping a used needle with two hands — the classic cause of needlesticks.</li><li>Carrying soiled linen against your uniform — hold it away, bagged at the bedside.</li><li>Propping open an airborne isolation door — negative pressure only works with the door closed.</li></ul><p>Document your work on the same shift, in the resident's record, using facts and measurements rather than opinions: what you did, what you observed, the amounts and values involved, and who you reported to, with times. If it was not charted, it was not done — and charting care you did not give is falsification. Close every encounter the same way: resident safe and comfortable, belongings and call light within reach, bed in its lowest position, and your hands washed before the next resident.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A resident has influenza. Which precautions and PPE apply when you deliver his meal tray?",
+        "choices": [
+          "Droplet precautions — surgical mask within 6 feet",
+          "Airborne — N95 and keep the door closed at all times",
+          "No precautions for a quick task",
+          "Contact — gown only"
+        ],
+        "answerIndex": 0,
+        "rationale": "Influenza spreads by large droplets traveling roughly 3–6 feet; a surgical mask is the barrier.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "You sustain a needlestick from a used needle. Your immediate actions are…",
+        "choices": [
+          "Wash the site with soap and water, report to the nurse/supervisor at once, and complete an exposure report this shift",
+          "Squeeze the wound, apply a bandage, and finish your shift quietly",
+          "Wait until tomorrow to see if it looks infected",
+          "Tell only a coworker"
+        ],
+        "answerIndex": 0,
+        "rationale": "Post-exposure evaluation and treatment are time-critical — wash, report, and document immediately.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A sharps container is filled above its fill line. You should…",
+        "choices": [
+          "Stop using it, close it, and notify the nurse/housekeeping for a replacement",
+          "Press the contents down to make room",
+          "Carry needles to another floor in a glove",
+          "Leave needles on the tray until later"
+        ],
+        "answerIndex": 0,
+        "rationale": "Containers are replaced at about three-quarters full; never compress contents by hand.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Tuberculosis requires which level of precaution?",
+        "choices": [
+          "Airborne — fit-tested N95 or higher and a negative-pressure room with the door closed",
+          "Droplet — surgical mask",
+          "Contact — gloves only",
+          "Standard only"
+        ],
+        "answerIndex": 0,
+        "rationale": "TB travels on small airborne particles that remain suspended; it needs a respirator and negative pressure.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Soiled bed linen should be…",
+        "choices": [
+          "Bagged at the bedside and held away from your body",
+          "Shaken out to air before bagging",
+          "Carried against your uniform to the laundry room",
+          "Sorted on the resident's bed"
+        ],
+        "answerIndex": 0,
+        "rationale": "Bagging at the point of use, without shaking, limits airborne and contact spread.",
+        "type": "recall"
+      }
+    ]
+  }
+}

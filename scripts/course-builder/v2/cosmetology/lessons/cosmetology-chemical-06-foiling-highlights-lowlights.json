@@ -1,0 +1,101 @@
+{
+  "slug": "cosmetology-chemical-06-foiling-highlights-lowlights",
+  "moduleSlug": "cosmetology-chemical-services",
+  "title": "Foiling: Highlights, Lowlights, Weaving, Slicing and Balayage Placement",
+  "type": "lesson",
+  "durationMinutes": 200,
+  "hourCategory": "Chemical Services — Color, Perm, Relaxer",
+  "objectives": [
+    "Choose between weaving, slicing and balayage by the effect each produces",
+    "Execute a foil highlight with correct section size, foil fold and saturation",
+    "Plan lightener strength and check processing by level, not by the clock alone"
+  ],
+  "keyTerms": [
+    {
+      "term": "Weaving",
+      "definition": "Selecting fine strands out of a subsection with a tail comb in a zigzag pattern for foiling — produces soft, blended highlights."
+    },
+    {
+      "term": "Slicing",
+      "definition": "Taking a solid thin slice of a subsection for foiling — produces a bolder, more defined highlight or lowlight panel."
+    },
+    {
+      "term": "Balayage",
+      "definition": "Freehand surface painting of lightener on the hair, typically for sun-kissed, grown-out dimension; less lift than foiled lightener because it processes in open air."
+    },
+    {
+      "term": "Foil fold and lock",
+      "definition": "Folding the foil up to the root and sealing the edges so lightener stays saturated, separated and processing at scalp-heat speed — the reason foils lift more evenly than open-air painting."
+    },
+    {
+      "term": "Lowlight",
+      "definition": "Color at or below the natural level foiled or placed into lightened hair to restore depth and dimension — a deposit service using low-volume developer."
+    }
+  ],
+  "contentHtml": "<h2>Foiling: Highlights, Lowlights, Weaving, Slicing and Balayage Placement</h2><p>Dimensional color is placement plus chemistry, and placement comes first in this lesson because no developer choice repairs a wrong pattern. Weaving — fine strands zigzagged out of a subsection with a tail comb — gives the soft, blended highlight that grows out gracefully. Slicing — a solid thin section — gives a bold, visible ribbon of light or depth. Balayage paints lightener freehand onto the surface for sun-kissed, graduated brightness; because it processes in open air and is applied to the surface only, it lifts less and softer than foil work. Foils trap heat and keep lightener saturated and separated, which is why a foiled highlight lifts further and more evenly than the same product painted on. Choose the technique by the photograph the client brings, translated into pattern language — blended, bold or sun-kissed — not by habit.</p><p>Execution standards are exact. Subsections for weaving are about 1/8 to 1/4 inch thick — thin enough that lightener saturates through the weave; a thick subsection foils into a stripe with a dark core. Lightener is mixed to the consistency the manufacturer specifies (commonly 1:1 to 1:2 with 20- or 30-volume developer for foil work; 40 volume is not used in foils on the scalp because foil heat accelerates processing) and applied from just off the scalp through the ends, keeping the foil's fold clean so it locks without leaking. The fold matters chemically: a leaking foil bleeds spots onto neighboring hair, and a foil that slips leaves a band. Work in a planned pattern — the classic full foil follows the head's sections in a brick-lay or following the part the client wears — because highlights are read in the client's part, not in your sectioning.</p><p>Processing is by level, as Module 5 established: check the first foils at 10–15 minutes and every 5–10 minutes after, and pull foils at their target contributing-pigment level — level 9 yellow for a clean blonde that will be toned, for example — rather than processing the whole head to one clock time. Foils that reach target early are rinsed or pulled while others continue. Toning follows on towel-dried hair: a demi-permanent toner at the achieved level with the complementary base (violet for yellow, blue-violet for orange-yellow) for 5–20 minutes by manufacturer's timing, watched visually. Lowlights run the same placement logic in reverse — deposit color, 10-volume developer, placed where depth is missing, processed as a deposit service. The record closes the service: pattern, technique, lightener and developer, pull times by zone, toner formula and minutes — dimension is the least reproducible service in the salon without it.</p><h3>Procedure — work through it in this order</h3><ol><li>Consult to pattern: translate the client's reference into weaving (blended), slicing (bold) or balayage (sun-kissed, less lift); confirm with the strand and history analysis.</li><li>Section by the client's worn part; take 1/8–1/4-inch subsections; weave or slice; mix lightener (commonly 1:1–1:2, 20–30 volume for foils) to manufacturer consistency.</li><li>Apply just off the scalp through the ends; fold and lock each foil cleanly; keep a consistent pattern (brick-lay or part-following) across zones.</li><li>Check from 10–15 minutes, then every 5–10; pull or rinse each foil at its target pigment level; never exceed the manufacturer's maximum time.</li><li>Tone on towel-dried hair at the achieved level with the complementary base (5–20 minutes, watched); finish acid-balanced; record pattern, formulas and pull times by zone.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A client wants bold, high-contrast ribbons of blonde. The placement technique is:",
+        "choices": [
+          "Fine weaving",
+          "Slicing — solid thin sections foiled for a defined, bold result",
+          "Balayage",
+          "Cap highlights"
+        ],
+        "answerIndex": 1,
+        "rationale": "Slicing gives bold, defined dimension; weaving blends; balayage softens.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why is 40-volume developer generally avoided in on-scalp foil work?",
+        "choices": [
+          "It is illegal in Indiana",
+          "Foils trap scalp heat and accelerate processing, so high-volume lightener in foils risks over-processing and scalp irritation",
+          "It does not work in foils",
+          "It costs too much"
+        ],
+        "answerIndex": 1,
+        "rationale": "Foil + scalp heat speeds the reaction; 20–30 volume is the foil standard.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A woven subsection is taken 1/2 inch thick to save time. The predictable result is:",
+        "choices": [
+          "Faster, even lift",
+          "A stripe effect with an under-processed dark core, because lightener cannot saturate through the thick weave",
+          "A softer blend",
+          "No difference"
+        ],
+        "answerIndex": 1,
+        "rationale": "Subsection thickness is a saturation control: 1/8–1/4 inch for weaves.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Foils in the front reach pale yellow at 20 minutes while the back is still orange-yellow. Correct action:",
+        "choices": [
+          "Leave everything to 35 minutes for evenness",
+          "Pull or rinse the finished front foils and let the back continue to its target level, checking every 5–10 minutes",
+          "Add heat to the back only",
+          "Tone everything now"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lightener is pulled by zone at target level — processing is by pigment, not by a single clock.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Balayage compared with foiled highlights generally gives:",
+        "choices": [
+          "More lift and sharper lines",
+          "Less lift and a softer, sun-kissed gradient, because it processes in open air on the surface",
+          "Identical results with less equipment",
+          "Permanent results with no toning ever needed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Open-air surface painting lifts less and softer — choose it for that effect, not as a foil substitute.",
+        "type": "recall"
+      }
+    ]
+  }
+}

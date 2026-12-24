@@ -1,0 +1,105 @@
+{
+  "slug": "emt-06-aed-arrest",
+  "moduleSlug": "emt-shock-bls",
+  "title": "AED Use and Cardiac Arrest Management",
+  "type": "lesson",
+  "durationMinutes": 210,
+  "hourCategory": "Shock, Resuscitation & BLS",
+  "objectives": [
+    "Apply and operate an AED on adults and children, including pad placement and pediatric dose attenuation.",
+    "Run a coordinated arrest: roles, rhythm checks, shock cycles, and minimal interruptions.",
+    "Describe post-ROSC care at the EMT level and the criteria for transporting versus working on scene."
+  ],
+  "keyTerms": [
+    {
+      "term": "Defibrillation",
+      "definition": "Delivery of an electrical shock to depolarize the heart and terminate ventricular fibrillation or pulseless ventricular tachycardia."
+    },
+    {
+      "term": "Shockable rhythms",
+      "definition": "Ventricular fibrillation and pulseless ventricular tachycardia \u2014 the only two rhythms an AED will shock; asystole and PEA are not shockable."
+    },
+    {
+      "term": "Pediatric AED pads/attenuator",
+      "definition": "Child pads or a dose-attenuating key/cable reduce energy for children under 8 years or under 55 lb (25 kg); adult pads are used if pediatric equipment is unavailable."
+    },
+    {
+      "term": "PEA (pulseless electrical activity)",
+      "definition": "An organized rhythm on the monitor with no pulse \u2014 treated with CPR and a search for causes, never with a shock."
+    },
+    {
+      "term": "Post-ROSC care",
+      "definition": "Care after return of circulation: airway and ventilation support, oxygen titration to 94\u201399%, frequent vitals, and rapid transport to an appropriate facility."
+    },
+    {
+      "term": "Hs and Ts",
+      "definition": "The reversible arrest causes ALS teams hunt: hypoxia, hypovolemia, hypo/hyperkalemia, hypothermia, hydrogen ion (acidosis), tension pneumothorax, tamponade, toxins, thrombosis."
+    }
+  ],
+  "contentHtml": "<p>The AED is the EMT's defibrillator, and cardiac arrest management is a team choreography built around it: compressions continuous, analysis fast, shocks early, and everything else fitted into the pauses.</p>\n<p><strong>AED operation.</strong> Turn it on and follow the prompts \u2014 the machine sequences you. Apply pads to the bare, dry chest: right upper chest below the clavicle and left lateral chest at the midaxillary line (apex), with firm pressure for adhesion. Shave dense hair quickly if it defeats contact, wipe off water and medication patches (remove a nitro patch with a gloved hand), and place pads at least an inch from an implanted pacemaker bulge. For children under 8 years or 55 lb, use pediatric pads or the attenuator; if none exists, use adult pads \u2014 a full dose beats no dose \u2014 placing them front-and-back (anterior-posterior) if they would touch each other on a small chest. Infants: a manual defibrillator is preferred in hospital care, but in the field an AED with attenuator is acceptable, and adult pads are the last resort. The AED analyzes only two rhythms as shockable \u2014 ventricular fibrillation and pulseless ventricular tachycardia. 'No shock advised' in a pulseless patient means PEA or asystole: the treatment is compressions and cause-hunting, not electricity.</p>\n<p><strong>Running the arrest.</strong> Standard cycle: compressions run while pads go on; stop only for analysis; if shock advised, clear everyone ('I'm clear, you're clear, we're all clear' \u2014 eyes on the whole scene, including the person holding the airway), shock, and resume compressions <em>immediately</em> for 2 minutes before the next analysis \u2014 do not stop to check a pulse right after the shock. Rotate compressors at each 2-minute cycle. The airway rescuer ventilates per Module 3 and prepares suction; the team leader watches the clock, the quality, and the Hs and Ts the EMT can actually fix: hypoxia (oxygenate and ventilate), hypovolemia (bleeding control), hypothermia (warm and transport), toxins (naloxone for suspected opioid), and tension pneumothorax signs to report to ALS. Medication administration beyond naloxone and oxygen is ALS scope \u2014 your epinephrine is the paramedic's syringe; your contribution is the perfusion that makes their drugs reach the heart. Follow local protocol on scene time versus transport: many systems work a medical arrest on scene for a defined period (often 20\u201330 minutes of high-quality effort) before transport or termination decisions by medical direction, while arrests with ROSC, a shockable rhythm that keeps returning, or special circumstances (hypothermia, drowning, pregnancy, children) transport earlier. When in doubt, the radio to medical direction is part of the resuscitation.</p>\n<p><strong>After ROSC.</strong> The patient who gets a pulse back is not saved yet \u2014 rearrest is common. Post-ROSC EMT care: support the airway and ventilate at 10\u201312/min if they are not breathing adequately, titrate oxygen to 94\u201399% (avoid prolonged 100%), check glucose, take vitals every 5 minutes, keep the patient supine and warm, and transport promptly to a facility with post-arrest capability, with early notification. Rearrest en route means the AED goes back on and the cycle resumes. Document times meticulously: collapse (if known), CPR start, each shock, ROSC \u2014 these intervals are the quality record of the resuscitation and the hospital's prognostic data.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The two rhythms an AED will shock are:",
+        "choices": [
+          "Asystole and PEA",
+          "Ventricular fibrillation and pulseless ventricular tachycardia",
+          "Sinus bradycardia and heart block",
+          "Atrial fibrillation and SVT"
+        ],
+        "answerIndex": 1,
+        "rationale": "Only VF and pulseless VT are shockable. PEA and asystole get CPR and cause treatment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Immediately after delivering a shock, you should:",
+        "choices": [
+          "Check for a pulse for 30 seconds",
+          "Resume compressions at once for 2 minutes before reanalysis",
+          "Give two rescue breaths and stop",
+          "Remove the pads"
+        ],
+        "answerIndex": 1,
+        "rationale": "Post-shock: compressions immediately, 2-minute cycle, then analyze. Pulse checks right after a shock waste perfusion time.",
+        "type": "recall"
+      },
+      {
+        "prompt": "No pediatric pads are available for a 5-year-old in VF. You should:",
+        "choices": [
+          "Withhold defibrillation",
+          "Use adult pads, anterior-posterior if needed to keep them from touching",
+          "Cut the adult pads in half",
+          "Wait for ALS before any shock"
+        ],
+        "answerIndex": 1,
+        "rationale": "Adult pads are acceptable when pediatric equipment is unavailable \u2014 an unattenuated shock beats no shock in a fibrillating child.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Post-ROSC oxygen should be titrated to:",
+        "choices": [
+          "100% indefinitely",
+          "94\u201399%",
+          "Room air only",
+          "88%"
+        ],
+        "answerIndex": 1,
+        "rationale": "After ROSC, titrate to 94\u201399% \u2014 hyperoxia after arrest worsens neurologic outcomes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which reversible arrest cause can the EMT directly treat?",
+        "choices": [
+          "Hyperkalemia",
+          "Hypoxia, with oxygenation and ventilation",
+          "Acidosis with IV bicarbonate",
+          "Tamponade with pericardiocentesis"
+        ],
+        "answerIndex": 1,
+        "rationale": "Of the Hs and Ts, hypoxia, hypovolemia (bleeding control), hypothermia, and opioid toxins (naloxone) are within EMT reach; the rest are ALS/hospital interventions.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

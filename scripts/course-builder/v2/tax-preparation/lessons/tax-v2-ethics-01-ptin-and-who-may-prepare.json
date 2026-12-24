@@ -1,0 +1,105 @@
+{
+  "slug": "tax-v2-ethics-01-ptin-and-who-may-prepare",
+  "moduleSlug": "due-diligence-ethics-and-circular-230",
+  "title": "PTIN Rules and Who May Prepare Returns: Credentials, Registration, and Representation",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Due Diligence, Ethics & Circular 230 (PTIN rules)",
+  "objectives": [
+    "State the PTIN requirement: who needs one, how it is obtained and renewed annually, and the consequence of preparing for compensation without one",
+    "Distinguish preparer categories (attorney, CPA, enrolled agent, Annual Filing Season Program participant, unenrolled preparer) and their representation rights",
+    "Explain the limited practice rights of unenrolled preparers and AFSP participants before the IRS"
+  ],
+  "keyTerms": [
+    {
+      "term": "PTIN",
+      "definition": "Preparer tax identification number: required for anyone who prepares or assists in preparing federal returns for compensation; obtained and renewed annually through the IRS (Form W-12 or online)."
+    },
+    {
+      "term": "Tax return preparer",
+      "definition": "A person who prepares for compensation all or a substantial portion of a return or claim for refund."
+    },
+    {
+      "term": "Enrolled agent",
+      "definition": "A federally licensed practitioner with unlimited representation rights, credentialed by passing the IRS Special Enrollment Examination or through IRS service."
+    },
+    {
+      "term": "Annual Filing Season Program (AFSP)",
+      "definition": "A voluntary IRS program for unenrolled preparers who complete annual continuing education; its Record of Completion confers limited representation rights for returns the participant prepared and signed."
+    },
+    {
+      "term": "Limited representation rights",
+      "definition": "Unenrolled preparers may represent taxpayers only for returns they prepared and signed, and only in examinations (not appeals or collections)."
+    },
+    {
+      "term": "Form W-12",
+      "definition": "The IRS paid preparer tax identification number application/renewal form."
+    }
+  ],
+  "contentHtml": "<p>Anyone who prepares federal tax returns for compensation must hold a valid preparer tax identification number, obtained before preparing and renewed every year — the PTIN expires each December 31, and renewal for the coming season opens in the fall. The number belongs on every return the preparer signs, in the paid-preparer section; preparing for compensation without a PTIN, or using another person's PTIN, exposes the preparer to penalties and the 'ghost preparer' problem the IRS actively publicizes: a preparer who refuses to sign a return or demands cash and will not provide a receipt is a red flag clients are taught to flee. The signing preparer is legally responsible for the return positions they prepare, which is why this program's rule is absolute: if you prepared it, you sign it, with your PTIN, and the client receives a copy — that copy is also a legal duty, not a courtesy.</p><p>Credentials decide what a practitioner may do after the return is filed. Attorneys, CPAs, and enrolled agents hold unlimited representation rights: they may represent any taxpayer before any IRS office on any matter, under a Form 2848 power of attorney. Annual Filing Season Program participants hold limited rights — they may represent taxpayers whose returns they personally prepared and signed, in examination only. Unenrolled preparers without the AFSP record hold those same limited examination rights only for returns they prepared and signed before the program's cutoff rules, and none at all for returns prepared by others. Everyone else — including a knowledgeable friend — has no representation rights. A preparer who knows these boundaries protects clients twice: the return is signed by an accountable person, and no client is promised advocacy the preparer is not authorized to deliver.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>Verify your PTIN is current for the season before the first return is prepared; calendar the fall renewal window.</li><li>Sign every return you prepare, in the paid-preparer block, with your PTIN — never prepare unsigned 'ghost' returns.</li><li>Give the client a complete copy of every filed return and keep your own copy per the retention rules.</li><li>State your representation limits honestly at engagement: what you can handle (examination of returns you signed) and what requires an attorney, CPA, or enrolled agent.</li><li>Use Form 2848 only when you hold the rights it requires; use Form 8821 for information-only authorization.</li><li>Keep your credential and continuing-education records current and producible.</li></ol><p><strong>Worked example.</strong> Engagement drill: a new client asks the preparer to 'just not sign this one — my cousin will say he did it himself, and you can charge me less.' That request is the ghost-preparer pattern. The correct response is a refusal to prepare unsigned work: the preparer who prepares signs, charges transparently, and provides the client a copy. The short fee discount the client imagined costs the preparer penalties and the client every protection a signed return carries.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: State the PTIN requirement: who needs one, how it is obtained and renewed annually, and the consequence of preparing for compensation without one; Distinguish preparer categories (attorney, CPA, enrolled agent, Annual Filing Season Program participant, unenrolled preparer) and their representation rights; Explain the limited practice rights of unenrolled preparers and AFSP participants before the IRS. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: PTIN — Preparer tax identification number: required for anyone who prepares or assists in preparing federal returns for compensation; obtained and renewed annually through the IRS (Form W-12 or online).; Tax return preparer — A person who prepares for compensation all or a substantial portion of a return or claim for refund.; Enrolled agent — A federally licensed practitioner with unlimited representation rights, credentialed by passing the IRS Special Enrollment Examination or through IRS service.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>Scope reminder: this course teaches preparation knowledge for individual and small-business returns of the kinds covered in this module. It does not authorize the learner to promise any client a refund amount, a filing outcome, or an e-filing capability the practice has not documented for the current season.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A PTIN must be renewed:",
+        "choices": [
+          "Every year — it expires December 31",
+          "Every three years",
+          "Only when changing firms",
+          "Once, permanently"
+        ],
+        "answerIndex": 0,
+        "rationale": "PTINs renew annually.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An unenrolled preparer without AFSP completion may generally represent a taxpayer:",
+        "choices": [
+          "Only in examination of a return that preparer personally prepared and signed",
+          "In any IRS matter",
+          "In Tax Court",
+          "Never in any capacity for returns they signed"
+        ],
+        "answerIndex": 0,
+        "rationale": "Limited rights attach to returns the preparer prepared and signed, examination only.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client asks you to prepare a return but leave the preparer block blank for a discount. The correct action is:",
+        "choices": [
+          "Decline — a preparer who prepares for compensation must sign with a PTIN and give the client a copy",
+          "Agree if the client signs a waiver",
+          "Sign with a colleague's PTIN",
+          "Leave it blank only for simple returns"
+        ],
+        "answerIndex": 0,
+        "rationale": "Ghost preparation is prohibited; signing and copying are duties.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Unlimited representation rights before the IRS belong to:",
+        "choices": [
+          "Attorneys, CPAs, and enrolled agents",
+          "AFSP participants",
+          "All PTIN holders",
+          "Enrolled preparers only"
+        ],
+        "answerIndex": 0,
+        "rationale": "Those three credentials carry unlimited practice rights.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The application/renewal form for a PTIN is:",
+        "choices": [
+          "Form W-12",
+          "Form 2848",
+          "Form 8821",
+          "Form W-4"
+        ],
+        "answerIndex": 0,
+        "rationale": "Form W-12 is the PTIN application.",
+        "type": "recall"
+      }
+    ]
+  }
+}

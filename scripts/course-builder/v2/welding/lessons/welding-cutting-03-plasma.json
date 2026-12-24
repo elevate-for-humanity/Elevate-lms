@@ -1,0 +1,105 @@
+{
+  "slug": "welding-cutting-03-plasma",
+  "moduleSlug": "cutting",
+  "title": "Plasma Arc Cutting: Setup, Consumables, and Technique",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "objectives": [
+    "Explain plasma cutting: constricted arc, plasma gas, and why it cuts any conductive metal",
+    "Select amperage and consumables by thickness and read cut quality (dross, bevel, kerf)",
+    "Apply plasma-specific safety: UV intensity, noise, fume, and the open-arc eye hazard"
+  ],
+  "keyTerms": [
+    {
+      "term": "Plasma arc cutting (PAC)",
+      "definition": "An electric arc constricted through a nozzle ionizes gas into plasma (~20,000–30,000°F) that melts and blows through any electrically conductive metal."
+    },
+    {
+      "term": "Dross",
+      "definition": "Re-solidified metal clinging to the bottom edge of a plasma cut: high-speed dross (hard, from too-fast travel) vs. low-speed dross (heavy, crumbly, from too-slow)."
+    },
+    {
+      "term": "Consumables set",
+      "definition": "Electrode, nozzle (tip), shield cup, and retaining cap — wear items whose condition decides cut quality more than machine settings do."
+    },
+    {
+      "term": "Kerf and bevel (PAC)",
+      "definition": "Plasma kerf on 1/4-in. plate ≈ 0.05–0.07 in.; a slight bevel (1–3°) is inherent, worse with worn nozzles or wrong height."
+    },
+    {
+      "term": "Pierce rating vs. sever rating",
+      "definition": "Machines are rated by clean-cut (production) thickness, pierce thickness (lower), and severance (maximum, rough) — three different numbers on the same box."
+    },
+    {
+      "term": "Drag shield",
+      "definition": "A shield cup allowing the nozzle to drag on the work at low amperage without double-arcing; above ~40A, standoff cutting is standard."
+    }
+  ],
+  "contentHtml": "<p>Plasma cutting replaces chemistry with temperature: an arc forced through a small nozzle orifice superheats gas into plasma hot enough (20,000°F and beyond) to melt <em>any</em> conductive metal and blast it through the kerf. Stainless, aluminum, copper, painted or rusty steel — if it conducts, plasma cuts it, fast and with a narrow kerf. That universality is why plasma owns sheet and plate work under ~1 in. in most shops.</p>\n<p><strong>Settings by thickness (representative 65A-class machine, mild steel):</strong> 16-gauge — 30A, fast travel; 1/4 in. — 45A, roughly 55–70 in./min hand-guided with a straightedge; 1/2 in. — 65A, roughly 25–35 in./min; 3/4 in. — 65A at its production limit, ~12–18 in./min. Air supply is a setting too: plasma wants <strong>dry</strong> air at the manufacturer's pressure (typically 90–120 psi at the machine, regulated to the torch spec) — moisture in the air eats electrodes and nozzles and stripes the cut with defects; the shop's air dryer/filter is part of the cutting outfit.</p>\n<p><strong>Consumables are the quality system.</strong> A worn nozzle (orifice oval or oversized) produces a wide kerf, heavy bevel, and dross at any setting; a pitted electrode (hafnium insert recessed beyond ~1/16 in.) destabilizes the arc. Replace them as a pair, in the correct stack order, and diagnose cut problems consumables-first. <strong>Dross reading:</strong> hard, tight bottom dross = too fast; heavy, bubbly, easily chipped dross = too slow; dross on one side only = torch not perpendicular or a failing nozzle. Bevel beyond ~3° on a guided cut = worn nozzle or wrong standoff (1/8–3/16 in. typical for hand cutting at higher amps).</p>\n<p><strong>Safety deltas from oxy-fuel:</strong> the plasma arc is an open electric arc — full welding shade (the same table as welding by amperage), hearing protection (plasma cutting is loud, especially piercing), fume extraction doubled in importance (the process aerosolizes everything on the metal, including coatings — galvanized and painted stock demand the Module 1 controls), and no flammable-gas rules but full electrical rules. Never cut a closed or pressurized container, and treat the dropped slug under the table as the burn hazard it is.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Plasma cuts stainless and aluminum, which oxy-fuel cannot, because:",
+        "choices": [
+          "It is cheaper",
+          "It melts metal with a 20,000°F+ plasma jet rather than relying on an oxidation reaction",
+          "It uses acetylene",
+          "The kerf is wider"
+        ],
+        "answerIndex": 1,
+        "rationale": "PAC is a melting process — no oxide chemistry barrier.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Hard, tight dross fused to the bottom edge indicates:",
+        "choices": [
+          "Too slow",
+          "Too fast — the jet exits before fully clearing the kerf",
+          "Worn electrode only",
+          "Correct speed"
+        ],
+        "answerIndex": 1,
+        "rationale": "High-speed dross is the too-fast signature; low-speed dross is heavy and crumbly.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A guided cut shows 5° of bevel on one side with a new machine at chart settings. First check:",
+        "choices": [
+          "The power supply",
+          "The nozzle — an oval/worn orifice bevels the jet",
+          "The air color",
+          "The plate brand"
+        ],
+        "answerIndex": 1,
+        "rationale": "Consumables decide plasma cut geometry; inspect the nozzle orifice first.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Moisture in the plasma air supply causes:",
+        "choices": [
+          "Nothing",
+          "Accelerated electrode/nozzle wear and cut defects — dry air is part of the outfit",
+          "Better cooling",
+          "Lower noise"
+        ],
+        "answerIndex": 1,
+        "rationale": "Wet air is a consumables killer and a defect source; filters/dryers are mandatory.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 65A machine's three thickness ratings (production/pierce/sever) matter because:",
+        "choices": [
+          "Marketing",
+          "The number on the box is usually severance; production and piercing limits are lower and govern real work",
+          "They are identical",
+          "Only severance is real"
+        ],
+        "answerIndex": 1,
+        "rationale": "Rate the job by production/pierce numbers, not the severance headline.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "Oxy-Fuel & Plasma Cutting"
+}

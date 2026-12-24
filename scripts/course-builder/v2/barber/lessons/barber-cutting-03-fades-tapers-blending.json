@@ -1,0 +1,117 @@
+{
+  "slug": "barber-cutting-03-fades-tapers-blending",
+  "moduleSlug": "barber-hair-cutting-techniques",
+  "title": "Fades and Tapers: Guidelines, Blend Zones and Line Correction",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "hourCategory": "Hair Cutting Theory, Tool Safety & Techniques",
+  "objectives": [
+    "Build low, mid and high fades from a written guard plan, placing the first guideline relative to the parietal ridge and anatomical landmarks",
+    "Blend through zones using half-steps (lever, half-guards) and clipper-over-comb, keeping the blend zone proportional (about ½–1 inch per transition)",
+    "Diagnose and correct the three common fade defects: a hard line, a dark shelf (weight), and a hole (over-cutting)"
+  ],
+  "keyTerms": [
+    {
+      "term": "guideline (fade line)",
+      "definition": "The first cut line that sets a fade's height; everything above it is blended into it and everything below is taken to the base length."
+    },
+    {
+      "term": "fade heights",
+      "definition": "Low fade: guideline sits low, around the ear's top and low nape. Mid fade: at the temple/parietal area. High fade: high on the sides, near the top of the parietal ridge."
+    },
+    {
+      "term": "blend zone",
+      "definition": "The vertical band (roughly ½–1 inch per guard transition) over which two lengths are merged using intermediate steps."
+    },
+    {
+      "term": "flick-out motion",
+      "definition": "The clipper stroke that exits the hair at the top of a zone with a scooping arc, leaving the top of the zone slightly longer to aid blending."
+    },
+    {
+      "term": "dark shelf / weight",
+      "definition": "A visible band of excess length left at a transition — corrected by working the shelf's top edge with the next step up, not by cutting its base shorter."
+    },
+    {
+      "term": "hole",
+      "definition": "A spot cut shorter than its surroundings, usually from dwelling in one place or cutting against a prominence — corrected by shortening the surroundings or growing out, never by cutting deeper."
+    }
+  ],
+  "contentHtml": "<p>A fade is a gradient with an address. The first decision is height, taken from landmarks, not vibes: a low fade's guideline runs around the top of the ear and low across the nape; a mid fade sits at the temple level, below the parietal ridge; a high fade climbs toward the top of the ridge and suits rounder heads that can carry the exposure. The second decision is the base length — skin (0/00000), #0, or #1 — because the base sets how dramatic the gradient must be. Both decisions go on the mental plan before the clipper starts, with the guard sequence written out: for a mid skin fade, typically outliner guideline → #0 below → #1 open above the line → #1 closed into the line → #1½ or #2 to the ridge → clipper-over-comb into the top.</p><p>Blending is the discipline of half-steps. Between any two full guards there is a lever adjustment and often a half-guard; a line between zones is erased by working its top edge with the next step up, using short strokes and the flick-out exit so the top of each stroke leaves hair fractionally longer. Work in blend zones of about ½ to 1 inch per transition — compressing two guard sizes into a quarter-inch guarantees a visible step. Keep the clipper moving and flat against the head's curve, rolling over the ridge rather than digging at it, and check the blend in the mirror at client distance (three feet), because fades are read at conversational distance, not at inspection distance.</p><p>The three defects have three distinct cures, and confusing them ruins cuts. A hard line is an un-blended transition: cure it with the intermediate step worked on the line's upper edge. A dark shelf is excess weight sitting above a zone — often over the occipital prominence (Module 2): cure it by softening the shelf's top with clipper-over-comb, taking less off the bump itself. A hole is the opposite — a spot shorter than its field, from dwelling or pressing over a prominence: it cannot be filled, only balanced, by carefully bringing the immediate surroundings toward it or by leaving the next service to grow it out — and it is prevented by keeping the clipper moving. Diagnose before you cut: line, shelf or hole each look like 'the fade is off' and each demands the opposite tool movement from the others.</p><h3>The procedure</h3><ol><li>Write a complete guard plan for a low, a mid and a high fade on the same base length, with lever positions for each zone.</li><li>Cut the first guideline on a mannequin at the mid position using anatomical landmarks (temple level, above the ear), and verify symmetry in the mirror.</li><li>Blend one full side using half-steps, keeping each transition zone between ½ and 1 inch; time the side and record the sequence actually used.</li><li>Create and then correct each defect on a practice panel: a hard line, a dark shelf, and (on a swatch board) demonstrate the balancing response to a hole.</li><li>Final-check protocol: mirror check at three feet, natural light check, neckline and around-ear detail with outliners.</li></ol><h3>Worked example</h3><p>Worked example — the shelf that was not a line. A mid fade shows a dark band at the back. The apprentice's instinct is to attack the band's lower edge with the next guard down — which would carve a line under the shelf and push the problem up. The diagnosis: this is weight over the occipital prominence, not a transition line. The cure works the shelf's top edge with clipper-over-comb, lifting length off the upper side of the band while leaving the bump itself nearly alone; two passes and the band dissolves into the gradient. Same band, opposite cure — diagnosis is the skill.</p><h3>Safety and scope</h3><p>Fade work happens close to skin with close-cutting tools: forearm-test trimmers, keep blades flat over prominences, and stop for any nick under the Module 4 blood procedure. Confirm the fade height with the client using landmarks and a mirror before the guideline is cut — a guideline can be blended, but it cannot be lowered once cut.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A mid fade's guideline is placed approximately at:",
+        "choices": [
+          "The jawline",
+          "Temple level, below the parietal ridge",
+          "The crown whorl",
+          "Two inches above the ear"
+        ],
+        "answerIndex": 1,
+        "rationale": "Mid = temple level below the ridge; low = around the ear top; high = near the top of the ridge.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A hard line at a transition is corrected by:",
+        "choices": [
+          "Cutting its base shorter",
+          "Working the line's upper edge with the next intermediate step (lever or half-guard)",
+          "Pressing harder with the same guard",
+          "Using a razor on it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lines are erased from their top edge with the half-step between the two zones.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A dark shelf over the occipital bone is corrected by:",
+        "choices": [
+          "The next guard down at its base",
+          "Softening its top edge with clipper-over-comb, taking little off the prominence itself",
+          "Shaving the area",
+          "Adding product"
+        ],
+        "answerIndex": 1,
+        "rationale": "A shelf is weight, not a line — soften the top, spare the bump.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Each guard transition should be blended over a zone of roughly:",
+        "choices": [
+          "⅛ inch",
+          "½–1 inch",
+          "3 inches",
+          "No zone — instant transitions blend best"
+        ],
+        "answerIndex": 1,
+        "rationale": "About ½–1 inch per transition; compressing transitions guarantees visible steps.",
+        "type": "recall"
+      },
+      {
+        "prompt": "CALCULATION: A fade runs from #0 (1/16 in) at the base to #3 (3/8 in) at the ridge — a gradient of 5/16 inch. Spread over three equal blend zones, each zone carries about:",
+        "choices": [
+          "5/16 inch of length change",
+          "About 0.10 inch (≈3/32) of length change per zone",
+          "1/16 inch",
+          "The zones share it unevenly by rule"
+        ],
+        "answerIndex": 1,
+        "rationale": "(3/8 − 1/16) = 5/16; 5/16 ÷ 3 ≈ 0.104 inch per zone.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "SCENARIO: You notice a hole — one spot shorter than the field — appearing over a prominence. The correct response is:",
+        "choices": [
+          "Cut the whole side down to match immediately",
+          "Stop dwelling there; balance by carefully bringing the immediate surroundings toward it, and disclose/plan grow-out if it remains visible",
+          "Press the clipper in to even it",
+          "Cover it with the client's longer top hair without mentioning it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Holes cannot be filled — only balanced or grown out; dwelling made it and dwelling deepens it.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

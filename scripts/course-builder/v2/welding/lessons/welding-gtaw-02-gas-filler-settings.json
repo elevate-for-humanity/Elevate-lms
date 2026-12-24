@@ -1,0 +1,105 @@
+{
+  "slug": "welding-gtaw-02-gas-filler-settings",
+  "moduleSlug": "gtaw-tig",
+  "title": "GTAW Gas, Cups, Filler Selection, and Settings",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "objectives": [
+    "Select shielding gas and flow, cup size, and gas lens configuration by joint and metal",
+    "Match filler classification and diameter to base metal (ER70S-2, ER308L, ER4043/5356)",
+    "Set starting amperage by thickness using the 1-amp-per-0.001-in. rule for steel"
+  ],
+  "keyTerms": [
+    {
+      "term": "Gas lens",
+      "definition": "A collet body with mesh screens that laminarizes gas flow — smoother coverage, allows longer tungsten stickout for joint access."
+    },
+    {
+      "term": "Cup (nozzle) size",
+      "definition": "Numbered in 16ths of an inch: a #6 cup = 6/16 in. (3/8) bore. Larger cups shield better in corners and on aluminum; typical steel work #6–#8, aluminum #8–#10 with gas lens."
+    },
+    {
+      "term": "ER70S-2 / ER308L / ER309L",
+      "definition": "Carbon-steel TIG rod (S-2 has extra deoxidizers for roots); 308L is the filler for 304 stainless; 309L bridges stainless-to-carbon-steel joints."
+    },
+    {
+      "term": "1A per 0.001 in. rule",
+      "definition": "Steel GTAW starting estimate: amperage ≈ material thickness in thousandths (1/8 in. = 0.125 → ~125A max at the pedal)."
+    },
+    {
+      "term": "Argon flow (GTAW)",
+      "definition": "Typically 15–25 CFH at the torch (steel ~15–20, aluminum ~20–30); GTAW flows run lower than GMAW because the cup is close and the arc is calm."
+    },
+    {
+      "term": "Back purging",
+      "definition": "Flooding the back side of a stainless (or titanium) joint with argon so the root does not oxidize ('sugaring') — required for full-quality stainless roots."
+    }
+  ],
+  "contentHtml": "<p>GTAW quality is decided before the arc starts — by gas coverage, filler match, and a current setting matched to thickness. This lesson works those numbers.</p>\n<p><strong>Gas and cups.</strong> Argon is the default for everything in this module; argon/helium mixes add heat for thick aluminum and copper. Flow is set at the torch: <strong>15–20 CFH for steel</strong>, <strong>20–30 CFH for aluminum</strong> (aluminum's wider cups and cleaning action want more coverage). Cup size is in 16ths: #6 = 3/8 in., #8 = 1/2 in. A <strong>gas lens</strong> is standard in this program — it straightens the flow so you can run longer stickout to reach into joints without losing coverage. The diagnostic for gas problems is the bead itself: a sooty, porous, or heavily discolored stainless bead (colors beyond light straw on stainless mean excess heat/oxidation) or a gray, oxidized tungsten says coverage failed — check flow, cup, leaks, and drafts before touching amperage. GTAW has the least wind tolerance of any process: a shop door opening across the room can stripe a bead.</p>\n<p><strong>Filler matching</strong> follows the base metal: <strong>ER70S-2</strong> for carbon steel (its triple deoxidizers make it the root-pass choice), <strong>ER308L</strong> for 304/304L stainless, <strong>ER316L</strong> for 316, <strong>ER309L</strong> for stainless-to-steel transitions, <strong>ER4043</strong> for 6061 aluminum (fluid, crack-resistant) and <strong>ER5356</strong> for 5xxx alloys and higher-strength aluminum welds. Rod diameter roughly matches the joint: 1/16 in. for sheet and roots, 3/32 in. as the general standard, 1/8 in. for heavy fill. Rod that is too big chills the puddle on every dip; too small means constant feeding and a starved bead.</p>\n<p><strong>Amperage by thickness (steel, DCEN):</strong> the shop rule is <strong>1 amp per 0.001 in. of thickness</strong> as the pedal maximum: 1/16 sheet → ~60A; <strong>1/8 in. → ~125A</strong>; 1/4 in. → ~250A (multi-pass in practice). Stainless runs about 10–15% lower (it holds heat — lower conductivity), aluminum on AC runs hotter at the machine for the same thickness because half the cycle cleans instead of penetrating (1/8-in. aluminum ≈ 140–180A AC with 3/32 tungsten). Set the machine maximum, then weld with the pedal — TIG current is a live control, tapered up at the start (to establish the puddle without shocking the joint) and down at the end (to fill the crater and avoid a crater crack or a pinhole).</p>\n<p><strong>Stainless root rule:</strong> an unpurged stainless root <strong>sugars</strong> — oxidizes into a black, crusty, corrosion-doomed surface. Back-purge with argon (tape dams, purge to a few volume exchanges, maintain a slight positive flow while welding) on any stainless joint where the root is exposed and quality matters. The next lab makes you do it once so you never forget why.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A #8 GTAW cup has a bore of:",
+        "choices": [
+          "8 mm",
+          "1/2 inch (8/16)",
+          "8/32 inch",
+          "1 inch"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cup numbers are 16ths of an inch: #8 = 8/16 = 1/2 in.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Starting pedal maximum for GTAW on 1/8-in. carbon steel is about:",
+        "choices": [
+          "60A",
+          "125A (1A per 0.001 in.)",
+          "250A",
+          "300A"
+        ],
+        "answerIndex": 1,
+        "rationale": "0.125 in. × 1A/0.001 = ~125A machine setting for 1/8-in. steel.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The correct filler for a 304 stainless joint is:",
+        "choices": [
+          "ER70S-2",
+          "ER308L",
+          "ER4043",
+          "E7018"
+        ],
+        "answerIndex": 1,
+        "rationale": "308L matches 304/304L stainless; the L is low carbon, resisting sensitization.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A stainless root comes out black and crusty ('sugared'). The cause is:",
+        "choices": [
+          "Too much filler",
+          "No back purge — the root oxidized in air while hot",
+          "Wrong cup color",
+          "Excess post-flow"
+        ],
+        "answerIndex": 1,
+        "rationale": "Exposed hot stainless roots must be argon-purged or they oxidize (sugar).",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Stainless amperage versus carbon steel at the same thickness runs:",
+        "choices": [
+          "Higher — it sheds heat fast",
+          "About 10–15% lower — stainless retains heat",
+          "Identical always",
+          "Double"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stainless's low thermal conductivity concentrates heat; settings drop ~10–15%.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "GTAW (TIG) Theory & Lab"
+}

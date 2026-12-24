@@ -1,0 +1,1137 @@
+{
+  "title": "HVAC Technician Workbook v2",
+  "slug": "hvac-technician-workbook-v2",
+  "coverImage": "/images/workbooks/hvac-technician-workbook.jpg",
+  "sourceLibrarySlug": "hvac-technician",
+  "sections": [
+    {
+      "sectionNumber": 1,
+      "title": "Safety Foundations: PPE, Lockout/Tagout, and Electrical Safety",
+      "unit": "HVAC Safety, Tools & Trade Math",
+      "pdfPage": 1,
+      "lessonSlug": "hvac-safety-01-foundations-ppe-loto",
+      "teaching": "Safety in HVAC is a sequence, not an attitude. This section makes you rehearse the lockout/tagout order and the live-dead-live meter proof until you can write them from memory, because the day you need them is the day you are hot, rushed, and tired. You will also match PPE to four real tasks — cracking a manifold hose, cutting duct, testing a live panel, and running a recovery machine in a mechanical room — and state the injury each item prevents. Write the stored-energy list for a split system (capacitors, refrigerant pressure, hot surfaces, a second feed at the air handler) and how each one is neutralized. Finish by reading one SDS for a coil cleaner and recording its PPE and first-aid lines. The standard is simple: energy isolated, meter proven, zero volts verified, then hands on.",
+      "prompts": {
+        "explain": "Explain, in your own words and in order, the five lockout/tagout steps for a residential split system, and state exactly where the live-dead-live meter proof fits and why a single meter check is not enough.",
+        "checklist": [
+          "Lock and tag applied at the disconnect, key kept on my person",
+          "Meter proven on a known live source before testing",
+          "Line-to-line and line-to-ground both read 0 volts",
+          "Meter proven again on the live source after testing",
+          "Capacitors discharged through a resistor, not a screwdriver",
+          "Air handler feed checked separately from the outdoor unit"
+        ],
+        "practice": "On a de-energized training unit, perform the full lockout/tagout sequence out loud step by step, then complete the live-dead-live check and record both meter readings and the known-source voltage you proved against.",
+        "scenario": "A homeowner tells you, 'Just flip it back on for a second so I can hear the noise it makes,' while your lock is on the disconnect and the blower panel is off. What do you say and do, and what rule are you protecting?"
+      }
+    },
+    {
+      "sectionNumber": 2,
+      "title": "Simulation: OSHA Hazard Inspection Lab",
+      "unit": "HVAC Safety, Tools & Trade Math",
+      "pdfPage": 2,
+      "lessonSlug": "hvac-safety-02-osha-hazard-inspection-sim",
+      "teaching": "This section turns the hazard-inspection simulation into a paper walkthrough you can reuse on any job. Picture a mechanical room: a pump with its shaft guard removed, a severed extension cord in standing water, refrigerant cylinders standing unsecured, a cracked ladder, and no SDS binder. You will rank those five hazards by the harm each can do today, assign each one the highest practical control from the hierarchy, and write the exact words you would use to stop a job a customer wants running tonight. The point is transfer: the simulation scored your choices on a screen, but the ranking logic — immediate lethal energy first, engineering controls before PPE, stop-work authority when a control cannot be placed — is what you carry onto every roof and into every mechanical room from here on.",
+      "prompts": {
+        "explain": "Explain the hierarchy of controls in order, and for the unguarded pump shaft in this section's mechanical room, state one control at each level and why the top levels beat simply handing the operator gloves and glasses.",
+        "checklist": [
+          "Walked the space before touching equipment",
+          "Named each hazard out loud or in writing",
+          "Ranked hazards by severity of possible harm today",
+          "Chose the highest practical control, not default PPE",
+          "Stopped work where a control could not be placed"
+        ],
+        "practice": "Do a real walkthrough of your training lab or garage: list at least five hazards you actually find, rank them, and write the control you would apply to the top two.",
+        "scenario": "Your supervisor says the unguarded pump 'ran fine all summer' and the customer is threatening to call another company. The guard is still off. What do you do, and how do you explain it to the customer without lying or caving?"
+      }
+    },
+    {
+      "sectionNumber": 3,
+      "title": "Tools of the Trade: Hand Tools, Manifold Gauges, and Meters",
+      "unit": "HVAC Safety, Tools & Trade Math",
+      "pdfPage": 3,
+      "lessonSlug": "hvac-tools-01-hand-tools-gauges-meters",
+      "teaching": "This section makes the tool bag concrete. You will lay out the core kit — nut drivers, service wrench, tubing cutter, manifold set, clamp meter, micron gauge, refrigerant scale — and for each tool write the job it is sized for and the failure or injury that follows from using the wrong one. Then you will write the manifold connection sequence in order, including how hoses are purged without venting, and the evacuation standard (below 500 microns, isolated, holding) that only a micron gauge can prove. Finish with the three meter traps: clamping both conductors and reading zero, reading resistance on a live or parallel circuit, and trusting a capacitor that measures more than 10 percent under its printed microfarad rating.",
+      "prompts": {
+        "explain": "Explain why a clamp meter reads 0 amps around both conductors of a running 240V circuit, and what you change to get the true reading.",
+        "checklist": [
+          "Gauges read zero at rest before connecting",
+          "Blue to suction, red to high side, yellow to the utility connection",
+          "Hoses purged through a recovery path, never vented",
+          "System stabilized 10–15 minutes before charging decisions",
+          "Micron gauge — not the manifold scale — used to verify evacuation"
+        ],
+        "practice": "On a training unit, connect the manifold set in the correct color order, state each hose's destination out loud, and record both standing pressures; then clamp one conductor of a running blower and record its amperage.",
+        "scenario": "A coworker hands you a meter with a nicked test lead and says, 'It's fine, just don't touch that spot,' before a 240V voltage test. What do you do and say?"
+      }
+    },
+    {
+      "sectionNumber": 4,
+      "title": "Trade Math Foundations: Fractions, Area, and Temperature Scales",
+      "unit": "HVAC Safety, Tools & Trade Math",
+      "pdfPage": 4,
+      "lessonSlug": "hvac-math-01-trade-math-foundations",
+      "teaching": "Trade math earns its keep in three places: measurements in fractions, duct areas, and charge weights. This section drills all three with the exact conversions the field uses — sixteenths to decimals, pounds-and-ounces to decimal pounds, square inches to square feet by dividing by 144, and Fahrenheit to Celsius with the 5/9 formula. You will also compute a cooling delta T from return and supply readings and judge it against the healthy 18–22°F band, which is the first diagnostic number you will ever take on a live system. Show every step: formula, substitution, units, and a size check on the answer. A bare number with no work is marked incomplete, because in the field the work is how the next technician — often you, at midnight — verifies the call.",
+      "prompts": {
+        "explain": "Explain why one 6-inch round duct (28.3 in²) cannot replace a 10 in × 8 in trunk duct (80 in²) even though both 'look close' in size, using the area numbers.",
+        "checklist": [
+          "Sixteenths table written from memory (1/16 through 8/16 as decimals)",
+          "Fractions converted to a common denominator before adding",
+          "Areas divided by 144 to convert in² to ft²",
+          "Charge weights converted at 16 ounces per pound",
+          "Every answer size-checked against reality"
+        ],
+        "practice": "Measure and calculate: find the cross-sectional area in square feet of one round and one rectangular duct in your training space, and convert today's outdoor temperature from Fahrenheit to Celsius showing both formulas.",
+        "scenario": "Your scale reads 4.75 lb added, but the nameplate calls for 4 lb 12 oz. A helper says, 'Close enough, it's the same.' Show the math that settles whether it is the same, and state the correct action."
+      }
+    },
+    {
+      "sectionNumber": 5,
+      "title": "Checkpoint: Safety, Tools & Trade Math",
+      "unit": "HVAC Safety, Tools & Trade Math",
+      "pdfPage": 5,
+      "lessonSlug": "hvac-safety-checkpoint",
+      "teaching": "Use this checkpoint section to audit your own readiness before the gate. Write out the lockout/tagout sequence and the live-dead-live proof from memory, then check them against the lesson. Redo the module's four signature calculations — a fraction sum, a duct area, a pounds-and-ounces conversion, and a Fahrenheit-to-Celsius conversion — showing every step. Then name the PPE for three tasks and the highest-level control for two hazards. Anything you cannot produce from memory is exactly what to restudy before you sit the checkpoint; the gate is set at 80 percent because the field version of these questions involves 240 volts and liquid refrigerant, and partial knowledge is where injuries live.",
+      "prompts": {
+        "explain": "Explain, from memory, why the meter must be proven on a known live source both before and after a zero-voltage reading, and what false conclusion a single check invites.",
+        "checklist": [
+          "LOTO sequence written from memory and verified",
+          "Four signature calculations redone with steps shown",
+          "PPE named for refrigerant, electrical, and sheet-metal tasks",
+          "Hierarchy of controls applied to two hazards",
+          "Missed topics restudied before retaking"
+        ],
+        "practice": "Write a one-page pre-job safety brief for a condenser fan motor replacement: hazards, PPE, isolation steps, stored energy, and the tools you will carry up.",
+        "scenario": "You score 70% on this checkpoint and a classmate says, 'Just retake it until the answers stick.' Why is returning to the lessons behind the missed questions the better instruction, and what do you do first?"
+      }
+    },
+    {
+      "sectionNumber": 6,
+      "title": "Electricity for HVAC I: Ohm's Law, Worked",
+      "unit": "Electricity for HVAC",
+      "pdfPage": 6,
+      "lessonSlug": "hvac-electricity-01-ohms-law-worked",
+      "teaching": "Ohm's law is the single most-used calculation in HVAC service, and this section makes you fluent. You will work the heat-strip problem (resistance and voltage to current and watts), the motor problem (voltage and current to resistance), and the parallel-strip problem (why currents add), each with formula, substitution, and units. Then you will explain the voltage-sag trap in plain words: why a motor on 208 volts instead of 240 draws about 15 percent more current and cooks itself slowly, and why a pitted contactor can be the real cause of a 'bad compressor.' Every answer must be compared against a nameplate value, because that comparison — measured versus rated — is the actual diagnostic act.",
+      "prompts": {
+        "explain": "Explain, with the numbers, why a corroded connection can read a perfect 240 volts with the system off and still starve a motor when it runs.",
+        "checklist": [
+          "I = V ÷ R, R = V ÷ I, and P = V × I written from memory",
+          "Heat-strip current and wattage calculated with steps shown",
+          "Parallel currents added; series resistances added",
+          "Measured values compared to nameplate before condemning a part"
+        ],
+        "practice": "Measure voltage at a training load both unloaded and running, record both readings, and calculate the load's operating resistance from your running voltage and clamped amperage.",
+        "scenario": "A compressor keeps tripping its breaker on hot afternoons and another company already quoted a replacement. Voltage at the unit sags to 204V under load. Walk through the Ohm's-law reasoning you would show the customer before agreeing the compressor is bad."
+      }
+    },
+    {
+      "sectionNumber": 7,
+      "title": "Electricity for HVAC II: Circuits, Transformers, and Components",
+      "unit": "Electricity for HVAC",
+      "pdfPage": 7,
+      "lessonSlug": "hvac-electricity-02-circuits-components",
+      "teaching": "This section separates the two electrical worlds of an HVAC system. You will draw the 24V series chain — transformer, thermostat, safeties, coil — and mark what happens when each link opens, then draw the parallel 240V power side and mark what a welded contactor does to it. You will budget a real control circuit against a 40 VA transformer (40 ÷ 24 ≈ 1.67 A) and add up a contactor coil, a zone panel, and a power-stealing thermostat to see how close to the limit a modern system runs. Finish by matching four failed components — weak run capacitor, welded contactor, blown board fuse, failed sequencer — to the symptom each one produces, because in the field you meet the symptom first and the component second.",
+      "prompts": {
+        "explain": "Explain why a $12 condensate float switch can shut down an entire cooling system, using the words 'series circuit' and the path of the 24 volts.",
+        "checklist": [
+          "24V chain drawn with every safety in order",
+          "Transformer VA budget calculated and compared to loads",
+          "Welded vs pitted contactor symptoms stated separately",
+          "Capacitor condemned by measured µF, not appearance alone"
+        ],
+        "practice": "On a training air handler, measure the transformer secondary voltage unloaded and with a cooling call active, record both, and calculate how much of the VA budget the call is using if you can clamp the secondary.",
+        "scenario": "A customer says the last company 'just put in a bigger fuse' and now the board is dead and the house has no heat. Explain what the fuse was trying to report and what you will test first."
+      }
+    },
+    {
+      "sectionNumber": 8,
+      "title": "Electricity for HVAC III: Motors, Capacitors, and Wiring Diagrams",
+      "unit": "Electricity for HVAC",
+      "pdfPage": 8,
+      "lessonSlug": "hvac-electricity-03-motors-capacitors-diagrams",
+      "teaching": "This section trains the two reading skills of electrical service: reading the diagram and reading the windings. You will trace a cooling call down a ladder diagram rung by rung, naming every switch the 24 volts pass through before the contactor coil. Then you will work the compressor winding pattern until it is automatic — start-to-common higher than run-to-common, run-to-start equal to their sum — including the worked example (1.2 + 3.8 = 5.0 Ω) and the two traps: a hot internal overload impersonating a dead compressor, and continuity to the shell, which really is a death sentence. Finish with the dual-run capacitor: both sections measured against the can's printed microfarads, the whole can replaced if either side falls more than about 10 percent low.",
+      "prompts": {
+        "explain": "Explain how you would prove, with three resistance readings, whether a compressor's windings are healthy, a winding is damaged, or the internal overload is simply hot.",
+        "checklist": [
+          "Cooling call traced rung by rung on a ladder diagram",
+          "Winding readings recorded as numbers, not verdicts",
+          "R–S checked against R–C + S–C before any conclusion",
+          "Both capacitor sections measured against printed µF",
+          "Wiring photographed before any lead was removed"
+        ],
+        "practice": "On a training compressor, take and record the three winding resistances, verify the sum relationship, and test both sections of its dual-run capacitor against the printed ratings.",
+        "scenario": "A homeowner was told by a phone-quote company that her 4-year-old compressor 'is shorted, $6,800 to replace.' Your readings show the healthy 1.2 / 3.8 / 5.0 pattern but a run capacitor at half its rating. What do you tell her, and what do you show her to back it up?"
+      }
+    },
+    {
+      "sectionNumber": 9,
+      "title": "Electricity for HVAC IV: Live Testing, Shorts, and Ground Faults",
+      "unit": "Electricity for HVAC",
+      "pdfPage": 9,
+      "lessonSlug": "hvac-electricity-04-live-testing-safety",
+      "teaching": "Voltage-drop testing is the fastest honest test in electrical service, and this section makes you use it: across a contactor pole, a disconnect, and a breaker, all under load, recording the volts each connection steals and converting the worst one to watts of wasted heat (volts × amps). You will then write the short-hunt sequence — isolate, ohm, reconnect one branch at a time — and the rule that goes with it: the fuse is the messenger, never the problem, and upsizing it is how boards and transformers die. Finally you will separate the three look-alike compressor verdicts — grounded winding, open winding, hot overload — by the exact meter evidence for each, including why only one of the three ever recovers on its own.",
+      "prompts": {
+        "explain": "Explain why a voltage-drop test must be done with current flowing, and what a 6-volt drop across a contactor pole at 15 amps tells you in watts and in plain English.",
+        "checklist": [
+          "Voltage drops recorded under load, never unloaded",
+          "Worst drop converted to watts (V × A)",
+          "Branches isolated before any part was condemned",
+          "Fuse and breaker sizes never increased to 'test'",
+          "Ground fault checked terminal-to-shell on a clean unpainted spot"
+        ],
+        "practice": "On a training unit under load, take voltage-drop readings across the contactor and disconnect, record them, and identify the weakest connection; then ohm a pulled compressor's terminals to the shell and record the result.",
+        "scenario": "A customer's breaker trips only on the hottest afternoons. The previous tech replaced the breaker twice. What pattern data do you collect before replacing anything else, and what three causes does that pattern point to?"
+      }
+    },
+    {
+      "sectionNumber": 10,
+      "title": "Checkpoint: Electricity for HVAC",
+      "unit": "Electricity for HVAC",
+      "pdfPage": 10,
+      "lessonSlug": "hvac-electricity-checkpoint",
+      "teaching": "Before the gate, prove the module's math from memory: Ohm's law in all three arrangements, Watt's law, and a transformer VA budget. Redo the two pattern tests — compressor windings with the sum rule, and a dual capacitor against its printed microfarads — and write the voltage-drop rule (only under load) with the contactor example converted to watts. Then list the failure signature of a welded contactor, a weak run capacitor, a shorted coil, and a grounded winding, one line each. The checkpoint is 80 percent because these are the tests that decide whether a customer buys a $40 capacitor or a $6,800 compressor; the numbers have to be right when money is on the table.",
+      "prompts": {
+        "explain": "Explain how branch isolation finds a short without replacing parts, and why the method starts with the power locked out.",
+        "checklist": [
+          "Ohm's and Watt's law written in all arrangements",
+          "Winding sum rule verified on a worked example",
+          "Voltage-drop rule stated with its load condition",
+          "Four failure signatures listed from memory"
+        ],
+        "practice": "Write a half-page diagnostic plan for 'no cool, breaker tripped' that uses only this module's tests, in the order you would perform them.",
+        "scenario": "You find a 7.5A fuse in a holder labeled 3A and a dead control board. Explain to the customer what likely happened, in honest plain language, and what you will do differently."
+      }
+    },
+    {
+      "sectionNumber": 11,
+      "title": "The Refrigeration Cycle and Its Four Components",
+      "unit": "Refrigeration Cycle & Refrigerants",
+      "pdfPage": 11,
+      "lessonSlug": "hvac-refrigeration-01-cycle-components",
+      "teaching": "This section fixes the cycle in your head as a journey with numbers. You will follow refrigerant around the loop and label each point with state (liquid, vapor, mixture), relative pressure, and a typical temperature — 40°F boiling in the evaporator, roughly 118°F condensing on a 95°F day. Then you will compute the two margins from worked readings: superheat as suction-line temperature minus saturation temperature, subcooling as condensing saturation temperature minus liquid-line temperature. Finally you will state the charging-method pairing and why it cannot be swapped: TXV systems by subcooling because the valve owns superheat, piston systems by superheat from the manufacturer's chart because the fixed hole cannot.",
+      "prompts": {
+        "explain": "Explain, in your own words, what superheat insures the compressor against and what subcooling guarantees the metering device, using the 40°F / 55°F and 118°F / 105°F examples.",
+        "checklist": [
+          "Refrigerant state labeled at all four components",
+          "Superheat computed as line temp minus saturation temp",
+          "Subcooling computed as saturation temp minus line temp",
+          "TXV charged by subcooling; piston by superheat",
+          "Metering device identified before choosing a charging method"
+        ],
+        "practice": "On a running training system, record suction pressure, suction-line temperature, discharge pressure, and liquid-line temperature, then calculate superheat and subcooling and name the metering device your method assumed.",
+        "scenario": "A helper charges a TXV system 'by superheat, like always' and keeps adding refrigerant because superheat will not fall. Explain what the valve is doing, what is happening to the charge, and what you do when you arrive."
+      }
+    },
+    {
+      "sectionNumber": 12,
+      "title": "PT Charts and Worked Superheat/Subcooling Calculations",
+      "unit": "Refrigeration Cycle & Refrigerants",
+      "pdfPage": 12,
+      "lessonSlug": "hvac-refrigeration-02-pt-charts-superheat-subcooling",
+      "teaching": "This section is calculation drills with real chart values. You will work at least six PT lookups across R-410A, R-22, and R-454B, then three full superheat/subcooling pairs — one healthy, one undercharged, one restricted — showing the lookup step in every problem, because skipping the lookup is where wrong-chart and wrong-column errors enter. You will also feel for the filter-drier rule (a drop over about 3°F across the drier condemns it) and write the blend rule: dew point for superheat, bubble point for subcooling on R-454B. Every diagnosis must be stated as a pair reading — 'high superheat with high subcooling means restriction' — never from one number alone, and airflow gets verified before any pair is blamed on charge.",
+      "prompts": {
+        "explain": "Explain why superheat and subcooling must always be read as a pair, using the undercharge and restriction examples, and state what single additional check (airflow) comes before either verdict.",
+        "checklist": [
+          "PT lookup written as an explicit step in every problem",
+          "Correct refrigerant's chart — and correct column for blends",
+          "Superheat and subcooling both calculated, never one alone",
+          "Airflow verified before a charge verdict",
+          "Filter-drier temperature drop checked on restriction calls"
+        ],
+        "practice": "On a running training system, take both gauge pressures and both line temperatures, look up both saturation temperatures, and calculate the pair; then state your diagnosis in one sentence.",
+        "scenario": "Your readings on an R-454B system come out 'wrong' no matter how much refrigerant you add, and you realize you have been using the R-410A chart. Explain the size of the error at 40°F saturation (101 vs 118 psig) and what you do before touching the charge again."
+      }
+    },
+    {
+      "sectionNumber": 13,
+      "title": "Refrigerants, Recovery, Recycling, and Reclaim",
+      "unit": "Refrigeration Cycle & Refrigerants",
+      "pdfPage": 13,
+      "lessonSlug": "hvac-refrigeration-03-refrigerants-recovery",
+      "teaching": "This section separates the three R-words until they cannot blur: recover (out into a cylinder), recycle (cleaned, same owner only), reclaim (AHRI 700 virgin purity at a certified facility, the only form that may be sold). You will write the recovery sequence in order, including the 80 percent cylinder limit and the reason behind it, and classify R-12, R-22, R-410A, R-454B, and R-32 by family, ozone impact, approximate GWP, and flammability class. Finish with the A2L changes: rated recovery equipment, red-banded cylinders, the deliberate left-hand thread, and ventilation discipline. These definitions are EPA exam material verbatim — the exam's favorite trick is offering 'recycle' where the law requires 'reclaim.'",
+      "prompts": {
+        "explain": "Explain to a customer, in plain language, why you cannot legally sell her the recovered-and-filtered R-22 from another job, and what kind of R-22 you CAN sell her.",
+        "checklist": [
+          "Refrigerant identified from the nameplate before connecting",
+          "Cylinder on a scale; stopped at 80% capacity",
+          "Liquid recovered first, then vapor",
+          "Cylinder tagged with refrigerant type and date",
+          "No refrigerant mixed in a shared cylinder"
+        ],
+        "practice": "Set up a recovery on a training unit: identify the refrigerant, stage the correct cylinder on a scale, state its 80% weight limit from its markings, and talk through each step before starting the machine.",
+        "scenario": "A shop owner suggests 'saving money' by keeping one unlabeled cylinder for 'whatever comes out' of systems. List everything wrong with that plan — legal, financial, and technical."
+      }
+    },
+    {
+      "sectionNumber": 14,
+      "title": "Simulation: Manifold Gauge Charging Lab",
+      "unit": "Refrigeration Cycle & Refrigerants",
+      "pdfPage": 14,
+      "lessonSlug": "hvac-refrigeration-04-manifold-charging-sim",
+      "teaching": "The manifold lab is graded on sequence as much as answers, so this section makes you write the sequence as a checklist you could hand to another student: gauges connected and purged, airflow verified, system stabilized 10–15 minutes, initial superheat AND subcooling calculated from the PT chart, the charge decision stated, vapor into the low side in small increments off a scale, stabilize and re-measure between additions, final pair recorded, low-loss disconnect, ports capped, ounces written on the record. You will also write the two hard-fail rules and their reasons — venting (illegal under §608) and liquid into the suction of a running compressor (slugging) — and the TXV insight the whole scenario teaches: when the valve defends superheat, subcooling is the witness that tells the truth about charge.",
+      "prompts": {
+        "explain": "Explain why the lab's undercharged TXV system can show near-normal superheat, and which calculation exposes the truth.",
+        "checklist": [
+          "Airflow verified before any charge judgment",
+          "Readings taken only after 10–15 minutes of stabilization",
+          "Charge added as vapor, low side, cylinder upright on a scale",
+          "Increments followed by re-measurement, never one continuous pour",
+          "Final superheat and subcooling both recorded with ounces added"
+        ],
+        "practice": "Run the manifold-gauge-charging simulation twice: once deliberately stopping after each increment to record the pair, and write down how the subcooling moved per increment.",
+        "scenario": "Mid-charge, the customer leans in: 'My brother-in-law just cracks the bottle until the big line sweats.' Explain, respectfully and with the numbers, what your scale-and-subcooling method protects that his method does not."
+      }
+    },
+    {
+      "sectionNumber": 15,
+      "title": "Checkpoint: Refrigeration Cycle & Refrigerants",
+      "unit": "Refrigeration Cycle & Refrigerants",
+      "pdfPage": 15,
+      "lessonSlug": "hvac-refrigeration-checkpoint",
+      "teaching": "Use this section to consolidate the module's calculations before the gate: the three refrigerant anchor pressures at 40°F, two superheat problems, two subcooling problems, and the four diagnostic pairs (undercharge, overcharge, restriction, and the TXV variants) stated as pairs. Write the recover/recycle/reclaim definitions in one line each and the two hard numbers — 80 percent cylinder fill and the venting prohibition — with their reasons. If any pair diagnosis still requires you to look back, restudy the PT-chart lesson before sitting the checkpoint; the gate is 80 percent because the field version of a wrong pair reading is refrigerant added to a restricted system until the compressor pays for it.",
+      "prompts": {
+        "explain": "Explain the high-superheat/high-subcooling pair: what is physically happening to the refrigerant on each side of the restriction?",
+        "checklist": [
+          "Anchor pressures at 40°F written for R-410A, R-22, and R-454B",
+          "Four diagnostic pairs stated as pairs, not single numbers",
+          "Recover / recycle / reclaim defined in one line each",
+          "80% fill rule and venting prohibition stated with reasons"
+        ],
+        "practice": "Write a one-page charging plan for a piston system and a TXV system side by side: method, target source, and the reading that tells you to stop.",
+        "scenario": "A coworker diagnoses 'low charge' from suction pressure alone and reaches for the cylinder. What do you ask him to measure first, and what two other faults can imitate low pressure?"
+      }
+    },
+    {
+      "sectionNumber": 16,
+      "title": "EPA 608 Core: Ozone, the Clean Air Act, and the Rules of the Trade",
+      "unit": "EPA 608 Certification Preparation",
+      "pdfPage": 16,
+      "lessonSlug": "hvac-epa-01-core",
+      "teaching": "The EPA Core section rewards exact definitions and exact dates, so this section drills them as exam material: ozone science in one paragraph (chlorine, catalytic destruction, roughly 100,000 molecules per atom), the Montreal Protocol and Clean Air Act Title VI, the July 1, 1992 venting prohibition, and the sales restriction at the 2-pound container line. You will work the leak-rate formula on the 200-pound example until the arithmetic is automatic — pounds added over full charge, times 365 over days, times 100 — and compare the result against all three thresholds (10 comfort cooling, 20 commercial, 30 industrial). Write the record-keeping rule (3 years) next to every calculation, because the exam pairs them: a leak rate without records is a violation twice over.",
+      "prompts": {
+        "explain": "Explain why a de minimis release during hose connection is tolerated but cracking a hose to 'clear it' is a violation, in the regulation's own logic.",
+        "checklist": [
+          "Venting prohibition date and certification requirement stated from memory",
+          "Leak-rate formula worked with all three thresholds compared",
+          "Sales restriction stated with the 2 lb container line",
+          "3-year record rule attached to additions, inspections, and repairs"
+        ],
+        "practice": "Calculate the annual leak rate for a 120 lb commercial refrigeration system that took 18 lb in 60 days, state its class threshold, and write the verdict.",
+        "scenario": "A shop's owner says leak records are 'paperwork the EPA never checks.' Using the leak-rate math and the record rule, explain what an inspector actually reconstructs from those records."
+      }
+    },
+    {
+      "sectionNumber": 17,
+      "title": "EPA 608 Type I: Small Appliances",
+      "unit": "EPA 608 Certification Preparation",
+      "pdfPage": 17,
+      "lessonSlug": "hvac-epa-02-type-i",
+      "teaching": "Type I is a definitions exam wrapped around two percentages, and this section fixes both. You will write the small-appliance definition word for word (manufactured, charged, hermetically sealed, 5 pounds or less) and sort six products into Type I or not — including the trap of the 4-pound field-installed split system. Then the recovery table from memory: 90 percent with the compressor running, 80 percent without, on equipment made after November 15, 1993, and system-dependent recovery allowed here and nowhere else. Finish with sealed-system craft: piercing valves as temporary access, the process tube, nameplate identification before opening anything, and the R-600a warning that a modern refrigerator may be charged with a flammable hydrocarbon.",
+      "prompts": {
+        "explain": "Explain why a field-installed split system with only 4 lb of charge is NOT a small appliance even though it is under the 5 lb line.",
+        "checklist": [
+          "Small-appliance definition written verbatim",
+          "90% / 80% recovery figures matched to compressor state",
+          "System-dependent equipment limited to Type I",
+          "Piercing valve treated as temporary access"
+        ],
+        "practice": "On a training refrigerator, locate the nameplate, identify the refrigerant and charge, and talk through the complete recovery plan including which percentage applies and why.",
+        "scenario": "A landlord asks you to 'just let the gas out' of a dead refrigerator before the scrapper takes it. Explain the disposal-chain rule and what documentation the final person needs."
+      }
+    },
+    {
+      "sectionNumber": 18,
+      "title": "EPA 608 Type II: High-Pressure Appliances and Leak Repair",
+      "unit": "EPA 608 Certification Preparation",
+      "pdfPage": 18,
+      "lessonSlug": "hvac-epa-03-type-ii",
+      "teaching": "Type II stands or falls on one table, so this section makes you reproduce it from memory: high-pressure appliances, modern recovery equipment, 0 psig under 200 pounds and 10 inches Hg at 200 pounds or more — and the older-equipment row for contrast. You will then run the leak-repair sequence end to end on the 60-pound, 40-percent comfort-cooling case (repair, initial verification, follow-up verification, 3-year records, retrofit-or-retirement planning if the rate will not come down) and state exactly why the customer's preferred 'spring top-off' is the fact pattern the rule prohibits. Finish with the pressure-testing rules: nitrogen only, through a regulator, to the manufacturer's stated pressure, never oxygen, never an unregulated cylinder.",
+      "prompts": {
+        "explain": "Explain why Type II recovery is specified in pressure endpoints (0 psig, 10 inHg) while Type I is specified in percentages (90/80).",
+        "checklist": [
+          "Recovery table reproduced from memory for both charge sizes",
+          "Leak-repair sequence written in order with verification tests",
+          "Nitrogen pressure-test limits stated with the weakest-component rule",
+          "Relief valve never isolated, plugged, or used as a vent"
+        ],
+        "practice": "Write the full service plan for a compressor changeout on a 180 lb R-410A packaged unit: recovery endpoint, nitrogen test pressure source, evacuation target, and records created.",
+        "scenario": "A building owner pressures you to skip the follow-up verification test 'because the first one passed and tenants are hot.' Explain what the follow-up test catches that the initial test cannot, and what you document."
+      }
+    },
+    {
+      "sectionNumber": 19,
+      "title": "EPA 608 Type III & Universal Review: Low-Pressure Systems",
+      "unit": "EPA 608 Certification Preparation",
+      "pdfPage": 19,
+      "lessonSlug": "hvac-epa-04-type-iii-universal-review",
+      "teaching": "Type III inverts everything, and this section makes the inversion explicit: vacuum operation, inward leaks, a purge unit as the machine's lungs, a one-shot rupture disc at 15 psig, a 10 psig nitrogen cap, recovery to 25 inches Hg, and evacuation to 25 millimeters Hg absolute after major maintenance. You will then build the Universal numbers table from memory — Core dates and definitions, Type I percentages, Type II endpoints, Type III vacuum figures, plus the cross-cutting 80 percent fill, 3-year records, and November 15, 1993 equipment date — because the proctored exam samples all of it without warning about which type a question belongs to. Any number you cannot produce cold is a number to restudy before the final module's timed review.",
+      "prompts": {
+        "explain": "Explain why a low-pressure chiller is pressurized slightly with nitrogen when it must sit awaiting repair, instead of being left 'as is.'",
+        "checklist": [
+          "Universal numbers table reproduced from memory",
+          "mm Hg absolute distinguished from inches Hg vacuum",
+          "Rupture disc (15 psig) and nitrogen cap (10 psig) paired correctly",
+          "Purge run-time read as a leak indicator"
+        ],
+        "practice": "From memory, write the complete recovery-endpoint table for Types I, II, and III with modern equipment, then check it against the lessons and correct it in a different color.",
+        "scenario": "A facilities manager asks why his chiller's purge unit 'wastes refrigerant.' Explain what the purge unit removes, why it exists at all on this machine type, and what a sudden rise in its run-time means."
+      }
+    },
+    {
+      "sectionNumber": 20,
+      "title": "Checkpoint: EPA 608 Certification Preparation",
+      "unit": "EPA 608 Certification Preparation",
+      "pdfPage": 20,
+      "lessonSlug": "hvac-epa-checkpoint",
+      "teaching": "This section is your pre-exam audit. Reproduce the Universal numbers table from memory — Core dates, Type I percentages, Type II endpoints, Type III vacuum figures, thresholds, and the cross-cutting rules — then grade it against the four lessons and mark every gap. Redo one leak-rate calculation and one endpoint selection for each appliance type. The checkpoint gate is 80 percent, but treat anything under a perfect numbers table as unfinished: the proctored EPA exam does not tell you which type a question is testing, and the field does not either — the appliance in front of you simply is what it is, and the endpoint, percentage, or threshold has to already be in your head.",
+      "prompts": {
+        "explain": "Explain how you can tell, standing in front of an unfamiliar appliance, which EPA type governs it — the three questions you ask in order.",
+        "checklist": [
+          "Universal numbers table reproduced and self-graded",
+          "One leak-rate calculation redone with steps",
+          "Endpoint selected correctly for each appliance type",
+          "Gaps restudied before the final module's timed review"
+        ],
+        "practice": "Write a timed 10-question self-quiz from this checkpoint's topics, take it in 12 minutes, and log which type each miss belonged to.",
+        "scenario": "A newly hired helper asks why he needs the 608 card 'just to carry tools.' Explain what the certification legally authorizes, in one honest paragraph."
+      }
+    },
+    {
+      "sectionNumber": 21,
+      "title": "Airflow Fundamentals and CFM Math, Worked",
+      "unit": "Airflow, Duct Systems & Ventilation",
+      "pdfPage": 21,
+      "lessonSlug": "hvac-airflow-01-cfm-math-worked",
+      "teaching": "This section drills the two airflow formulas until they are reflexes: CFM = area in square feet × velocity in FPM (with the divide-by-144 conversion never skipped), and CFM = BTU/hr ÷ (1.08 × ΔT) from the sensible-heat formula. You will size a 3.5-ton system at 400 CFM per ton, judge a 6-inch round run's honest capacity (about 118 CFM at 600 FPM), and work a furnace temperature-rise problem against its nameplate range. Then you will write the low-airflow symptom list — icing, low piston superheat, limit trips, floodback — and the standing rule it justifies: airflow first, charge second, every time, because refrigerant added to an airflow problem becomes tomorrow's overcharge. Always recompute area from inches yourself rather than trusting any printed intermediate.",
+      "prompts": {
+        "explain": "Explain why a single center-of-duct velocity reading overstates airflow, and how a traverse fixes it.",
+        "checklist": [
+          "Area converted in² → ft² by dividing by 144 in every problem",
+          "400 CFM per ton applied to size total airflow",
+          "Sensible-heat formula rearranged to solve for CFM",
+          "Temperature rise compared to the nameplate range, not a guess"
+        ],
+        "practice": "Measure a training duct: take a 4-point traverse, average the velocities, compute the CFM, and compare it to what the connected equipment requires.",
+        "scenario": "A customer's 3-ton system ices up every July and two companies have 'topped it off.' Your filter check finds a matted filter and a blower on the low tap. Explain the real fault chain and what you fix first."
+      }
+    },
+    {
+      "sectionNumber": 22,
+      "title": "Static Pressure and Duct System Diagnosis",
+      "unit": "Airflow, Duct Systems & Ventilation",
+      "pdfPage": 22,
+      "lessonSlug": "hvac-airflow-02-static-pressure-duct-design",
+      "teaching": "Static pressure turns duct complaints into numbers, and this section makes you produce them: TESP as the sum of supply positive and return negative readings, judged against the blower's 0.5 in. w.c. rating, and a component budget (filter 0.10, coil 0.20, supply 0.10, return 0.10) that shows where the pressure went. You will work the 0.32 + 0.38 = 0.70 example, interpret a 0.28 filter drop, and rank the usual suspects — starved returns, slinky flex, closed registers — by how often the field finds them. The method deliberately mirrors voltage-drop testing from the electrical module: measure the drop across each component under working conditions, and the biggest drop is the fault. Opinions about ducts end where manometer readings begin.",
+      "prompts": {
+        "explain": "Explain why TESP must be measured outside the air-handler cabinet, and what a blower table tells you once you know TESP.",
+        "checklist": [
+          "TESP computed as supply + |return| and compared to 0.5 in. w.c.",
+          "Component drops measured individually (filter, coil)",
+          "Flex inspected for compression, sag, and kinks",
+          "Leaks sealed with mastic, not cloth tape"
+        ],
+        "practice": "On a training system, drill or use test ports to measure supply and return static, compute TESP, then measure the drop across the filter alone and write the budget.",
+        "scenario": "A homeowner closed six registers 'to force air upstairs' and the coil started icing. Connect the dots for her with TESP and airflow numbers, and give her the fix that actually helps upstairs."
+      }
+    },
+    {
+      "sectionNumber": 23,
+      "title": "Ventilation and Indoor Air Quality",
+      "unit": "Airflow, Duct Systems & Ventilation",
+      "pdfPage": 23,
+      "lessonSlug": "hvac-airflow-03-ventilation-iaq",
+      "teaching": "Ventilation is a calculation before it is a product, and this section runs it: the ASHRAE 62.2 formula on two houses (including the 1,800 ft² example at 84 CFM), with bedrooms-plus-one counted correctly. You will then defend a strategy choice for three houses — exhaust-only, supply, or balanced ERV — naming the pressure consequence of each, including the backdrafting risk that disqualifies exhaust-only beside a natural-draft water heater. Finally you will write the IAQ hierarchy in order (source control, ventilation, filtration, gadgets with limits) and the static-pressure price of a MERV upgrade, with the deep-media cabinet as the professional way to pay it. Numbers and pressure, not fear, are what you sell.",
+      "prompts": {
+        "explain": "Explain why an oversized air conditioner makes a house MORE humid even though it cools faster, connecting run-time to moisture removal.",
+        "checklist": [
+          "62.2 rate calculated with the formula shown",
+          "Pressure effect stated for the chosen ventilation strategy",
+          "Combustion appliances checked before exhaust ventilation",
+          "MERV choice checked against measured TESP",
+          "Indoor RH target stated as 30–50%"
+        ],
+        "practice": "Calculate the 62.2 rate for your own home or a training floor plan, identify how its fresh air currently arrives, and write one improvement with its expected CFM.",
+        "scenario": "A customer wants 'the strongest filter and a UV light' after a mold scare, but the mold is under a leaking kitchen sink. Walk her through the hierarchy and what you fix first, and why the gadgets come last."
+      }
+    },
+    {
+      "sectionNumber": 24,
+      "title": "Checkpoint: Airflow, Duct Systems & Ventilation",
+      "unit": "Airflow, Duct Systems & Ventilation",
+      "pdfPage": 24,
+      "lessonSlug": "hvac-airflow-checkpoint",
+      "teaching": "Consolidate the module's three formulas before the gate: CFM = ft² × FPM, CFM = BTU/hr ÷ (1.08 × ΔT), and the 62.2 ventilation rate. Redo the TESP sum and the component budget, and write the low-airflow symptom list with the airflow-first rule it justifies. Then state the MERV-versus-static tradeoff and the deep-media answer in two sentences. The gate is 80 percent because these numbers decide whether the next module's heating equipment — and every cooling diagnosis after it — gets judged on evidence or on guesses; a technician who cannot compute CFM cannot prove a duct is wrong, and unproven duct verdicts do not survive a customer's second opinion.",
+      "prompts": {
+        "explain": "Explain the chain from a matted filter to a frozen coil to a flooded compressor, one cause at a time.",
+        "checklist": [
+          "Three airflow formulas written from memory",
+          "TESP budget redone with component values",
+          "Low-airflow symptoms listed with the airflow-first rule",
+          "MERV/static tradeoff stated in two sentences"
+        ],
+        "practice": "Write a duct-system report for a training installation using only numbers: TESP, budget, estimated CFM vs required, and the top two corrections.",
+        "scenario": "A customer says his previous tech 'added Freon three times' for an icing coil. What do you measure in the first ten minutes, and in what order?"
+      }
+    },
+    {
+      "sectionNumber": 25,
+      "title": "Gas Furnaces: Components and the Sequence of Operation",
+      "unit": "Heating Systems: Gas, Oil & Electric",
+      "pdfPage": 25,
+      "lessonSlug": "hvac-heating-01-gas-furnaces-sequence",
+      "teaching": "This section makes the furnace sequence a chain you can recite and test: call, inducer pre-purge, pressure-switch proof, igniter, gas valve at a verified manifold pressure (3.5 in. w.c. natural gas, 10–11 propane), flame rectification at 2–6 microamps, blower on-delay, shutdown, off-delay. You will attach the instrument to each link — manometer at inlet and manifold taps, microamp meter in series with the flame sensor, meter on the pressure switch — and state what a failure at that link looks like from the customer's side of the wall ('it clicks, glows, lights, then dies' is a flame-proof failure until proven otherwise). Finish with the efficiency split: what a condensing furnace adds (secondary exchanger, PVC vent, a gallon an hour of acidic condensate per 100,000 BTU) and the January failure that comes free with it.",
+      "prompts": {
+        "explain": "Explain why the pressure switch must prove draft BEFORE the igniter energizes, and what hazard the order prevents.",
+        "checklist": [
+          "Sequence written in order from memory",
+          "Manifold and inlet pressures stated for natural gas and propane",
+          "Flame signal measured in microamps, threshold known",
+          "Condensate path traced on a condensing furnace"
+        ],
+        "practice": "On a training furnace, follow one full heat call with a meter: record inducer start, pressure-switch closure, igniter, valve opening, flame signal in µA, and blower on-delay timing.",
+        "scenario": "A furnace 'starts and stops three times, then nothing, and the light blinks.' Using only the sequence, explain your first three tests and what each result would prove."
+      }
+    },
+    {
+      "sectionNumber": 26,
+      "title": "Combustion, Venting, and Carbon Monoxide Safety",
+      "unit": "Heating Systems: Gas, Oil & Electric",
+      "pdfPage": 26,
+      "lessonSlug": "hvac-heating-02-combustion-co-safety",
+      "teaching": "This section treats combustion as evidence work. You will write the complete- and incomplete-combustion equations, state what each analyzer reading means (O2 band, stack temperature, air-free CO with its roughly 400 ppm action ceiling and the danger of a RISING trend), and list the venting checklist — pitch, sags, clearances, obstructions, and the 5-minute spillage test. Then the two judgment calls that define a heating technician: the confirmed heat-exchanger breach (condemn, tag, document — never 'watch it') and the worst-case CO investigation (house configured for maximum depressurization). Your personal CO monitor goes on your body for every heating call in this program; write where yours rides and when you last bump-tested it.",
+      "prompts": {
+        "explain": "Explain why air-free CO, rather than raw CO ppm, is the figure compared against limits, in terms of dilution.",
+        "checklist": [
+          "Personal CO monitor worn and bump-tested",
+          "Analyzer sample taken on a warmed-up appliance",
+          "Spillage test performed at 5 minutes at the draft hood",
+          "Worst-case depressurization used for CO investigations",
+          "Breached exchanger condemned and documented, never monitored"
+        ],
+        "practice": "On a training furnace, run a full combustion analysis: record O2, stack temperature, and air-free CO at 5 and 10 minutes, and write the verdict each reading supports.",
+        "scenario": "You find 600 ppm air-free CO in a furnace flue; the homeowner, a landlord, asks you to 'just clean the burners and not write anything up.' State your actions and your words, in order."
+      }
+    },
+    {
+      "sectionNumber": 27,
+      "title": "Oil Heating: Burners, Nozzles, and Combustion Setup",
+      "unit": "Heating Systems: Gas, Oil & Electric",
+      "pdfPage": 27,
+      "lessonSlug": "hvac-heating-03-oil-heating",
+      "teaching": "Oil setup is numbers end to end, and this section collects them: nozzle decoding (GPH at 100 psi, angle, pattern letters A/B/W), the square-root pressure rule worked at 140 psi (0.75 → 0.89 GPH), input from 138,500 BTU per gallon, cad-cell resistance under 1,600 ohms in flame, over-fire draft near −0.02 in. w.c., and a smoke spot of zero to a trace. You will write the setup ritual in order — nozzle and electrodes verified, pressure gauged, draft set, smoke taken, analyzer run, air adjusted in small steps with smoke re-checked — and the delayed-ignition rule: a reported 'boom' from the basement makes the visit a combustion-safety visit. Soot is a record of every shortcut; this module's standard is a burner that leaves none.",
+      "prompts": {
+        "explain": "Explain why raising pump pressure to 'get more heat' overfires the furnace even with the same nozzle, using the square-root rule.",
+        "checklist": [
+          "Nozzle GPH, angle, and pattern verified against the rating plate",
+          "Pump pressure measured with a gauge, not assumed",
+          "Draft set over-fire and at the breech with numbers recorded",
+          "Smoke spot taken and recorded after final air adjustment",
+          "Cad-cell resistance measured, not guessed"
+        ],
+        "practice": "On a training oil burner, decode its nozzle stamp, measure pump pressure, calculate actual GPH and input BTU/hr, and take a smoke reading; record all four results.",
+        "scenario": "A customer says his oil furnace 'booms' on startup some mornings and the basement door has soot above it. Explain delayed ignition, what you inspect first, and why this is not a 'wait until the tune-up' problem."
+      }
+    },
+    {
+      "sectionNumber": 28,
+      "title": "Electric Heat and Heating Troubleshooting Patterns",
+      "unit": "Heating Systems: Gas, Oil & Electric",
+      "pdfPage": 28,
+      "lessonSlug": "hvac-heating-04-electric-heat-troubleshooting-heating",
+      "teaching": "Electric heat closes the module because it is pure applied Ohm's law: kilowatts to amps (divide by 240), kilowatts to BTU/hr (multiply by 3,412), element resistance from V² ÷ P, and output falling with the SQUARE of voltage on a 208V supply. This section makes you stage-diagnose with a clamp meter — one 5 kW stage is 20.8 amps, arriving 10–30 seconds after the last — and separates the welded sequencer (amps with no call) from the open element (no amps on a closed contact). You will then write the module's pattern table for gas, oil, and electric: no heat, partial heat, blower-runs-cold, and one-room-cold, each with its first confirming measurement and the number that makes the verdict stick.",
+      "prompts": {
+        "explain": "Explain why a 208V supply makes a 240V strip kit 'weak' by 25 percent, not by the 13 percent the voltage dropped.",
+        "checklist": [
+          "Per-stage amps measured against computed values",
+          "Element resistance compared to V² ÷ P before condemning",
+          "Sequencer staging observed with timing, not assumed",
+          "Every verdict written with its number attached"
+        ],
+        "practice": "On a training air handler, call for heat and log each stage's arrival time and amperage; identify any stage that disagrees with its computed draw and state the fault.",
+        "scenario": "A winter electric bill doubles after a heat-pump install. Your clamp meter finds a strip stage drawing with no call in mild weather. Explain the fault and the fix to the customer in bill language."
+      }
+    },
+    {
+      "sectionNumber": 29,
+      "title": "Checkpoint: Heating Systems — Gas, Oil & Electric",
+      "unit": "Heating Systems: Gas, Oil & Electric",
+      "pdfPage": 29,
+      "lessonSlug": "hvac-heating-checkpoint",
+      "teaching": "Before the gate, rebuild the module's number set from memory: manifold pressures for both gases, flame microamps and threshold, the CO action ceiling, oil's square-root rule and BTU-per-gallon, cad-cell ohms, draft targets, and the electric conversions (3,412 BTU per kW, amps at 240V, V² ÷ P for element ohms). Then recite the gas sequence in order and mark the instrument that tests each link. The gate is 80 percent because heating is the module where a wrong number can be a carbon-monoxide number; partial fluency is not a safe state around combustion, and this program does not graduate approximations in a combustion trade.",
+      "prompts": {
+        "explain": "Explain the difference between a limit switch TRIPPING (a report) and a limit switch FAILING (a part), and why the distinction changes what you replace.",
+        "checklist": [
+          "Gas sequence recited with its test instruments",
+          "Both manifold pressures and flame-signal range stated",
+          "Oil firing-rate math redone at a new pressure",
+          "Electric conversions redone for a new kW size"
+        ],
+        "practice": "Write a one-page no-heat diagnostic plan covering gas, oil, and electric in parallel columns: first test, confirming number, likely verdict for each.",
+        "scenario": "A furnace short-cycles and the homeowner has reset it eleven times. Explain what repeated resets can hide and what you will inspect before the twelfth."
+      }
+    },
+    {
+      "sectionNumber": 30,
+      "title": "Heat Pumps: The Reversed Cycle and the Reversing Valve",
+      "unit": "Heat Pumps & Defrost Systems",
+      "pdfPage": 30,
+      "lessonSlug": "hvac-heatpumps-01-cycle-reversing-valve",
+      "teaching": "This section makes the reversed cycle physical: you will draw the refrigerant path in both modes, labeling which coil condenses and which evaporates, and trace the discharge gas from compressor to reversing valve to coil. Then the economics: COP computed from delivered BTU and kilowatts in (27,000 ÷ 10,236 ≈ 2.64), compared against a resistance strip's 1.0, and the balance-point picture — capacity falling, house loss rising, the lines crossing in the 25–35°F band. Finish with valve diagnosis: the solenoid check before the surgery, the O-versus-B thermostat trap, and the 3°F temperature test across the valve's suction tubes that convicts an internal leak without opening the system.",
+      "prompts": {
+        "explain": "Explain, to a customer who asks 'how can it heat my house with 25-degree air?', where the heat actually comes from and what the COP number proves.",
+        "checklist": [
+          "Refrigerant path drawn for both modes",
+          "COP calculated from BTU and kW, not quoted",
+          "Solenoid and 24V verified before condemning a valve",
+          "Suction-tube ΔT across the valve measured (limit ~3°F)"
+        ],
+        "practice": "On a training heat pump, run heating mode, measure the temperatures on the reversing valve's tubes, compute the ΔT, and state the valve's verdict with its number.",
+        "scenario": "After a thermostat upgrade, a system blows hot air on a cooling call. Walk through your first three checks and what each one rules in or out."
+      }
+    },
+    {
+      "sectionNumber": 31,
+      "title": "Defrost Systems, Balance Point, and Auxiliary Heat Control",
+      "unit": "Heat Pumps & Defrost Systems",
+      "pdfPage": 31,
+      "lessonSlug": "hvac-heatpumps-02-defrost-aux-heat",
+      "teaching": "Defrost is a controlled reversal, and this section makes you narrate one from frost to finish: coil frosting physics (10–20°F below ambient, worst at 25–35°F and humid), initiation (timer plus a coil sensor under ~30°F), the valve shift with the outdoor fan stopped, strips tempering the indoor air, and termination at a 50–70°F coil or the ~10-minute cap. You will compare time-temperature against demand defrost and defend the 60- or 90-minute pin over the 30. Then the money: balance-point staging that keeps strips locked out until the pump truly needs help, the 2°F setback rule, and emergency heat treated as a priced bridge, never a destination. A watched, timed, logged defrost cycle is the standard of evidence here.",
+      "prompts": {
+        "explain": "Explain why the outdoor fan stops during defrost, and what would happen to defrost time and house comfort if it kept running.",
+        "checklist": [
+          "One full defrost cycle observed and timed",
+          "Initiation and termination settings recorded from the board",
+          "Aux strips verified ON during defrost and OFF after",
+          "Balance-point/lockout setting checked against the house's needs"
+        ],
+        "practice": "Force a defrost on a training unit (board test pins), log outdoor temperature, cycle duration, and termination cause, and state whether the cycle was healthy.",
+        "scenario": "Steam pours off a customer's outdoor unit and she has shut it off at the breaker 'before it catches fire.' Explain what she saw, how you prove it is normal, and the one version of it that would NOT be normal."
+      }
+    },
+    {
+      "sectionNumber": 32,
+      "title": "Checkpoint: Heat Pumps & Defrost Systems",
+      "unit": "Heat Pumps & Defrost Systems",
+      "pdfPage": 32,
+      "lessonSlug": "hvac-heatpumps-checkpoint",
+      "teaching": "Rebuild the module from memory before the gate: the refrigerant path in both modes, a COP calculation, the balance-point crossing, one full defrost narrated with its initiation and termination numbers, and the aux-staging rules (locked out above balance point, staged below, always available in defrost, emergency heat as a priced bridge). The checkpoint is 80 percent because heat-pump complaints are the most misdiagnosed in residential work — 'it blows cold sometimes' is defrost, 'bills doubled' is staging, 'no heat at 20 degrees' is the balance point doing its job — and each of those verdicts must be reachable from evidence, not from a parts cannon.",
+      "prompts": {
+        "explain": "Explain why a heat pump can be working perfectly and still need auxiliary heat at 20°F, using capacity and heat-loss lines.",
+        "checklist": [
+          "COP calculated from BTU and kW",
+          "Defrost narrated with initiation and termination values",
+          "Aux staging rules stated in order",
+          "Valve leak test stated with its ~3°F limit"
+        ],
+        "practice": "Write a one-page 'is it broken?' guide for heat-pump owners covering steam, cold blows, and aux-heat lights — with the genuinely broken version of each.",
+        "scenario": "A customer's unit 'runs all the time and the aux light is always on' at 38°F. List your first four checks in order."
+      }
+    },
+    {
+      "sectionNumber": 33,
+      "title": "Thermostats and Smart Controls: Wiring, Configuration, and Power",
+      "unit": "Controls, Thermostats & Smart Systems",
+      "pdfPage": 33,
+      "lessonSlug": "hvac-controls-01-thermostats-smart-systems",
+      "teaching": "This section turns thermostat work into a verification ritual: every terminal named and landed, C proven with a meter (24V R-to-C at the stat itself, not assumed from wire color), transformer VA budgeted against everything the control circuit feeds, and every call — cool, heat, aux, fan, emergency — forced at the stat and witnessed at the equipment. You will write the power-stealing failure story (chattering contactor, rebooting stat at peak load) and its two lawful cures, then the heat-pump configuration set: O/B convention, aux lockouts at the balance point, adaptive recovery made aux-aware, and anti-short-cycle delays explained as protection rather than defect. A thermostat install is finished when the homeowner can run it and the equipment has proven every mode.",
+      "prompts": {
+        "explain": "Explain why a smart thermostat can work all spring and fail on the hottest afternoon, using power-stealing and load.",
+        "checklist": [
+          "R-to-C measured at the thermostat, value recorded",
+          "Every call forced and witnessed at the equipment",
+          "O/B convention verified against the equipment brand",
+          "Aux lockouts set and explained to the homeowner"
+        ],
+        "practice": "On a training system, land a thermostat from a photograph, verify R-to-C, and force each mode in turn, logging what energized at the equipment for each.",
+        "scenario": "A customer installed a smart thermostat herself; now the furnace 'clicks and gives up' and the stat reboots. Diagnose the likely chain and give her the fix without blaming her."
+      }
+    },
+    {
+      "sectionNumber": 34,
+      "title": "Zoning, Dampers, and Sensor-Driven Control",
+      "unit": "Controls, Thermostats & Smart Systems",
+      "pdfPage": 34,
+      "lessonSlug": "hvac-controls-02-zoning-sensors-iaq-controls",
+      "teaching": "Zoning is an airflow design wearing a controls costume, and this section keeps the numbers in front: total CFM against the smallest zone's share, static pressure in the worst case (smallest zone calling alone), and the bypass damper's bargain — relief now, colder return air and coil risk later, guarded by discharge-air limits. You will place three sensors on a floor plan and defend each location against the placement rules (interior wall, 52–60 inches, no sun, no register wash, no exterior wall), then write the commissioning matrix: every zone alone and all together, both modes, static and supply temperature recorded. A zone system is not finished when the dampers move; it is finished when the worst case is measured safe.",
+      "prompts": {
+        "explain": "Explain the single-zone airflow problem to a homeowner who wants 'just one more zone for the nursery,' including the two design answers you would price.",
+        "checklist": [
+          "Worst-case static measured with smallest zone alone",
+          "Bypass or modulation strategy stated with its guard limits",
+          "Sensors placed per the placement rules and verified against a thermometer",
+          "Every zone combination commissioned and recorded"
+        ],
+        "practice": "On a training zoned system, close all zones but the smallest, record static pressure and supply temperature in cooling, and state whether the design is safe as built.",
+        "scenario": "One averaged sensor sits above a television and the house overheats every movie night. Explain the mechanism and two fixes — one free, one proper."
+      }
+    },
+    {
+      "sectionNumber": 35,
+      "title": "Checkpoint: Controls, Thermostats & Smart Systems",
+      "unit": "Controls, Thermostats & Smart Systems",
+      "pdfPage": 35,
+      "lessonSlug": "hvac-controls-checkpoint",
+      "teaching": "Consolidate the module before the gate: the terminal alphabet with each letter's load, the C-wire proof (24V R-to-C measured at the stat), the VA budget, the heat-pump configuration set (O/B, aux lockouts, adaptive recovery, cycle protection), the zoning worst case (smallest zone alone, static and supply temperature), and the sensor placement rules. The gate is 80 percent because controls are where small settings quietly spend customers' money for years — an aux lockout wrong by 10 degrees costs more than most parts you will ever replace — and because every one of these faults is provable with a meter and a forced call before you leave the driveway.",
+      "prompts": {
+        "explain": "Explain why 'the thermostat turns on' is not evidence that a thermostat install is finished.",
+        "checklist": [
+          "Terminal map written from memory",
+          "R-to-C proof and VA budget stated",
+          "Heat-pump configuration set listed in order",
+          "Zoning worst case and sensor rules stated"
+        ],
+        "practice": "Write the commissioning checklist you would sign for a heat-pump thermostat replacement, item by item, with the measurement or witness each item requires.",
+        "scenario": "A smart thermostat 'worked fine at the last house.' Explain to the customer why the same stat can fail at this one, using C-wire and VA budget."
+      }
+    },
+    {
+      "sectionNumber": 36,
+      "title": "Load Calculation and Equipment Sizing (Manual J Thinking)",
+      "unit": "System Installation & Start-Up",
+      "pdfPage": 36,
+      "lessonSlug": "hvac-install-01-load-sizing-manual-j",
+      "teaching": "This section makes sizing a document, not an opinion. You will list everything Manual J counts that a square-foot rule ignores, run the design-temperature frame for Indianapolis (about 2°F and 91°F), and write the oversized-versus-undersized comparison with its signatures: short cycles and 60 percent indoor RH on one side, a degree or two of design-day drift on the other. Then the selection discipline: expanded manufacturer ratings at design conditions, heat pumps sized on the cooling load with the balance point verified, and room-by-room loads feeding duct and register sizes. Keep the worked comparison (2.5 tons running long and dry versus 4 tons short-cycling at the same thermostat reading) — it is the explanation you will give at kitchen tables for your whole career.",
+      "prompts": {
+        "explain": "Explain 'cold and clammy' — how a house can read 75°F on the thermostat and still feel damp — using run-time and latent removal.",
+        "checklist": [
+          "Manual J inputs listed beyond square footage",
+          "Design temperatures stated for the location",
+          "Equipment selected from expanded ratings at design conditions",
+          "Room loads carried into duct/register sizing"
+        ],
+        "practice": "Perform a simplified load estimate for a training floor plan: list every input you would need for a full Manual J and mark which three would change the answer most.",
+        "scenario": "A customer demands 'the biggest unit you sell — I like it cold.' Give the honest sizing conversation, with the humidity numbers, and what you will and will not sign."
+      }
+    },
+    {
+      "sectionNumber": 37,
+      "title": "Setting Equipment, Line Sets, and Brazing with Nitrogen",
+      "unit": "System Installation & Start-Up",
+      "pdfPage": 37,
+      "lessonSlug": "hvac-install-02-setting-lineset-brazing",
+      "teaching": "This section is the installer's conscience in writing: level pad and real clearances, a trapped and pitched drain, a line set sized from the manufacturer's table with equivalent length counted and the per-foot charge adjustment (about 0.6 oz per foot of 3/8-inch liquid line beyond the factory allowance) recorded for start-up, and nitrogen flowing at a whisper — 2 to 5 CFH — through every brazed joint. You will state what black scale does months later (TXV screens, driers, phantom restrictions) and the joint discipline that prevents it: cores out, valves and bulbs shielded, alloy drawn by capillary action, joints cooled undisturbed. The test of this lesson is invisible work done right when nobody can see it — which is most of what 'professional' means in this trade.",
+      "prompts": {
+        "explain": "Explain how a joint brazed without nitrogen in June becomes a 'bad TXV' call the following spring, step by step.",
+        "checklist": [
+          "Unit level with clearances verified against the manufacturer",
+          "Line set sized by table; equivalent length and charge adjustment recorded",
+          "Nitrogen flowing at 2–5 CFH for every joint",
+          "Cores out and heat-sensitive parts shielded before brazing",
+          "Drier placed and flow direction verified (bi-flow on heat pumps)"
+        ],
+        "practice": "Braze two practice joints on scrap copper — one with nitrogen flowing, one without — then cut both open and photograph the inner walls; attach the comparison to this section.",
+        "scenario": "An install crew lead says nitrogen 'slows us down' and skips it on a five-system apartment job. Make the business case, with the callback math, for why the purge stays."
+      }
+    },
+    {
+      "sectionNumber": 38,
+      "title": "Evacuation, Charging, and Start-Up Commissioning",
+      "unit": "System Installation & Start-Up",
+      "pdfPage": 38,
+      "lessonSlug": "hvac-install-03-evacuation-charging-startup",
+      "teaching": "Start-up is proofs in order, and this section lists them as gates that cannot be skipped: nitrogen pressure test passed at the manufacturer's pressure, evacuation below 500 microns read at the system with cores out and big hoses, a decay test whose pattern you can interpret (stable = tight and dry; leveling rise = moisture; endless rise = leak), charge weighed in at nameplate plus the line-set adjustment, a 15-minute stabilization, and a trim by the method that matches the metering device. You will then assemble the commissioning record — TESP, CFM estimate, split, amps against nameplates, final superheat and subcooling, drainage witnessed, every thermostat mode forced — and state why a January heat-pump start-up honestly schedules a cooling-mode charge verification instead of pretending otherwise.",
+      "prompts": {
+        "explain": "Explain the two rising-decay patterns (leveling vs endless) and the different cure each one demands.",
+        "checklist": [
+          "Nitrogen test pressure taken from the manufacturer, not habit",
+          "Micron gauge on the system; cores removed for evacuation",
+          "Decay test observed and interpreted before charging",
+          "Charge weighed, then trimmed by the metering device's method",
+          "Commissioning record completed with measured values only"
+        ],
+        "practice": "Perform a full start-up sequence on a training install: pressure test, evacuation with decay test, weigh-in calculation, stabilization, trim readings, and a completed commissioning record.",
+        "scenario": "A foreman says, 'Skip the decay test, we're behind — the pump pulled 200 at the gauge.' Write the two-paragraph refusal you would stand behind, with the failure it prevents."
+      }
+    },
+    {
+      "sectionNumber": 39,
+      "title": "Checkpoint: System Installation & Start-Up",
+      "unit": "System Installation & Start-Up",
+      "pdfPage": 39,
+      "lessonSlug": "hvac-install-checkpoint",
+      "teaching": "Rebuild the module's proof sequence before the gate: load calculated (Manual J, design temperatures), equipment selected on expanded ratings, placement and line set correct with the charge adjustment recorded, joints brazed under nitrogen, pressure test passed, evacuation below 500 microns with an interpreted decay test, charge weighed and trimmed by the right method, and a commissioning record of measured values. The gate is 80 percent because installation errors are the longest-lived errors in the trade — a scaled line set or a wet system punishes the customer and every future technician for a decade — and this module's standard is that the evidence of a correct install exists on paper, in numbers, from day one.",
+      "prompts": {
+        "explain": "Explain why commissioning numbers are a gift to the NEXT technician, using one example from this module.",
+        "checklist": [
+          "Proof sequence written in order",
+          "Decay patterns interpreted correctly",
+          "Trim method matched to metering device",
+          "Commissioning record contents listed completely"
+        ],
+        "practice": "Write the start-up plan for a 3-ton heat-pump install with a 45 ft line set, start to finish, with every number you would record.",
+        "scenario": "A customer asks why your install takes a day longer than a competitor's 'in by lunch' quote. Explain the decay test and the nitrogen purge in value language."
+      }
+    },
+    {
+      "sectionNumber": 40,
+      "title": "The Systematic Diagnostic Method: Interview, Inspect, Measure, Prove",
+      "unit": "Troubleshooting & Diagnostics",
+      "pdfPage": 40,
+      "lessonSlug": "hvac-trouble-01-systematic-method",
+      "teaching": "This section installs the method itself: interview (when, how, what changed, who touched it), visual pass (with oil stains read as leak flags), then airflow, electrical, refrigeration — in that order, for the economic reason that the early families imitate the later ones. You will write the half-splitting rule for series chains and the proof standard: one convicting measurement before the repair, the same measurement healthy after it, as-found and as-left both recorded. Finish with the intermittent-fault doctrine — reproduce the conditions with instruments attached, or say plainly that you could not, document what verified healthy, and set the monitoring plan. Every lesson after this one is this method pointed at a family of faults.",
+      "prompts": {
+        "explain": "Explain why gauges go on LAST in the order even on a call that 'is obviously the refrigerant.'",
+        "checklist": [
+          "Interview answers recorded in the customer's words",
+          "Visual pass completed before instruments",
+          "Airflow and electrical cleared before gauges attached",
+          "Convicting measurement recorded before any part was replaced",
+          "As-left vitals recorded after the repair"
+        ],
+        "practice": "Run a full method pass on a training system with a planted fault: record the interview answers (from your instructor), your visual findings, and the measurement that convicted the part.",
+        "scenario": "A customer demands you 'just add Freon' and skip 'the inspection stuff.' Explain what your order protects him from paying for, in one respectful minute."
+      }
+    },
+    {
+      "sectionNumber": 41,
+      "title": "Fault Patterns: Electrical and Refrigeration",
+      "unit": "Troubleshooting & Diagnostics",
+      "pdfPage": 41,
+      "lessonSlug": "hvac-trouble-02-electrical-refrigeration-faults",
+      "teaching": "This section is the pattern library made usable: ten faults, each as symptom cluster plus convicting measurement. You will drill the refrigeration separations until they are instant — low charge (high superheat, low subcooling, find the leak), overcharge (high subcooling), restriction (high-high pair plus a local temperature drop), non-condensables (standing pressure above the PT value at a known temperature), and low airflow (low superheat on piston, proven in static pressure before gauges). Then the compressor court: grounded, open, shorted, seized, and valve-failed, each with its exhibits — winding numbers, amps versus RLA, capacitor microfarads, and the pair. No verdict in this section is allowed to stand on a symptom alone.",
+      "prompts": {
+        "explain": "Explain why 'low on charge' is never a complete diagnosis, and what the complete sentence is.",
+        "checklist": [
+          "Pair recorded before any refrigeration verdict",
+          "Leak searched on every low-charge call",
+          "Drier temperature drop checked on restriction calls",
+          "Standing-pressure test used before claiming non-condensables",
+          "Compressor verdicts supported by winding and amp numbers"
+        ],
+        "practice": "From your instructor's planted-fault set, diagnose two systems end to end and write both up in as-found/as-left format with the convicting measurement named.",
+        "scenario": "A customer was sold a compressor last summer for 'weak cooling'; the new one shows the same symptom. Using this lesson's patterns, explain what was probably missed and how you will prove it this time."
+      }
+    },
+    {
+      "sectionNumber": 42,
+      "title": "Service Scenarios: Heating and Airflow Calls, End to End",
+      "unit": "Troubleshooting & Diagnostics",
+      "pdfPage": 42,
+      "lessonSlug": "hvac-trouble-03-heating-airflow-scenarios",
+      "teaching": "Five calls, one skeleton — this section makes you run it until the skeleton is automatic: safety gate first (CO monitor, delayed-ignition respect, exchanger suspicion), interview in the customer's words, the airflow-electrical-refrigeration order, one convicting number, the repair, as-left proof, and a plain-language explanation a customer can repeat to a spouse. You will rewrite each scenario's verdict as that customer sentence — 'the sensor fell off its pipe,' 'the switch was reporting a frozen drain' — because a verdict the customer cannot repeat is a verdict that gets second-guessed online at midnight. Mark the two scenarios where the obvious part (pressure switch, compressor) was innocent and the messenger was doing its job.",
+      "prompts": {
+        "explain": "Explain the difference between a safety device FAILING and a safety device REPORTING, using the pressure-switch scenario.",
+        "checklist": [
+          "Safety gate cleared before diagnostic work in every scenario",
+          "Convicting number named for each call",
+          "As-left proof recorded, not assumed",
+          "Customer explanation written in plain language with its number"
+        ],
+        "practice": "Take one scenario and write the complete service ticket for it: complaint, history, as-found, repair, as-left, and the customer explanation.",
+        "scenario": "A customer insists the entombed heat pump 'just needs Freon — it worked last year.' Walk him from the ice to the sensor with evidence he can see."
+      }
+    },
+    {
+      "sectionNumber": 43,
+      "title": "Simulation Review: Hazard Inspection on Real Service Calls",
+      "unit": "Troubleshooting & Diagnostics",
+      "pdfPage": 43,
+      "lessonSlug": "hvac-trouble-04-osha-safety-sim-review",
+      "teaching": "This section carries the Module 1 simulation onto real calls. You will write a ninety-second JHA for three environments — a summer attic air-handler swap, a rooftop packaged-unit service, and a crawlspace duct repair — naming each space's signature hazard first (heat stroke, falls, oxygen displacement) and the control that outranks PPE for it. Then the stop-work list, stated as commitments: unguarded machinery, energized damage in water, unprotected roof edges, lightning, a partner in heat stroke. For each, write the sentence you would actually say to a customer, because the time to compose that sentence is now, at a desk — not at a roof edge with a schedule pressing on you.",
+      "prompts": {
+        "explain": "Explain why 'who knows where I am' belongs on a hazard checklist, using discovery time.",
+        "checklist": [
+          "JHA written before work for the day's environment",
+          "Signature hazard named first for each space",
+          "Controls chosen from the top of the hierarchy",
+          "Stop-work conditions stated without exception clauses"
+        ],
+        "practice": "Complete the OSHA hazard-inspection simulation again and compare your ranking choices to your Module 1 attempt; note what field lessons changed your order.",
+        "scenario": "Dispatch pushes you to finish a rooftop job as a thunderstorm approaches because 'it's the last call.' Write your response and the two facts that back it."
+      }
+    },
+    {
+      "sectionNumber": 44,
+      "title": "Checkpoint: Troubleshooting & Diagnostics",
+      "unit": "Troubleshooting & Diagnostics",
+      "pdfPage": 44,
+      "lessonSlug": "hvac-troubleshooting-checkpoint",
+      "teaching": "Consolidate the module before the gate: the method in order, the five refrigeration separations as pairs, the compressor court with its exhibits, the messenger rule for safeties, and the proof standard of as-found/as-left. The gate is 80 percent because troubleshooting is the trade's core product — the thing customers actually pay a professional for — and because every shortcut this module argues against (the parts cannon, the top-off, the jumpered safety) is a shortcut whose bill arrives later, addressed to your reputation. If any pattern still needs the lesson open, it is not ready for a customer's house; restudy and retake.",
+      "prompts": {
+        "explain": "Explain the parts cannon's hidden economics: why it costs MORE than diagnosis even when the part is cheap.",
+        "checklist": [
+          "Method order written from memory",
+          "Five refrigeration patterns stated as pairs",
+          "Compressor verdicts matched to their exhibits",
+          "Proof standard stated with as-found/as-left"
+        ],
+        "practice": "Write a complete ticket for a scenario of your choice from this module, in the full format, with invented-but-consistent numbers.",
+        "scenario": "A senior tech tells you, 'I've done this 20 years, I don't need gauges for this one.' Respond with respect and with this module's evidence standard."
+      }
+    },
+    {
+      "sectionNumber": 45,
+      "title": "Customer Communication: Diagnosis Language, Options, and Trust",
+      "unit": "Customer Service, Codes & Business Practices",
+      "pdfPage": 45,
+      "lessonSlug": "hvac-business-01-customer-communication",
+      "teaching": "This section scripts the conversations before you need them at a kitchen table: the three-beat presentation (evidence, options with real prices, silence), the no-surprise rule for scope changes, warranty terms in writing, and declined recommendations documented with date and acknowledgment. You will write your exact words for the three hard cases — the expensive verdict on an aging system, the previous company's wrong part (measurements, not motives), and the safety condemnation where a waiver does not restart a cracked exchanger. Finish with the callback opening line, memorized: ownership first, fresh diagnosis, your own work on the suspect list. Trust is the only marketing that compounds; these conversations are where it is earned or spent.",
+      "prompts": {
+        "explain": "Explain why 'this price is only good today' costs a shop more than it earns, using the replacement-call example.",
+        "checklist": [
+          "Evidence shown before options are priced",
+          "Approved price in writing before work begins",
+          "Scope changes re-approved before proceeding",
+          "Declined safety repairs documented with the shutdown"
+        ],
+        "practice": "Role-play the cracked-exchanger conversation with a classmate: evidence, shutdown, options, documentation — in under three minutes, without one pressure phrase.",
+        "scenario": "A customer cries at the compressor quote and says the last company 'never charged this much.' Write your response: honest about the market, clear about the evidence, and free of disparagement."
+      }
+    },
+    {
+      "sectionNumber": 46,
+      "title": "Codes, Permits, Licensing, and Professional Records",
+      "unit": "Customer Service, Codes & Business Practices",
+      "pdfPage": 46,
+      "lessonSlug": "hvac-business-02-codes-permits-records",
+      "teaching": "This section assembles the professional's paper trail: permits pulled and inspections passed as part of the product, the code hierarchy named (mechanical, fuel-gas, electrical, and manufacturer instructions adopted by reference), MCA/MOP circuit sizing from the nameplate, EPA refrigerant records kept 3 years, service records that carry as-found/as-left evidence, and warranty registrations filed so the customer actually receives the coverage the brochure promised. You will work the 14-amp-on-a-25-amp-breaker example until the MCA/MOP logic is plain, and list what an inspector checks on a furnace replacement in your jurisdiction. The standard is a single sentence: your work should survive inspection by anyone, at any time, because it was documented as if it would be.",
+      "prompts": {
+        "explain": "Explain MCA versus MOP to a new helper using a real nameplate's numbers, and why 'it only draws 14 amps' does not size the breaker.",
+        "checklist": [
+          "Permit pulled before covered work begins",
+          "Local amendments checked for the trade",
+          "EPA and service records complete and retained 3 years",
+          "Warranty registration filed and confirmed to the customer"
+        ],
+        "practice": "Read a training unit's nameplate: record MCA and MOP, select the wire and breaker, and write the permit description for its replacement.",
+        "scenario": "A competitor brags he 'saves customers the permit hassle.' Write the honest counter you would give a homeowner comparing the two bids."
+      }
+    },
+    {
+      "sectionNumber": 47,
+      "title": "Checkpoint: Customer Service, Codes & Business Practices",
+      "unit": "Customer Service, Codes & Business Practices",
+      "pdfPage": 47,
+      "lessonSlug": "hvac-business-checkpoint",
+      "teaching": "Consolidate the module's professional standard before the gate: evidence before options, prices in writing before work, changes re-approved, declines documented, condemnations shut down and tagged, permits pulled, circuits sized from MCA/MOP, records kept three years, warranties registered. The gate is 80 percent because these practices are the difference between a technician and a business the public can trust — and because, unlike a capacitor, a reputation cannot be swapped out when it fails. Write your one-sentence version of the standard and keep it; you will sign service tickets under it for the rest of the course.",
+      "prompts": {
+        "explain": "Explain why documentation is described in this module as protection for the CUSTOMER as much as for the company.",
+        "checklist": [
+          "Presentation rhythm stated (evidence, options, silence)",
+          "No-surprise rule and documented decline stated",
+          "MCA/MOP roles stated correctly",
+          "Record set and retention listed"
+        ],
+        "practice": "Draft the complete paperwork set for a furnace replacement: permit description, approval, decline line, warranty registration note, and as-left record headings.",
+        "scenario": "A customer asks you to skip the permit 'like the last guy did.' Give your answer — respectful, factual, and final."
+      }
+    },
+    {
+      "sectionNumber": 48,
+      "title": "Comprehensive Review: Cooling and Heating Systems",
+      "unit": "Certification Review & Final Assessment",
+      "pdfPage": 48,
+      "lessonSlug": "hvac-review-01-cooling-heating-comprehensive",
+      "teaching": "This review section is a self-audit with teeth. Reproduce the core calculation set and the healthy-ranges crib from memory, then grade yourself against the lesson and mark every gap by module. Narrate the two capstone calls aloud — cooling (airflow fault first, then the honest charge verdict) and heating (the live flame-signal measurement) — and the five signature scenarios from the troubleshooting module, each with its number. Whatever you cannot produce cold goes on the study list for the EPA review lesson and the final exam; the exam samples all twelve modules in proportion to their hours, so the audit, not hope, decides where your remaining study time goes.",
+      "prompts": {
+        "explain": "Explain why the cooling capstone's charge verdict was only trustworthy AFTER the filter's static fault was corrected.",
+        "checklist": [
+          "Core calculations reproduced from memory and self-graded",
+          "Healthy ranges crib written without notes",
+          "Two capstone calls narrated in method order",
+          "Weak modules listed from checkpoint evidence"
+        ],
+        "practice": "Take a timed 20-question self-test built from your checkpoint misses; log the score and the modules the misses came from.",
+        "scenario": "A classmate plans to 'just re-read everything the night before.' Using the weak-topic audit, explain the better allocation of the same hours."
+      }
+    },
+    {
+      "sectionNumber": 49,
+      "title": "EPA 608 Final Review: The Universal Numbers Table, Timed",
+      "unit": "Certification Review & Final Assessment",
+      "pdfPage": 49,
+      "lessonSlug": "hvac-review-02-epa-final-review",
+      "teaching": "This section is a timed dress rehearsal. Set a timer and reproduce the Universal numbers table from memory — Core, I, II, III, cross-cutting — then grade it line by line against the lesson and log every miss by type. Work the four type-identification drills (sealed freezer, two rooftops by charge weight, the R-123 chiller) naming the governing type BEFORE answering, because that identification step is where the real exam is won. Finish by writing the credential-honesty paragraph in your own words: what this course certifies (completion) and what it does not (EPA 608), and where the real exam is taken. Arrive at the proctored exam with the table in your head and the regulation's logic as your tiebreaker.",
+      "prompts": {
+        "explain": "Explain how you decide which EPA type governs an unfamiliar appliance, in the three questions you ask in order.",
+        "checklist": [
+          "Numbers table reproduced under time and self-graded",
+          "Type named before answering each drill",
+          "Leak-rate formula applied without notes",
+          "Credential limits stated accurately"
+        ],
+        "practice": "Take a timed 25-question mixed self-test from the EPA module's checkpoints; record your score and the type of every miss.",
+        "scenario": "A graduate tells an employer 'the course certified me for refrigerant.' Correct the record precisely, and state what document the employer should ask to see."
+      }
+    },
+    {
+      "sectionNumber": 50,
+      "title": "Final Exam: HVAC Technician Comprehensive Assessment",
+      "unit": "Certification Review & Final Assessment",
+      "pdfPage": 50,
+      "lessonSlug": "hvac-final-exam",
+      "teaching": "The final exam closes the workbook the way the course closes: with evidence. Use this section to record your exam preparation honestly — the weak-topic audit from the review lessons, the timed self-tests you took and their scores, the numbers table you reproduced from memory, and the five signature scenarios you can narrate with their convicting measurements. After the exam, record your score, the modules your misses came from, and the restudy plan for each — whether you passed or not, because the field will ask these questions again with a customer's money and safety attached. This page is the last entry in a workbook that has asked you, in every section, to show the number and state the reason; the habit is the credential behind the credential.",
+      "prompts": {
+        "explain": "Explain, in your own words, the difference between completing this course and being EPA 608 certified, and what you will say when an employer asks which one you hold.",
+        "checklist": [
+          "Weak-topic audit completed from checkpoint evidence",
+          "Universal numbers table reproduced from memory",
+          "Five signature scenarios narrated with their numbers",
+          "Exam score and miss-by-module log recorded"
+        ],
+        "practice": "Write your post-exam plan: the two modules you will restudy first, the hands-on skills you will ask your instructor to observe next, and the date you will sit the proctored EPA 608 exam.",
+        "scenario": "A classmate who failed the final by two questions wants to 'just retake it until I pass.' Using this course's remediation design, explain the better path and what it protects."
+      }
+    },
+    {
+      "sectionNumber": 51,
+      "title": "Electricity for HVAC V: Control Wiring in the Field — Thermostat Wire, Boards, and Fuses",
+      "unit": "Electricity for HVAC",
+      "pdfPage": 51,
+      "lessonSlug": "hvac-electricity-05-control-wiring-field-practice",
+      "teaching": "Control wiring is where callbacks are born, so this section disciplines the small things: letters over colors, photographs before disconnects, spare conductors coiled and labeled instead of cut, splices accessible and protected, and fault codes recorded before any reset erases the board's testimony. You will add up a real accessory load against a 40 VA transformer budget, state the two lawful float-switch wiring choices (break the circuit or break Y) and why an unwired switch is decoration, and write the honest surge-protector sentence — what it clamps, what it does not fix, and the indicator light that tells you it is still alive. The control circuit is a series chain; this section is about never being the weak link in it.",
+      "prompts": {
+        "explain": "Explain why a fault code is testimony rather than a verdict, using the pressure-switch code and its five possible causes.",
+        "checklist": [
+          "Conductors landed by letter and photographed first",
+          "Spare conductors preserved and labeled",
+          "Fault code recorded before any reset",
+          "Accessory loads totaled against the transformer VA budget",
+          "Float-switch wiring choice stated on the ticket"
+        ],
+        "practice": "On a training air handler, land a thermostat cable from scratch: label both ends, land by letter, add a float switch in the Y leg, and prove each call at the board.",
+        "scenario": "A board was reset four times by phone support and 'works now.' Explain to the customer what evidence was lost and what you will do differently on this visit."
+      }
+    },
+    {
+      "sectionNumber": 52,
+      "title": "Compressors, Accumulators, Filter-Driers, and Oil",
+      "unit": "Refrigeration Cycle & Refrigerants",
+      "pdfPage": 52,
+      "lessonSlug": "hvac-refrigeration-05-compressors-accessories-oil",
+      "teaching": "This section gives the compressor its bodyguards and its chemistry. You will separate the three compressor families by their liquid tolerance, then assign each accessory its named enemy: accumulator against the defrost slug, filter-drier against moisture and debris (replaced at every system opening, no exceptions), sight glass as evidence rather than instrument, crankcase heater against migration and start-up foaming. Finally the oil rules: miscibility pairs refrigerant generations to oil generations, POE's hygroscopic hunger measured in minutes of air exposure, and riser velocity near 500 FPM as the oil-return mechanism. The diagnostic habit to take away: when a compressor dies young, interrogate the bodyguards before you blame the compressor.",
+      "prompts": {
+        "explain": "Explain how a dead crankcase heater in January becomes a 'worn-out compressor' by spring, step by step.",
+        "checklist": [
+          "Compressor family identified by shell and application",
+          "Drier replaced at every system opening",
+          "Oil type matched to refrigerant before any is added",
+          "Oil containers capped; system exposure to air minimized",
+          "Accumulator presence verified on heat pumps"
+        ],
+        "practice": "On a training system, identify the compressor type, locate each accessory in this lesson, and state the failure each one is preventing on that specific unit.",
+        "scenario": "A five-year-old compressor fails and the installer notes say the system 'sat open over a weekend' during the original install. Connect the chemistry for the customer deciding on the replacement bid."
+      }
+    },
+    {
+      "sectionNumber": 53,
+      "title": "Duct Installation, Sealing, and Air Balancing",
+      "unit": "Airflow, Duct Systems & Ventilation",
+      "pdfPage": 53,
+      "lessonSlug": "hvac-airflow-04-duct-installation-balancing",
+      "teaching": "This section connects design to delivery: Manual D's friction rate spending the blower's static budget, equivalent length counting fittings honestly, flex pulled to full extension and cut to length, every joint sealed with mastic, and insulation with a sealed vapor jacket in unconditioned space. You will then run a balancing pass the professional way — all dampers open, flow hood on every register, over-delivering branches trimmed at the trunk damper first, re-measured until rooms sit within about 10–15 percent of design and within roughly 2°F of the thermostat. The section closes with the as-left airflow record filed beside the commissioning record, because ducts outlive two or three generations of equipment and your numbers are the only inheritance the next technician gets.",
+      "prompts": {
+        "explain": "Explain why trimming an over-delivering branch can FIX a starved room without touching the starved room's damper.",
+        "checklist": [
+          "Flex at full extension, cut to length, supported without bellies",
+          "Every joint sealed with mastic or a listed system",
+          "Dampers adjusted at the trunk, not the register face",
+          "Rooms verified within ~10–15% of design CFM",
+          "As-left airflow record filed with commissioning"
+        ],
+        "practice": "Balance a training duct system: record design targets, measure every register, adjust, re-measure, and produce the as-left record.",
+        "scenario": "At an equipment replacement, your TESP reading shows the old ducts will strangle the new high-efficiency unit. Make the honest case for duct repairs in the same visit, with numbers."
+      }
+    },
+    {
+      "sectionNumber": 54,
+      "title": "Furnace Installation: Venting Categories, Combustion Air, and Gas Piping",
+      "unit": "Heating Systems: Gas, Oil & Electric",
+      "pdfPage": 54,
+      "lessonSlug": "hvac-heating-05-furnace-installation-venting",
+      "teaching": "Installation is where the heating module's safety lessons become permanent, so this section fixes the three systems an installer signs for: venting matched by category (I for hot negative-pressure, IV for condensing positive-pressure in sealed PVC), combustion air calculated (50 cubic feet per 1,000 BTU/hr, two permanent openings high and low, louver free area discounted), and gas piping sized from total load and longest run, then proven by a manometer under full fire. You will work the 7,000-cubic-foot example, the orphaned-water-heater trap, and the appliance detail set — shutoff, sediment trap, union, leak-tested joints. The standard: every system leaves with a number or an inspection attached, because this equipment will burn gas in a family's home for twenty years.",
+      "prompts": {
+        "explain": "Explain the orphaned-water-heater failure: why removing the furnace from a shared chimney can make the remaining appliance dangerous.",
+        "checklist": [
+          "Vent category matched to material and termination clearances",
+          "Combustion-air openings measured, permanent, and unblocked",
+          "Gas pressure verified under full load at the appliance",
+          "Shutoff, sediment trap, and union present at each appliance",
+          "Combustion analysis and rise recorded at commissioning"
+        ],
+        "practice": "For a training furnace room, calculate the confined/unconfined verdict from measured dimensions and total input, and size the two openings by the vertical-outdoor method.",
+        "scenario": "A remodel sealed the furnace closet and painted the louvered door shut. The furnace now soot-stains its door. Explain the chain and your correction, in code terms a homeowner can act on."
+      }
+    },
+    {
+      "sectionNumber": 55,
+      "title": "Inverter and Ductless Mini-Split Systems",
+      "unit": "Heat Pumps & Defrost Systems",
+      "pdfPage": 55,
+      "lessonSlug": "hvac-heatpumps-03-inverter-mini-splits",
+      "teaching": "Inverter systems rewrite several earlier lessons, and this section collects the revisions: capacity that follows load (with turndown to a fraction of rating), cold-climate models pushing the balance point toward −5°F, flare craft replacing brazing at the head, small charges that make six ounces a double-digit loss, and diagnosis by error code, communication wiring, and DC bus instead of contactors. You will also write the ductless expectation set for customers — line-of-sight conditioning, drain maintenance, monthly filter rinsing, shared capacity on multi-zone systems — because most mini-split disappointment is an expectation fault, not an equipment fault. The method underneath never changed: interview, visual, airflow, then measurements, in order.",
+      "prompts": {
+        "explain": "Explain why an inverter system dehumidifies better at part load than a single-stage system of the same rated tonnage.",
+        "checklist": [
+          "Flares made clean and torqued to the manufacturer's table",
+          "Evacuation below 500 microns with a decay test — small charge, no shortcuts",
+          "Communication wiring polarity and routing verified",
+          "Homeowner taught filter rinsing and drain expectations",
+          "DC bus treated as stored energy after shutdown"
+        ],
+        "practice": "On a training mini-split, inspect the flare connections, check the head's filters, pull and hold a vacuum to standard, and record the charge percentage a 4-ounce loss would represent.",
+        "scenario": "A customer says her mini-split 'doesn't heat the bedroom with the door closed' and wants a bigger unit. Explain line-of-sight conditioning and the two honest options."
+      }
+    },
+    {
+      "sectionNumber": 56,
+      "title": "Control Boards, Sensors, and Error-Code Diagnosis",
+      "unit": "Controls, Thermostats & Smart Systems",
+      "pdfPage": 56,
+      "lessonSlug": "hvac-controls-03-boards-sensors-error-codes",
+      "teaching": "Sensors and boards are convicted by numbers or not at all, and this section supplies the numbers: a thermistor's resistance measured at a thermometer-verified temperature against the manufacturer's chart, with drift — not just death — as a condemnable fault. You will write the board-condemnation order (power in, grounds, accused circuits proven, fault follows the board) and the phantom-fault signatures: many codes at once means a power supply, erratic flame readings mean a ground, hottest-hour reboots mean a starved transformer. Finish with the documentation set — code, history, sensor temperature and resistance with chart value, input voltages, verdict — because sealed, silent parts make liars of everyone's memory, and the ticket is the only witness that was actually there.",
+      "prompts": {
+        "explain": "Explain why a drifted sensor is more dangerous to a system than a dead one, using the defrost example.",
+        "checklist": [
+          "Sensor disconnected from the board before ohming",
+          "Actual temperature measured with a trusted thermometer",
+          "Chart value written beside the measured value",
+          "Board inputs and grounds measured before any condemnation",
+          "Fault history recorded before clearing"
+        ],
+        "practice": "On a training unit, test two thermistors at a known temperature against their chart, then pull and record a board's fault history and state your hypothesis for its top code.",
+        "scenario": "A ticket reads 'replaced board, still doing it.' Using this lesson, list what was skipped and what you will measure in the first fifteen minutes."
+      }
+    },
+    {
+      "sectionNumber": 57,
+      "title": "Replacement Changeouts: Matching, Reuse Decisions, and Line-Set Discipline",
+      "unit": "System Installation & Start-Up",
+      "pdfPage": 57,
+      "lessonSlug": "hvac-install-04-replacement-changeouts",
+      "teaching": "A changeout is a series of reuse verdicts, and this section makes each one evidentiary: the equipment match verified in the combination tables (ratings belong to combinations), the line set reused only when size, condition, flushability, and a non-burnout history all say yes, the electrical re-checked against the NEW unit's MCA/MOP, the vent re-verified for category and orphans, and the ducts judged by a TESP reading taken before the sale. You will write the flush-versus-replace reasoning for a refrigerant-generation change (mineral oil out, POE in) and for an acid burnout, where the answer hardens. Commissioning then runs the full installation sequence with no exemptions for 'it was already working' — because on a changeout, the customer's decade of comparison makes your as-left record the most-read document you will ever write.",
+      "prompts": {
+        "explain": "Explain why 'we always reuse the line set' and 'we always replace it' are the same confession.",
+        "checklist": [
+          "Equipment combination verified in the manufacturer's tables",
+          "Line-set decision and reason written on the paperwork",
+          "Electrical checked against the new MCA/MOP plate",
+          "Vent re-verified including the orphan check",
+          "Full commissioning sequence run despite the changeout"
+        ],
+        "practice": "Inspect a training changeout candidate: measure the existing line set, check its size against a new unit's table, read the old disconnect, and write the reuse verdicts with reasons.",
+        "scenario": "A homeowner's low bid 'reuses everything, in and out by noon.' Write the three questions whose answers separate that bid from yours, and what each answer protects."
+      }
+    },
+    {
+      "sectionNumber": 58,
+      "title": "Service Scenarios: Cooling-Season Calls, End to End",
+      "unit": "Troubleshooting & Diagnostics",
+      "pdfPage": 58,
+      "lessonSlug": "hvac-trouble-05-cooling-scenarios",
+      "teaching": "Five cooling calls, five temptations — this section names both. You will write the iced-coil protocol (thaw before gauges, cause in the airflow-or-charge pair), the watched-cycle separation of the three short-cycling diseases, the building-guilty verdicts (return starvation proven by a tissue at a door undercut; a float switch whose 'failure' was its job), and the post-storm discipline of the fuse replaced once as a test while its reason is hunted. For each scenario, state the temptation sentence — 'just add refrigerant,' 'just sell the bigger unit' — and the measurement that refused it. These write-ups are the troubleshooting module's portfolio: a technician who can narrate these five calls with their numbers can be trusted with the sixth, unseen one.",
+      "prompts": {
+        "explain": "Explain why two of these five scenarios end with the equipment declared innocent, and what evidence acquitted it in each.",
+        "checklist": [
+          "Iced systems thawed before any gauge reading",
+          "One full cycle watched before a cycling verdict",
+          "Drainage witnessed leaving the termination, not assumed",
+          "Safeties tested by hand after the repair (float lifted)",
+          "Temptation and refusing measurement named on each ticket"
+        ],
+        "practice": "Write the complete ticket for one scenario of your choice, including the temptation sentence and the measurement that refused it.",
+        "scenario": "A customer offers to pay cash for 'just the refrigerant, no diagnosis.' Using Scenario 1, explain what that purchase would have done to his system by next month."
+      }
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "tax-v2-deductions-01-adjustments-to-income",
+  "moduleSlug": "adjustments-deductions-and-standard-deduction",
+  "title": "Adjustments to Income: The Above-the-Line Deductions on Schedule 1",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Adjustments, Deductions & the Standard Deduction",
+  "objectives": [
+    "Identify the current Schedule 1 adjustments and the substantiation each one requires",
+    "Compute the student-loan interest adjustment within its income phase-out and $2,500 cap",
+    "Explain why adjustments are more powerful than deductions for taxpayers who do not itemize"
+  ],
+  "keyTerms": [
+    {
+      "term": "Adjustment to income",
+      "definition": "A deduction subtracted to reach AGI, available whether or not the taxpayer itemizes; listed mainly on Schedule 1."
+    },
+    {
+      "term": "Student loan interest deduction",
+      "definition": "Adjustment of up to $2,500 of interest paid on qualified education loans, subject to an AGI phase-out and filing-status limits (not available to MFS)."
+    },
+    {
+      "term": "Educator expense",
+      "definition": "Adjustment for eligible K-12 educators' unreimbursed classroom expenses, up to the per-educator amount set for the year (verify current figure)."
+    },
+    {
+      "term": "HSA deduction",
+      "definition": "Adjustment for contributions to a health savings account by an eligible individual, within annual limits tied to coverage type."
+    },
+    {
+      "term": "One-half of SE tax",
+      "definition": "An adjustment equal to 50% of self-employment tax, mimicking the employer share of FICA."
+    },
+    {
+      "term": "Phase-out",
+      "definition": "A range of AGI over which a benefit shrinks and then disappears."
+    }
+  ],
+  "contentHtml": "<p>Adjustments are the only deductions a non-itemizer ever sees, and they do double duty: they cut taxable income and they lower AGI, which can unlock or enlarge credits and deductions that phase out with income. The working list lives on Schedule 1, Part II: educator expenses, certain business expenses of reservists and performing artists, health savings account contributions, moving expenses for active-duty military under orders, the deductible half of self-employment tax, contributions to SEP/SIMPLE/qualified plans by the self-employed, self-employed health insurance premiums, early-withdrawal penalties, deductible traditional IRA contributions, and student-loan interest. Each has its own gate. The preparer never enters an adjustment from the client's say-so alone — every line has a document: the 1098-E for student-loan interest, contribution confirmations for HSAs and IRAs, the SE computation itself for the half-of-SE-tax line.</p><p>Student-loan interest is the adjustment clients most often overstate. The cap is $2,500 of interest actually paid, the borrower must be legally obligated on the loan, the loan must have paid qualified education expenses, married filing separately is barred entirely, and the benefit phases out over an AGI band that the IRS publishes for the season — verify the band in current guidance rather than quoting last year's. Traditional IRA deductibility turns on workplace-plan coverage: an uncovered spouse may deduct fully up to the phase-out, while a covered worker's deduction shrinks across a published AGI range, and a non-working spouse's IRA (spousal IRA) has its own, higher range when the working spouse is covered. The preparer's habit: for every adjustment, state the cap, the gate, and the document before entering the number.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>List every adjustment the client might qualify for and ask about each one directly — clients rarely volunteer them.</li><li>Match each claimed adjustment to its document (1098-E, contribution records, SE schedule) before entry.</li><li>Check filing-status bars (for example, no student-loan interest deduction for MFS) and AGI phase-outs using the current season's published figures.</li><li>Enter the adjustment, then confirm AGI moved by exactly that amount.</li><li>Note in the workpapers which adjustments were asked about and declined — that record protects the preparer and the client.</li></ol><p><strong>Worked example.</strong> A teacher pays $3,100 of interest on her own student loans. The adjustment is capped at $2,500 even though she paid more, and it then phases down if her AGI sits in the published phase-out band. Her classroom spending is a separate line: as an eligible educator she may claim up to the per-educator amount set for the current year (verify the figure in the IRS inflation release) for unreimbursed classroom expenses, with receipts kept in her records. Two adjustments, two caps, two documents — that is the discipline this lesson builds.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Identify the current Schedule 1 adjustments and the substantiation each one requires; Compute the student-loan interest adjustment within its income phase-out and $2,500 cap; Explain why adjustments are more powerful than deductions for taxpayers who do not itemize. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Adjustment to income — A deduction subtracted to reach AGI, available whether or not the taxpayer itemizes; listed mainly on Schedule 1.; Student loan interest deduction — Adjustment of up to $2,500 of interest paid on qualified education loans, subject to an AGI phase-out and filing-status limits (not available to MFS).; Educator expense — Adjustment for eligible K-12 educators' unreimbursed classroom expenses, up to the per-educator amount set for the year (verify current figure).. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>Professional boundary: when a fact pattern exceeds the material taught here — a complex entity, a multi-state business, a contested examination — the correct professional act is to say so, document the referral, and bring in a credentialed practitioner whose scope covers it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A client paid $2,900 of student-loan interest. The maximum adjustment before phase-out is:",
+        "choices": [
+          "$2,500",
+          "$2,900",
+          "$1,250",
+          "Unlimited"
+        ],
+        "answerIndex": 0,
+        "rationale": "The student-loan interest adjustment caps at $2,500.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why can an adjustment be worth more than the same dollars as an itemized deduction?",
+        "choices": [
+          "It lowers AGI, which can also protect credits and other AGI-tested benefits, and it helps non-itemizers",
+          "Adjustments are never audited",
+          "Adjustments are refundable credits",
+          "Itemized deductions do not reduce tax"
+        ],
+        "answerIndex": 0,
+        "rationale": "AGI reduction has knock-on benefits and does not require itemizing.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which filing status cannot claim the student-loan interest adjustment?",
+        "choices": [
+          "Married filing separately",
+          "Head of household",
+          "Single",
+          "Qualifying surviving spouse"
+        ],
+        "answerIndex": 0,
+        "rationale": "MFS is barred from this adjustment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The deductible half of self-employment tax is:",
+        "choices": [
+          "An adjustment to income on Schedule 1",
+          "An itemized deduction",
+          "A business expense on Schedule C",
+          "A refundable credit"
+        ],
+        "answerIndex": 0,
+        "rationale": "Half of SE tax is claimed as an adjustment, not on Schedule C.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client wants an IRA adjustment but has no contribution confirmation. The preparer should:",
+        "choices": [
+          "Verify the contribution, its date, and its character before entering the adjustment",
+          "Enter the amount the client remembers",
+          "Skip asking in future years",
+          "Claim it as an HSA instead"
+        ],
+        "answerIndex": 0,
+        "rationale": "Substantiation comes before entry.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

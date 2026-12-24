@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-heating-04-electric-heat-troubleshooting-heating",
+  "moduleSlug": "hvac-heating-systems-gas-oil-electric",
+  "title": "Electric Heat and Heating Troubleshooting Patterns",
+  "type": "lesson",
+  "durationMinutes": 280,
+  "hourCategory": "Heating Systems: Gas, Oil & Electric",
+  "objectives": [
+    "Size electric heat from wattage: convert kW to amps at 240V and to BTU/hr (1 kW = 3,412 BTU/hr) and verify against breaker and wire capacity",
+    "Diagnose sequencer and element failures from amperage evidence — which strips are drawing and which are open",
+    "Apply a pattern-based troubleshooting method to the module's recurring no-heat and partial-heat calls across gas, oil, and electric"
+  ],
+  "keyTerms": [
+    {
+      "term": "Electric heat conversion",
+      "definition": "1 kW = 3,412 BTU/hr; a 10 kW strip kit delivers ~34,120 BTU/hr and draws 10,000 ÷ 240 ≈ 41.7 amps at 240V."
+    },
+    {
+      "term": "Sequencer staging",
+      "definition": "Strips energize in timed steps (commonly 10–30 seconds apart) so inrush does not slam the service; a failed sequencer can drop or weld a stage."
+    },
+    {
+      "term": "Open element",
+      "definition": "A heat strip with a broken coil reads infinite resistance and draws 0 amps while its sequencer contact is closed — amperage, not appearance, convicts it."
+    },
+    {
+      "term": "Heat pump auxiliary heat",
+      "definition": "Electric strips that supplement and substitute for the heat pump at low outdoor temperatures and during defrost; mis-staged aux heat is a leading cause of winter bill complaints."
+    },
+    {
+      "term": "Limit switch (electric heat)",
+      "definition": "A temperature safety in the airstream that opens on overheat — usually reporting low airflow, not its own failure."
+    },
+    {
+      "term": "Pattern diagnosis",
+      "definition": "Matching the complaint's exact behavior (never runs, runs cold, short cycles, one room cold) to the failure family before touching tools."
+    }
+  ],
+  "contentHtml": "<p>Electric heat is Ohm's law with a thermostat. The conversions: 1 watt of electricity becomes 3.412 BTU/hr of heat, so a 10 kW air-handler kit makes 34,120 BTU/hr and draws 10,000 ÷ 240 = 41.7 amps; 15 kW makes 51,180 BTU/hr at 62.5 amps; 20 kW draws 83.3 amps — which is why big strip kits are fed by multiple breakers and why the nameplate's MCA matters more than the sales brochure. Elements are sequenced on in stages 10–30 seconds apart, and the diagnostic is a clamp meter and patience: call for heat, wait, and watch stages arrive — 20.8 amps per 5 kW stage at 240V. A stage that never arrives has a failed sequencer contact, an open limit, or a broken element; a stage that never LEAVES (amp draw with no call) has a welded sequencer and is quietly heating the house against the air conditioner all summer — a real and common bill complaint.</p><p>Element testing is exact: power off, isolate, ohm the coil. A 5 kW, 240V element should read R = V² ÷ P = 240² ÷ 5,000 = 11.5 ohms; a 10 kW element reads 5.76 ohms. Infinite resistance = open element, replace. Near-zero = shorted, rare and breaker-tripping. Compare measured amperage per stage against the computed value before condemning — a stage drawing half its expected amps on a 208V supply is not broken, it is undervolted (output falls with the SQUARE of voltage: at 208V a 240V-rated 10 kW kit delivers 10 × (208/240)² ≈ 7.5 kW — a fact that explains many 'electric heat is weak in this building' calls in 208V commercial spaces).</p><p>Now the module's pattern table, because heating troubleshooting is pattern recognition backed by one confirming measurement. NO HEAT AT ALL, gas: check the chain in sequence order — call, inducer, pressure switch, igniter, valve, flame — the first silent link is the neighborhood of the fault. NO HEAT, oil: has fuel? (gauge, filter, bleed), does the burner run? (motor/pump), does it light and stay lit? (ignition, cad cell). PARTIAL HEAT / SHORT RUNS: flame-sense microamps on gas, smoke and draft on oil, per-stage amps on electric. BLOWER RUNS, AIR COLD: on gas, burners off while blower runs points to a limit lockout or a board that lost flame proof; on electric, count the stages actually drawing. ONE ROOM COLD with the rest fine: leave the furnace alone — that is an airflow/duct problem from Module 5 wearing a heating costume.</p><p>Close with the discipline that ties the module together: every heating verdict gets one number attached. 'Weak flame sensor' becomes '0.6 µA against a 1 µA threshold.' 'Bad element' becomes 'open coil, 0 amps on a closed sequencer.' 'Overfired oil burner' becomes '0.89 GPH actual against a 0.75 plate.' Customers, supervisors, and courts all accept numbers; adjectives convince no one. The checkpoint and the troubleshooting module both grade this habit.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A 15 kW strip kit at 240V draws how much current and makes how much heat?",
+        "choices": [
+          "62.5 A and ~51,180 BTU/hr",
+          "41.7 A and 34,120 BTU/hr",
+          "15 A and 15,000 BTU/hr",
+          "83.3 A and 68,240 BTU/hr"
+        ],
+        "answerIndex": 0,
+        "rationale": "15,000 ÷ 240 = 62.5 A; 15 × 3,412 = 51,180 BTU/hr.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A 5 kW, 240V element should ohm at approximately:",
+        "choices": [
+          "5.76 Ω",
+          "11.5 Ω",
+          "48 Ω",
+          "0.5 Ω"
+        ],
+        "answerIndex": 1,
+        "rationale": "R = V² ÷ P = 57,600 ÷ 5,000 = 11.5 Ω.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A 240V-rated 10 kW kit on a 208V supply delivers about:",
+        "choices": [
+          "10 kW",
+          "8.7 kW",
+          "7.5 kW — output falls with the square of voltage",
+          "12 kW"
+        ],
+        "answerIndex": 2,
+        "rationale": "10 × (208/240)² ≈ 7.5 kW.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The air conditioner runs but the house also feels warm and bills are high; one strip stage draws 20.8 A with NO heat call. Diagnosis:",
+        "choices": [
+          "Normal staging",
+          "A welded sequencer keeping a strip energized against the cooling",
+          "A weak capacitor",
+          "Low refrigerant"
+        ],
+        "answerIndex": 1,
+        "rationale": "Amps with no call = a stage that never leaves; the welded sequencer is heating against the AC.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "'Blower runs, air is cold' on a gas furnace most likely means:",
+        "choices": [
+          "The burners never proved or a limit lockout is holding them off — work the sequence",
+          "The thermostat is satisfied",
+          "The gas valve is oversized",
+          "The filter is new"
+        ],
+        "answerIndex": 0,
+        "rationale": "Blower-without-burner narrows the search to the sequence and its safeties.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

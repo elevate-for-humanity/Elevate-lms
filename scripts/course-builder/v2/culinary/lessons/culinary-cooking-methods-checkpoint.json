@@ -1,0 +1,165 @@
+{
+  "slug": "culinary-cooking-methods-checkpoint",
+  "moduleSlug": "culinary-cooking-methods",
+  "title": "Cooking Methods: Dry Heat, Moist Heat, Combination — Module Checkpoint",
+  "type": "checkpoint",
+  "durationMinutes": 900,
+  "hourCategory": "Cooking Methods: Dry Heat, Moist Heat, Combination",
+  "objectives": [
+    "Demonstrate consolidated command of Cooking Methods: Dry Heat, Moist Heat, Combination across all of the module's lessons",
+    "Apply the module's temperatures, dimensions, ratios and standards under checkpoint conditions",
+    "Identify personal gaps in this module and record a correction plan in the station log"
+  ],
+  "keyTerms": [
+    {
+      "term": "Maillard reaction",
+      "definition": "The browning reaction between proteins and sugars at high surface temperatures (from about 285°F at the surface), creating the flavor and crust of dry-heat cooking."
+    },
+    {
+      "term": "Sauté",
+      "definition": "Cooking quickly in a small amount of hot fat in a shallow pan over high heat; the product is usually small or thin and is moved or tossed."
+    },
+    {
+      "term": "Deglazing",
+      "definition": "Adding liquid — wine, stock — to a hot pan to dissolve the fond, the browned bits stuck to the pan, into a sauce base."
+    },
+    {
+      "term": "Fond",
+      "definition": "The caramelized, browned residue left in a pan after searing; the flavor foundation of pan sauces."
+    },
+    {
+      "term": "Carryover cooking",
+      "definition": "The rise in internal temperature — typically 5–10°F in a roast — after a product leaves the heat, during resting."
+    },
+    {
+      "term": "Resting",
+      "definition": "Holding a cooked protein before cutting so juices redistribute; cutting early drains them onto the board."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint closes the Cooking Methods: Dry Heat, Moist Heat, Combination module. It is taken under supervised conditions and draws on every lesson in the module; a passing score is 80 percent, and any missed standard is re-studied and re-checked with the instructor before the next module's lab work begins. The checkpoint does not replace the instructor's in-person sign-off on your station logs — it verifies the knowledge those sign-offs rest on.</p><p>Module review: Dry-Heat Methods: Sauté, Grill, Roast, Broil: Dry-heat cooking is the management of one reaction: Maillard browning, which needs a dry surface and serious heat. Water is the enemy at the start — a wet chicken breast steams in its own moisture at 212°F until the wate. Moist-Heat Methods: Poach, Simmer, Steam, Boil: Moist-heat methods are distinguished by temperature, and each temperature exists for a reason. Poaching at 160–180°F is the gentlest cooking in the kitchen: the liquid shimmers but does not bubble, and delicate proteins . Combination Methods and Frying: Braise, Stew, Deep-Fry, Pan-Fry: Combination cooking exists for the cuts dry heat alone would ruin. A chuck roast seared and served like a steak is shoe leather; braised — seared hard for Maillard flavor, then simmered half-submerged in stock in a low, .</p><p>Before you begin, rebuild the module's key numbers from memory — temperatures, dimensions, ratios and times — and compare them against your station log. Answer from the standards, show calculation work where a question asks for it, and record your result and your correction plan in the workbook section for this checkpoint.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Cooking Methods: Dry Heat, Moist Heat, Combination checkpoint: Which term is defined as follows? \"Adding fat to lean products — barding wraps the surface, larding threads fat through — a classical moisture technique.\"",
+        "choices": [
+          "Blanching",
+          "Barding and larding",
+          "Shocking",
+          "Resting"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Barding and larding in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Cooking Methods: Dry Heat, Moist Heat, Combination checkpoint: Which term is defined as follows? \"Like braising but with smaller, uniform pieces fully submerged in the cooking liquid, which becomes the sauce.\"",
+        "choices": [
+          "Blanching",
+          "Stewing",
+          "Smoke point",
+          "Court bouillon"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Stewing in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Cooking Methods: Dry Heat, Moist Heat, Combination checkpoint: Which term is defined as follows? \"The temperature at which an oil begins to break down and smoke; frying oils are chosen well above frying temperature (350–375°F).\"",
+        "choices": [
+          "Steaming",
+          "Smoke point",
+          "Stewing",
+          "Oil recovery time"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Smoke point in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Cooking Methods: Dry Heat, Moist Heat, Combination checkpoint: Which term is defined as follows? \"Cooking by vapor over (not in) boiling water; preserves nutrients and texture and cooks without added fat.\"",
+        "choices": [
+          "Smoke point",
+          "Sauté",
+          "Steaming",
+          "Standard breading procedure"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Steaming in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Cooking Methods: Dry Heat, Moist Heat, Combination checkpoint: Which term is defined as follows? \"Cooking submerged in liquid held at 160–180°F — gentle enough for fish, eggs and fruit; the liquid barely moves.\"",
+        "choices": [
+          "Braising",
+          "Standard breading procedure",
+          "Shocking",
+          "Poaching"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Poaching in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Cooking Methods: Dry Heat, Moist Heat, Combination checkpoint: Which term is defined as follows? \"Flour, egg wash, crumbs — in that order, one hand dry and one hand wet — producing the coating for fried and pan-fried items.\"",
+        "choices": [
+          "Standard breading procedure",
+          "Maillard reaction",
+          "Steaming",
+          "Resting"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Standard breading procedure in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Cooking Methods: Dry Heat, Moist Heat, Combination checkpoint: Which term is defined as follows? \"Combination cooking: sear first (dry heat), then simmer partially submerged in liquid (moist heat) in a covered vessel until tender.\"",
+        "choices": [
+          "Braising",
+          "Steaming",
+          "Standard breading procedure",
+          "Resting"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Braising in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Cooking Methods: Dry Heat, Moist Heat, Combination checkpoint: Which term is defined as follows? \"The caramelized, browned residue left in a pan after searing; the flavor foundation of pan sauces.\"",
+        "choices": [
+          "Resting",
+          "Fond",
+          "Shocking",
+          "Standard breading procedure"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Fond in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Cooking Methods: Dry Heat, Moist Heat, Combination checkpoint: Which term is defined as follows? \"Briefly cooking in boiling water, then shocking in ice water to stop cooking; sets color and loosens skins.\"",
+        "choices": [
+          "Blanching",
+          "Resting",
+          "Steaming",
+          "Standard breading procedure"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Blanching in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Cooking Methods: Dry Heat, Moist Heat, Combination checkpoint: Which term is defined as follows? \"Holding a cooked protein before cutting so juices redistribute; cutting early drains them onto the board.\"",
+        "choices": [
+          "Resting",
+          "Oil recovery time",
+          "Standard breading procedure",
+          "Court bouillon"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Resting in this program.",
+        "type": "recall"
+      }
+    ]
+  }
+}

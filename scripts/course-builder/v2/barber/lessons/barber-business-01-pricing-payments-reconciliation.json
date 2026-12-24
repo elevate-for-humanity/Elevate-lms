@@ -1,0 +1,113 @@
+{
+  "slug": "barber-business-01-pricing-payments-reconciliation",
+  "moduleSlug": "barber-business-practices",
+  "title": "Pricing, Payments and the Daily Reconciliation",
+  "type": "lesson",
+  "durationMinutes": 160,
+  "hourCategory": "Business Practices",
+  "objectives": [
+    "Build a service price from costs and time (chair economics): state the arithmetic behind a sustainable price",
+    "Take payment accurately across cash, card and digital methods, and issue receipts that match the client record (competency G)",
+    "Run the daily close: reconcile cash, card and records against the appointment book, and document discrepancies the documented way"
+  ],
+  "keyTerms": [
+    {
+      "term": "chair economics",
+      "definition": "The arithmetic of a chair: revenue per hour minus the costs that hour carries (rent/commission, products, laundry, payment fees) equals what the hour actually earns."
+    },
+    {
+      "term": "service price build",
+      "definition": "Price = (time in hours × target hourly rate) + product cost + overhead share — the transparent build behind a defensible price list."
+    },
+    {
+      "term": "reconciliation",
+      "definition": "The daily proof that money taken equals services recorded: cash counted, card totals read, both matched to the appointment/record book, differences documented, never forced."
+    },
+    {
+      "term": "cash float",
+      "definition": "The fixed opening amount in the drawer (e.g., $40) that the closing count is measured against."
+    },
+    {
+      "term": "discrepancy protocol",
+      "definition": "When the count and the book disagree: recount, check receipts, document the difference and its explanation if found — never adjust a client record to force a match."
+    }
+  ],
+  "contentHtml": "<p>Pricing is arithmetic before it is courage. Build a price from its parts: decide the target hourly earning for the chair, multiply by the service's time, add the product cost the service consumes, and add the overhead share (rent or commission, laundry, payment processing — card fees commonly run about 2.6–3.5% of the transaction). Worked build for a 45-minute cut: target $40/hour × 0.75 = $30, plus $2 product/laundry, plus processing on a card sale of roughly $1 — a defensible price lands near $33–35. A price copied from the shop across the street imports their costs, their clientele and their mistakes. Review prices when costs move — a rent increase of $50 a week across 30 services is about $1.67 per service that must be found in price, volume or margin.</p><p>Taking payment is a record-keeping act (signed competency G: record services on cashiers' tickets or receive payment). The amount charged equals the confirmed quote from the consultation — including only the add-ons the client confirmed mid-service (Module 5's rule). The receipt and the client card entry are two views of one fact: date, services, amount. Cash is counted back to the client aloud; card and digital payments are confirmed completed before the client leaves; tips are the client's gift, recorded as the shop's policy requires and never solicited by hint, screen pressure or comment.</p><p>The daily close is where honesty becomes a system. Count the drawer against its float, total the card/digital receipts, and reconcile both against the day's records: services performed, at their prices, should equal money taken. Example close: float $40; recorded cash services $210; expected drawer = $250. Card receipts total $385 against $385 recorded. If the drawer counts $244, the $6 difference is handled by the protocol — recount once, check the day's receipts for a mis-keyed tender, and if it remains unexplained, document the $6 shortage factually in the close record. What never happens: quietly adjusting a client's record, 'borrowing' from tomorrow, or deciding the difference is too small to write down. Small undocumented differences are how large ones learn to hide.</p><h3>The procedure</h3><ol><li>Build prices for three services from the formula (time × target rate + product + overhead share) and compare with the shop's current list.</li><li>Process three practice payments (cash with count-back, card, digital) and write the matching card entries.</li><li>Run a full practice close: float, cash count, card totals, record-book comparison, and a written close note.</li><li>Introduce a planted $6 discrepancy into a practice close and work the protocol: recount, receipt check, documented explanation or documented shortage.</li><li>State the tip rules: never solicited, recorded per shop policy, and the client's gift — not a wage substitute the shop may promise against.</li></ol><h3>Worked example</h3><p>Worked example — the rent rise. Booth rent rises $50/week. The chair works 30 services a week. $50 ÷ 30 ≈ $1.67 per service. Options priced honestly: raise each service $2 (covers it with a small margin), add two services a week (volume), or absorb $50 from margin (a pay cut of about $2,600 a year). The owner who runs this arithmetic in the week the notice arrives chooses; the one who 'sees how it goes' has also chosen — the third option, by default, forever. Business practices are mostly this: small numbers, faced early.</p><h3>Safety and scope</h3><p>Money records are legal records. Never alter a client record to force a reconciliation, never hold client card details outside the payment system, and never let a discrepancy leave the shop undocumented. Cash handling follows the shop's policy exactly — your protection is that the record and the money always agree, or the difference is written down.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A 45-minute service at a $40/hour target rate, with $2 product cost and ~$1 processing, builds to a defensible price of about:",
+        "choices": [
+          "$20",
+          "$25",
+          "$33–35",
+          "$50"
+        ],
+        "answerIndex": 2,
+        "rationale": "40 × 0.75 = 30; +2 +1 = $33 — the build, not a guess.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "CALCULATION: Float $40; recorded cash services $210; card total $385 recorded and $385 received. Expected drawer at close is:",
+        "choices": [
+          "$210",
+          "$250",
+          "$425",
+          "$635"
+        ],
+        "answerIndex": 1,
+        "rationale": "Drawer holds float + cash services = 40 + 210 = $250; card money is not in the drawer.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The drawer counts $244 against an expected $250. The correct protocol is:",
+        "choices": [
+          "Adjust a client record by $6",
+          "Take $6 from tomorrow's float",
+          "Recount, check receipts for a mis-keyed tender, and document the $6 shortage factually if unexplained",
+          "Ignore it — too small to matter"
+        ],
+        "answerIndex": 2,
+        "rationale": "Recount, check, document. Records are never altered to force a match.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Signed competency G covers:",
+        "choices": [
+          "Ordering supplies",
+          "Recording services on cashiers' tickets or receiving payment from customers",
+          "Supervising staff",
+          "Keeping card files"
+        ],
+        "answerIndex": 1,
+        "rationale": "G = the payment/record competency; K orders, I supervises, M keeps card files.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Rent rises $50/week across 30 services. The per-service amount to recover is about:",
+        "choices": [
+          "$0.50",
+          "$1.67",
+          "$5.00",
+          "$15.00"
+        ],
+        "answerIndex": 1,
+        "rationale": "50 ÷ 30 ≈ $1.67 per service.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "SCENARIO: A card payment appears to fail as the client leaves, then settles twice overnight — the client was charged double. You:",
+        "choices": [
+          "Keep it — processing errors happen",
+          "Contact the client, refund the duplicate through the payment system, and document the correction",
+          "Refund in cash from the drawer without a record",
+          "Wait for the client to notice"
+        ],
+        "answerIndex": 1,
+        "rationale": "Duplicates are refunded through the system, proactively, and documented.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

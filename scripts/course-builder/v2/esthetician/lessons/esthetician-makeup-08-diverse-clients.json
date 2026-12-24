@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-makeup-08-diverse-clients",
+  "moduleSlug": "makeup-fundamentals",
+  "title": "Makeup Across Skin Tones, Ages, and Client Needs",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "Makeup Fundamentals",
+  "objectives": [
+    "Adapt shade systems, correction strength, and product selection across the full depth range",
+    "Apply makeup for mature skin, teen skin, and men's grooming presentations with appropriate restraint",
+    "Adapt services for clients with visual, mobility, or sensory needs without condescension"
+  ],
+  "keyTerms": [
+    {
+      "term": "Ashiness",
+      "definition": "The grey cast produced when products are too light, too cool, or too matte for deeper skin — a selection error, not a skin property."
+    },
+    {
+      "term": "Depth-matched correction",
+      "definition": "Deepening corrector hues as skin depth increases: peach on lighter skin, orange on deeper skin, red-orange at the deepest range."
+    },
+    {
+      "term": "Restraint",
+      "definition": "The professional discipline of using the least product that achieves the client's stated goal."
+    },
+    {
+      "term": "Adaptive service",
+      "definition": "Adjusting setup, communication, and technique for a client's access needs while keeping the service itself identical in quality."
+    },
+    {
+      "term": "Translucent powder",
+      "definition": "A setting product without a white base, used to avoid ashiness on deeper skin tones."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>The color lesson's two axes meet real faces here. Depth errors on deeper skin announce themselves as ashiness — a grey, dusty cast from foundations too light or too cool and powders with white bases; the correction is selection, not layering: match depth at the jaw in daylight, choose golden and neutral undertones deliberately, and use translucent rather than white-based setting products. Correction strength scales with depth: the peach that erases darkness on light skin disappears on deep skin, which needs orange to red-orange. Blush and bronzer must be pigmented enough to read — a shade invisible on the skin in the pan's promise is a failed recommendation, however premium the brand.</p><h2>In Depth</h2><p>Age and presentation set the restraint dial. Mature skin: hydration-forward, cream textures, shimmer placed only where skin is smooth. Teen skin: minimal base, hygiene teaching as the real service, and no adult contouring on a 14-year-old's face — the goal is her confidence, not a transformation. Men's grooming makeup (photography, events, on-camera work) aims at invisibility: spot correction, shine control, brow tidiness, nothing that reads as makeup at conversation distance. Adaptive service — a client with low vision choosing shades by texture and your verbal description, a client whose hands cannot hold a brush learning grip adaptations, a sensory-sensitive client choosing a quieter room setup — is the same professionalism, adjusted in delivery and never in quality or respect.</p><h2>Procedure and Practice Sequence</h2><ol><li>Correct an ashy match: identify the three possible causes from this lesson and the fix for each.</li><li>Select correctors for three depths for the same under-eye darkness: light skin (peach), medium-deep (orange), deepest (red-orange) — and state the scaling rule.</li><li>Write restraint plans for a teen client and an on-camera male client: products, placements, and the goal sentence for each.</li><li>Describe two adaptive-service adjustments and the communication that offers them respectfully.</li></ol><h2>Safety, Scope, and Correction</h2><p>Every client is the expert on her own face's history. Your expertise is system and technique; hers is what has failed before and what she will actually wear. Plans built from both expertises are the ones that leave the building on her face.</p><h2>Worked Example</h2><p>A deep-skinned client has been matched twice into foundations that photograph grey. You identify white-based powder plus a too-cool foundation as the causes, rematch her in daylight with a golden-neutral shade, switch to a translucent setting product, and record the undertone and product change on her record.</p><h2>Supervised Practice</h2><p>Complete the ashiness correction analysis, the three-depth corrector selection, and both restraint plans. Trainer verifies one rematch in natural light.</p><h2>Key Terms Review</h2><ul><li><strong>Ashiness</strong> — The grey cast produced when products are too light, too cool, or too matte for deeper skin — a selection error, not a skin property.</li><li><strong>Depth-matched correction</strong> — Deepening corrector hues as skin depth increases: peach on lighter skin, orange on deeper skin, red-orange at the deepest range.</li><li><strong>Restraint</strong> — The professional discipline of using the least product that achieves the client's stated goal.</li><li><strong>Adaptive service</strong> — Adjusting setup, communication, and technique for a client's access needs while keeping the service itself identical in quality.</li><li><strong>Translucent powder</strong> — A setting product without a white base, used to avoid ashiness on deeper skin tones.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Ashiness on deeper skin is caused by products that are:",
+        "choices": [
+          "Too warm",
+          "Applied too thinly",
+          "Too light, too cool, or white-based — fixed by selection, not layering",
+          "Too pigmented"
+        ],
+        "answerIndex": 2,
+        "rationale": "Ashiness is a selection error with three named causes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Under-eye correction as skin depth increases moves:",
+        "choices": [
+          "Peach → orange → red-orange",
+          "Peach at every depth",
+          "Lavender → green",
+          "White at the deepest range"
+        ],
+        "answerIndex": 0,
+        "rationale": "Corrector hue deepens with skin depth.",
+        "type": "recall"
+      },
+      {
+        "prompt": "For a teen client's makeup lesson, the professional goal is:",
+        "choices": [
+          "Minimal base and hygiene teaching matched to her age and confidence",
+          "Full adult contouring",
+          "A transformation look",
+          "Selling a complete kit"
+        ],
+        "answerIndex": 0,
+        "rationale": "Restraint is age-appropriate professionalism.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Ashiness\"?",
+        "choices": [
+          "Adjusting setup, communication, and technique for a client's access needs while keeping the service itself identical in quality.",
+          "The grey cast produced when products are too light, too cool, or too matte for deeper skin — a selection error, not a skin property.",
+          "Deepening corrector hues as skin depth increases: peach on lighter skin, orange on deeper skin, red-orange at the deepest range.",
+          "The professional discipline of using the least product that achieves the client's stated goal."
+        ],
+        "answerIndex": 1,
+        "rationale": "Ashiness: The grey cast produced when products are too light, too cool, or too matte for deeper skin — a selection error, not a skin property.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Depth-matched correction\"?",
+        "choices": [
+          "Deepening corrector hues as skin depth increases: peach on lighter skin, orange on deeper skin, red-orange at the deepest range.",
+          "The grey cast produced when products are too light, too cool, or too matte for deeper skin — a selection error, not a skin property.",
+          "The professional discipline of using the least product that achieves the client's stated goal.",
+          "Adjusting setup, communication, and technique for a client's access needs while keeping the service itself identical in quality."
+        ],
+        "answerIndex": 0,
+        "rationale": "Depth-matched correction: Deepening corrector hues as skin depth increases: peach on lighter skin, orange on deeper skin, red-orange at the deepest range.",
+        "type": "recall"
+      }
+    ]
+  }
+}

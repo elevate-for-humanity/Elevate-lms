@@ -1,0 +1,185 @@
+{
+  "slug": "emt-10-checkpoint",
+  "moduleSlug": "emt-ems-operations",
+  "title": "Module 10 Checkpoint: EMS Operations",
+  "type": "checkpoint",
+  "durationMinutes": 80,
+  "hourCategory": "EMS Operations",
+  "objectives": [
+    "Demonstrate mastery of ambulance operations, rescue awareness, MCI triage, and hazmat awareness from Module 10.",
+    "Sort MCI patients using START and JumpSTART, citing the RPM criterion that decides each category.",
+    "State hazmat zone discipline and the EMT's awareness-level duties at rescue and hazardous-materials scenes."
+  ],
+  "keyTerms": [
+    {
+      "term": "MCI declaration",
+      "definition": "The early notification to dispatch with an estimated patient count that mobilizes the system's resources \u2014 under-calling is the classic failure."
+    },
+    {
+      "term": "Rehab sector",
+      "definition": "The area at extended incidents where responders are monitored, hydrated, and rested \u2014 an EMS responsibility at fire scenes."
+    },
+    {
+      "term": "Protective action distance",
+      "definition": "The ERG's downwind distance for public protection from a hazmat release, distinct from the initial isolation distance around the source."
+    },
+    {
+      "term": "Fend-off position",
+      "definition": "Angling the ambulance upstream of a roadway incident as a physical shield for the work area."
+    },
+    {
+      "term": "Unity of command",
+      "definition": "The ICS principle that each person reports to exactly one supervisor \u2014 the structure that keeps multi-agency scenes coherent."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint verifies Module 10: the operational layer that carries clinical skill to the patient and back. Expect due-regard driving law, the phases of the call, rescue-awareness boundaries, START and JumpSTART sorting with the numbers worked, and hazmat zone discipline. Operations questions reward the responder who thinks in systems \u2014 the declaration that mobilizes resources early, the transport distribution that saves the closest hospital from your good intentions, and the perimeter discipline that keeps an incident's patient count stable.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "An ambulance may proceed through a red light:",
+        "choices": [
+          "At full speed with sirens on",
+          "Only after slowing/stopping as needed to proceed safely, under due regard",
+          "Never under any circumstances",
+          "Only when no other vehicles are visible from a block away"
+        ],
+        "answerIndex": 1,
+        "rationale": "Privileges are exercised cautiously \u2014 clear the intersection lane by lane, prepared to stop.",
+        "type": "recall"
+      },
+      {
+        "prompt": "START: patient breathing 22/min, capillary refill 3 seconds, follows commands. Category:",
+        "choices": [
+          "Green",
+          "Yellow",
+          "Red \u2014 perfusion fails RPM",
+          "Black"
+        ],
+        "answerIndex": 2,
+        "rationale": "Refill over 2 seconds (or absent radial pulse) is a red criterion; control bleeding and tag Immediate.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "START: patient apneic after airway opening. Category:",
+        "choices": [
+          "Red",
+          "Yellow",
+          "Black \u2014 expectant/deceased",
+          "Green"
+        ],
+        "answerIndex": 2,
+        "rationale": "Apnea persisting after an airway-opening attempt is the expectant/deceased classification in adult START.",
+        "type": "recall"
+      },
+      {
+        "prompt": "JumpSTART: apneic 4-year-old WITH a pulse. Next step:",
+        "choices": [
+          "Tag black immediately",
+          "Give 5 rescue breaths; if breathing resumes, tag red",
+          "Start compressions",
+          "Tag yellow and move on"
+        ],
+        "answerIndex": 1,
+        "rationale": "JumpSTART's pediatric rule: 5 rescue breaths before any expectant decision in a child with a pulse.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "At a hazmat incident, EMS treatment is delivered in the:",
+        "choices": [
+          "Hot zone",
+          "Warm zone",
+          "Cold zone",
+          "Inside the ambulance wherever it is parked"
+        ],
+        "answerIndex": 2,
+        "rationale": "Cold zone: clean support area. Patients cross from warm (decon) to cold (treatment).",
+        "type": "recall"
+      },
+      {
+        "prompt": "The ERG is used at a hazmat scene to determine:",
+        "choices": [
+          "The chemical's antidote dose",
+          "Initial isolation and protective-action distances",
+          "Which hospital to use",
+          "The patient's triage category"
+        ],
+        "answerIndex": 1,
+        "rationale": "The Emergency Response Guidebook's core field function is isolation and protection distances by placard/UN number.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A silent hybrid vehicle at a crash scene should be treated as:",
+        "choices": [
+          "Off, because the engine is quiet",
+          "Potentially energized until fire crews secure it \u2014 silence proves nothing",
+          "Safe to cut anywhere except orange cables",
+          "A fuel leak risk only"
+        ],
+        "answerIndex": 1,
+        "rationale": "EVs and hybrids are silent when live. Orange cables are never cut; shutdown is a fire-service task.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The phases of a call end with:",
+        "choices": [
+          "Hospital arrival",
+          "Post-run: documentation, decontamination, restock, and readiness",
+          "Transfer of care",
+          "The drive back"
+        ],
+        "answerIndex": 1,
+        "rationale": "The call ends when the unit and crew are ready for the next one.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Under ICS, unity of command means:",
+        "choices": [
+          "One agency runs everything",
+          "Each person reports to exactly one supervisor",
+          "The EMT takes orders from any officer present",
+          "Command is shared equally"
+        ],
+        "answerIndex": 1,
+        "rationale": "Unity of command: one supervisor per person \u2014 the coherence principle of multi-agency work.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The walking wounded at an MCI are first:",
+        "choices": [
+          "Given full assessments",
+          "Directed to a marked area and tagged Minimal (green)",
+          "Loaded into the first ambulance",
+          "Asked to leave the scene"
+        ],
+        "answerIndex": 1,
+        "rationale": "START's first move: the ambulatory self-sort to the green area.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A crew member begins feeling fatigued and impaired on a long shift. Due regard requires:",
+        "choices": [
+          "Pushing through silently",
+          "Reporting the impairment \u2014 a fatigued driver is an impaired driver",
+          "Drinking coffee and continuing without mention",
+          "Letting the partner sleep while driving faster"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fatigue is impairment; the professional act is to report it before it becomes a crash report.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Radio orders for medication administration are confirmed by:",
+        "choices": [
+          "A thumbs-up",
+          "Word-for-word read-back",
+          "Repeating them after arrival",
+          "The partner's memory"
+        ],
+        "answerIndex": 1,
+        "rationale": "Read-back is the standard confirmation for any radio order.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "tax-v2-payroll-02-forms-and-deposits",
+  "moduleSlug": "payroll-and-small-business-tax-basics",
+  "title": "Payroll Forms and Deadlines: W-4, W-2/W-3, Form 941, Form 940, and Deposit Schedules",
+  "type": "lesson",
+  "durationMinutes": 200,
+  "hourCategory": "Payroll & Small-Business Tax Basics",
+  "objectives": [
+    "Match each payroll obligation to its form and deadline: 941 quarterly, 940 annually, W-2/W-3 each January",
+    "Determine a new employer's deposit schedule from the lookback rules at a structural level",
+    "Correct common payroll errors: misclassified workers, late deposits, and mismatched 941-to-W-2 totals"
+  ],
+  "keyTerms": [
+    {
+      "term": "Form W-4",
+      "definition": "The employee's withholding certificate; the current design uses filing status, multiple jobs, dependents, and other adjustments rather than allowances."
+    },
+    {
+      "term": "Form 941",
+      "definition": "The employer's quarterly federal tax return reporting wages, withholding, and FICA for the quarter."
+    },
+    {
+      "term": "Form 940",
+      "definition": "The annual federal unemployment (FUTA) tax return."
+    },
+    {
+      "term": "Forms W-2 and W-3",
+      "definition": "The employee wage statement and its transmittal to the Social Security Administration, due January 31."
+    },
+    {
+      "term": "Deposit schedule",
+      "definition": "Monthly or semiweekly cadence assigned from the employer's lookback-period tax liability; new employers start monthly unless the $100,000 next-day rule triggers."
+    },
+    {
+      "term": "Worker classification",
+      "definition": "Employee versus independent contractor status, decided by behavioral control, financial control, and the relationship of the parties — not by the parties' label."
+    }
+  ],
+  "contentHtml": "<p>Payroll compliance is a calendar before it is a computation. Each January 31, employees receive Form W-2 and the SSA receives the W-2s with the W-3 transmittal — the same date, a deadline Congress moved up precisely so the IRS can match refunds against wage data. Each quarter, Form 941 reports the quarter's wages, income tax withheld, and both FICA shares, and it must reconcile to the deposits actually made and, at year-end, to the total of all W-2s; a 941-to-W-2 mismatch is one of the most common IRS notices a small employer receives, and it is prevented by reconciling quarterly instead of discovering it in January. Form 940 closes the FUTA year each January, computing the state credit from actual timely state payments. Deposits run on their own track through EFTPS: monthly or semiweekly depending on the lookback period's total liability, with a next-day deposit rule when accumulated liability hits $100,000 on any day — a rule that also converts the employer to semiweekly for the rest of the year and the next.</p><p>Worker classification sits underneath all of it, because every form in this lesson is wrong if the worker was misclassified. The test is the common-law framework — behavioral control (who directs how the work is done), financial control (who bears profit-or-loss risk, provides tools, and is available to the market), and the relationship (benefits, permanence, written contracts as one factor among several). A business that directs a worker's schedule, methods, and tools has an employee even if the worker signed a contractor agreement and prefers a 1099; the consequences run backward through unpaid FICA and FUTA, withholding exposure, and state penalties, with relief provisions (Section 530 and the classification settlement program) available only when their conditions are genuinely met. The preparer's role is to ask the control questions early, document the answers, and escalate genuine classification doubts to counsel rather than bless the client's preference.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>Collect a current Form W-4 from every employee at hire and whenever an employee files a replacement; never advise an employee what to claim beyond explaining the form's steps.</li><li>Assign the deposit schedule from the lookback rules at setup and calendar every deposit date in EFTPS.</li><li>Reconcile the payroll register to deposits monthly and to Form 941 quarterly; tie the fourth quarter to the W-2/W-3 totals before January filing.</li><li>File Form 940 each January with state payment proofs supporting the FUTA credit.</li><li>Run the classification questions for every new worker before the first payment, and document the determination.</li><li>Keep payroll records at least four years from the date the tax became due or was paid, whichever is later.</li></ol><p><strong>Worked example.</strong> Reconciliation drill: the four quarterly Forms 941 report total Social Security wages of $148,000; the W-2s issued in January total $146,500 in Box 3. The $1,500 gap is almost always a real event — a voided-and-reissued check posted twice, a bonus run outside the register, a third-party sick-pay statement — and the time to find it is before the W-3 is transmitted, by comparing quarter by quarter until one quarter disagrees. The preparer who reconciles quarterly finds a $1,500 question; the one who waits finds an IRS notice.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Match each payroll obligation to its form and deadline: 941 quarterly, 940 annually, W-2/W-3 each January; Determine a new employer's deposit schedule from the lookback rules at a structural level; Correct common payroll errors: misclassified workers, late deposits, and mismatched 941-to-W-2 totals. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Form W-4 — The employee's withholding certificate; the current design uses filing status, multiple jobs, dependents, and other adjustments rather than allowances.; Form 941 — The employer's quarterly federal tax return reporting wages, withholding, and FICA for the quarter.; Form 940 — The annual federal unemployment (FUTA) tax return.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>Professional boundary: when a fact pattern exceeds the material taught here — a complex entity, a multi-state business, a contested examination — the correct professional act is to say so, document the referral, and bring in a credentialed practitioner whose scope covers it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Forms W-2 are due to employees and the SSA by:",
+        "choices": [
+          "January 31",
+          "April 15",
+          "March 15",
+          "The last day of February in all cases"
+        ],
+        "answerIndex": 0,
+        "rationale": "W-2/W-3 are due January 31.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Form 941 is filed:",
+        "choices": [
+          "Quarterly",
+          "Monthly",
+          "Annually",
+          "Only when taxes are owed"
+        ],
+        "answerIndex": 0,
+        "rationale": "The 941 is the quarterly employer return.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Accumulated payroll liability reaches $100,000 on a Tuesday. The deposit is due:",
+        "choices": [
+          "The next business day, and the employer becomes a semiweekly depositor",
+          "At month-end",
+          "With the quarterly 941",
+          "January 31"
+        ],
+        "answerIndex": 0,
+        "rationale": "The $100,000 next-day rule applies.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A worker's schedule, methods, and tools are all directed by the business, but the worker signed a contractor agreement. The worker is most likely:",
+        "choices": [
+          "An employee — control, not the label, decides classification",
+          "A contractor because of the agreement",
+          "Exempt from FICA",
+          "A statutory nonemployee in all cases"
+        ],
+        "answerIndex": 0,
+        "rationale": "Common-law control governs classification.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The FUTA credit depends on:",
+        "choices": [
+          "State unemployment taxes being paid timely into a compliant state program",
+          "The number of W-2s filed",
+          "Employee elections",
+          "Quarterly 941 balances"
+        ],
+        "answerIndex": 0,
+        "rationale": "The credit rewards timely state contributions.",
+        "type": "recall"
+      }
+    ]
+  }
+}

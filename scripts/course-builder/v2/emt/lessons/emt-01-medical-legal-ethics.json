@@ -1,0 +1,105 @@
+{
+  "slug": "emt-01-medical-legal-ethics",
+  "moduleSlug": "emt-ems-systems",
+  "title": "Medical-Legal and Ethical Issues in EMS",
+  "type": "lesson",
+  "durationMinutes": 150,
+  "hourCategory": "EMS Systems, Safety & Professional Practice",
+  "objectives": [
+    "Distinguish expressed, implied, and involuntary consent and apply each to a field scenario.",
+    "Explain the four elements of negligence and how documentation defends against a claim.",
+    "Describe EMT duties regarding refusal of care, advance directives, crime scenes, and mandated reporting."
+  ],
+  "keyTerms": [
+    {
+      "term": "Expressed consent",
+      "definition": "Permission for care given verbally or in writing by a competent patient who has been informed of the treatment and its risks."
+    },
+    {
+      "term": "Implied consent",
+      "definition": "The legal assumption that an unconscious or incapacitated patient would consent to lifesaving care if able."
+    },
+    {
+      "term": "Negligence",
+      "definition": "Failure to provide the standard of care, requiring four elements: duty, breach of duty, damages, and causation."
+    },
+    {
+      "term": "Abandonment",
+      "definition": "Terminating care for a patient without transferring care to an equal or higher level of care, once care has begun."
+    },
+    {
+      "term": "Advance directive",
+      "definition": "A legal document, such as a living will or DNR order, stating a patient's wishes for care if they cannot decide for themselves."
+    },
+    {
+      "term": "HIPAA",
+      "definition": "The federal law protecting the privacy of patient health information; EMS may share information for treatment, payment, and operations."
+    }
+  ],
+  "contentHtml": "<p>Every patient contact creates a legal relationship. This lesson gives you the rules that govern consent, refusal, confidentiality, and negligence \u2014 the issues that end more EMT careers than any clinical mistake.</p>\n<p><strong>Consent.</strong> A competent adult has the right to accept or refuse any treatment. <em>Expressed consent</em> must be informed: tell the patient what you plan to do, why, and the risks of refusing. <em>Implied consent</em> covers the unconscious, seriously ill, or incapacitated patient \u2014 the law presumes they would want lifesaving help. <em>Involuntary consent</em> applies to patients in custody or under a court or psychiatric hold, authorized by law enforcement or a court. Children are treated under the consent of a parent or guardian; when none is present and the condition is life-threatening, treat under implied consent and never delay care to hunt for paperwork. Emancipated minors \u2014 married, pregnant, military, or court-emancipated depending on state law \u2014 may consent for themselves.</p>\n<p><strong>Refusals.</strong> A competent adult may refuse care or transport even when refusal is dangerous. Your duties: assess and document decision-making capacity (alert, oriented, not impaired by alcohol, drugs, injury, or hypoxia), inform the patient of the risks in plain language including death, involve medical direction per protocol, offer alternatives, and have the patient sign a refusal form with a witness. A signed form alone does not protect you \u2014 a documented capacity assessment does. If capacity is in doubt, err toward treatment and transport under implied consent and involve law enforcement and medical direction.</p>\n<p><strong>Negligence.</strong> A negligence claim requires four elements, all four: (1) <em>duty</em> to act, (2) <em>breach</em> of that duty by falling below the standard of care, (3) <em>damages</em> \u2014 actual harm, and (4) <em>causation</em> \u2014 your breach caused the harm. Your patient care report is the primary evidence, often read years later. Write it as if a jury will read every word, because one may.</p>\n<p><strong>Abandonment and transfer.</strong> Once you begin care, you may not leave the patient until care is transferred to someone of equal or higher training who accepts the patient, or the patient refuses with capacity. Leaving a patient in an emergency department hallway without handing report to staff who accept the patient can be abandonment.</p>\n<p><strong>Directives, death, and reporting.</strong> Honor valid DNR orders and advance directives per state protocol; when validity is in doubt, begin resuscitation and contact medical direction. Do not move or disturb a crime scene beyond what care requires, and document anything you touched. EMTs are mandated reporters in every state for suspected child and elder abuse \u2014 report through your agency's channel; HIPAA permits disclosures required by law. Patient information goes to those treating the patient and as the law requires \u2014 never to bystanders, media, or social media. One photograph posted from a scene can end your career and your agency's trust in a single shift.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "An unconscious patient with a severe head injury needs care. The legal basis for treating her is:",
+        "choices": [
+          "Expressed consent",
+          "Implied consent",
+          "Involuntary consent",
+          "Informed consent"
+        ],
+        "answerIndex": 1,
+        "rationale": "An incapacitated patient cannot express consent; the law presumes she would want lifesaving care.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which is NOT one of the four elements a plaintiff must prove in a negligence claim?",
+        "choices": [
+          "Duty",
+          "Breach of duty",
+          "Malice",
+          "Causation"
+        ],
+        "answerIndex": 2,
+        "rationale": "The four elements are duty, breach, damages, and causation. Malice is not required \u2014 ordinary negligence is enough.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A competent, sober, oriented adult with chest pain refuses transport after you explain the risk of death, and medical direction agrees he has capacity. You should:",
+        "choices": [
+          "Transport him anyway for his own good",
+          "Document the capacity assessment and risks explained, obtain a signed refusal with a witness, and leave him with instructions to call again",
+          "Tell him he is making a stupid decision and leave without paperwork",
+          "Call law enforcement to arrest him"
+        ],
+        "answerIndex": 1,
+        "rationale": "Competent adults may refuse. Your protection and his safety come from a documented capacity assessment, risk disclosure, medical-direction involvement, and a witnessed signature.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "You drop your patient at the ED, place the chart on the counter, and leave without speaking to any staff member. This risks a claim of:",
+        "choices": [
+          "Defamation",
+          "Abandonment",
+          "False imprisonment",
+          "Assault"
+        ],
+        "answerIndex": 1,
+        "rationale": "Care must be transferred to an equal or higher provider who accepts the patient. Leaving without a handoff can be abandonment.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "HIPAA permits an EMT to share patient information with:",
+        "choices": [
+          "A reporter asking about the crash on the highway",
+          "The receiving hospital's treatment team",
+          "Followers on the EMT's social media account",
+          "The patient's employer who called 911"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sharing for treatment is permitted and necessary. Media, social media, and employers have no treatment role.",
+        "type": "recall"
+      }
+    ]
+  }
+}

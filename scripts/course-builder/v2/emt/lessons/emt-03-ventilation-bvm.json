@@ -1,0 +1,105 @@
+{
+  "slug": "emt-03-ventilation-bvm",
+  "moduleSlug": "emt-airway-ventilation",
+  "title": "Ventilation: Bag-Mask Technique and Airway Adjuncts in Practice",
+  "type": "lesson",
+  "durationMinutes": 220,
+  "hourCategory": "Airway Management & Ventilation",
+  "objectives": [
+    "Ventilate an adult, child, and infant with a bag-mask device at the correct rate and volume.",
+    "Describe the two-rescuer bag-mask technique and the signs of adequate and inadequate ventilation.",
+    "Explain gastric distention, its consequences, and how ventilation technique prevents it."
+  ],
+  "keyTerms": [
+    {
+      "term": "Bag-mask device (BVM)",
+      "definition": "A self-inflating bag with a mask used to ventilate a patient who is not breathing adequately; with a reservoir and 15 L/min oxygen it delivers near 100% oxygen."
+    },
+    {
+      "term": "Minute ventilation",
+      "definition": "Respiratory rate \u00d7 tidal volume; the total air moved per minute, normally about 6 L/min in a resting adult."
+    },
+    {
+      "term": "Gastric distention",
+      "definition": "Air forced into the stomach by excessive ventilation pressure or volume, raising the risk of vomiting, aspiration, and reduced lung expansion."
+    },
+    {
+      "term": "E-C clamp technique",
+      "definition": "The one-rescuer mask seal: thumb and index finger form a C on the mask while the remaining fingers (E) lift the jaw into the mask."
+    },
+    {
+      "term": "Sellick maneuver (cricoid pressure)",
+      "definition": "Pressure on the cricoid cartilage intended to reduce aspiration risk during ventilation; used only per local protocol."
+    },
+    {
+      "term": "Compliance",
+      "definition": "How easily the lungs inflate; worsening compliance (a bag that gets harder to squeeze) signals a developing problem such as tension pneumothorax or airway obstruction."
+    }
+  ],
+  "contentHtml": "<p>When a patient cannot ventilate, your bag becomes their diaphragm. Done well, bag-mask ventilation oxygenates as effectively as any advanced airway. Done badly \u2014 too fast, too hard, too much \u2014 it inflates the stomach, drops blood pressure, and harms the brain you are trying to save.</p>\n<p><strong>Rates and volumes.</strong> Ventilate the apneic adult at 10\u201312 breaths per minute \u2014 one breath every 5\u20136 seconds \u2014 with just enough volume to make the chest rise visibly, about 500\u2013600 mL in an average adult. For infants and children with a pulse but no breathing, ventilate at 20\u201330 per minute (one breath every 2\u20133 seconds). During CPR with an advanced airway in place (placed by ALS), ventilate at 10 per minute without pausing compressions. Each breath goes in over about 1 second. Watch the chest fall between breaths; stacking breaths traps air and pressure. The discipline is counterintuitive under stress: slow down. Hyperventilation raises intrathoracic pressure, strangles venous return, and lowers cardiac output \u2014 in a cardiac arrest, over-bagging measurably reduces survival.</p>\n<p><strong>Technique.</strong> The two-rescuer technique is always preferred when staffing allows: one rescuer uses both hands to hold the mask seal and maintain the jaw thrust \u2014 thumbs on the mask, fingers lifting the jaw \u2014 while the second squeezes the bag. One rescuer uses the E-C clamp: thumb and forefinger in a C over the mask, the other three fingers forming an E along the jaw, lifting the face <em>into</em> the mask rather than pressing the mask into the face. Position matters before the bag ever moves: head tilt or jaw thrust, adjunct in place, suction ready. Attach the reservoir and run oxygen at 15 L/min; without the reservoir, a BVM delivers only about 40\u201360% oxygen even with the tube connected.</p>\n<p><strong>Reading your own performance.</strong> Adequate ventilation shows as visible chest rise and fall, improving color and heart rate, and a rising SpO\u2082. Inadequate ventilation shows as no chest rise (fix seal, position, adjunct \u2014 in that order), air escaping around the mask, or a bag that suddenly becomes hard to squeeze. Changing compliance is information: worsening resistance suggests airway obstruction, tension pneumothorax, or severe bronchospasm \u2014 report it, do not just squeeze harder. <em>Gastric distention</em> \u2014 the epigastrium swelling with each breath \u2014 comes from excessive pressure forcing air past the esophagus into the stomach; it splints the diaphragm, provokes vomiting, and invites aspiration. Prevent it with slow, gentle, chest-rise-sized breaths. If distention becomes severe in an unresponsive patient, decompression is an ALS skill \u2014 your job is technique correction, positioning, suction readiness, and rapid transport. Finally: a patient with a tracheostomy is ventilated through the stoma (mask-to-stoma or a pediatric mask over the stoma), and a patient who is breathing but inadequately \u2014 too slow, too shallow \u2014 gets assisted ventilations synchronized with their own effort, not a mask held nearby while they fail.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "An apneic adult with a pulse should be ventilated at:",
+        "choices": [
+          "6 breaths/min",
+          "10\u201312 breaths/min, each over about 1 second",
+          "20 breaths/min",
+          "As fast as the bag refills"
+        ],
+        "answerIndex": 1,
+        "rationale": "Adults: 10\u201312/min (one breath every 5\u20136 seconds), just enough volume for visible chest rise.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An apneic infant with a pulse of 90 should be ventilated at:",
+        "choices": [
+          "10/min",
+          "12/min",
+          "20\u201330/min",
+          "40/min"
+        ],
+        "answerIndex": 2,
+        "rationale": "Infants and children with a pulse but inadequate breathing: one breath every 2\u20133 seconds (20\u201330/min).",
+        "type": "recall"
+      },
+      {
+        "prompt": "The preferred bag-mask method when two rescuers are available is:",
+        "choices": [
+          "One rescuer holds the mask with one hand and squeezes with the other",
+          "One rescuer seals the mask with both hands and maintains the jaw while the second squeezes the bag",
+          "Both rescuers squeeze the bag together",
+          "The mask is strapped on and the bag squeezed by knee"
+        ],
+        "answerIndex": 1,
+        "rationale": "Two-rescuer BVM \u2014 dedicated two-handed seal and jaw control plus a separate bagger \u2014 produces the best seal and volumes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During ventilations the bag becomes progressively harder to squeeze and chest rise worsens. This change in compliance suggests:",
+        "choices": [
+          "The patient is improving",
+          "A developing problem such as tension pneumothorax or obstruction \u2014 report it and reassess the airway",
+          "You should squeeze much harder and faster",
+          "The oxygen tank is empty"
+        ],
+        "answerIndex": 1,
+        "rationale": "Falling compliance is a clinical signal, not an equipment footnote. Reassess airway and chest; escalating force worsens harm.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Gastric distention during ventilation is best prevented by:",
+        "choices": [
+          "Ventilating faster so air has no time to enter the stomach",
+          "Slow, gentle breaths with only enough volume for visible chest rise",
+          "Pressing on the abdomen during each breath",
+          "Using the largest bag available"
+        ],
+        "answerIndex": 1,
+        "rationale": "Excessive pressure and volume force air into the esophagus. Gentle, 1-second, chest-rise breaths prevent it.",
+        "type": "recall"
+      }
+    ]
+  }
+}

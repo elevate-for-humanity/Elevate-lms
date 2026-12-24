@@ -1,0 +1,105 @@
+{
+  "slug": "tax-v2-ethics-02-circular-230",
+  "moduleSlug": "due-diligence-ethics-and-circular-230",
+  "title": "Circular 230 in Practice: Diligence, Fees, Conflicts, and Client Records",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Due Diligence, Ethics & Circular 230 (PTIN rules)",
+  "objectives": [
+    "Apply Circular 230's core duties: diligence as to accuracy, prompt disposition, and the duty to advise a client of known noncompliance",
+    "Evaluate fee arrangements against the unconscionable-fee and contingent-fee rules",
+    "Handle conflicts of interest, client records, and solicitation/advertising within the rules"
+  ],
+  "keyTerms": [
+    {
+      "term": "Circular 230",
+      "definition": "The Treasury regulations governing practice before the IRS: who may practice, duties, sanctions, and disciplinary procedures."
+    },
+    {
+      "term": "Diligence as to accuracy",
+      "definition": "The duty to exercise due care in preparing returns, determining the correctness of representations, and advising clients."
+    },
+    {
+      "term": "Contingent fee",
+      "definition": "A fee that depends on the outcome or amount of a refund or tax saved; generally prohibited for original returns, with narrow exceptions."
+    },
+    {
+      "term": "Conflict of interest",
+      "definition": "Representation of one client that is directly adverse to another, or where the practitioner's own interests materially limit the representation; requires informed written consent confirmed within the rule's window when waivable."
+    },
+    {
+      "term": "Knowledge of noncompliance",
+      "definition": "When a practitioner learns a client has not complied or made an error, the practitioner must promptly advise the client of the noncompliance and its consequences."
+    },
+    {
+      "term": "Client records duty",
+      "definition": "Practitioners must return client records on request (subject to the rule's specifics), even during a fee dispute in many cases."
+    }
+  ],
+  "contentHtml": "<p>Circular 230 is the rulebook a client never reads and every practitioner lives under. Its center is diligence as to accuracy: a practitioner must exercise due care in preparing returns and in determining the correctness of oral and written representations to the IRS and to clients. That duty has a sharp edge — reliance on client information is permitted, but only reasonable reliance: a practitioner may not ignore the implications of information already known, and must make reasonable inquiries when information appears incorrect, incomplete, or inconsistent. 'My client told me' is a defense only when asking the follow-up question was not obviously required. When a practitioner learns a client has made an error or failed to comply, Section 10.21 requires promptly advising the client of the noncompliance, the fact of the error, and its consequences — the practitioner advises; the client decides; the practitioner does not fix the client's past silently or file a known-false current return to cover it.</p><p>Fees and conflicts carry their own rules. Fees must not be unconscionable, and contingent fees — fees computed as a percentage of a refund or contingent on a tax result — are generally prohibited for preparing an original return, with narrow exceptions (such as certain amended returns and IRS examination contexts defined in the regulation). A practitioner may not charge for a refund product in a way that disguises the fee, and refund-anticipation products carry separate disclosure law covered in Module 8. Conflicts of interest arise in ordinary practice — preparing for both spouses who are divorcing, or for a business and its departing partner — and Circular 230 permits a waivable conflict only when the practitioner reasonably believes competent and diligent representation is possible for each client and each affected client gives informed consent, confirmed in writing within 30 days. Records: client records must be returned on request under the rule even when fees are disputed, because the records belong to the client's compliance life, not to the practitioner's leverage. Sanctions for violations run from censure to suspension or disbarment from practice, plus monetary penalties — the Office of Professional Responsibility enforces them.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>Before signing, scan the return for information that appears incorrect, inconsistent, or incomplete against what you already know, and document the inquiries you made.</li><li>When you learn of a client's prior error, advise the client promptly and in writing of the noncompliance and its consequences; document the advice.</li><li>Quote fees that are fixed, hourly, or value-based — never a percentage of an original return's refund.</li><li>Identify conflicts at intake (divorcing spouses, partners in dispute) and either decline or obtain informed written consent within the rule's requirements.</li><li>Return client records on request per the rule; keep your own copies for your retention obligations.</li><li>Advertise only truthful, non-misleading statements about credentials, fees, and IRS relationships (never imply IRS endorsement or a special relationship).</li></ol><p><strong>Worked example.</strong> Conflict drill: a married couple you prepared jointly for years announces a divorce, and each asks you to prepare their separate returns and 'make sure the other one doesn't get the kids' credits.' The interests are now directly adverse on the same facts. Circular 230's path is not choosing the longer-standing client quietly: it is disclosing the conflict to both, assessing whether competent representation of each is still possible, obtaining informed written consent if it is — and in a dispute this heated, the professionally sound answer is usually to withdraw from both and refer each to independent preparers, documenting the withdrawal.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Apply Circular 230's core duties: diligence as to accuracy, prompt disposition, and the duty to advise a client of known noncompliance; Evaluate fee arrangements against the unconscionable-fee and contingent-fee rules; Handle conflicts of interest, client records, and solicitation/advertising within the rules. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Circular 230 — The Treasury regulations governing practice before the IRS: who may practice, duties, sanctions, and disciplinary procedures.; Diligence as to accuracy — The duty to exercise due care in preparing returns, determining the correctness of representations, and advising clients.; Contingent fee — A fee that depends on the outcome or amount of a refund or tax saved; generally prohibited for original returns, with narrow exceptions.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>Professional boundary: when a fact pattern exceeds the material taught here — a complex entity, a multi-state business, a contested examination — the correct professional act is to say so, document the referral, and bring in a credentialed practitioner whose scope covers it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A client mentions income that contradicts documents already in your file. Circular 230 diligence requires:",
+        "choices": [
+          "Reasonable inquiry — you may not ignore information that appears incorrect or inconsistent",
+          "Nothing — reliance on the client is absolute",
+          "Reporting the client to the IRS immediately in all cases",
+          "Refusing all future work"
+        ],
+        "answerIndex": 0,
+        "rationale": "Diligence limits blind reliance; inquiry is required.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Charging 15% of the refund for preparing an original return is:",
+        "choices": [
+          "Generally prohibited as a contingent fee",
+          "Standard practice",
+          "Required for EIC returns",
+          "Allowed if disclosed"
+        ],
+        "answerIndex": 0,
+        "rationale": "Contingent fees are generally barred for original returns.",
+        "type": "recall"
+      },
+      {
+        "prompt": "On learning a client omitted income last year, the practitioner must:",
+        "choices": [
+          "Promptly advise the client of the noncompliance and its consequences",
+          "Amend the return without telling the client",
+          "Report the client and withdraw silently",
+          "Ignore it — last year is closed"
+        ],
+        "answerIndex": 0,
+        "rationale": "Section 10.21 requires prompt advice to the client.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A waivable conflict of interest requires, among other things:",
+        "choices": [
+          "Each affected client's informed consent, confirmed in writing within 30 days",
+          "Verbal consent from one client",
+          "IRS pre-approval",
+          "A court order"
+        ],
+        "answerIndex": 0,
+        "rationale": "The rule requires informed consent confirmed in writing within the window.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Client records during a fee dispute must generally be:",
+        "choices": [
+          "Returned on request as the rule provides; the records are not fee leverage",
+          "Held until paid in all cases",
+          "Destroyed",
+          "Sent to the IRS"
+        ],
+        "answerIndex": 0,
+        "rationale": "Circular 230 requires returning client records on request under its terms.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "slug": "welding-fab-03-supervised-fabrication-project",
+  "moduleSlug": "fabrication-fitup-shop-math",
+  "title": "Supervised Shop Lab: Fabrication Project — Sawhorse-Style Work Table Frame",
+  "type": "lesson",
+  "durationMinutes": 600,
+  "objectives": [
+    "Fabricate a complete welded frame from a print: cut list, layout, cutting, fit-up, welding, finishing",
+    "Manage shrinkage and sequence so the finished frame meets dimensional tolerances",
+    "Inspect your own finished project and write its VT report and material/time record"
+  ],
+  "keyTerms": [
+    {
+      "term": "Project record",
+      "definition": "The complete fabrication file: cut list, material usage, settings, time, inspection report — the deliverable that mirrors production documentation."
+    },
+    {
+      "term": "Squareness verification",
+      "definition": "Diagonal equality plus a rock test on a known-flat surface for four-legged frames."
+    },
+    {
+      "term": "Finish standard (training)",
+      "definition": "Welds to program visual criteria, spatter removed, edges dressed, no sharp burrs — a deliverable, not a practice piece."
+    },
+    {
+      "term": "Sequence plan",
+      "definition": "The written welding order for an assembly, designed around distortion: balanced, alternating, backstepped."
+    },
+    {
+      "term": "Self-inspection",
+      "definition": "The fabricator's own VT report on the finished piece, written to the same standard an inspector would apply."
+    }
+  ],
+  "contentHtml": "<p>This is an <strong>in-person, supervised shop lab</strong> (10 hours). You will fabricate a complete project — a welded steel work-table frame (top frame, four legs, lower stretchers, gussets) from the program print — end to end: the full arc from paper to inspected product that Modules 2 and 9 teach. The frame you build is the frame you keep or the shop keeps; it is a deliverable, not an exercise.</p>\n<p><strong>Phases (each gated by the instructor):</strong></p>\n<ol>\n<li><strong>Plan (1 hr):</strong> cut list with kerf and shrinkage allowances, material pull and weight estimate, weld list (every joint, process, and symbol from the print), and a written weld sequence designed for distortion control.</li>\n<li><strong>Cut and prep (2 hrs):</strong> all members cut (plasma/oxy-fuel), edges dressed, bevels where specified, layout verified against the print before assembly.</li>\n<li><strong>Fit and tack (2 hrs):</strong> top frame fitted on the table (diagonals equal within 1/32 in. target), legs set with preset against fillet pull, stretchers fitted; full dimensional check after tacking.</li>\n<li><strong>Weld out (3 hrs):</strong> sequence executed — alternate sides, backstep long seams, balance heat input leg-to-leg; interpass cleaning per process; mid-weld dimensional check at the halfway point with corrections while correction is still possible.</li>\n<li><strong>Finish and inspect (2 hrs):</strong> spatter and burrs removed, welds to visual standard, final dimensional report (overall, diagonals, rock test), and your written self-inspection VT report with dispositions for anything you find — including, if applicable, a repair performed and documented by the Module 8 loop.</li>\n</ol>\n<p><strong>Grading</strong> weights the record as heavily as the frame: a square frame with no plan, no sequence, and no honest report is a lucky artifact; a frame with a documented mid-course correction is professional work. Employers hire the second welder.</p><p><strong>Materials note:</strong> the frame is built from the shop's standard stock (2-in. square tube and angle per the print) so that estimating, cutting, and fit-up all use the numbers from Lessons 1–2 rather than specialty material. If your frame is selected as a shop keeper, it is stamped with your name and date — a small tradition with a serious point: work that carries your name gets inspected like it matters.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The mid-weld dimensional check exists because:",
+        "choices": [
+          "The instructor requires paperwork",
+          "Distortion corrected halfway is cheap; distortion found at the end is a cut-apart",
+          "It fills the schedule",
+          "Welds shrink only at the end"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sequence management is live management — check while correction is possible.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Legs are preset slightly against the fillet pull so that:",
+        "choices": [
+          "They look odd",
+          "Welding shrinkage pulls them to square instead of past it",
+          "Tacks hold better",
+          "The frame is taller"
+        ],
+        "answerIndex": 1,
+        "rationale": "Preset converts shrinkage from an error source into the finishing force.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A square frame with no plan or inspection record is graded as:",
+        "choices": [
+          "Excellent — results are all",
+          "A lucky artifact; the record is half the professional deliverable",
+          "Failed automatically",
+          "Better than a documented frame"
+        ],
+        "answerIndex": 1,
+        "rationale": "Production competence is repeatable and documented, not accidental.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The rock test on a four-legged frame verifies:",
+        "choices": [
+          "Paint quality",
+          "That all four feet sit in one plane (no twist)",
+          "Weld strength",
+          "Leg length only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Rocking reveals twist that tape measurements miss.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Finding a defect in your own self-inspection, the correct action is:",
+        "choices": [
+          "Grind it smooth and say nothing",
+          "Record it with a disposition and repair it by the Module 8 loop if it exceeds standard",
+          "Blame the print",
+          "Ship it — self-inspection is a formality"
+        ],
+        "answerIndex": 1,
+        "rationale": "Self-inspection is real inspection: findings get dispositions and repairs get documented.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "Fabrication, Fit-Up & Shop Math"
+}

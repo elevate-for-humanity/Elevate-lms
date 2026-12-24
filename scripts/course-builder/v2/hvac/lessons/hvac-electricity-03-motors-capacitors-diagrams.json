@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-electricity-03-motors-capacitors-diagrams",
+  "moduleSlug": "hvac-electricity-for-hvac",
+  "title": "Electricity for HVAC III: Motors, Capacitors, and Wiring Diagrams",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Electricity for HVAC",
+  "objectives": [
+    "Read a ladder diagram's power rails and rungs and trace a cooling call from thermostat to compressor",
+    "Distinguish PSC, ECM, and shaded-pole motors by construction, efficiency, and failure behavior",
+    "Test a dual-run capacitor and a motor's windings (run, start, common) and identify the windings by their resistance relationship"
+  ],
+  "keyTerms": [
+    {
+      "term": "Ladder diagram",
+      "definition": "A schematic drawn as vertical power rails with horizontal rungs; each rung is one circuit, read left (power) to right (load to neutral/common)."
+    },
+    {
+      "term": "PSC motor",
+      "definition": "Permanent split capacitor motor: uses a run capacitor continuously; simple, common, and capacitor-dependent."
+    },
+    {
+      "term": "ECM motor",
+      "definition": "Electronically commutated motor: a DC motor with an onboard control module; high efficiency, and its module is the usual failure point."
+    },
+    {
+      "term": "Winding resistances",
+      "definition": "On a single-phase compressor: run-to-common + start-to-common = run-to-start; the start winding always reads higher than the run winding."
+    },
+    {
+      "term": "Dual-run capacitor",
+      "definition": "One can with two capacitor sections (e.g., 45/5 µF) sharing a common terminal, serving compressor and fan."
+    },
+    {
+      "term": "Internal overload",
+      "definition": "A temperature/current switch inside a motor or compressor that opens when hot and resets as it cools, causing intermittent operation."
+    }
+  ],
+  "contentHtml": "<p>The ladder diagram is the map of everything you learned in the last lesson. The two vertical rails are power — on a 24V control ladder, the hot rail (R, from the transformer) on the left and common (C) on the right; each horizontal rung is one complete circuit: switches and safeties on the left of the rung, the load (a coil) on the right. Read a cooling call down the page: thermostat Y rung — R passes through the thermostat's cooling contacts, through the high- and low-pressure switches, and energizes the contactor coil; the contactor's power contacts (drawn on the 240V ladder) close and start the compressor and condenser fan together. When a system is dead, you do not guess — you put the diagram beside the unit and find the rung whose load is not energized, then walk that rung's switches with a meter.</p><p>Motors come in three families you must tell apart on sight. The shaded-pole motor — small, cheap, inefficient — runs bathroom fans and old draft inducers; it has no capacitor and weak starting torque. The PSC motor is the residential workhorse: it needs its run capacitor in circuit at all times, and its health is inseparable from that capacitor's microfarads. The ECM is a brushless DC motor with an electronic module bolted to its end bell: it delivers programmed airflow (constant-torque and constant-airflow variants), sips power at low speed, and fails most often in the module — which is why ECM diagnosis starts with confirming correct power and control signal INTO the module before condemning the motor, and why a surge protector is a legitimate recommendation, not an upsell.</p><p>Compressor winding tests are pure pattern recognition. Kill power, pull the three terminals (C, R, S), and ohm each pair. The relationships never lie: start-to-common reads higher than run-to-common, and run-to-start equals the sum of the other two. Example: R–C = 1.2 Ω, S–C = 3.8 Ω, R–S = 5.0 Ω — 1.2 + 3.8 = 5.0, a healthy pattern. If R–S reads far off the sum, a winding is damaged; if any terminal reads continuity to the shell (ground), the compressor is shorted to ground and done; if all read open, the internal overload may simply be hot — let it cool and retest before you condemn a compressor that was only protecting itself. Record the numbers; 'the compressor tested bad' without numbers is not a diagnosis.</p><p>Capacitor discipline closes the lesson. A dual-run can serves two loads from three terminals (HERM, FAN, C). Test each section against its printed microfarads and replace the whole can if either section is more than ~10% low, bulged, or leaking. Discharge before handling, photograph the wiring before you remove a single lead, and land every lead back on its labeled terminal — a fan lead on HERM will overspeed nothing but will starve the fan and overwork the compressor's capacitor section, a comeback you created yourself.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "On a compressor you read R–C = 1.2 Ω, S–C = 3.8 Ω, R–S = 9.5 Ω. The verdict is:",
+        "choices": [
+          "Healthy — the pattern holds",
+          "A winding fault: R–S should equal 1.2 + 3.8 = 5.0 Ω",
+          "The overload is open",
+          "The capacitor is weak"
+        ],
+        "answerIndex": 1,
+        "rationale": "Run-to-start must equal the sum of the other two readings; 9.5 ≠ 5.0 means winding damage.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "All three compressor terminals read open to each other, and the compressor shell is hot. Before condemning it you should:",
+        "choices": [
+          "Order the replacement immediately",
+          "Let it cool and retest — the internal overload may be open from heat and resets as it cools",
+          "Replace the capacitor",
+          "Add refrigerant"
+        ],
+        "answerIndex": 1,
+        "rationale": "A hot internal overload reads open and mimics a dead compressor; cooling and retesting prevents a false condemnation.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "On a ladder diagram, each horizontal rung represents:",
+        "choices": [
+          "One wire",
+          "One complete circuit: switches on the left, the load on the right, between the power rails",
+          "One day of operation",
+          "A safety device only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Rungs are circuits read left to right from power through switches to the load.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An ECM blower is not running. Correct first checks are:",
+        "choices": [
+          "Replace the motor immediately — ECMs are not diagnosable",
+          "Confirm line power and the control signal into the module before condemning anything",
+          "Replace its run capacitor — ECMs use large run capacitors",
+          "Ohm the windings only"
+        ],
+        "answerIndex": 1,
+        "rationale": "ECM failures are usually in the module, and diagnosis starts by verifying what the module is being fed.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A dual-run capacitor is rated 45/5 µF. The FAN section measures 4.1 µF and HERM measures 44 µF. Action:",
+        "choices": [
+          "Keep it; the compressor side is fine",
+          "Replace the whole can — the fan section is ~18% low, and one can serves both loads",
+          "Swap the fan lead to the HERM terminal",
+          "Add a second capacitor in series"
+        ],
+        "answerIndex": 1,
+        "rationale": "4.1 vs 5 µF is about 18% under rating; the can is replaced as a unit.",
+        "type": "calculation"
+      }
+    ]
+  }
+}

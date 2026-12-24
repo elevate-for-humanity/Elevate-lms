@@ -1,0 +1,161 @@
+{
+  "slug": "tax-v2-indiana-checkpoint",
+  "moduleSlug": "indiana-state-tax-overview",
+  "title": "Checkpoint: Indiana State Tax Overview",
+  "type": "checkpoint",
+  "durationMinutes": 180,
+  "hourCategory": "Indiana State Tax Overview",
+  "objectives": [
+    "Build an Indiana return outline from a completed federal return",
+    "Resolve county-tax and residency scenarios correctly",
+    "Identify which figures must be verified with the Indiana DOR each season"
+  ],
+  "keyTerms": [
+    {
+      "term": "Reciprocity agreement",
+      "definition": "An agreement under which residents of one state working in another are taxed on wages only by their home state; Indiana's list must be verified each season."
+    },
+    {
+      "term": "Part-year resident",
+      "definition": "A taxpayer who lived in Indiana for part of the year and files IT-40PNR with allocated income."
+    },
+    {
+      "term": "Indiana DOR",
+      "definition": "The Indiana Department of Revenue, publisher of the IT-40 booklet, county rate schedules, and state guidance."
+    },
+    {
+      "term": "Credit for taxes paid to another state",
+      "definition": "Indiana's credit preventing double taxation of income taxed by both Indiana and another state, limited to the Indiana tax on that income."
+    },
+    {
+      "term": "Local withholding",
+      "definition": "County tax withheld by the employer, shown in the W-2's local boxes and reconciled on the Indiana return."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint tests the Indiana workflow end to end: start from a finished federal AGI, apply Indiana's modifications in the state's own terms, place the taxpayer in the right county under the January 1 rule, choose the right form for the residency pattern, and handle a cross-border wage fact without double-taxing it. Every rate and cap answer must name its source — the current-year Indiana DOR materials — because Indiana figures taught from memory are how state returns go wrong quietly.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>Start every Indiana scenario from federal AGI.</li><li>Ask the January 1 county question before computing anything.</li><li>Choose IT-40 vs. IT-40PNR from the residency pattern.</li><li>Name the DOR source for every rate, cap, and credit figure used.</li></ol><p><strong>Worked example.</strong> Residency drill: a client moved into Indiana on July 1 and earned half the year's wages in Illinois (nonreciprocal for this drill) and half in Indiana. The filing is an IT-40PNR allocating income, with Indiana tax on the Indiana-source and resident-period income and a credit analysis for tax paid to Illinois on any income Indiana also taxes. The federal return does not change; the state return is an allocation exercise built on the same AGI.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Build an Indiana return outline from a completed federal return; Resolve county-tax and residency scenarios correctly; Identify which figures must be verified with the Indiana DOR each season. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Reciprocity agreement — An agreement under which residents of one state working in another are taxed on wages only by their home state; Indiana's list must be verified each season.; Part-year resident — A taxpayer who lived in Indiana for part of the year and files IT-40PNR with allocated income.; Indiana DOR — The Indiana Department of Revenue, publisher of the IT-40 booklet, county rate schedules, and state guidance.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>A note in this program's standing honesty: completing a lesson or passing its quiz measures knowledge of the rules taught here. It does not by itself establish practical competence, confer any credential, or authorize independent practice — those require the PTIN, the credentials, and the supervised experience the law and the practice require.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Indiana checkpoint 1: Indiana's individual return for a full-year resident is:",
+        "choices": [
+          "Form IT-40",
+          "Form IT-40PNR",
+          "Form 1040",
+          "Schedule IN-40"
+        ],
+        "answerIndex": 0,
+        "rationale": "IT-40 is the full-year resident return.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Indiana checkpoint 2: A client moved counties on March 1. County tax for that year is based on:",
+        "choices": [
+          "The January 1 county of residence",
+          "The March county",
+          "Both, prorated by the state in all cases",
+          "The employer's county for residents"
+        ],
+        "answerIndex": 0,
+        "rationale": "January 1 controls for the year.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Indiana checkpoint 3: Indiana modifications to federal AGI include:",
+        "choices": [
+          "State-specific add-backs and deductions defined in the IT-40 instructions",
+          "Federal itemized deductions copied directly",
+          "The federal standard deduction again",
+          "County rates"
+        ],
+        "answerIndex": 0,
+        "rationale": "Indiana has its own modification list.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Indiana checkpoint 4: The current Indiana flat rate is verified from:",
+        "choices": [
+          "The Indiana DOR's current-year materials",
+          "The IRS inflation release",
+          "The county assessor",
+          "A prior-year return"
+        ],
+        "answerIndex": 0,
+        "rationale": "State figures come from the DOR.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Indiana checkpoint 5: A part-year resident files:",
+        "choices": [
+          "IT-40PNR",
+          "IT-40 with a note",
+          "Two IT-40s",
+          "No state return"
+        ],
+        "answerIndex": 0,
+        "rationale": "Part-year and nonresident filers use IT-40PNR.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Indiana checkpoint 6: CollegeChoice 529's Indiana benefit is structured as:",
+        "choices": [
+          "A state credit on contributions up to a statutory cap — verify rate and cap for the year",
+          "A federal deduction",
+          "A county tax exemption",
+          "An EIC category"
+        ],
+        "answerIndex": 0,
+        "rationale": "It is an Indiana credit with its own cap.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Indiana checkpoint 7: Reciprocity, when it applies, generally means wages are taxed by:",
+        "choices": [
+          "The employee's home state only",
+          "Both states in full",
+          "The employer's state only",
+          "Neither state"
+        ],
+        "answerIndex": 0,
+        "rationale": "Reciprocity assigns wage tax to the home state.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Indiana checkpoint 8: County withholding appears on the W-2 in:",
+        "choices": [
+          "The local tax boxes",
+          "Box 1",
+          "Box 12 only",
+          "It is never withheld"
+        ],
+        "answerIndex": 0,
+        "rationale": "Local boxes carry county withholding.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Indiana checkpoint 9: Preparing Indiana before the federal return is:",
+        "choices": [
+          "Wrong order — Indiana starts from federal AGI",
+          "Required",
+          "Optional and equivalent",
+          "A DOR rule"
+        ],
+        "answerIndex": 0,
+        "rationale": "Federal AGI is the state starting point.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Indiana checkpoint 10: A nonresident who works in Indiana but lives elsewhere may owe:",
+        "choices": [
+          "Indiana tax on Indiana-source income, with county rules for nonresidents",
+          "No Indiana tax ever",
+          "Only federal tax",
+          "County tax at the home county's rate"
+        ],
+        "answerIndex": 0,
+        "rationale": "Indiana taxes nonresidents on Indiana-source income.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

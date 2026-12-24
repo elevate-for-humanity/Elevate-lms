@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-hair-03-scalp-analysis-disorders",
+  "moduleSlug": "cosmetology-hair-theory-scalp-analysis",
+  "title": "Scalp and Hair Analysis: Disorders, Conditions and Referral Lines",
+  "type": "lesson",
+  "durationMinutes": 200,
+  "hourCategory": "Hair Theory, Scalp & Hair Analysis",
+  "objectives": [
+    "Perform a systematic scalp and hair analysis in a fixed sequence and record findings factually",
+    "Recognize common scalp and hair disorders — dandruff types, seborrheic dermatitis, psoriasis, traction and breakage — by observation",
+    "State the referral line: which findings stop a service and go to a medical professional, and which are manageable in the salon"
+  ],
+  "keyTerms": [
+    {
+      "term": "Pityriasis (dandruff)",
+      "definition": "Accelerated shedding of scalp skin cells appearing as flakes: dry type (pityriasis simplex) with small loose flakes, and steatoides type with waxy, greasy scales that may accompany irritation."
+    },
+    {
+      "term": "Seborrheic dermatitis",
+      "definition": "An inflammatory condition with yellowish, greasy scales and redness, common at the scalp margins, brows and behind the ears; severe or spreading cases are referred, not treated."
+    },
+    {
+      "term": "Psoriasis",
+      "definition": "A chronic condition producing silvery, plaque-like scales on reddened skin; not contagious, but services avoid broken plaques and medical management is the client's physician's role."
+    },
+    {
+      "term": "Alopecia",
+      "definition": "Hair loss in its forms: areata (round patches), androgenetic (pattern thinning), traction (from sustained tension styling) and totalis/universalis; cosmetologists observe and refer — never diagnose a cause."
+    },
+    {
+      "term": "Trichoptilosis and trichorrhexis nodosa",
+      "definition": "Hair-shaft defects: split ends (trichoptilosis) and fragile nodes that break mid-shaft (trichorrhexis nodosa) — managed by cutting and care, classic examination vocabulary."
+    },
+    {
+      "term": "Pediculosis capitis",
+      "definition": "Head-lice infestation — a parasitic condition that stops service until treated and cleared, covered in Module 1."
+    }
+  ],
+  "contentHtml": "<h2>Scalp and Hair Analysis: Disorders, Conditions and Referral Lines</h2><p>Analysis is a sequence, not a glance. Work it the same way every time: consult first (what has changed, what products and medications, what does the client notice), then observe under good light — part the hair in sections and read the scalp zone by zone for color, scaling, lesions, oiliness and hair density — then touch: feel the scalp's condition and the hair's properties from the previous lesson, then record in factual language. 'Flaking at the crown, greasy yellowish scales, client reports itching for two weeks' is a record. 'She has seborrheic dermatitis' is a diagnosis, and diagnosis is outside your license no matter how sure you are. The record describes; the physician names.</p><p>Know the common findings cold. Dandruff (pityriasis) is accelerated cell turnover visible as flakes — the dry simplex type sheds small, loose, white flakes; the steatoides type forms larger, greasy, yellowish, waxy scales that stick, and when it arrives with redness and itching it is shading toward seborrheic dermatitis, an inflammatory condition of oil-rich zones: scalp margins, eyebrows, behind the ears. Mild flaking is managed in the salon with appropriate shampoo service and home-care advice; inflamed, spreading or weeping conditions are referred. Psoriasis shows as well-defined plaques with silvery scales, often at the hairline and elbows; it is not contagious — a fact clients and coworkers both get wrong — but you do not scrape plaques, and chemical services stay off broken skin.</p><p>Hair loss has its own vocabulary and its own restraint. Alopecia areata appears as smooth round patches. Androgenetic thinning follows patterns — widening part in women, recession and crown thinning in men. Traction alopecia is the one your industry causes: sustained tension from tight braids, ponytails and extensions thins the hairline, and the professional response is to name the tension pattern factually, change the styling, and refer if it progresses. Hair-shaft defects round out the list: trichoptilosis is split ends, trichorrhexis nodosa is the fragile node that snaps mid-shaft, and both are managed by the scissors and by care — they are among the few findings where the salon itself is the treatment.</p><p>The referral line, stated once and applied always: anything contagious (lice, tinea), anything inflamed, oozing, painful or rapidly changing, any lump or lesion you cannot identify, and any hair loss with patches, scarring or sudden onset — stops the relevant service and goes to a medical professional. Everything else is recorded, worked around carefully, and monitored across visits, which is why the analysis record from the last visit is part of this visit's analysis.</p><h3>Procedure — work through it in this order</h3><ol><li>Consult: ask what has changed — products, medications, symptoms, timeline — and listen before you touch.</li><li>Observe: part in sections under good light; read every zone for color, scale type, lesions, oiliness and density change.</li><li>Palpate and test: scalp condition by touch; hair properties per the previous lesson's tests.</li><li>Classify each finding: serve normally, serve with precautions and record, or stop and refer.</li><li>Record factually — appearance, location, client's own words — with no diagnostic labels.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Your record for a client with greasy yellowish scales and redness at the hairline should read:",
+        "choices": [
+          "'Seborrheic dermatitis — moderate'",
+          "'Greasy yellowish scales with redness at the front hairline; client reports itching for two weeks'",
+          "'Dandruff, probably from not washing'",
+          "'Skin condition — see doctor'"
+        ],
+        "answerIndex": 1,
+        "rationale": "Records describe observations and the client's words. Naming the condition is diagnosis, outside cosmetology scope.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Psoriasis on the scalp is best characterized as:",
+        "choices": [
+          "Contagious and a reason to refuse all future service",
+          "A chronic, non-contagious condition with silvery plaques; avoid broken skin and leave management to the client's physician",
+          "A fungal infection treated with salon shampoo",
+          "Caused by poor hygiene"
+        ],
+        "answerIndex": 1,
+        "rationale": "Psoriasis is not contagious. Salon care works around intact plaques and never treats the condition.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Trichorrhexis nodosa refers to:",
+        "choices": [
+          "A fungal scalp infection",
+          "Fragile nodes along the hair shaft that break mid-shaft — a shaft defect managed by cutting and care",
+          "A type of lice",
+          "Excess oil production"
+        ],
+        "answerIndex": 1,
+        "rationale": "Trichorrhexis nodosa is a hair-shaft defect (fragile nodes), paired in exam vocabulary with trichoptilosis (split ends).",
+        "type": "recall"
+      },
+      {
+        "prompt": "A new client has smooth, round patches of complete hair loss. The correct action is:",
+        "choices": [
+          "Recommend a growth serum from retail",
+          "Record the observation factually, provide gentle services that avoid speculation, and refer her to a medical professional for evaluation",
+          "Tell her it is alopecia areata and will likely regrow",
+          "Refuse all services permanently"
+        ],
+        "answerIndex": 1,
+        "rationale": "Patchy loss (the areata pattern) is observed, recorded and referred — never diagnosed or prognosis-promised in the salon.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which finding does NOT by itself stop a haircut service?",
+        "choices": [
+          "Live head lice",
+          "An oozing, inflamed scalp lesion",
+          "Dry, loose dandruff flakes with no redness or irritation",
+          "Suspected tinea capitis"
+        ],
+        "answerIndex": 2,
+        "rationale": "Mild dry flaking without inflammation is manageable in-salon. Contagion and inflamed/broken skin stop service.",
+        "type": "recall"
+      }
+    ]
+  }
+}

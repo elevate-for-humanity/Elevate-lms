@@ -1,0 +1,105 @@
+{
+  "slug": "nail-v2-13-anatomy-hand-arm-skin",
+  "moduleSlug": "nail-v2-m04-nail-anatomy-disorders",
+  "title": "Anatomy of the Hand, Arm & Skin Essentials for Nail Technicians",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "hourCategory": "Nail Anatomy & Disorders",
+  "objectives": [
+    "Identify the major bones, muscles and joints of the hand and forearm relevant to massage and service positioning",
+    "Describe skin structure (epidermis, dermis) and its functions for the nail technician",
+    "Recognize anatomical limits: carpal tunnel area, arthritis, and fragile skin"
+  ],
+  "keyTerms": [
+    {
+      "term": "Carpals / metacarpals / phalanges",
+      "definition": "The bone groups of wrist (8 carpals), palm (5 metacarpals) and fingers (14 phalanges)."
+    },
+    {
+      "term": "Flexors and extensors",
+      "definition": "Forearm muscle groups that close (flex) and open (extend) the fingers; their tendons cross the wrist."
+    },
+    {
+      "term": "Epidermis",
+      "definition": "The thin, protective outer skin layer without blood vessels; the layer cosmetic nail services may touch."
+    },
+    {
+      "term": "Dermis",
+      "definition": "The living layer under the epidermis containing nerves, vessels, glands and collagen."
+    },
+    {
+      "term": "Carpal tunnel",
+      "definition": "The wrist passage carrying the median nerve and flexor tendons; pressure and repetitive strain here cause real injury."
+    },
+    {
+      "term": "Contraindication",
+      "definition": "A condition that makes a service unsafe or requires it to be modified or deferred."
+    }
+  ],
+  "contentHtml": "<p>Your work sits on anatomy. The hand has 27 bones: 8 carpals in the wrist, 5 metacarpals in the palm, and 14 phalanges in the fingers (3 per finger, 2 in the thumb). The muscles that move the fingers mostly live in the forearm \u2014 flexors on the underside curl the fingers, extensors on top open them \u2014 and their tendons glide through the wrist. Two service consequences follow. First, massage works along muscle and tendon directions, never grinding across joints. Second, the carpal tunnel \u2014 the median nerve's passage through the wrist \u2014 is why both you and your client need neutral wrist positioning: your own career longevity depends on not flexing your wrist under load for 30 years, and a client's hand is supported, never bent back and held.</p>\n<p><strong>Skin, the organ you actually touch.</strong> The epidermis is the thin outer layer \u2014 no blood vessels, constantly shedding; it is the only layer cosmetic services address. The dermis beneath holds nerves, blood vessels, sweat and oil glands, and collagen; it is living, reactive tissue. Skin functions that matter at the table: barrier (keeps pathogens out, water in), sensation (your early-warning system during filing \u2014 a client's flinch is data), temperature regulation, and excretion. Aging skin thins, tears easily and bruises under pressure; diabetic and anticoagulated clients' skin heals slowly \u2014 both facts return with force in the pedicure lesson.</p>\n<p><strong>Anatomical limits you must respect.</strong> Arthritic joints are supported and never forced through range of motion during massage or positioning. A client with carpal tunnel symptoms (numbness, tingling in the thumb and first fingers) gets gentle handling and no deep wrist pressure. Swelling, unexplained lumps, sudden color change or a hand that is hot to the touch are observation-and-refer items, not massage opportunities. Anatomy knowledge in this trade is mostly knowing where the edges are \u2014 the service is cosmetic; the structures are medical-grade real.</p><p>Apply the anatomy to your own setup before you apply it to a client. Your chair height should let your forearms rest roughly level with the table so your wrists stay neutral; your client's hand rests on a support at a height that keeps their wrist neutral too, with fingers relaxed rather than splayed under tension. Watch for the small signs during services: a client repeatedly shaking her hand (tingling \u2014 reposition and lighten up), guarding a joint (support it, reduce range), or skin that blanches and stays blanched under pressure (too much, for too long). Anatomy in this trade is not an exam subject you pass and shelve; it is the background reasoning behind a hundred small kindnesses that clients experience as 'she has gentle hands.' Gentle hands are knowledgeable hands.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "How many bones are in the hand (including wrist)?",
+        "choices": [
+          "14",
+          "27",
+          "21",
+          "32"
+        ],
+        "answerIndex": 1,
+        "rationale": "8 carpals + 5 metacarpals + 14 phalanges = 27.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The muscles that curl and open the fingers are located mainly in the:",
+        "choices": [
+          "Fingertips",
+          "Forearm",
+          "Palm only",
+          "Upper arm"
+        ],
+        "answerIndex": 1,
+        "rationale": "Flexors and extensors sit in the forearm; tendons cross the wrist to the fingers.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which skin layer contains nerves and blood vessels?",
+        "choices": [
+          "Epidermis",
+          "Dermis",
+          "Stratum corneum",
+          "Cuticle"
+        ],
+        "answerIndex": 1,
+        "rationale": "The dermis is the living layer with nerves, vessels and glands.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During massage on an arthritic hand, you:",
+        "choices": [
+          "Work the joints through full range of motion",
+          "Support the joints and never force movement",
+          "Apply deep pressure to stiff joints",
+          "Skip the client entirely"
+        ],
+        "answerIndex": 1,
+        "rationale": "Support, gentle pressure, no forced range of motion.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A client's flinch during filing is best understood as:",
+        "choices": [
+          "Dramatics",
+          "Sensation doing its job \u2014 data that you are too deep, too hot or too fast",
+          "A request for more pressure",
+          "Nothing to act on"
+        ],
+        "answerIndex": 1,
+        "rationale": "Skin sensation is the early-warning system; respond to it immediately.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

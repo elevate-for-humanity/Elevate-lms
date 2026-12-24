@@ -1,0 +1,117 @@
+{
+  "slug": "barber-hair-06-chemical-color-relaxer-theory",
+  "moduleSlug": "barber-hair-scalp-theory",
+  "title": "Chemical Services Theory: Colour, Relaxers and Texturisers — With Numbers",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "hourCategory": "Hair & Scalp Theory, Disorders & Treatments",
+  "objectives": [
+    "Explain the level system (1–10), the colour wheel's neutralisation rules and developer volumes (10/20/30/40) with lift amounts",
+    "Distinguish relaxer families — sodium hydroxide (lye), no-lye (calcium/guanidine hydroxide), ammonium thioglycolate — by pH, strength and use",
+    "State the complete pre-service protocol: consultation, patch test 24–48 hours prior, strand test, base protection, and the records each requires"
+  ],
+  "keyTerms": [
+    {
+      "term": "level system",
+      "definition": "The 1–10 scale of hair lightness: 1 is black, 10 is lightest blonde. Colour work is planned as current level → target level."
+    },
+    {
+      "term": "developer volume",
+      "definition": "The strength of hydrogen peroxide developer: 10 vol (~3%, deposit/minimal lift), 20 vol (~6%, up to ~2 levels lift, grey coverage standard), 30 vol (~9%, ~3 levels), 40 vol (~12%, ~4 levels, high-lift only with care)."
+    },
+    {
+      "term": "neutralisation (colour)",
+      "definition": "Complementary colours cancel: violet cancels yellow, blue cancels orange, green cancels red — the basis of toner selection."
+    },
+    {
+      "term": "sodium hydroxide relaxer",
+      "definition": "'Lye' relaxer, pH ~12–14, the strongest and fastest family; does not require a pre-shampoo, is not mixed, and demands base protection and precise timing."
+    },
+    {
+      "term": "no-lye relaxer",
+      "definition": "Calcium hydroxide/guanidine carbonate systems, pH ~12–13, mixed before use; gentler-feeling but drying (calcium build-up), suited to sensitive scalps and fine hair with correct timing."
+    },
+    {
+      "term": "patch test / strand test",
+      "definition": "Patch test: product behind the ear or inner elbow 24–48 hours before service to screen allergy. Strand test: product on a cut or hidden strand to verify processing time, result and hair condition before committing the head."
+    }
+  ],
+  "contentHtml": "<p>Chemical services are planned on two scales. The level system numbers lightness from 1 (black) to 10 (lightest blonde); every colour plan is a subtraction problem — target level minus current level equals levels of lift required — and developer volume supplies the lift: 10 volume deposits with minimal lift, 20 volume lifts up to about 2 levels and is the grey-coverage standard, 30 volume lifts about 3, and 40 volume about 4 and is reserved for high-lift work on hair in strong condition. Tone runs on the colour wheel: unwanted yellow is neutralised by violet, orange by blue, red by green. A plan that cannot state its levels, its volume and its neutralising tone is not a plan yet.</p><p>Relaxers permanently straighten by breaking disulfide bonds (Lesson 1) and they divide into families with different handling. Sodium hydroxide ('lye') relaxers run pH 12–14, come in strengths (mild for fine/colour-treated, regular for normal, super for coarse/resistant), work fastest, and are unforgiving of overlap and delay. No-lye systems (calcium hydroxide cream mixed with guanidine carbonate activator) run pH 12–13, process more slowly and suit sensitive scalps, but deposit calcium that dries hair over time and needs chelating care. Ammonium thioglycolate ('thio') is the perm-family chemistry, usable as a low-pH texturising option for mild softening. Texturisers are relaxer chemistry applied for a short, controlled time to loosen — not remove — the curl pattern. All of them share the non-negotiables: never on a scalp with abrasions or irritation, never over incompatible prior chemistry (thio and hydroxide are incompatible — layering them breaks hair), and never without the test protocol below.</p><p>The pre-service protocol is identical in structure for colour and relaxers, and it is where professionals are made. Consultation: hair history for at least the past year's chemistry, medications and scalp state, recorded on the card. Patch test for colour products: a small amount behind the ear or in the inner elbow, left undisturbed, read at 24–48 hours — any redness, itching, swelling or blistering cancels the service. Strand test: the exact product, on a hidden strand, processed and checked for result, timing and condition. Scalp and hairline protection for relaxers: base cream on the scalp (for sensitive clients and all retouches per manufacturer), protective cream on hairline and ears. Timing is taken from the strand test and the manufacturer's chart — never from the client's patience or the shop's schedule — and the whole service, products, strengths, times and results, is written on the client card before the client leaves.</p><h3>The procedure</h3><ol><li>Write the colour plan arithmetic for a practice case: current level, target level, levels of lift, developer volume chosen, neutralising tone.</li><li>Match three client profiles to relaxer families and strengths (fine + sensitive scalp; normal virgin hair; coarse resistant hair) with pH stated for each choice.</li><li>Perform a patch test on a practice partner (behind the ear) and write the 24–48-hour reading instructions you give them.</li><li>Run a strand test with the service product: record start time, check at 5-minute intervals, and record the processing endpoint and hair condition.</li><li>Complete the pre-service card: history, patch-test date/result, strand-test result, products and strengths selected, base plan.</li></ol><h3>Worked example</h3><p>Worked example — the level problem. A client's hair is a natural level 4 (medium brown) with 40% grey; the target is level 7 (medium blonde) with full grey coverage. Lift required: 7 − 4 = 3 levels. Developer choice: 30 volume supplies ~3 levels of lift; 20 volume's ~2 levels would land short at about level 6. The grey percentage argues for a formula with a natural (neutral) base series for coverage, with a violet-based tone check at the bowl because lifted level-7 hair exposes yellow. Every number in that plan was decided before a tube was opened — that is what 'theory' means in a working shop.</p><h3>Safety and scope</h3><p>Patch test 24–48 hours ahead, strand test before commitment, no chemistry on broken or irritated scalp, no hydroxide over thio (or thio over hydroxide), no service over failed elasticity, and timing from the test and the chart — never from the clock on the wall. Chemical services are the highest-injury services in the trade; the protocol is the service.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A client at level 4 targets level 7. Required lift and the standard developer choice are:",
+        "choices": [
+          "2 levels; 20 volume",
+          "3 levels; 30 volume",
+          "3 levels; 10 volume",
+          "4 levels; 40 volume"
+        ],
+        "answerIndex": 1,
+        "rationale": "7 − 4 = 3 levels of lift; 30 volume supplies about 3 levels.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Unwanted yellow tones after lifting are neutralised by:",
+        "choices": [
+          "Blue",
+          "Green",
+          "Violet",
+          "Red"
+        ],
+        "answerIndex": 2,
+        "rationale": "Violet opposes yellow on the colour wheel.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The patch test is performed:",
+        "choices": [
+          "During the service, on the scalp",
+          "24–48 hours before the service, behind the ear or inner elbow, and read for reaction before proceeding",
+          "Only if the client asks",
+          "After the service if itching starts"
+        ],
+        "answerIndex": 1,
+        "rationale": "Patch tests screen allergy 24–48 hours in advance; any reaction cancels the service.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Sodium hydroxide relaxers typically run at pH:",
+        "choices": [
+          "7–8",
+          "9–10",
+          "12–14",
+          "4–5"
+        ],
+        "answerIndex": 2,
+        "rationale": "Hydroxide relaxers are the strongest family at pH ~12–14.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why must hydroxide relaxer never be applied over thio-treated hair?",
+        "choices": [
+          "The colour would be wrong",
+          "The chemistries are incompatible — layering them breaks the hair",
+          "It is only a pricing rule",
+          "Thio hair is too clean"
+        ],
+        "answerIndex": 1,
+        "rationale": "Thio and hydroxide are incompatible systems; layering breaks hair.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: A strand test on previously lightened hair shows the strand stretching and gumming at 8 minutes into a relaxer application test. The decision is:",
+        "choices": [
+          "Proceed — 8 minutes is short",
+          "Do not perform the relaxer; the strand test has shown the hair cannot take the chemistry — offer conditioning care and alternatives",
+          "Proceed at half time",
+          "Switch to a super-strength product to finish faster"
+        ],
+        "answerIndex": 1,
+        "rationale": "A failing strand test vetoes the service; the test exists precisely to make this call before the head is committed.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "slug": "ai-v2-09-evaluating-llm-output",
+  "moduleSlug": "data-evaluation",
+  "title": "Evaluating LLM Output: Test Sets, Rubrics, and Error Analysis",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "Data Handling & Evaluation",
+  "objectives": [
+    "Build a golden test set of at least 50 representative cases with expected properties per case",
+    "Score LLM output with a mix of exact checks, rubric judgements, and human review sampling, and state what each catches",
+    "Run an error analysis: cluster failures into categories and rank fixes by failure frequency \u00d7 severity",
+    "Compute an acceptance rate with a sample-size caveat and decide ship / no-ship against a pre-set bar"
+  ],
+  "keyTerms": [
+    {
+      "term": "Golden set",
+      "definition": "A fixed, versioned set of representative inputs with expected outputs or properties, used to score every change to a prompt or model. Changes are judged against it, never against vibes."
+    },
+    {
+      "term": "Rubric",
+      "definition": "An explicit scoring guide \u2014 e.g. groundedness, completeness, tone, each 0\u20132 with written anchors \u2014 that makes human or model judgements repeatable."
+    },
+    {
+      "term": "LLM-as-judge",
+      "definition": "Using a model to score outputs against a rubric. Fast and scalable, but it inherits model biases; it must itself be validated against human scores on a sample."
+    },
+    {
+      "term": "Error analysis",
+      "definition": "Reading actual failures, clustering them into named categories, and counting. The step that turns 'quality is meh' into a ranked fix list."
+    },
+    {
+      "term": "Acceptance rate",
+      "definition": "The fraction of outputs meeting the bar on the golden set. Meaningful only with its sample size: 19/20 and 190/200 are both 95% and are not the same evidence."
+    },
+    {
+      "term": "Regression",
+      "definition": "A change that improves new cases while breaking previously passing ones. Only a fixed golden set, re-run whole, detects it."
+    }
+  ],
+  "contentHtml": "<p>LLM features fail the old testing playbook: there is no single correct string to assert against. The replacement discipline has three layers. First, a golden set: 50\u2013200 fixed, representative inputs \u2014 real user requests, including the awkward, ambiguous, and adversarial ones \u2014 each with expected properties (must mention the refund window; must not quote a price; must refuse this request). The set is versioned like code, and every prompt or model change is scored against the whole set, because a change that fixes three cases and silently breaks five is a regression, and only the full re-run sees it.</p><p>Second, scoring in layers matched to what each catches. Exact and programmatic checks (valid JSON, contains the order number, under 120 words, no banned phrase) are cheap, deterministic, and should run on 100% of outputs. Rubric scoring \u2014 groundedness, completeness, tone, each anchored 0\u20132 \u2014 handles the judgement calls, by a human on a sample or by an LLM-as-judge on the whole set after the judge has itself been validated: score 50 outputs both ways and require agreement within one point on at least 90% before trusting the judge at scale. Human review of a random sample remains the ground truth layer; its job is catching what neither checks nor rubrics imagined.</p><p>Third, error analysis, the highest-value hour in LLM engineering. Take every failing case from a run \u2014 say 23 failures in 200 \u2014 and read them. Cluster: 9 are missing the refund window (a prompt omission), 6 quote a stale price (a grounding failure \u2014 the retrieval layer, Module 5), 5 are tone violations (rubric anchor unclear), 3 are refusals of legitimate requests (an over-broad safety instruction). Now the fix list is ranked by count \u00d7 severity, each fix has an owner layer, and the next run measures whether the cluster shrank. Teams that skip this step iterate prompts by superstition; teams that do it improve on a schedule.</p><p>Report results like an engineer: acceptance rate with its denominator and a pre-set bar. '47/50 passed (94%) against a bar of 90%, judge validated at 92% agreement with human scores, top failure cluster: stale prices (6)' is a shippable statement. 'Seems much better now' is not. Small samples get small confidence: 19/20 and 190/200 both read 95%, but the first is compatible with a true rate near 75% and the second is not \u2014 which is why golden sets grow toward 200 cases for anything customer-facing.</p><ol><li>Freeze the golden set before tuning: representative, versioned, with expected properties per case.</li><li>Layer the scoring: programmatic checks on everything, rubric on samples, humans on a random slice.</li><li>Validate any LLM-as-judge against human scores on at least 50 outputs before trusting it at scale.</li><li>Cluster every failure, rank by frequency \u00d7 severity, and re-run the whole set after each fix.</li></ol><pre><code># Layered scoring: exact checks on 100%, rubric on the sample, clusters for fixes\ndef exact_checks(case, output: str) -&gt; list[str]:\n    fails = []\n    if case[&quot;must_contain&quot;] and case[&quot;must_contain&quot;] not in output:\n        fails.append(&quot;missing_required_content&quot;)\n    if case[&quot;must_not_contain&quot;] and case[&quot;must_not_contain&quot;] in output:\n        fails.append(&quot;forbidden_content&quot;)\n    if len(output.split()) &gt; case[&quot;max_words&quot;]:\n        fails.append(&quot;too_long&quot;)\n    return fails\n\nresults = {}\nfor case in golden_set:                       # fixed, versioned \u2014 run it whole\n    out = run_feature(case[&quot;input&quot;])\n    results[case[&quot;id&quot;]] = exact_checks(case, out)\n\nfailures = {k: v for k, v in results.items() if v}\nfrom collections import Counter\nclusters = Counter(f for v in failures.values() for f in v)\nprint(f&quot;acceptance: {len(results) - len(failures)}/{len(results)}&quot;)\nprint(clusters)   # e.g. Counter({&#x27;missing_required_content&#x27;: 9, &#x27;forbidden_content&#x27;: 6})\n# Rank fixes by cluster size x severity. Re-run the WHOLE set after each fix.</code></pre><p>A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A prompt change fixes the 3 cases you were staring at. Before shipping, you must\u2026",
+        "choices": [
+          "Ship \u2014 the fix is visible",
+          "Re-run the entire golden set; a change that fixes 3 and breaks 5 is a regression only the full run detects",
+          "Ask the model if the new prompt is better",
+          "Test 3 new cases"
+        ],
+        "answerIndex": 1,
+        "rationale": "Golden sets are re-run whole, every change. That is what they are for.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "An LLM-as-judge agrees with human rubric scores within one point on 31 of 50 sampled outputs (62%). Verdict?",
+        "choices": [
+          "Good enough \u2014 judges are approximate",
+          "Not validated: the standard here is \u226590% agreement before the judge is trusted at scale; fix the rubric anchors or judge prompt first",
+          "Use it only on Mondays",
+          "Average its scores with a coin flip"
+        ],
+        "answerIndex": 1,
+        "rationale": "An unvalidated judge manufactures numbers. Validate the measurer before measuring.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "23 failures cluster as: 9 missing required content, 6 stale prices, 5 tone, 3 over-refusals. First fix?",
+        "choices": [
+          "The over-refusals \u2014 they feel worst",
+          "The 9-case missing-content cluster \u2014 largest count, and severity-ranked first unless a smaller cluster is far more severe",
+          "Rewrite the whole prompt from scratch",
+          "Add more golden cases"
+        ],
+        "answerIndex": 1,
+        "rationale": "Error analysis ranks by frequency \u00d7 severity and fixes the top cluster first, at its owner layer.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "'95% acceptance' is reported for two systems, one on 20 cases, one on 200. The difference?",
+        "choices": [
+          "None \u2014 95% is 95%",
+          "The 20-case result is weak evidence, compatible with a much lower true rate; the 200-case result pins the rate down far more tightly",
+          "The 20-case system is faster",
+          "Percentages need decimals"
+        ],
+        "answerIndex": 1,
+        "rationale": "Always report the denominator. Sample size is part of the claim.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Which check belongs in the programmatic layer rather than the rubric layer?",
+        "choices": [
+          "Is the tone warm?",
+          "Does the output parse as valid JSON and stay under 120 words?",
+          "Is the explanation complete?",
+          "Would a customer like this?"
+        ],
+        "answerIndex": 1,
+        "rationale": "Deterministic properties get deterministic checks \u2014 cheap, exact, on 100% of outputs.",
+        "type": "recall"
+      }
+    ]
+  }
+}

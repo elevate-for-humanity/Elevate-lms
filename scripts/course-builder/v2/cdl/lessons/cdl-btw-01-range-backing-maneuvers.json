@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-btw-01-range-backing-maneuvers",
+  "moduleSlug": "cdl-behind-the-wheel",
+  "title": "BTW Range I: Backing Maneuvers (Supervised, In-Person)",
+  "type": "lesson",
+  "durationMinutes": 600,
+  "hourCategory": "Behind-the-Wheel Range & Public Road",
+  "objectives": [
+    "Perform straight-line backing within the lane for the full course distance without boundary crossings",
+    "Perform offset backing left and right, ending straight and centered in the target lane",
+    "Perform the alley dock, ending with the trailer straight in the space and its rear inside the stop box"
+  ],
+  "keyTerms": [
+    {
+      "term": "Range session",
+      "definition": "Supervised practice on a closed course with marked lanes and cones replicating test dimensions. All BTW proficiencies are instructor-observed and signed."
+    },
+    {
+      "term": "Setup position",
+      "definition": "The vehicle's placement before the maneuver begins. Instructors grade the setup as part of the maneuver: a correct setup makes the back nearly automatic."
+    },
+    {
+      "term": "Pull-up",
+      "definition": "Driving forward to correct trailer angle or position during a maneuver. Pull-ups are permitted and expected; they cost nothing but pride."
+    },
+    {
+      "term": "Encroachments",
+      "definition": "Touching or crossing a boundary line or cone with any part of the vehicle — scored errors on the skills test."
+    },
+    {
+      "term": "GOAL (range standard)",
+      "definition": "Get Out And Look is permitted during practice and, within test rules, on the exam; on the range it is used whenever the picture in the mirrors is incomplete."
+    },
+    {
+      "term": "Reference points",
+      "definition": "Fixed visual relationships (mirror views, cone positions relative to the trailer) the driver uses to time steering inputs for each maneuver."
+    }
+  ],
+  "contentHtml": "SUPERVISED IN-PERSON PRACTICE: This lesson is taught and assessed behind the wheel, on the range or the public road, with a qualified instructor in the vehicle. The reading below prepares you for the session; it does not complete it. No behind-the-wheel hour in this program is earned online, and no proficiency is signed off from a quiz. <p>The range is where Module 3's backing theory becomes muscle. You will work the three scored maneuvers in test dimensions, with an instructor beside you, in this order: <strong>straight-line backing</strong> first, because it isolates the core skill — reading the trailer's drift in the mirrors and correcting it with small, early steering — without geometry. The standard is a full-length back inside the lane, no boundary contact, at walking pace. Your instructor will have you narrate what the trailer is doing ('drifting left, correcting') until the narration and the hands agree.</p><p><strong>Offset backing</strong> adds the lane change in reverse: from the starting lane, back the combination into the adjacent lane — left offset and right offset are separate skills with mirrored reference points, and the right (blind-side) offset is where mirror discipline earns its keep. The setup is the maneuver: the angle you create in the first ten feet decides whether the last ten are a correction or a rescue. Expect your instructor to stop you mid-maneuver and ask what the trailer will do next; predicting the trailer is the skill, and steering is merely how you cash the prediction.</p><p><strong>The alley dock</strong> is the capstone: from a lane representing a street, back at 90 degrees into a dock space, finishing straight with the trailer's rear inside the stop box. It is the maneuver most like the job and the one where every earlier lesson reports — setup, reference points, GOAL when the picture is incomplete, pull-ups without shame. Your instructor will grade practice runs against the state rubric: encroachments, pull-ups used, final position, and time. The rubric is not a secret and neither is the standard: this lesson is complete when your signed proficiency sheet shows each maneuver performed to standard on consecutive runs, not once by luck.</p><p>Range rules are safety rules: no one walks the course while vehicles move except in the instructor's designated positions; spotters stay visible; engines off before anyone crosses behind a trailer; and any student may call a stop at any time for any safety concern, without penalty and without argument. You will spend ten hours in this lesson across multiple sessions. Fatigue degrades backing before it degrades anything else, so sessions are worked in rotations with observation time between — watching another student's geometry errors is instruction, not rest.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "During a practice back, your mirrors no longer show the target lane clearly. The range-standard action is what?",
+        "choices": [
+          "Continue — the setup was good",
+          "Stop, set the brake, and GOAL (get out and look) before continuing",
+          "Ask the instructor to back it for you",
+          "Speed up to finish the maneuver"
+        ],
+        "answerIndex": 1,
+        "rationale": "Incomplete picture = stop and look. The habit transfers directly to the job.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A pull-up during a maneuver is best described as what?",
+        "choices": [
+          "A failure of the maneuver",
+          "A normal, expected correction that costs nothing but pride",
+          "Prohibited on the range",
+          "Only for the alley dock"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pull-ups are part of professional backing, on the range and on the test.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The setup position matters because what?",
+        "choices": [
+          "It is graded separately for style",
+          "The angle created in the first feet decides whether the maneuver is a correction or a rescue",
+          "It saves fuel",
+          "It impresses the examiner only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Maneuvers are won in the setup.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Consecutive successful runs, rather than one success, are required for sign-off because what?",
+        "choices": [
+          "Instructors enjoy repetition",
+          "A single success can be luck; consecutive runs demonstrate a repeatable skill",
+          "The state counts total runs",
+          "Time must be filled"
+        ],
+        "answerIndex": 1,
+        "rationale": "Proficiency means repeatable, not occasional.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Who may call a safety stop on the range?",
+        "choices": [
+          "Only the lead instructor",
+          "Any student, at any time, without penalty",
+          "Only the driver in the seat",
+          "No one — sessions run to schedule"
+        ],
+        "answerIndex": 1,
+        "rationale": "Anyone can stop the range for safety.",
+        "type": "recall"
+      }
+    ]
+  }
+}

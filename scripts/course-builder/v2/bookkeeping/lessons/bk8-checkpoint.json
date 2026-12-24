@@ -1,0 +1,165 @@
+{
+  "slug": "bk8-checkpoint",
+  "moduleSlug": "bk-m08-quickbooks",
+  "title": "Checkpoint: QuickBooks Online Workflow (setup, banking feeds, month-end close)",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "QuickBooks Online Workflow (setup, banking feeds, month-end close)",
+  "objectives": [
+    "Demonstrate mastery of the core procedures in QuickBooks Online Workflow (setup, banking feeds, month-end close)",
+    "Apply the module's calculations accurately to restated figures",
+    "Identify the module's characteristic errors and their corrections"
+  ],
+  "keyTerms": [
+    {
+      "term": "QuickBooks Online (QBO)",
+      "definition": "Intuit's cloud accounting application; the company file holds the chart of accounts, transactions, and reports."
+    },
+    {
+      "term": "Opening balance",
+      "definition": "An account's balance at the start date of the QBO file, entered so reports continue seamlessly from the prior system."
+    },
+    {
+      "term": "Opening Balance Equity",
+      "definition": "The offset account QBO uses for opening balances; it must be cleared to real equity accounts once setup is complete."
+    },
+    {
+      "term": "Account type / detail type",
+      "definition": "QBO's two-level classification that determines where an account appears on reports; detail type drives statement placement."
+    },
+    {
+      "term": "Fiscal year start",
+      "definition": "The month the company's reporting year begins, set in QBO settings; it drives year-to-date reporting."
+    },
+    {
+      "term": "Bank feed connection",
+      "definition": "The live link importing bank and card transactions into QBO's banking center for categorization."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers <strong>QuickBooks Online Workflow (setup, banking feeds, month-end close)</strong>. It draws ten questions from the module's lessons \u2014 the worked examples, the procedures, and the error patterns \u2014 and it is the gate you pass before the next module builds on this material. Answer from the arithmetic and the rules, not from recognition: several questions restate the module's numbers in new combinations, so a memorized answer pattern will not carry you. If you miss a question, the rationale names the lesson concept to revisit; rework that concept's worked example with different numbers before retaking the checkpoint, because the next module assumes this material is settled \u2014 journals assume the equation, payroll assumes debits and credits, and the close assumes reconciliations. A checkpoint score shows readiness to proceed with the course. It does not by itself establish practical competence on live books; that evidence comes from the workbook drills, the simulations, and reviewed real-world practice.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Opening debits are $46,657.17 and identified credits total $39,609.44. The retained earnings opening balance is:",
+        "choices": [
+          "$86,266.61",
+          "$7,047.73",
+          "$0",
+          "$12,000"
+        ],
+        "answerIndex": 1,
+        "rationale": "$46,657.17 \u2212 $39,609.44 = $7,047.73, the accumulated prior profit.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Opening Balance Equity shows $7,047.73 six months after setup. This means:",
+        "choices": [
+          "The file is healthy",
+          "Setup was never finished; the balance must be journaled to real equity accounts so it reads zero",
+          "Profits are overstated",
+          "The bank feed is broken"
+        ],
+        "answerIndex": 1,
+        "rationale": "Opening Balance Equity is scaffolding and must be cleared to zero at setup.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why must opening receivables be entered by customer rather than as one lump sum?",
+        "choices": [
+          "The IRS requires customer names",
+          "Aging, statements, and applying collections all require open-invoice detail",
+          "It changes the total",
+          "QBO charges per lump sum"
+        ],
+        "answerIndex": 1,
+        "rationale": "Without detail there is nothing to collect against and no aging report.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Bank feeds should be connected to import starting:",
+        "choices": [
+          "One year back, always",
+          "The day after the opening balance date, to avoid duplicating recorded history",
+          "The date the company was founded",
+          "After the first reconciliation only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Feeds starting before the opening date duplicate transactions already in the file.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A loan account classified in QBO as an income detail type will:",
+        "choices": [
+          "Self-correct at year end",
+          "Misplace the loan on reports in a way journal entries cannot fix; classification must be corrected",
+          "Only affect the dashboard",
+          "Increase the loan balance"
+        ],
+        "answerIndex": 1,
+        "rationale": "Report placement follows account classification; wrong type means wrong statements.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A downloaded $612.44 bank charge matches a loan payment already recorded with its principal/interest split. The correct feed action is:",
+        "choices": [
+          "Add it as a new expense",
+          "Match it to the existing entry",
+          "Exclude the recorded entry",
+          "Categorize it to Miscellaneous"
+        ],
+        "answerIndex": 1,
+        "rationale": "Matching links the download to the existing entry; adding would duplicate the payment.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Card sales of $1,958 were already recorded; the bank deposit is $1,900 net of fees. The $58 difference is recorded as:",
+        "choices": [
+          "A reduction of revenue accounts only",
+          "Merchant fees expense, matched against the recorded sales",
+          "New revenue of $1,900",
+          "Owner income"
+        ],
+        "answerIndex": 1,
+        "rationale": "$1,958 recorded sales \u2212 $58 fees = $1,900 deposited; fees are an expense.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Moving $5,000 from checking to the business savings account is recorded in QBO as:",
+        "choices": [
+          "Other Income",
+          "An expense",
+          "A transfer between accounts",
+          "A loan"
+        ],
+        "answerIndex": 2,
+        "rationale": "Internal movements are transfers; they are neither income nor expense.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which bank rule is safest?",
+        "choices": [
+          "Text contains 'AMAZON' \u2192 Office Supplies, auto-add",
+          "Text contains 'COMCAST BUS' and amount $100\u2013$160 \u2192 Utilities:Internet, vendor Comcast, review before posting",
+          "Any deposit \u2192 Sales Revenue",
+          "Any charge under $500 \u2192 Miscellaneous"
+        ],
+        "answerIndex": 1,
+        "rationale": "Narrow, multi-condition rules with human review are the safe pattern.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A feed left unworked for a full quarter most likely produces:",
+        "choices": [
+          "No effect; feeds are automatic",
+          "Hundreds of stale decisions and growth in default or miscellaneous coding",
+          "Automatic reconciliation",
+          "Lower bank fees"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stale feeds invite bulk, careless categorization \u2014 the classic QBO file failure.",
+        "type": "recall"
+      }
+    ]
+  }
+}

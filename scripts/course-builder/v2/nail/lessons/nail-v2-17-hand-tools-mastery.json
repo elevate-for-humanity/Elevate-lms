@@ -1,0 +1,101 @@
+{
+  "slug": "nail-v2-17-hand-tools-mastery",
+  "moduleSlug": "nail-v2-m05-proper-use-of-tools",
+  "title": "Hand Tools Mastery: Clippers, Nippers, Pushers, Files & Buffers \u2014 With Grit Numbers",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Proper Use of Tools: Clippers, Buffers & Cuticle Pushers",
+  "objectives": [
+    "Select files and buffers by grit number for natural nails, enhancements and finishing",
+    "Use clippers, nippers and pushers with correct angle, pressure and scope limits",
+    "Apply tool-care rules: which tools are disinfected, which are single-use"
+  ],
+  "keyTerms": [
+    {
+      "term": "Grit",
+      "definition": "The abrasive coarseness number: lower is coarser. 80\u2013100 coarse (product removal/shaping enhancements), 180 medium, 240 fine (natural nails), 400+ finishing."
+    },
+    {
+      "term": "Cuticle pusher",
+      "definition": "A metal or orangewood tool used at a low angle to lift dead cuticle from the plate \u2014 never to dig at living tissue."
+    },
+    {
+      "term": "Nipper",
+      "definition": "A precision cutting tool for hangnails (dead skin only) and, in pedicure, for toenail trimming support \u2014 never for living cuticle."
+    },
+    {
+      "term": "Toenail clipper",
+      "definition": "A straight-edged, heavier clipper sized for toenails; toenails are cut straight across."
+    },
+    {
+      "term": "Buffer block",
+      "definition": "A foam-core abrasive (typically 180\u2013240+ grit faces) for refining and shine preparation."
+    }
+  ],
+  "contentHtml": "<p>Tools are where numbers start. <strong>Grit ladder \u2014 memorize it:</strong> 80 grit is very coarse (shaping and shortening hard enhancement product only \u2014 never on a natural nail); 100 grit coarse (enhancement shaping); 180 grit medium (enhancement refining, and the coarsest that may touch a natural nail's free edge with a light hand \u2014 most schools set 240 as the natural-nail shaping standard); 240 grit fine (natural-nail shaping and gentle surface work); 400 grit and above for refining and pre-shine. The rule underneath: the softer the surface, the higher the grit. A 100-grit file on a natural nail is not 'faster' \u2014 it shreds plate layers and starts splits.</p>\n<p><strong>Clippers.</strong> Fingernail clippers have a slight curve; toenail clippers are larger with a straight edge because toenails are cut <strong>straight across</strong> and never rounded at the corners \u2014 rounding invites ingrowns. Clip in small bites, never one squeeze across a thick nail, which can split the plate. <strong>Nippers</strong> are for hangnails \u2014 the dead torn strip only \u2014 using the tip of the jaw in tiny bites; the moment you are cutting a fold that bleeds, you have left your scope. <strong>Pushers</strong> work at a low, near-flat angle with a softened nail (after soak or remover), using small circular motions to lift dead cuticle from the plate; a steep angle and force dents the soft plate over the matrix and writes a dent that grows out for months.</p>\n<p><strong>Filing technique.</strong> Support the finger, file the free edge in controlled strokes from side toward center (or in one direction on fragile nails), check the shape against the cuticle line as your template, and keep the file off the skin. Buffers refine in descending grit order and stop at smooth \u2014 buffing to 'extra shine' weekly thins the plate measurably over a season.</p>\n<p><strong>Tool care closes the loop to Module 3:</strong> metal tools are cleaned and disinfected; files, buffers, orangewood sticks and foam blocks are porous and single-use per client (a file used in training on practice hands may be kept as your own labeled practice tool \u2014 never crossing to a client). A tool you cannot process is a tool you cannot use twice.</p><p>Build a personal tool discipline to close the lesson. Your implements are checked before every service: nipper jaws that meet cleanly without overlap, pusher edges smooth (a burred pusher scratches plate), clipper blades sharp (a dull clipper crushes rather than cuts and can split a thick toenail). Damaged tools leave service the moment they are noticed \u2014 a sprung nipper 'that still works' is how a hangnail trim becomes a cut. Keep your kit complete so you are never tempted to borrow a processed tool from another station mid-service; borrowing across stations is how clean/dirty separation quietly dies in busy salons. The tools module is short because the rules are few \u2014 and it is unforgiving because you will apply them ten thousand times.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The standard grit for shaping a natural fingernail is:",
+        "choices": [
+          "80",
+          "100",
+          "240",
+          "60"
+        ],
+        "answerIndex": 2,
+        "rationale": "240 grit is the natural-nail shaping standard; 80\u2013100 are for enhancement product only.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Toenails are cut:",
+        "choices": [
+          "Rounded at the corners",
+          "Straight across, in small bites",
+          "As short as possible",
+          "Pointed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Straight across prevents ingrown corners; small bites prevent splitting.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A cuticle pusher is used:",
+        "choices": [
+          "At a steep angle with force",
+          "At a low angle on a softened nail, lifting dead cuticle with small motions",
+          "To dig under the free edge deeply",
+          "To cut the eponychium"
+        ],
+        "answerIndex": 1,
+        "rationale": "Low angle, softened nail, gentle lift \u2014 steep force dents the plate over the matrix.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An 80-grit file is appropriate for:",
+        "choices": [
+          "A natural nail free edge",
+          "Shaping/shortening hard enhancement product only",
+          "Buffing to shine",
+          "A child's nails"
+        ],
+        "answerIndex": 1,
+        "rationale": "80 grit is enhancement-only; on natural nail it shreds plate layers.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A foam buffer block used on a client is then:",
+        "choices": [
+          "Disinfected for the next client",
+          "Single-use \u2014 discarded after that client",
+          "Kept in the client's drawer indefinitely",
+          "Washed and reused"
+        ],
+        "answerIndex": 1,
+        "rationale": "Porous buffers are single-use per client.",
+        "type": "recall"
+      }
+    ]
+  }
+}

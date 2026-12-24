@@ -1,0 +1,621 @@
+{
+  "slug": "culinary-final-examination",
+  "moduleSlug": "culinary-professional-development",
+  "title": "Culinary Apprenticeship — Final Examination",
+  "type": "exam",
+  "durationMinutes": 480,
+  "hourCategory": "Professional Development & Certification Review",
+  "objectives": [
+    "Demonstrate program-wide command of culinary standards across all twelve modules",
+    "Apply food-safety, technique, costing and service standards to examination questions sampled from every module",
+    "Meet the program's written completion standard at a passing score of 80 percent"
+  ],
+  "keyTerms": [
+    {
+      "term": "Stage (stahj)",
+      "definition": "A working trial or short unpaid/low-paid trial shift by which kitchens evaluate a cook and a cook evaluates a kitchen; its terms should be agreed in advance."
+    },
+    {
+      "term": "Knife roll standard",
+      "definition": "The professional's kit: chef's knife, paring, serrated, boning, steel, peeler, thermometer, tweezers and spoons — maintained, sharp and clean."
+    },
+    {
+      "term": "Professional communication",
+      "definition": "Call-backs, called 86s, early help requests and written hand-offs — the brigade's communication system treated as a personal standard, not a house rule."
+    },
+    {
+      "term": "Portfolio evidence",
+      "definition": "Station logs, yield records, photographs of plated work and certifications — documented proof of competence assembled during training."
+    },
+    {
+      "term": "Career ladder",
+      "definition": "Prep cook → line cook → station chef (chef de partie) → sous chef → executive chef, with pastry and garde manger as parallel tracks."
+    },
+    {
+      "term": "ServSafe Food Protection Manager",
+      "definition": "The National Restaurant Association certification this program targets — examination proctored, certification valid 5 years."
+    }
+  ],
+  "contentHtml": "<p>This is the written final examination for the Culinary Apprenticeship. It contains 48 questions sampled across all twelve modules, roughly in proportion to module hours — food safety, knife skills, stocks and sauces, cooking methods, proteins, vegetables and grains, breakfast and garde manger, baking and pastry, costing, operations, world cuisines and dietary practice, and professional standards. The passing score is 80 percent.</p><p>The examination is taken under supervised, proctored conditions. It verifies written command of the program's standards; it does not, by itself, establish practical cooking competence, which is evidenced by your signed station logs across the program, and it does not replace the ServSafe Food Protection Manager examination, which is administered separately under its own proctoring rules.</p><p>Answer from the standards as taught: temperatures, dimensions, ratios and procedures exactly as specified in the lessons. Show calculation work where a question involves yield, conversion or baker's percentages. When you have finished, complete the workbook's final section — the error-diagnosis worksheet — for every question you missed or guessed, tracing each to the standard and module it came from.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Final examination (Food Safety & Sanitation (ServSafe)): Which term is defined as follows? \"Removing food and soil from a surface — the step that must happen before sanitizing can work.\"",
+        "choices": [
+          "Sanitizing",
+          "Cleaning",
+          "Two-stage cooling",
+          "TCS food"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Cleaning in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Food Safety & Sanitation (ServSafe)): Which term is defined as follows? \"Cooling hot TCS food from 135°F to 70°F within 2 hours, then from 70°F to 41°F within the next 4 hours.\"",
+        "choices": [
+          "Ice-point calibration",
+          "Two-stage cooling",
+          "Pathogen",
+          "Concentration (ppm)"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Two-stage cooling in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Food Safety & Sanitation (ServSafe)): Which term is defined as follows? \"The lowest internal temperature a food must reach — and for some items hold — to reduce pathogens to safe levels, verified with a probe thermometer.\"",
+        "choices": [
+          "Two-stage cooling",
+          "TCS food",
+          "Minimum internal cooking temperature",
+          "Ready-to-eat food"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Minimum internal cooking temperature in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Food Safety & Sanitation (ServSafe)): Which term is defined as follows? \"Food that can be eaten without further preparation or cooking, such as salads, fruit and cooked items; it must never contact bare hands.\"",
+        "choices": [
+          "Two-stage cooling",
+          "Ready-to-eat food",
+          "Exclusion",
+          "Reheating standard"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Ready-to-eat food in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Knife Skills & Kitchen Fundamentals): Which term is defined as follows? \"The abrasive grade of a sharpening stone: ~1,000 grit repairs and reshapes; 3,000–6,000 grit refines and polishes the edge.\"",
+        "choices": [
+          "Whetstone grit",
+          "Burr",
+          "Julienne",
+          "Station setup"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Whetstone grit in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Knife Skills & Kitchen Fundamentals): Which term is defined as follows? \"The arrangement of board, tools, towels, pans and ingredients within reach of the cook's working position, mirrored to the order of the work.\"",
+        "choices": [
+          "Bolster",
+          "Burr",
+          "Chiffonade",
+          "Station setup"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Station setup in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Knife Skills & Kitchen Fundamentals): Which term is defined as follows? \"Complete preparation before cooking: every ingredient measured, cut and arranged in order of use, equipment set, so cooking never stops to search.\"",
+        "choices": [
+          "Mise en place",
+          "Dice (small, medium, large)",
+          "Brunoise",
+          "Bolster"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Mise en place in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Knife Skills & Kitchen Fundamentals): Which term is defined as follows? \"The thin foil of metal raised on the opposite side of the edge during sharpening; feeling the burr tells you the stone has reached the edge.\"",
+        "choices": [
+          "Honing",
+          "Julienne",
+          "Edge angle",
+          "Burr"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Burr in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Stocks, Soups & Sauces): Which term is defined as follows? \"White stock (chicken, veal or fish) thickened with a blond roux; mother of suprême and allemande.\"",
+        "choices": [
+          "Liaison",
+          "Velouté",
+          "Bisque",
+          "Depouillage"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Velouté in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Stocks, Soups & Sauces): Which term is defined as follows? \"A second, weaker stock made by re-simmering bones once more with fresh water and mirepoix; used in place of water, never sold as full stock.\"",
+        "choices": [
+          "Chowder",
+          "Fumet",
+          "Velouté",
+          "Remouillage"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Remouillage in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Stocks, Soups & Sauces): Which term is defined as follows? \"One of five foundational sauces — béchamel, velouté, espagnole, hollandaise, tomato — from which families of derivative (small) sauces are built.\"",
+        "choices": [
+          "Roux",
+          "Mother sauce",
+          "Velouté",
+          "Fumet"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Mother sauce in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Stocks, Soups & Sauces): Which term is defined as follows? \"The aromatic base of onion, carrot and celery in a 2:1:1 ratio by weight — 50 percent onion, 25 percent carrot, 25 percent celery.\"",
+        "choices": [
+          "Hollandaise",
+          "Bisque",
+          "Mirepoix",
+          "Velouté"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Mirepoix in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Cooking Methods: Dry Heat, Moist Heat, Combination): Which term is defined as follows? \"Combination cooking: sear first (dry heat), then simmer partially submerged in liquid (moist heat) in a covered vessel until tender.\"",
+        "choices": [
+          "Sauté",
+          "Deglazing",
+          "Resting",
+          "Braising"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Braising in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Cooking Methods: Dry Heat, Moist Heat, Combination): Which term is defined as follows? \"Flour, egg wash, crumbs — in that order, one hand dry and one hand wet — producing the coating for fried and pan-fried items.\"",
+        "choices": [
+          "Standard breading procedure",
+          "Blanching",
+          "Carryover cooking",
+          "Barding and larding"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Standard breading procedure in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Cooking Methods: Dry Heat, Moist Heat, Combination): Which term is defined as follows? \"The rise in internal temperature — typically 5–10°F in a roast — after a product leaves the heat, during resting.\"",
+        "choices": [
+          "Carryover cooking",
+          "Oil recovery time",
+          "Resting",
+          "Smoke point"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Carryover cooking in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Cooking Methods: Dry Heat, Moist Heat, Combination): Which term is defined as follows? \"The caramelized, browned residue left in a pan after searing; the flavor foundation of pan sauces.\"",
+        "choices": [
+          "Barding and larding",
+          "Fond",
+          "Smoke point",
+          "Deglazing"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Fond in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Cooking Methods: Dry Heat, Moist Heat, Combination): Which term is defined as follows? \"The browning reaction between proteins and sugars at high surface temperatures (from about 285°F at the surface), creating the flavor and crust of dry-heat cooking.\"",
+        "choices": [
+          "Fond",
+          "Resting",
+          "Maillard reaction",
+          "Steaming"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Maillard reaction in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Cooking Methods: Dry Heat, Moist Heat, Combination): Which term is defined as follows? \"Cooking by vapor over (not in) boiling water; preserves nutrients and texture and cooks without added fat.\"",
+        "choices": [
+          "Steaming",
+          "Standard breading procedure",
+          "Resting",
+          "Fond"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Steaming in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Proteins: Meat, Poultry, Seafood): Which term is defined as follows? \"The structural protein that makes hard-worked muscles tough under quick cooking and tender under long, moist cooking as it converts to gelatin.\"",
+        "choices": [
+          "Shellstock tag",
+          "Resting poultry",
+          "Live shellfish rule",
+          "Connective tissue (collagen)"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Connective tissue (collagen) in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Proteins: Meat, Poultry, Seafood): Which term is defined as follows? \"Holding beef under controlled temperature, humidity and airflow for weeks to concentrate flavor and tenderize; distinct from wet aging in vacuum packaging.\"",
+        "choices": [
+          "Spatchcocking",
+          "Cross-contamination risk",
+          "Dry aging",
+          "Trussing"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Dry aging in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Proteins: Meat, Poultry, Seafood): Which term is defined as follows? \"Marketing terms for fish handled for raw service; raw service in this program follows the Food Code freezing requirements for parasite destruction.\"",
+        "choices": [
+          "Dry aging",
+          "Live shellfish rule",
+          "Airline breast",
+          "Sashimi-grade / sushi-grade"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Sashimi-grade / sushi-grade in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Proteins: Meat, Poultry, Seafood): Which term is defined as follows? \"Removing the backbone and flattening the bird so it cooks faster and more evenly, with more skin exposed to heat.\"",
+        "choices": [
+          "Dry aging",
+          "Spatchcocking",
+          "Cross-contamination risk",
+          "165°F standard"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Spatchcocking in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Proteins: Meat, Poultry, Seafood): Which term is defined as follows? \"Cooking fish 8–10 minutes per inch of thickness, measured at the thickest point, across most methods.\"",
+        "choices": [
+          "Cross-contamination risk",
+          "Sashimi-grade / sushi-grade",
+          "Parasite-destruction freezing",
+          "Canadian rule (8–10 minute rule)"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Canadian rule (8–10 minute rule) in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Proteins: Meat, Poultry, Seafood): Which term is defined as follows? \"The minimum internal temperature for all poultry — whole, parts, ground and stuffed — measured in the thickest part of the thigh or breast.\"",
+        "choices": [
+          "Fabrication",
+          "USDA quality grades",
+          "Resting poultry",
+          "165°F standard"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of 165°F standard in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Vegetables, Grains, Pasta & Legumes): Which term is defined as follows? \"Lentils and split peas cook in 20–40 minutes without soaking; red lentils dissolve into purées and dals.\"",
+        "choices": [
+          "Lentils (no-soak legumes)",
+          "Carotenoids",
+          "Soaking",
+          "Pilaf method"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Lentils (no-soak legumes) in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Vegetables, Grains, Pasta & Legumes): Which term is defined as follows? \"The cooking liquid from chickpeas, which whips like egg white and serves as a binder and foaming agent in plant-based baking.\"",
+        "choices": [
+          "Complementary proteins",
+          "Aquafaba",
+          "Glazing",
+          "Lentils (no-soak legumes)"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Aquafaba in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Vegetables, Grains, Pasta & Legumes): Which term is defined as follows? \"Toasting grains in fat with aromatics before adding hot liquid (about 1:1 3/4 for rice pilaf), then covering and finishing — grains stay separate and flavored.\"",
+        "choices": [
+          "Complementary proteins",
+          "Pilaf method",
+          "Aquafaba",
+          "Glazing"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Pilaf method in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Vegetables, Grains, Pasta & Legumes): Which term is defined as follows? \"Fermented whole soybeans pressed into a firm cake; slices and crumbles, takes marinades, and fries to a crisp edge.\"",
+        "choices": [
+          "Risotto method",
+          "Complementary proteins",
+          "Tempeh",
+          "Carotenoids"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Tempeh in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Breakfast & Garde Manger): Which term is defined as follows? \"Meat cooked slowly in its own fat until it shreds, then packed under a fat cap — a preservation-born technique.\"",
+        "choices": [
+          "Griddle standard",
+          "Egg safety standards",
+          "Bound salad",
+          "Rillettes"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Rillettes in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Breakfast & Garde Manger): Which term is defined as follows? \"A salad bound with a dressing such as mayonnaise — potato salad, tuna salad — held at 41°F or below as a TCS food.\"",
+        "choices": [
+          "Rillettes",
+          "Terrine",
+          "Bound salad",
+          "Tempering (cheese service)"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Bound salad in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Breakfast & Garde Manger): Which term is defined as follows? \"A forcemeat or layered preparation cooked in a mold (also called a terrine), chilled, unmolded and sliced.\"",
+        "choices": [
+          "Home fries / hash browns",
+          "Rillettes",
+          "Terrine",
+          "Griddle standard"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Terrine in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Baking & Pastry Fundamentals): Which term is defined as follows? \"Creating alternating layers of dough and fat by rolling and folding; puff pastry reaches hundreds of layers through repeated turns.\"",
+        "choices": [
+          "Ganache",
+          "Foam method",
+          "Creaming method",
+          "Lamination"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Lamination in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Baking & Pastry Fundamentals): Which term is defined as follows? \"The final rise of shaped dough before baking; judged by the poke test — a dent that springs back slowly and incompletely is ready.\"",
+        "choices": [
+          "Nappe",
+          "Bulk fermentation",
+          "Proofing",
+          "Ganache"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Proofing in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Baking & Pastry Fundamentals): Which term is defined as follows? \"The rapid expansion in the first minutes of baking as gases expand and yeast gives a final push before it is killed near 140°F.\"",
+        "choices": [
+          "Blind baking",
+          "Oven spring",
+          "Lamination",
+          "Proofing"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Oven spring in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Baking & Pastry Fundamentals): Which term is defined as follows? \"Baking a pie or tart shell empty — weighted with pie weights or beans on parchment — before a wet filling is added.\"",
+        "choices": [
+          "Blind baking",
+          "Ganache",
+          "3-2-1 pie dough",
+          "Cookie spread"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Blind baking in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Baking & Pastry Fundamentals): Which term is defined as follows? \"Warming eggs gradually with hot liquid before combining, so they do not scramble on contact.\"",
+        "choices": [
+          "Proofing",
+          "Hydration",
+          "Tempering",
+          "Creaming method"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Tempering in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Menu Planning, Costing & Kitchen Math): Which term is defined as follows? \"Matching batter or dough quantity to pan volume — a recipe doubled into the same pan is a spill and a raw center, not a double batch.\"",
+        "choices": [
+          "Conversion factor (CF)",
+          "EP (edible portion)",
+          "Pan capacity scaling",
+          "Plate (portion) cost"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Pan capacity scaling in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Menu Planning, Costing & Kitchen Math): Which term is defined as follows? \"Salt and strong spices scale less than linearly in practice; scale fully, then taste and adjust — large-batch seasoning is verified by tasting, not assumed.\"",
+        "choices": [
+          "Contribution margin",
+          "Seasoning scale caution",
+          "Conversion factor (CF)",
+          "EP (edible portion)"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Seasoning scale caution in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Menu Planning, Costing & Kitchen Math): Which term is defined as follows? \"The product as it arrives — whole, untrimmed — and its price per pound or unit as invoiced.\"",
+        "choices": [
+          "AP (as purchased)",
+          "Station balance",
+          "Contribution margin",
+          "Food-cost percentage"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of AP (as purchased) in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Kitchen Operations, Stations & Service): Which term is defined as follows? \"Kitchen shorthand for an item that is out — '86 the halibut' — called loudly and early so servers stop selling what the kitchen cannot produce.\"",
+        "choices": [
+          "86",
+          "FIFO",
+          "The pass",
+          "Par level"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of 86 in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Kitchen Operations, Stations & Service): Which term is defined as follows? \"The role at the pass that coordinates firing, checks plates against tickets and controls the flow to the dining room — the kitchen's air-traffic control.\"",
+        "choices": [
+          "Inventory (physical)",
+          "Receiving standards",
+          "The pass",
+          "Expediter (expo)"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Expediter (expo) in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Kitchen Operations, Stations & Service): Which term is defined as follows? \"An item fired immediately out of sequence — for a dropped plate, an allergy remake or a VIP correction — announced so the whole line knows.\"",
+        "choices": [
+          "Selling (calling for pickup)",
+          "Receiving standards",
+          "On the fly",
+          "The pass"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of On the fly in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Kitchen Operations, Stations & Service): Which term is defined as follows? \"Finished food losing quality while waiting for pickup or for a course-mate — the timing failure the firing calculation exists to prevent.\"",
+        "choices": [
+          "On the fly",
+          "Dying in the window",
+          "Cost of goods sold (COGS)",
+          "Order guide / par sheet"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Dying in the window in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Kitchen Operations, Stations & Service): Which term is defined as follows? \"First in, first out — stock rotation that uses the oldest product first, enforced by dating and shelf arrangement.\"",
+        "choices": [
+          "The pass",
+          "Call-back",
+          "Chef de partie",
+          "FIFO"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of FIFO in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (World Cuisines & Dietary Practice): Which term is defined as follows? \"Regional blends with internal logic — berbere (Ethiopian), ras el hanout (Maghrebi), Cajun seasoning, adobo — built on toasted whole spices ground fresh.\"",
+        "choices": [
+          "Scoville scale",
+          "Spice blends as systems",
+          "Dashi",
+          "Hidden allergens"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Spice blends as systems in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (World Cuisines & Dietary Practice): Which term is defined as follows? \"Each tradition's preparation logic — Chinese stir-fry mise is total and staged by cooking seconds; French service mise is built around sauces and holding.\"",
+        "choices": [
+          "Spice blends as systems",
+          "Mise by cuisine",
+          "Sofrito / refogado",
+          "Hidden allergens"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Mise by cuisine in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Professional Development & Certification Review): Which term is defined as follows? \"The person in charge's proactive system of policies, training and monitoring that prevents foodborne illness rather than reacting to it.\"",
+        "choices": [
+          "Knife roll standard",
+          "Stage (stahj)",
+          "Active managerial control",
+          "Portfolio evidence"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Active managerial control in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final examination (Professional Development & Certification Review): Which term is defined as follows? \"A working trial or short unpaid/low-paid trial shift by which kitchens evaluate a cook and a cook evaluates a kitchen; its terms should be agreed in advance.\"",
+        "choices": [
+          "Knife roll standard",
+          "Stage (stahj)",
+          "ServSafe Food Protection Manager",
+          "Food Code"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Stage (stahj) in this program.",
+        "type": "recall"
+      }
+    ]
+  }
+}

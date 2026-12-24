@@ -1,0 +1,113 @@
+{
+  "slug": "barber-exam-02-practical-readiness-portfolio",
+  "moduleSlug": "barber-licensing-exam-prep",
+  "title": "Practical Readiness, Portfolio and Launching the Career",
+  "type": "lesson",
+  "durationMinutes": 140,
+  "hourCategory": "Licensing Exam Preparation",
+  "objectives": [
+    "Assemble the practical-readiness kit: the service sequence for each examinable service, performed to time with sanitation steps visible",
+    "Build the completion portfolio: competency verifications, RTI record, client-work evidence and the licensure file from Module 6",
+    "Write the 90-day post-licensure plan: employment model (Module 7), clientele building and continuing education habits (competency J)"
+  ],
+  "keyTerms": [
+    {
+      "term": "practical demonstration",
+      "definition": "The hands-on component of licensure readiness: services performed in sequence, to standard and time, with sanitation and safety steps performed visibly — examiners credit what they can see."
+    },
+    {
+      "term": "portfolio",
+      "definition": "The organised evidence of readiness: signed competency verifications, the 260-hour RTI record, photographs of work (with consent), and service records samples."
+    },
+    {
+      "term": "service timing benchmarks",
+      "definition": "Working paces the practical expects: a full haircut service in about 30–45 minutes, a shave in about 20–30, with consultation and reset included — speed earned by sequence, never by skipped steps."
+    },
+    {
+      "term": "continuing competence (competency J)",
+      "definition": "The signed duty to stay informed of the latest styles and hair care techniques — operationalised as scheduled learning: a new technique studied and practised monthly, product education, and trade-press reading."
+    },
+    {
+      "term": "launch plan",
+      "definition": "The written first-90-days plan after licensure: chair secured, book seeded from apprenticeship clients (with the shop's agreement), prices set, reserves running, and review dates fixed."
+    }
+  ],
+  "contentHtml": "<p>Practical readiness is the visible performance of everything the theory paper asks about. Whether your practical demonstration is examined through the approved program route (Module 6) or assessed by your mentor's sign-offs, the standard is the same: services performed in the taught sequence, to a working time, with the safety steps performed where an observer can see them — disinfection done, not assumed; consultation spoken, not implied; the nick protocol staged, not improvised. Examiners and mentors cannot credit invisible competence. Build the habit now: narrate your safety steps as you perform them in practice ('solution mixed this morning, ten-minute contact, second set rotating') until the narration is simply how you work.</p><p>The portfolio assembles the proof. Its core is documentary: the 14 signed competency verifications, the 260-hour RTI completion record, and the Module 6 licensure file. Around it, evidence of craft: consented photographs of your best work across the service range (a fade series, a classic taper, a shave-service station set-up, a chemical result with its record), and two or three complete client records, anonymised, showing consultation-to-close quality. Assemble it as you finish, not after: the apprentice who files each verification the week it is signed graduates with a portfolio; the one who plans to 'gather it later' graduates with a scavenger hunt.</p><p>The launch plan turns licensure into a career. Ninety days, written: the chair (which model, at what crossover arithmetic — Module 7), the book (apprenticeship clients invited with the host shop's agreement and your records ethically handled — client records belong to the shop's system, and poaching disputes are avoided by agreement, not by stealth), prices from the build formula, the tax reserve running from the first week, and competency J made literal — one new technique a month, studied, practised on mannequins, then offered. The apprenticeship made you employable; the plan makes you established. Write it before graduation, while your mentors can still correct it for free.</p><h3>The procedure</h3><ol><li>Perform a timed practical circuit: consultation, haircut service, shave protocol (on model/mannequin), reset — with safety steps narrated aloud.</li><li>Assemble the portfolio index: competency verifications, RTI record, licensure file, work photographs (consented), sample records (anonymised).</li><li>Time your benchmark services and record them against the lesson's ranges; identify the sequence step where your time leaks.</li><li>Write the 90-day launch plan: model and crossover, book-seeding agreement, price list, reserve percentages, monthly learning target.</li><li>Schedule competency J: enter the first three monthly technique studies into your calendar now.</li></ol><h3>Worked example</h3><p>Worked example — the narrated practical. Two apprentices perform identical shaves. The first works silently and well. The second works identically but narrates the safety spine: 'Fresh blade, loaded now. Towel tested on my wrist. Grain mapped — neck grows upward on the left. Nick kit staged.' The mentor signs the second apprentice's competency with confidence and must probe the first with questions to establish what was actually done. Same hands, different evidence. In examinations, interviews and inspections alike, visible-and-spoken beats silent-and-assumed — not because talk is skill, but because unverifiable skill cannot be credited.</p><h3>Safety and scope</h3><p>Portfolio photographs require client consent, records in the portfolio are anonymised, and client contact information never leaves the shop's system for your personal marketing. The launch is built on the same ethics as the apprenticeship — a career begun by cutting corners on other people's trust starts with a hole in it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Examiners and mentors credit practical competence that is:",
+        "choices": [
+          "Assumed from confidence",
+          "Performed visibly and, where useful, narrated — disinfection done, consultation spoken, protocols staged",
+          "Claimed in the portfolio text",
+          "Demonstrated once, long ago"
+        ],
+        "answerIndex": 1,
+        "rationale": "Unverifiable skill cannot be credited; make the safety spine visible.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Working timing benchmarks for the practical are approximately:",
+        "choices": [
+          "Haircut 5 minutes; shave 5 minutes",
+          "Haircut service about 30–45 minutes; shave about 20–30, consultation and reset included",
+          "Haircut 2 hours; shave 1 hour",
+          "Timing is irrelevant"
+        ],
+        "answerIndex": 1,
+        "rationale": "Speed comes from sequence, never from skipped steps.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The portfolio's documentary core is:",
+        "choices": [
+          "Social media screenshots",
+          "The 14 signed competency verifications, the 260-hour RTI record and the licensure file",
+          "Business cards",
+          "A letter from a friend"
+        ],
+        "answerIndex": 1,
+        "rationale": "Verifications + RTI record + licensure file are the core; craft evidence surrounds them.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Competency J (stay informed) is operationalised as:",
+        "choices": [
+          "A one-time course at graduation",
+          "Scheduled continuing learning — e.g., one new technique studied and practised monthly, plus product education",
+          "Following trends on social media only",
+          "Nothing after licensure"
+        ],
+        "answerIndex": 1,
+        "rationale": "J is a standing duty made literal through scheduled learning.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: Leaving your host shop after licensure, you plan to copy the client card file to seed your new book. The ethical position is:",
+        "choices": [
+          "Cards are yours — you wrote them",
+          "Client records belong to the shop's system; client transitions are handled by agreement with the shop, not by copying records in stealth",
+          "Take only the cards of clients who like you",
+          "Photograph the cards quickly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Records are the shop's confidential system; transitions happen by agreement.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "CALCULATION: Your launch plan targets 25 services a week at an average $35. Weekly gross service revenue at target is:",
+        "choices": [
+          "$700",
+          "$875",
+          "$1,000",
+          "$525"
+        ],
+        "answerIndex": 1,
+        "rationale": "25 × $35 = $875 per week at target volume.",
+        "type": "calculation"
+      }
+    ]
+  }
+}

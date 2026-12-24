@@ -1,0 +1,105 @@
+{
+  "slug": "culinary-proteins-01-meat",
+  "moduleSlug": "culinary-proteins",
+  "title": "Meat: Beef, Pork, Lamb — Cuts, Grades and Cooking",
+  "type": "lesson",
+  "durationMinutes": 2100,
+  "hourCategory": "Proteins: Meat, Poultry, Seafood",
+  "objectives": [
+    "Locate the primal cuts of beef, pork and lamb and match subprimals to correct cooking methods",
+    "State USDA quality grades and what marbling does and does not predict",
+    "Cook steaks and roasts to ordered internal temperatures with resting and carryover accounted"
+  ],
+  "keyTerms": [
+    {
+      "term": "Primal cut",
+      "definition": "A primary division of the carcass — beef chuck, loin, rib, round — from which subprimal and retail cuts are fabricated."
+    },
+    {
+      "term": "Marbling",
+      "definition": "Intramuscular fat flecked within the muscle; the main visual driver of USDA quality grade and of juiciness in dry-heat cuts."
+    },
+    {
+      "term": "USDA quality grades",
+      "definition": "For beef: Prime, Choice, Select (descending marbling) predict eating quality; yield grades (1–5) predict cutability, a different question."
+    },
+    {
+      "term": "Connective tissue (collagen)",
+      "definition": "The structural protein that makes hard-worked muscles tough under quick cooking and tender under long, moist cooking as it converts to gelatin."
+    },
+    {
+      "term": "Dry aging",
+      "definition": "Holding beef under controlled temperature, humidity and airflow for weeks to concentrate flavor and tenderize; distinct from wet aging in vacuum packaging."
+    },
+    {
+      "term": "Fabrication",
+      "definition": "Breaking primals and subprimals into portioned cuts — the butchery skill that controls yield and cost."
+    }
+  ],
+  "contentHtml": "<p>Meat cookery is applied anatomy. Muscles that worked hard in life — the chuck, shoulder, shank, round — are rich in collagen and belong to the braising pot and the grinder; muscles that barely moved — the loin and rib — are tender and belong to the grill and the roast, cooked fast and served at temperature. Every cut decision in this lesson follows that one map: locate the muscle, ask what it did for a living, and the method chooses itself. Quality grading sits on top of the map. USDA Prime, Choice and Select describe marbling in the ribeye of young beef, and marbling predicts juiciness and flavor in dry-heat cuts — it says nothing about a chuck roast's destiny, which is written in collagen, not fat flecks. Doneness is temperature, stated in numbers and verified by probe: rare 120–125°F, medium-rare 130–135°F, medium 135–145°F, medium-well 145–155°F, with the food-safety floor for whole cuts at 145°F plus a 3-minute rest, and ground meat — where surface bacteria are mixed through — at 155°F. Pork's modern standard is 145°F with a 3-minute rest, blush-pink and juicy; lamb follows the beef scale for those who order it so. The cook's craft is hitting those numbers through searing, oven finishing and resting — carryover adds 5–10°F, so the pull temperature is always below the target.</p><h3>Scope and supervision</h3><p>Work in this lesson is performed in a supervised kitchen lab with an instructor present. Treat every time, temperature, and dimension in this lesson as a working standard you will be measured against with a thermometer, a ruler, a scale, and a clock — not as trivia. A passing quiz score shows you know the standard; the signed station log shows you met it with your hands. Both are required, and neither substitutes for the other. When you are unsure whether a product is safe or a cut is to size, the professional move is to ask before service, never after.</p><h3>Procedure — step by step</h3><ol><li>Read the cut before the recipe: identify the primal, the muscle&#x27;s workload, and whether the method is dry-fast or moist-slow.</li><li>Bring steaks to the pan dry and seasoned; sear undisturbed, finish thick cuts (over 1 1/2 inches) in a 400°F oven to temperature rather than burning the exterior on the burner.</li><li>Probe in the thickest part, away from bone and fat seams; pull whole cuts 5°F (steaks) to 10°F (roasts) below target and rest — steaks 5–10 minutes, roasts 15–30, tented loosely.</li><li>For ground meat, cook to 155°F verified — no color judgment, no &#x27;medium-rare burger&#x27; exceptions in this program&#x27;s service.</li><li>Slice roasted and grilled meats against the grain, especially flank, skirt and brisket, shortening the muscle fibers so each bite is tender.</li><li>Fabricate to yield: trim with a plan, weigh trim and finished portions, and record both — a steak cut from the wrong end of the loin is a cost error before it is a cooking error.</li><li>Rest every cooked meat on a rack or warm surface, never in its own pooling juices on a cold plate, and never under a tight foil tent that steams the crust soft.</li></ol><h3>The numbers that govern this work</h3><p>Temperature standards (final, after rest): beef steaks and roasts and pork — 145°F minimum with a 3-minute rest per USDA/Food Code; ground meats 155°F for 17 seconds. Doneness scale for whole beef and lamb: rare 120–125°F, medium-rare 130–135°F, medium 135–145°F, medium-well 145–155°F, well 155°F+. Aging facts: wet-aged beef is the industry norm (vacuum-packaged); dry aging runs 21–45 days typically at 34–38°F with controlled humidity and costs 15–30 percent moisture and trim loss — which is why it costs what it costs. Yield grades run 1 (leanest, highest yield) to 5. A #2 ribeye's marbling is graded at the 12th rib — the same window used across the carcass.</p><h3>Common errors and how a chef corrects them</h3><p>The persistent error is method mismatch: a round steak grilled like a ribeye, a loin braised into string. Both come from skipping the anatomy question. The second error is thermometer avoidance on steaks — the touch test is a supplement you calibrate against the probe for months before it means anything, and in this program the probe is the record. The third is slicing with the grain on flank and brisket, undoing at the board what the cooking achieved. And the expensive error is fabrication waste: portions cut freehand vary by ounces, and ounces across a service are the food-cost variance the costing module will teach you to hunt. Weigh portions in training until your hand learns the weight.</p><h3>Supervised lab assignment</h3><p>In the supervised lab you will fabricate a beef subprimal into weighed portions with trim logged, grill steaks to three ordered temperatures verified by probe, and roast and slice a flank against the grain — with pull temperatures, rest times and yields recorded in the station log for sign-off.</p><p>Before you leave the station, complete the workbook section for Meat: Beef, Pork, Lamb — Cuts, Grades and Cooking, record every temperature, weight, and time the assignment asks for, and present the station log to your instructor for sign-off. Work that is not logged did not happen; work that is not signed was not verified.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A beef chuck roast and a ribeye differ in method because:",
+        "choices": [
+          "Chuck is cheaper",
+          "Chuck is a hard-worked muscle rich in collagen, suited to braising; the ribeye is a tender loin/rib muscle suited to fast dry heat",
+          "Ribeyes cannot be braised",
+          "Chuck has more marbling"
+        ],
+        "answerIndex": 1,
+        "rationale": "Anatomy decides method: worked muscles = collagen = moist, slow cooking; tender muscles = dry, fast cooking.",
+        "type": "recall"
+      },
+      {
+        "prompt": "USDA Prime, Choice and Select grades primarily describe:",
+        "choices": [
+          "The yield of retail cuts",
+          "Marbling in young beef, predicting juiciness and flavor in dry-heat cuts",
+          "The age of the animal only",
+          "Sanitation of the plant"
+        ],
+        "answerIndex": 1,
+        "rationale": "Quality grades track marbling; yield grades (1–5) are the separate scale for cutability.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A guest orders a steak medium-rare (130–135°F final). The steak is 2 inches thick. Best execution:",
+        "choices": [
+          "Sear and serve by touch alone",
+          "Sear, finish in a 400°F oven, pull about 5°F below target, rest 5–10 minutes, verify by probe",
+          "Cook it to 155°F for safety",
+          "Grill it entirely on high until it feels firm"
+        ],
+        "answerIndex": 1,
+        "rationale": "Thick cuts finish in the oven; pull below target for carryover; resting is part of the temperature, verified by probe.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Ground meat's higher standard (155°F) versus whole cuts (145°F) exists because:",
+        "choices": [
+          "Ground meat is fattier",
+          "Grinding distributes surface bacteria throughout the product, so the entire mass must reach the lethal temperature",
+          "Ground meat cooks slower",
+          "It is an arbitrary rule"
+        ],
+        "answerIndex": 1,
+        "rationale": "The bacteria start on the surface; grinding mixes them through, so the center must reach 155°F.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Slicing flank steak with the grain instead of against it will:",
+        "choices": [
+          "Make it juicier",
+          "Leave long muscle fibers intact so each bite is chewy, undoing the cooking",
+          "Change its temperature",
+          "Improve presentation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cutting across the grain shortens fibers to bite length — essential on flank, skirt and brisket.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-history-03-professional-development",
+  "moduleSlug": "esthetics-history-ethics",
+  "title": "Professional Image, Communication, and Staying Current (Competency P)",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "Esthetics History & Professional Ethics",
+  "objectives": [
+    "Maintain a professional image and communication standard appropriate to a treatment setting",
+    "Build a monthly routine for staying current with products, research, and treatments (competency P)",
+    "Evaluate a new trend or product claim against evidence before adopting it"
+  ],
+  "keyTerms": [
+    {
+      "term": "Professional image",
+      "definition": "The appearance, hygiene, and conduct a practitioner presents, which clients read as evidence of the care they will receive."
+    },
+    {
+      "term": "Continuing education",
+      "definition": "Structured learning after licensure that keeps skills and knowledge current; requirements follow current Indiana rule."
+    },
+    {
+      "term": "Evidence-based practice",
+      "definition": "Basing service and product decisions on verifiable evidence and manufacturer data rather than trend claims."
+    },
+    {
+      "term": "Peer review",
+      "definition": "Evaluation of a claim or study by qualified practitioners or researchers in the same field."
+    },
+    {
+      "term": "Trend cycle",
+      "definition": "The rapid rise and fall of popularity for techniques and ingredients, which is faster than the evidence cycle."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Competency P of the signed Appendix A requires the apprentice to stay abreast of the latest industry trends, products, research, and treatments. That is a discipline, not a mood. Social platforms surface a new ingredient or device weekly; your license obliges you to slow that cycle down: identify the claim, find the primary source, check it against your scope and the manufacturer's own protocol, and only then decide. Professional image supports the same trust — clean, restrained presentation, nails and hair managed for treatment work, and communication that is factual, unhurried, and free of promises you cannot keep.</p><h2>In Depth</h2><p>Build the habit as a system. Keep a learning log with four columns: date, source, claim, and your verification step. Once a month, review trade journals, manufacturer education for the lines your facility actually carries, and Indiana PLA board updates. When a client brings you a trend — a viral exfoliation stack, a home device, an injectable-adjacent claim — treat it as a consultation topic: what is it, what evidence exists, is it in your scope, and what is the safe professional alternative? Document trend discussions that change a client's plan in the service record, the same as any other consultation content.</p><h2>Procedure and Practice Sequence</h2><ol><li>Set a recurring monthly block of at least 2 hours for professional reading and board-update checks, and log it.</li><li>For each new claim you investigate, record the primary source (manufacturer protocol, board rule, or peer-reviewed summary) before forming an opinion.</li><li>Test any new product on the facility's patch-test and training process before it touches a client.</li><li>Bring one verified item per month to your trainer — a rule change, a product data sheet, or a study summary — and discuss how it changes practice.</li></ol><h2>Safety, Scope, and Correction</h2><p>Professional communication includes what you do not say. Do not repeat one client's results to another, do not disparage a competitor's work to win a booking, and do not give medical opinions. 'That is outside what I can assess — a dermatologist can' is a complete, professional sentence.</p><h2>Worked Example</h2><p>A client asks about a viral 7-day acid-stacking routine. You explain that stacking multiple exfoliating acids daily destroys the barrier the routine claims to improve, show her the manufacturer's frequency guidance for the professional line you carry (typically one superficial treatment per treatment plan interval, not daily), and build a two-product home plan instead. You log the discussion in her record.</p><h2>Supervised Practice</h2><p>Start your learning log today: enter three claims you have seen this month, complete the verification column for each using a primary source, and mark each adopt / adapt / decline with a one-line reason. Your trainer signs the log.</p><h2>Key Terms Review</h2><ul><li><strong>Professional image</strong> — The appearance, hygiene, and conduct a practitioner presents, which clients read as evidence of the care they will receive.</li><li><strong>Continuing education</strong> — Structured learning after licensure that keeps skills and knowledge current; requirements follow current Indiana rule.</li><li><strong>Evidence-based practice</strong> — Basing service and product decisions on verifiable evidence and manufacturer data rather than trend claims.</li><li><strong>Peer review</strong> — Evaluation of a claim or study by qualified practitioners or researchers in the same field.</li><li><strong>Trend cycle</strong> — The rapid rise and fall of popularity for techniques and ingredients, which is faster than the evidence cycle.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A trend conflicts with the manufacturer's protocol for a product you carry. Which governs?",
+        "choices": [
+          "Whichever is faster",
+          "The manufacturer's protocol for that product",
+          "The trend, if it has more followers",
+          "The client's request"
+        ],
+        "answerIndex": 1,
+        "rationale": "Protocol fidelity governs product use; trends do not amend instructions.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which is the best primary source for whether a service is inside Indiana esthetician scope?",
+        "choices": [
+          "A social media educator",
+          "Another state's license summary",
+          "Current Indiana statute, board rule, and PLA guidance",
+          "A product company's sales page"
+        ],
+        "answerIndex": 2,
+        "rationale": "Scope is a legal question answered by the licensing authority's own texts.",
+        "type": "recall"
+      },
+      {
+        "prompt": "How often does this lesson set the minimum rhythm for a professional learning review?",
+        "choices": [
+          "Once at licensure",
+          "Only when a client asks",
+          "Every five years",
+          "Monthly, in a scheduled block of at least 2 hours"
+        ],
+        "answerIndex": 3,
+        "rationale": "Competency P is a continuing duty; the lesson sets a monthly floor.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Professional image\"?",
+        "choices": [
+          "The appearance, hygiene, and conduct a practitioner presents, which clients read as evidence of the care they will receive.",
+          "Structured learning after licensure that keeps skills and knowledge current; requirements follow current Indiana rule.",
+          "Basing service and product decisions on verifiable evidence and manufacturer data rather than trend claims.",
+          "Evaluation of a claim or study by qualified practitioners or researchers in the same field."
+        ],
+        "answerIndex": 0,
+        "rationale": "Professional image: The appearance, hygiene, and conduct a practitioner presents, which clients read as evidence of the care they will receive.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Continuing education\"?",
+        "choices": [
+          "The appearance, hygiene, and conduct a practitioner presents, which clients read as evidence of the care they will receive.",
+          "Basing service and product decisions on verifiable evidence and manufacturer data rather than trend claims.",
+          "Evaluation of a claim or study by qualified practitioners or researchers in the same field.",
+          "Structured learning after licensure that keeps skills and knowledge current; requirements follow current Indiana rule."
+        ],
+        "answerIndex": 3,
+        "rationale": "Continuing education: Structured learning after licensure that keeps skills and knowledge current; requirements follow current Indiana rule.",
+        "type": "recall"
+      }
+    ]
+  }
+}

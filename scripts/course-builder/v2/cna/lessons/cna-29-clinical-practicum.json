@@ -1,0 +1,102 @@
+{
+  "slug": "cna-29-clinical-practicum",
+  "moduleSlug": "cna-clinical-practicum",
+  "title": "Clinical Practicum: Supervised In-Person Skills Performance",
+  "type": "lesson",
+  "durationMinutes": 150,
+  "hourCategory": "Clinical Practicum (supervised, in-person)",
+  "objectives": [
+    "Explain the key principles of clinical practicum: supervised in-person skills performance in your own words",
+    "Perform the step sequence for practicum expectations, bold steps, and instructor sign-off in the correct order without omitting a safety step",
+    "State the numeric standards, ranges, or thresholds that govern practicum expectations, bold steps, and instructor sign-off and act on values outside them",
+    "Identify changes in this topic area that must be reported to the charge nurse, and report them with facts and times"
+  ],
+  "keyTerms": [
+    {
+      "term": "Clinical practicum",
+      "definition": "Supervised, in-person care of real residents at a clinical site, with instructor sign-off."
+    },
+    {
+      "term": "Competency sign-off",
+      "definition": "An instructor's documented verification that a skill was performed to standard."
+    },
+    {
+      "term": "Bold step",
+      "definition": "A critical step in a skills evaluation whose omission fails the skill regardless of other performance."
+    },
+    {
+      "term": "Preceptor / clinical instructor",
+      "definition": "The licensed nurse supervising and evaluating students at the clinical site."
+    },
+    {
+      "term": "Professional conduct (clinical)",
+      "definition": "Punctuality, uniform, honesty about limits, and respectful acceptance of correction at the site."
+    }
+  ],
+  "contentHtml": "<h2>Clinical Practicum: Supervised In-Person Skills Performance</h2><p>This module&#x27;s practicum is completed IN PERSON, at a clinical site, under a licensed instructor — it is not completed online, and this lesson&#x27;s reading does not substitute for it. In the practicum you perform the skills this course taught — hand hygiene, vital signs, bathing, perineal care, catheter care, transfers with a gait belt, positioning, ROM, feeding, intake and output measurement — on real residents, with the instructor observing and signing off each competency. You arrive in uniform with your skills checklist, on time, having reviewed each procedure the night before. A skill is signed off only when performed to standard on a resident, not when described in class.</p><h3>Procedure — step by step</h3><ol><li>Arrive in uniform, on time, with your competency checklist and a reviewed procedure in mind.</li><li>Follow the site&#x27;s assignment and the instructor&#x27;s direction; take only tasks you are cleared for.</li><li>Perform each skill with the full sequence: introduce, explain, privacy, hand hygiene, safety, call light.</li><li>Accept observation and correction without argument; repeat skills until signed off.</li><li>Report every resident change you observe during practicum to the instructor and nurse.</li><li>Complete the required practicum hours and obtain instructor signatures for each competency.</li></ol><p>State skills evaluations share a grammar you should practice until it is automatic: knock, introduce yourself, explain the procedure, wash hands at the start and end, provide privacy, keep the resident safe throughout (brakes, rails per plan, call light at the finish), and talk to the resident during the skill. Bold-step errors — skipping hand hygiene, leaving a resident unsafe, violating privacy — fail a skill even when the rest is perfect. In the practicum, ask questions before you are unsure at a bedside, never during a sterile or safety-critical moment; take correction as the training it is; and if you are assigned a task you have not been signed off to do, say so to the instructor immediately — that honesty is itself a competency.</p><h3>Scope and reporting</h3><p>Work only inside CNA scope on the tasks in this lesson: observe carefully, record exactly what you saw and measured, and report changes to the charge nurse promptly. A quiz score in this lesson shows knowledge of the material; it does not by itself establish hands-on competence. Practical skills in this program are verified in person, under a licensed instructor, in lab and clinical practicum. When a situation in this lesson's topic falls outside your training — a value far outside range, a resident whose condition has suddenly changed, a task you have not been signed off to perform — stop, keep the resident safe, and get the nurse. That judgment, repeated every shift, is what safe CNA practice is built on.</p><h3>Common errors to avoid</h3><ul><li>Claiming online completion of a hands-on skill — practicum competencies require observed, in-person performance.</li><li>Performing a task at the site that you have not been trained or cleared to do.</li><li>Arguing with an instructor&#x27;s correction at the bedside — discuss it afterward, professionally.</li></ul><p>Document your work on the same shift, in the resident's record, using facts and measurements rather than opinions: what you did, what you observed, the amounts and values involved, and who you reported to, with times. If it was not charted, it was not done — and charting care you did not give is falsification. Close every encounter the same way: resident safe and comfortable, belongings and call light within reach, bed in its lowest position, and your hands washed before the next resident.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A clinical practicum competency is earned by…",
+        "choices": [
+          "Performing the skill to standard on a resident, observed and signed off by the instructor",
+          "Passing this lesson's online quiz",
+          "Watching a video of the skill",
+          "Describing the steps to a classmate"
+        ],
+        "answerIndex": 0,
+        "rationale": "Hands-on competence is verified in person; online work prepares but never substitutes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "At the clinical site you are asked to perform a skill you have not been trained on. You…",
+        "choices": [
+          "Tell the instructor immediately that you are not cleared for that task",
+          "Try it — the resident is right there",
+          "Ask another student to show you quickly",
+          "Do it and mention it later"
+        ],
+        "answerIndex": 0,
+        "rationale": "Honesty about limits is a safety competency, not a weakness.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which omission is a 'bold step' failure in a skills performance?",
+        "choices": [
+          "Skipping hand hygiene at the start of the skill",
+          "Forgetting to smile",
+          "Using the resident's nickname",
+          "Taking an extra minute"
+        ],
+        "answerIndex": 0,
+        "rationale": "Hand hygiene and resident safety steps are bold steps — missing one fails the skill.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The correct place to resolve a disagreement with an instructor's correction is…",
+        "choices": [
+          "Afterward, away from the bedside, respectfully",
+          "At the bedside, in front of the resident",
+          "On social media that evening",
+          "By ignoring the correction next time"
+        ],
+        "answerIndex": 0,
+        "rationale": "Bedside professionalism protects the resident's confidence; discussion happens privately.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Before leaving a resident during practicum, your final steps are…",
+        "choices": [
+          "Resident safe and comfortable, bed low, call light in reach, hands washed, care reported",
+          "Charting at home that night",
+          "Removing the call light so the resident rests",
+          "Leaving the bed raised for the next student"
+        ],
+        "answerIndex": 0,
+        "rationale": "The closing sequence is identical in practicum and practice: safety, access, hygiene, report.",
+        "type": "recall"
+      }
+    ]
+  }
+}

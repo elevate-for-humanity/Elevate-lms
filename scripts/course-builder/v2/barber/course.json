@@ -1,0 +1,115 @@
+{
+  "key": "barber",
+  "newSlug": "barber-apprenticeship-v2-20261224",
+  "title": "Barber Apprenticeship v2 — Registered RTI (RAPIDS 0030CB)",
+  "programSlug": "barber-apprenticeship",
+  "oldCourseSlugs": [
+    "barber-apprenticeship",
+    "barber-apprenticeship-complete-20261013"
+  ],
+  "requiredHours": 260,
+  "hoursBasis": "Registered Appendix A RTI outline, RAPIDS 0030CB",
+  "modules": [
+    {
+      "slug": "barber-history-professional-development",
+      "title": "Barbering History & Professional Development",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "barber-history-01-origins-to-licensed-trade",
+        "barber-history-02-professional-image-ethics",
+        "barber-history-03-career-paths-apprenticeship",
+        "barber-history-checkpoint"
+      ]
+    },
+    {
+      "slug": "barber-anatomy-physiology",
+      "title": "Anatomy, Physiology & Skin/Nail Disorders",
+      "subjectHours": 60,
+      "lessonSlugs": [
+        "barber-anatomy-01-cells-tissues-body-systems",
+        "barber-anatomy-02-skeletal-head-face-neck",
+        "barber-anatomy-03-muscular-scalp-face-neck",
+        "barber-anatomy-04-nervous-system",
+        "barber-anatomy-05-circulatory-lymphatic",
+        "barber-anatomy-06-skin-structure-function",
+        "barber-anatomy-07-skin-nail-disorders-referral",
+        "barber-anatomy-checkpoint"
+      ]
+    },
+    {
+      "slug": "barber-hair-scalp-theory",
+      "title": "Hair & Scalp Theory, Disorders & Treatments",
+      "subjectHours": 60,
+      "lessonSlugs": [
+        "barber-hair-01-structure-chemistry-bonds",
+        "barber-hair-02-growth-texture-analysis",
+        "barber-hair-03-scalp-disorders-treatments",
+        "barber-hair-04-shampoo-conditioning-scalp-massage",
+        "barber-hair-05-styling-blowdry-thermal",
+        "barber-hair-06-chemical-color-relaxer-theory",
+        "barber-hair-07-chemical-texture-lab",
+        "barber-hair-checkpoint"
+      ]
+    },
+    {
+      "slug": "barber-infection-control-osha",
+      "title": "Infection Control & Bloodborne Pathogens (OSHA)",
+      "subjectHours": 40,
+      "lessonSlugs": [
+        "barber-infection-01-microbiology-transmission",
+        "barber-infection-02-cleaning-disinfection-sterilization",
+        "barber-infection-03-bloodborne-pathogens-exposure-control",
+        "barber-infection-04-shop-safety-osha-sds",
+        "barber-infection-checkpoint"
+      ]
+    },
+    {
+      "slug": "barber-hair-cutting-techniques",
+      "title": "Hair Cutting Theory, Tool Safety & Techniques",
+      "subjectHours": 60,
+      "lessonSlugs": [
+        "barber-cutting-01-tools-tool-safety",
+        "barber-cutting-02-head-shape-sectioning-elevation",
+        "barber-cutting-03-fades-tapers-blending",
+        "barber-cutting-04-over-comb-and-classic-cuts",
+        "barber-cutting-05-shaving-beard-mustache",
+        "barber-cutting-06-station-3d-fade-lab",
+        "barber-cutting-07-client-lab-consultation-cut",
+        "barber-cutting-checkpoint"
+      ]
+    },
+    {
+      "slug": "barber-state-board-laws",
+      "title": "State Board Laws, Rules & Regulations",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "barber-law-01-indiana-licensure",
+        "barber-law-02-shop-rules-inspections-violations",
+        "barber-law-03-scope-records-renewal",
+        "barber-law-checkpoint"
+      ]
+    },
+    {
+      "slug": "barber-business-practices",
+      "title": "Business Practices",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "barber-business-01-pricing-payments-reconciliation",
+        "barber-business-02-booking-records-retail",
+        "barber-business-03-employment-rental-taxes-marketing",
+        "barber-business-checkpoint"
+      ]
+    },
+    {
+      "slug": "barber-licensing-exam-prep",
+      "title": "Licensing Exam Preparation",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "barber-exam-01-written-exam-strategy",
+        "barber-exam-02-practical-readiness-portfolio",
+        "barber-exam-checkpoint",
+        "barber-final-examination"
+      ]
+    }
+  ]
+}

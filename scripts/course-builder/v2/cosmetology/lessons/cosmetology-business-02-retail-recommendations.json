@@ -1,0 +1,101 @@
+{
+  "slug": "cosmetology-business-02-retail-recommendations",
+  "moduleSlug": "cosmetology-business-professional-client-care",
+  "title": "Retail Recommendations and Home-Care Prescriptions",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "Business, Professional Development & Client Care",
+  "objectives": [
+    "Build a home-care recommendation from the service performed and the client's analysis",
+    "Explain product recommendations in benefit-and-use terms without medical or guaranteed claims",
+    "Price a realistic home-care routine against the client's stated budget"
+  ],
+  "keyTerms": [
+    {
+      "term": "Home-care prescription",
+      "definition": "The specific, written set of products and routines a client takes home — matched to her analysis and service, limited to what she will actually use, with use instructions."
+    },
+    {
+      "term": "Benefit-and-use explanation",
+      "definition": "Recommending by what the product does for this client's hair or skin and exactly how and how often to use it — not by brand enthusiasm or ingredient folklore."
+    },
+    {
+      "term": "Claim discipline",
+      "definition": "Retail claims stay inside cosmetics: products cleanse, condition, protect and style. They do not regrow hair, cure conditions, or replace medical treatment — and are never sold with those promises."
+    },
+    {
+      "term": "Routine sizing",
+      "definition": "Matching the number and price of recommended products to the client's budget and habits — a three-product routine she uses beats a seven-product routine she abandons."
+    },
+    {
+      "term": "Service-protection priority",
+      "definition": "Ranking recommended products by how directly they protect the service just performed — the first product sold is the one the service needs."
+    }
+  ],
+  "contentHtml": "<h2>Retail Recommendations and Home-Care Prescriptions</h2><p>Retail in this course is a professional service, not a sales quota: the home-care prescription is the part of your work the client performs daily, and most service failures blamed on the salon are home-care mismatches — the color client shampooing with a stripping cleanser, the perm client using a heavy silicone conditioner that relaxes the curl she paid for. The prescription is built from the same documents as the service: the analysis (texture, porosity, condition), the service performed (its chemical footprint and aftercare rules), and the lifestyle answers from the consultation (how many steps she will actually do, and what she can spend). A recommendation that ignores any of the three is a guess with a price tag.</p><p>Each recommendation is explained in benefit-and-use form: what this product does for her hair, how much, how often, and in what order relative to the others. 'A sulfate-free, acid-balanced shampoo, a coin-sized amount, twice a week, because your color service needs gentle cleansing to hold its tone' is a prescription. 'This one's really good, everyone loves it' is not. Demonstrate the amounts at the station — clients overdose conditioner and under-dose heat protectant in predictable ways — and write the routine down on the record or a take-home card, because verbal routines evaporate by the parking lot.</p><p>Claim discipline protects the client and your license. Cosmetic products cleanse, condition, protect, and style; they do not regrow hair, cure dandruff as a medical condition, reverse damage (damaged length is managed and trimmed, not healed), or treat anything. The moment a recommendation needs a medical promise to sell, the recommendation is wrong. Price honesty completes the professionalism: state the full routine's cost, offer the priority order if she cannot take everything today (the one product that protects the service she just paid for comes first), and record what she took and what she declined — next visit's consultation starts from that record, not from a fresh pitch.</p><h3>Procedure — work through it in this order</h3><ol><li>Build the prescription from the analysis and the service performed; list candidate products with the job each does for this client.</li><li>Explain each in benefit-and-use terms: what it does, how much, how often, in what order; demonstrate amounts at the station.</li><li>Check claims: cosmetic benefits only — no regrowth, cure, repair-of-damage or treatment promises.</li><li>Total the routine's cost honestly; if budget requires, rank the products by protection of the service and stage the rest.</li><li>Write the prescription on the record/take-home card, noting what was taken and what was declined.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A color client's home-care prescription should lead with:",
+        "choices": [
+          "The most expensive product in the salon",
+          "The product that protects the service performed — here, gentle acid-balanced cleansing that preserves tone — explained in benefit-and-use terms",
+          "Seven products so she has options",
+          "A clarifying shampoo for a deep clean"
+        ],
+        "answerIndex": 1,
+        "rationale": "Prescriptions protect the service first, sized to the client, explained by benefit and use.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which retail statement violates claim discipline?",
+        "choices": [
+          "'This conditioner reduces friction and makes your hair easier to detangle.'",
+          "'This serum will regrow the hair at your temples.'",
+          "'Use a pea-sized amount before blow-drying.'",
+          "'This shampoo is formulated for color-treated hair.'"
+        ],
+        "answerIndex": 1,
+        "rationale": "Regrowth is a medical claim. Cosmetics cleanse, condition, protect and style — nothing more may be promised.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client can afford two of the four products you recommend. The professional move is:",
+        "choices": [
+          "Pressure her to take all four today",
+          "Rank them by how directly they protect her service and hair condition, sell the priority products, and record the rest as staged for later",
+          "Recommend nothing — partial routines are pointless",
+          "Substitute cheaper unrelated products"
+        ],
+        "answerIndex": 1,
+        "rationale": "Honest prioritization against a stated budget is part of the prescription.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Demonstrating product amounts at the station matters because:",
+        "choices": [
+          "It entertains the client",
+          "Clients predictably overdose some products and under-dose others; the amount is part of the prescription",
+          "It is required by the manufacturer",
+          "It fills time while color processes"
+        ],
+        "answerIndex": 1,
+        "rationale": "Dose is instruction: how much, how often, in what order.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The home-care prescription is written down primarily so that:",
+        "choices": [
+          "The salon has a sales record",
+          "The client can follow the routine accurately at home and the next visit starts from what she actually took and declined",
+          "The client cannot return products",
+          "It looks professional"
+        ],
+        "answerIndex": 1,
+        "rationale": "Written routines survive the parking lot; the record makes the next consultation continuous.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "slug": "barber-history-03-career-paths-apprenticeship",
+  "moduleSlug": "barber-history-professional-development",
+  "title": "Career Paths, the Wage Schedule and How Your Apprenticeship Works",
+  "type": "lesson",
+  "durationMinutes": 160,
+  "hourCategory": "Barbering History & Professional Development",
+  "objectives": [
+    "State the signed Appendix A wage schedule exactly: $8.00 start, $9.00 at 7 competencies, $9.50 at 14, mentor rate $10.00",
+    "List all 14 signed work-process competencies (A–M plus protective coverings) and where each is taught in this course",
+    "Explain the roles of apprentice, mentor, sponsor and RTI provider, and the 500-hour probationary period"
+  ],
+  "keyTerms": [
+    {
+      "term": "journeyworker / mentor",
+      "definition": "The experienced licensed worker who trains and supervises the apprentice; the signed standard sets a 1:1 apprentice-to-mentor ratio."
+    },
+    {
+      "term": "sponsor",
+      "definition": "The registered organisation (2Exclusive LLC-S, sponsor ID 2025-IN-132301) accountable to the Registration Agency for the program."
+    },
+    {
+      "term": "probationary period",
+      "definition": "The first 500 hours of the apprenticeship, during which the apprenticeship agreement may be cancelled under the standards' terms."
+    },
+    {
+      "term": "wage schedule",
+      "definition": "The signed progression of apprentice pay tied to verified competencies: $8.00 → $9.00 (7 competencies) → $9.50 (14 competencies), against a $10.00 mentor rate."
+    },
+    {
+      "term": "related technical instruction (RTI)",
+      "definition": "The classroom/online instruction portion of the apprenticeship — 260 hours for Barber 0030CB — distinct from supervised on-the-job learning."
+    }
+  ],
+  "contentHtml": "<p>Your apprenticeship is written down in a signed legal document, and this lesson teaches you to read your own copy. The Barber Appendix A (RAPIDS 0030CB) in the July 10, 2025 Revised Standards of 2Exclusive LLC-S states: approach, competency-based; term, competency-based with a minimum of 260 hours of related instruction; ratio, 1 apprentice to 1 mentor; probationary period, 500 hours. The wage schedule is a dollar schedule against a mentor (journeyworker) rate of $10.00 per hour: starting pay $8.00, rising to $9.00 on completion of the first 7 competencies, and to $9.50 on completion of the remaining competencies — 14 in total.</p><p>The 14 signed work processes are: A, cut and trim hair using clippers, combs, blow driers and scissors; B, shape and trim beards and moustaches; C, apply lather and shave beards or neck and temple contours with razors; apply protective coverings to objects or surfaces near work areas; D, clean and sterilise scissors, combs, clippers and other instruments; E, question patrons regarding desired services and haircut styles; F, clean work stations and sweep floors; G, record services on cashiers' tickets or receive payment; H, perform clerical and administrative duties; I, supervise service workers; J, stay informed of the latest styles and hair care techniques; K, order supplies; L, recommend and sell lotions, tonics or other cosmetic supplies; M, keep card files on clientele recording work done, products used and fees charged.</p><p>Career paths out of this apprenticeship run in several directions: chair renter or employee barber, specialisation (design, colour, texture), shop management, shop ownership, product education, and eventually mentoring apprentices yourself. Each path builds on the same foundation — verified competencies, a client book built on trust, and records that prove both. Notice what the wage schedule rewards: not time served, but competencies verified. An apprentice who organises practice around the competency list, and keeps RTI moving in parallel, reaches each step sooner than one who simply accumulates hours.</p><h3>The procedure</h3><ol><li>Write out the wage schedule from memory and check it against the signed figures: mentor $10.00; start $8.00; $9.00 at 7 competencies; $9.50 at 14.</li><li>List the 14 competencies and mark each with the module of this course where it is taught (the mapping table is in the course notes).</li><li>Calculate your own position: competencies verified so far, RTI hours completed so far, and which wage step you currently stand on.</li><li>Name your mentor, your sponsor and your RTI provider, and write down what each one is accountable for.</li><li>Set a 90-day target: which three competencies you will present for verification, and what evidence each requires.</li></ol><h3>Worked example</h3><p>Worked example — reading your own pay. An apprentice has 9 verified competencies and works 30 paid hours this week. Nine competencies is past the first step (7) but short of 14, so the rate is $9.00/hour and gross pay before deductions is 30 × $9.00 = $270. When the 14th competency is verified, the same week pays 30 × $9.50 = $285. The $15 difference is small; the habit it rewards — presenting competencies for verification promptly, with records ready — is the real lesson.</p><h3>Safety and scope</h3><p>Wage and competency records are legal records. Never sign for a competency you have not demonstrated, never backdate a verification, and raise a pay-step discrepancy with the sponsor promptly and factually, with your records in hand. A quiz in this course does not verify a competency — only your mentor's observed sign-off does.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Under the signed Barber Appendix A, the apprentice wage at completion of 7 competencies is:",
+        "choices": [
+          "$8.50",
+          "$9.00",
+          "$9.50",
+          "$10.00"
+        ],
+        "answerIndex": 1,
+        "rationale": "Start $8.00; $9.00 at 7 competencies; $9.50 at 14; the $10.00 figure is the mentor rate.",
+        "type": "recall"
+      },
+      {
+        "prompt": "How many work-process competencies does the signed Barber Appendix A list?",
+        "choices": [
+          "9",
+          "12",
+          "14",
+          "20"
+        ],
+        "answerIndex": 2,
+        "rationale": "The signed standard lists 14 (A–M plus applying protective coverings).",
+        "type": "recall"
+      },
+      {
+        "prompt": "CALCULATION: An apprentice with all 14 competencies verified works 32 hours in a week. Gross pay at the signed top step is:",
+        "choices": [
+          "$288.00",
+          "$304.00",
+          "$320.00",
+          "$256.00"
+        ],
+        "answerIndex": 1,
+        "rationale": "32 × $9.50 = $304.00.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The probationary period in the signed Barber standard is:",
+        "choices": [
+          "100 hours",
+          "260 hours",
+          "500 hours",
+          "2,000 hours"
+        ],
+        "answerIndex": 2,
+        "rationale": "The signed standard sets a 500-hour probationary period.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which item is signed competency M?",
+        "choices": [
+          "Order supplies",
+          "Keep card files on clientele, recording work done, products used and fees charged",
+          "Supervise service workers",
+          "Stay informed of the latest styles"
+        ],
+        "answerIndex": 1,
+        "rationale": "M is the client card-file competency; K is ordering, I is supervision, J is staying informed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: Your pay stub still shows $8.00 after your 7th competency was verified two weeks ago. The professional first step is:",
+        "choices": [
+          "Refuse all clients until it is fixed",
+          "Present your verification records to the sponsor and ask for the step to be applied",
+          "Ask clients to make up the difference in tips",
+          "Sign for extra competencies to reach the next step"
+        ],
+        "answerIndex": 1,
+        "rationale": "Raise it promptly and factually with records in hand; competencies are never signed for without demonstration.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

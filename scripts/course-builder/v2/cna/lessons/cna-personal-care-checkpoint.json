@@ -1,0 +1,161 @@
+{
+  "slug": "cna-personal-care-checkpoint",
+  "moduleSlug": "cna-personal-care",
+  "title": "Checkpoint: Personal Care Skills",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Personal Care Skills",
+  "objectives": [
+    "Demonstrate recall of the core terms and thresholds from Personal Care Skills",
+    "Apply the safety and reporting rules from Personal Care Skills to short scenarios",
+    "Identify any weak area in this module to review before moving on"
+  ],
+  "keyTerms": [
+    {
+      "term": "Complete bed bath",
+      "definition": "A full-body bath given in bed to a resident who cannot use tub or shower."
+    },
+    {
+      "term": "Perineal care",
+      "definition": "Cleaning of the genital and anal area, always with clean strokes front to back for women."
+    },
+    {
+      "term": "Bath blanket",
+      "definition": "A light blanket covering the resident during a bath, exposing only the area being washed."
+    },
+    {
+      "term": "Skin fold care",
+      "definition": "Washing and thoroughly drying areas where skin touches skin, where moisture causes breakdown."
+    },
+    {
+      "term": "Scald",
+      "definition": "A burn from hot liquid — prevented by verifying bath water at 100–105°F."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint reviews Personal Care Skills before you move forward. It draws on every lesson in the module: the vocabulary, the numeric standards, the step sequences, and the reporting duties. Answer from the standards taught in the module — normal ranges, required frequencies, correct sequences, and the rule that the CNA observes, records, and reports. A passing score is 80%. If you miss questions, return to the lesson that taught that material and review it before continuing; the state examination and, more importantly, your residents assume this material is secure. This checkpoint is a knowledge check only: it does not establish practical competence, which is verified in person by your instructor during lab and clinical practicum.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Module checkpoint — Personal Care Skills: which statement best defines 'Complete bed bath'?",
+        "choices": [
+          "A full-body bath given in bed to a resident who cannot use tub or shower.",
+          "Washing and thoroughly drying areas where skin touches skin, where moisture causes breakdown.",
+          "Side positioning, small fluid amounts, and suction equipment when cleaning the mouth of a resident who cannot swallow safely.",
+          "Removing, cleaning over a protected surface, labeling, and storing dentures per the care plan."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Complete bed bath' is defined as: A full-body bath given in bed to a resident who cannot use tub or shower.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Personal Care Skills: which statement best defines 'Perineal care'?",
+        "choices": [
+          "Cleaning of the genital and anal area, always with clean strokes front to back for women.",
+          "A burn from hot liquid — prevented by verifying bath water at 100–105°F.",
+          "A medication such as warfarin that slows clotting — shaving uses an electric razor.",
+          "Foam or suction oral-care devices used for unconscious or dysphagic residents."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Perineal care' is defined as: Cleaning of the genital and anal area, always with clean strokes front to back for women.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Personal Care Skills: which statement best defines 'Bath blanket'?",
+        "choices": [
+          "A light blanket covering the resident during a bath, exposing only the area being washed.",
+          "Side positioning, small fluid amounts, and suction equipment when cleaning the mouth of a resident who cannot swallow safely.",
+          "Removing, cleaning over a protected surface, labeling, and storing dentures per the care plan.",
+          "Bad breath / inflammation of the mouth — both are observed and reported."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Bath blanket' is defined as: A light blanket covering the resident during a bath, exposing only the area being washed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Personal Care Skills: which statement best defines 'Skin fold care'?",
+        "choices": [
+          "Washing and thoroughly drying areas where skin touches skin, where moisture causes breakdown.",
+          "A medication such as warfarin that slows clotting — shaving uses an electric razor.",
+          "Foam or suction oral-care devices used for unconscious or dysphagic residents.",
+          "The side weakened by stroke or injury — dressed first, undressed last."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Skin fold care' is defined as: Washing and thoroughly drying areas where skin touches skin, where moisture causes breakdown.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Personal Care Skills: which statement best defines 'Scald'?",
+        "choices": [
+          "A burn from hot liquid — prevented by verifying bath water at 100–105°F.",
+          "Removing, cleaning over a protected surface, labeling, and storing dentures per the care plan.",
+          "Bad breath / inflammation of the mouth — both are observed and reported.",
+          "Skin inflammation and breakdown caused by prolonged contact with urine or stool."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Scald' is defined as: A burn from hot liquid — prevented by verifying bath water at 100–105°F.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Personal Care Skills: which statement best defines 'Aspiration precaution (oral care)'?",
+        "choices": [
+          "Side positioning, small fluid amounts, and suction equipment when cleaning the mouth of a resident who cannot swallow safely.",
+          "Foam or suction oral-care devices used for unconscious or dysphagic residents.",
+          "The side weakened by stroke or injury — dressed first, undressed last.",
+          "A protective ointment applied to intact skin to shield it from moisture."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Aspiration precaution (oral care)' is defined as: Side positioning, small fluid amounts, and suction equipment when cleaning the mouth of a resident who cannot swallow safely.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Personal Care Skills: which statement best defines 'Anticoagulant'?",
+        "choices": [
+          "A medication such as warfarin that slows clotting — shaving uses an electric razor.",
+          "Bad breath / inflammation of the mouth — both are observed and reported.",
+          "Skin inflammation and breakdown caused by prolonged contact with urine or stool.",
+          "Permanent shortening of a muscle or joint limiting movement — never forced."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Anticoagulant' is defined as: A medication such as warfarin that slows clotting — shaving uses an electric razor.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Personal Care Skills: which statement best defines 'Denture care'?",
+        "choices": [
+          "Removing, cleaning over a protected surface, labeling, and storing dentures per the care plan.",
+          "The side weakened by stroke or injury — dressed first, undressed last.",
+          "A protective ointment applied to intact skin to shield it from moisture.",
+          "The correct term for an adult incontinence product — never 'diaper.'"
+        ],
+        "answerIndex": 0,
+        "rationale": "'Denture care' is defined as: Removing, cleaning over a protected surface, labeling, and storing dentures per the care plan.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Personal Care Skills: which statement best defines 'Toothette / suction toothbrush'?",
+        "choices": [
+          "Foam or suction oral-care devices used for unconscious or dysphagic residents.",
+          "Skin inflammation and breakdown caused by prolonged contact with urine or stool.",
+          "Permanent shortening of a muscle or joint limiting movement — never forced.",
+          "A diagonal fold that anchors a sheet smoothly and securely."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Toothette / suction toothbrush' is defined as: Foam or suction oral-care devices used for unconscious or dysphagic residents.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Personal Care Skills: which statement best defines 'Halitosis / stomatitis'?",
+        "choices": [
+          "Bad breath / inflammation of the mouth — both are observed and reported.",
+          "A protective ointment applied to intact skin to shield it from moisture.",
+          "The correct term for an adult incontinence product — never 'diaper.'",
+          "A bed made with the resident in it, using rolling technique and far-side security."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Halitosis / stomatitis' is defined as: Bad breath / inflammation of the mouth — both are observed and reported.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "emt-03-airway-assessment",
+  "moduleSlug": "emt-airway-ventilation",
+  "title": "Airway Anatomy, Assessment, and Opening Maneuvers",
+  "type": "lesson",
+  "durationMinutes": 220,
+  "hourCategory": "Airway Management & Ventilation",
+  "objectives": [
+    "Assess airway patency using look, listen, and feel, and recognize the sounds of partial and complete obstruction.",
+    "Perform and differentiate the head tilt\u2013chin lift and jaw thrust maneuvers, selecting correctly for trauma patients.",
+    "Measure and insert oropharyngeal and nasopharyngeal airways, stating contraindications for each."
+  ],
+  "keyTerms": [
+    {
+      "term": "Patent airway",
+      "definition": "An open airway that allows air to move freely into and out of the lungs."
+    },
+    {
+      "term": "Stridor",
+      "definition": "A harsh, high-pitched sound on inspiration indicating upper airway obstruction, heard in croup and foreign body obstruction."
+    },
+    {
+      "term": "Snoring respirations",
+      "definition": "Sounds indicating the tongue is partially obstructing the airway in a patient with decreased consciousness."
+    },
+    {
+      "term": "OPA (oropharyngeal airway)",
+      "definition": "A curved plastic device that holds the tongue off the posterior pharynx; used only in unresponsive patients without a gag reflex."
+    },
+    {
+      "term": "NPA (nasopharyngeal airway)",
+      "definition": "A soft tube inserted through the nostril to the pharynx; tolerated by patients with a gag reflex, avoided in suspected basilar skull fracture."
+    },
+    {
+      "term": "Jaw thrust",
+      "definition": "The maneuver that opens the airway by displacing the mandible forward without extending the neck; preferred when spinal injury is suspected."
+    }
+  ],
+  "contentHtml": "<p>Airway is the first letter of the primary assessment because nothing else matters if air cannot move. This lesson teaches you to judge an airway in seconds and to open it with your hands before you reach for any device.</p>\n<p><strong>Assessing patency.</strong> Look for chest rise, listen for air movement and abnormal sounds, feel for air at the mouth and nose. Sounds are diagnoses: <em>snoring</em> means the tongue has fallen against the pharynx in a patient whose consciousness is fading \u2014 the most common airway obstruction you will meet. <em>Gurgling</em> means liquid \u2014 blood, vomit, secretions \u2014 in the airway: suction before anything else. <em>Stridor</em>, a harsh crowing on inspiration, means a narrowed upper airway from swelling or a foreign body. <em>Wheezing</em> is lower-airway narrowing. Silence with effort is the worst sound of all: a completely obstructed or exhausted patient moves no air. A patient speaking full sentences has a patent airway at that moment \u2014 keep verifying, because airways are rented, not owned.</p>\n<p><strong>Opening maneuvers.</strong> For the medical patient, use the <em>head tilt\u2013chin lift</em>: one hand on the forehead tilting the head back, fingertips of the other lifting the bony chin \u2014 not pressing the soft tissue under it, which worsens obstruction. For the trauma patient or any patient with suspected spinal injury, use the <em>jaw thrust</em>: kneel at the head, place your fingers behind the angles of the jaw, and displace the mandible forward while keeping the head in a neutral, in-line position, with a second rescuer holding manual stabilization. If the jaw thrust fails to open the airway, airway wins: use the head tilt\u2013chin lift, because a patient cannot survive an unopened airway to enjoy an intact cord. Infants are different \u2014 their large occiput flexes the neck on a flat surface, so pad under the shoulders to reach a neutral, sniffing position, and never hyperextend.</p>\n<p><strong>Adjuncts.</strong> An <em>oropharyngeal airway (OPA)</em> holds the tongue forward in the unresponsive patient <em>without</em> a gag reflex \u2014 if the patient gags, remove it, because vomiting and laryngospasm are worse than the problem you were solving. Size it from the corner of the mouth to the angle of the jaw (or earlobe). Insert it upside down in an adult and rotate 180\u00b0 as it passes the tongue, or use a tongue depressor in children and insert it right-side up to avoid damaging the palate. A <em>nasopharyngeal airway (NPA)</em> \u2014 sized from the nostril to the earlobe, lubricated, inserted bevel-toward-septum along the floor of the nose \u2014 is tolerated by semiconscious patients with a gag, making it the adjunct of choice after seizures and overdoses. Do not use an NPA when you suspect a basilar skull fracture (blood or clear fluid from the ears or nose, raccoon eyes, Battle's sign), because the tube can pass through a fractured cribriform plate toward the brain. Adjuncts hold an airway open; they do not protect it from aspiration, and they never replace positioning, suction readiness, and reassessment.</p>\n<p>Sequence discipline: position first, adjunct second, suction ready always. Reassess after every intervention \u2014 an airway that was open at the door can close in the stairwell.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Snoring respirations in an unresponsive patient most likely indicate:",
+        "choices": [
+          "Lower airway bronchospasm",
+          "The tongue obstructing the pharynx",
+          "Fluid in the alveoli",
+          "A foreign body in the trachea"
+        ],
+        "answerIndex": 1,
+        "rationale": "Snoring is the classic sound of the tongue falling back against the pharynx as consciousness and muscle tone fade.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A trauma patient with a suspected spine injury needs his airway opened. The first maneuver is:",
+        "choices": [
+          "Head tilt\u2013chin lift",
+          "Jaw thrust with in-line stabilization",
+          "Neck hyperextension",
+          "Blind finger sweep"
+        ],
+        "answerIndex": 1,
+        "rationale": "Jaw thrust opens the airway without extending the neck; if it fails, airway takes priority and head tilt\u2013chin lift is used.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "You insert an OPA and the patient gags and begins to retch. You should:",
+        "choices": [
+          "Hold it in place; the gag will pass",
+          "Remove the OPA immediately and be ready to suction",
+          "Sedate the patient",
+          "Replace it with a larger OPA"
+        ],
+        "answerIndex": 1,
+        "rationale": "An OPA in a patient with a gag reflex provokes vomiting and laryngospasm. Remove it; an NPA may be tolerated instead.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "An NPA should be AVOIDED when you suspect:",
+        "choices": [
+          "A gag reflex",
+          "Basilar skull fracture",
+          "A seizure disorder",
+          "Nasal congestion"
+        ],
+        "answerIndex": 1,
+        "rationale": "With a basilar skull fracture the tube can pass through the fractured cribriform plate. A gag reflex is actually an indication for the NPA over the OPA.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Gurgling respirations tell you to:",
+        "choices": [
+          "Ventilate immediately",
+          "Suction the airway",
+          "Insert an OPA",
+          "Give oxygen by nasal cannula"
+        ],
+        "answerIndex": 1,
+        "rationale": "Gurgling means liquid in the airway. Suction first \u2014 you cannot ventilate fluid into the lungs and call it care.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

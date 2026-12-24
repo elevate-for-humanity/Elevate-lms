@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-epa-04-type-iii-universal-review",
+  "moduleSlug": "hvac-epa-608-certification-preparation",
+  "title": "EPA 608 Type III & Universal Review: Low-Pressure Systems",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "EPA 608 Certification Preparation",
+  "objectives": [
+    "State the recovery and evacuation requirements for low-pressure appliances, including the 25 mm Hg absolute endpoint for evacuation after major maintenance",
+    "Explain why low-pressure systems run in vacuum, use rupture discs and purge units, and leak INWARD rather than outward",
+    "Integrate Core, Type I, II, and III material into a Universal-exam strategy with the high-yield numbers table"
+  ],
+  "keyTerms": [
+    {
+      "term": "Low-pressure appliance",
+      "definition": "Equipment using a refrigerant whose liquid saturation temperature exceeds 220°F at standard conditions — centrifugal chillers running R-11 (legacy) or R-123, operating below atmospheric pressure on the low side."
+    },
+    {
+      "term": "Rupture disc",
+      "definition": "A one-time pressure-relief device on low-pressure chillers, typically set at 15 psig, that bursts to protect the vessel and cannot reseal."
+    },
+    {
+      "term": "Purge unit",
+      "definition": "Equipment on a low-pressure chiller that removes air and non-condensables that leak INWARD, venting a small amount of refrigerant with them — which is why purge efficiency and run-time are logged."
+    },
+    {
+      "term": "25 mm Hg absolute",
+      "definition": "The evacuation level required for low-pressure appliances after major maintenance (and the level recovery equipment must reach for Type III endpoints per the EPA table: 25 inches Hg vacuum for recovery with modern equipment)."
+    },
+    {
+      "term": "Pressurizing with nitrogen (Type III)",
+      "definition": "Low-pressure systems are raised to no more than 10 psig with nitrogen for leak testing, because the rupture disc relieves at 15 psig."
+    },
+    {
+      "term": "Universal certification",
+      "definition": "Passing Core plus Types I, II, and III; required to work across all appliance classes."
+    }
+  ],
+  "contentHtml": "<p>Type III is the chiller world, and its physics are inverted. Low-pressure refrigerants like R-123 (and legacy R-11) boil so 'warm' that the evaporator of a centrifugal chiller operates BELOW atmospheric pressure — in a vacuum. Three consequences dominate the exam. First, leaks run inward: air and moisture enter the machine instead of refrigerant escaping, which is why these chillers carry PURGE UNITS that continuously strip non-condensables — and why purge run-time is a leak detector: a purge unit that suddenly runs constantly is reporting an air leak. Second, overpressure protection is a RUPTURE DISC set at about 15 psig that bursts once and cannot reseal — so nitrogen pressurization for leak testing is capped at 10 psig, a number the exam asks directly. Third, recovery endpoints are deep: with modern equipment, low-pressure appliances are recovered to 25 inches of mercury vacuum.</p><p>Evacuation after major maintenance on a low-pressure appliance goes further still: the system must be evacuated to 25 millimeters of mercury ABSOLUTE (not inches — the exam distinguishes them deliberately) before recharging, because any air left in a machine that lives in vacuum becomes the purge unit's permanent burden and corrodes from inside. Water is the service medium of choice for moving refrigerant in these machines: circulating warm water through the chiller raises internal pressure to push refrigerant out during recovery, and the same system's pressure can be lowered by cold water to draw refrigerant in. If a low-pressure machine must sit with a known leak awaiting repair, the exam's correct posture is to pressurize slightly with nitrogen rather than leave it sucking air and moisture.</p><p>Now assemble the Universal picture, because Elevate's target is Universal certification. Core: ozone science, dates, definitions, leak-rate formula and thresholds. Type I: sealed, 5 lb or less, 90%/80% recovery. Type II: high-pressure, 0 psig under 200 lb and 10 inHg at or above, nitrogen testing discipline. Type III: vacuum machines, 25 inHg recovery, 25 mm Hg absolute evacuation, 10 psig nitrogen cap, 15 psig rupture disc. Add the cross-cutting numbers: 80% cylinder fill, 3-year records, 2 lb sales container line, November 15, 1993 equipment date, and the de minimis definition. Write that table from memory — the review lesson in the final module returns to it under timed conditions.</p><p>A final honesty note the exam shares with the field: certification is a legal floor, not a competence ceiling. The 608 card authorizes you to open systems; the rest of this course — the charging math, the electrical discipline, the supervised practice — is what makes opening them safe and profitable. Elevate proctors the real EPA 608 exam on site through its approved testing program; this module's job is to make sure you arrive at that proctored exam already fluent.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Low-pressure chillers need purge units because:",
+        "choices": [
+          "They leak refrigerant outward constantly",
+          "Their low side runs in a vacuum, so air and moisture leak INWARD and must be stripped",
+          "The rupture disc vents daily",
+          "R-123 is flammable"
+        ],
+        "answerIndex": 1,
+        "rationale": "Vacuum operation inverts the leak direction; the purge unit removes the inward-leaking non-condensables.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Nitrogen pressurization for leak-testing a low-pressure appliance must not exceed:",
+        "choices": [
+          "150 psig",
+          "10 psig — the rupture disc relieves at about 15 psig",
+          "50 psig",
+          "0 psig"
+        ],
+        "answerIndex": 1,
+        "rationale": "10 psig test cap against a 15 psig rupture disc is a signature Type III number.",
+        "type": "recall"
+      },
+      {
+        "prompt": "After major maintenance, a low-pressure appliance must be evacuated to:",
+        "choices": [
+          "500 microns is wrong here — the rule is 25 mm Hg absolute",
+          "29 inches Hg on the manifold gauge",
+          "Atmospheric pressure",
+          "25 psig"
+        ],
+        "answerIndex": 0,
+        "rationale": "25 millimeters of mercury absolute — the exam tests mm vs inches deliberately.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Recovery endpoint for a low-pressure appliance with modern equipment is:",
+        "choices": [
+          "0 psig",
+          "10 inHg",
+          "25 inHg vacuum",
+          "80% of charge"
+        ],
+        "answerIndex": 2,
+        "rationale": "Type III recovery reaches 25 inches Hg vacuum.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A purge unit that suddenly begins running almost constantly is reporting:",
+        "choices": [
+          "A healthy system",
+          "An air leak into the machine — inward leakage has increased",
+          "An overcharge",
+          "A failed rupture disc"
+        ],
+        "answerIndex": 1,
+        "rationale": "Purge run-time is a leak indicator on vacuum machines.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

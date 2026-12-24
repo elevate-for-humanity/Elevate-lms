@@ -1,0 +1,101 @@
+{
+  "slug": "welding-cutting-04-supervised-lab",
+  "moduleSlug": "cutting",
+  "title": "Supervised Shop Lab: Cutting, Piercing, and Gouging Practicum",
+  "type": "lesson",
+  "durationMinutes": 1260,
+  "objectives": [
+    "Set up, leak-test, and shut down the oxy-fuel outfit unaided to instructor sign-off",
+    "Produce straight, bevel, and pierced cuts in plate to layout lines with both processes",
+    "Back-gouge a defective weld section and prepare it for re-welding"
+  ],
+  "keyTerms": [
+    {
+      "term": "Cut-quality standard (training)",
+      "definition": "Face smooth with light drag lines, top edge square (not melted), bottom free of adherent slag/dross after normal cleaning, dimension within ±1/16 in. of the line."
+    },
+    {
+      "term": "Bevel cut",
+      "definition": "An angled cut producing a weld groove edge — the cutting process feeding joint preparation."
+    },
+    {
+      "term": "Back-gouging",
+      "definition": "Removing the back side of a root to sound metal so the joint can be welded from the second side to full fusion."
+    },
+    {
+      "term": "Wash cut / scarfing",
+      "definition": "A shallow-angle cut skimming surface metal — removing old welds, defects, or attachments flush."
+    },
+    {
+      "term": "Template/guide cutting",
+      "definition": "Using straightedges, radius guides, and circle attachments to make machine-true cuts by hand."
+    }
+  ],
+  "contentHtml": "<p>This is an <strong>in-person, supervised shop lab</strong> (21 hours across scheduled sessions) certifying your cutting hands: oxy-fuel and plasma, straight and shaped cuts, piercing, beveling, and the gouging work that connects cutting to repair welding in Module 8. Instructor-observed; the setup/shutdown sequence is itself a graded station.</p>\n<p><strong>Stations to complete:</strong></p>\n<ol>\n<li><strong>Outfit qualification:</strong> full oxy-fuel setup from stored cylinders — assembly, arrestor check, pressure setting for a #1 tip on 1/2-in. plate, leak test — then complete shutdown and bleed-down. Unaided, in sequence, twice on different days.</li>\n<li><strong>Straight cuts:</strong> freehand and straightedge-guided cuts on 1/4-in. and 1/2-in. plate with both processes, held to ±1/16 in. of the line, faces read and diagnosed by the student before the instructor speaks.</li>\n<li><strong>Piercing and shapes:</strong> mid-plate pierces (oxy-fuel and plasma), holes, and a circle cut with a guide; slug control and tip protection graded.</li>\n<li><strong>Bevel cuts:</strong> 30° and 37.5° bevels for groove preparation, angle-checked with a bevel gauge — your bevels become someone else's root quality.</li>\n<li><strong>Gouging and wash work:</strong> back-gouge the root of a provided defective groove weld to sound metal (dye or grind check with instructor), and wash off a welded lug flush without gouging the parent plate.</li>\n</ol>\n<p><strong>Standards:</strong> the training cut-quality standard above; any flashback event stops the station for a full outfit inspection and a written account in the log (cause, response, corrective action) — not as punishment, but because that write-up is the professional artifact a real incident would demand.</p><p><strong>Session structure:</strong> stations rotate in pairs — one student cuts while the other serves as the station's safety observer (watching hose routing, spark fall, and bystander lines), then roles swap. The observer role is graded too: catching a partner's skipped leak test in this lab is the same act that prevents a flashback in a production shop, and the program treats it with the same seriousness.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The outfit qualification station is graded on:",
+        "choices": [
+          "Cutting speed",
+          "The complete setup/shutdown sequence performed unaided and in order — twice",
+          "Tip collection",
+          "Noise level"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sequence fluency (assembly, leak test, pressures, shutdown) is the graded skill.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Back-gouging a root is complete when:",
+        "choices": [
+          "The groove looks deep",
+          "Sound metal is reached along the full root — verified by grinding/dye check with the instructor",
+          "Half the root is removed",
+          "The second side is welded already"
+        ],
+        "answerIndex": 1,
+        "rationale": "Gouge to sound metal or the second-side weld seals the defect in permanently.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A cut face shows a melted, rounded top edge. The student's self-diagnosis should be:",
+        "choices": [
+          "Too fast",
+          "Too slow — preheat dwelled; increase travel or reduce preheat",
+          "Tip too small only",
+          "Pressure too high only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Top-edge melt is the slow-travel/preheat signature from Lesson 2.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "After any flashback event, the lab requires:",
+        "choices": [
+          "Relight and continue",
+          "Full outfit inspection and a written log account before reuse",
+          "A new torch only",
+          "Nothing if no one was hurt"
+        ],
+        "answerIndex": 1,
+        "rationale": "Flashbacks trigger inspection and documentation — the professional response.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Bevel cuts in this lab are angle-checked because:",
+        "choices": [
+          "Angles are decorative",
+          "Your bevel becomes the next welder's groove geometry and root quality",
+          "The gauge was available",
+          "Bevels are graded on shine"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cutting quality propagates into welding quality at the joint.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "Oxy-Fuel & Plasma Cutting"
+}

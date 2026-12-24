@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-trouble-02-electrical-refrigeration-faults",
+  "moduleSlug": "hvac-troubleshooting-diagnostics",
+  "title": "Fault Patterns: Electrical and Refrigeration",
+  "type": "lesson",
+  "durationMinutes": 260,
+  "hourCategory": "Troubleshooting & Diagnostics",
+  "objectives": [
+    "Match the ten highest-frequency residential faults to their symptom patterns and convicting measurements",
+    "Separate low-charge, overcharge, restriction, non-condensables, and low-airflow from the superheat/subcooling pair plus one confirming test each",
+    "Recognize compressor electrical verdicts — grounded, open, shorted windings, weak capacitor, failed start components — by their meter evidence"
+  ],
+  "keyTerms": [
+    {
+      "term": "Fault pattern",
+      "definition": "A symptom cluster plus its convicting measurement: e.g., 'hums, clicks off, restarts in 20 minutes' + a capacitor at half rating."
+    },
+    {
+      "term": "Floodback",
+      "definition": "Liquid refrigerant returning to the compressor from very low superheat; washes oil from bearings and can slug."
+    },
+    {
+      "term": "Short cycling (refrigeration)",
+      "definition": "Rapid on-off operation from low-pressure cutout (low charge/airflow), oversized equipment, or control faults — each with a different gauge story."
+    },
+    {
+      "term": "Non-condensables pattern",
+      "definition": "High head pressure and high discharge temperature with near-normal subcooling after a poor evacuation or an opened system; confirmed by standing-pressure comparison to the PT chart."
+    },
+    {
+      "term": "Standing pressure test",
+      "definition": "With the system off and equalized, comparing refrigerant pressure to the PT value for its measured temperature — excess pressure means air in the system."
+    },
+    {
+      "term": "Oil logging",
+      "definition": "Oil trapped in an evaporator or low spot (often after piping changes), starving the compressor sump while the coil underperforms."
+    }
+  ],
+  "contentHtml": "<p>Electrical patterns first, because they are the most common and the cheapest to prove. HUMS AND CLICKS OFF, RESTARTS LATER: a motor or compressor failing to start or overheating — capacitor microfarads first (Module 2's most convicted part), then winding resistances, then voltage under load. RUNS BUT WEAK: a dual capacitor with one tired section — the fan slows, head pressure climbs, and the compressor side suffers for the fan's fault. DEAD ENTIRELY: walk the power chain — breaker, disconnect, fuses, transformer, board — with the midpoint method. INTERMITTENT SHUTDOWN ON HOT AFTERNOONS: log amps and head pressure as the day heats; candidates are a weak capacitor (heat-sensitive), a condenser coil matted on its inner face (looks clean from outside — separate the coil or shine a light through), and voltage sag under neighborhood load. Each pattern ends at a number; if your diagnosis does not have one, it is a guess wearing a uniform.</p><p>Refrigeration patterns resolve through the pair, plus one confirming test. LOW CHARGE (piston): high superheat, low subcooling, low pressures both sides, amps low — confirm with a leak search, because refrigerant is not consumed; a system low on charge is a system with a hole, and 'top-offs' without a search are scheduled comebacks. LOW CHARGE (TXV): subcooling low first, superheat normal until late. OVERCHARGE: subcooling high, head pressure high, superheat near normal on TXV or low on piston — confirm by recovering to weight if the history is murky. RESTRICTION: high superheat WITH high subcooling, and the confirming test is local — a temperature drop across the filter-drier over ~3°F, or frost at the restriction point. NON-CONDENSABLES: head pressure and discharge temperature high, subcooling deceptively normal — confirm with the standing test: system off and equalized, compare pressure to the PT chart at the refrigerant's measured temperature; pressure well above the chart means air is in there, and the cure is recovery, proper evacuation (Module 9's decay test), and recharge by weight. LOW AIRFLOW imitates low charge on the pressures but betrays itself in the pair — superheat LOW on piston systems — and in Module 5's static numbers, which is why airflow is measured before gauges ever attach.</p><p>Compressor verdicts deserve their own discipline because they are the most expensive words a technician says. GROUNDED: continuity terminal-to-shell — dead, with burnout cleanup. OPEN: infinite between terminals — but cool a hot compressor and retest before condemning, because the internal overload impersonates it. SHORTED TURNS: resistances off-pattern (the sum rule fails) with high amp draw. MECHANICALLY SEIZED: locked-rotor amps (5–6× RLA) that do not fall, after start components are proven — a hard-start kit is a legitimate test on a borderline start, not a resurrection for a seized machine. VALVE FAILURE (compressor pumps poorly): pressures equalize toward each other — suction high, discharge low — with amps LOW, on a correctly charged system; this is the one internal fault the gauges convict. Every compressor condemnation gets its evidence written: winding numbers, amps versus RLA, capacitor values, and the pair. A compressor is a $3,000 sentence; the court requires exhibits.</p><p>Worked capstone example, end to end: 'No cool, unit runs.' Interview: gradual decline over two summers. Visual: filter acceptable, coil face clean. Airflow: TESP 0.48 — pass. Electrical: capacitor 44.6/4.9 µF on a 45/5 can — pass; amps 11.2 vs RLA 15.2 — low. Gauges: suction low, head low, superheat 26°F, subcooling 3°F on a piston system — low-charge pattern. Confirm: electronic detector sings at the evaporator coil's U-bend, oil trace present. Verdict: leaking coil, charge low BECAUSE of the leak. Repair options priced honestly (coil replacement versus system age), leak repaired/replaced, evacuation to a proven decay test, charge weighed in. As-left: superheat 13°F against a 14°F target, subcooling consistent, amps 14.1. That is a diagnosis; everything else is weather talk.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Piston system: superheat 26°F, subcooling 3°F, both pressures low, amps low. Pattern and first confirmation:",
+        "choices": [
+          "Overcharge — recover some",
+          "Low charge — and a leak search, because refrigerant is not consumed",
+          "Restriction — replace the drier",
+          "Non-condensables — vent the top"
+        ],
+        "answerIndex": 1,
+        "rationale": "High superheat + low subcooling + low amps is low charge; the leak is the disease.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Superheat 27°F WITH subcooling 23°F and a 6°F drop across the filter-drier means:",
+        "choices": [
+          "Low charge",
+          "A restriction at the drier — replace it and re-prove the pair",
+          "Overcharge",
+          "Low airflow"
+        ],
+        "answerIndex": 1,
+        "rationale": "High-high pair plus a local temperature drop convicts the drier.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Standing pressure, system equalized at 85°F, reads far ABOVE the PT value for 85°F. Diagnosis:",
+        "choices": [
+          "Overcharge for sure",
+          "Non-condensables (air) in the system — recover, evacuate properly, recharge by weight",
+          "A bad gauge",
+          "Normal for all systems"
+        ],
+        "answerIndex": 1,
+        "rationale": "Excess standing pressure at a known temperature is the air-in-system test.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Suction pressure HIGH, discharge pressure LOW, amps LOW, charge verified correct. The compressor is:",
+        "choices": [
+          "Overcharged",
+          "Failing to pump — internal valve failure",
+          "Short cycling",
+          "Perfectly healthy"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pressures equalizing toward each other with low amps is the pumping-failure signature.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A compressor reads open between all terminals while hot. Your move:",
+        "choices": [
+          "Condemn it and quote replacement",
+          "Cool it and retest — a hot internal overload reads exactly like this and resets",
+          "Replace the capacitor and leave",
+          "Add a hard-start kit permanently"
+        ],
+        "answerIndex": 1,
+        "rationale": "The overload impersonates an open winding until it cools.",
+        "type": "recall"
+      }
+    ]
+  }
+}

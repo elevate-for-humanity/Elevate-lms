@@ -1,0 +1,105 @@
+{
+  "slug": "esthetician-anatomy-01-cells-tissues",
+  "moduleSlug": "anatomy-physiology-skin-disorders",
+  "title": "Cells, Tissues, and How the Body Is Organized",
+  "type": "lesson",
+  "durationMinutes": 420,
+  "hourCategory": "Anatomy, Physiology & Skin Disorders",
+  "objectives": [
+    "Describe the levels of organization from cell to organ system and name the system each facial structure belongs to",
+    "Explain what skin cells do — barrier, pigment, sensation, immune watch — at a treatment-room level",
+    "Relate cell turnover time to exfoliation scheduling and product claims"
+  ],
+  "keyTerms": [
+    {
+      "term": "Cell",
+      "definition": "The smallest living unit of the body; skin is built from specialized cells including keratinocytes and melanocytes."
+    },
+    {
+      "term": "Keratinocyte",
+      "definition": "The main epidermal cell; it produces keratin and migrates from the basal layer to the surface over roughly 28 days in young adults, longer with age."
+    },
+    {
+      "term": "Melanocyte",
+      "definition": "A basal-layer cell that produces melanin pigment and transfers it to surrounding keratinocytes."
+    },
+    {
+      "term": "Tissue",
+      "definition": "A group of similar cells performing one function; the four types are epithelial, connective, muscle, and nervous."
+    },
+    {
+      "term": "Mitosis",
+      "definition": "Cell division by which the basal layer replaces surface cells that are shed."
+    },
+    {
+      "term": "Desquamation",
+      "definition": "The shedding of surface corneocytes; exfoliation services assist this process and can injure skin when overdone."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Every service you perform lands on cells. The epidermis you cleanse, exfoliate, and extract from is a self-renewing epithelium: basal keratinocytes divide, flatten as they rise, fill with keratin, and shed as corneocytes. In a young adult that journey takes about 28 days; by the client's fifties it can take 40 or more, which is why mature skin looks duller and why exfoliation intervals are age-aware. Melanocytes — roughly 1 in every 10 basal cells — manufacture melanin and hand it to keratinocytes, which is why pigment changes appear at the surface weeks after the UV or inflammation event that triggered them.</p><h2>In Depth</h2><p>Tissues combine into the structures you touch. Epithelial tissue covers and lines; connective tissue (collagen, elastin, ground substance) supports; muscle tissue moves the face; nervous tissue reports pressure, temperature, and pain. When a product claims to 'rebuild collagen,' locate the claim anatomically: collagen is made by fibroblasts in the dermis, beneath an epidermis that most cosmetic products barely penetrate. That single fact disciplines hundreds of marketing claims. It also explains scope: estheticians work on the epidermal surface and support dermal health indirectly through protection and referral — we do not restructure tissue.</p><h2>Procedure and Practice Sequence</h2><ol><li>Draw the four tissue types and write one facial example of each: epidermis (epithelial), dermal collagen (connective), frontalis (muscle), a sensory ending (nervous).</li><li>Calculate turnover: if a 24-year-old renews in about 28 days and a 56-year-old in about 45 days, how many full surface renewals does each complete in 180 days? (About 6.4 versus 4.)</li><li>Using that math, explain in two sentences why a superficial exfoliation series is spaced weeks apart rather than days apart.</li><li>Mark on a face chart where melanocyte-triggering events (sun, inflammation) would surface as visible pigment about 2–4 weeks later — everywhere the epidermis renews, which is the whole treatment area.</li></ol><h2>Safety, Scope, and Correction</h2><p>Cell biology sets a hard safety limit: the barrier you remove in exfoliation is living tissue's protection. Aggressive or too-frequent exfoliation outruns mitosis, leaving skin sensitized and infection-prone. When in doubt, the renewal clock — not the client's event calendar — sets the interval.</p><h2>Worked Example</h2><p>A 58-year-old client wants weekly strong peels before a reunion in 3 weeks. Her renewal cycle is roughly 45 days, so her barrier cannot rebuild between weekly aggressive treatments. You explain the math, propose one screened superficial treatment plus a barrier-support home plan, and decline the weekly schedule.</p><h2>Supervised Practice</h2><p>On a blank diagram, label one example of each tissue type on the face and write the turnover calculation for a 30-year-old versus a 60-year-old client, with the scheduling conclusion for each. Trainer checks the labels and the arithmetic.</p><h2>Key Terms Review</h2><ul><li><strong>Cell</strong> — The smallest living unit of the body; skin is built from specialized cells including keratinocytes and melanocytes.</li><li><strong>Keratinocyte</strong> — The main epidermal cell; it produces keratin and migrates from the basal layer to the surface over roughly 28 days in young adults, longer with age.</li><li><strong>Melanocyte</strong> — A basal-layer cell that produces melanin pigment and transfers it to surrounding keratinocytes.</li><li><strong>Tissue</strong> — A group of similar cells performing one function; the four types are epithelial, connective, muscle, and nervous.</li><li><strong>Mitosis</strong> — Cell division by which the basal layer replaces surface cells that are shed.</li><li><strong>Desquamation</strong> — The shedding of surface corneocytes; exfoliation services assist this process and can injure skin when overdone.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A client is 56 and her surface renewal takes about 45 days. In 90 days she completes about how many full renewals?",
+        "choices": [
+          "9",
+          "1",
+          "2",
+          "6"
+        ],
+        "answerIndex": 2,
+        "rationale": "90 ÷ 45 = 2 renewals; a younger adult at 28 days completes about 3 in the same span.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Where is collagen produced?",
+        "choices": [
+          "In the subcutaneous fat only",
+          "By fibroblasts in the dermis",
+          "By keratinocytes in the stratum corneum",
+          "By melanocytes in the basal layer"
+        ],
+        "answerIndex": 1,
+        "rationale": "Collagen is a dermal connective-tissue product; surface products do not place it there.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why must exfoliation intervals respect cell turnover?",
+        "choices": [
+          "Because products expire between visits",
+          "Because clients prefer monthly visits",
+          "Because steaming resets the clock",
+          "Because the barrier rebuilds only as fast as basal mitosis replaces shed cells"
+        ],
+        "answerIndex": 3,
+        "rationale": "Over-exfoliation outruns replacement and leaves skin sensitized.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Cell\"?",
+        "choices": [
+          "The smallest living unit of the body; skin is built from specialized cells including keratinocytes and melanocytes.",
+          "The main epidermal cell; it produces keratin and migrates from the basal layer to the surface over roughly 28 days in young adults, longer with age.",
+          "A basal-layer cell that produces melanin pigment and transfers it to surrounding keratinocytes.",
+          "A group of similar cells performing one function; the four types are epithelial, connective, muscle, and nervous."
+        ],
+        "answerIndex": 0,
+        "rationale": "Cell: The smallest living unit of the body; skin is built from specialized cells including keratinocytes and melanocytes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Keratinocyte\"?",
+        "choices": [
+          "The main epidermal cell; it produces keratin and migrates from the basal layer to the surface over roughly 28 days in young adults, longer with age.",
+          "The smallest living unit of the body; skin is built from specialized cells including keratinocytes and melanocytes.",
+          "A basal-layer cell that produces melanin pigment and transfers it to surrounding keratinocytes.",
+          "A group of similar cells performing one function; the four types are epithelial, connective, muscle, and nervous."
+        ],
+        "answerIndex": 0,
+        "rationale": "Keratinocyte: The main epidermal cell; it produces keratin and migrates from the basal layer to the surface over roughly 28 days in young adults, longer with age.",
+        "type": "recall"
+      }
+    ]
+  }
+}

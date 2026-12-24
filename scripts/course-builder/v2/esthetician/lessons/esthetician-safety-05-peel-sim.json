@@ -1,0 +1,105 @@
+{
+  "slug": "esthetician-safety-05-peel-sim",
+  "moduleSlug": "methods-safety",
+  "title": "SIMULATION: Chemical Peel Protocol Selection Lab (Competency H)",
+  "type": "simulation",
+  "durationMinutes": 350,
+  "hourCategory": "Methods & Safety",
+  "objectives": [
+    "Select a peel protocol by skin presentation, Fitzpatrick type, and history — or select no peel (competency H)",
+    "Sequence a peel service exactly: screening, patch considerations, timing, monitoring, removal/neutralization",
+    "Recognize and respond to peel adverse responses: excessive frosting, burning, and unexpected reactions"
+  ],
+  "keyTerms": [
+    {
+      "term": "Chemical peel (superficial)",
+      "definition": "A professional exfoliation using acids at manufacturer-set percentage and pH to renew the surface; estheticians work in the superficial range only."
+    },
+    {
+      "term": "Neutralization",
+      "definition": "The protocol step that stops acid activity — required by some systems, water-removal for others; the manufacturer's method for that product governs."
+    },
+    {
+      "term": "Frosting",
+      "definition": "A white surface appearance during some peels indicating protein coagulation; its expected level is defined by the product's protocol."
+    },
+    {
+      "term": "Contraindication screen (peels)",
+      "definition": "The check for isotretinoin, active herpes, sunburn, broken skin, recent procedures, photosensitivity, and pregnancy-related cautions per the product's list."
+    },
+    {
+      "term": "Medium/deep peel",
+      "definition": "Peels reaching the dermis — physician territory, outside esthetician scope in this program."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Competency H is chemical peels, and this simulation (scenario-sim, simId esthetician-peel-protocol-lab) trains the decision chain before a drop touches skin. Selection comes first and uses everything you have learned: the analysis findings, the Fitzpatrick type (pigment risk rises with type, so IV–VI starts gentler), the history (isotretinoin, active cold sore, sunburn, broken skin, recent waxing or procedures, photosensitizing medication — any one can defer), and the product's own protocol, which fixes acid, percentage, pH, layering, timing, and how the peel ends — neutralizer for systems that require it, water removal for systems that specify it, never a borrowed method from another brand.</p><h2>In Depth</h2><p>In the simulated cases you will meet the judgment calls that injure clients when improvised. Timing: the clock in the protocol is the maximum, not a target to exceed for 'better results.' Monitoring: you watch the skin and ask the client — expected tingling is one report; sharp burning, blistering, or frosting beyond the protocol's described level is a stop-and-remove signal, executed with the product's own removal method, followed by cool compresses, documentation, and aftercare. Layering: additional layers happen only if the protocol defines them and the skin's response permits. The simulation also presents the correct answer nobody likes: several cases end in 'no peel today' — a gentle enzyme service instead — because screening found the contraindication the client forgot to mention.</p><h2>Procedure and Practice Sequence</h2><ol><li>Complete the simulation and record your score with the selection rationale for each case.</li><li>Write the peel sequence checklist: screen → verify product protocol (acid, %, pH, timing, ending method) → protect eyes/lips/lesions → apply per pattern → monitor and time → end per protocol → finish and document.</li><li>For three simulated presentations, state peel / modify / defer with the deciding fact for each.</li><li>Write the adverse-response sequence: stop, remove per protocol, cool, assess, document, advise, follow up.</li></ol><h2>Safety, Scope, and Correction</h2><p>Scope line, without exception in this program: superficial peels under manufacturer protocol are the esthetician's ceiling. Medium and deep peels are medical services. A client requesting one is referred, not accommodated — and a simulation pass, like a quiz pass, rehearses judgment without signing off live performance.</p><h2>Worked Example</h2><p>In the simulation, a type V client with a healing cold sore requests 'the strongest peel for dark marks.' Two independent deferrals apply — active herpes and pigment risk at maximum strength — and the scored-correct path defers the peel, treats gently, and rebuilds the plan around photoprotection and time.</p><h2>Supervised Practice</h2><p>Complete the simulation, write the sequence checklist and adverse-response sequence, and present your three case decisions to your trainer with their deciding facts.</p><h2>Key Terms Review</h2><ul><li><strong>Chemical peel (superficial)</strong> — A professional exfoliation using acids at manufacturer-set percentage and pH to renew the surface; estheticians work in the superficial range only.</li><li><strong>Neutralization</strong> — The protocol step that stops acid activity — required by some systems, water-removal for others; the manufacturer's method for that product governs.</li><li><strong>Frosting</strong> — A white surface appearance during some peels indicating protein coagulation; its expected level is defined by the product's protocol.</li><li><strong>Contraindication screen (peels)</strong> — The check for isotretinoin, active herpes, sunburn, broken skin, recent procedures, photosensitivity, and pregnancy-related cautions per the product's list.</li><li><strong>Medium/deep peel</strong> — Peels reaching the dermis — physician territory, outside esthetician scope in this program.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A peel system's timing and neutralization method may be borrowed from another brand when:",
+        "choices": [
+          "When the client is experienced",
+          "For superficial peels only",
+          "Never — each product's protocol governs its own timing and ending",
+          "When percentages match"
+        ],
+        "answerIndex": 2,
+        "rationale": "Protocol fidelity is the safety mechanism; systems are not interchangeable.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During a peel, a client reports sharp burning and you see frosting beyond the protocol's described level. You should:",
+        "choices": [
+          "Stop and remove the peel by the product's own method, cool the skin, document, and advise",
+          "Add a fan and continue to the full time",
+          "Apply a second layer to even it out",
+          "Wait for the timer regardless"
+        ],
+        "answerIndex": 0,
+        "rationale": "Skin response outranks the clock; the removal method is the product's own.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The esthetician's peel ceiling in this program is:",
+        "choices": [
+          "Medium peels with experience",
+          "Deep peels with a waiver",
+          "Any peel a client requests",
+          "Superficial peels under manufacturer protocol"
+        ],
+        "answerIndex": 3,
+        "rationale": "Medium and deep peels are medical services, referred out.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Chemical peel (superficial)\"?",
+        "choices": [
+          "A professional exfoliation using acids at manufacturer-set percentage and pH to renew the surface; estheticians work in the superficial range only.",
+          "The protocol step that stops acid activity — required by some systems, water-removal for others; the manufacturer's method for that product governs.",
+          "A white surface appearance during some peels indicating protein coagulation; its expected level is defined by the product's protocol.",
+          "The check for isotretinoin, active herpes, sunburn, broken skin, recent procedures, photosensitivity, and pregnancy-related cautions per the product's list."
+        ],
+        "answerIndex": 0,
+        "rationale": "Chemical peel (superficial): A professional exfoliation using acids at manufacturer-set percentage and pH to renew the surface; estheticians work in the superficial range only.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Neutralization\"?",
+        "choices": [
+          "The check for isotretinoin, active herpes, sunburn, broken skin, recent procedures, photosensitivity, and pregnancy-related cautions per the product's list.",
+          "The protocol step that stops acid activity — required by some systems, water-removal for others; the manufacturer's method for that product governs.",
+          "A professional exfoliation using acids at manufacturer-set percentage and pH to renew the surface; estheticians work in the superficial range only.",
+          "A white surface appearance during some peels indicating protein coagulation; its expected level is defined by the product's protocol."
+        ],
+        "answerIndex": 1,
+        "rationale": "Neutralization: The protocol step that stops acid activity — required by some systems, water-removal for others; the manufacturer's method for that product governs.",
+        "type": "recall"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "scenario-sim",
+    "simId": "esthetician-peel-protocol-lab"
+  }
+}

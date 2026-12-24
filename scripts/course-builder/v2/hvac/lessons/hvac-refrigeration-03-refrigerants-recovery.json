@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-refrigeration-03-refrigerants-recovery",
+  "moduleSlug": "hvac-refrigeration-cycle-refrigerants",
+  "title": "Refrigerants, Recovery, Recycling, and Reclaim",
+  "type": "lesson",
+  "durationMinutes": 260,
+  "hourCategory": "Refrigeration Cycle & Refrigerants",
+  "objectives": [
+    "Classify refrigerants by family (CFC, HCFC, HFC, HFO blend) and state the phase-out status and GWP concerns of R-22 and R-410A",
+    "Distinguish recover, recycle, and reclaim by their legal definitions and state which one a service van can and cannot do",
+    "Perform the recovery sequence to the EPA-required vacuum levels for the appliance class and state why venting is prohibited and fined"
+  ],
+  "keyTerms": [
+    {
+      "term": "Recovery",
+      "definition": "Removing refrigerant from a system into a DOT-approved recovery cylinder, without necessarily testing or cleaning it."
+    },
+    {
+      "term": "Recycle",
+      "definition": "Cleaning recovered refrigerant on site (oil separation and filtration) for reuse in the same owner's equipment."
+    },
+    {
+      "term": "Reclaim",
+      "definition": "Reprocessing refrigerant at a certified facility to virgin specification (AHRI 700) so it can be sold; only reclaimed or new refrigerant may change ownership."
+    },
+    {
+      "term": "GWP",
+      "definition": "Global warming potential: R-410A ≈ 2,088, R-22 ≈ 1,810 (and ozone-depleting), R-454B ≈ 466, R-32 ≈ 675."
+    },
+    {
+      "term": "A2L",
+      "definition": "ASHRAE class for mildly flammable, low-toxicity refrigerants such as R-454B and R-32; requires A2L-rated recovery equipment and leak awareness."
+    },
+    {
+      "term": "Recovery cylinder",
+      "definition": "A DOT cylinder with a gray body and yellow top, never filled beyond 80% of capacity by weight, and never mixed between refrigerants."
+    }
+  ],
+  "contentHtml": "<p>Refrigerant families are a regulatory timeline you can hold in a bottle. CFCs like R-12 were banned for destroying ozone. HCFC R-22 replaced them, then followed: production and import of R-22 ended in 2020, so every pound in service today is recovered, recycled, or reclaimed stock — which is why it is expensive. HFC R-410A has zero ozone impact but a GWP around 2,088, and the AIM Act phasedown is pushing it out of new equipment in favor of A2L blends: R-454B (GWP ≈ 466) and R-32 (GWP ≈ 675). A technician's legal duty is identical across all of them: knowingly venting refrigerant during service has been prohibited since 1992, and EPA fines run to tens of thousands of dollars per day per violation — before the employer's liability and your certification are counted.</p><p>The three R-words are legal definitions, and the EPA exam tests them precisely. RECOVER means taking refrigerant out of an appliance and storing it in an external container, with no testing or processing implied. RECYCLE means cleaning it for reuse — running it through oil separation and filtration, typically in the recovery machine — and it may only go back into equipment owned by the same owner. RECLAIM means reprocessing to AHRI 700 virgin purity, verified by laboratory analysis, at a certified reclaimer; only reclaimed (or new) refrigerant may be SOLD or transferred to a new owner. Your van can recover and recycle. It cannot reclaim, and it cannot sell a customer 'recycled' refrigerant out of a mixed cylinder.</p><p>The recovery sequence: 1) identify the refrigerant (the nameplate, never the color of the bottle alone), 2) connect the recovery machine and a dedicated, evacuated, DOT cylinder on a scale, 3) recover liquid first, then vapor, watching the scale to stop at 80% of the cylinder's rated capacity (thermal expansion of a hydrostatically full cylinder can rupture it), 4) pull the system to the EPA-required level for its class — for a high-pressure appliance serviced after November 1993, 0 psig when using recovery equipment manufactured after that date for small charges, with deeper vacuums (down to 15 inches Hg and beyond for large or low-pressure equipment per the EPA table you will memorize in the EPA module), 5) close, weigh, tag the cylinder with refrigerant type and date, and log it. Mixed refrigerants in one cylinder can make the whole contents un-reclaimable — an expensive bonfire of the customer's money, since disposal of mixed stock is billed by the pound.</p><p>A2L refrigerants change the work habits, not the physics. R-454B and R-32 are MILDLY flammable: recovery machines, vacuum pumps, and leak detectors used on them must be A2L-rated, cylinders are marked with a red band, and the left-hand thread on A2L cylinder valves is deliberate — it forces a conscious equipment check. Ventilation, no open flames or smoking near the work, and leak-checking before brazing (with nitrogen flowing, never refrigerant pressure alone) become hard rules. Treat A2Ls with the same recovery discipline as everything else: they are still illegal to vent, and their lower GWP is the reason they exist.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A customer asks you to top off her R-22 system with refrigerant you recovered and filtered from another customer's unit. The legal answer is:",
+        "choices": [
+          "Fine — it is the same refrigerant",
+          "Not allowed: recycled refrigerant may only return to the same owner's equipment; refrigerant that changes ownership must be reclaimed to AHRI 700 or new",
+          "Fine if you filter it twice",
+          "Allowed for systems under 5 lb"
+        ],
+        "answerIndex": 1,
+        "rationale": "Recycle = same owner only. Sale or transfer requires reclaim to virgin specification.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Recovery cylinders are never filled beyond ______ of rated capacity because:",
+        "choices": [
+          "50%; the refrigerant needs room to boil",
+          "80%; liquid expansion in a full, warming cylinder can hydrostatically rupture it",
+          "100%; scales are inaccurate above that",
+          "90%; DOT requires headroom for vapor only"
+        ],
+        "answerIndex": 1,
+        "rationale": "The 80% rule protects against hydrostatic pressure as liquid warms and expands.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement about venting is correct?",
+        "choices": [
+          "Small amounts during hose disconnect are exempt and untracked",
+          "Knowingly venting refrigerant during service has been prohibited since 1992, with fines in the tens of thousands per day",
+          "Venting is allowed for A2L refrigerants",
+          "Only CFCs are covered"
+        ],
+        "answerIndex": 1,
+        "rationale": "The venting prohibition covers service releases across refrigerant families; de minimis releases from good-faith connection/disconnection are the narrow exception, not a practice.",
+        "type": "recall"
+      },
+      {
+        "prompt": "R-454B differs from R-410A in that it is:",
+        "choices": [
+          "A CFC",
+          "An A2L mildly flammable blend with much lower GWP (≈466 vs ≈2,088)",
+          "Being banned in 2020",
+          "Compatible with mineral oil only"
+        ],
+        "answerIndex": 1,
+        "rationale": "R-454B is the A2L HFC/HFO blend replacing R-410A in new equipment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "RECLAIM, by legal definition, means:",
+        "choices": [
+          "Recovering refrigerant into a cylinder",
+          "Filtering refrigerant on the truck",
+          "Reprocessing to AHRI 700 virgin specification, verified by lab analysis, at a certified facility",
+          "Topping off a system"
+        ],
+        "answerIndex": 2,
+        "rationale": "Only reclaim reaches virgin purity and legal resale; recover and recycle do not.",
+        "type": "recall"
+      }
+    ]
+  }
+}

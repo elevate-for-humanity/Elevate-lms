@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-exam-01-knowledge-test-prep",
+  "moduleSlug": "cdl-exam-preparation",
+  "title": "Knowledge Test Preparation: General, Air Brakes, Combination",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "CDL Skills & Knowledge Exam Preparation",
+  "objectives": [
+    "Map the state knowledge tests: General Knowledge (50 questions), Air Brakes (25), Combination Vehicles (20), each requiring 80% to pass",
+    "Apply test-taking method: read for the tested rule, eliminate by regulation, and manage the question bank's traps",
+    "Identify personal weak domains from practice results and drill them by module before test day"
+  ],
+  "keyTerms": [
+    {
+      "term": "General Knowledge test",
+      "definition": "50 questions covering the full CDL manual: safety, vehicle systems, driving rules. 80% (40 of 50) passes."
+    },
+    {
+      "term": "Air Brakes test",
+      "definition": "25 questions on the air system and its tests; required to avoid the L restriction. 80% (20 of 25) passes."
+    },
+    {
+      "term": "Combination Vehicles test",
+      "definition": "20 questions on coupling, combination handling, and trailer inspection; required for Class A. 80% (16 of 20) passes."
+    },
+    {
+      "term": "Endorsement tests",
+      "definition": "Additional knowledge tests per endorsement (e.g., Tanker 20 questions, Doubles/Triples 20, Hazmat 30), each at 80%."
+    },
+    {
+      "term": "Practice-test discipline",
+      "definition": "Timed, closed-book, scored by domain — practice that diagnoses, not practice that merely reassures."
+    },
+    {
+      "term": "Test-day logistics",
+      "definition": "BMV appointment, required documents (license, medical card, CLP process), fees, and retest rules if a section is failed."
+    }
+  ],
+  "contentHtml": "<p>The knowledge tests are the gate between this program's theory and your CLP, and they are passable in direct proportion to how honestly you prepare. The battery for Class A: <strong>General Knowledge — 50 questions, pass at 40 correct (80%); Air Brakes — 25 questions, pass at 20; Combination Vehicles — 20 questions, pass at 16.</strong> Endorsement tests add on: Tanker and Doubles/Triples at 20 questions each, Hazmat at 30, all at the same 80% line. Indiana administers them at the BMV; you will present your license, your medical certification, and the ELDT school's guidance on scheduling, and you will leave with either a CLP or a specific list of what to restudy — both outcomes are usable if you treat the second as data.</p><p><strong>Method matters as much as knowledge.</strong> State questions are written against the CDL manual's rules, and their traps are consistent: the answer that is true in cars but false in trucks (following distances, braking), the answer that is almost the number (3 psi versus 2, 60 psi versus 80), and the answer that describes what drivers do instead of what the rule requires. The counter-method: read the question for the rule it tests, answer from the rule before reading the choices, then use the choices to confirm. When two choices survive, ask which one the manual's safety logic prefers — the test is written by people who believe the manual. Never change an answer on a feeling; change it on a fact you can name.</p><p><strong>Preparation is diagnosis.</strong> This lesson's practice sets are taken timed and closed-book, then scored by domain — inspection, brakes, HOS, cargo, conditions — so the result is a map, not a mood. Your weak domain gets a module restudy and a fresh set, not a re-read of questions you have memorized the answers to. The standard to schedule the real test: two consecutive full practice batteries at 88% or better, with no domain under 80%. That margin exists because test-day nerves tax everyone about one question in ten, and the program would rather you discover your margin in practice than at the BMV counter.</p><p>Logistics, handled early, are invisible; handled late, they are the story. Confirm your appointment, your documents (driver's license, medical card, proof of domicile and identity as the BMV requires), your fees, and your transportation. Sleep the night before is a test-taking strategy, not a lifestyle tip — Module 5's fatigue science applies to the testing room exactly as it applies to the interstate. Walk in rested, read for the rule, and let the preparation speak.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The General Knowledge test has how many questions, and how many must be answered correctly to pass?",
+        "choices": [
+          "30 questions, 21 correct",
+          "50 questions, 40 correct (80%)",
+          "50 questions, 35 correct",
+          "100 questions, 80 correct"
+        ],
+        "answerIndex": 1,
+        "rationale": "50 questions at an 80% pass line = 40 correct.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Failing the Air Brakes test (or skipping it) results in what on your license?",
+        "choices": [
+          "Nothing",
+          "The L restriction — no air-brake vehicles",
+          "A Class B downgrade only",
+          "A retest fee only"
+        ],
+        "answerIndex": 1,
+        "rationale": "No air-brake qualification = L restriction.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A question offers stopping distances of 350, 419, and 525 feet at 55 mph. The manual's figure for a loaded combination is which?",
+        "choices": [
+          "350",
+          "419",
+          "525",
+          "None — trucks stop shorter than cars"
+        ],
+        "answerIndex": 1,
+        "rationale": "≈419 ft at 55 mph (525 is the 65 mph neighborhood).",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Your practice batteries score 92% overall but HOS questions run at 65%. The correct preparation move is what?",
+        "choices": [
+          "Schedule the test — the average carries it",
+          "Restudy Module 5 and re-test that domain until it clears 80%; averages hide failing domains",
+          "Memorize the HOS answers you missed",
+          "Skip HOS questions on the real test"
+        ],
+        "answerIndex": 1,
+        "rationale": "Domain-level diagnosis beats overall averages.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The program's scheduling standard for the real knowledge test is what?",
+        "choices": [
+          "One practice battery at 80%",
+          "Two consecutive full batteries at 88%+ with no domain under 80%",
+          "A week of reading the manual",
+          "Whenever the student feels ready"
+        ],
+        "answerIndex": 1,
+        "rationale": "Margin for test-day nerves, proven twice.",
+        "type": "recall"
+      }
+    ]
+  }
+}

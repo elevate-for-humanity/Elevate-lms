@@ -1,0 +1,138 @@
+{
+  "key": "cosmetology",
+  "newSlug": "cosmetology-apprenticeship-v2-20261224",
+  "title": "Cosmetology Apprenticeship — Complete Course v2 (154 RTI Hours)",
+  "programSlug": "cosmetology-apprenticeship",
+  "oldCourseSlugs": [
+    "cosmetology-apprenticeship-complete-20261013"
+  ],
+  "requiredHours": 154,
+  "hoursBasis": "Registered program data for Hair Stylist, RAPIDS 0096HY (hybrid): 154 RTI hours; NO Appendix A on file — outline aligned to Indiana State Board of Cosmetology subject areas (see PACKAGE-NOTES.md)",
+  "modules": [
+    {
+      "slug": "cosmetology-infection-control-safety",
+      "title": "Infection Control & Safety",
+      "subjectHours": 16,
+      "lessonSlugs": [
+        "cosmetology-infection-01-microbiology-foundations",
+        "cosmetology-infection-02-cleaning-disinfection-sterilization",
+        "cosmetology-infection-03-blood-exposure-osha-sds",
+        "cosmetology-infection-04-salon-safety-emergencies",
+        "cosmetology-infection-05-checkpoint"
+      ]
+    },
+    {
+      "slug": "cosmetology-anatomy-physiology-electricity",
+      "title": "Anatomy & Physiology incl. Electricity & Light Therapy",
+      "subjectHours": 20,
+      "lessonSlugs": [
+        "cosmetology-anatomy-01-skeletal-muscular",
+        "cosmetology-anatomy-02-nervous-circulatory",
+        "cosmetology-anatomy-03-skin-histology-physiology",
+        "cosmetology-anatomy-04-electricity-currents-modalities",
+        "cosmetology-anatomy-05-light-therapy-electrical-modalities",
+        "cosmetology-anatomy-06-checkpoint"
+      ]
+    },
+    {
+      "slug": "cosmetology-hair-theory-scalp-analysis",
+      "title": "Hair Theory, Scalp & Hair Analysis",
+      "subjectHours": 14,
+      "lessonSlugs": [
+        "cosmetology-hair-01-structure-chemistry-ph",
+        "cosmetology-hair-02-growth-texture-porosity",
+        "cosmetology-hair-03-scalp-analysis-disorders",
+        "cosmetology-hair-04-shampoo-condition-scalp-massage",
+        "cosmetology-hair-05-checkpoint"
+      ]
+    },
+    {
+      "slug": "cosmetology-haircutting-styling",
+      "title": "Haircutting & Hair Styling",
+      "subjectHours": 24,
+      "lessonSlugs": [
+        "cosmetology-cutting-01-elevation-named-cuts",
+        "cosmetology-cutting-02-blunt-graduated-procedure",
+        "cosmetology-cutting-03-uniform-long-layer-clipper-razor",
+        "cosmetology-cutting-04-thermal-styling",
+        "cosmetology-cutting-05-wet-styling-updos",
+        "cosmetology-cutting-06-station-3d-simulation",
+        "cosmetology-cutting-07-checkpoint"
+      ]
+    },
+    {
+      "slug": "cosmetology-chemical-services",
+      "title": "Chemical Services — Color, Perm, Relaxer",
+      "subjectHours": 32,
+      "lessonSlugs": [
+        "cosmetology-chemical-01-cosmetic-chemistry-ph",
+        "cosmetology-chemical-02-color-theory-level-system",
+        "cosmetology-chemical-03-formulation-developers-ratios-timing",
+        "cosmetology-chemical-04-color-formulation-simulation",
+        "cosmetology-chemical-05-single-process-gray-coverage",
+        "cosmetology-chemical-06-foiling-highlights-lowlights",
+        "cosmetology-chemical-07-color-correction",
+        "cosmetology-chemical-08-perm-chemistry-rods-wrapping",
+        "cosmetology-chemical-09-perm-processing-neutralizing",
+        "cosmetology-chemical-10-relaxers",
+        "cosmetology-chemical-11-checkpoint"
+      ]
+    },
+    {
+      "slug": "cosmetology-skin-facials-makeup",
+      "title": "Skin, Facials & Makeup Basics",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "cosmetology-skin-01-analysis-fitzpatrick",
+        "cosmetology-skin-02-facial-procedure-massage",
+        "cosmetology-skin-03-makeup-application-color",
+        "cosmetology-skin-04-checkpoint"
+      ]
+    },
+    {
+      "slug": "cosmetology-nail-care-basics",
+      "title": "Nail Care Basics",
+      "subjectHours": 8,
+      "lessonSlugs": [
+        "cosmetology-nails-01-anatomy-disorders",
+        "cosmetology-nails-02-manicure-procedure",
+        "cosmetology-nails-03-pedicure-procedure",
+        "cosmetology-nails-04-checkpoint"
+      ]
+    },
+    {
+      "slug": "cosmetology-business-professional-client-care",
+      "title": "Business, Professional Development & Client Care",
+      "subjectHours": 12,
+      "lessonSlugs": [
+        "cosmetology-business-01-consultation-records",
+        "cosmetology-business-02-retail-recommendations",
+        "cosmetology-business-03-salon-business-practices",
+        "cosmetology-business-04-salon-client-simulation",
+        "cosmetology-business-05-checkpoint"
+      ]
+    },
+    {
+      "slug": "cosmetology-indiana-laws-rules",
+      "title": "Indiana Laws & Rules",
+      "subjectHours": 8,
+      "lessonSlugs": [
+        "cosmetology-law-01-licensing-ic-25-8",
+        "cosmetology-law-02-820-iac-scope-renewal",
+        "cosmetology-law-03-checkpoint"
+      ]
+    },
+    {
+      "slug": "cosmetology-state-board-exam-prep",
+      "title": "State Board Exam Preparation",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "cosmetology-exam-01-theory-exam-strategy",
+        "cosmetology-exam-02-timed-practice-review",
+        "cosmetology-exam-03-practical-demonstration-readiness",
+        "cosmetology-exam-04-module-checkpoint",
+        "cosmetology-exam-05-final-examination"
+      ]
+    }
+  ]
+}

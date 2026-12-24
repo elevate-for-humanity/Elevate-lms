@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-control-04-backing-fundamentals",
+  "moduleSlug": "cdl-basic-control-shifting",
+  "title": "Backing Fundamentals and the Required Maneuvers",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Basic Vehicle Control & Shifting",
+  "objectives": [
+    "State the backing rules: avoid it when possible, inspect the path, use a spotter and signals correctly, and back slowly with the GOAL habit",
+    "Describe straight-line, offset (sight-side and blind-side), and alley-dock maneuvers and their reference points",
+    "Explain steering logic in reverse: turning the wheel moves the trailer's rear opposite, and corrections are small and early"
+  ],
+  "keyTerms": [
+    {
+      "term": "GOAL",
+      "definition": "Get Out And Look — the driver's duty to leave the cab and physically inspect the backing path and destination whenever the view is incomplete."
+    },
+    {
+      "term": "Spotter",
+      "definition": "A person positioned where they can see the blind side and the destination, using agreed signals. The driver remains responsible; if the spotter disappears from the mirrors, stop."
+    },
+    {
+      "term": "Sight-side backing",
+      "definition": "Backing toward the driver's side, where the maneuver can be watched directly from the driver's window and mirrors — always preferred."
+    },
+    {
+      "term": "Blind-side backing",
+      "definition": "Backing toward the passenger side, largely in mirrors. Avoid when any alternative exists; use a spotter when unavoidable."
+    },
+    {
+      "term": "Alley dock",
+      "definition": "Backing from a street or lane into a perpendicular dock or space, a 90-degree maneuver scored on the skills test."
+    },
+    {
+      "term": "Offset back",
+      "definition": "Backing from one lane into an adjacent lane, left or right, scored on the skills test; the setup and reference points differ by direction."
+    }
+  ],
+  "contentHtml": "<p>Backing is the maneuver that injures people and ends careers out of all proportion to its speed, because it is done slowly, in blind conditions, near people who assume the truck can see them. The first rule is therefore strategic: <strong>avoid backing whenever you can</strong> — plan arrivals and departures so the truck pulls through or pulls out forward. When backing is unavoidable, the rules are absolute: inspect the path first (GOAL — get out and look at the space, the surface, overhead clearance, and where people are), set up deliberately, use a spotter when the blind side matters, agree on signals including the stop signal, and move at walking pace with your foot ready. If you lose sight of the spotter, stop. If you are unsure what is behind you, stop and look again. No load is late enough to justify backing blind.</p><p><strong>Steering logic in reverse</strong> is the skill under all of it. The trailer's rear goes opposite the steering wheel's turn relative to the trailer's angle: to move the trailer's rear left, the wheel turns right (from the driver's seat, watching the trailer in the left mirror) — most students learn it as 'turn the wheel toward the mirror where the trailer is drifting' or by placing a hand at the bottom of the wheel and moving it the way the trailer should go. Corrections are <em>small and early</em>: a trailer angle is cheap to fix at five degrees and expensive at thirty, and the jackknife angle — where no forward pull-up can recover the geometry — arrives faster in reverse than new drivers believe. Pull-ups are legal, expected, and free of shame on the test and the job: a driver who pulls up is a driver whose trailer arrives undamaged.</p><p><strong>The scored maneuvers.</strong> <em>Straight-line backing:</em> back 100 feet in a lane without crossing boundaries — a pure steering-discipline exercise. <em>Offset back (left and right):</em> start in one lane, back into the parallel lane beside it, ending straight — the setup angle and the mirror you watch differ by direction; sight-side (driver's side) is the one you can see, and the test also examines the blind-side version. <em>Alley dock:</em> from a lane representing a street, back the trailer into a dock at 90 degrees, ending with the trailer straight in the space and its rear within the stop box — the maneuver most like real freight work and the one where setup position decides success before the wheels roll. Each maneuver gets full range time in Module 10; this lesson's standard is that you can describe each one's setup, reference points, and failure modes before you are asked to perform it.</p><p>A final professional note: backing accidents are overwhelmingly a planning failure, not a steering failure. Drivers back into things at unfamiliar docks at the end of long days, in the rain, under time pressure — which is why the habits in this lesson (GOAL, spotter, slow, stop-when-unsure) are non-negotiable rules rather than tips. The driver who will not be rushed into a blind back is the driver companies trust with their equipment and their customers' freight.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "GOAL stands for what, and when is it required?",
+        "choices": [
+          "Get On A Lane — when changing lanes",
+          "Get Out And Look — whenever the backing path or destination cannot be fully seen",
+          "Gear Oil And Lubrication — at fuel stops",
+          "Go Out And Lead — when spotting"
+        ],
+        "answerIndex": 1,
+        "rationale": "Get Out And Look: physically inspect the path whenever the view is incomplete.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your spotter steps out of your mirror view mid-maneuver. You should do what?",
+        "choices": [
+          "Continue slowly — spotters usually come back",
+          "Stop immediately and do not move until the spotter is visible again or you have inspected yourself",
+          "Honk and continue",
+          "Back faster to finish quickly"
+        ],
+        "answerIndex": 1,
+        "rationale": "No visible spotter means no guidance — stop.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "In reverse, small and early corrections matter because what?",
+        "choices": [
+          "Fuel economy",
+          "Trailer angle is cheap to correct at 5 degrees and can become an unrecoverable jackknife angle if ignored",
+          "The examiner counts corrections",
+          "The clutch overheats"
+        ],
+        "answerIndex": 1,
+        "rationale": "Angles grow; early small inputs prevent the jackknife geometry.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Sight-side backing is preferred because what?",
+        "choices": [
+          "It is faster",
+          "The driver can watch the maneuver directly on the driver's side",
+          "It uses less space",
+          "Regulations require it always"
+        ],
+        "answerIndex": 1,
+        "rationale": "Direct visibility beats mirrors; blind-side is the fallback, with a spotter.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which maneuver simulates backing from a street into a perpendicular dock?",
+        "choices": [
+          "Straight-line back",
+          "Offset back",
+          "Alley dock",
+          "Parallel park"
+        ],
+        "answerIndex": 2,
+        "rationale": "The alley dock is the 90-degree dock maneuver.",
+        "type": "recall"
+      }
+    ]
+  }
+}

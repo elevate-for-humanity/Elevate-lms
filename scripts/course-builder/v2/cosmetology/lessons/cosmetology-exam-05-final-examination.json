@@ -1,0 +1,617 @@
+{
+  "slug": "cosmetology-exam-05-final-examination",
+  "moduleSlug": "cosmetology-state-board-exam-prep",
+  "title": "Cosmetology Final Examination (Comprehensive)",
+  "type": "exam",
+  "durationMinutes": 200,
+  "hourCategory": "State Board Exam Preparation",
+  "objectives": [
+    "Demonstrate comprehensive mastery across all ten modules of the course",
+    "Apply formulation, timing and scope reasoning under examination pacing",
+    "Produce, from the results, a classified error log that directs any remaining study before the state examination"
+  ],
+  "keyTerms": [
+    {
+      "term": "Comprehensive sampling",
+      "definition": "The final's design: 48 questions distributed across modules in rough proportion to module hours (Chemical Services 10, Haircutting & Styling 8, Anatomy/Electricity 6, Infection Control 5, Hair Theory 4, Skin/Makeup 3, Nails 3, Business 3, Law 3, Exam Preparation 3)."
+    },
+    {
+      "term": "Fresh-item rule",
+      "definition": "No question on this final is copied from a lesson quiz or checkpoint — prior exposure must not substitute for knowledge."
+    },
+    {
+      "term": "Passing standard",
+      "definition": "80% — the same standard as every quiz and checkpoint in this course."
+    },
+    {
+      "term": "Transfer test",
+      "definition": "An assessment whose items are new to the candidate, so the score measures usable knowledge rather than memorized answers."
+    },
+    {
+      "term": "Classified results",
+      "definition": "Final-examination output expressed as an error log by cause, which becomes the candidate's last study plan."
+    }
+  ],
+  "contentHtml": "<h2>Cosmetology Final Examination (Comprehensive)</h2><p>This is the course's comprehensive final examination: 48 questions, freshly written for this test, sampled across all ten modules in rough proportion to their hours — Chemical Services carries the most questions because it carries the most hours and the state blueprint's heaviest weight; Infection Control, Anatomy and Electricity, Hair Theory and Haircutting follow; Skin, Nails, Business, Law and Exam Preparation complete the sample. No question is repeated from any lesson quiz or checkpoint in this course: what is being measured is whether the knowledge transfers, not whether the earlier answers were memorized.</p><p>Sit it under the discipline of the timed-practice lesson: about a minute per question, flag and return rather than stall, arithmetic written out, operative words underlined. When you finish, the score is only the first output — the second is the classified error log, which routes every miss to its lesson and its cure and becomes the final, most personal study plan this course gives you. Eighty percent is the pass line, as it has been throughout. Below it, the log — not the number — tells you what happens next.</p><h3>How this examination is sampled</h3><p>The 48 questions are distributed as follows, and the distribution is published here so the result can be read diagnostically: Infection Control &amp; Safety, 5 questions; Anatomy, Physiology, Electricity &amp; Light Therapy, 6; Hair Theory, Scalp &amp; Hair Analysis, 4; Haircutting &amp; Hair Styling, 8; Chemical Services, 10; Skin, Facials &amp; Makeup, 3; Nail Care, 3; Business, Professional Development &amp; Client Care, 3; Indiana Laws &amp; Rules, 3; State Board Exam Preparation, 3. Question types are mixed deliberately — recall items establish the floor, scenario items test the rules in working clothes, and calculation items (developer ratios, guard conversions, circuit loads, break-even) require the arithmetic to be written out. A candidate who misses by family has a study assignment; a candidate who misses by type — all calculations, all scenarios — has a different one, and the error log distinguishes the two. That is the design intent of sampling by proportion: the final examination is the last diagnostic instrument the course hands you before the state's own, and its results are meant to be used, not merely recorded.</p><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Final: A disinfectant label lists a 10-minute contact time. A chair-side surface is sprayed and wiped dry after 3 minutes to seat the next client. The surface is:",
+        "choices": [
+          "Disinfected — most action occurs early",
+          "Not disinfected — the full wet contact time was not met, so the surface must be re-wetted and timed in full",
+          "Sterilized",
+          "Sanitized to the salon standard"
+        ],
+        "answerIndex": 1,
+        "rationale": "Contact time means continuously wet for the full label period.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final: The correct order immediately after a client's skin is cut and bleeding during a service is:",
+        "choices": [
+          "Clean and disinfect the implement, then bandage the client",
+          "Stop the service, put on gloves, clean and bandage the client, then handle implements and surfaces",
+          "Finish the service quickly, then clean up",
+          "Apply pressure with a bare hand and continue"
+        ],
+        "answerIndex": 1,
+        "rationale": "Blood-exposure order: stop, glove, client first, then environment.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final: Which pairing of organism and salon response is correct?",
+        "choices": [
+          "Head lice — serve with gloves",
+          "Tinea capitis — defer service and refer for medical evaluation",
+          "Hepatitis B — no precautions needed if the client looks healthy",
+          "MRSA — treat with salon antiseptic and continue"
+        ],
+        "answerIndex": 1,
+        "rationale": "Contagious fungal infection: defer and refer. Standard precautions cover bloodborne risk for every client.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final: An EPA-registered disinfectant is chosen for salon implements primarily because registration establishes:",
+        "choices": [
+          "A pleasant scent",
+          "Proven effectiveness against the listed organisms when used exactly as labeled",
+          "That it also sterilizes",
+          "That it can be diluted by eye"
+        ],
+        "answerIndex": 1,
+        "rationale": "EPA registration = tested kill claims under label conditions.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final: A porous nail file used during a service in which the client's skin was nicked should be:",
+        "choices": [
+          "Disinfected for double time and reused",
+          "Discarded — porous items cannot be disinfected, and blood contact settles the question",
+          "Rinsed and stored",
+          "Given to the client and replaced only if she declines"
+        ],
+        "answerIndex": 1,
+        "rationale": "Porous + client contact = single use and discard.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final: The muscle that raises the eyebrows and wrinkles the forehead is the:",
+        "choices": [
+          "Masseter",
+          "Frontal belly of the epicranius",
+          "Orbicularis oris",
+          "Sternocleidomastoid"
+        ],
+        "answerIndex": 1,
+        "rationale": "The epicranius's frontal belly produces brow raising and forehead wrinkling.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final: A 1,600-watt dryer and a 600-watt steamer run on one 120-volt circuit. Their combined draw is approximately:",
+        "choices": [
+          "11 amps",
+          "18.3 amps",
+          "22 amps",
+          "9 amps"
+        ],
+        "answerIndex": 1,
+        "rationale": "(1,600 + 600) ÷ 120 = 2,200 ÷ 120 ≈ 18.3 amps.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Final: During a facial, a client reports a metallic taste and dizziness near a galvanic treatment. The professional response is:",
+        "choices": [
+          "Increase the current to finish faster",
+          "Stop the treatment, remove the electrodes, assess the client, and do not resume until the cause is understood",
+          "Switch to high frequency",
+          "Offer water and continue"
+        ],
+        "answerIndex": 1,
+        "rationale": "Unexpected symptoms during an electrical modality end the treatment pending assessment.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final: Blood supply to the scalp arrives chiefly through branches of the:",
+        "choices": [
+          "Internal carotid artery",
+          "External carotid artery",
+          "Jugular vein",
+          "Pulmonary artery"
+        ],
+        "answerIndex": 1,
+        "rationale": "External carotid branches feed the face and scalp.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final: For iontophoresis of a positively charged product, the active pole is:",
+        "choices": [
+          "Negative — opposites attract the product inward",
+          "Positive — like charges repel, driving the product into the skin",
+          "Either pole works identically",
+          "High frequency replaces polarity"
+        ],
+        "answerIndex": 1,
+        "rationale": "Iontophoresis runs on repulsion: like pole pushes like charge.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final: The epidermal layer in which new cells are produced, and where melanocytes sit, is the:",
+        "choices": [
+          "Stratum corneum",
+          "Stratum germinativum (basal layer)",
+          "Subcutaneous layer",
+          "Papillary dermis"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cell production and melanocytes: the basal layer.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final: Hair left at pH 9 after a service without acid balancing will show:",
+        "choices": [
+          "A tightly closed cuticle and high shine",
+          "A swollen, raised cuticle — rougher feel, faster moisture and color loss — until an acid-balanced product restores it toward 4.5–5.5",
+          "No change; pH is cosmetic marketing",
+          "Permanent straightening"
+        ],
+        "answerIndex": 1,
+        "rationale": "Alkali opens; acid closes. Unclosed cuticle leaks color and moisture.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final: A strand test shows wet hair stretching far beyond half its length and not returning. For a planned perm, this reading means:",
+        "choices": [
+          "Excellent elasticity — proceed",
+          "Failed elasticity — the perm should be deferred or redesigned, because the cortex cannot hold a re-formed shape reliably",
+          "High density",
+          "Low porosity"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stretch-without-return is a chemical-service stop sign.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final: The growth phase occupying about 90% of scalp hair and lasting years is:",
+        "choices": [
+          "Telogen",
+          "Catagen",
+          "Anagen",
+          "Exogen"
+        ],
+        "answerIndex": 2,
+        "rationale": "Anagen: ~90%, 2–6 years.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final: Greasy yellowish scaling with redness spreading at the hairline and behind the ears is recorded and handled as:",
+        "choices": [
+          "A diagnosis of seborrheic dermatitis made at the chair",
+          "A factual observation — greasy yellowish scales, redness, locations, client's reported itching — with referral for evaluation",
+          "Normal dandruff requiring no note",
+          "A condition to treat with a stronger salon shampoo"
+        ],
+        "answerIndex": 1,
+        "rationale": "Observe, record factually, refer. Naming it is diagnosis.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final: A cut requiring maximum weight and the appearance of thickness on fine hair is the:",
+        "choices": [
+          "Uniform layer at 90°",
+          "Blunt cut at 0°",
+          "Long layer at 180°",
+          "Graduated cut at 45°"
+        ],
+        "answerIndex": 1,
+        "rationale": "0° preserves weight and a solid line — the fine-hair choice.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final: In a graduated cut the weight line sits too high and the shape looks top-heavy. The elevation diagnosis is:",
+        "choices": [
+          "Elevation was too low, near 0°",
+          "Elevation ran too high toward 90°, stacking length too far up the head",
+          "Tension was uneven",
+          "The guide was stationary"
+        ],
+        "answerIndex": 1,
+        "rationale": "Higher elevation moves the stack up; graduation's weight belongs low at 45°.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final: A #6 guard leaves:",
+        "choices": [
+          "1/4 inch",
+          "1/2 inch",
+          "3/4 inch",
+          "1 inch"
+        ],
+        "answerIndex": 2,
+        "rationale": "Guards are numbered in eighths: #6 = 6/8 = 3/4 inch.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Final: Coarse, resistant, virgin hair is pressed for maximum straightness. The correct approach is:",
+        "choices": [
+          "A single press at 300°F",
+          "A double press at the coarse band (up to 400–450°F) after a paper test, on dry hair",
+          "Pressing wet hair at 450°F",
+          "Temperature is irrelevant with a pressing comb"
+        ],
+        "answerIndex": 1,
+        "rationale": "Double press, top band, paper-tested, dry hair only.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final: A wet set intended to give a firm curl on medium-length hair uses rollers the hair wraps:",
+        "choices": [
+          "About once",
+          "About one and a half times",
+          "About two and a half times",
+          "Five times"
+        ],
+        "answerIndex": 2,
+        "rationale": "~2.5 wraps = curl; ~1.5 = wave; ~1 = body.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final: Off-base roller placement is chosen when the design calls for:",
+        "choices": [
+          "Maximum root lift",
+          "The least volume with the most movement",
+          "A firm curl",
+          "The fastest drying"
+        ],
+        "answerIndex": 1,
+        "rationale": "Off-base = calm roots, movement over volume.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final: Razor cutting is withheld from very curly, fragile hair because the razor:",
+        "choices": [
+          "Cannot cut curly hair at all",
+          "Frays the cuticle on such hair instead of slicing cleanly, producing frizz and weakened ends",
+          "Is prohibited by state law on all hair",
+          "Takes too long"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tool-to-hair matching: razors fray fragile/curly hair.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final: A blunt perimeter checks even when cut but shows a step after drying. The missing step was:",
+        "choices": [
+          "A second wet check",
+          "The dry check in natural fall — the completion standard for every cut",
+          "Point cutting the entire perimeter",
+          "Cutting with more tension"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cuts are finished when they check dry in natural fall.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final: Natural level 3 hair is targeted to level 6. Developer selection and the pigment to plan against are:",
+        "choices": [
+          "20 volume; yellow",
+          "30 volume; red-orange to orange at the destination, controlled by the formula's base",
+          "10 volume; no pigment",
+          "40 volume; pale yellow"
+        ],
+        "answerIndex": 1,
+        "rationale": "Three levels = 30 volume; level 6 exposes orange-family pigment.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Final: A formula calls for 1:1.5 with 80 g of color. Developer required is:",
+        "choices": [
+          "80 g",
+          "100 g",
+          "120 g",
+          "53 g"
+        ],
+        "answerIndex": 2,
+        "rationale": "80 × 1.5 = 120 g.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Final: Gray coverage fails repeatedly on a client whose formula is a fashion shade with 10-volume developer for 20 minutes. The corrections are:",
+        "choices": [
+          "Stronger fashion shade, same protocol",
+          "At least half natural series at target level, 20-volume developer, gray areas applied first, full 35–45 minutes (pre-soften if resistant)",
+          "Lighten first, then tone",
+          "Accept that gray cannot be covered"
+        ],
+        "answerIndex": 1,
+        "rationale": "The gray protocol fixes series, volume, order and time together.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final: During lightening, hair reaches the target pale-yellow stage at 30 minutes; the manufacturer's maximum is 50. You:",
+        "choices": [
+          "Continue to 50 for insurance",
+          "Stop now — the endpoint is the pigment level, reached; extra minutes only add damage",
+          "Add more lightener",
+          "Rinse only the front"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lightener stops at target level or maximum time, whichever is first — here, the level.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final: A perm test curl at the manufacturer's minimum time is firm and rod-sized, but the lotion range extends 10 more minutes. You:",
+        "choices": [
+          "Process the full range for durability",
+          "Begin rinsing and neutralizing — the test curl has declared the bonds ready",
+          "Add a second lotion application",
+          "Apply heat for the remaining range"
+        ],
+        "answerIndex": 1,
+        "rationale": "Test curl governs; the range is a window, not a quota.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final: The neutralizer in a perm accomplishes:",
+        "choices": [
+          "Further breaking of disulfide bonds",
+          "Oxidation that re-forms disulfide bonds in the wrapped position, locking the curl",
+          "Removal of odor only",
+          "Conditioning of the ends"
+        ],
+        "answerIndex": 1,
+        "rationale": "Neutralizer = oxidation = bonds re-formed around the rod.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final: A client relaxed last month with a sodium hydroxide relaxer requests a thio perm today. The only correct answer is:",
+        "choices": [
+          "Yes, with an acid-balanced lotion",
+          "No — hydroxide-lanthionized hair cannot receive thio chemistry; the combination destroys the hair",
+          "Yes, if a strand test is done",
+          "Yes, on the new growth only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Compatibility is absolute; strand tests do not repeal chemistry.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final: Relaxer strength selection for fine, color-treated hair requesting a first relaxer is:",
+        "choices": [
+          "Super, for a lasting result",
+          "Regular",
+          "Mild — strength follows texture and condition",
+          "No relaxer may ever touch color-treated hair under any circumstances"
+        ],
+        "answerIndex": 2,
+        "rationale": "Mild is formulated for fine, fragile or color-treated hair, with analysis and strand testing governing the service.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final: After rinsing a hydroxide relaxer, the neutralizing shampoo indicator still shows pink on the second lather. You:",
+        "choices": [
+          "Proceed to conditioner — two lathers is the standard count",
+          "Continue lathering until no pink appears; residual alkali is still active in the hair",
+          "Apply more base cream",
+          "Send the client home to finish neutralizing"
+        ],
+        "answerIndex": 1,
+        "rationale": "The indicator, not a lather count, declares neutralization complete.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final: Previously lightened hair is to be colored from level 9 to level 6. Skipping the filler step risks:",
+        "choices": [
+          "Extra warmth",
+          "A hollow, muddy or greenish result, because the pigment level 6 needs was removed and never replaced",
+          "Faster processing",
+          "Better gray coverage"
+        ],
+        "answerIndex": 1,
+        "rationale": "Going darker over lightened hair requires replacing missing pigment first.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final: The facial massage manipulation of kneading and lifting tissue is:",
+        "choices": [
+          "Effleurage",
+          "Tapotement",
+          "Petrissage",
+          "Friction"
+        ],
+        "answerIndex": 2,
+        "rationale": "Petrissage kneads; effleurage glides; tapotement taps; friction circles.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final: A Fitzpatrick II client and a Fitzpatrick VI client receive the same exfoliating facial plan. The planning error is:",
+        "choices": [
+          "None — one plan fits all",
+          "The plan ignores opposite risks: visible reactivity and burning tendency at type II, post-inflammatory hyperpigmentation from irritation at type VI",
+          "Type VI skin needs the stronger product",
+          "Type II skin needs no consultation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fitzpatrick type changes product strength and pressure decisions at both ends of the scale.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final: Green corrector placed over a client's under-eye shadows produces a strange result because:",
+        "choices": [
+          "Green is for sallowness",
+          "Green neutralizes red; under-eye shadow is blue-purple and calls for peach/orange correction at the client's depth",
+          "Correctors never work under foundation",
+          "The client needed more powder"
+        ],
+        "answerIndex": 1,
+        "rationale": "Match the corrector to the color being neutralized — and to the skin's depth.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final: A client's toenail will take roughly how long to grow out a defect located at the cuticle today?",
+        "choices": [
+          "About 6 weeks",
+          "About 3 months",
+          "Roughly 12–18 months for full toenail replacement, growing about half the fingernail rate",
+          "Toenails grow at the same rate as fingernails"
+        ],
+        "answerIndex": 2,
+        "rationale": "Toenails: ~1/16 inch/month; full replacement 12–18 months.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Final: At the pedicure station, callus is managed by:",
+        "choices": [
+          "A credo blade on thick areas only",
+          "Softening and smoothing with files and buffers — cutting tools are prohibited",
+          "A razor if the client signs a waiver",
+          "Cutting only dead-looking tissue"
+        ],
+        "answerIndex": 1,
+        "rationale": "No blades, no cutting of callus — scope and safety agree.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final: Redness and swelling of the nail fold with tenderness is:",
+        "choices": [
+          "Leukonychia — polish over it",
+          "Paronychia — pause service on that digit and refer if it does not settle",
+          "A normal cuticle — trim it back",
+          "Onychomycosis — file it thin"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fold inflammation = paronychia: pause and refer as needed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final: A salon's fixed costs are $5,500 and its contribution margin is 50%. Break-even is:",
+        "choices": [
+          "$5,500",
+          "$8,250",
+          "$11,000",
+          "$16,500"
+        ],
+        "answerIndex": 2,
+        "rationale": "5,500 ÷ 0.50 = $11,000.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Final: A client record that will actually protect continuity and the salon contains:",
+        "choices": [
+          "The stylist's impressions of the client's attitude",
+          "Dates, analysis, full formulas/protocols, timing, honest results, reactions and home-care advice",
+          "The client's card number for easy rebooking",
+          "Diagnoses in plain terms"
+        ],
+        "answerIndex": 1,
+        "rationale": "Factual service content only — no payment data, no diagnoses.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final: A home-care product is recommended with the words 'this will repair your broken hair back to virgin condition.' The violation is:",
+        "choices": [
+          "None — clients expect enthusiasm",
+          "Claim discipline: damaged hair is managed and trimmed, not repaired to virgin state; the promise is false and outside cosmetic claims",
+          "The product was too expensive",
+          "The recommendation was verbal"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cosmetic claims only; structural damage is not reversible by product.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final: A 16-year-old completes the apprenticeship program. Under IC 25-8-9-3 she may be licensed:",
+        "choices": [
+          "Immediately — completion is the only requirement",
+          "When she also meets the statute's other elements, including being at least 17 years old",
+          "At 16 if her employer sponsors her",
+          "Only after a practical examination"
+        ],
+        "answerIndex": 1,
+        "rationale": "Completion + age 17 + tenth grade + good moral character = eligibility.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final: The distinction between renewal and reinstatement in Indiana cosmetology is:",
+        "choices": [
+          "They are the same process at different prices",
+          "Renewal maintains a current license on its four-year cycle; reinstatement restores a lapsed license, which authorizes no practice until restored",
+          "Reinstatement is automatic after 30 days",
+          "Renewal applies only to salon owners"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lapsed licenses are reinstated, not renewed — and practice waits.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final: Sanitation requirements enforceable against a salon are found in:",
+        "choices": [
+          "The salon's own policy binder",
+          "820 IAC, the Board's administrative rules",
+          "The examination vendor's handbook",
+          "Federal trademark law"
+        ],
+        "answerIndex": 1,
+        "rationale": "820 IAC carries the Board's enforceable rules.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final: A candidate's error log shows repeated misses on questions containing 'EXCEPT.' The classification and cure are:",
+        "choices": [
+          "Knowledge gap — re-study every lesson",
+          "Misread — an operative-word reading discipline: underline NOT/EXCEPT/first and restate the question before viewing options",
+          "Calculation slip — write arithmetic",
+          "Scope confusion — consult the statute"
+        ],
+        "answerIndex": 1,
+        "rationale": "Patterned EXCEPT misses are a reading failure with a reading cure.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final: The program practical demonstration and the state theory examination are related as follows:",
+        "choices": [
+          "The demonstration is the state's practical exam",
+          "They are separate events by separate bodies deciding separate outcomes — program completion and licensure — and both must be satisfied on their own terms",
+          "Passing either one satisfies both requirements",
+          "The theory examination includes a hands-on section"
+        ],
+        "answerIndex": 1,
+        "rationale": "Two events, two decisions, no substitution.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Final: Practice sets at 82–85% with margin, a classified error log with no recurring topic, and all demonstration rubric items observed describe:",
+        "choices": [
+          "Over-preparation that should be trimmed",
+          "The course's readiness standard — the state in which a candidate should sit the examination",
+          "A guarantee of passing that removes all risk",
+          "Readiness for the demonstration only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Readiness = consistent margin + clean log + rubric observed. It is a standard, not a guarantee.",
+        "type": "recall"
+      }
+    ]
+  }
+}

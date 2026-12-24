@@ -1,0 +1,105 @@
+{
+  "slug": "emt-10-mci-hazmat",
+  "moduleSlug": "emt-ems-operations",
+  "title": "Mass-Casualty Incidents, Triage, and Hazmat Awareness",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "EMS Operations",
+  "objectives": [
+    "Apply START triage to adult patients and JumpSTART to children, assigning categories by the RPM algorithm.",
+    "Describe the incident command system roles an EMT fills at a mass-casualty incident.",
+    "Execute hazmat awareness actions: recognition, isolation distances, and the Emergency Response Guidebook's role."
+  ],
+  "keyTerms": [
+    {
+      "term": "START triage",
+      "definition": "Simple Triage And Rapid Treatment: adults sorted by Respirations, Perfusion, Mental status (RPM) into Immediate (red), Delayed (yellow), Minimal (green), Expectant/Deceased (black)."
+    },
+    {
+      "term": "JumpSTART",
+      "definition": "The pediatric modification: an apneic child with a pulse gets 5 rescue breaths before the expectant decision; AVPU and respiratory-rate bands are age-adjusted."
+    },
+    {
+      "term": "Incident Command System (ICS)",
+      "definition": "The standardized management structure \u2014 incident commander, sections (operations, planning, logistics, finance), and EMT roles such as triage, treatment, and transport officer."
+    },
+    {
+      "term": "Triage tag",
+      "definition": "The color-coded patient record used at MCIs to mark category, findings, and treatments, enabling tracking through the system."
+    },
+    {
+      "term": "Emergency Response Guidebook (ERG)",
+      "definition": "The DOT reference giving initial isolation and protective-action distances for hazardous materials by placard or UN number."
+    },
+    {
+      "term": "Hot, warm, cold zones",
+      "definition": "Hazmat/MCI geography: hot (contaminated, entry restricted), warm (decontamination corridor), cold (support and treatment) \u2014 EMS treatment happens in the cold zone."
+    }
+  ],
+  "contentHtml": "<p>When patients outnumber resources, medicine changes its objective: the greatest good for the greatest number. This lesson teaches the triage algorithms, the command structure, and the hazmat awareness that keep an MCI from becoming a second disaster.</p>\n<p><strong>START triage (adults).</strong> Triage is sorting, not treating \u2014 about 30\u201360 seconds per patient, with only two interventions permitted during the sort: opening the airway and controlling major bleeding. Everyone who can walk is directed to a marked area and tagged <strong>Minimal (green)</strong> \u2014 the 'walking wounded' self-triage is START's first move. For each remaining patient, run RPM: <em>Respirations</em> \u2014 none after an airway opening attempt = <strong>Expectant/Deceased (black)</strong>; rate over 30 = <strong>Immediate (red)</strong>. <em>Perfusion</em> \u2014 capillary refill over 2 seconds or absent radial pulse = red (control bleeding first). <em>Mental status</em> \u2014 cannot follow simple commands = red; follows commands = <strong>Delayed (yellow)</strong>. Worked example: a patient breathing 34 times a minute is red on the first letter alone \u2014 you do not need the rest of the algorithm. A patient breathing 18, refill 1.5 seconds, who follows commands is yellow. A patient apneic after you open the airway is black \u2014 in an MCI, that classification, however brutal, is what saves the salvageable. <em>JumpSTART</em> modifies for children: an apneic child is checked for a pulse (adults are not, in START); with a pulse, give 5 rescue breaths \u2014 a child who resumes breathing is red; one who remains apneic is black. Respiratory bands adjust (under 15 or over 45 is red), perfusion is judged by pulse, and mental status uses AVPU (inappropriate response to pain or unresponsive = red).</p>\n<p><strong>Command and flow.</strong> The Incident Command System gives the chaos an org chart: an incident commander, and beneath, the roles you will fill \u2014 triage officer (sorting at the point of injury), treatment officer (care in the colored treatment areas), transport officer (matching patients to ambulances and hospitals, the discipline that prevents every ambulance from choosing the same closest hospital), and staging. Declare the MCI early through dispatch with an estimated patient count \u2014 resources mobilize on your estimate, and under-calling is the classic failure. Patients are tagged, counted, and tracked; the scene is swept for the patient under the vehicle and the one who wandered away; and the last ambulance does not leave until the scene is declared clear of patients. Your PCR discipline (Module 4) compresses to the triage tag \u2014 complete it as fully as the incident allows, because it is the only record that travels with the patient.</p>\n<p><strong>Hazmat awareness.</strong> Your Module 1 awareness duties, operationalized: recognize (placards, labels, shipping papers, container shapes, the ERG), isolate (initial distances from the ERG \u2014 for an unknown spill, hundreds of meters upwind is the instinct to cultivate), and notify (hazmat team, dispatch, hospitals \u2014 a contaminated patient arriving unannounced can close an emergency department). Zones govern movement: hot (contamination present; entry in full PPE by technicians), warm (the decontamination corridor \u2014 patients are decontaminated here before your treatment), cold (clean; where EMS treatment and transport live). Never accept a patient into the ambulance before decontamination status is established \u2014 your unit is a clean zone you are paid to defend. The EMT who smells almonds or garlic and reports it has done more than the one who walks in to check.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In START, a patient with a respiratory rate of 34 is categorized:",
+        "choices": [
+          "Delayed (yellow)",
+          "Immediate (red) \u2014 RPM stops at the first failed letter",
+          "Minimal (green)",
+          "Expectant (black)"
+        ],
+        "answerIndex": 1,
+        "rationale": "Respirations over 30 = Immediate. The algorithm ends at the first red criterion.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The only interventions performed during START sorting are:",
+        "choices": [
+          "IVs and medications",
+          "Opening the airway and controlling major bleeding",
+          "Splinting and bandaging",
+          "Full vital signs"
+        ],
+        "answerIndex": 1,
+        "rationale": "Triage is sorting: airway opening and hemorrhage control are the only treatments that do not break the sort.",
+        "type": "recall"
+      },
+      {
+        "prompt": "JumpSTART differs from START for the apneic child in that:",
+        "choices": [
+          "Children are never triaged black",
+          "A child with a pulse receives 5 rescue breaths before an expectant classification",
+          "Children skip the perfusion check",
+          "Walking children are tagged red"
+        ],
+        "answerIndex": 1,
+        "rationale": "JumpSTART's defining change: apneic child + pulse = 5 rescue breaths; breathing resumes \u2192 red, remains apneic \u2192 black.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A contaminated patient should be treated by EMS:",
+        "choices": [
+          "Immediately in the ambulance",
+          "After decontamination, in the cold zone",
+          "In the hot zone alongside technicians",
+          "Only at the hospital"
+        ],
+        "answerIndex": 1,
+        "rationale": "Decontamination happens in the warm zone; EMS treatment and transport occur in the cold zone to protect crew, unit, and hospital.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The transport officer's key discipline is:",
+        "choices": [
+          "Sending every patient to the closest hospital",
+          "Distributing patients across hospitals by capability and capacity so no single facility is overwhelmed",
+          "Loading the sickest patients last",
+          "Keeping ambulances staged until the incident ends"
+        ],
+        "answerIndex": 1,
+        "rationale": "Distribution is the transport officer's craft \u2014 the closest hospital cannot absorb an entire MCI.",
+        "type": "recall"
+      }
+    ]
+  }
+}

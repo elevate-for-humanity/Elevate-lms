@@ -1,0 +1,105 @@
+{
+  "slug": "emt-02-terminology",
+  "moduleSlug": "emt-anatomy-physiology",
+  "title": "Medical Terminology and Directional Language",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Anatomy, Physiology & Medical Terminology",
+  "objectives": [
+    "Build and break down medical terms using prefixes, roots, and suffixes.",
+    "Use directional and positional terms correctly in documentation and radio reports.",
+    "Apply standard abbreviations safely and recognize error-prone abbreviations to avoid."
+  ],
+  "keyTerms": [
+    {
+      "term": "Root word",
+      "definition": "The core of a medical term naming the body part or process, e.g., cardi- (heart), pulmon- (lung), hepat- (liver)."
+    },
+    {
+      "term": "Prefix",
+      "definition": "A syllable added before the root that modifies meaning, e.g., tachy- (fast), brady- (slow), hypo- (below), hyper- (above)."
+    },
+    {
+      "term": "Suffix",
+      "definition": "A syllable added after the root, e.g., -emia (in the blood), -pnea (breathing), -itis (inflammation), -ectomy (surgical removal)."
+    },
+    {
+      "term": "Anterior / posterior",
+      "definition": "Toward the front of the body / toward the back; synonyms ventral / dorsal."
+    },
+    {
+      "term": "Proximal / distal",
+      "definition": "Closer to the point of attachment or trunk / farther away \u2014 used for limbs and extremities."
+    },
+    {
+      "term": "Bilateral",
+      "definition": "On both sides of the body; unilateral is one side, midline structures lie on the center line."
+    }
+  ],
+  "contentHtml": "<p>Medical terminology is not decoration \u2014 it is compression. One word, <em>tachycardia</em>, carries a measured finding (heart rate above 100) that a radio report, a chart, and a courtroom all read identically. This lesson teaches you to build words from parts, aim them in space, and write them without ambiguity.</p>\n<p><strong>Word building.</strong> Most terms assemble from three parts. The <em>root</em> names the structure: cardi- (heart), pulmon-/pneum- (lung), hepat- (liver), nephr- (kidney), neur- (nerve), gastr- (stomach), oste- (bone), my- (muscle), hem-/hemat- (blood), crani- (skull), arthr- (joint). The <em>prefix</em> modifies: tachy- fast, brady- slow, hyper- above normal, hypo- below, a-/an- without, dys- difficult or painful, poly- many, bi- two, hemi- half, peri- around, endo- inside, epi- upon. The <em>suffix</em> completes: -emia blood condition, -pnea breathing, -uria urine condition, -itis inflammation, -algia pain, -megaly enlargement, -ostomy a created opening, -ectomy removal, -graphy recording. Read any term right to left: <em>hypoglycemia</em> = hypo- (low) + glyc (sugar) + -emia (in the blood) = low blood sugar. <em>Dyspnea</em> = difficult breathing. <em>Tachypnea</em> = fast breathing. <em>Apnea</em> = no breathing. Once the parts are yours, unfamiliar words on a hospital chart stop being foreign.</p>\n<p><strong>Direction and position.</strong> All direction assumes the anatomical position. <em>Anterior</em> is the front, <em>posterior</em> the back. <em>Superior</em> is toward the head, <em>inferior</em> toward the feet. <em>Medial</em> is toward the midline, <em>lateral</em> away from it. On a limb, <em>proximal</em> is nearer the trunk and <em>distal</em> farther away: the wrist is distal to the elbow; a tourniquet goes proximal to the wound. <em>Bilateral</em> means both sides \u2014 'breath sounds clear bilaterally' is a complete finding in three words. Body positions have names you will chart daily: <em>supine</em> face up, <em>prone</em> face down, <em>Fowler's</em> sitting up (semi-Fowler's at about 45\u00b0, high-Fowler's near 90\u00b0), <em>Trendelenburg</em> head-down (largely historical in EMS), and <em>recovery position</em> on the side for the breathing patient with a threatened airway.</p>\n<p><strong>Abbreviations: use the safe list.</strong> Approved abbreviations speed documentation; error-prone ones injure patients. Write out 'units' (U can be read as a zero), avoid trailing zeros (5.0 mg read as 50), and never invent abbreviations on a legal document. Know the field standards cold: BP, HR, RR, SpO\u2082, GCS, LOC, SAMPLE, OPQRST, DNR, CPR, AED, MVC, GSW, CVA, MI, CHF, COPD, NPA/OPA, BVM, PCR. When in doubt, write the word. A chart that a nurse, a physician, a quality reviewer, and a jury all read the same way is a chart that protects the patient and you.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Breaking down 'bradycardia': brady- means ___ and the word means ___:",
+        "choices": [
+          "Fast; heart rate above 100",
+          "Slow; heart rate below 60",
+          "Absent; no heartbeat",
+          "Painful; chest pain"
+        ],
+        "answerIndex": 1,
+        "rationale": "Brady- = slow; bradycardia is a heart rate under 60 beats/min in an adult.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A wound on the front of the thigh is on the ___ surface, and the calf wound is ___:",
+        "choices": [
+          "Posterior; anterior",
+          "Anterior; posterior",
+          "Medial; lateral",
+          "Proximal; distal"
+        ],
+        "answerIndex": 1,
+        "rationale": "Anterior is the front of the body; posterior is the back.",
+        "type": "recall"
+      },
+      {
+        "prompt": "You are splinting a fractured forearm. The fracture is closer to the wrist than the elbow, so it is:",
+        "choices": [
+          "Proximal",
+          "Distal",
+          "Medial",
+          "Superior"
+        ],
+        "answerIndex": 1,
+        "rationale": "On a limb, distal means farther from the trunk \u2014 the wrist end of the forearm.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "'Dyspnea' means:",
+        "choices": [
+          "No breathing",
+          "Fast breathing",
+          "Difficult or labored breathing",
+          "Normal breathing"
+        ],
+        "answerIndex": 2,
+        "rationale": "Dys- (difficult) + -pnea (breathing) = difficult breathing. Apnea is no breathing; tachypnea is fast breathing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which documentation practice is safest?",
+        "choices": [
+          "Inventing a short abbreviation to save time",
+          "Writing '5.0 mg' with a trailing zero",
+          "Writing out unclear terms in full words",
+          "Using 'U' for units"
+        ],
+        "answerIndex": 2,
+        "rationale": "Error-prone abbreviations cause medication errors; full words are always defensible.",
+        "type": "recall"
+      }
+    ]
+  }
+}

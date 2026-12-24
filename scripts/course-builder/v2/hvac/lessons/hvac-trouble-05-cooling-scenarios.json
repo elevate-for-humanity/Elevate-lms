@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-trouble-05-cooling-scenarios",
+  "moduleSlug": "hvac-troubleshooting-diagnostics",
+  "title": "Service Scenarios: Cooling-Season Calls, End to End",
+  "type": "lesson",
+  "durationMinutes": 260,
+  "hourCategory": "Troubleshooting & Diagnostics",
+  "objectives": [
+    "Work five cooling scenarios — iced coil, short-cycling unit, hot second floor, water in the pan, and the post-storm dead system — from interview to as-left proof",
+    "Apply the method order under time pressure and state the moment each scenario tempts you to skip it",
+    "Recognize the two scenarios where the equipment is innocent and the building or the controls are guilty"
+  ],
+  "keyTerms": [
+    {
+      "term": "Iced-coil protocol",
+      "definition": "An iced system is thawed before diagnosis (fan on, cooling off); gauges on ice produce fiction, and the cause is always in the airflow-or-charge pair, found after the thaw."
+    },
+    {
+      "term": "Short-cycling (cooling)",
+      "definition": "Rapid starts and stops from low-pressure cutout, oversized equipment, thermostat placement/anticipation, or a failing capacitor — separated by watching one cycle with gauges and a meter."
+    },
+    {
+      "term": "Condensate overflow",
+      "definition": "A clogged drain or failed pump fills the pan; float switches stop the call or the ceiling — the water's path is traced, not just cleared."
+    },
+    {
+      "term": "Post-storm electrical",
+      "definition": "Surge and outage faults: tripped breakers, blown board fuses, failed capacitors and ECM/inverter boards — power quality is a suspect with a timeline."
+    },
+    {
+      "term": "Load-side innocence",
+      "definition": "Hot-room complaints with healthy equipment point to ducts, envelope, and solar load — the building is the system too."
+    },
+    {
+      "term": "Thaw-time honesty",
+      "definition": "Telling the customer the diagnosis waits for the thaw — and why a guess today becomes a callback tomorrow."
+    }
+  ],
+  "contentHtml": "<p>Scenario 1 — 'There's ice on the big pipe and the house is hot.' The suction line is furred with frost to the compressor and the coil is a block. Protocol first: cooling OFF, fan ON, and no gauges until the thaw is complete — readings taken on an iced coil describe the ice, not the system. Interview while it melts: filter changed 'a while ago' (it is matted), and the decline was gradual. After the thaw: airflow evidence convicts first — TESP 0.71 with a blower wheel furred in dust — and only after cleaning do the gauges get their say: pair normal at target. As-left: ΔT 20°F, TESP 0.47, pair on the chart. The trap avoided: refrigerant added to an airflow fault would have become next month's overcharge. Scenario 2 — 'It starts and stops every few minutes.' One watched cycle tells the story: suction pressure dives, the low-pressure switch cuts out, pressures equalize, it restarts. That is a low-pressure-cutout short cycle — charge or airflow starving the coil — distinguished from the oversized-equipment short cycle (pressures healthy, run times short because the thermostat satisfies) and the thermostat-placement cycle (a stat in the supply airstream satisfying in four minutes). Here the pair after thaw-and-clean shows superheat high and subcooling low: the leak search finds the braze joint from a repair two years ago, green with oil. One symptom, three diseases, and only the watched cycle separates them.</p><p>Scenario 3 — 'The second floor is always hot,' the building-guilty case. Equipment vitals are textbook: split 20°F, pair on target, TESP 0.49. The building confesses upstairs: supply runs to the second floor are 6-inch flex snakes sharing one trunk tap, returns are a single hallway grille with bedroom doors closed (rooms pressurize, supply air cannot enter — the door-undercut test shows tissue paper pinned), and the west bedrooms carry unshaded glass. Fixes are architectural: a jumper/transfer path or undercuts for return air, one added return, rebalanced dampers measured with the hood, and the honest sentence that equipment replacement would have changed nothing. Scenario 4 — 'Water in the emergency pan / ceiling stain.' The primary drain is algae-plugged; the float switch in the secondary pan did its job and killed the cooling — which the customer reports as 'the AC quit,' meaning the safety is the complaint. Clear the drain with nitrogen and a wet vac (never a pressure blast that separates joints inside a wall), flush with water witnessed leaving the termination, treat the pan, verify the float switch by lifting it, and show the customer the maintenance that prevents the sequel. The equipment was innocent; the water was the system.</p><p>Scenario 5 — 'It died in the thunderstorm.' Timeline is the first instrument: outage, a blink, then nothing. Power chain in order: breaker tripped once and holding on reset (note it), disconnect good, board fuse blown — replaced ONCE as a test with the reason hunted, not as a repair — and the hunt finds the contactor coil shorted (0.4 Ω) and a capacitor at half rating, both consistent with surge damage; the ECM blower board on this unit gets its surge conversation and a protector is offered with its limits stated. As-left: full cycle witnessed, amps logged, surge protector installed with the indicator verified. Five scenarios, and the method never changed — only the temptation did: to charge the ice, to guess the cycle, to sell equipment to a building problem, to clear a drain without proving it, and to swap a fuse without hunting its reason. Naming the temptation in each ticket is how you prove you did not take it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Gauges on an iced coil are forbidden at first because:",
+        "choices": [
+          "They freeze",
+          "Readings on ice describe the ice, not the system — thaw first (fan on, cooling off), then diagnose the airflow-or-charge cause",
+          "The customer objects",
+          "Ice damages gauges permanently"
+        ],
+        "answerIndex": 1,
+        "rationale": "Thaw, then measure: ice readings are fiction.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Suction pressure dives and the low-pressure switch cuts the unit out, repeatedly. This short cycle is:",
+        "choices": [
+          "Oversizing",
+          "A starved coil — charge or airflow — separated from other causes by watching one cycle with gauges",
+          "A thermostat fault by definition",
+          "Normal operation"
+        ],
+        "answerIndex": 1,
+        "rationale": "The watched cycle is the diagnostic.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Bedrooms are hot with doors closed and tissue at the undercut is pinned outward... the fault is:",
+        "choices": [
+          "Low charge",
+          "Return-air starvation: closed rooms pressurize without a return path, so supply air cannot enter",
+          "A weak blower only",
+          "The thermostat"
+        ],
+        "answerIndex": 1,
+        "rationale": "No return path, no delivery — the building is guilty.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A float switch that stopped the cooling has:",
+        "choices": [
+          "Failed",
+          "Done its job — the complaint is the drain it protected against; clear, flush, witness drainage, and test the switch by lifting it",
+          "Caused a flood",
+          "Nothing to do with water"
+        ],
+        "answerIndex": 1,
+        "rationale": "The safety is the messenger again.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A blown board fuse after a storm is replaced:",
+        "choices": [
+          "Repeatedly until it holds",
+          "Once, as a test, while hunting the reason — here a shorted contactor coil at 0.4 Ω — because the fuse is evidence, not the fault",
+          "With a larger fuse",
+          "Never; boards are replaced whole"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fuse-as-test with a hunt, never fuse-as-repair.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

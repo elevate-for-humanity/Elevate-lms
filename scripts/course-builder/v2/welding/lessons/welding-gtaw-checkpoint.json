@@ -1,0 +1,161 @@
+{
+  "slug": "welding-gtaw-checkpoint",
+  "moduleSlug": "gtaw-tig",
+  "title": "Checkpoint: GTAW (TIG) Theory & Lab",
+  "type": "checkpoint",
+  "durationMinutes": 360,
+  "objectives": [
+    "Demonstrate mastery of GTAW equipment, settings, technique, and two-metal discipline",
+    "Produce settings for steel, stainless, and aluminum from the governing rules",
+    "Explain purge, heat-input, and interpass controls and their failure modes"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A module mastery assessment; 80% or better is required to proceed."
+    },
+    {
+      "term": "Mastery",
+      "definition": "Demonstrated command of the module's rules and numbers."
+    },
+    {
+      "term": "Remediation",
+      "definition": "Targeted re-study of missed topics, then a re-attempt."
+    },
+    {
+      "term": "Evidence reading",
+      "definition": "Diagnosing variables from bead appearance — the GTAW core skill."
+    },
+    {
+      "term": "Parameter record",
+      "definition": "The metal-specific settings log required for quality work."
+    }
+  ],
+  "contentHtml": "<p>Checkpoint for Module 6: tungsten selection/prep and AC/DC current types, gas/cup/filler systems and the thickness amperage rule, dab technique and crater discipline, back purging, aluminum AC balance and crater cracking, stainless heat input and interpass control. Ten questions, 80% to pass; lab sign-offs remain separate.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "DC steel GTAW tungsten prep is:",
+        "choices": [
+          "Balled tip, cross-ground",
+          "Lengthwise-ground taper with a small flat, on a dedicated wheel",
+          "No prep needed",
+          "Ground on the steel wheel"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lengthwise taper on a dedicated wheel for a stable, straight arc.",
+        "type": "recall"
+      },
+      {
+        "prompt": "ER309L filler is used for:",
+        "choices": [
+          "6061 aluminum",
+          "Stainless-to-carbon-steel dissimilar joints",
+          "Cast iron",
+          "Copper"
+        ],
+        "answerIndex": 1,
+        "rationale": "309L's over-alloyed chemistry handles dilution in dissimilar joints.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Pedal maximum for 1/4-in. carbon steel by the thickness rule is about:",
+        "choices": [
+          "125A",
+          "250A",
+          "90A",
+          "400A"
+        ],
+        "answerIndex": 1,
+        "rationale": "0.250 in. × 1A/0.001 ≈ 250A machine setting (welded in multiple passes as needed).",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Sugaring on a stainless root means:",
+        "choices": [
+          "Good fusion",
+          "The root oxidized for lack of back purge",
+          "Too much purge",
+          "Correct color"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sugaring = unpurged hot root in air.",
+        "type": "recall"
+      },
+      {
+        "prompt": "AC frequency raised from 60 to 150 Hz on aluminum:",
+        "choices": [
+          "Widens the arc",
+          "Narrows and stiffens the arc cone for tighter control",
+          "Stops cleaning",
+          "Doubles deposition"
+        ],
+        "answerIndex": 1,
+        "rationale": "Higher frequency constricts the arc.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Heat input at 130A, 13V, 4 in./min is:",
+        "choices": [
+          "25.4 kJ/in.",
+          "16.9 kJ/in.",
+          "10.1 kJ/in.",
+          "42.3 kJ/in."
+        ],
+        "answerIndex": 0,
+        "rationale": "130 × 13 × 60 / 4 / 1000 = 25.35 kJ/in.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The filler rod between dabs must:",
+        "choices": [
+          "Be withdrawn to cool",
+          "Stay within the gas shield so its hot end does not oxidize",
+          "Touch the tungsten",
+          "Be held vertically"
+        ],
+        "answerIndex": 1,
+        "rationale": "Oxidized rod ends contaminate the next dip.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A dipped tungsten requires:",
+        "choices": [
+          "More pedal",
+          "Stop, cut back, regrind, inspect the bead for inclusion",
+          "A bigger cup",
+          "AC mode"
+        ],
+        "answerIndex": 1,
+        "rationale": "Contamination recovery is a fixed procedure.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Aluminum crater cracks are best prevented by:",
+        "choices": [
+          "Abrupt stops",
+          "Tapering out with added filler",
+          "5356 filler on all alloys",
+          "Lower gas flow"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fed, tapered craters resist freezing-range cracks.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Stainless sensitization occurs in the range:",
+        "choices": [
+          "200–400°F",
+          "800–1,500°F",
+          "2,000°F+",
+          "Below freezing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Carbide precipitation happens in the 800–1,500°F dwell band.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "GTAW (TIG) Theory & Lab"
+}

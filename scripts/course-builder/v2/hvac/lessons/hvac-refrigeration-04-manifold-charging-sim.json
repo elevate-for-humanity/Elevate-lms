@@ -1,0 +1,109 @@
+{
+  "slug": "hvac-refrigeration-04-manifold-charging-sim",
+  "moduleSlug": "hvac-refrigeration-cycle-refrigerants",
+  "title": "Simulation: Manifold Gauge Charging Lab",
+  "type": "simulation",
+  "durationMinutes": 260,
+  "hourCategory": "Refrigeration Cycle & Refrigerants",
+  "objectives": [
+    "Connect manifold gauges to a running system, purge hoses correctly, and let readings stabilize before judging charge",
+    "Calculate initial superheat and subcooling from PT-chart values inside the scenario and identify an undercharged TXV system",
+    "Charge by the correct method — vapor into the low side, system running, cylinder on a scale, in small increments — to the subcooling target, and state why venting hard-fails the attempt"
+  ],
+  "keyTerms": [
+    {
+      "term": "Charging by subcooling",
+      "definition": "For TXV systems: adding refrigerant until measured subcooling reaches the nameplate target, verifying airflow first."
+    },
+    {
+      "term": "Vapor charging",
+      "definition": "Adding refrigerant as vapor into the suction (low) side with the system running and the cylinder upright — the safe method for blends and running systems."
+    },
+    {
+      "term": "Liquid charging",
+      "definition": "Adding refrigerant as liquid into the high side with the system OFF, cylinder inverted; never into the low side of a running system."
+    },
+    {
+      "term": "Stabilization",
+      "definition": "Waiting 10–15 minutes after any change for pressures and temperatures to settle before trusting readings."
+    },
+    {
+      "term": "De minimis release",
+      "definition": "The small, unavoidable release when connecting or disconnecting hoses in good faith — the only release the law tolerates, and one you still minimize with low-loss fittings."
+    },
+    {
+      "term": "Scale charging",
+      "definition": "Weighing refrigerant in and out; the scale, not the sight glass or 'beer-can cold,' is the record of charge added."
+    }
+  ],
+  "contentHtml": "<p>This is the platform's flagship HVAC simulation — the manifold gauge charging lab — and it rehearses the exact scenario its scoring model is built on: an undercharged R-410A system with a TXV, on a warm day, that you must bring to its subcooling target without breaking the law or the compressor. The workflow the lab grades is the workflow of this whole module. Connect the gauges (blue to suction, red to high side), purge the hoses through the proper path, confirm airflow is correct BEFORE you judge charge — a dirty coil or filter invalidates every number that follows — and let the system stabilize a full 10 to 15 minutes before recording a single reading.</p><p>Then do the math the lab expects, with the repo PT chart. The scenario's as-found readings show suction pressure low for the day and a suction line warm: convert suction pressure to saturation temperature, subtract from the suction-line temperature, and you have initial superheat — on a TXV system it will look deceptively near normal, because the valve is wide open trying to feed the coil. Convert discharge pressure the same way and subtract the liquid-line temperature: initial SUBCOOLING is the honest witness, reading low — a few degrees against a target around 10–12°F. The decision the lab scores first is the diagnosis itself: undercharged (add), overcharged (recover), correct (stop), or vent (a hard fail — venting is illegal under Clean Air Act §608, full stop).</p><p>Charging method is the second scored decision, and it is physics, not preference. On a RUNNING system you add VAPOR into the low (suction) side, cylinder UPRIGHT on the scale, because liquid into the suction of a running compressor slugs it, and because blends like R-410A must be handled so their composition stays true (for liquid charging into a stopped system, the cylinder is inverted and the charge goes into the high side). Add in small increments — a few ounces at a time — closing the manifold and letting the system stabilize between additions, re-measuring subcooling after each. Stop at the target window, not past it: overcharging a TXV system stacks liquid in the condenser, raises head pressure, and wastes the energy you were hired to save.</p><p>Finish the way the lab finishes: final readings recorded (both pressures, both line temperatures, final superheat and subcooling computed), hoses disconnected with low-loss fittings to keep the release de minimis, caps back on the service ports, and the amount added — from the scale, in ounces — written on the service record. A simulation pass proves you can run this sequence and its math against a scored model; it does not by itself establish competence on live equipment, which your instructor verifies on the training units. But every habit the lab rewards — stabilize, calculate, decide, charge by weight in increments, never vent — is the habit that protects compressors and licenses in the field.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "On the lab's TXV system, which reading exposes the undercharge most honestly?",
+        "choices": [
+          "Superheat, which the valve holds near normal",
+          "Subcooling, which reads well below its target",
+          "Discharge temperature alone",
+          "Suction pressure alone"
+        ],
+        "answerIndex": 1,
+        "rationale": "A wide-open TXV defends superheat; subcooling collapses first when charge is low.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The correct way to add refrigerant to a RUNNING system is:",
+        "choices": [
+          "Liquid into the low side, cylinder inverted",
+          "Vapor into the low (suction) side, cylinder upright on a scale, in small increments",
+          "Liquid into the high side while running",
+          "Either way — method does not matter"
+        ],
+        "answerIndex": 1,
+        "rationale": "Vapor into the low side protects the compressor from slugging and keeps blend composition true.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why does the lab hard-fail any attempt that vents refrigerant?",
+        "choices": [
+          "Venting is slow",
+          "Venting is illegal under Clean Air Act §608 and is never a service method",
+          "Venting changes the PT chart",
+          "Venting cools the cylinder"
+        ],
+        "answerIndex": 1,
+        "rationale": "Venting is prohibited; the only tolerated release is de minimis from good-faith hose handling.",
+        "type": "recall"
+      },
+      {
+        "prompt": "After adding a few ounces, your next action is:",
+        "choices": [
+          "Immediately add the rest of the estimated charge",
+          "Close the manifold, let the system stabilize, and re-measure subcooling before adding more",
+          "Disconnect and leave",
+          "Open both manifold valves fully"
+        ],
+        "answerIndex": 1,
+        "rationale": "Increment, stabilize, re-measure: readings taken during a change are not data.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Before judging charge in the lab, you must first verify:",
+        "choices": [
+          "The customer's payment method",
+          "Airflow — a dirty filter or coil invalidates every pressure and temperature that follows",
+          "The thermostat brand",
+          "The age of the house"
+        ],
+        "answerIndex": 1,
+        "rationale": "Airflow first is the standing rule of charging diagnosis.",
+        "type": "recall"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "manifold-gauge-charging",
+    "simId": "manifold-gauge-charging"
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "slug": "cna-20-body-mechanics",
+  "moduleSlug": "cna-mobility",
+  "title": "Body Mechanics, Fall Prevention in Motion, and Assistive Devices",
+  "type": "lesson",
+  "durationMinutes": 200,
+  "hourCategory": "Mobility, Transfers & Positioning",
+  "objectives": [
+    "Explain the key principles of body mechanics, fall prevention in motion, and assistive devices in your own words",
+    "Perform the step sequence for body mechanics, walker and cane fitting, and lift safety in the correct order without omitting a safety step",
+    "State the numeric standards, ranges, or thresholds that govern body mechanics, walker and cane fitting, and lift safety and act on values outside them",
+    "Identify changes in this topic area that must be reported to the charge nurse, and report them with facts and times"
+  ],
+  "keyTerms": [
+    {
+      "term": "Base of support",
+      "definition": "The area under your feet; wider and staggered means more stable."
+    },
+    {
+      "term": "Body mechanics",
+      "definition": "Using posture, leg strength, and leverage to move loads without injuring your back."
+    },
+    {
+      "term": "Gait",
+      "definition": "A resident's pattern of walking — described as steady, unsteady, shuffling, and so on."
+    },
+    {
+      "term": "Mechanical lift",
+      "definition": "A device (e.g., Hoyer-type) that lifts a non-weight-bearing resident, requiring two staff."
+    },
+    {
+      "term": "Rollator",
+      "definition": "A four-wheeled walker with a seat and hand brakes that must be locked before sitting."
+    }
+  ],
+  "contentHtml": "<h2>Body Mechanics, Fall Prevention in Motion, and Assistive Devices</h2><p>Your back is a career asset: lift with your legs, keep the load close, widen your base of support (feet shoulder-width apart, one foot slightly forward), tighten your core, and never twist while lifting — pivot your feet instead. Raise the bed to waist height for care and lower it fully when done. Before any move, assess the resident: How much can they help? What does the care plan allow — stand-pivot, one assist, two assist, mechanical lift? Devices are matched to the resident: a standard walker is lifted and placed, a rollator rolls and has brakes that must be locked before sitting, a cane is held on the STRONG side and advances with the weak leg.</p><h3>Procedure — step by step</h3><ol><li>Read the care plan&#x27;s mobility level before touching the resident.</li><li>Set your base: feet shoulder-width, knees bent, load close, no twisting.</li><li>Raise the bed for care; lower it fully before you leave.</li><li>Fit and check the device: walker grip at wrist crease, brakes working, tips intact.</li><li>Lock wheelchair brakes and move footrests before every transfer.</li><li>Use two staff and the correct sling for every mechanical lift.</li><li>Report damaged or ill-fitting equipment the same shift.</li></ol><p>Walkers are fitted so the handgrip sits at the resident&#x27;s wrist crease when standing straight — too high or low changes balance. Sequence for a walker: walker forward about 6 inches, weak leg forward, then strong leg. For a cane: cane and weak leg advance together, then the strong leg. Wheelchair safety: brakes locked for every transfer, footrests swung away, resident&#x27;s feet flat before standing. Mechanical lifts require two trained staff, the correct sling size, and a check of every strap and the weight limit before the resident leaves the surface — a lift is never a solo shortcut. Report any device that is broken, wobbling, missing rubber tips, or the wrong height.</p><h3>Scope and reporting</h3><p>Work only inside CNA scope on the tasks in this lesson: observe carefully, record exactly what you saw and measured, and report changes to the charge nurse promptly. A quiz score in this lesson shows knowledge of the material; it does not by itself establish hands-on competence. Practical skills in this program are verified in person, under a licensed instructor, in lab and clinical practicum. When a situation in this lesson's topic falls outside your training — a value far outside range, a resident whose condition has suddenly changed, a task you have not been signed off to perform — stop, keep the resident safe, and get the nurse. That judgment, repeated every shift, is what safe CNA practice is built on.</p><h3>Common errors to avoid</h3><ul><li>Twisting at the waist while supporting a resident — pivot with your feet.</li><li>Letting a resident stand from a wheelchair with brakes unlocked — the chair rolls and the resident falls.</li><li>Using a lift alone because &#x27;it is faster&#x27; — lifts are two-person equipment, always.</li></ul><p>Document your work on the same shift, in the resident's record, using facts and measurements rather than opinions: what you did, what you observed, the amounts and values involved, and who you reported to, with times. If it was not charted, it was not done — and charting care you did not give is falsification. Close every encounter the same way: resident safe and comfortable, belongings and call light within reach, bed in its lowest position, and your hands washed before the next resident.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A walker is correctly fitted when its handgrip reaches the resident's…",
+        "choices": [
+          "Wrist crease when standing upright with arms relaxed",
+          "Elbow",
+          "Waist",
+          "Mid-thigh"
+        ],
+        "answerIndex": 0,
+        "rationale": "Wrist-crease height keeps elbows slightly bent and posture upright.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A cane is held…",
+        "choices": [
+          "On the strong side, advancing together with the weak leg",
+          "On the weak side for support",
+          "In either hand — it makes no difference",
+          "Only outdoors"
+        ],
+        "answerIndex": 0,
+        "rationale": "The cane on the strong side widens support under the weak leg as they move together.",
+        "type": "recall"
+      },
+      {
+        "prompt": "While helping a resident pivot, you need to turn. The safe move is to…",
+        "choices": [
+          "Pivot your feet without twisting your waist",
+          "Twist at the waist while keeping feet planted",
+          "Turn the resident first, alone",
+          "Bend forward and rotate"
+        ],
+        "answerIndex": 0,
+        "rationale": "Twisting under load is the classic back-injury mechanism; feet do the turning.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A mechanical lift transfer requires…",
+        "choices": [
+          "Two trained staff, correct sling size, and a strap and weight-limit check",
+          "One CNA if experienced",
+          "Any sling that is available",
+          "Speed over checks when the resident is tired"
+        ],
+        "answerIndex": 0,
+        "rationale": "Lifts are engineered for two operators and verified equipment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Before a wheelchair transfer you always…",
+        "choices": [
+          "Lock both brakes and swing the footrests out of the way",
+          "Remove the resident's shoes",
+          "Tilt the chair backward",
+          "Ask the resident to stand quickly"
+        ],
+        "answerIndex": 0,
+        "rationale": "An unlocked chair rolls during the stand — the most preventable transfer fall.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

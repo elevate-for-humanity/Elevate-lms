@@ -1,0 +1,105 @@
+{
+  "slug": "tax-v2-schedules-03-other-income-and-schedules",
+  "moduleSlug": "capital-gains-rentals-and-other-schedules",
+  "title": "Other Income and the Remaining Schedules: Retirement, Gambling, Schedule 1/2/3, and Form 1099-R Codes",
+  "type": "lesson",
+  "durationMinutes": 210,
+  "hourCategory": "Capital Gains, Rentals & Other Schedules",
+  "objectives": [
+    "Report retirement distributions correctly using Form 1099-R distribution codes and the early-distribution additional tax rules",
+    "Handle gambling winnings and losses, prizes, and other Schedule 1 income lines without overstating deductions",
+    "Navigate Schedules 1, 2, and 3 as the return's plumbing: additional income, additional taxes, and nonrefundable credits/payments"
+  ],
+  "keyTerms": [
+    {
+      "term": "Form 1099-R",
+      "definition": "The statement for retirement and pension distributions; Box 7 distribution codes drive how the distribution is taxed."
+    },
+    {
+      "term": "Early distribution additional tax",
+      "definition": "The 10% additional tax on distributions before age 59½ unless an exception applies (Form 5329)."
+    },
+    {
+      "term": "Gambling losses",
+      "definition": "Deductible only to the extent of gambling winnings, as an itemized deduction, with session records to substantiate."
+    },
+    {
+      "term": "Schedule 1",
+      "definition": "Additional income (Part I) and adjustments (Part II) feeding Form 1040."
+    },
+    {
+      "term": "Schedule 2",
+      "definition": "Additional taxes, including AMT, excess advance premium tax credit repayment, and other taxes such as SE-related and household employment taxes."
+    },
+    {
+      "term": "Schedule 3",
+      "definition": "Additional nonrefundable credits (Part I) and other payments and refundable credits (Part II)."
+    }
+  ],
+  "contentHtml": "<p>Three schedules do the return's plumbing, and a preparer who knows what lives on each can find any number on a finished return in seconds. Schedule 1 Part I collects additional income — business, rental (via Schedule E), farm, unemployment, gambling, cancellation of debt, and the catch-all other income line — while Part II holds the adjustments from Module 2. Schedule 2 collects additional taxes: alternative minimum tax, excess advance premium tax credit repayment from Module 3, self-employment-related and household employment taxes, and the additional taxes on retirement accounts. Schedule 3 collects the remaining nonrefundable credits in Part I and other payments and refundable credits in Part II. When software output looks wrong, the schedules are where the preparer looks first, because every one of those numbers has a form behind it that can be opened and checked.</p><p>Retirement distributions are the highest-risk lines on Schedule 1's neighbors. The 1099-R's Box 7 code is the payer's statement of character: code 7 is a normal distribution, code 1 is an early distribution with no known exception (the 10% additional tax applies unless the preparer establishes an exception on Form 5329 — separation from service at 55, disability, a series of substantially equal payments, and others), code G is a direct rollover (not taxable, but still reported), and code H covers qualified Roth conversions and distributions. A 60-day indirect rollover must actually be completed and documented; withholding taken from it must be replaced from other funds to roll over the full amount. Gambling is simpler and crueler: all winnings are income (W-2G or not), sessions are tracked in a contemporaneous log, and losses deduct only up to winnings and only for itemizers — a client with $5,000 of winnings and $7,000 of losses reports $5,000 of income and at most $5,000 of itemized losses, never a net $2,000 loss.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>Map every number on Schedules 1, 2, and 3 to its source form before reviewing totals.</li><li>For each 1099-R, read the Box 7 code aloud, confirm the taxable amount in Box 2a with the client, and test the 10% additional tax and its exceptions.</li><li>Verify rollovers: direct (code G) versus 60-day, and whether withheld amounts were replaced.</li><li>Report all gambling winnings; deduct losses only to the extent of winnings and only when itemizing, with the session log requested.</li><li>Report cancellation-of-debt income from Form 1099-C unless an exclusion (such as insolvency) is established and documented.</li><li>Reconcile unemployment (1099-G) and state refund lines to their documents.</li></ol><p><strong>Worked example.</strong> A 52-year-old client takes $20,000 from a former employer's 401(k) after separating from service at age 55? No — at 52 the age-55 separation exception does not apply (it requires separation in or after the year the worker reaches 55). With code 1 on the 1099-R and no other exception, the distribution is taxable income plus a $2,000 additional tax on Form 5329. Had the same client waited and separated at 55, the exception could remove the $2,000 — timing and the code together decide, and the preparer's questions are what surface both.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Report retirement distributions correctly using Form 1099-R distribution codes and the early-distribution additional tax rules; Handle gambling winnings and losses, prizes, and other Schedule 1 income lines without overstating deductions; Navigate Schedules 1, 2, and 3 as the return's plumbing: additional income, additional taxes, and nonrefundable credits/payments. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Form 1099-R — The statement for retirement and pension distributions; Box 7 distribution codes drive how the distribution is taxed.; Early distribution additional tax — The 10% additional tax on distributions before age 59½ unless an exception applies (Form 5329).; Gambling losses — Deductible only to the extent of gambling winnings, as an itemized deduction, with session records to substantiate.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>Professional boundary: when a fact pattern exceeds the material taught here — a complex entity, a multi-state business, a contested examination — the correct professional act is to say so, document the referral, and bring in a credentialed practitioner whose scope covers it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A 1099-R with code G indicates:",
+        "choices": [
+          "A direct rollover — reported but not taxable",
+          "An early distribution with penalty",
+          "A Roth conversion",
+          "A taxable annuity"
+        ],
+        "answerIndex": 0,
+        "rationale": "Code G is a direct rollover to another plan or IRA.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Gambling winnings $4,000, documented losses $6,500, taxpayer itemizes. The loss deduction is:",
+        "choices": [
+          "$4,000 — losses deduct only to the extent of winnings",
+          "$6,500",
+          "$2,500 net",
+          "$0"
+        ],
+        "answerIndex": 0,
+        "rationale": "Losses are capped at winnings.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The 10% additional tax on an early distribution is computed on:",
+        "choices": [
+          "Form 5329",
+          "Schedule C",
+          "Form 8867",
+          "Schedule A"
+        ],
+        "answerIndex": 0,
+        "rationale": "Form 5329 handles additional taxes on retirement accounts.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Schedule 2 is where a taxpayer reports:",
+        "choices": [
+          "Additional taxes such as excess advance premium tax credit repayment",
+          "Wages",
+          "Itemized deductions",
+          "Filing status"
+        ],
+        "answerIndex": 0,
+        "rationale": "Schedule 2 collects additional taxes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client completed a 60-day rollover but the plan withheld 20% that was never replaced. The withheld portion is:",
+        "choices": [
+          "A taxable distribution (and possibly subject to the additional tax) because it was not rolled over",
+          "Automatically rolled over by the IRS",
+          "Excluded as withholding only",
+          "A loan"
+        ],
+        "answerIndex": 0,
+        "rationale": "Unreplaced withholding is treated as distributed.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

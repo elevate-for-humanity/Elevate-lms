@@ -1,0 +1,105 @@
+{
+  "slug": "bk10-02-business-operations-sim",
+  "moduleSlug": "bk-m10-cert-prep",
+  "title": "Simulation Lab: Running a Small Business's Books End to End",
+  "type": "simulation",
+  "durationMinutes": 180,
+  "hourCategory": "Certification Exam Preparation (ICBP + QBCU)",
+  "objectives": [
+    "Operate a full month of bookkeeping for a simulated small business across all account cycles",
+    "Integrate receivables, payables, payroll, and reconciliation into one coherent set of books",
+    "Produce and interpret the month-end statements for the simulated business"
+  ],
+  "keyTerms": [
+    {
+      "term": "Full-cycle bookkeeping",
+      "definition": "Processing every transaction type \u2014 sales, purchases, payroll, cash \u2014 through adjustments and statements for one period."
+    },
+    {
+      "term": "Control account agreement",
+      "definition": "The proof that a subsidiary detail (aging, payroll register) equals its general-ledger control account."
+    },
+    {
+      "term": "Source document flow",
+      "definition": "The path each transaction takes from document to entry to report; breaks in the flow are where errors live."
+    },
+    {
+      "term": "Period comparison",
+      "definition": "Reading the current month's statements against prior months to spot anomalies."
+    },
+    {
+      "term": "Bookkeeper's review",
+      "definition": "The final read of the statements asking whether each number is plausible for this business."
+    }
+  ],
+  "contentHtml": "<p>This capstone simulation hands you one full month of a small service business \u2014 invoices to issue, bills to enter, a two-week payroll to run, feeds to work, a bank statement to reconcile, adjustments to post, and an owner who will ask you three questions about the finished statements. It integrates everything the earlier modules taught separately, because real bookkeeping never arrives separated by topic. A customer payment will test receivables and the bank feed at once. The payroll will test gross-to-net arithmetic and the liability accounts the deposit must clear. The close will test whether your receivables aging agrees with your balance sheet, and the owner's questions will test whether you understand the numbers or merely produced them.</p><h3>How it works</h3><p>Expect the simulation's numbers to interlock the way real books do. The payroll you run in week two creates the withholdings that appear as liabilities on the balance sheet and clear when the deposit posts. The depreciation you post reduces profit and raises accumulated depreciation by the same amount. The reconciliation's adjusted balance becomes the balance sheet's cash figure \u2014 not the bank statement's figure, and not the pre-reconciliation book figure. When one of those links breaks inside the simulation, the debrief will show you the broken link and its dollar amount; when all of them hold, you have produced a small, complete, provable set of books, which is the entire profession in miniature.</p><h3>Worked example \u2014 follow the numbers</h3><p>Hold the same honesty standard here as in the month-end lab: finishing this simulation demonstrates full-cycle procedure on training data, at training scale, with the safety of a debrief. It does not by itself establish readiness to keep an unfamiliar business's books unsupervised \u2014 that readiness is built from real closes, reviewed work, and the certification exams this module prepares you for. What the lab certifies is integration: that the skills from ten modules operate together, in sequence, without a topic heading telling you which tool to reach for. That is the exact difference between passing quizzes and keeping books, and it is the difference this simulation exists to measure.</p><h3>Procedure</h3><ol><li>Process the month chronologically; do not jump to the close with unposted weeks.</li><li>Apply every payment to its specific invoice or bill; keep agings clean as you go.</li><li>Run payroll from hours to net pay to journal entry to deposit, in that order.</li><li>Reconcile cash and cards before posting adjustments that depend on them.</li><li>Finish with statements, control-account proofs, and a written answer to each owner question.</li></ol><h3>Common errors and how to catch them</h3><p>The simulation deliberately contains one inconsistency in the source documents \u2014 a bill whose total does not match its line items \u2014 because real document stacks contain them too. The trained response is to stop, compute both ways, and resolve it against the evidence (the vendor's confirmed price) before entering anything. Entering the wrong total and 'fixing it later' is how small inconsistencies become reconciliation mysteries with interest. Watch also for the payroll trap carried from Module 5: the second week of the simulated month crosses 40 hours for one employee only when the workweek is measured correctly, and the simulation scores the premium, not the intention.</p><p><strong>Scope and honesty:</strong> this lesson teaches the bookkeeping procedure and the arithmetic behind it. Passing the quiz shows you understand the procedure on paper; it does not by itself establish practical competence on a live set of books. Competence is proven when you complete the workbook drills and the module simulations accurately, with source documents, under the same rules you would follow for a real client or employer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In the capstone, the balance sheet's cash figure must come from:",
+        "choices": [
+          "The bank statement balance",
+          "The adjusted balance proven by the reconciliation",
+          "The pre-reconciliation book balance",
+          "The sum of deposits"
+        ],
+        "answerIndex": 1,
+        "rationale": "Only the reconciled, adjusted balance is proven cash.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A vendor bill's total does not match the sum of its line items. The trained response is:",
+        "choices": [
+          "Enter the printed total",
+          "Enter the line-item sum",
+          "Stop, compute both ways, and resolve against confirmed evidence before entering",
+          "Enter it twice, once each way"
+        ],
+        "answerIndex": 2,
+        "rationale": "Resolve document inconsistencies against evidence before recording.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Withholdings from the simulated payroll appear on the balance sheet as:",
+        "choices": [
+          "Expenses",
+          "Liabilities until the deposit posts and clears them",
+          "Revenue",
+          "Equity"
+        ],
+        "answerIndex": 1,
+        "rationale": "Withholdings are trust money owed to governments \u2014 liabilities.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The receivables aging and the balance sheet disagree by $300 at close. You should:",
+        "choices": [
+          "Adjust the balance sheet figure to match the aging by plug",
+          "Find the posting causing the $300 difference and correct it with a proper entry",
+          "Issue the statements; $300 is small",
+          "Delete the oldest invoice"
+        ],
+        "answerIndex": 1,
+        "rationale": "Control accounts must agree by correction of the actual error, never by plug.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Depreciation posted in the simulation affects:",
+        "choices": [
+          "Cash and profit",
+          "Profit and accumulated depreciation, but not cash",
+          "Only the tax return",
+          "Revenue"
+        ],
+        "answerIndex": 1,
+        "rationale": "Depreciation is a non-cash expense that raises the contra-asset.",
+        "type": "recall"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "scenario-sim",
+    "simId": "business-operations-lab"
+  }
+}

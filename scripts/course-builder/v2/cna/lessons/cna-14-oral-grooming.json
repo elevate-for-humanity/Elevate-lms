@@ -1,0 +1,102 @@
+{
+  "slug": "cna-14-oral-grooming",
+  "moduleSlug": "cna-personal-care",
+  "title": "Oral Care, Dentures, Shaving, Hair and Nail Care",
+  "type": "lesson",
+  "durationMinutes": 210,
+  "hourCategory": "Personal Care Skills",
+  "objectives": [
+    "Explain the key principles of oral care, dentures, shaving, hair and nail care in your own words",
+    "Perform the step sequence for oral care for conscious and unconscious residents, dentures, and safe shaving in the correct order without omitting a safety step",
+    "State the numeric standards, ranges, or thresholds that govern oral care for conscious and unconscious residents, dentures, and safe shaving and act on values outside them",
+    "Identify changes in this topic area that must be reported to the charge nurse, and report them with facts and times"
+  ],
+  "keyTerms": [
+    {
+      "term": "Aspiration precaution (oral care)",
+      "definition": "Side positioning, small fluid amounts, and suction equipment when cleaning the mouth of a resident who cannot swallow safely."
+    },
+    {
+      "term": "Anticoagulant",
+      "definition": "A medication such as warfarin that slows clotting — shaving uses an electric razor."
+    },
+    {
+      "term": "Denture care",
+      "definition": "Removing, cleaning over a protected surface, labeling, and storing dentures per the care plan."
+    },
+    {
+      "term": "Toothette / suction toothbrush",
+      "definition": "Foam or suction oral-care devices used for unconscious or dysphagic residents."
+    },
+    {
+      "term": "Halitosis / stomatitis",
+      "definition": "Bad breath / inflammation of the mouth — both are observed and reported."
+    }
+  ],
+  "contentHtml": "<h2>Oral Care, Dentures, Shaving, Hair and Nail Care</h2><p>Mouth care is infection prevention: an unclean mouth breeds bacteria that can be aspirated into the lungs. Brush natural teeth twice daily with fluoride toothpaste and a soft brush at a 45-degree angle, floss where the care plan directs, and clean the tongue. For an unconscious or dysphagic resident, use a suction toothbrush or toothette with the resident positioned on their side, head turned, and only small amounts of fluid — never pour water into an unconscious mouth. Dentures are removed at night, cleaned over a towel-lined sink (they shatter on porcelain), stored labeled in water or per care plan, and the gums and mouth are cleaned before reinsertion.</p><h3>Procedure — step by step</h3><ol><li>Ask the resident&#x27;s preferences and check the care plan before grooming tasks.</li><li>Brush teeth or clean the mouth twice daily and after meals as planned; position dysphagic residents upright or side-lying.</li><li>Clean dentures over a towel-lined basin; store labeled; clean gums before reinserting.</li><li>Use an electric razor for residents on anticoagulants; shave with the grain, skin taut.</li><li>Trim fingernails straight across; do not trim a diabetic resident&#x27;s toenails — report problems.</li><li>Report mouth sores, bleeding, loose teeth, or denture problems the same shift.</li></ol><p>Shaving follows the care plan and the resident&#x27;s anticoagulant status: a resident on blood thinners gets an electric razor, not a blade, because a nick can bleed for a long time. Shave in the direction of hair growth with skin held taut, and never share razors. Hair care respects the resident&#x27;s style, culture, and preferences — ask, do not assume. Nail care: trim fingernails straight across and file smooth; many facilities prohibit CNAs from trimming toenails, and diabetic residents&#x27; feet are nurse or podiatry territory in most care plans — when in doubt, file fingernails only and report toenail problems. Report mouth sores, loose or broken teeth, bleeding gums, ill-fitting dentures, and any resident complaint of mouth pain.</p><h3>Scope and reporting</h3><p>Work only inside CNA scope on the tasks in this lesson: observe carefully, record exactly what you saw and measured, and report changes to the charge nurse promptly. A quiz score in this lesson shows knowledge of the material; it does not by itself establish hands-on competence. Practical skills in this program are verified in person, under a licensed instructor, in lab and clinical practicum. When a situation in this lesson's topic falls outside your training — a value far outside range, a resident whose condition has suddenly changed, a task you have not been signed off to perform — stop, keep the resident safe, and get the nurse. That judgment, repeated every shift, is what safe CNA practice is built on.</p><h3>Common errors to avoid</h3><ul><li>Pouring rinse water into an unconscious resident&#x27;s mouth — aspiration; use suction equipment and side positioning.</li><li>Using a blade razor on a resident taking warfarin — a nick becomes a bleeding problem.</li><li>Dropping dentures into an unlabeled cup — misidentified dentures are a real and common harm.</li></ul><p>Document your work on the same shift, in the resident's record, using facts and measurements rather than opinions: what you did, what you observed, the amounts and values involved, and who you reported to, with times. If it was not charted, it was not done — and charting care you did not give is falsification. Close every encounter the same way: resident safe and comfortable, belongings and call light within reach, bed in its lowest position, and your hands washed before the next resident.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A resident on warfarin needs a shave. Correct equipment is…",
+        "choices": [
+          "An electric razor",
+          "A straight razor for closeness",
+          "A safety razor shared from the supply room",
+          "Depilatory cream without asking"
+        ],
+        "answerIndex": 0,
+        "rationale": "Anticoagulants prolong bleeding from nicks; electric razors avoid blade cuts.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Oral care for an unconscious resident requires…",
+        "choices": [
+          "Side-lying position with head turned, suction equipment, and minimal fluid",
+          "Large sips of water to rinse",
+          "Sitting flat on his back",
+          "Skipping oral care until he wakes"
+        ],
+        "answerIndex": 0,
+        "rationale": "Positioning and suction prevent aspiration in a resident who cannot protect the airway.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Dentures should be cleaned…",
+        "choices": [
+          "Over a towel-lined sink or basin of water so a drop does not break them",
+          "Over bare porcelain",
+          "In boiling water",
+          "With the resident's toothpaste shared from a common tube"
+        ],
+        "answerIndex": 0,
+        "rationale": "Dentures shatter on hard surfaces; a towel or water cushion prevents loss.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which nail task is generally outside CNA assignment?",
+        "choices": [
+          "Trimming the toenails of a resident with diabetes",
+          "Filing a resident's fingernails smooth",
+          "Cleaning under fingernails during a bath",
+          "Reporting a torn fingernail"
+        ],
+        "answerIndex": 0,
+        "rationale": "Diabetic foot care is restricted in most care plans due to circulation and healing risks.",
+        "type": "recall"
+      },
+      {
+        "prompt": "You find white patches and redness in a resident's mouth and she says it hurts to eat. You…",
+        "choices": [
+          "Report it to the nurse the same shift and document the observation",
+          "Scrub the patches off with a toothbrush",
+          "Tell her to rinse with hot water",
+          "Wait for the dentist's annual visit"
+        ],
+        "answerIndex": 0,
+        "rationale": "Mouth lesions and pain affect eating and may indicate infection — report promptly.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

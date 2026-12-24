@@ -1,0 +1,161 @@
+{
+  "slug": "cna-end-of-life-checkpoint",
+  "moduleSlug": "cna-end-of-life",
+  "title": "Checkpoint: End-of-Life Care",
+  "type": "checkpoint",
+  "durationMinutes": 60,
+  "hourCategory": "End-of-Life Care",
+  "objectives": [
+    "Demonstrate recall of the core terms and thresholds from End-of-Life Care",
+    "Apply the safety and reporting rules from End-of-Life Care to short scenarios",
+    "Identify any weak area in this module to review before moving on"
+  ],
+  "keyTerms": [
+    {
+      "term": "Hospice",
+      "definition": "Care focused on comfort and quality of life when cure is no longer pursued, including family support."
+    },
+    {
+      "term": "Cheyne-Stokes respiration",
+      "definition": "Breathing that cycles between deep, shallow, and pauses (apnea) near death."
+    },
+    {
+      "term": "Mottling",
+      "definition": "Blotchy, cool discoloration of hands, feet, and legs as circulation withdraws."
+    },
+    {
+      "term": "Postmortem care",
+      "definition": "Dignified care of the body after death, preparing it for family viewing and transfer."
+    },
+    {
+      "term": "Palliative care",
+      "definition": "Comfort-focused care for serious illness, which can accompany treatment at any stage."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint reviews End-of-Life Care before you move forward. It draws on every lesson in the module: the vocabulary, the numeric standards, the step sequences, and the reporting duties. Answer from the standards taught in the module — normal ranges, required frequencies, correct sequences, and the rule that the CNA observes, records, and reports. A passing score is 80%. If you miss questions, return to the lesson that taught that material and review it before continuing; the state examination and, more importantly, your residents assume this material is secure. This checkpoint is a knowledge check only: it does not establish practical competence, which is verified in person by your instructor during lab and clinical practicum.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Module checkpoint — End-of-Life Care: which statement best defines 'Hospice'?",
+        "choices": [
+          "Care focused on comfort and quality of life when cure is no longer pursued, including family support.",
+          "Dignified care of the body after death, preparing it for family viewing and transfer.",
+          "Care focused on comfort and quality of life when cure is no longer pursued, including family support.",
+          "Blotchy, cool discoloration of hands, feet, and legs as circulation withdraws."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Hospice' is defined as: Care focused on comfort and quality of life when cure is no longer pursued, including family support.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — End-of-Life Care: which statement best defines 'Cheyne-Stokes respiration'?",
+        "choices": [
+          "Breathing that cycles between deep, shallow, and pauses (apnea) near death.",
+          "Comfort-focused care for serious illness, which can accompany treatment at any stage.",
+          "Breathing that cycles between deep, shallow, and pauses (apnea) near death.",
+          "Dignified care of the body after death, preparing it for family viewing and transfer."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Cheyne-Stokes respiration' is defined as: Breathing that cycles between deep, shallow, and pauses (apnea) near death.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — End-of-Life Care: which statement best defines 'Mottling'?",
+        "choices": [
+          "Blotchy, cool discoloration of hands, feet, and legs as circulation withdraws.",
+          "Care focused on comfort and quality of life when cure is no longer pursued, including family support.",
+          "Blotchy, cool discoloration of hands, feet, and legs as circulation withdraws.",
+          "Comfort-focused care for serious illness, which can accompany treatment at any stage."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Mottling' is defined as: Blotchy, cool discoloration of hands, feet, and legs as circulation withdraws.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — End-of-Life Care: which statement best defines 'Postmortem care'?",
+        "choices": [
+          "Dignified care of the body after death, preparing it for family viewing and transfer.",
+          "Breathing that cycles between deep, shallow, and pauses (apnea) near death.",
+          "Dignified care of the body after death, preparing it for family viewing and transfer.",
+          "Care focused on comfort and quality of life when cure is no longer pursued, including family support."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Postmortem care' is defined as: Dignified care of the body after death, preparing it for family viewing and transfer.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — End-of-Life Care: which statement best defines 'Palliative care'?",
+        "choices": [
+          "Comfort-focused care for serious illness, which can accompany treatment at any stage.",
+          "Blotchy, cool discoloration of hands, feet, and legs as circulation withdraws.",
+          "Comfort-focused care for serious illness, which can accompany treatment at any stage.",
+          "Breathing that cycles between deep, shallow, and pauses (apnea) near death."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Palliative care' is defined as: Comfort-focused care for serious illness, which can accompany treatment at any stage.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — End-of-Life Care (applied knowledge 1): in daily CNA practice, which description correctly applies the concept 'Hospice'?",
+        "choices": [
+          "Care focused on comfort and quality of life when cure is no longer pursued, including family support.",
+          "Dignified care of the body after death, preparing it for family viewing and transfer.",
+          "Care focused on comfort and quality of life when cure is no longer pursued, including family support.",
+          "Blotchy, cool discoloration of hands, feet, and legs as circulation withdraws."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Hospice' is defined as: Care focused on comfort and quality of life when cure is no longer pursued, including family support.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Module checkpoint — End-of-Life Care (applied knowledge 2): in daily CNA practice, which description correctly applies the concept 'Cheyne-Stokes respiration'?",
+        "choices": [
+          "Breathing that cycles between deep, shallow, and pauses (apnea) near death.",
+          "Comfort-focused care for serious illness, which can accompany treatment at any stage.",
+          "Breathing that cycles between deep, shallow, and pauses (apnea) near death.",
+          "Dignified care of the body after death, preparing it for family viewing and transfer."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Cheyne-Stokes respiration' is defined as: Breathing that cycles between deep, shallow, and pauses (apnea) near death.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Module checkpoint — End-of-Life Care (applied knowledge 3): in daily CNA practice, which description correctly applies the concept 'Mottling'?",
+        "choices": [
+          "Blotchy, cool discoloration of hands, feet, and legs as circulation withdraws.",
+          "Care focused on comfort and quality of life when cure is no longer pursued, including family support.",
+          "Blotchy, cool discoloration of hands, feet, and legs as circulation withdraws.",
+          "Comfort-focused care for serious illness, which can accompany treatment at any stage."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Mottling' is defined as: Blotchy, cool discoloration of hands, feet, and legs as circulation withdraws.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Module checkpoint — End-of-Life Care (applied knowledge 4): in daily CNA practice, which description correctly applies the concept 'Postmortem care'?",
+        "choices": [
+          "Dignified care of the body after death, preparing it for family viewing and transfer.",
+          "Breathing that cycles between deep, shallow, and pauses (apnea) near death.",
+          "Dignified care of the body after death, preparing it for family viewing and transfer.",
+          "Care focused on comfort and quality of life when cure is no longer pursued, including family support."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Postmortem care' is defined as: Dignified care of the body after death, preparing it for family viewing and transfer.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Module checkpoint — End-of-Life Care (applied knowledge 5): in daily CNA practice, which description correctly applies the concept 'Palliative care'?",
+        "choices": [
+          "Comfort-focused care for serious illness, which can accompany treatment at any stage.",
+          "Blotchy, cool discoloration of hands, feet, and legs as circulation withdraws.",
+          "Comfort-focused care for serious illness, which can accompany treatment at any stage.",
+          "Breathing that cycles between deep, shallow, and pauses (apnea) near death."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Palliative care' is defined as: Comfort-focused care for serious illness, which can accompany treatment at any stage.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

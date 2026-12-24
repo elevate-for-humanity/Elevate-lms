@@ -1,0 +1,105 @@
+{
+  "slug": "culinary-costing-02-recipe-conversion",
+  "moduleSlug": "culinary-menu-costing-math",
+  "title": "Recipe Conversion and Scaling",
+  "type": "lesson",
+  "durationMinutes": 1200,
+  "hourCategory": "Menu Planning, Costing & Kitchen Math",
+  "objectives": [
+    "Convert a recipe to a new yield using a conversion factor applied to every ingredient",
+    "Scale baker's-percentage formulas by weight and convert volume measures to weights for accuracy",
+    "Adjust seasoning, leavening and pan sizes intelligently when a recipe is scaled far from its original yield"
+  ],
+  "keyTerms": [
+    {
+      "term": "Conversion factor (CF)",
+      "definition": "Desired yield divided by original yield; every ingredient quantity is multiplied by the CF."
+    },
+    {
+      "term": "Scaling by weight",
+      "definition": "Converting a recipe to grams or ounces so scaling is exact; volume measures of dry goods vary too much to scale professionally."
+    },
+    {
+      "term": "Pan capacity scaling",
+      "definition": "Matching batter or dough quantity to pan volume — a recipe doubled into the same pan is a spill and a raw center, not a double batch."
+    },
+    {
+      "term": "Seasoning scale caution",
+      "definition": "Salt and strong spices scale less than linearly in practice; scale fully, then taste and adjust — large-batch seasoning is verified by tasting, not assumed."
+    },
+    {
+      "term": "Leavening caution",
+      "definition": "Chemical leaveners scale close to linearly by weight, but very large batches may need small adjustments verified by test bakes."
+    },
+    {
+      "term": "Standardized recipe",
+      "definition": "A recipe written with weights, yields, portion size and procedure fixed, so any trained cook produces the same dish at the same cost."
+    }
+  ],
+  "contentHtml": "<p>A recipe that works for 8 portions and fails for 80 was not scaled; it was multiplied carelessly. The mechanical heart of conversion is one division: conversion factor = desired yield ÷ original yield. A recipe yielding 24 portions that must yield 96 has a CF of 4.0; every ingredient multiplies by 4. A recipe for 50 that must serve 30 has a CF of 0.6; every ingredient multiplies by 0.6. The mechanics are trivial — the professionalism is in everything around them. First, convert to weight: a 'cup of flour' cannot be multiplied reliably because it was never a fixed quantity; 120 grams can. Second, respect the pan: doubling a cake recipe into the same pan doubles its depth, and depth changes baking geometry — the center stays raw while the edges burn; the correct move is two pans, or a pan with double the volume, with time adjusted by evidence, not arithmetic. Third, season with judgment: salt and potent spices are scaled by the factor and then corrected by tasting, because perception does not scale perfectly linearly and a banquet batch cannot be un-salted. Fourth, write the converted recipe as a new standardized recipe — weights, yield, portion count, pan, time, temperature — because the next cook should inherit the conversion, not redo it. Evaporation and reduction also refuse to scale naively: a sauce reduced by half for 8 portions needs less proportional reduction time in a wide shallow batch of 80, and braising liquid levels are set by the vessel and the meat's height, not by multiplying the original liquid by four and flooding the pot.</p><h3>Scope and supervision</h3><p>Nothing in this program certifies you to cook for the public on the strength of an online lesson. Competencies in this course are signed off in person, at the station, by the program chef instructor, after repeated supervised practice. This lesson gives you the language, the numbers, and the sequence so your lab time is spent cooking instead of guessing. Read it before the lab, bring your station log, and expect to be corrected — correction at the bench is how cooks are made, and it is recorded as progress, not failure.</p><h3>Procedure — step by step</h3><ol><li>State the original yield and the desired yield in the same unit — portions, weight or volume — before any arithmetic.</li><li>Compute CF = desired ÷ original, and write it at the top of the conversion worksheet.</li><li>Convert every volume measure of a dry or significant ingredient to weight using standard references (flour 120–125 g per cup, granulated sugar about 200 g per cup, butter 227 g per cup) — then multiply by the CF.</li><li>Multiply every ingredient by the CF, rounding to weighable quantities (nearest gram or 0.1 ounce), and re-total the batch weight as a check.</li><li>Scale the pan plan with the batch: same depth, more pans, or a vessel of proportional volume; adjust time by doneness evidence and note the change on the standardized recipe.</li><li>Scale salt and strong spices by the CF, then taste at the standard tasting point and adjust in small, recorded increments.</li><li>File the result as a new standardized recipe with yield, portion size, pan, time and temperature — never cook a banquet from pencil marks on the small recipe.</li></ol><h3>The numbers that govern this work</h3><p>Worked example: a soup recipe yields 2 gallons (about 32 cups) and service needs 5 gallons. CF = 5 ÷ 2 = 2.5. An ingredient at 3 lb becomes 7.5 lb; 2 cups of cream (about 480 g) becomes 1,200 g; 1 tablespoon of salt becomes 2.5 tablespoons — scaled, then corrected by taste at finishing. Worked example two — portions: a standardized recipe yields 24 portions at 6 ounces. For 90 covers with a 10 percent buffer, plan 99 portions: CF = 99 ÷ 24 = 4.125; ingredients multiply by 4.125 and round to weighable amounts. Baker's percentages (from the baking module) are the limiting case of conversion done right: the formula is already in weights relative to flour, so scaling to any total weight is one division. Pan math: a 9×13-inch pan holds about 15 cups; a half sheet pan (13×18) about 28–30 cups of batter at safe depth — depth, not area alone, is the scaling variable that protects the center.</p><h3>Common errors and how a chef corrects them</h3><p>The conversion errors repeat in every training kitchen. Multiplying time by the factor is the classic: a doubled roast does not take twice as long — time follows thickness and temperature, not batch weight. The second is volume scaling of dry goods, where a CF of 4 turns a 15 percent scooping error into a different recipe. The third is seasoning at full factor without tasting, or — the mirror error — seasoning 'to taste' from the start in a huge batch and overshooting early. The fourth is the flooded braise and the drowned sauce: liquids and reductions scaled by arithmetic instead of by vessel geometry and evaporation surface. And the fifth is failing to write it down, so the successful 200-cover conversion exists only in one cook's memory. The standardized recipe file is the kitchen's memory; conversions are how it grows.</p><h3>Supervised lab assignment</h3><p>In the supervised lab you will convert a soup recipe from 2 gallons to 5, a standardized entrée recipe from 24 portions to a buffered banquet count, and a cake formula into a new pan plan — every conversion on a worksheet, checked by a second student, and tasted against the original at service for instructor sign-off.</p><p>Before you leave the station, complete the workbook section for Recipe Conversion and Scaling, record every temperature, weight, and time the assignment asks for, and present the station log to your instructor for sign-off. Work that is not logged did not happen; work that is not signed was not verified.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A recipe yields 24 portions; you need 96. The conversion factor and its application are:",
+        "choices": [
+          "CF 0.25; divide everything by 4",
+          "CF 4.0; multiply every ingredient by 4",
+          "CF 4.0; multiply only the protein",
+          "Add 72 portions' worth by estimate"
+        ],
+        "answerIndex": 1,
+        "rationale": "CF = desired ÷ original = 96 ÷ 24 = 4.0, applied to every ingredient (by weight).",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Why convert volume measures to weights before scaling?",
+        "choices": [
+          "Weights look more professional",
+          "A cup of flour varies by up to ~20 percent with scooping; weights are fixed, so multiplication stays true",
+          "Volume measures are banned",
+          "Scales are faster"
+        ],
+        "answerIndex": 1,
+        "rationale": "Scaling multiplies error as faithfully as quantity; weight removes the largest error source first.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A cake recipe doubled into the same pan will likely:",
+        "choices": [
+          "Bake in double the time, perfectly",
+          "Overflow or bake with burned edges and a raw center — depth, not batch weight, governs baking",
+          "Bake faster",
+          "Rise twice as high"
+        ],
+        "answerIndex": 1,
+        "rationale": "Scale the pan plan: two pans or double volume, same depth; judge time by doneness evidence.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "For a 50-portion recipe needed at 30 portions, CF is:",
+        "choices": [
+          "1.67",
+          "0.6",
+          "30",
+          "0.5"
+        ],
+        "answerIndex": 1,
+        "rationale": "CF = 30 ÷ 50 = 0.6. Every ingredient multiplies by 0.6.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Salt in a batch scaled by CF 5 should be:",
+        "choices": [
+          "Added at 5× without tasting",
+          "Scaled by the factor, then corrected by tasting at the standard point and adjusted in recorded increments",
+          "Left at the original amount",
+          "Doubled only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Perception does not scale perfectly linearly; scale, taste, adjust, record.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

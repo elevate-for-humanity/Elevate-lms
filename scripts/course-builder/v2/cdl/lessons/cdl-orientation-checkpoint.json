@@ -1,0 +1,161 @@
+{
+  "slug": "cdl-orientation-checkpoint",
+  "moduleSlug": "cdl-orientation",
+  "title": "Checkpoint: Orientation & the ELDT Rule",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Orientation, CDL Requirements & the ELDT Rule",
+  "objectives": [
+    "Confirm mastery of program structure, license classes, and ELDT eligibility before moving to vehicle systems",
+    "Recall the program's 110/40/10 hour structure and the five steps from eligibility to skills test",
+    "Apply license-class weight rules and identify the L, E, and O restrictions from facts"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A module assessment of at least 10 questions drawn from the module's lessons. You must score at least 80% to demonstrate the module's theory outcomes."
+    },
+    {
+      "term": "Proficiency",
+      "definition": "A behind-the-wheel skill an instructor must directly observe and sign off; it cannot be satisfied by a written test."
+    },
+    {
+      "term": "Registry verification",
+      "definition": "The state's check of the Training Provider Registry confirming your ELDT completion before a skills test is scheduled."
+    },
+    {
+      "term": "110/40/10 split",
+      "definition": "The program's division of 160 hours: 110 theory, 40 behind-the-wheel, 10 examination preparation."
+    },
+    {
+      "term": "One license, one record",
+      "definition": "The CDL principle that violations in any vehicle, in any state, attach to the single commercial record."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers Module 1: the 160-hour program roadmap (110 theory / 40 behind-the-wheel / 10 exam preparation), CDL classes and the weight arithmetic that sets them, endorsements and restrictions — especially L (air brakes) and E (manual transmission) — the ELDT rule's 80% theory floor and Training Provider Registry verification, the 14-day CLP hold, DOT medical standards including the 140/90 blood-pressure line and 24-month card, and the disqualification ladder for DUIs and serious traffic violations. Score at least 80%. If you miss questions, restudy the named lesson before continuing: Module 2 assumes you know what license you are earning and what rules govern it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "How are the program's 160 hours divided?",
+        "choices": [
+          "160 theory, 0 behind-the-wheel",
+          "110 theory, 40 behind-the-wheel, 10 exam preparation",
+          "80 theory, 80 behind-the-wheel",
+          "120 theory, 20 behind-the-wheel, 20 exam prep"
+        ],
+        "answerIndex": 1,
+        "rationale": "The published split is 110 / 40 / 10.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A single vehicle rated 33,000 lbs GVWR towing a 9,000-lb trailer requires which class?",
+        "choices": [
+          "Class A",
+          "Class B",
+          "Class C",
+          "No CDL"
+        ],
+        "answerIndex": 1,
+        "rationale": "Single vehicle over 26,000 lbs towing 10,000 lbs or less is Class B.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Testing in an automatic transmission results in which restriction?",
+        "choices": [
+          "L",
+          "O",
+          "E",
+          "K"
+        ],
+        "answerIndex": 2,
+        "rationale": "E restriction: no manual-transmission CMVs.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The hazmat endorsement requires which additional federal step?",
+        "choices": [
+          "A TSA security threat assessment with fingerprinting",
+          "A second skills test",
+          "Two years of experience",
+          "A medical variance"
+        ],
+        "answerIndex": 0,
+        "rationale": "H endorsement requires TSA fingerprinting and a security threat assessment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Before the state schedules your skills test, it verifies ELDT completion through what?",
+        "choices": [
+          "Your employer's letter",
+          "The Training Provider Registry",
+          "Your workbook",
+          "Your medical card"
+        ],
+        "answerIndex": 1,
+        "rationale": "The state checks the TPR record reported by your provider.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A standard DOT medical card is valid for up to how long?",
+        "choices": [
+          "6 months",
+          "12 months",
+          "24 months",
+          "48 months"
+        ],
+        "answerIndex": 2,
+        "rationale": "Up to 24 months; monitored conditions shorten it.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Vision standard for DOT certification is at least what in each eye, corrected?",
+        "choices": [
+          "20/20",
+          "20/40",
+          "20/60",
+          "20/100"
+        ],
+        "answerIndex": 1,
+        "rationale": "20/40 in each eye, with at least 70 degrees of peripheral vision.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A second DUI conviction generally means what for a CDL?",
+        "choices": [
+          "One-year disqualification",
+          "Lifetime disqualification (limited reinstatement possible after 10 years)",
+          "120 days",
+          "No effect if in a personal vehicle"
+        ],
+        "answerIndex": 1,
+        "rationale": "Second DUI = lifetime, with a narrow reinstatement path after ten years.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement about behind-the-wheel training is true?",
+        "choices": [
+          "It may be completed with an online simulator only",
+          "It is supervised, in-person practice signed off by an instructor",
+          "It is optional for Class B",
+          "It is satisfied by the knowledge test"
+        ],
+        "answerIndex": 1,
+        "rationale": "BTW is in-person, instructor-observed, and signed off per proficiency.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Three serious traffic violations within three years bring what disqualification?",
+        "choices": [
+          "60 days",
+          "90 days",
+          "120 days",
+          "One year"
+        ],
+        "answerIndex": 2,
+        "rationale": "Three serious violations in three years = 120 days.",
+        "type": "recall"
+      }
+    ]
+  }
+}

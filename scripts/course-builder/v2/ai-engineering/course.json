@@ -1,0 +1,99 @@
+{
+  "key": "ai-engineering",
+  "newSlug": "ai-engineering-v2-20261224",
+  "title": "AI Engineering",
+  "programSlug": "ai-engineering",
+  "oldCourseSlugs": [
+    "ai-engineering"
+  ],
+  "requiredHours": 150,
+  "hoursBasis": "RAPIDS RTI provider assignment for occupation 1129CB (150h)",
+  "modules": [
+    {
+      "slug": "ai-foundations",
+      "title": "AI & Machine Learning Foundations",
+      "subjectHours": 20,
+      "lessonSlugs": [
+        "ai-v2-01-what-ai-systems-are",
+        "ai-v2-02-how-llms-work",
+        "ai-v2-03-ml-learning-paradigms",
+        "ai-v2-m1-checkpoint"
+      ]
+    },
+    {
+      "slug": "python-for-ai",
+      "title": "Python for AI Engineering",
+      "subjectHours": 25,
+      "lessonSlugs": [
+        "ai-v2-04-python-core-for-ai",
+        "ai-v2-05-numpy-pandas",
+        "ai-v2-06-apis-and-structured-code",
+        "ai-v2-m2-checkpoint"
+      ]
+    },
+    {
+      "slug": "data-evaluation",
+      "title": "Data Handling & Evaluation",
+      "subjectHours": 20,
+      "lessonSlugs": [
+        "ai-v2-07-data-pipelines-quality",
+        "ai-v2-08-splits-metrics",
+        "ai-v2-09-evaluating-llm-output",
+        "ai-v2-m3-checkpoint"
+      ]
+    },
+    {
+      "slug": "prompt-llm-apps",
+      "title": "Prompt Engineering & LLM Application Development",
+      "subjectHours": 25,
+      "lessonSlugs": [
+        "ai-v2-10-prompt-patterns",
+        "ai-v2-11-llm-api-integration",
+        "ai-v2-12-reliability-guardrails",
+        "ai-v2-m4-checkpoint"
+      ]
+    },
+    {
+      "slug": "retrieval-vector",
+      "title": "Retrieval Systems & Vector Data",
+      "subjectHours": 15,
+      "lessonSlugs": [
+        "ai-v2-13-embeddings-vector-search",
+        "ai-v2-14-rag-architecture",
+        "ai-v2-m5-checkpoint"
+      ]
+    },
+    {
+      "slug": "agents-automation",
+      "title": "Agents, Tooling & Workflow Automation",
+      "subjectHours": 20,
+      "lessonSlugs": [
+        "ai-v2-15-workflow-lab-simulation",
+        "ai-v2-16-agents-tool-use",
+        "ai-v2-17-automation-design",
+        "ai-v2-m6-checkpoint"
+      ]
+    },
+    {
+      "slug": "safety-deployment",
+      "title": "AI Safety, Verification & Responsible Deployment",
+      "subjectHours": 15,
+      "lessonSlugs": [
+        "ai-v2-18-verification-hallucination",
+        "ai-v2-19-risk-deployment",
+        "ai-v2-m7-checkpoint"
+      ]
+    },
+    {
+      "slug": "capstone",
+      "title": "Capstone Project & Portfolio",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "ai-v2-20-capstone-practical",
+        "ai-v2-21-portfolio-evidence",
+        "ai-v2-m8-checkpoint",
+        "ai-v2-22-final-exam"
+      ]
+    }
+  ]
+}

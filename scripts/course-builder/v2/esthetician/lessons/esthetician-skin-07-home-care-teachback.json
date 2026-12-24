@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-skin-07-home-care-teachback",
+  "moduleSlug": "skin-types-conditions-product-selection",
+  "title": "Building a Manageable Home-Care Plan and Teaching It (Competencies K, N, O)",
+  "type": "lesson",
+  "durationMinutes": 330,
+  "hourCategory": "Skin Types, Conditions & Product Selection",
+  "objectives": [
+    "Build a home-care plan a client will actually follow — few products, written steps, realistic cost",
+    "Teach the plan with demonstration and teach-back so the client can perform it unaided",
+    "Demonstrate proper skin care and hygiene in the manner of competencies K, N, and O"
+  ],
+  "keyTerms": [
+    {
+      "term": "Teach-back",
+      "definition": "A confirmation method: after teaching, the client explains or demonstrates the steps back to you, revealing gaps without blame."
+    },
+    {
+      "term": "Adherence",
+      "definition": "Whether a client actually follows a plan; simplicity is its strongest predictor."
+    },
+    {
+      "term": "Home-care plan",
+      "definition": "The written regimen — products, amounts, sequence, frequency — the client takes home (competency K)."
+    },
+    {
+      "term": "Demonstration",
+      "definition": "Showing a technique step by step while narrating, the core of competencies N and O."
+    },
+    {
+      "term": "Regimen card",
+      "definition": "The take-home written summary of the plan, including what to stop and when to call."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Competencies K, N, and O converge on one skill: demonstrating how to clean and care for skin properly and recommending skin-care regimens clients can sustain. The plan that works is the plan that survives a tired Tuesday night. Cap a new plan at three to four products, write every step with amounts ('a nickel-sized amount of cleanser, 60 seconds, lukewarm water'), state frequencies in days and times, and price the whole plan honestly before recommending it — a regimen the client cannot afford is a regimen she will abandon and feel blamed for. Note what she should stop using, because addition without subtraction is how bathrooms fill with half-used bottles and barriers fail.</p><h2>In Depth</h2><p>Teaching is a performance with a check. Demonstrate each step on the back of her hand or your own, narrating amounts, pressure, and timing. Then use teach-back: 'I want to be sure I explained it well — walk me through tonight's routine as you'll do it.' Errors surface kindly ('I explained that part badly — the acid goes on dry skin, twice a week, not nightly') and are corrected on the spot and on the card. Close with warning signs and the response to each: stinging that persists, a rash, a breakout pattern change — stop the new product and call. Document the plan and the teach-back result in the record; an undocumented plan was never taught, as far as continuity of care is concerned.</p><h2>Procedure and Practice Sequence</h2><ol><li>Write a complete regimen card for a practice profile: products, amounts, sequence, frequency, stop-list, and warning signs — on one page.</li><li>Demonstrate a 60-second cleanse with narration, timing it, then run teach-back with your practice partner and correct one planted error.</li><li>Count the plan: if it exceeds four products for a new client, cut it to four and justify each survivor in one line.</li><li>Write the documentation entry: plan given, teach-back completed, corrections made.</li></ol><h2>Safety, Scope, and Correction</h2><p>Teach-back tests your teaching, not the client's intelligence. Frame it that way out loud. A client who feels examined stops telling you the truth about what she actually does at home.</p><h2>Worked Example</h2><p>A client nods through a five-product explanation and, at teach-back, plans to use the acid toner every morning and night. You catch the error kindly, correct it to twice weekly in the evening, rewrite that line on her card, and note the correction — preventing the barrier damage the original misunderstanding would have caused in a fortnight.</p><h2>Supervised Practice</h2><p>Produce the one-page regimen card, perform the timed demonstration with teach-back for trainer observation, and file the documentation entry.</p><h2>Key Terms Review</h2><ul><li><strong>Teach-back</strong> — A confirmation method: after teaching, the client explains or demonstrates the steps back to you, revealing gaps without blame.</li><li><strong>Adherence</strong> — Whether a client actually follows a plan; simplicity is its strongest predictor.</li><li><strong>Home-care plan</strong> — The written regimen — products, amounts, sequence, frequency — the client takes home (competency K).</li><li><strong>Demonstration</strong> — Showing a technique step by step while narrating, the core of competencies N and O.</li><li><strong>Regimen card</strong> — The take-home written summary of the plan, including what to stop and when to call.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Teach-back is best introduced as:",
+        "choices": [
+          "'This is a test of whether you listened'",
+          "'Sign here that you understood'",
+          "'I want to be sure I explained it well — walk me through tonight's routine'",
+          "'Repeat exactly what I said'"
+        ],
+        "answerIndex": 2,
+        "rationale": "Framing teach-back as a check on the teaching keeps clients honest and unembarrassed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A new client's plan should generally cap at how many products?",
+        "choices": [
+          "Eight to ten",
+          "As many as she can afford",
+          "One",
+          "Three to four"
+        ],
+        "answerIndex": 3,
+        "rationale": "Adherence collapses as plans grow; three to four products is the working cap.",
+        "type": "recall"
+      },
+      {
+        "prompt": "At teach-back a client reveals she plans nightly acid use instead of twice weekly. You should:",
+        "choices": [
+          "Let her try and see",
+          "Blame her listening",
+          "Cancel the plan",
+          "Correct it kindly on the spot, rewrite the card, and document the correction"
+        ],
+        "answerIndex": 3,
+        "rationale": "Teach-back exists to catch exactly this error before it injures skin.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Teach-back\"?",
+        "choices": [
+          "Showing a technique step by step while narrating, the core of competencies N and O.",
+          "A confirmation method: after teaching, the client explains or demonstrates the steps back to you, revealing gaps without blame.",
+          "Whether a client actually follows a plan; simplicity is its strongest predictor.",
+          "The written regimen — products, amounts, sequence, frequency — the client takes home (competency K)."
+        ],
+        "answerIndex": 1,
+        "rationale": "Teach-back: A confirmation method: after teaching, the client explains or demonstrates the steps back to you, revealing gaps without blame.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Adherence\"?",
+        "choices": [
+          "Showing a technique step by step while narrating, the core of competencies N and O.",
+          "Whether a client actually follows a plan; simplicity is its strongest predictor.",
+          "A confirmation method: after teaching, the client explains or demonstrates the steps back to you, revealing gaps without blame.",
+          "The written regimen — products, amounts, sequence, frequency — the client takes home (competency K)."
+        ],
+        "answerIndex": 1,
+        "rationale": "Adherence: Whether a client actually follows a plan; simplicity is its strongest predictor.",
+        "type": "recall"
+      }
+    ]
+  }
+}

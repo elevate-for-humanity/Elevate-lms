@@ -1,0 +1,161 @@
+{
+  "slug": "youth-culinary-07-module-2-checkpoint",
+  "moduleSlug": "youth-culinary-knife-skills-mise-en-place",
+  "title": "Module 2 Checkpoint: Knife Skills & Mise en Place",
+  "type": "checkpoint",
+  "durationMinutes": 360,
+  "hourCategory": "Knife Skills & Mise en Place (supervised)",
+  "objectives": [
+    "Demonstrate recall and application of knife grips, cut dimensions, and setup to the standard taught in this lesson, with a supervising instructor present.",
+    "Explain, in your own words, the checkpoint samples every cut size and safety rule from Module 2 and why it matters in a real kitchen.",
+    "Complete a completed checkpoint quiz at 80% or above, plus a supervisor grip re-check accurately and record the result for instructor review."
+  ],
+  "keyTerms": [
+    {
+      "term": "Plank",
+      "definition": "A flat slab cut from a vegetable as the first stage toward sticks and dice."
+    },
+    {
+      "term": "Guide hand",
+      "definition": "The non-knife hand that holds food in a claw grip and guides the cut."
+    },
+    {
+      "term": "Edge",
+      "definition": "The sharp cutting side of a blade, kept facing away from the body."
+    },
+    {
+      "term": "Board stability",
+      "definition": "A board that cannot slide, secured with a damp towel underneath."
+    },
+    {
+      "term": "Talking pace",
+      "definition": "A supervised practice speed slow enough to narrate each step aloud."
+    }
+  ],
+  "contentHtml": "<p><strong>Module 2 Checkpoint: Knife Skills & Mise en Place.</strong> Welcome to a youth kitchen where every skill is learned with a supervising instructor or trained adult right beside you. In this program you never work alone with knives, hot pans, ovens, fryers, or cleaning chemicals: you ask, you show, and an adult checks before you move on. That supervision is not a lack of trust — professional cooks work in teams too, and calling for a check is a professional habit you are building from day one. This lesson teaches recall and application of knife grips, cut dimensions, and setup. Read slowly, say the steps back in your own words, and stop and ask whenever a word or a step is unclear.</p><p><strong>Why this matters.</strong> Kitchens feed real people, including classmates, families, and guests who trust that the food is safe and well made. Learning the checkpoint samples every cut size and safety rule from Module 2 protects those people and protects you. A quiz can check what you remember, but a quiz does not establish practical competence: only supervised, repeated practice that an instructor watches and signs off does that. Treat every number in this lesson as a promise you keep, not a suggestion you round off.</p><p><strong>The numbers you must know.</strong> Checkpoint numbers: julienne 1/8 × 1/8 × 2 in; batonnet 1/4 × 1/4 × 2 in; small dice 1/4 in; medium dice 1/2 in; large dice 3/4 in; chiffonade ribbons about 1/8 in wide; program chef's knife 8 inches; board steadied with a damp towel.</p><p><strong>Procedure — follow these steps in order, with your supervisor.</strong></p><ol><li>Review the cut-dimension table and safety rules before starting.</li><li>Answer dimension questions from memory — they are the numbers professionals use daily.</li><li>For scenarios, choose the action that keeps hands, blade, and board safest.</li><li>Re-read every missed rationale with your instructor.</li><li>Demonstrate the pinch grip and claw once more for sign-off.</li></ol><p><strong>How professionals check their work.</strong> Before you call a task finished, pause and inspect it the way a lead cook would: Is the station clean and dry? Are temperatures, times, and measurements recorded, not guessed? Did you taste or test only in the approved, safe way your instructor showed you — never by touching food that will be served with bare hands, and never by guessing doneness from colour alone? If anything looks, smells, or measures wrong, you do not serve it and you do not hide it: you tell your supervisor right away. Reporting a mistake early is respected in a kitchen; serving a doubtful plate is not.</p><p><strong>Common mistakes and how to fix them.</strong> Rushing is the most common youth-kitchen mistake: hands move faster than eyes. Slow down, set up completely before you start, and keep your workstation in the same order every time so a missing tool is obvious. A second mistake is working from memory instead of the recipe or checklist — professionals use the written standard every service, even for dishes they have made a hundred times. A third mistake is staying silent when you are unsure. Asking 'Can you check this before I continue?' takes five seconds and prevents burns, cuts, wasted food, and food that could make someone sick.</p><p><strong>Practice and reflection.</strong> Your hands-on task for this lesson is a completed checkpoint quiz at 80% or above, plus a supervisor grip re-check. Work at talking speed, narrate what you are doing as you do it ('Now I am checking the centre temperature'), and let your supervisor correct your grip, stance, or timing in the moment — that correction is the lesson. When you finish, clean as you go and then clean again at the end: wash, rinse, and sanitise surfaces in that order, put every tool back in its marked place, and record what you made, what you measured, and one thing you would do better next time. Kitchens run on that honest record.</p><p><strong>Age-appropriate expectations.</strong> You will not handle, taste, or serve any adult-only drinks or ingredients in this program — recipes here use stock, juice, or vinegar-based alternatives, and any dish that cannot be made that way is demonstrated by an adult or left out. You lift only what you can carry safely with two hands and a clear path, you never run, and you announce yourself around corners and hot pans with a clear 'Behind!' or 'Hot pan!' so the whole team stays safe.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Pinch grip means pinching:",
+        "choices": [
+          "The handle end",
+          "The blade just in front of the handle",
+          "The tip of the blade",
+          "The food"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pinch the blade just ahead of the handle for control.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Julienne measures:",
+        "choices": [
+          "1/4 × 1/4 × 2 in",
+          "1/8 × 1/8 × 2 in",
+          "1/2 in cubes",
+          "1/8 in ribbons of leaf"
+        ],
+        "answerIndex": 1,
+        "rationale": "Julienne is 1/8 × 1/8 × 2 inches.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Large dice is:",
+        "choices": [
+          "1/4 in",
+          "1/2 in",
+          "3/4 in",
+          "1 in"
+        ],
+        "answerIndex": 2,
+        "rationale": "Large dice is 3/4 inch.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Someone speaks to you while you are cutting. You:",
+        "choices": [
+          "Look up and keep cutting",
+          "Stop cutting, look up, then resume",
+          "Cut faster to finish",
+          "Turn around with the knife"
+        ],
+        "answerIndex": 1,
+        "rationale": "Eyes leave the blade only when the blade stops.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A used knife goes:",
+        "choices": [
+          "In the wash sink, hidden in water",
+          "Washed, dried, and stored in its marked place by you",
+          "Under a towel on the board",
+          "In the scrap bowl"
+        ],
+        "answerIndex": 1,
+        "rationale": "Never hide a knife in sink water; wash, dry, and store it visibly.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Small dice comes from which stick cut?",
+        "choices": [
+          "Julienne",
+          "Batonnet",
+          "Planks 1/2 in",
+          "Chiffonade"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cut batonnet sticks crosswise to get small (1/4 in) dice.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Who sharpens knives in this youth program?",
+        "choices": [
+          "The fastest student",
+          "Adults only",
+          "Whoever notices first",
+          "No one — knives are disposable"
+        ],
+        "answerIndex": 1,
+        "rationale": "Only adults sharpen knives; youth cooks report a dull knife.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Mince is:",
+        "choices": [
+          "1/2 in cubes",
+          "The finest cut, smaller than small dice",
+          "A ribbon cut",
+          "A type of herb only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Mince is cut as fine as possible.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Before cutting begins, mise en place includes:",
+        "choices": [
+          "Only the knife",
+          "Recipe, board, knife, bowls, towel, and ingredients ready",
+          "Turning the stove on",
+          "Washing the floor"
+        ],
+        "answerIndex": 1,
+        "rationale": "Full setup comes before the first cut.",
+        "type": "recall"
+      },
+      {
+        "prompt": "If your cuts vary from 1/4 to 3/4 inch in one soup, the result is:",
+        "choices": [
+          "No difference",
+          "Small pieces overcook while large pieces stay hard",
+          "Everything cooks faster",
+          "The soup is safer"
+        ],
+        "answerIndex": 1,
+        "rationale": "Uneven cuts cook unevenly.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

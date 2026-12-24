@@ -1,0 +1,105 @@
+{
+  "slug": "esthetician-anatomy-05-nerves-circulation",
+  "moduleSlug": "anatomy-physiology-skin-disorders",
+  "title": "Nerves, Blood, and Lymph of the Face and Neck",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "Anatomy, Physiology & Skin Disorders",
+  "objectives": [
+    "Trace what the trigeminal and facial nerves do and why their territories matter to treatment sensation",
+    "Name the major vessels supplying the face and the practical meaning of bruising and broken capillaries",
+    "Perform lymphatic-aware stroke direction toward the face and neck node groups"
+  ],
+  "keyTerms": [
+    {
+      "term": "Trigeminal nerve (CN V)",
+      "definition": "The main sensory nerve of the face, with ophthalmic, maxillary, and mandibular divisions; it reports touch, temperature, and pain during services."
+    },
+    {
+      "term": "Facial nerve (CN VII)",
+      "definition": "The motor nerve of facial expression; injury or disease affecting it (for example Bell's palsy) changes what services are appropriate."
+    },
+    {
+      "term": "Telangiectasia",
+      "definition": "Dilated surface capillaries — 'broken capillaries' — that are worsened by aggressive pressure, heat, and extraction force."
+    },
+    {
+      "term": "Lymph nodes",
+      "definition": "Filter points of the lymph system; facial lymph drains toward preauricular, submandibular, and cervical node groups."
+    },
+    {
+      "term": "Manual lymphatic drainage (MLD)",
+      "definition": "A very light, directional technique that encourages lymph movement toward node groups; distinct from deeper massage."
+    },
+    {
+      "term": "Erythema",
+      "definition": "Redness from increased surface blood flow — expected briefly after stimulation, a warning sign when it is intense or lasting."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Sensation is your client's safety system, and it runs on the trigeminal nerve. Its three divisions map the face: ophthalmic (forehead and eye area), maxillary (cheek and upper lip), mandibular (jaw and lower lip). When a client reports sharp pain, numbness, or one-sided facial weakness, you are hearing neurology, not preference — stop, assess, and refer where indicated. The facial nerve drives expression; a client with Bell's palsy or post-surgical facial weakness needs modified services and medical clearance, because she may not feel or protect an area normally.</p><h2>In Depth</h2><p>Blood and lymph decide how skin reacts and recovers. The facial artery and the external carotid system keep facial skin richly supplied — which is why faces flush, bruise visibly, and heal relatively fast. Telangiectasia (dilated capillaries) concentrates on the nose and cheeks and is aggravated by hard extraction pressure, very hot steam at close range, and aggressive scrubbing. Lymph has no pump of its own; it moves with muscle activity and light directional pressure toward node groups — in front of the ears, under the jaw, and down the neck chains. That anatomy is why drainage-aware strokes travel down the neck last, clearing the path before moving fluid from the face.</p><h2>Procedure and Practice Sequence</h2><ol><li>Map the three trigeminal divisions onto a face chart with one service sensation each reports.</li><li>Order a drainage sequence: neck chains first, then submandibular, then preauricular, then facial strokes toward those points. Explain in one sentence why the neck goes first.</li><li>A client has dense telangiectasia across both cheeks. List three service modifications: no extraction force on those areas, moderate steam distance/temperature, no gritty scrub.</li><li>State the referral rule: new one-sided facial weakness or numbness means stop and recommend prompt medical evaluation — write it as you would document it.</li></ol><h2>Safety, Scope, and Correction</h2><p>Never work through reported numbness. A client who cannot feel an area cannot warn you about pressure, heat, or pain, and continuing removes her only protection. Sensation changes are documented in neutral terms and referred, not treated.</p><h2>Worked Example</h2><p>Mid-facial, a client mentions her left cheek 'feels asleep' since this morning and her smile looks uneven in the mirror. You stop the service, avoid further stimulation, tell her factually that new one-sided facial weakness needs prompt medical evaluation, and document the observation, the time, and your advice.</p><h2>Supervised Practice</h2><p>Complete the trigeminal face chart and the drainage sequence ordering, then write the documentation entry for the numbness scenario in neutral, factual language. Trainer checks both.</p><h2>Key Terms Review</h2><ul><li><strong>Trigeminal nerve (CN V)</strong> — The main sensory nerve of the face, with ophthalmic, maxillary, and mandibular divisions; it reports touch, temperature, and pain during services.</li><li><strong>Facial nerve (CN VII)</strong> — The motor nerve of facial expression; injury or disease affecting it (for example Bell's palsy) changes what services are appropriate.</li><li><strong>Telangiectasia</strong> — Dilated surface capillaries — 'broken capillaries' — that are worsened by aggressive pressure, heat, and extraction force.</li><li><strong>Lymph nodes</strong> — Filter points of the lymph system; facial lymph drains toward preauricular, submandibular, and cervical node groups.</li><li><strong>Manual lymphatic drainage (MLD)</strong> — A very light, directional technique that encourages lymph movement toward node groups; distinct from deeper massage.</li><li><strong>Erythema</strong> — Redness from increased surface blood flow — expected briefly after stimulation, a warning sign when it is intense or lasting.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Facial lymph should be directed toward node groups in which practical order?",
+        "choices": [
+          "Upward from neck to forehead only",
+          "Neck chains cleared first, then strokes move fluid from the face toward the nodes",
+          "Face first, neck never",
+          "Random directions are equivalent"
+        ],
+        "answerIndex": 1,
+        "rationale": "Clearing the downstream path first is the drainage principle taught here.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client reports new one-sided facial numbness today. You should:",
+        "choices": [
+          "Apply extra steam to 'wake it up'",
+          "Massage firmly to restore circulation",
+          "Stop, avoid stimulating the area, and recommend prompt medical evaluation, documenting factually",
+          "Work lighter and continue"
+        ],
+        "answerIndex": 2,
+        "rationale": "New neurological signs are a stop-and-refer finding, never a treatment target.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Telangiectasia is aggravated by all of these EXCEPT:",
+        "choices": [
+          "Gritty daily scrubbing",
+          "Gentle cleansing at moderate temperature",
+          "Hard extraction pressure",
+          "Very hot steam held close"
+        ],
+        "answerIndex": 1,
+        "rationale": "Heat, force, and abrasion worsen dilated capillaries; gentle cleansing does not.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Trigeminal nerve (CN V)\"?",
+        "choices": [
+          "The main sensory nerve of the face, with ophthalmic, maxillary, and mandibular divisions; it reports touch, temperature, and pain during services.",
+          "The motor nerve of facial expression; injury or disease affecting it (for example Bell's palsy) changes what services are appropriate.",
+          "Dilated surface capillaries — 'broken capillaries' — that are worsened by aggressive pressure, heat, and extraction force.",
+          "Filter points of the lymph system; facial lymph drains toward preauricular, submandibular, and cervical node groups."
+        ],
+        "answerIndex": 0,
+        "rationale": "Trigeminal nerve (CN V): The main sensory nerve of the face, with ophthalmic, maxillary, and mandibular divisions; it reports touch, temperature, and pain during services.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Facial nerve (CN VII)\"?",
+        "choices": [
+          "Filter points of the lymph system; facial lymph drains toward preauricular, submandibular, and cervical node groups.",
+          "The motor nerve of facial expression; injury or disease affecting it (for example Bell's palsy) changes what services are appropriate.",
+          "The main sensory nerve of the face, with ophthalmic, maxillary, and mandibular divisions; it reports touch, temperature, and pain during services.",
+          "Dilated surface capillaries — 'broken capillaries' — that are worsened by aggressive pressure, heat, and extraction force."
+        ],
+        "answerIndex": 1,
+        "rationale": "Facial nerve (CN VII): The motor nerve of facial expression; injury or disease affecting it (for example Bell's palsy) changes what services are appropriate.",
+        "type": "recall"
+      }
+    ]
+  }
+}

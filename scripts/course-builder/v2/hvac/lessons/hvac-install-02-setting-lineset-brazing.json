@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-install-02-setting-lineset-brazing",
+  "moduleSlug": "hvac-system-installation-start-up",
+  "title": "Setting Equipment, Line Sets, and Brazing with Nitrogen",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "System Installation & Start-Up",
+  "objectives": [
+    "Set and level indoor and outdoor equipment with correct clearances, pad, and condensate management",
+    "Size and run a line set within the manufacturer's length and lift limits, and state the charge adjustment long lines require",
+    "Braze with nitrogen flowing (about 2–5 CFH) to prevent internal oxidation, and explain what black scale does to TXVs and filter-driers"
+  ],
+  "keyTerms": [
+    {
+      "term": "Nitrogen purge (brazing)",
+      "definition": "A low flow of nitrogen (roughly 2–5 CFH — a whisper, enough to feel on wet skin) through the tubing while brazing, displacing oxygen so the inner wall cannot form black copper-oxide scale."
+    },
+    {
+      "term": "Scale (cupric oxide)",
+      "definition": "The black flaky oxide formed inside tubing brazed in air; it breaks loose in operation and clogs TXV screens and drier cores — a leading cause of 'mystery restrictions' on new installs."
+    },
+    {
+      "term": "Line-set limits",
+      "definition": "Manufacturer maximum equivalent length and vertical lift (commonly ~50 ft standard charge coverage, with per-foot charge adjustments beyond it); long lines also need oil-return attention on lifts."
+    },
+    {
+      "term": "Liquid-line filter-drier",
+      "definition": "Installed near the indoor coil (or per manufacturer), it traps moisture and debris; on heat pumps it must be bi-flow."
+    },
+    {
+      "term": "Level and clearance",
+      "definition": "Outdoor units set level on a pad with manufacturer clearances for airflow and service (commonly 12–24 in. around, 60 in. above); slope on a pad starves oil return and vibrates."
+    },
+    {
+      "term": "Trap and pitch (condensate)",
+      "definition": "Evaporator drains are trapped (especially on draw-through coils under negative pressure) and pitched ¼ in. per foot so water leaves instead of growing in the pan."
+    }
+  ],
+  "contentHtml": "<p>Installation is where systems are made or quietly ruined, and it starts with placement. The outdoor unit sits level on a pad — level matters because compressor oil management and fan balance assume it — with the manufacturer's clearances honored: typically 12–24 inches on the sides for coil breathing and service, and about 60 inches of free discharge above; a unit tucked under a deck or against a fence recirculates its own hot discharge air and runs high head pressure for life. The indoor coil and furnace get service access you would want at midnight: panels removable, filter reachable, and the condensate line trapped and pitched ¼ inch per foot — on a draw-through coil the trap is not optional, because the blower's negative pressure will hold water in the pan (or suck air up the drain) until it overflows into the ceiling below. Secondary pans and float switches under attic equipment are the cheap insurance that turns a clog into a service call instead of a ceiling.</p><p>The line set is a sized component, not plumbing. Diameter follows the manufacturer's table for the tonnage and length (a common residential pair: 3/8-inch liquid, 3/4-inch suction for 3 tons at standard lengths); undersized suction lines tax capacity with pressure drop, oversized suction on long vertical lifts can fail oil return. Equivalent length counts fittings (each elbow adds feet), and total length beyond the factory-charged allowance (often 15–25 feet of line set covered by the nameplate charge) requires charge adjustment by the manufacturer's per-foot figure — commonly around 0.6 oz per foot for 3/8-inch liquid line — which the start-up lesson weighs in rather than guesses. Insulate the suction line fully (vapor sealing the insulation joints), support runs without kinks, and protect the copper where it passes through walls and joists.</p><p>Brazing is the craft moment of the install, and its rule is nitrogen. While any joint is hot, nitrogen flows through the tubing at a whisper — about 2–5 CFH, just enough to feel on the back of a wet hand at the open end — displacing oxygen so the inner wall stays bright copper. Braze in air and the inside grows black cupric-oxide scale; that scale flakes off over the first seasons and migrates until it plugs a TXV inlet screen or loads a filter-drier, presenting months later as a 'restriction' that gets misdiagnosed as a defective valve. The flow must be low: blast nitrogen and you blow the braze alloy out of the joint and cool it; the joint itself is made with the copper at dull-cherry temperature, alloy (15% silver-bearing for copper-to-copper) drawn in by capillary action around the full cup, then cooled undisturbed. Protect the neighborhood: wet rags or heat-blocking putty on service valves and TXV bulbs (heat kills valve seals and bulb charges), a fire watch where framing is near, and the Schrader cores OUT while brazing near the ports.</p><p>Close the rough-in with the filter-drier placed per the manufacturer (commonly in the liquid line just before the indoor coil — the last checkpoint before the metering device), flow arrows respected (bi-flow on heat pumps), and every joint leak-checked under nitrogen pressure before evacuation. The standard this course holds: a system you open in five years should show bright copper inside and a drier that caught dust, not scale — evidence of an installer who flowed nitrogen when nobody was watching.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Nitrogen flow while brazing should be about:",
+        "choices": [
+          "50 CFH — a strong blast",
+          "2–5 CFH — a whisper that displaces oxygen without disturbing the joint",
+          "Zero; nitrogen is for pressure testing only",
+          "Whatever the cylinder gives unregulated"
+        ],
+        "answerIndex": 1,
+        "rationale": "Low flow prevents internal oxidation; high flow ruins the joint.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Black scale inside a brazed line set later causes:",
+        "choices": [
+          "Better oil return",
+          "Flaked oxide that clogs TXV screens and filter-driers, presenting as a restriction",
+          "Higher efficiency",
+          "Nothing; it dissolves in refrigerant"
+        ],
+        "answerIndex": 1,
+        "rationale": "Scale is the hidden tax on brazing without nitrogen.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A line set runs 20 ft beyond the factory-charged allowance at ~0.6 oz/ft for the liquid line. Extra charge to weigh in at start-up is about:",
+        "choices": [
+          "2 oz",
+          "12 oz",
+          "20 oz",
+          "None; charge is charge"
+        ],
+        "answerIndex": 1,
+        "rationale": "20 × 0.6 = 12 oz beyond the nameplate base.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A draw-through evaporator's condensate drain needs a trap because:",
+        "choices": [
+          "Code likes traps",
+          "Blower negative pressure holds water in the pan (or draws air up the drain) without one, leading to overflow",
+          "It filters the water",
+          "It warms the drain"
+        ],
+        "answerIndex": 1,
+        "rationale": "Negative-pressure coils cannot drain against the blower without a trap.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Before brazing near service valves you:",
+        "choices": [
+          "Heat quickly and skip protection",
+          "Remove Schrader cores and shield valves/bulbs with wet rags or heat-blocking putty",
+          "Open the valves to vent heat",
+          "Fill the system with refrigerant first"
+        ],
+        "answerIndex": 1,
+        "rationale": "Heat destroys valve seals and bulb charges; protect and remove cores.",
+        "type": "recall"
+      }
+    ]
+  }
+}

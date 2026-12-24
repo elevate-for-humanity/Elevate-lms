@@ -1,0 +1,105 @@
+{
+  "slug": "emt-04-secondary-reassessment",
+  "moduleSlug": "emt-patient-assessment",
+  "title": "Secondary Assessment, Reassessment, and Documentation",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "hourCategory": "Patient Assessment",
+  "objectives": [
+    "Perform a focused secondary assessment for medical patients and a full head-to-toe examination for significant trauma.",
+    "Apply the reassessment schedule and recognize deterioration from trended findings.",
+    "Write a complete patient care report and deliver a structured radio and verbal handoff."
+  ],
+  "keyTerms": [
+    {
+      "term": "Secondary assessment",
+      "definition": "The focused or full-body examination performed after life threats are managed, guided by the chief complaint and mechanism."
+    },
+    {
+      "term": "DCAP-BTLS",
+      "definition": "The trauma examination mnemonic: Deformities, Contusions, Abrasions, Punctures/penetrations, Burns, Tenderness, Lacerations, Swelling."
+    },
+    {
+      "term": "Reassessment",
+      "definition": "The repeated primary assessment and vital signs \u2014 every 5 minutes for unstable patients, every 15 for stable \u2014 plus checks of every intervention."
+    },
+    {
+      "term": "Patient care report (PCR)",
+      "definition": "The legal, clinical, and billing record of the call: findings, care, responses, and times."
+    },
+    {
+      "term": "SBAR-style handoff",
+      "definition": "A structured transfer report: Situation, Background, Assessment, Recommendation \u2014 or the local equivalent your receiving facility uses."
+    },
+    {
+      "term": "Crepitus",
+      "definition": "The grating sensation of bone fragments or air in tissues felt on palpation \u2014 a finding, never something to provoke deliberately."
+    }
+  ],
+  "contentHtml": "<p>The secondary assessment is where diagnoses hide, the reassessment is where deterioration is caught, and the PCR is where both become permanent. This lesson closes the assessment module by making all three habits.</p>\n<p><strong>Secondary assessment \u2014 medical.</strong> For the responsive medical patient, the secondary is mostly history plus a focused examination of the system involved: lung sounds for the breather (clear, wheezes, crackles/rales, rhonchi, stridor, or absent \u2014 compared side to side), heart sounds only as your training allows, abdominal palpation by quadrant for the belly pain, neuro checks for the weak or altered. For the unresponsive medical patient, the exam goes head-to-toe and rapid, because the patient cannot point at the problem: pupils, ears and nose for fluid, mouth for odors and objects, neck veins and trachea, chest rise and sounds, abdomen, pelvis stability, extremities for pulses and medic-alert jewelry, and the back when you roll for the board or the bed. Search for the medic-alert tag and the medication list with the same diligence as the dramatic findings \u2014 insulin in the fridge explains more than the bruise does.</p>\n<p><strong>Secondary assessment \u2014 trauma.</strong> For significant mechanism, examine everything with DCAP-BTLS as the checklist: Deformities, Contusions, Abrasions, Punctures, Burns, Tenderness, Lacerations, Swelling. Head to toe, front and back (log roll with spinal precautions to see the back \u2014 missed back wounds are a classic). Palpate the pelvis once, gently; repeated rocking grinds clots loose. Check pulses, motor, and sensation in every injured extremity before and after splinting. Expose to examine, then cover to protect from cold \u2014 the trauma patient bleeding internally cannot afford the heat loss of a long roadside exam, so the full secondary for the unstable trauma patient happens in the moving ambulance.</p>\n<p><strong>Reassessment.</strong> Unstable: repeat primary assessment and vitals every <strong>5 minutes</strong>. Stable: every <strong>15 minutes</strong>. After every intervention \u2014 oxygen change, medication, splint, position change \u2014 reassess its effect and chart the result. Reassessment questions are specific: Is the airway still open? Is the bleeding still controlled? Did the nitro change the pain or the pressure? Is the splinted limb still perfused? Deterioration caught at minute five is a radio call; caught at the hospital door, it is an apology.</p>\n<p><strong>Documentation and handoff.</strong> The PCR records: times (dispatch, arrival, contact, departure, hospital), chief complaint in the patient's words, SAMPLE and OPQRST, all vital-sign sets with times, exam findings including pertinent negatives ('denies chest pain, no JVD, lungs clear bilaterally'), every intervention with time, dose, route, and response, and the handoff recipient. Write objectively \u2014 'patient states he drank six beers' not 'patient is a drunk.' Correct errors with a single line-through, initialed, never obliterated; late entries are labeled as such. The radio report is short and structured: unit, age/sex, chief complaint, priority, key findings, vitals, treatment, ETA. The bedside handoff repeats it face to face and ends only when the receiving clinician accepts the patient \u2014 care is transferred, never abandoned (Module 1). If it was not documented, in the eyes of every reviewer it was not done.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Reassessment of a stable patient occurs at least every:",
+        "choices": [
+          "5 minutes",
+          "15 minutes",
+          "30 minutes",
+          "Hour"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stable: every 15 minutes. Unstable: every 5 minutes, and after every intervention.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The 'T' in DCAP-BTLS stands for:",
+        "choices": [
+          "Temperature",
+          "Tenderness (and also used for tracheal deviation checks in some lists)",
+          "Tension",
+          "Trauma score"
+        ],
+        "answerIndex": 1,
+        "rationale": "DCAP-BTLS: Deformities, Contusions, Abrasions, Punctures, Burns, Tenderness, Lacerations, Swelling.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which chart entry is objective and defensible?",
+        "choices": [
+          "'Patient is a frequent-flyer drunk faking pain'",
+          "'Patient states he drank six beers; speech slurred; gait unsteady'",
+          "'Patient was uncooperative and rude'",
+          "'Probably drug-seeking'"
+        ],
+        "answerIndex": 1,
+        "rationale": "Chart observable facts and the patient's own words, never character judgments or speculation.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "After splinting a fractured leg you must reassess:",
+        "choices": [
+          "Nothing until arrival",
+          "Distal pulse, motor function, and sensation, and compare with the pre-splint check",
+          "Only the patient's pain score",
+          "The other leg only"
+        ],
+        "answerIndex": 1,
+        "rationale": "PMS (pulse, motor, sensation) is checked before and after every splint and at each reassessment.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A pertinent negative is:",
+        "choices": [
+          "A finding you forgot to check",
+          "An expected finding that is absent and clinically meaningful, such as 'denies chest pain'",
+          "A negative attitude from the patient",
+          "A lab result"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pertinent negatives \u2014 meaningful absences \u2014 sharpen the clinical picture and belong in the PCR.",
+        "type": "recall"
+      }
+    ]
+  }
+}

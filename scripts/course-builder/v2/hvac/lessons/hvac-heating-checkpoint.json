@@ -1,0 +1,161 @@
+{
+  "slug": "hvac-heating-checkpoint",
+  "moduleSlug": "hvac-heating-systems-gas-oil-electric",
+  "title": "Checkpoint: Heating Systems — Gas, Oil & Electric",
+  "type": "checkpoint",
+  "durationMinutes": 280,
+  "hourCategory": "Heating Systems: Gas, Oil & Electric",
+  "objectives": [
+    "Demonstrate sequence knowledge, combustion safety, oil setup numbers, and electric-heat calculations across the module",
+    "Score at least 80%; review the lesson behind any missed question before retaking",
+    "Attach the correct instrument to each link of the gas sequence and state what its reading proves"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A module gate of at least 10 questions drawn from the whole module; 80% is required to proceed."
+    },
+    {
+      "term": "Sequence discipline",
+      "definition": "Diagnosing heating equipment by testing the chain in order and convicting with one number."
+    },
+    {
+      "term": "Flame rectification",
+      "definition": "The microamp DC current through a flame that proves combustion to the control board."
+    },
+    {
+      "term": "Air-free CO",
+      "definition": "Flue CO corrected for dilution; roughly 400 ppm is the shutdown-and-investigate ceiling."
+    },
+    {
+      "term": "Square-root rule",
+      "definition": "Oil flow scales with the square root of pump pressure: GPH × √(P ÷ 100)."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers the Heating Systems module: the gas sequence of operation and its pressures, flame rectification, condensing-furnace condensate, combustion analysis and CO safety, heat-exchanger condemnation, oil nozzle math and setup targets, cad-cell and draft numbers, and electric-heat conversions and staging diagnosis. Below 80%, return to the lesson behind each miss and retake.</p> Every question on this gate is drawn from the module's stated numbers and procedures, and the remediation path for a miss is the lesson that taught it — return there first, then retake.",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Manifold pressure for propane is typically:",
+        "choices": [
+          "3.5 in. w.c.",
+          "10–11 in. w.c.",
+          "7 in. w.c.",
+          "25 in. w.c."
+        ],
+        "answerIndex": 1,
+        "rationale": "Propane runs 10–11 in. w.c. at the manifold.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A healthy flame-sensor signal is typically:",
+        "choices": [
+          "0.2 µA",
+          "2–6 µA DC",
+          "24 µA AC",
+          "100 µA"
+        ],
+        "answerIndex": 1,
+        "rationale": "Flame rectification reads in single-digit microamps DC.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Air-free CO at 450 ppm in the flue requires:",
+        "choices": [
+          "A note for next year",
+          "Shutdown and cause-finding — it exceeds the ~400 ppm action ceiling",
+          "A filter change",
+          "Nothing; CO is expected"
+        ],
+        "answerIndex": 1,
+        "rationale": "Above the action ceiling, the appliance comes off.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 0.60 GPH nozzle at 100 psi delivers how much input (oil ≈138,500 BTU/gal)?",
+        "choices": [
+          "60,000 BTU/hr",
+          "83,100 BTU/hr",
+          "138,500 BTU/hr",
+          "41,500 BTU/hr"
+        ],
+        "answerIndex": 1,
+        "rationale": "0.60 × 138,500 = 83,100 BTU/hr.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Over-fire draft on an oil system targets about:",
+        "choices": [
+          "+0.05 in. w.c.",
+          "−0.02 in. w.c.",
+          "−0.50 in. w.c.",
+          "0 exactly"
+        ],
+        "answerIndex": 1,
+        "rationale": "About −0.02 in. w.c. over the fire.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 20 kW strip kit at 240V draws:",
+        "choices": [
+          "41.7 A",
+          "62.5 A",
+          "83.3 A",
+          "20 A"
+        ],
+        "answerIndex": 2,
+        "rationale": "20,000 ÷ 240 = 83.3 A.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A confirmed cracked heat exchanger means:",
+        "choices": [
+          "Monitor it one more season",
+          "Condemn the furnace/exchanger, tag it out, and document",
+          "Seal the crack",
+          "Raise the blower speed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Breaches are condemnation findings, never monitored.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The pressure switch in a gas furnace proves:",
+        "choices": [
+          "Gas pressure",
+          "Inducer draft before ignition is allowed",
+          "Flame presence",
+          "Blower operation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Draft proof gates ignition.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A stage drawing 0 amps with its sequencer contact closed and 240V present has:",
+        "choices": [
+          "A welded sequencer",
+          "An open heating element",
+          "Low gas pressure",
+          "A dirty flame sensor"
+        ],
+        "answerIndex": 1,
+        "rationale": "Voltage present, no draw: the element is open.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Condensing-furnace condensate is:",
+        "choices": [
+          "Pure water",
+          "Acidic (pH ~3–5) and must be trapped, drained, and freeze-protected",
+          "Fuel oil",
+          "Refrigerant"
+        ],
+        "answerIndex": 1,
+        "rationale": "Acidic condensate with a trap and a drain path.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "slug": "cosmetology-law-01-licensing-ic-25-8",
+  "moduleSlug": "cosmetology-indiana-laws-rules",
+  "title": "Indiana Cosmetology Licensing Law: IC 25-8 and the PLA/PSI Pathway",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Indiana Laws & Rules",
+  "objectives": [
+    "State the statutory eligibility requirements for an Indiana cosmetology license under IC 25-8-9-3",
+    "Describe the roles of the State Board, the Professional Licensing Agency and the examination vendor",
+    "Distinguish the school route (1,500 hours) from the registered apprenticeship route to the same license"
+  ],
+  "keyTerms": [
+    {
+      "term": "IC 25-8-9-3",
+      "definition": "The Indiana statute setting cosmetology license eligibility: at least 17 years old, completion of tenth grade (or equivalent), good moral character, and graduation from the required cosmetology program (or registered apprenticeship completion)."
+    },
+    {
+      "term": "Indiana State Board of Cosmetology and Barber Examiners",
+      "definition": "The board that sets standards, adopts rules (820 IAC) and oversees licensure for cosmetology in Indiana, operating through the Professional Licensing Agency."
+    },
+    {
+      "term": "Indiana Professional Licensing Agency (PLA / IPLA)",
+      "definition": "The state agency that administers applications, examinations scheduling and license issuance and renewal for the board."
+    },
+    {
+      "term": "Examination vendor (PSI)",
+      "definition": "The testing company that administers Indiana's cosmetology theory (written) examination at its test centers; candidates schedule through the PLA/vendor process after eligibility is approved."
+    },
+    {
+      "term": "1,500-hour school route vs. apprenticeship route",
+      "definition": "The traditional route completes 1,500 hours in a licensed cosmetology school; the registered apprenticeship route completes the 2,000–2,500-hour hybrid term with 154 RTI hours — both lead to the same license examination eligibility."
+    }
+  ],
+  "contentHtml": "<h2>Indiana Cosmetology Licensing Law: IC 25-8 and the PLA/PSI Pathway</h2><p>Indiana cosmetology law starts with a statute number worth memorizing: IC 25-8-9-3 sets who may be licensed. The applicant must be at least 17 years old, have completed the tenth grade or its equivalent, be of good moral character, and have completed the required training — either graduation from a licensed cosmetology school's program or completion of the registered apprenticeship. Note how this differs from program admission: a training program may admit a 16-year-old, but licensure waits for the statute. Confusing admission criteria with licensing criteria is a documented error in this program's own materials history, and the statute — not a brochure — is the authority students should hear it from.</p><p>Three institutions divide the work, and candidates lose weeks confusing them. The State Board of Cosmetology and Barber Examiners makes the rules and standards — its administrative rules live at 820 IAC, including the sanitation rules of Module 1. The Indiana Professional Licensing Agency (PLA) is the administrative machine: it receives applications, determines eligibility, issues and renews licenses, and maintains the license record. The examination itself is administered by the state's contracted testing vendor (PSI), at vendor test centers, on the vendor's schedule. The sequence for a candidate is therefore: complete training → apply to the PLA with proof of completion and eligibility → receive authorization → schedule and sit the theory examination with the vendor → on passing, the license is issued through the PLA. Questions about eligibility go to the PLA; questions about test-day scheduling go to the vendor; questions about what the rules require go to the Board's rules.</p><p>The two training routes converge on the same examination and the same license. The school route is 1,500 hours in a licensed cosmetology school. The apprenticeship route — this program — is the registered hybrid term of 2,000–2,500 hours with 154 hours of related technical instruction, completed under the registered standards with an approved employer. Neither route is a lesser license; the license issued is identical, and it authorizes the same scope of practice. What differs is the training structure and the evidence of completion each route produces — which is why this program's hour records, RTI completion and competency sign-offs are kept with the care this course has demanded of every other record: they are, at the end, licensing documents.</p><h3>Procedure — work through it in this order</h3><ol><li>Verify your own file against IC 25-8-9-3: age, education, program completion status — and identify which items are complete and which are pending.</li><li>Map the pathway in order: training completion → PLA application and eligibility → vendor scheduling → theory examination → license issuance.</li><li>Write the one-paragraph explanation of 'school route vs. apprenticeship route' you would give an applicant's parent, ending with 'the license is the same.'</li><li>Locate the Board's rules (820 IAC) and the PLA's cosmetology page from official sources and bookmark them — official sources only.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Under IC 25-8-9-3, the minimum age and education for an Indiana cosmetology license are:",
+        "choices": [
+          "16 years old and a high school diploma",
+          "17 years old and completion of the tenth grade (or equivalent)",
+          "18 years old and a GED",
+          "21 years old and tenth grade"
+        ],
+        "answerIndex": 1,
+        "rationale": "The statute: 17 + tenth-grade completion + good moral character + required training.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A candidate's eligibility question — whether her out-of-state hours count — goes to:",
+        "choices": [
+          "The examination vendor",
+          "The Indiana Professional Licensing Agency (PLA), which administers applications and eligibility",
+          "Her salon owner",
+          "The local health department"
+        ],
+        "answerIndex": 1,
+        "rationale": "PLA administers applications and eligibility; the vendor schedules and administers the exam; the Board makes rules.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The school route and the registered apprenticeship route to Indiana licensure differ in that:",
+        "choices": [
+          "The apprenticeship issues a lesser license",
+          "They are different training structures (1,500 school hours vs. the 2,000–2,500-hour hybrid term with 154 RTI hours) leading to the same examination and the same license",
+          "Only the school route takes an examination",
+          "The apprenticeship route skips the theory exam"
+        ],
+        "answerIndex": 1,
+        "rationale": "Same license, same examination — different training architecture and completion evidence.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The Board's administrative rules for cosmetology — including sanitation rules — are found at:",
+        "choices": [
+          "IC 25-8-9-3",
+          "820 IAC",
+          "The vendor's candidate handbook only",
+          "OSHA standards"
+        ],
+        "answerIndex": 1,
+        "rationale": "820 IAC carries the Board's rules; IC 25-8 is the statute; the two are different authorities.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A program admits a student at 16. At completion she is still 16. Her licensure position is:",
+        "choices": [
+          "She may be licensed immediately — admission equals eligibility",
+          "She must wait until she meets the statute's age requirement of 17, regardless of program admission",
+          "The salon may employ her as licensed if she passed the exam",
+          "Age rules do not apply to apprentices"
+        ],
+        "answerIndex": 1,
+        "rationale": "Admission criteria and licensing criteria are different gates; the statute governs the license.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

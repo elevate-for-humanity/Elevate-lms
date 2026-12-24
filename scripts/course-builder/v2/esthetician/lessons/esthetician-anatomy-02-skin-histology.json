@@ -1,0 +1,105 @@
+{
+  "slug": "esthetician-anatomy-02-skin-histology",
+  "moduleSlug": "anatomy-physiology-skin-disorders",
+  "title": "Skin Histology in Depth: Epidermis, Dermis, and Hypodermis",
+  "type": "lesson",
+  "durationMinutes": 420,
+  "hourCategory": "Anatomy, Physiology & Skin Disorders",
+  "objectives": [
+    "Name the five epidermal strata in order and state what happens to a keratinocyte in each",
+    "Describe the dermal structures an esthetician affects indirectly — collagen, elastin, glands, vessels, nerves",
+    "Explain the acid mantle and barrier lipids and how cleansing and exfoliation choices protect or strip them"
+  ],
+  "keyTerms": [
+    {
+      "term": "Stratum basale",
+      "definition": "The deepest epidermal layer, where mitosis occurs and melanocytes sit."
+    },
+    {
+      "term": "Stratum corneum",
+      "definition": "The outermost layer of flattened, keratin-filled corneocytes; the visible surface and the barrier's front line."
+    },
+    {
+      "term": "Acid mantle",
+      "definition": "The skin surface film of sebum, sweat, and lipids with a pH of about 4.5–5.5 that discourages harmful microbes."
+    },
+    {
+      "term": "Collagen",
+      "definition": "The dermal protein giving skin strength; it declines roughly 1% per year in adulthood and is damaged by UV."
+    },
+    {
+      "term": "Elastin",
+      "definition": "The dermal protein giving skin recoil; UV-damaged elastin produces the leathery texture of photoaging."
+    },
+    {
+      "term": "Barrier lipids",
+      "definition": "Ceramides, cholesterol, and fatty acids between corneocytes — the 'mortar' between the barrier's 'bricks.'"
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Study the skin as three working layers. The epidermis (about 0.1 mm on the face) has five strata: basale, spinosum, granulosum, lucidum (palms and soles only), and corneum. A keratinocyte is born in the basale, builds keratin through the spinosum, flattens and loads lipid granules in the granulosum, and arrives in the corneum as a dead, protective scale. The dermis beneath (1–4 mm) is the skin's engineering: a papillary layer feeding the epidermis and a reticular layer of collagen and elastin carrying vessels, nerves, glands, and follicles. The hypodermis below insulates and cushions with fat.</p><h2>In Depth</h2><p>Two surface systems decide most treatment outcomes. The acid mantle — sebum, sweat, and shed lipids at pH roughly 4.5–5.5 — suppresses harmful bacteria and keeps barrier enzymes working; harsh alkaline cleansing (true soap sits near pH 9–10) swells the corneum and can take hours to re-acidify, which is why low-pH syndet cleansers are the professional default. Barrier lipids (ceramides, cholesterol, free fatty acids, roughly a 3:1:1 molar pattern in healthy skin) seal water in; solvents, hot water, and over-exfoliation dissolve them, raising transepidermal water loss (TEWL) — the tight, shiny, stinging presentation clients call 'sensitive skin.' Your product choices either defend or dismantle this system every service.</p><h2>Procedure and Practice Sequence</h2><ol><li>List the five strata from deepest to surface and write the keratinocyte's change in each in five words or fewer.</li><li>Compare pH: skin surface 4.5–5.5, a syndet cleanser at 5.5, true soap at 9–10. Which two are compatible with the acid mantle, and why does the third cause tightness?</li><li>On a cross-section diagram, label epidermis, papillary dermis, reticular dermis, hypodermis, and place collagen, a sebaceous gland, and a sensory corpuscle.</li><li>State the TEWL consequence of a week of twice-daily alkaline cleansing plus daily scrubbing, in one sentence a client can understand.</li></ol><h2>Safety, Scope, and Correction</h2><p>Depth discipline: everything you apply works at or above the corneum unless the law and a medical protocol say otherwise. Claims that a cosmetic 'rebuilds the dermis' should be read as marketing. Your real dermal levers are protection — UV defense, barrier care, and not injuring the surface the dermis depends on.</p><h2>Worked Example</h2><p>A client with tight, stinging skin uses a pH-10 bar soap twice daily and a gritty scrub every morning. You identify barrier lipid loss and acid-mantle disruption, switch her to a pH-5.5 cleanser once or twice daily, stop the scrub for two weeks, and add a ceramide moisturizer — explaining that stinging is a barrier symptom, not a product 'working.'</p><h2>Supervised Practice</h2><p>Complete a labeled skin cross-section from memory, then write the pH comparison and one barrier-protection change for the soap-and-scrub client above. Trainer checks labels against the lesson diagram.</p><h2>Key Terms Review</h2><ul><li><strong>Stratum basale</strong> — The deepest epidermal layer, where mitosis occurs and melanocytes sit.</li><li><strong>Stratum corneum</strong> — The outermost layer of flattened, keratin-filled corneocytes; the visible surface and the barrier's front line.</li><li><strong>Acid mantle</strong> — The skin surface film of sebum, sweat, and lipids with a pH of about 4.5–5.5 that discourages harmful microbes.</li><li><strong>Collagen</strong> — The dermal protein giving skin strength; it declines roughly 1% per year in adulthood and is damaged by UV.</li><li><strong>Elastin</strong> — The dermal protein giving skin recoil; UV-damaged elastin produces the leathery texture of photoaging.</li><li><strong>Barrier lipids</strong> — Ceramides, cholesterol, and fatty acids between corneocytes — the 'mortar' between the barrier's 'bricks.'</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Order the epidermal strata from deepest to surface:",
+        "choices": [
+          "Basale, corneum, granulosum, spinosum",
+          "Basale, spinosum, granulosum, (lucidum), corneum",
+          "Corneum, granulosum, spinosum, basale",
+          "Spinosum, basale, corneum, granulosum"
+        ],
+        "answerIndex": 1,
+        "rationale": "Keratinocytes are born in the basale and shed from the corneum.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A cleanser measures pH 9.5. Compared with the acid mantle (4.5–5.5), it is:",
+        "choices": [
+          "Perfectly matched",
+          "Slightly acidic",
+          "Only 0.5 units off, which is trivial",
+          "About 4–5 pH units too alkaline, so it disrupts the mantle and raises tightness and TEWL"
+        ],
+        "answerIndex": 3,
+        "rationale": "Each pH unit is a tenfold difference; 9.5 sits far above the skin's surface range.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Stinging, tight, shiny skin after weeks of scrubbing most likely indicates:",
+        "choices": [
+          "Sebaceous gland enlargement",
+          "Barrier lipid loss with raised transepidermal water loss",
+          "Collagen overproduction",
+          "Melanocyte failure"
+        ],
+        "answerIndex": 1,
+        "rationale": "The presentation is the classic barrier-disruption picture taught in this lesson.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Stratum basale\"?",
+        "choices": [
+          "The outermost layer of flattened, keratin-filled corneocytes; the visible surface and the barrier's front line.",
+          "The skin surface film of sebum, sweat, and lipids with a pH of about 4.5–5.5 that discourages harmful microbes.",
+          "The dermal protein giving skin strength; it declines roughly 1% per year in adulthood and is damaged by UV.",
+          "The deepest epidermal layer, where mitosis occurs and melanocytes sit."
+        ],
+        "answerIndex": 3,
+        "rationale": "Stratum basale: The deepest epidermal layer, where mitosis occurs and melanocytes sit.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Stratum corneum\"?",
+        "choices": [
+          "The skin surface film of sebum, sweat, and lipids with a pH of about 4.5–5.5 that discourages harmful microbes.",
+          "The dermal protein giving skin strength; it declines roughly 1% per year in adulthood and is damaged by UV.",
+          "The outermost layer of flattened, keratin-filled corneocytes; the visible surface and the barrier's front line.",
+          "The deepest epidermal layer, where mitosis occurs and melanocytes sit."
+        ],
+        "answerIndex": 2,
+        "rationale": "Stratum corneum: The outermost layer of flattened, keratin-filled corneocytes; the visible surface and the barrier's front line.",
+        "type": "recall"
+      }
+    ]
+  }
+}

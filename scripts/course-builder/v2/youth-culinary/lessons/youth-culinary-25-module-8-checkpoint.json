@@ -1,0 +1,161 @@
+{
+  "slug": "youth-culinary-25-module-8-checkpoint",
+  "moduleSlug": "youth-culinary-teamwork-service-station",
+  "title": "Module 8 Checkpoint: Teamwork, Service & Stations",
+  "type": "checkpoint",
+  "durationMinutes": 240,
+  "hourCategory": "Teamwork, Service & Running a Station",
+  "objectives": [
+    "Demonstrate recall and application of station and service routines to the standard taught in this lesson, with a supervising instructor present.",
+    "Explain, in your own words, the checkpoint samples setup, breakdown, calls, and guest service from Module 8 and why it matters in a real kitchen.",
+    "Complete a completed checkpoint quiz at 80% or above, reviewed with your instructor accurately and record the result for instructor review."
+  ],
+  "keyTerms": [
+    {
+      "term": "FIFO (station use)",
+      "definition": "Using the oldest labelled stock first when setting up."
+    },
+    {
+      "term": "Walk-through",
+      "definition": "A final check of a broken-down station with a supervisor."
+    },
+    {
+      "term": "Ticket order",
+      "definition": "Working orders in the sequence they arrived unless a supervisor reprioritises."
+    },
+    {
+      "term": "Guard a spill",
+      "definition": "Standing by or marking a wet floor until it is cleaned."
+    },
+    {
+      "term": "Blame-free",
+      "definition": "A review focused on the process, not on shaming a person."
+    }
+  ],
+  "contentHtml": "<p><strong>Module 8 Checkpoint: Teamwork, Service & Stations.</strong> Welcome to a youth kitchen where every skill is learned with a supervising instructor or trained adult right beside you. In this program you never work alone with knives, hot pans, ovens, fryers, or cleaning chemicals: you ask, you show, and an adult checks before you move on. That supervision is not a lack of trust — professional cooks work in teams too, and calling for a check is a professional habit you are building from day one. This lesson teaches recall and application of station and service routines. Read slowly, say the steps back in your own words, and stop and ask whenever a word or a step is unclear.</p><p><strong>Why this matters.</strong> Kitchens feed real people, including classmates, families, and guests who trust that the food is safe and well made. Learning the checkpoint samples setup, breakdown, calls, and guest service from Module 8 protects those people and protects you. A quiz can check what you remember, but a quiz does not establish practical competence: only supervised, repeated practice that an instructor watches and signs off does that. Treat every number in this lesson as a promise you keep, not a suggestion you round off.</p><p><strong>The numbers you must know.</strong> Checkpoint numbers: handwash 20 seconds on arrival; setup about 10 minutes from a diagram; carry at most 2 plates; respond to a guest within about 1 minute; storage at 41°F or below with labels and dates (FIFO).</p><p><strong>Procedure — follow these steps in order, with your supervisor.</strong></p><ol><li>Review the station diagram and call list before starting.</li><li>In scenarios, choose the action that protects guests and teammates first.</li><li>Re-read missed rationales with your instructor.</li><li>Record your score in your portfolio.</li><li>Practise the four core calls aloud once with your team.</li></ol><p><strong>How professionals check their work.</strong> Before you call a task finished, pause and inspect it the way a lead cook would: Is the station clean and dry? Are temperatures, times, and measurements recorded, not guessed? Did you taste or test only in the approved, safe way your instructor showed you — never by touching food that will be served with bare hands, and never by guessing doneness from colour alone? If anything looks, smells, or measures wrong, you do not serve it and you do not hide it: you tell your supervisor right away. Reporting a mistake early is respected in a kitchen; serving a doubtful plate is not.</p><p><strong>Common mistakes and how to fix them.</strong> Rushing is the most common youth-kitchen mistake: hands move faster than eyes. Slow down, set up completely before you start, and keep your workstation in the same order every time so a missing tool is obvious. A second mistake is working from memory instead of the recipe or checklist — professionals use the written standard every service, even for dishes they have made a hundred times. A third mistake is staying silent when you are unsure. Asking 'Can you check this before I continue?' takes five seconds and prevents burns, cuts, wasted food, and food that could make someone sick.</p><p><strong>Practice and reflection.</strong> Your hands-on task for this lesson is a completed checkpoint quiz at 80% or above, reviewed with your instructor. Work at talking speed, narrate what you are doing as you do it ('Now I am checking the centre temperature'), and let your supervisor correct your grip, stance, or timing in the moment — that correction is the lesson. When you finish, clean as you go and then clean again at the end: wash, rinse, and sanitise surfaces in that order, put every tool back in its marked place, and record what you made, what you measured, and one thing you would do better next time. Kitchens run on that honest record.</p><p><strong>Age-appropriate expectations.</strong> You will not handle, taste, or serve any adult-only drinks or ingredients in this program — recipes here use stock, juice, or vinegar-based alternatives, and any dish that cannot be made that way is demonstrated by an adult or left out. You lift only what you can carry safely with two hands and a clear path, you never run, and you announce yourself around corners and hot pans with a clear 'Behind!' or 'Hot pan!' so the whole team stays safe.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The call at a blind corner is:",
+        "choices": [
+          "'Behind!'",
+          "'Corner!'",
+          "'Heard!'",
+          "'Hot pan!'"
+        ],
+        "answerIndex": 1,
+        "rationale": "'Corner!' warns people you cannot see.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Food left from service is:",
+        "choices": [
+          "Left on the station",
+          "Labelled, dated, and refrigerated at 41°F or below",
+          "Thrown out only if it smells",
+          "Stored warm and covered"
+        ],
+        "answerIndex": 1,
+        "rationale": "Label, date, and chill promptly.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A guest complaint you cannot solve goes to:",
+        "choices": [
+          "Another guest",
+          "An adult, promptly and politely",
+          "Nobody — smile and walk away",
+          "The kitchen group chat"
+        ],
+        "answerIndex": 1,
+        "rationale": "Adults handle complaints and problems beyond your role.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Station setup uses:",
+        "choices": [
+          "Memory and improvisation",
+          "The written setup diagram, the same way every time",
+          "Whatever is clean",
+          "A teammate's different setup"
+        ],
+        "answerIndex": 1,
+        "rationale": "Consistency comes from the written diagram.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During service a ticket order means:",
+        "choices": [
+          "Make favourites first",
+          "Work tickets in order unless a supervisor changes priority",
+          "Skip hard dishes",
+          "Start everything at once"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tickets run in order; supervisors reprioritise.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Handwashing on arrival at a station is:",
+        "choices": [
+          "Optional if you washed at home",
+          "20 seconds, every time",
+          "Only after service",
+          "Replaced by gloves"
+        ],
+        "answerIndex": 1,
+        "rationale": "Wash 20 seconds on arrival, every session.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The team debrief is:",
+        "choices": [
+          "A chance to blame the slowest cook",
+          "Blame-free: one strength, one improvement",
+          "Skipped when service went well",
+          "Led by guests"
+        ],
+        "answerIndex": 1,
+        "rationale": "Debriefs improve the process without blame.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Carrying a knife during service you call:",
+        "choices": [
+          "'Behind!'",
+          "'Sharp!' (or 'Sharp behind!')",
+          "'Corner!'",
+          "Nothing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hazards are announced: 'Sharp!'",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Sanitised surfaces at breakdown come:",
+        "choices": [
+          "Before washing",
+          "After washing and rinsing",
+          "Instead of washing",
+          "Only weekly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Wash, rinse, sanitise — in order.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Responding to a guest's call should take about:",
+        "choices": [
+          "10 minutes",
+          "1 minute",
+          "Whenever you finish your break",
+          "After service"
+        ],
+        "answerIndex": 1,
+        "rationale": "Respond within about a minute.",
+        "type": "calculation"
+      }
+    ]
+  }
+}

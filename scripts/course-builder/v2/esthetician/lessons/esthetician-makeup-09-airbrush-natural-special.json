@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-makeup-09-airbrush-natural-special",
+  "moduleSlug": "makeup-fundamentals",
+  "title": "Natural Looks, Airbrush Orientation, and Specialty Makeup",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "Makeup Fundamentals",
+  "objectives": [
+    "Design natural and no-makeup looks that read as skin at conversation distance",
+    "State airbrush makeup's operating principles, hygiene, and when it serves an occasion brief",
+    "Plan specialty applications — stage, camera, and themed work — from the viewing conditions backward"
+  ],
+  "keyTerms": [
+    {
+      "term": "No-makeup makeup",
+      "definition": "A minimal application whose goal is healthy-looking skin, not visible product: spot correction, groomed brows, curled lashes, tinted lip care."
+    },
+    {
+      "term": "Airbrush makeup",
+      "definition": "Foundation misted through an airbrush gun at low pressure (commonly about 5–15 psi for face work) building sheer, even layers."
+    },
+    {
+      "term": "Distance design",
+      "definition": "Planning makeup intensity by viewing distance — conversation, camera, or stage — because each forgives and reveals differently."
+    },
+    {
+      "term": "Continuity",
+      "definition": "For multi-day or filmed work, documenting a look exactly so it can be reproduced identically."
+    },
+    {
+      "term": "Overspray control",
+      "definition": "Managing airbrush mist by distance, pressure, and shielding so product lands only where intended."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>The natural look is the hardest brief because its success is invisible. Work subtractively: even the skin only where it is uneven (spot foundation, not a full face), correct only the darkness that survives foundation, groom brows without redrawing them, curl lashes and add one coat of mascara, finish lips with tint rather than architecture. The test is conversation distance in daylight — if a viewer can name the products, there is too much of something. Natural work is also the honest retail bridge: the client who learns a 6-minute version of this look owns a routine she will use daily, which is competency M's teaching goal in its purest form.</p><h2>In Depth</h2><p>Airbrush is a tool with a physics: foundation atomized at low pressure — face work commonly runs about 5–15 psi — laid in sheer passes at roughly 10–15 cm, building coverage in layers that dry between passes. Its strengths are speed across a bridal party, a fine finish for high-definition camera, and minimal touching of the skin. Its hygiene is equipment hygiene: the gun is cleaned per manufacturer after every session, product is not shared between faces without the cleaning the system specifies, and overspray control (distance, pressure, shielding the client's eyes and breathing comfort) is technique, not luck. Specialty work — stage, themed, character — starts from distance and light: stage makeup strengthens value contrast because distance and stage light flatten it, and every specialty look is documented for continuity when it must reappear.</p><h2>Procedure and Practice Sequence</h2><ol><li>Design a natural look for a practice client: list each product, its placement, and the one product you deliberately omitted and why.</li><li>State the airbrush working figures from this lesson (pressure range, distance, layering rule) and the post-session cleaning rule.</li><li>Scale one look three ways: conversation distance, camera, stage — name what strengthens at each step.</li><li>Document a specialty look for continuity: products, shades, placements, and a labeled face chart.</li></ol><h2>Safety, Scope, and Correction</h2><p>Specialty and airbrush work expand what you can offer only inside the same boundaries: products intended for skin and eyes as labeled, hygiene unbroken, and claims honest. A dramatic look is still cosmetic — it treats nothing and promises nothing beyond appearance.</p><h2>Worked Example</h2><p>A bridal client requests airbrush 'because it lasts forever.' You correct the claim honestly — airbrush wears excellently when applied and set correctly, and the trial will prove its wear on her skin — then book the trial rather than selling the legend.</p><h2>Supervised Practice</h2><p>Produce the natural-look design, recite the airbrush figures and hygiene rules, and file the continuity documentation for a specialty look.</p><h2>Key Terms Review</h2><ul><li><strong>No-makeup makeup</strong> — A minimal application whose goal is healthy-looking skin, not visible product: spot correction, groomed brows, curled lashes, tinted lip care.</li><li><strong>Airbrush makeup</strong> — Foundation misted through an airbrush gun at low pressure (commonly about 5–15 psi for face work) building sheer, even layers.</li><li><strong>Distance design</strong> — Planning makeup intensity by viewing distance — conversation, camera, or stage — because each forgives and reveals differently.</li><li><strong>Continuity</strong> — For multi-day or filmed work, documenting a look exactly so it can be reproduced identically.</li><li><strong>Overspray control</strong> — Managing airbrush mist by distance, pressure, and shielding so product lands only where intended.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Airbrush face work commonly runs at about:",
+        "choices": [
+          "1 psi at 40 cm",
+          "Any pressure the gun allows",
+          "5–15 psi, applied in sheer layers at roughly 10–15 cm",
+          "50 psi in one heavy coat"
+        ],
+        "answerIndex": 2,
+        "rationale": "Low pressure and layered passes are the airbrush technique standard taught here.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The natural look succeeds when:",
+        "choices": [
+          "It photographs heavily",
+          "It uses the most products",
+          "Coverage is full everywhere",
+          "A viewer at conversation distance in daylight cannot name the products used"
+        ],
+        "answerIndex": 3,
+        "rationale": "Invisibility at conversation distance is the natural look's test.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client is told airbrush 'lasts forever.' The professional response is:",
+        "choices": [
+          "Agree — it helps the sale",
+          "Guarantee 24-hour wear",
+          "Refuse the service",
+          "Correct the claim, describe real wear honestly, and prove it at a trial"
+        ],
+        "answerIndex": 3,
+        "rationale": "Honest claims plus trial evidence replace legends.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement correctly defines \"No-makeup makeup\"?",
+        "choices": [
+          "Foundation misted through an airbrush gun at low pressure (commonly about 5–15 psi for face work) building sheer, even layers.",
+          "Planning makeup intensity by viewing distance — conversation, camera, or stage — because each forgives and reveals differently.",
+          "For multi-day or filmed work, documenting a look exactly so it can be reproduced identically.",
+          "A minimal application whose goal is healthy-looking skin, not visible product: spot correction, groomed brows, curled lashes, tinted lip care."
+        ],
+        "answerIndex": 3,
+        "rationale": "No-makeup makeup: A minimal application whose goal is healthy-looking skin, not visible product: spot correction, groomed brows, curled lashes, tinted lip care.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Airbrush makeup\"?",
+        "choices": [
+          "For multi-day or filmed work, documenting a look exactly so it can be reproduced identically.",
+          "Foundation misted through an airbrush gun at low pressure (commonly about 5–15 psi for face work) building sheer, even layers.",
+          "A minimal application whose goal is healthy-looking skin, not visible product: spot correction, groomed brows, curled lashes, tinted lip care.",
+          "Planning makeup intensity by viewing distance — conversation, camera, or stage — because each forgives and reveals differently."
+        ],
+        "answerIndex": 1,
+        "rationale": "Airbrush makeup: Foundation misted through an airbrush gun at low pressure (commonly about 5–15 psi for face work) building sheer, even layers.",
+        "type": "recall"
+      }
+    ]
+  }
+}

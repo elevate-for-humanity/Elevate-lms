@@ -1,0 +1,161 @@
+{
+  "slug": "tax-v2-schedules-checkpoint",
+  "moduleSlug": "capital-gains-rentals-and-other-schedules",
+  "title": "Checkpoint: Capital Gains, Rentals & Other Schedules",
+  "type": "checkpoint",
+  "durationMinutes": 210,
+  "hourCategory": "Capital Gains, Rentals & Other Schedules",
+  "objectives": [
+    "Compute gains, losses, and carryforwards on mixed sale facts",
+    "Decide rental loss usability under the passive and active-participation rules",
+    "Classify retirement, gambling, and other schedule items correctly"
+  ],
+  "keyTerms": [
+    {
+      "term": "Net investment income tax",
+      "definition": "A 3.8% tax on investment income above statutory modified AGI thresholds, computed on Form 8960."
+    },
+    {
+      "term": "Suspended loss",
+      "definition": "A passive loss not currently deductible, carried forward until passive income or disposition releases it."
+    },
+    {
+      "term": "Form 8949",
+      "definition": "The form listing each capital sale with its category and adjustment codes, feeding Schedule D."
+    },
+    {
+      "term": "Insolvency exclusion",
+      "definition": "An exclusion for cancelled debt to the extent the taxpayer's liabilities exceeded assets immediately before the discharge (Form 982)."
+    },
+    {
+      "term": "Mid-month convention",
+      "definition": "The depreciation convention treating residential rental property as placed in service mid-month."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint mixes the module's three terrains the way a real folder does: a brokerage statement with gains, losses, and a wash sale; a rental with a loss and an owner near the allowance phase-out; and a retirement distribution with a code that changes the answer. The graded discipline is sequence — basis before gain, character before netting, activity classification before loss use, and the distribution code before the tax.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>Write the basis computation for every sale before netting anything.</li><li>Net short-term and long-term separately, then apply the loss limit and record the carryforward.</li><li>Classify the rental activity and test the allowance against modified AGI.</li><li>Read each 1099-R code and test exceptions before accepting the taxable amount.</li></ol><p><strong>Worked example.</strong> Mixed drill: long-term gain $6,000, short-term loss $2,000, net position a $4,000 gain after cross-netting per Schedule D's order. A separate client shows a net capital loss of $4,200: $3,000 deducts this year, $1,200 carries forward. A rental loss of $9,000 with active participation and modified AGI inside the allowance band is currently deductible up to the $25,000 cap; the same loss above the band suspends. Three answers, all decided by classification before arithmetic.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Compute gains, losses, and carryforwards on mixed sale facts; Decide rental loss usability under the passive and active-participation rules; Classify retirement, gambling, and other schedule items correctly. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Net investment income tax — A 3.8% tax on investment income above statutory modified AGI thresholds, computed on Form 8960.; Suspended loss — A passive loss not currently deductible, carried forward until passive income or disposition releases it.; Form 8949 — The form listing each capital sale with its category and adjustment codes, feeding Schedule D.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>A note in this program's standing honesty: completing a lesson or passing its quiz measures knowledge of the rules taught here. It does not by itself establish practical competence, confer any credential, or authorize independent practice — those require the PTIN, the credentials, and the supervised experience the law and the practice require.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Schedules checkpoint 1: Amount realized $12,000, adjusted basis $9,300. Gain is:",
+        "choices": [
+          "$2,700",
+          "$21,300",
+          "$9,300",
+          "$12,000"
+        ],
+        "answerIndex": 0,
+        "rationale": "Gain is proceeds minus basis.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Schedules checkpoint 2: An asset held exactly 12 months is:",
+        "choices": [
+          "Short-term — long-term requires more than one year",
+          "Long-term",
+          "Excluded",
+          "A collectible"
+        ],
+        "answerIndex": 0,
+        "rationale": "More than one year is the long-term line.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Schedules checkpoint 3: A suspended passive loss is released in full generally when:",
+        "choices": [
+          "The activity is disposed of in a fully taxable transaction with an unrelated party",
+          "The taxpayer gets a raise",
+          "Three years pass",
+          "The property is refinanced"
+        ],
+        "answerIndex": 0,
+        "rationale": "Taxable disposition releases suspended losses.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Schedules checkpoint 4: Gambling winnings are reported:",
+        "choices": [
+          "In full as income, whether or not a W-2G was issued",
+          "Only when a W-2G arrives",
+          "Net of losses",
+          "Only by itemizers"
+        ],
+        "answerIndex": 0,
+        "rationale": "All winnings are income.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Schedules checkpoint 5: A direct rollover is identified by 1099-R code:",
+        "choices": [
+          "G",
+          "1",
+          "7",
+          "B"
+        ],
+        "answerIndex": 0,
+        "rationale": "Code G is a direct rollover.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Schedules checkpoint 6: Depreciation on a rental reduces:",
+        "choices": [
+          "Basis, by the amount allowed or allowable",
+          "Rent income directly",
+          "The SALT cap",
+          "Modified AGI only"
+        ],
+        "answerIndex": 0,
+        "rationale": "Basis falls by allowable depreciation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Schedules checkpoint 7: The active participation standard is lower than:",
+        "choices": [
+          "Material participation",
+          "The professional test",
+          "Filing status",
+          "The 750-hour test alone"
+        ],
+        "answerIndex": 0,
+        "rationale": "Active participation is a lesser involvement standard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Schedules checkpoint 8: A wash sale loss is:",
+        "choices": [
+          "Deferred into the replacement shares' basis",
+          "Permanently lost in all cases",
+          "Doubled",
+          "Converted to a credit"
+        ],
+        "answerIndex": 0,
+        "rationale": "The loss adjusts the new basis.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Schedules checkpoint 9: Schedule 3 Part II collects:",
+        "choices": [
+          "Other payments and refundable credits",
+          "Wages",
+          "Capital sales",
+          "Rental expenses"
+        ],
+        "answerIndex": 0,
+        "rationale": "Schedule 3 Part II is payments and refundable credits.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Schedules checkpoint 10: Capital loss carryforwards retain:",
+        "choices": [
+          "Their short-term or long-term character",
+          "No character",
+          "The taxpayer's filing status",
+          "A 3-year expiration"
+        ],
+        "answerIndex": 0,
+        "rationale": "Carryforwards keep their character and do not expire for individuals.",
+        "type": "recall"
+      }
+    ]
+  }
+}

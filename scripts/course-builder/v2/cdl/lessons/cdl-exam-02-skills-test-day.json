@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-exam-02-skills-test-day",
+  "moduleSlug": "cdl-exam-preparation",
+  "title": "The Skills Test: Pre-Trip, Control, and Road — Test Day",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "CDL Skills & Knowledge Exam Preparation",
+  "objectives": [
+    "Describe the three skills-test segments and their scoring: pre-trip inspection, basic control, and on-road driving",
+    "Apply test-day procedure: documents, vehicle readiness, examiner communication, and error recovery",
+    "State retest rules: which segments are retested after a failure and how ELDT records support rescheduling"
+  ],
+  "keyTerms": [
+    {
+      "term": "Skills test segments",
+      "definition": "Pre-trip inspection, basic vehicle control (maneuvers), and on-road driving. Each is scored separately; passing segments are banked under state rules within the CLP's validity."
+    },
+    {
+      "term": "Pre-trip scoring",
+      "definition": "The examiner names or assigns sections; the candidate must identify and inspect the required items — typically the full vehicle or designated portions, always including the air brake test and coupling where applicable."
+    },
+    {
+      "term": "Automatic failure",
+      "definition": "A moving violation, an unsafe act, refusing or failing to perform a required inspection/test element, or examiner intervention ends the test."
+    },
+    {
+      "term": "Error recovery",
+      "definition": "A point error is not a failure: the professional response is to continue performing to standard rather than unraveling over a lost point."
+    },
+    {
+      "term": "Examiner communication",
+      "definition": "Ask for clarification of directions when unsure; examiners may repeat directions but may not coach."
+    },
+    {
+      "term": "Retest discipline",
+      "definition": "After a failure, the failed segment is retested after the state's waiting period; the debrief from the failed attempt is the study plan."
+    }
+  ],
+  "contentHtml": "<p>The skills test is three examinations wearing one coat. <strong>Segment one, pre-trip inspection:</strong> you inspect the vehicle aloud — the examiner may assign the full inspection or designated sections, but the air brake test and, for Class A, the coupling inspection are effectively always in play. Your Module 2 sequence, performed at the pace you practiced in Module 10, is the entire strategy: name it, touch it, state its condition. <strong>Segment two, basic control:</strong> the maneuvers of Module 10 — straight-line, offset, alley dock — scored on encroachments, pull-ups, final position, and GOAL discipline. <strong>Segment three, on-road:</strong> a route of turns, intersections, lane changes, a railroad crossing procedure, a curve, highway or high-speed segment, and a roadside stop/start, scored continuously against the rubric your mock tests used.</p><p><strong>Scoring psychology</strong> is a test-day skill in itself. Points lost are gone; the test is long, and the candidates who fail after an early error usually fail by unraveling — rushing the next three items to 'make up' a point that cannot be recovered. The trained response to a mistake is Module 10's: continue to standard, narrate nothing apologetic, and let the remaining 90% of the test be the test. Automatic failures are a different category — a moving violation, an unsafe act, an examiner forced to intervene — and they are prevented by the program's standing rules, not by test-day brilliance: never roll a stop, never accept a gap that needs luck, never skip the railroad procedure, never let a direction you did not understand become a maneuver you guessed at. Ask the examiner to repeat a direction; that is permitted and free. Guessing is neither.</p><p><strong>The vehicle and the paperwork</strong> are part of your grade before you touch the wheel. The test vehicle must be legal and representative of the license sought — manual transmission and air brakes, or the E and L restrictions attach — with its documents in order. You bring your license, CLP, and medical card. If the vehicle develops a genuine safety defect on test day, say so plainly; examiners test drivers, and a driver who identifies an unsafe vehicle has demonstrated the judgment the license certifies, even when it costs a reschedule.</p><p><strong>If a segment fails</strong>, the world does not end and the program's process is mechanical: the examiner's debrief identifies the segment and the errors; passed segments are banked under state rules while your CLP remains valid; the failed segment is retested after the state's waiting period, with your training record and ELDT completion already in the registry. Your job after a failure is the debrief discipline from Module 10 — errors surfaced, drilled, and re-demonstrated to your instructor before the retest is scheduled. More drivers than you would guess hold a CDL today with a failed first attempt in their past; the license does not record the attempts, only the standard finally met.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The three skills-test segments are what?",
+        "choices": [
+          "Written, oral, and driving",
+          "Pre-trip inspection, basic vehicle control, and on-road driving",
+          "Backing, parking, and highway",
+          "Inspection, written, and interview"
+        ],
+        "answerIndex": 1,
+        "rationale": "Inspection, control maneuvers, and the road drive.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Mid-test you realize you missed an inspection item two sections ago. The trained response is what?",
+        "choices": [
+          "Stop and confess at length",
+          "Continue performing the current section to standard; points lost are gone and unraveling loses more",
+          "Ask to restart the test",
+          "Skip the next section to save time"
+        ],
+        "answerIndex": 1,
+        "rationale": "Error recovery: the remaining test is still the test.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A direction from the examiner is unclear as you approach the turn. You should do what?",
+        "choices": [
+          "Guess the most likely meaning",
+          "Ask the examiner to repeat or clarify the direction",
+          "Make the turn you prefer",
+          "Stop in the intersection"
+        ],
+        "answerIndex": 1,
+        "rationale": "Clarification is permitted and free; guessing is how tests end.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Testing in an automatic-transmission vehicle results in what?",
+        "choices": [
+          "A bonus",
+          "The E restriction (no manual-transmission CMVs)",
+          "An automatic failure",
+          "Nothing"
+        ],
+        "answerIndex": 1,
+        "rationale": "The test vehicle defines the license.",
+        "type": "recall"
+      },
+      {
+        "prompt": "After failing one segment, the retest covers what?",
+        "choices": [
+          "The entire test, always",
+          "The failed segment, with passed segments banked under state rules while the CLP is valid",
+          "Nothing — one failure ends eligibility",
+          "Only a written test"
+        ],
+        "answerIndex": 1,
+        "rationale": "Segments are banked; retest the failure after the waiting period.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

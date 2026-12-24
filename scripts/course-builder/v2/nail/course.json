@@ -1,0 +1,144 @@
+{
+  "key": "nail",
+  "newSlug": "nail-technician-apprenticeship-v2-20261224",
+  "title": "Nail Technician Apprenticeship",
+  "programSlug": "nail-technician-apprenticeship",
+  "oldCourseSlugs": [
+    "nail-technician-apprenticeship"
+  ],
+  "requiredHours": 210,
+  "hoursBasis": "Registered Appendix A RTI outline, RAPIDS 2090CB (July 10, 2025 Revised Standards): 19 competencies (A-S), 210 RTI hours",
+  "modules": [
+    {
+      "slug": "nail-v2-m01-introduction-sanitation",
+      "title": "Introduction & Sanitation",
+      "subjectHours": 5,
+      "lessonSlugs": [
+        "nail-v2-01-welcome-sanitation-first",
+        "nail-v2-02-checkpoint-introduction"
+      ]
+    },
+    {
+      "slug": "nail-v2-m02-history-overview",
+      "title": "History & Overview of Nail Technology",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "nail-v2-03-history-of-nail-technology",
+        "nail-v2-04-professional-image-careers",
+        "nail-v2-05-checkpoint-history-overview"
+      ]
+    },
+    {
+      "slug": "nail-v2-m03-sanitation-disinfection-regulations",
+      "title": "Sanitation, Disinfection, & State Board Regulations",
+      "subjectHours": 40,
+      "lessonSlugs": [
+        "nail-v2-06-infection-control-principles",
+        "nail-v2-07-bloodborne-pathogens-exposure",
+        "nail-v2-08-cleaning-disinfection-implements",
+        "nail-v2-09-chemical-safety-board-regulations",
+        "nail-v2-10-sim-nail-station-lab",
+        "nail-v2-11-checkpoint-sanitation-regulations"
+      ]
+    },
+    {
+      "slug": "nail-v2-m04-nail-anatomy-disorders",
+      "title": "Nail Anatomy & Disorders",
+      "subjectHours": 25,
+      "lessonSlugs": [
+        "nail-v2-12-nail-structure-growth",
+        "nail-v2-13-anatomy-hand-arm-skin",
+        "nail-v2-14-nail-disorders",
+        "nail-v2-15-nail-diseases-refer-out",
+        "nail-v2-16-checkpoint-anatomy-disorders"
+      ]
+    },
+    {
+      "slug": "nail-v2-m05-proper-use-of-tools",
+      "title": "Proper Use of Tools: Clippers, Buffers & Cuticle Pushers",
+      "subjectHours": 5,
+      "lessonSlugs": [
+        "nail-v2-17-hand-tools-mastery",
+        "nail-v2-18-checkpoint-tools"
+      ]
+    },
+    {
+      "slug": "nail-v2-m06-manicure-pedicure-techniques",
+      "title": "Manicure & Pedicure Techniques",
+      "subjectHours": 20,
+      "lessonSlugs": [
+        "nail-v2-19-consultation-nail-analysis",
+        "nail-v2-20-complete-basic-manicure",
+        "nail-v2-21-pedicuring-complete",
+        "nail-v2-22-massage-exfoliation",
+        "nail-v2-23-sim-nail-station-3d",
+        "nail-v2-24-checkpoint-manicure-pedicure"
+      ]
+    },
+    {
+      "slug": "nail-v2-m07-nail-art-specialty-services",
+      "title": "Nail Art & Specialty Services",
+      "subjectHours": 30,
+      "lessonSlugs": [
+        "nail-v2-25-acrylic-liquid-powder-forms",
+        "nail-v2-26-tips-wraps-repairs",
+        "nail-v2-27-gel-systems",
+        "nail-v2-28-sim-gel-system-lab",
+        "nail-v2-29-dip-systems-powdered-polish",
+        "nail-v2-30-efile-fills-repairs",
+        "nail-v2-31-nail-art-foils",
+        "nail-v2-32-checkpoint-nail-art-specialty"
+      ]
+    },
+    {
+      "slug": "nail-v2-m08-business-career-preparation",
+      "title": "Business & Career Preparation",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "nail-v2-33-career-preparation-employment",
+        "nail-v2-34-pricing-service-economics",
+        "nail-v2-35-checkpoint-business-career"
+      ]
+    },
+    {
+      "slug": "nail-v2-m09-salon-business-retailing",
+      "title": "Salon Business Management & Retailing",
+      "subjectHours": 5,
+      "lessonSlugs": [
+        "nail-v2-36-records-inventory-appointments-retail",
+        "nail-v2-37-checkpoint-salon-business"
+      ]
+    },
+    {
+      "slug": "nail-v2-m10-client-relations-retention",
+      "title": "Client Relations & Customer Retention",
+      "subjectHours": 5,
+      "lessonSlugs": [
+        "nail-v2-38-client-relations-retention-homecare",
+        "nail-v2-39-checkpoint-client-relations"
+      ]
+    },
+    {
+      "slug": "nail-v2-m11-resume-portfolio",
+      "title": "Resume Building & Portfolio Development",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "nail-v2-40-resume-building",
+        "nail-v2-41-portfolio-development",
+        "nail-v2-42-checkpoint-resume-portfolio"
+      ]
+    },
+    {
+      "slug": "nail-v2-m12-final-review-practical",
+      "title": "Final Review & Virtual Practical Demonstration",
+      "subjectHours": 45,
+      "lessonSlugs": [
+        "nail-v2-43-licensing-exam-preparation",
+        "nail-v2-44-comprehensive-final-review",
+        "nail-v2-45-virtual-practical-demonstration",
+        "nail-v2-46-checkpoint-final-readiness",
+        "nail-v2-47-final-examination"
+      ]
+    }
+  ]
+}

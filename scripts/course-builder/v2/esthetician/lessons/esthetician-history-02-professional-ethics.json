@@ -1,0 +1,105 @@
+{
+  "slug": "esthetician-history-02-professional-ethics",
+  "moduleSlug": "esthetics-history-ethics",
+  "title": "Professional Ethics: Honesty, Scope, and the Client Relationship",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Esthetics History & Professional Ethics",
+  "objectives": [
+    "Apply a four-step ethical decision process to a treatment-room dilemma",
+    "Distinguish legal scope, ethical duty, and facility policy when they point in different directions",
+    "Describe how confidentiality and honest advertising protect clients and the license"
+  ],
+  "keyTerms": [
+    {
+      "term": "Ethics",
+      "definition": "The principles of good character, proper conduct, and moral judgment that guide professional behavior."
+    },
+    {
+      "term": "Scope of practice",
+      "definition": "The services a license legally permits the holder to perform; set by state law and rule, not by an employer."
+    },
+    {
+      "term": "Confidentiality",
+      "definition": "The duty to keep client information, records, and conversations private except as the client authorizes or law requires."
+    },
+    {
+      "term": "Informed consent",
+      "definition": "The client's agreement to a service after being told what it involves, its risks, and its alternatives."
+    },
+    {
+      "term": "Conflict of interest",
+      "definition": "A situation where personal gain could improperly influence a professional recommendation."
+    },
+    {
+      "term": "Professional boundary",
+      "definition": "A limit that keeps the practitioner-client relationship safe and appropriate, such as not treating one's own diagnosis or socializing into dual relationships."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Ethics is what you do when no rule names the exact situation. Indiana law sets your scope; your employer's policies set facility rules; ethics governs the space in between — the recommendation you make when a product earns you commission, the finding you notice on a client's skin that is outside your scope to treat, the record you could quietly alter after a mistake. A working process keeps those moments consistent: stop, name the interests at stake, check law and policy, choose the option that protects the client first, and document what you did and why.</p><h2>In Depth</h2><p>Three duties recur in esthetics practice. First, honesty: advertise only services you can legally perform, describe results realistically ('improves the appearance of' is not 'removes'), and never promise outcomes a cosmetic service cannot guarantee. Second, confidentiality: intake forms, photographs, and service notes are the client's information; they are not shared with other clients, posted to social media, or discussed outside the treatment team without authorization. Third, fidelity to scope: an ethical esthetician refers out what she cannot treat — a changing lesion goes to medical personnel (competency L), a service beyond the license is declined even when the client offers extra payment. Ethics failures usually precede legal ones: the practitioner who shades the truth in advertising eventually shades it in records.</p><h2>Procedure and Practice Sequence</h2><ol><li>When a dilemma arises, stop the service clock: do not begin or continue treatment while the ethical question is unresolved.</li><li>Name whose interests are involved — client safety, client money, your income, the facility's reputation — and identify any conflict of interest.</li><li>Check the three authorities in order: Indiana law and board rules, then facility policy, then the manufacturer's protocol; the most protective applicable rule governs.</li><li>Choose the option that protects the client, explain it plainly, offer the safe alternative or referral, and document the decision in the client record the same day.</li></ol><h2>Safety, Scope, and Correction</h2><p>Never let a promotion, package deadline, or commission change a contraindication decision. If a service is unsafe for this client today, the ethical answer is the same at full price, at half price, and for free. Likewise, never photograph a client for marketing without written authorization separate from the service consent.</p><h2>Worked Example</h2><p>During a facial you notice a dark lesion with an irregular border that the client says has changed. Treating around it and saying nothing protects your booking but not your client. The ethical, in-scope response is to avoid the area, tell the client factually what you observed ('I can see a spot that looks different and has changed'), recommend prompt medical evaluation, and document the observation and referral in neutral terms.</p><h2>Supervised Practice</h2><p>Take three dilemma cards from your trainer (a commission-driven upsell, a request to treat outside scope, a request to delete a record entry). For each, write the four-step analysis and the exact sentence you would say to the client. Your trainer reviews the wording for honesty and scope.</p><h2>Key Terms Review</h2><ul><li><strong>Ethics</strong> — The principles of good character, proper conduct, and moral judgment that guide professional behavior.</li><li><strong>Scope of practice</strong> — The services a license legally permits the holder to perform; set by state law and rule, not by an employer.</li><li><strong>Confidentiality</strong> — The duty to keep client information, records, and conversations private except as the client authorizes or law requires.</li><li><strong>Informed consent</strong> — The client's agreement to a service after being told what it involves, its risks, and its alternatives.</li><li><strong>Conflict of interest</strong> — A situation where personal gain could improperly influence a professional recommendation.</li><li><strong>Professional boundary</strong> — A limit that keeps the practitioner-client relationship safe and appropriate, such as not treating one's own diagnosis or socializing into dual relationships.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A service is contraindicated for a client who is booked under a prepaid package. What does ethics require?",
+        "choices": [
+          "Decline or defer the service and address the package credit through facility policy",
+          "Perform a gentler version so the package is not wasted",
+          "Perform it because the client prepaid",
+          "Ask the client to sign a waiver and proceed"
+        ],
+        "answerIndex": 0,
+        "rationale": "Payment never converts a contraindicated service into an appropriate one.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement is an honest advertising claim for a cosmetic facial?",
+        "choices": [
+          "'Improves the appearance of fine lines' with realistic service descriptions",
+          "'Removes wrinkles permanently'",
+          "'Reverses skin aging in one visit'",
+          "'Doctor-strength results without a doctor'"
+        ],
+        "answerIndex": 0,
+        "rationale": "Cosmetic claims must describe appearance effects truthfully, not guarantee medical outcomes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In the four-step process, which authority is checked first?",
+        "choices": [
+          "Indiana law and board rules",
+          "Facility policy",
+          "The manufacturer's marketing sheet",
+          "The client's preference"
+        ],
+        "answerIndex": 0,
+        "rationale": "Law outranks policy and preference when they conflict.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Ethics\"?",
+        "choices": [
+          "The services a license legally permits the holder to perform; set by state law and rule, not by an employer.",
+          "The duty to keep client information, records, and conversations private except as the client authorizes or law requires.",
+          "The client's agreement to a service after being told what it involves, its risks, and its alternatives.",
+          "The principles of good character, proper conduct, and moral judgment that guide professional behavior."
+        ],
+        "answerIndex": 3,
+        "rationale": "Ethics: The principles of good character, proper conduct, and moral judgment that guide professional behavior.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Scope of practice\"?",
+        "choices": [
+          "The duty to keep client information, records, and conversations private except as the client authorizes or law requires.",
+          "The client's agreement to a service after being told what it involves, its risks, and its alternatives.",
+          "The services a license legally permits the holder to perform; set by state law and rule, not by an employer.",
+          "The principles of good character, proper conduct, and moral judgment that guide professional behavior."
+        ],
+        "answerIndex": 2,
+        "rationale": "Scope of practice: The services a license legally permits the holder to perform; set by state law and rule, not by an employer.",
+        "type": "recall"
+      }
+    ]
+  }
+}

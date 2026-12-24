@@ -1,0 +1,105 @@
+{
+  "slug": "emt-03-oxygen-therapy",
+  "moduleSlug": "emt-airway-ventilation",
+  "title": "Oxygen Therapy: Devices, Flow Rates, and Cylinders",
+  "type": "lesson",
+  "durationMinutes": 220,
+  "hourCategory": "Airway Management & Ventilation",
+  "objectives": [
+    "Select the correct oxygen delivery device and flow rate for a given patient's SpO\u2082 and condition.",
+    "Calculate oxygen cylinder duration using tank constants and flow rate.",
+    "State target oxygen saturations for general patients and for patients with chronic lung disease per protocol."
+  ],
+  "keyTerms": [
+    {
+      "term": "Nasal cannula",
+      "definition": "A low-flow device delivering oxygen at 1\u20136 L/min, providing roughly 24\u201344% oxygen."
+    },
+    {
+      "term": "Nonrebreather mask",
+      "definition": "A high-flow reservoir mask run at 10\u201315 L/min delivering up to about 90% oxygen; the reservoir must stay inflated."
+    },
+    {
+      "term": "SpO\u2082",
+      "definition": "Peripheral oxygen saturation measured by pulse oximetry; a normal reading is 94\u2013100%, and it can mislead in poor perfusion, cold, or carbon monoxide poisoning."
+    },
+    {
+      "term": "Hypoxia",
+      "definition": "Inadequate oxygen at the tissue level; signs include restlessness, confusion, tachycardia, and late cyanosis."
+    },
+    {
+      "term": "Tank constant",
+      "definition": "The factor used to compute cylinder duration: D cylinder 0.16, E cylinder 0.28, M cylinder 1.56."
+    },
+    {
+      "term": "Venturi mask",
+      "definition": "A mask with interchangeable adapters delivering precise fixed oxygen concentrations, used when exact FiO\u2082 matters."
+    }
+  ],
+  "contentHtml": "<p>Oxygen is a drug: it has indications, doses, devices, and harms. This lesson teaches the dose table by heart and the judgment to titrate it.</p>\n<p><strong>The devices and their numbers.</strong> A <em>nasal cannula</em> at 1\u20136 L/min delivers approximately 24\u201344% oxygen \u2014 add roughly 4% per liter above room air's 21%. It suits the patient who needs a little help and must talk, eat, or tolerate nothing on the face. A <em>simple face mask</em> at 6\u201310 L/min delivers about 35\u201350% and is rarely the best choice. A <em>nonrebreather mask</em> at 10\u201315 L/min \u2014 flow high enough that the reservoir bag never collapses more than slightly on inspiration \u2014 delivers up to about 90% and is the device for the significantly hypoxic, still-ventilating patient: severe respiratory distress, shock, major trauma, carbon monoxide exposure. A <em>Venturi mask</em> delivers precise fixed concentrations (24%, 28%, 35%, 40% by adapter) for patients whose drive to breathe must be carefully managed. If the patient is not ventilating adequately, no mask fixes it \u2014 that patient gets a bag-mask device with a reservoir at 15 L/min, covered in the next lesson.</p>\n<p><strong>Targets and titration.</strong> Titrate to pulse oximetry and the patient, not to habit. The general target is an SpO\u2082 of 94\u201399% (per current guidelines and most protocols, at least 94%); more is not better \u2014 prolonged 100% saturation on high-flow oxygen carries its own harms, including worsened outcomes after cardiac arrest and in some stroke and MI patients. For patients with COPD and chronic CO\u2082 retention, many protocols target 88\u201392%: their respiratory drive depends partly on oxygen levels, and flooding them can suppress ventilation \u2014 but never withhold oxygen from a hypoxic COPD patient out of fear; give it, titrate to the lower target, and monitor ventilation. Know the oximeter's lies: it reads poorly with cold fingers, poor perfusion, nail polish, and motion, and it reads falsely <em>normal</em> in carbon monoxide poisoning, because it cannot distinguish oxyhemoglobin from carboxyhemoglobin. Treat the patient, not the number.</p>\n<p><strong>Cylinder math.</strong> Duration (minutes) = (gauge pressure \u2212 200 psi safe residual) \u00d7 tank constant \u00f7 flow rate (L/min). Constants: D = 0.16, E = 0.28, M = 1.56. Worked example: an E cylinder reads 1,200 psi and your patient is on a nonrebreather at 15 L/min. (1,200 \u2212 200) \u00d7 0.28 \u00f7 15 = 1,000 \u00d7 0.28 \u00f7 15 = 280 \u00f7 15 \u2248 18.7 minutes \u2014 not enough for a 25-minute transport. That calculation, done at the patient's side, is why you swap to the larger cylinder or change it before you load. Run the same math on a D cylinder at 2,000 psi and 4 L/min by cannula: (2,000 \u2212 200) \u00d7 0.16 \u00f7 4 = 288 \u00f7 4 = 72 minutes. Check the gauge at the start of every shift and after every call; an empty tank discovered at a bedside is a planning failure, not bad luck. Handle cylinders as the pressure vessels they are: secured upright, valve protected, never oil or grease on fittings, and crack the valve briefly before attaching the regulator to clear debris \u2014 standing to the side, never in front of it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A nasal cannula at 4 L/min delivers approximately what oxygen concentration?",
+        "choices": [
+          "21%",
+          "36%",
+          "60%",
+          "90%"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cannula FiO\u2082 \u2248 21% + 4% per liter: 4 L/min \u2248 37%, conventionally taught as about 36%.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A nonrebreather mask should be run at:",
+        "choices": [
+          "2\u20136 L/min",
+          "6\u20138 L/min",
+          "10\u201315 L/min, keeping the reservoir inflated",
+          "25 L/min"
+        ],
+        "answerIndex": 2,
+        "rationale": "10\u201315 L/min keeps the reservoir bag from collapsing and delivers up to ~90% oxygen.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An E cylinder (constant 0.28) reads 800 psi. At 10 L/min, usable duration is:",
+        "choices": [
+          "About 11 minutes",
+          "About 17 minutes",
+          "About 22 minutes",
+          "About 45 minutes"
+        ],
+        "answerIndex": 1,
+        "rationale": "(800 \u2212 200) \u00d7 0.28 \u00f7 10 = 600 \u00d7 0.28 \u00f7 10 = 168 \u00f7 10 \u2248 16.8 minutes.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Your CO-poisoned patient has an SpO\u2082 of 99% on room air. You should:",
+        "choices": [
+          "Reassure the patient; oxygen levels are fine",
+          "Apply high-flow oxygen by nonrebreather because the oximeter cannot detect carboxyhemoglobin",
+          "Give oxygen by cannula at 2 L/min",
+          "Trust the number over the history"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pulse oximetry reads carboxyhemoglobin as oxyhemoglobin. Carbon monoxide poisoning gets high-flow oxygen regardless of the displayed number.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "For a patient with COPD and chronic CO\u2082 retention, a common protocol oxygen target is:",
+        "choices": [
+          "100% at all times",
+          "88\u201392%, titrating carefully while monitoring ventilation",
+          "No oxygen under any circumstances",
+          "Below 85%"
+        ],
+        "answerIndex": 1,
+        "rationale": "Titrate to 88\u201392% per protocol and watch ventilation \u2014 but never withhold oxygen from a hypoxic patient.",
+        "type": "recall"
+      }
+    ]
+  }
+}

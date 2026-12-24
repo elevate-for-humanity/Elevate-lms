@@ -1,0 +1,165 @@
+{
+  "slug": "ai-v2-m3-checkpoint",
+  "moduleSlug": "data-evaluation",
+  "title": "Checkpoint: Data Handling & Evaluation",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Data Handling & Evaluation",
+  "objectives": [
+    "Demonstrate retained understanding of every lesson in this module",
+    "Apply module concepts to new scenarios, not only recall definitions",
+    "Identify personal gaps to revisit before continuing"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A scored review covering one full module; the passing score is 80%."
+    },
+    {
+      "term": "Mastery",
+      "definition": "Demonstrated ability to apply a concept to a new case, not merely recognise a definition."
+    },
+    {
+      "term": "Remediation",
+      "definition": "Re-studying the specific lesson tied to each missed question before retaking."
+    },
+    {
+      "term": "Golden set",
+      "definition": "The fixed evaluation set used across this course to judge changes honestly."
+    },
+    {
+      "term": "Governing metric",
+      "definition": "The metric chosen from error costs that decides whether a system passes."
+    },
+    {
+      "term": "Evidence",
+      "definition": "Artefacts \u2014 runs, counts, logs \u2014 that support a claim; assertions without artefacts are not evidence."
+    }
+  ],
+  "contentHtml": "<p><p>This checkpoint covers Module 3: pipeline quality gates and scorecards, leakage and train/serve skew, stratified splits and the train/validation/test discipline, confusion-matrix arithmetic (accuracy, precision, recall, F1), and layered LLM evaluation with golden sets and error analysis. Several questions require computing from raw counts \u2014 do the arithmetic; it is the skill being certified.</p></p><p><p>Passing is 80%. Rationales name the lesson behind each question. A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "TP=80, FP=20, FN=20, TN=880. Recall?",
+        "choices": [
+          "0.80",
+          "0.89",
+          "0.96",
+          "0.20"
+        ],
+        "answerIndex": 0,
+        "rationale": "Recall = 80/(80+20) = 0.80.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "For the same counts, precision?",
+        "choices": [
+          "0.80",
+          "0.89",
+          "0.96",
+          "0.20"
+        ],
+        "answerIndex": 0,
+        "rationale": "Precision = 80/(80+20) = 0.80.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A dataset's labellers agree 78% of the time. The realistic ceiling for honest model accuracy against those labels is about\u2026",
+        "choices": [
+          "100% with a big enough model",
+          "78% \u2014 beyond it the model is fitting label noise",
+          "50%",
+          "There is no relationship"
+        ],
+        "answerIndex": 1,
+        "rationale": "Agreement caps honest accuracy; fix the guide, not just the model.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which feature is leakage for predicting same-day ticket escalation?",
+        "choices": [
+          "Ticket subject line",
+          "Minutes until first response so far",
+          "The escalation manager's closing note, written after escalation",
+          "Customer's plan tier"
+        ],
+        "answerIndex": 2,
+        "rationale": "The closing note exists only after the outcome \u2014 leakage.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The validation set's job is\u2026",
+        "choices": [
+          "Final honest estimate, used once",
+          "Tuning decisions: thresholds, prompts, hyperparameters",
+          "Training the model",
+          "Replacing the test set"
+        ],
+        "answerIndex": 1,
+        "rationale": "Validation tunes; test testifies once.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Golden set result: 171/180 passed. Acceptance rate?",
+        "choices": [
+          "90%",
+          "93%",
+          "95%",
+          "97%"
+        ],
+        "answerIndex": 2,
+        "rationale": "171/180 = 0.95 = 95%, reported with its denominator.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "An LLM judge agrees with humans within one point on 47/50 outputs. Judge status?",
+        "choices": [
+          "Invalid \u2014 agreement must be 100%",
+          "Validated at 94% agreement, above the 90% bar; usable at scale with continued human sampling",
+          "Usable only for training data",
+          "Judges are never usable"
+        ],
+        "answerIndex": 1,
+        "rationale": "47/50 = 94% \u2265 90%: validated, with sampling continued.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Failures cluster: 14 grounding, 3 formatting, 2 tone. The formatting fixes are quick wins you could ship today. Correct order?",
+        "choices": [
+          "Formatting first \u2014 quick wins build morale",
+          "Grounding first by frequency \u00d7 severity (unless formatting failures are individually far more severe); quickness is not the ranking rule",
+          "Tone first",
+          "Fix all three by rewriting everything at once"
+        ],
+        "answerIndex": 1,
+        "rationale": "Error analysis ranks by frequency \u00d7 severity, and changes are measured cluster by cluster.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Train/serve skew is\u2026",
+        "choices": [
+          "Training on too little data",
+          "A form mismatch between training data and live data, like cents vs dollars",
+          "A slow database",
+          "Duplicate rows"
+        ],
+        "answerIndex": 1,
+        "rationale": "Same field, different form, silent damage.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A quarantine rate jumps from 0.5% to 6% overnight with no code change on your side. Most likely meaning?",
+        "choices": [
+          "Your validator got stricter by itself",
+          "An upstream source changed its output \u2014 the quarantine did its job as an early-warning signal; investigate the source before touching the model",
+          "Delete the quarantined rows and proceed",
+          "The model needs retraining immediately"
+        ],
+        "answerIndex": 1,
+        "rationale": "Quarantine spikes are evidence of upstream change; investigate there first.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

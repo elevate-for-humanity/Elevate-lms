@@ -1,0 +1,105 @@
+{
+  "slug": "esthetician-safety-02-cleaning-disinfection-sterilization",
+  "moduleSlug": "methods-safety",
+  "title": "Cleaning, Disinfection, and Sterilization Decisions (Competencies A, B)",
+  "type": "lesson",
+  "durationMinutes": 350,
+  "hourCategory": "Methods & Safety",
+  "objectives": [
+    "Order the three decontamination levels — cleaning, disinfection, sterilization — and state what each does and does not do",
+    "Select the correct process for implements by class: single-use, disinfectable, sterilizable",
+    "Mix and use disinfectants exactly per label: dilution, contact time, change schedule"
+  ],
+  "keyTerms": [
+    {
+      "term": "Cleaning",
+      "definition": "Physical removal of debris and most microbes with soap/detergent and water; the required first step before disinfection or sterilization."
+    },
+    {
+      "term": "Disinfection",
+      "definition": "Chemical destruction of most vegetative bacteria and viruses on nonporous surfaces and implements; it does not reliably kill bacterial spores."
+    },
+    {
+      "term": "Sterilization",
+      "definition": "Complete destruction of all microbial life including spores, by autoclave or other approved methods; required for implements that penetrate skin."
+    },
+    {
+      "term": "EPA-registered disinfectant",
+      "definition": "A product registered with the Environmental Protection Agency for the organisms and uses on its label; the label is the law for its use."
+    },
+    {
+      "term": "Autoclave",
+      "definition": "A steam-under-pressure sterilizer; a typical cycle runs about 121°C (250°F) at 15 psi for 15–30 minutes per the device's instructions."
+    },
+    {
+      "term": "Contact time",
+      "definition": "The wet time a disinfectant label requires — commonly 10 minutes for salon immersion and surface products."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Competencies A and B both read 'sterilize equipment and clean work areas' in the signed standard's shorthand — this lesson gives those words their precise working meanings. Cleaning removes; disinfection kills most; sterilization kills everything including spores. The order never changes: an implement is cleaned first (disinfectant cannot work through debris), then disinfected by immersion for the label's full contact time, or sterilized if its class requires it. Implements that contact blood or penetrate skin belong to sterilization or single-use. Nonporous implements that touch intact skin are cleaned and disinfected. Porous and single-use items are neither — they are discarded, because a porous item cannot be disinfected and pretending otherwise is how infections travel between clients.</p><h2>In Depth</h2><p>The label is the protocol. Dilution: mix immersion solutions at the label ratio — a common concentrate ratio is about 1:64 (for example 2 oz per gallon of water) but your product's label figure governs, and a stronger mix is not a safer mix, only a more corrosive and less compliant one. Contact time: commonly 10 minutes fully immersed, timed, not estimated. Solution life: immersion baths are changed on the label/facility schedule (commonly daily) and whenever visibly soiled. Storage: disinfected implements live in a clean, closed, labeled container — never loose in a drawer, never in the disinfectant jar on display. And the honest sentence from the old course stands: neither a pleasant smell nor a UV cabinet proves sterilization; UV cabinets store already-processed items, they do not sterilize.</p><h2>Procedure and Practice Sequence</h2><ol><li>Sort 10 implements into discard / clean-and-disinfect / sterilize classes with one-line reasons.</li><li>Mix a practice batch: your label says 2 oz per gallon. How much concentrate for a half-gallon jar? (1 oz.) State what you would do if the label figure differed.</li><li>Time a full immersion cycle with a timer and record start/end; then store the items correctly and label the container.</li><li>List three label facts you check before using any disinfectant: EPA registration, dilution, contact time (plus organisms and change schedule).</li></ol><h2>Safety, Scope, and Correction</h2><p>When you do not know an implement's class or a product's label, the implement is not used and the product is not mixed. Uncertainty is resolved by reading or asking — never by the client's appointment time.</p><h2>Worked Example</h2><p>A trainee tops up yesterday's immersion jar with fresh concentrate 'to save time.' You discard the batch, wash the jar, mix fresh solution at the label ratio, restart the contact-time clock for the implements inside, and log the correction — because topped-up solution has an unknown dilution and an unknown organism load.</p><h2>Supervised Practice</h2><p>Complete the implement sort and the timed immersion cycle with correct storage; your trainer checks the dilution math and the container label.</p><h2>Key Terms Review</h2><ul><li><strong>Cleaning</strong> — Physical removal of debris and most microbes with soap/detergent and water; the required first step before disinfection or sterilization.</li><li><strong>Disinfection</strong> — Chemical destruction of most vegetative bacteria and viruses on nonporous surfaces and implements; it does not reliably kill bacterial spores.</li><li><strong>Sterilization</strong> — Complete destruction of all microbial life including spores, by autoclave or other approved methods; required for implements that penetrate skin.</li><li><strong>EPA-registered disinfectant</strong> — A product registered with the Environmental Protection Agency for the organisms and uses on its label; the label is the law for its use.</li><li><strong>Autoclave</strong> — A steam-under-pressure sterilizer; a typical cycle runs about 121°C (250°F) at 15 psi for 15–30 minutes per the device's instructions.</li><li><strong>Contact time</strong> — The wet time a disinfectant label requires — commonly 10 minutes for salon immersion and surface products.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Your label specifies 2 oz of concentrate per gallon. A half-gallon jar needs:",
+        "choices": [
+          "4 oz",
+          "0.5 oz",
+          "1 oz",
+          "2 oz"
+        ],
+        "answerIndex": 2,
+        "rationale": "Half the volume takes half the concentrate at the same ratio.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A UV cabinet's correct role is:",
+        "choices": [
+          "Drying wet implements",
+          "Storing already-disinfected or sterilized items — it does not sterilize",
+          "Sterilizing implements",
+          "Replacing immersion disinfection"
+        ],
+        "answerIndex": 1,
+        "rationale": "UV storage cabinets do not sterilize; the old course's warning stands.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An implement arrives with visible debris. Before immersion disinfection you must:",
+        "choices": [
+          "Immerse it in stronger solution",
+          "Rinse and use it",
+          "Clean it first — disinfectant cannot work through debris",
+          "Immerse it longer"
+        ],
+        "answerIndex": 2,
+        "rationale": "Cleaning precedes disinfection, always.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Cleaning\"?",
+        "choices": [
+          "A product registered with the Environmental Protection Agency for the organisms and uses on its label; the label is the law for its use.",
+          "Physical removal of debris and most microbes with soap/detergent and water; the required first step before disinfection or sterilization.",
+          "Chemical destruction of most vegetative bacteria and viruses on nonporous surfaces and implements; it does not reliably kill bacterial spores.",
+          "Complete destruction of all microbial life including spores, by autoclave or other approved methods; required for implements that penetrate skin."
+        ],
+        "answerIndex": 1,
+        "rationale": "Cleaning: Physical removal of debris and most microbes with soap/detergent and water; the required first step before disinfection or sterilization.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Disinfection\"?",
+        "choices": [
+          "Complete destruction of all microbial life including spores, by autoclave or other approved methods; required for implements that penetrate skin.",
+          "A product registered with the Environmental Protection Agency for the organisms and uses on its label; the label is the law for its use.",
+          "Chemical destruction of most vegetative bacteria and viruses on nonporous surfaces and implements; it does not reliably kill bacterial spores.",
+          "Physical removal of debris and most microbes with soap/detergent and water; the required first step before disinfection or sterilization."
+        ],
+        "answerIndex": 2,
+        "rationale": "Disinfection: Chemical destruction of most vegetative bacteria and viruses on nonporous surfaces and implements; it does not reliably kill bacterial spores.",
+        "type": "recall"
+      }
+    ]
+  }
+}

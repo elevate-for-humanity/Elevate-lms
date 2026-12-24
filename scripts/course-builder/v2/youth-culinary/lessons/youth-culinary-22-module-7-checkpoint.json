@@ -1,0 +1,161 @@
+{
+  "slug": "youth-culinary-22-module-7-checkpoint",
+  "moduleSlug": "youth-culinary-nutrition-menus-kitchen-math",
+  "title": "Module 7 Checkpoint: Nutrition, Menus & Kitchen Math",
+  "type": "checkpoint",
+  "durationMinutes": 280,
+  "hourCategory": "Nutrition, Menus & Kitchen Math",
+  "objectives": [
+    "Demonstrate worked scaling, baker's percentages, and label reading to the standard taught in this lesson, with a supervising instructor present.",
+    "Explain, in your own words, the checkpoint samples every calculation type taught in Module 7 and why it matters in a real kitchen.",
+    "Complete a completed checkpoint quiz at 80% or above, with written working shown to your instructor accurately and record the result for instructor review."
+  ],
+  "keyTerms": [
+    {
+      "term": "Portion",
+      "definition": "The amount of a dish served to one person."
+    },
+    {
+      "term": "Cost estimate",
+      "definition": "A written estimate of what a menu or dish costs to make."
+    },
+    {
+      "term": "Fibre",
+      "definition": "The part of plant foods that aids digestion, listed on labels."
+    },
+    {
+      "term": "Sodium",
+      "definition": "Salt content, listed on labels in milligrams per serving."
+    },
+    {
+      "term": "Fortified",
+      "definition": "A food with nutrients added, such as a fortified milk alternative."
+    }
+  ],
+  "contentHtml": "<p><strong>Module 7 Checkpoint: Nutrition, Menus & Kitchen Math.</strong> Welcome to a youth kitchen where every skill is learned with a supervising instructor or trained adult right beside you. In this program you never work alone with knives, hot pans, ovens, fryers, or cleaning chemicals: you ask, you show, and an adult checks before you move on. That supervision is not a lack of trust — professional cooks work in teams too, and calling for a check is a professional habit you are building from day one. This lesson teaches worked scaling, baker's percentages, and label reading. Read slowly, say the steps back in your own words, and stop and ask whenever a word or a step is unclear.</p><p><strong>Why this matters.</strong> Kitchens feed real people, including classmates, families, and guests who trust that the food is safe and well made. Learning the checkpoint samples every calculation type taught in Module 7 protects those people and protects you. A quiz can check what you remember, but a quiz does not establish practical competence: only supervised, repeated practice that an instructor watches and signs off does that. Treat every number in this lesson as a promise you keep, not a suggestion you round off.</p><p><strong>The numbers you must know.</strong> Checkpoint numbers: factor = new servings ÷ original servings; flour is 100% in baker's percentages; 1 cup = 16 tablespoons = 48 teaspoons; 1 gallon = 16 cups; balanced plate 1/2 + 1/4 + 1/4; label totals multiply by servings in the package.</p><p><strong>Procedure — follow these steps in order, with your supervisor.</strong></p><ol><li>Show written working for every calculation question.</li><li>State the conversion factor before multiplying in scaling questions.</li><li>Re-read missed rationales with your instructor.</li><li>Record your score and one calculation to practise again.</li><li>Keep your worked menu plan for your Module 9 portfolio.</li></ol><p><strong>How professionals check their work.</strong> Before you call a task finished, pause and inspect it the way a lead cook would: Is the station clean and dry? Are temperatures, times, and measurements recorded, not guessed? Did you taste or test only in the approved, safe way your instructor showed you — never by touching food that will be served with bare hands, and never by guessing doneness from colour alone? If anything looks, smells, or measures wrong, you do not serve it and you do not hide it: you tell your supervisor right away. Reporting a mistake early is respected in a kitchen; serving a doubtful plate is not.</p><p><strong>Common mistakes and how to fix them.</strong> Rushing is the most common youth-kitchen mistake: hands move faster than eyes. Slow down, set up completely before you start, and keep your workstation in the same order every time so a missing tool is obvious. A second mistake is working from memory instead of the recipe or checklist — professionals use the written standard every service, even for dishes they have made a hundred times. A third mistake is staying silent when you are unsure. Asking 'Can you check this before I continue?' takes five seconds and prevents burns, cuts, wasted food, and food that could make someone sick.</p><p><strong>Practice and reflection.</strong> Your hands-on task for this lesson is a completed checkpoint quiz at 80% or above, with written working shown to your instructor. Work at talking speed, narrate what you are doing as you do it ('Now I am checking the centre temperature'), and let your supervisor correct your grip, stance, or timing in the moment — that correction is the lesson. When you finish, clean as you go and then clean again at the end: wash, rinse, and sanitise surfaces in that order, put every tool back in its marked place, and record what you made, what you measured, and one thing you would do better next time. Kitchens run on that honest record.</p><p><strong>Age-appropriate expectations.</strong> You will not handle, taste, or serve any adult-only drinks or ingredients in this program — recipes here use stock, juice, or vinegar-based alternatives, and any dish that cannot be made that way is demonstrated by an adult or left out. You lift only what you can carry safely with two hands and a clear path, you never run, and you announce yourself around corners and hot pans with a clear 'Behind!' or 'Hot pan!' so the whole team stays safe.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Scaling from 6 servings to 3 uses factor:",
+        "choices": [
+          "×2",
+          "×0.5",
+          "×3",
+          "×1.5"
+        ],
+        "answerIndex": 1,
+        "rationale": "3 ÷ 6 = 0.5.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A recipe for 4 uses 1.5 cups flour. For 12 servings you need:",
+        "choices": [
+          "3 cups",
+          "4.5 cups",
+          "6 cups",
+          "2 cups"
+        ],
+        "answerIndex": 1,
+        "rationale": "Factor ×3, so 1.5 × 3 = 4.5 cups.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Flour 250 g, yeast at 2% is:",
+        "choices": [
+          "2 g",
+          "25 g",
+          "5 g",
+          "50 g"
+        ],
+        "answerIndex": 2,
+        "rationale": "0.02 × 250 = 5 g.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "One gallon equals:",
+        "choices": [
+          "4 cups",
+          "8 cups",
+          "16 cups",
+          "32 cups"
+        ],
+        "answerIndex": 2,
+        "rationale": "1 gallon = 4 quarts = 16 cups.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A label shows 480 mg sodium per serving, 2 servings per pack. Eating the pack gives:",
+        "choices": [
+          "480 mg",
+          "960 mg",
+          "240 mg",
+          "4800 mg"
+        ],
+        "answerIndex": 1,
+        "rationale": "480 × 2 = 960 mg.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Whole grains should be chosen:",
+        "choices": [
+          "Never",
+          "At least half the time",
+          "Only for adults",
+          "Only at breakfast"
+        ],
+        "answerIndex": 1,
+        "rationale": "Make at least half your grains whole grains.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Baker's percentage always sets which ingredient to 100%?",
+        "choices": [
+          "Water",
+          "Salt",
+          "Flour",
+          "Yeast"
+        ],
+        "answerIndex": 2,
+        "rationale": "Flour weight is always 100%.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Doubling a recipe's hot spice exactly can:",
+        "choices": [
+          "Never matter",
+          "Overpower the dish — scale, then taste and adjust with your supervisor",
+          "Be skipped entirely",
+          "Make food unsafe by law"
+        ],
+        "answerIndex": 1,
+        "rationale": "Scale mathematically, then taste and adjust seasoning.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A balanced plate's largest section is:",
+        "choices": [
+          "Protein",
+          "Grains",
+          "Vegetables and fruit",
+          "Dairy"
+        ],
+        "answerIndex": 2,
+        "rationale": "Vegetables and fruit fill half the plate.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A menu plan must list, before service:",
+        "choices": [
+          "Only prices",
+          "Dishes, portions, allergen notes, and cost estimate",
+          "The cook's name only",
+          "Nothing in writing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Menus are planned in writing with allergens noted.",
+        "type": "recall"
+      }
+    ]
+  }
+}

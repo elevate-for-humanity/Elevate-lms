@@ -1,0 +1,105 @@
+{
+  "slug": "welding-smaw-02-electrodes-selection-storage",
+  "moduleSlug": "smaw-stick",
+  "title": "Electrodes: AWS Classification, Selection, and Storage",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "objectives": [
+    "Decode an AWS electrode classification (e.g., E7018) digit by digit",
+    "Select electrodes by position, penetration, and hydrogen requirements — E6010 vs. E7018 vs. E6013",
+    "Apply low-hydrogen storage rules: rod ovens, holding temperatures, and exposure limits"
+  ],
+  "keyTerms": [
+    {
+      "term": "E7018 decoded",
+      "definition": "E = electrode; 70 = 70,000 psi minimum tensile strength; 1 = all positions; 8 = low-hydrogen iron-powder coating, AC/DCEP."
+    },
+    {
+      "term": "E6010",
+      "definition": "Cellulosic electrode: deep-digging arc, fast-freeze slag, all positions, DCEP only; the root-pass and pipe welder's rod."
+    },
+    {
+      "term": "E6011 / E6013",
+      "definition": "E6011 is the AC-capable cousin of E6010; E6013 is a soft-arc, easy-slag rod for sheet metal and light fabrication."
+    },
+    {
+      "term": "Rod oven (holding oven)",
+      "definition": "A heated cabinet holding low-hydrogen electrodes at 250–300°F to keep coatings moisture-free."
+    },
+    {
+      "term": "Hydrogen scale (H4/H8)",
+      "definition": "Diffusible-hydrogen designators: H4 = ≤4 mL hydrogen per 100 g of weld metal — the low-hydrogen requirement for crack-sensitive work."
+    },
+    {
+      "term": "Rebake / reconditioning",
+      "definition": "Re-drying moisture-exposed low-hydrogen electrodes at manufacturer temperatures (typically 500–800°F for a specified time) — or discarding them."
+    }
+  ],
+  "contentHtml": "<p>The AWS classification stamped on every electrode is a complete specification. Read <strong>E7018</strong> left to right: <strong>E</strong> — electrode; <strong>70</strong> — weld metal tensile strength of 70,000 psi minimum; <strong>1</strong> — usable in all positions (2 would mean flat and horizontal only; 4 adds downhill); the last digit(s) — coating and current: <strong>8</strong> means low-hydrogen potassium, iron-powder coating, running AC or DCEP. Optional suffixes add toughness (E7018-1, tested impact at −50°F) and hydrogen limits (H4).</p>\n<p><strong>The working shelf of this program:</strong></p>\n<ol>\n<li><strong>E6010</strong> — cellulosic sodium coating, DCEP only. Deep, digging arc that burns through mill scale and light rust; fast-freezing slag makes it the out-of-position and open-root pipe rod. Spatter and rough bead are normal. Not low-hydrogen.</li>\n<li><strong>E7018</strong> — low-hydrogen, iron powder. Smooth, quiet arc, dense X-ray-quality metal, the structural code rod. Demands dry storage and clean joints; restrikes need the coating tip knocked or filed because the flux forms an insulating sleeve over the core.</li>\n<li><strong>E6011</strong> — E6010's characteristics on AC, for farm-grade machines and painted/rusty repair work.</li>\n<li><strong>E6013</strong> — titania coating, soft arc, shallow penetration, beautiful flat beads on sheet and light angles; the beginner's friend and the wrong rod for anything structural or out-of-position-critical.</li>\n<li><strong>E7014/E7024</strong> — heavy iron-powder, high-deposition flat/horizontal rods for production fillets.</li>\n</ol>\n<p><strong>Diameter selection:</strong> rod diameter should not exceed the thickness of the thinner member for fillets, and position matters — vertical and overhead work tops out at 5/32 in. (3/16 in. for the highly skilled with E7018), because gravity limits puddle size. Common sizes: 3/32 (thin, roots), 1/8 (the program standard), 5/32 (fill passes, flat), 3/16 (flat only, heavy deposition).</p>\n<p><strong>Storage is where E7018 succeeds or fails.</strong> Low-hydrogen coatings absorb atmospheric moisture within hours; that moisture becomes hydrogen in the arc and cracks in the HAZ (Module 2). Rules: hermetically sealed cans until opening; opened electrodes into a holding oven at <strong>250–300°F</strong>; shop-floor exposure limits commonly <strong>4 hours</strong> for E7018 under AWS D1.1 practice (less for H4-critical work); electrodes that got wet, rained on, or sat out beyond limits are rebaked per the manufacturer (often 500–800°F for 1–2 hours) or scrapped — never \"dried\" on top of the machine. Cellulosic rods (E6010) are the exception in the other direction: they need their coating moisture (stored cool and dry but <em>not</em> in the hot oven) or the arc goes harsh and the coating cracks.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In E7018, the '70' and the '1' mean:",
+        "choices": [
+          "70 amps; 1/8 inch",
+          "70,000 psi tensile; all positions",
+          "700°F oven; 1 hour",
+          "70% iron powder; 1 coating layer"
+        ],
+        "answerIndex": 1,
+        "rationale": "70 = 70 ksi minimum tensile strength; the position digit 1 = all positions.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Opened E7018 electrodes are held in a rod oven at:",
+        "choices": [
+          "100–150°F",
+          "250–300°F",
+          "500–800°F continuously",
+          "Room temperature is fine"
+        ],
+        "answerIndex": 1,
+        "rationale": "Holding ovens keep low-hydrogen rods at 250–300°F; rebake temperatures (500–800°F) are a separate reconditioning step.",
+        "type": "recall"
+      },
+      {
+        "prompt": "For an open-root pipe pass in the 5G position, the classic electrode choice is:",
+        "choices": [
+          "E6013",
+          "E7024",
+          "E6010",
+          "E7014"
+        ],
+        "answerIndex": 2,
+        "rationale": "E6010's digging arc and fast-freeze slag make it the standard root rod for pipe.",
+        "type": "recall"
+      },
+      {
+        "prompt": "E7018 left on the bench over a long weekend in a humid shop should be:",
+        "choices": [
+          "Used anyway — the coating protects it",
+          "Rebaked per manufacturer instructions or scrapped before any code work",
+          "Dried with a torch",
+          "Used only for practice coupons, then code work"
+        ],
+        "answerIndex": 1,
+        "rationale": "Moisture-exposed low-hydrogen electrodes must be reconditioned per the manufacturer or discarded; the hydrogen risk is invisible.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why is E6010 NOT stored in the hot rod oven?",
+        "choices": [
+          "It melts",
+          "Its cellulosic coating needs its normal moisture content; oven drying makes the arc harsh and cracks the coating",
+          "It is not an electrode",
+          "Ovens are only for stainless"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cellulosic coatings perform with their manufactured moisture; low-hydrogen storage rules do not apply to them.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "SMAW (Stick) Theory & Lab"
+}

@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-facial-04-massage",
+  "moduleSlug": "facial-techniques-equipment",
+  "title": "Cosmetic Massage: Movements, Draping, and Client Comfort (Competency Q)",
+  "type": "lesson",
+  "durationMinutes": 350,
+  "hourCategory": "Facial Techniques & Equipment Usage",
+  "objectives": [
+    "Perform the five classic massage movements — effleurage, petrissage, tapotement, friction, vibration — with correct pressure and direction",
+    "Apply draping and positioning that keep the client warm, modest, and supported",
+    "Recognize massage contraindications and modify or stop appropriately"
+  ],
+  "keyTerms": [
+    {
+      "term": "Effleurage",
+      "definition": "Long, gliding strokes used to begin, connect, and end massage areas; the movement that applies product and reads tension."
+    },
+    {
+      "term": "Petrissage",
+      "definition": "Kneading and lifting of muscle tissue, used on fuller areas such as the cheeks' masseter region and shoulders."
+    },
+    {
+      "term": "Tapotement",
+      "definition": "Light, rhythmic tapping or hacking movements that stimulate; used sparingly and never over bony or delicate areas."
+    },
+    {
+      "term": "Friction",
+      "definition": "Small, deep circular movements on specific points, used briefly for tension spots."
+    },
+    {
+      "term": "Draping",
+      "definition": "The arrangement of linens protecting client modesty and warmth; only the area being worked is uncovered."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Competency Q covers facial and body massage, and massage is where anatomy becomes touch. The five movements form your vocabulary. Effleurage: long glides that open and close every area and spread product. Petrissage: kneading for muscle bellies — masseter, trapezius, shoulders. Tapotement: brisk, light percussion for stimulation, kept off the orbit, throat, and bony ridges. Friction: small deep circles on a tension point, seconds not minutes. Vibration: fine trembling contact for finishing. Direction follows the anatomy lesson: strokes travel with muscle fiber orientation and toward lymph node groups, with neck drainage last. Pressure grades by structure — feather over the orbit, light-moderate over cheeks, moderate on masseter and shoulders — and the client's feedback outranks your plan.</p><h2>In Depth</h2><p>Comfort is clinical, not decorative. Draping keeps the client warm (treatment rooms run cool for the practitioner) and modest: only the worked area is exposed, linens are secured before you move to a new area, and the bolster supports the knees while the headrest keeps the neck neutral. Ask once at the start ('tell me if pressure is ever too much or too little') and check again at the first pressure change. Massage contraindications modify or stop the work: sunburn, active inflammation or rash in the area, recent injectable treatments (commonly about 2 weeks for the treated area, per provider guidance), contagious skin conditions, and any area the client asks you to skip — consent is continuous and revocable mid-stroke.</p><h2>Procedure and Practice Sequence</h2><ol><li>Demonstrate all five movements on a practice client or model, naming each and its pressure grade as you perform it.</li><li>Sequence a 10-minute facial massage: effleurage opening, petrissage on masseter/shoulders, friction on two tension points, light tapotement on cheeks only, effleurage close, neck drainage last.</li><li>A client had filler injections 6 days ago. State the modification: skip massage over the treated area per the roughly-2-week guidance and document.</li><li>Write the draping checklist: hair protected, chest/shoulders covered, bolster placed, only worked area exposed, linens secured before moving on.</li></ol><h2>Safety, Scope, and Correction</h2><p>Massage never treats medical conditions. You do not claim to fix TMJ disorders, migraines, or sinus disease; you provide cosmetic massage for relaxation and appearance within scope, and pain findings are referred, not worked on harder.</p><h2>Worked Example</h2><p>Mid-massage a client says the jaw work 'hurts in a good way — keep going harder.' You hold pressure at moderate, explain that pain is not the goal and the masseter responds to slow, sustained work rather than force, and check again in a minute — comfort reports guide you, but tissue safety limits you.</p><h2>Supervised Practice</h2><p>Perform the five-movement demonstration and the 10-minute sequence for trainer observation, then recite the draping checklist from memory.</p><h2>Key Terms Review</h2><ul><li><strong>Effleurage</strong> — Long, gliding strokes used to begin, connect, and end massage areas; the movement that applies product and reads tension.</li><li><strong>Petrissage</strong> — Kneading and lifting of muscle tissue, used on fuller areas such as the cheeks' masseter region and shoulders.</li><li><strong>Tapotement</strong> — Light, rhythmic tapping or hacking movements that stimulate; used sparingly and never over bony or delicate areas.</li><li><strong>Friction</strong> — Small, deep circular movements on specific points, used briefly for tension spots.</li><li><strong>Draping</strong> — The arrangement of linens protecting client modesty and warmth; only the area being worked is uncovered.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The movement used to open and close each massage area is:",
+        "choices": [
+          "Petrissage",
+          "Effleurage",
+          "Tapotement",
+          "Friction"
+        ],
+        "answerIndex": 1,
+        "rationale": "Effleurage's long glides begin, connect, and finish areas.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client received filler in the cheeks 6 days ago. Massage over that area should be:",
+        "choices": [
+          "Skipped for now — the lesson guidance is about 2 weeks for treated areas, per provider direction",
+          "Performed with extra pressure",
+          "Performed normally",
+          "Replaced with tapotement"
+        ],
+        "answerIndex": 0,
+        "rationale": "Recent injectables modify massage over the treated area.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Tapotement must never be used over:",
+        "choices": [
+          "The upper back",
+          "The eye orbit, the front of the throat, or bony ridges",
+          "The shoulders",
+          "The masseter"
+        ],
+        "answerIndex": 1,
+        "rationale": "Percussion is for fuller, resilient areas only.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Effleurage\"?",
+        "choices": [
+          "Light, rhythmic tapping or hacking movements that stimulate; used sparingly and never over bony or delicate areas.",
+          "Small, deep circular movements on specific points, used briefly for tension spots.",
+          "Long, gliding strokes used to begin, connect, and end massage areas; the movement that applies product and reads tension.",
+          "Kneading and lifting of muscle tissue, used on fuller areas such as the cheeks' masseter region and shoulders."
+        ],
+        "answerIndex": 2,
+        "rationale": "Effleurage: Long, gliding strokes used to begin, connect, and end massage areas; the movement that applies product and reads tension.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Petrissage\"?",
+        "choices": [
+          "Kneading and lifting of muscle tissue, used on fuller areas such as the cheeks' masseter region and shoulders.",
+          "Long, gliding strokes used to begin, connect, and end massage areas; the movement that applies product and reads tension.",
+          "Light, rhythmic tapping or hacking movements that stimulate; used sparingly and never over bony or delicate areas.",
+          "Small, deep circular movements on specific points, used briefly for tension spots."
+        ],
+        "answerIndex": 0,
+        "rationale": "Petrissage: Kneading and lifting of muscle tissue, used on fuller areas such as the cheeks' masseter region and shoulders.",
+        "type": "recall"
+      }
+    ]
+  }
+}

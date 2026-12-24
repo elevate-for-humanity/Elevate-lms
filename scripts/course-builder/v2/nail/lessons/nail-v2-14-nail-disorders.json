@@ -1,0 +1,105 @@
+{
+  "slug": "nail-v2-14-nail-disorders",
+  "moduleSlug": "nail-v2-m04-nail-anatomy-disorders",
+  "title": "Nail Disorders: Recognize, Describe, and Work Within Scope",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "hourCategory": "Nail Anatomy & Disorders",
+  "objectives": [
+    "Recognize common nail disorders: onycholysis, leukonychia, Beau's lines, ridging, hangnails, brittle nails, discoloration",
+    "Distinguish a disorder (often serviceable with modification) from a disease (refer out)",
+    "Record observations in factual, non-diagnostic language"
+  ],
+  "keyTerms": [
+    {
+      "term": "Onycholysis",
+      "definition": "Separation of the plate from the bed, seen as a white/opaque area from the free edge inward; creates a pocket where moisture and Pseudomonas collect."
+    },
+    {
+      "term": "Leukonychia",
+      "definition": "White spots or streaks in the plate, usually from minor matrix trauma; harmless and grows out."
+    },
+    {
+      "term": "Beau's lines",
+      "definition": "Horizontal grooves across the plate from a temporary growth interruption (illness, injury, stress) at the matrix."
+    },
+    {
+      "term": "Hangnail",
+      "definition": "A torn strip of skin at the nail fold; the only 'cutting' near the fold that is in scope \u2014 the dead, torn skin only."
+    },
+    {
+      "term": "Melanonychia",
+      "definition": "Brown/black pigmentation in the plate; a new or changing dark band, especially on one nail, is a refer-out."
+    },
+    {
+      "term": "Disorder vs. disease",
+      "definition": "A disorder is an abnormal condition often cosmetic/manageable; a disease involves infection or pathology \u2014 diseases are referred, never serviced over."
+    }
+  ],
+  "contentHtml": "<p>Your job with nail conditions is a three-verb discipline: <strong>recognize, describe, refer or proceed</strong> \u2014 never diagnose. Disorders first: conditions you will see weekly that are usually serviceable with judgment.</p>\n<ul>\n<li><strong>Onycholysis</strong> \u2014 plate lifting from the bed, white from the free edge. Causes: trauma, aggressive under-edge cleaning, allergy, over-long enhancements leveraging the tip. Service rule: keep it short, dry and uncovered or minimally covered per mentor direction \u2014 a sealed enhancement over a lift traps moisture and invites Pseudomonas. The green-black discoloration that can follow is bacterial, and a discolored, lifted nail is referred if it worsens or spreads.</li>\n<li><strong>Leukonychia</strong> \u2014 white spots from knocks to the matrix. Harmless; grows out at 3 mm/month; polish may cover it after you note it.</li>\n<li><strong>Beau's lines / ridging</strong> \u2014 grooves recording a past growth interruption; vertical ridging increases with age and dryness. Buff gently; never file a groove flat \u2014 you would thin the whole plate to the depth of the defect.</li>\n<li><strong>Brittle, splitting nails (onychoschizia)</strong> \u2014 usually water, solvents and age. Oil, shorter length, gentler products; improvements are measured in months of new growth.</li>\n<li><strong>Hangnails</strong> \u2014 torn dead skin at the fold. Trim only the torn, dead strip with a disinfected nipper; cutting living fold skin is out of scope and is how infections start.</li>\n<li><strong>Discoloration</strong> \u2014 yellow from polish pigment (surface, buffs off lightly), nicotine, or age; brown/black bands (melanonychia) are the serious one: a <em>new, single-nail, changing dark band</em> is always referred promptly \u2014 it can, rarely, be melanoma, and 'rarely' is not yours to gamble.</li>\n</ul>\n<p><strong>Recording.</strong> Write observations, not diagnoses: 'White opaque area, distal third, left ring fingernail; client reports catching it on a door two weeks ago' \u2014 never 'client has onycholysis.' The chart describes; the physician diagnoses. That sentence structure protects the client and your license at the same time.</p><p>A word on the most common disorder conversation you will have: the client who wants a disorder 'fixed today.' Brittle nails, ridges and growing-out damage all share the same honest answer \u2014 the plate you see was made months ago, and improvement arrives at 3 millimeters a month with the new growth, protected by the habits and products you set up today. Sell the timeline truthfully and the client becomes a partner in the plan; promise an instant transformation and you have scheduled a disappointed complaint for next month. Disorder management is largely expectation management backed by keratin biology, which is why this lesson sits in the anatomy module and not in sales training.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Onycholysis is:",
+        "choices": [
+          "A fungal infection",
+          "Separation of the nail plate from the bed",
+          "White spots in the plate",
+          "A groove across the nail"
+        ],
+        "answerIndex": 1,
+        "rationale": "Onycholysis = plate separating from bed, usually starting at the free edge.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client has a lifted, moisture-trapping enhancement over an onycholytic nail. Best action:",
+        "choices": [
+          "Seal it with a fresh full enhancement",
+          "Keep the nail short and dry, avoid trapping moisture, per mentor direction",
+          "Apply antifungal polish and continue",
+          "Ignore it if it doesn't hurt"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sealing over a lift traps moisture and invites Pseudomonas growth.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which finding is an always-refer-out?",
+        "choices": [
+          "White spots after a knock",
+          "A new, changing dark band on a single nail",
+          "Vertical ridges on an older client",
+          "Yellow tint from red polish"
+        ],
+        "answerIndex": 1,
+        "rationale": "A new/changing single-nail dark band can rarely be melanoma \u2014 prompt referral.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Correct chart language is:",
+        "choices": [
+          "'Client has onycholysis'",
+          "'White opaque area, distal third of left ring nail; client reports door injury two weeks ago'",
+          "'Fungal nail, mild'",
+          "'Normal nail' when you see lifting"
+        ],
+        "answerIndex": 1,
+        "rationale": "Record observations and client reports; never record diagnoses.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A hangnail may be trimmed by:",
+        "choices": [
+          "Cutting the living fold back neatly",
+          "Removing only the torn, dead strip of skin with a disinfected nipper",
+          "Pulling it off with fingers",
+          "Filing it down with a 100-grit file"
+        ],
+        "answerIndex": 1,
+        "rationale": "Only the dead torn strip is in scope; living tissue is never cut.",
+        "type": "recall"
+      }
+    ]
+  }
+}

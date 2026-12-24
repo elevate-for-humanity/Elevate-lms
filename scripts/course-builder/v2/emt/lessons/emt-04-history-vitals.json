@@ -1,0 +1,105 @@
+{
+  "slug": "emt-04-history-vitals",
+  "moduleSlug": "emt-patient-assessment",
+  "title": "History Taking and Vital Signs: SAMPLE, OPQRST, and the Numbers",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "hourCategory": "Patient Assessment",
+  "objectives": [
+    "Obtain a complete SAMPLE history and an OPQRST pain history from patients and proxies.",
+    "Measure and interpret vital signs \u2014 pulse, respirations, blood pressure, SpO\u2082, pupils, glucose \u2014 against normal ranges by age.",
+    "Calculate a Glasgow Coma Scale score from eye, verbal, and motor findings."
+  ],
+  "keyTerms": [
+    {
+      "term": "SAMPLE",
+      "definition": "The history mnemonic: Signs/Symptoms, Allergies, Medications, Past pertinent history, Last oral intake, Events leading up."
+    },
+    {
+      "term": "OPQRST",
+      "definition": "The pain history mnemonic: Onset, Provocation/Palliation, Quality, Radiation, Severity (0\u201310), Time."
+    },
+    {
+      "term": "Glasgow Coma Scale (GCS)",
+      "definition": "A 3\u201315 score from eye (4), verbal (5), and motor (6) responses; 8 or less indicates severe brain dysfunction \u2014 'less than 8, intubate' is the ALS reminder."
+    },
+    {
+      "term": "Baseline vital signs",
+      "definition": "The first full set of vitals taken on a patient, against which all later sets are trended."
+    },
+    {
+      "term": "Trend",
+      "definition": "The direction vital signs move over serial measurements \u2014 more informative than any single set."
+    },
+    {
+      "term": "Capillary refill",
+      "definition": "Time for color to return after blanching the nail bed; under 2 seconds is normal in children and a useful perfusion sign."
+    }
+  ],
+  "contentHtml": "<p>The primary assessment finds the threats; the history and vitals explain them and predict where they are going. This lesson teaches the two history frameworks and every number you will chart, with the normal ranges by age that turn numbers into judgments.</p>\n<p><strong>SAMPLE and OPQRST.</strong> SAMPLE structures every history: <em>Signs and Symptoms</em> (what you find and what the patient reports), <em>Allergies</em> (medications, foods, latex \u2014 and the reaction), <em>Medications</em> (prescribed, over-the-counter, recreational \u2014 and whether taken today), <em>Past pertinent medical history</em>, <em>Last oral intake</em> (what and when \u2014 critical for surgery and for the diabetic), and <em>Events</em> leading to the call. OPQRST dissects pain and many symptoms: <em>Onset</em> (sudden or gradual, what they were doing), <em>Provocation/Palliation</em> (what worsens or relieves), <em>Quality</em> (sharp, dull, crushing, tearing \u2014 in the patient's words), <em>Radiation</em> (where it travels), <em>Severity</em> (0\u201310, and compared with prior episodes), <em>Time</em> (when it began, constant or intermittent). Ask open questions first, then narrow. Interview the room as well as the patient: family, medication lists on the refrigerator, and the bystander who saw the fall.</p>\n<p><strong>Vital signs \u2014 the numbers.</strong> Normal resting ranges: <strong>Adults</strong> \u2014 pulse 60\u2013100, respirations 12\u201320, systolic BP 90\u2013120, SpO\u2082 94\u2013100%, pupils equal and reactive. <strong>School-age child (6\u201312)</strong> \u2014 pulse 70\u2013120, respirations 18\u201330, systolic roughly 80\u2013110. <strong>Toddler (1\u20133)</strong> \u2014 pulse 90\u2013150, respirations 24\u201340. <strong>Infant (under 1)</strong> \u2014 pulse 100\u2013160, respirations 30\u201360, systolic roughly 70\u2013100. A quick systolic estimate for children over 1 year: 70 + (2 \u00d7 age in years) is the lower-limit guide \u2014 a 4-year-old should hold a systolic of at least about 78. Count respirations for a full 30 seconds (60 in infants) without announcing it, or the patient will perform for you. Take blood pressure by cuff sized to the arm \u2014 too small a cuff reads falsely high \u2014 and by palpation when noise defeats auscultation (a palpated systolic only, charted as such). Temperature is taken when the story suggests fever, sepsis, or environmental exposure.</p>\n<p><strong>Glasgow Coma Scale \u2014 worked examples.</strong> GCS sums three best responses. <em>Eye</em> (4): spontaneous 4, to voice 3, to pain 2, none 1. <em>Verbal</em> (5): oriented 5, confused conversation 4, inappropriate words 3, incomprehensible sounds 2, none 1. <em>Motor</em> (6): obeys commands 6, localizes pain 5, withdraws 4, flexion (decorticate) 3, extension (decerebrate) 2, none 1. Example 1: a fall patient opens eyes to voice (3), answers confused (4), and localizes pain (5): GCS = 3 + 4 + 5 = <strong>12</strong>. Example 2: a post-overdose patient opens eyes to pain (2), moans (2), and withdraws (4): GCS = 2 + 2 + 4 = <strong>8</strong> \u2014 the threshold of severe dysfunction, a high-priority airway patient. Example 3: a patient with spontaneous eye opening (4), oriented speech (5), obeying commands (6) scores <strong>15</strong>. Chart the components (E3 V4 M5 = 12), not just the total, because the components trend the story. In children under 2, use the pediatric verbal scale (coos and smiles score high; inconsolable crying scores low). Pupils: chart size in millimeters, equality, and reactivity \u2014 a fixed, dilated pupil in a head-injured patient is a herniation warning until proven otherwise. Glucose: check it on every altered patient; under 70 mg/dL is hypoglycemia requiring treatment in Module 7.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A 4-year-old's minimum expected systolic BP by the 70 + 2\u00d7age guide is about:",
+        "choices": [
+          "58 mmHg",
+          "78 mmHg",
+          "98 mmHg",
+          "118 mmHg"
+        ],
+        "answerIndex": 1,
+        "rationale": "70 + (2 \u00d7 4) = 78 mmHg as the lower-limit guide for a 4-year-old.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A patient opens eyes to pain, makes incomprehensible sounds, and shows abnormal flexion. The GCS is:",
+        "choices": [
+          "6",
+          "7",
+          "9",
+          "11"
+        ],
+        "answerIndex": 1,
+        "rationale": "Eye 2 + Verbal 2 + Motor (flexion) 3 = 7 \u2014 severe dysfunction.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The 'L' in SAMPLE stands for:",
+        "choices": [
+          "Level of consciousness",
+          "Last oral intake",
+          "Lung sounds",
+          "Legal next of kin"
+        ],
+        "answerIndex": 1,
+        "rationale": "SAMPLE: Signs/Symptoms, Allergies, Medications, Past history, Last oral intake, Events.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Normal respiratory rate for a resting infant is:",
+        "choices": [
+          "12\u201320",
+          "18\u201324",
+          "30\u201360",
+          "8\u201312"
+        ],
+        "answerIndex": 2,
+        "rationale": "Infants breathe 30\u201360 times per minute at rest; adults 12\u201320.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why count respirations without telling the patient?",
+        "choices": [
+          "It saves time",
+          "Patients who know their breathing is counted alter it",
+          "It is required by law",
+          "To test the patient's hearing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Announced counting changes the rate. Count discreetly, ideally while appearing to take the pulse.",
+        "type": "recall"
+      }
+    ]
+  }
+}

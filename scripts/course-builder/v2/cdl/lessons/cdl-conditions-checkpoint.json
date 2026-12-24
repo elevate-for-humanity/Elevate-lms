@@ -1,0 +1,161 @@
+{
+  "slug": "cdl-conditions-checkpoint",
+  "moduleSlug": "cdl-special-conditions",
+  "title": "Checkpoint: Special Conditions & Emergencies",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Driving in Special Conditions",
+  "objectives": [
+    "Confirm night, weather, grade, and emergency doctrine",
+    "State the night, fog, and ice doctrines and their speed rules",
+    "Recite the five emergency scripts in order without prompts"
+  ],
+  "keyTerms": [
+    {
+      "term": "Overdriving headlights",
+      "definition": "Stopping distance longer than visible distance."
+    },
+    {
+      "term": "Snub and gear",
+      "definition": "The grade energy-management pair."
+    },
+    {
+      "term": "Undo the input",
+      "definition": "The first move in most skid recoveries."
+    },
+    {
+      "term": "Script fluency",
+      "definition": "The ability to recite and execute an emergency procedure without deliberation."
+    },
+    {
+      "term": "Condition cluster",
+      "definition": "A pattern of checkpoint misses within one condition family, directing restudy."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers Module 7: night speed versus headlight distance and glare discipline, rain and hydroplaning, fog doctrine and the exit rule, ice and black-ice recognition with chain awareness, grade energy management (gear before descent, snub rhythm, fade signs, escape ramps), and the emergency scripts for skids, trailer swing, blowouts, brake and steering failure, and post-crash duties. Score at least 80%. These lessons describe the days that define careers; the checkpoint is where you prove the scripts are loaded before the day arrives.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "On low beams (≈250 ft of light), which speed keeps stopping distance inside visible distance?",
+        "choices": [
+          "55 mph",
+          "65 mph",
+          "Roughly 45 mph or less",
+          "Any speed with good brakes"
+        ],
+        "answerIndex": 2,
+        "rationale": "Stopping must fit inside the light.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Hydroplaning recovery begins with what?",
+        "choices": [
+          "Firm braking",
+          "Easing off the throttle with no sudden inputs",
+          "Steering to the shoulder",
+          "Downshifting"
+        ],
+        "answerIndex": 1,
+        "rationale": "Bleed speed; inputs wait for grip.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Fog so thick you cannot see the road edge at safe speed — the correct action is what?",
+        "choices": [
+          "Follow another vehicle's lights closely",
+          "Leave the road entirely and park clear of traffic",
+          "Stop in the lane with flashers on",
+          "Speed up to clear the fog bank"
+        ],
+        "answerIndex": 1,
+        "rationale": "Get completely off the road.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Bridges freeze first because what?",
+        "choices": [
+          "They are higher",
+          "Cold air reaches the deck from above and below",
+          "They are steel",
+          "Traffic polishes them"
+        ],
+        "answerIndex": 1,
+        "rationale": "Deck exposed top and bottom.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The descent gear is chosen when?",
+        "choices": [
+          "At the brake-check area / top of the grade",
+          "When brakes first smell hot",
+          "At the first escape ramp",
+          "After the first snub fails"
+        ],
+        "answerIndex": 0,
+        "rationale": "Before the descent begins.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Brake fade's early signs include what?",
+        "choices": [
+          "A firmer pedal",
+          "Hot-brake smell, smoke at wheels, more pedal effort for the same effect",
+          "Cooler drums",
+          "Better stopping"
+        ],
+        "answerIndex": 1,
+        "rationale": "Smell, smoke, effort.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A drive-wheel skid's recovery starts with what?",
+        "choices": [
+          "More brake",
+          "Release brakes and declutch; steer to regain rolling traction",
+          "Trailer brake",
+          "Accelerator"
+        ],
+        "answerIndex": 1,
+        "rationale": "Free the wheels first.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In a trailer swing you must not use what?",
+        "choices": [
+          "Mirrors",
+          "The trailer hand brake to lock the trailer wheels",
+          "The steering wheel",
+          "The throttle gently"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hand brake deepens the swing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Steer-tire blowout: after gripping the wheel you do what?",
+        "choices": [
+          "Brake hard",
+          "Ease off throttle, hold straight, brake gently as speed falls",
+          "Turn off the engine",
+          "Shift to neutral and coast fast"
+        ],
+        "answerIndex": 1,
+        "rationale": "Control, bleed speed, gentle stop.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Post-crash, the driver's first duties are what?",
+        "choices": [
+          "Leave if able",
+          "Stop, secure, protect the scene, assist, notify",
+          "Call the consignee first",
+          "Move vehicles before police arrive in all cases"
+        ],
+        "answerIndex": 1,
+        "rationale": "The legal sequence.",
+        "type": "recall"
+      }
+    ]
+  }
+}

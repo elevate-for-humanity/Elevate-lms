@@ -1,0 +1,617 @@
+{
+  "slug": "cna-final-exam",
+  "moduleSlug": "cna-exam-prep",
+  "title": "Final Examination: Comprehensive CNA Knowledge",
+  "type": "exam",
+  "durationMinutes": 120,
+  "hourCategory": "State Exam Preparation",
+  "objectives": [
+    "Demonstrate comprehensive recall of terminology and standards across all twelve modules",
+    "Apply safety, rights, and reporting rules to cross-module scenarios",
+    "Meet the 80% standard required to complete the knowledge portion of the program"
+  ],
+  "keyTerms": [
+    {
+      "term": "Scope of practice",
+      "definition": "The set of tasks a CNA is legally permitted and trained to perform, defined by state rules and the care plan."
+    },
+    {
+      "term": "Delegation",
+      "definition": "A licensed nurse assigning a task within CNA scope to a CNA, retaining accountability for the outcome."
+    },
+    {
+      "term": "Care plan",
+      "definition": "The individualized written plan that states each resident's needs, goals, and the care the team will provide."
+    },
+    {
+      "term": "Chain of command",
+      "definition": "The ordered line of reporting from CNA to charge nurse to manager to provider."
+    },
+    {
+      "term": "Accountability",
+      "definition": "Being answerable for your own actions, observations, and documentation."
+    }
+  ],
+  "contentHtml": "<p>This final examination samples all twelve modules of the CNA program in proportion to their hours: role and rights, infection control and safety, anatomy and common conditions, vital signs, personal care, nutrition and elimination, mobility, restorative care, dementia care, end-of-life care, clinical practicum judgment, and exam preparation. It contains 48 questions and requires 80% to pass. It is a knowledge examination only — passing it does not establish hands-on competence and does not replace the supervised in-person clinical practicum or the Indiana state competency evaluation, both of which must also be completed. Answer each question with the response that best protects the resident's safety, rights, and dignity, using the numeric standards taught in this course.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Final examination (Role of the CNA, Communication & Resident Rights): a charge nurse asks you to explain 'Scope of practice' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "The set of tasks a CNA is legally permitted and trained to perform, defined by state rules and the care plan.",
+          "A reporting structure: Situation, Background, Assessment, Recommendation.",
+          "Microorganisms in blood that cause disease — hepatitis B and C and HIV are the key examples.",
+          "Low blood sugar: shakiness, sweating, confusion; fast onset in diabetes."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Scope of practice': The set of tasks a CNA is legally permitted and trained to perform, defined by state rules and the care plan. This item samples the Role of the CNA, Communication & Resident Rights module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Role of the CNA, Communication & Resident Rights): a charge nurse asks you to explain 'Care plan' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "The individualized written plan that states each resident's needs, goals, and the care the team will provide.",
+          "Treating all blood and body fluids from every resident as potentially infectious, every time.",
+          "A place where bone lies close to skin — sacrum, heels, elbows — where pressure injuries start.",
+          "The sounds heard through the stethoscope that mark systolic and diastolic pressures."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Care plan': The individualized written plan that states each resident's needs, goals, and the care the team will provide. This item samples the Role of the CNA, Communication & Resident Rights module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Role of the CNA, Communication & Resident Rights): a charge nurse asks you to explain 'Accountability' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Being answerable for your own actions, observations, and documentation.",
+          "Extinguisher use: Pull the pin, Aim at the base, Squeeze, Sweep side to side.",
+          "Having a fever — temperature of 100.4°F (38°C) or higher.",
+          "Washing and thoroughly drying areas where skin touches skin, where moisture causes breakdown."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Accountability': Being answerable for your own actions, observations, and documentation. This item samples the Role of the CNA, Communication & Resident Rights module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Role of the CNA, Communication & Resident Rights): a charge nurse asks you to explain 'Objective data' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Information obtained by observation and measurement: vitals, amounts, behaviors seen.",
+          "Swelling from excess fluid in tissues, often in ankles and feet in heart failure.",
+          "The height-measuring device attached to an upright scale.",
+          "The correct term for an adult incontinence product — never 'diaper.'"
+        ],
+        "answerIndex": 0,
+        "rationale": "'Objective data': Information obtained by observation and measurement: vitals, amounts, behaviors seen. This item samples the Role of the CNA, Communication & Resident Rights module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Infection Control & Safety): a charge nurse asks you to explain 'Standard precautions' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Treating all blood and body fluids from every resident as potentially infectious, every time.",
+          "Failure to provide the care, food, fluids, or supervision a resident needs.",
+          "Bending a joint / straightening a joint.",
+          "Pulse felt at the wrist on the thumb side, the standard CNA site."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Standard precautions': Treating all blood and body fluids from every resident as potentially infectious, every time. This item samples the Infection Control & Safety module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Infection Control & Safety): a charge nurse asks you to explain 'C. difficile' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "A spore-forming bacterium causing severe diarrhea; its spores resist alcohol rub and require soap-and-water washing.",
+          "Microorganisms in blood that cause disease — hepatitis B and C and HIV are the key examples.",
+          "Low blood sugar: shakiness, sweating, confusion; fast onset in diabetes.",
+          "Body mass index: kilograms divided by height in meters squared."
+        ],
+        "answerIndex": 0,
+        "rationale": "'C. difficile': A spore-forming bacterium causing severe diarrhea; its spores resist alcohol rub and require soap-and-water washing. This item samples the Infection Control & Safety module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Infection Control & Safety): a charge nurse asks you to explain 'Contact precautions' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Gown and gloves for all entry, used for infections spread by touch such as MRSA and C. difficile.",
+          "A place where bone lies close to skin — sacrum, heels, elbows — where pressure injuries start.",
+          "The sounds heard through the stethoscope that mark systolic and diastolic pressures.",
+          "The side weakened by stroke or injury — dressed first, undressed last."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Contact precautions': Gown and gloves for all entry, used for infections spread by touch such as MRSA and C. difficile. This item samples the Infection Control & Safety module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Infection Control & Safety): a charge nurse asks you to explain 'Airborne precautions' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Fit-tested respirator and negative-pressure room for infections carried on small airborne particles, such as TB.",
+          "Having a fever — temperature of 100.4°F (38°C) or higher.",
+          "Washing and thoroughly drying areas where skin touches skin, where moisture causes breakdown.",
+          "Foods ground or chopped to require minimal chewing."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Airborne precautions': Fit-tested respirator and negative-pressure room for infections carried on small airborne particles, such as TB. This item samples the Infection Control & Safety module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Anatomy, Body Systems & Common Conditions): a charge nurse asks you to explain 'Osteoporosis' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Loss of bone density making bones fragile and fracture-prone.",
+          "An infection a resident acquires during care in a facility.",
+          "Breathlessness when lying flat, relieved by sitting up.",
+          "Setting a scale to zero (accounting for a chair or pad) before weighing."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Osteoporosis': Loss of bone density making bones fragile and fracture-prone. This item samples the Anatomy, Body Systems & Common Conditions module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Anatomy, Body Systems & Common Conditions): a charge nurse asks you to explain 'Bony prominence' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "A place where bone lies close to skin — sacrum, heels, elbows — where pressure injuries start.",
+          "Bending a joint / straightening a joint.",
+          "Pulse felt at the wrist on the thumb side, the standard CNA site.",
+          "A medication such as warfarin that slows clotting — shaving uses an electric razor."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Bony prominence': A place where bone lies close to skin — sacrum, heels, elbows — where pressure injuries start. This item samples the Anatomy, Body Systems & Common Conditions module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Anatomy, Body Systems & Common Conditions): a charge nurse asks you to explain 'Cyanosis' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Bluish discoloration of lips, nail beds, or skin signaling low oxygen.",
+          "Low blood sugar: shakiness, sweating, confusion; fast onset in diabetes.",
+          "Body mass index: kilograms divided by height in meters squared.",
+          "Thorough cleaning of a unit after discharge before a new resident uses it."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Cyanosis': Bluish discoloration of lips, nail beds, or skin signaling low oxygen. This item samples the Anatomy, Body Systems & Common Conditions module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Anatomy, Body Systems & Common Conditions): a charge nurse asks you to explain 'Edema' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Swelling from excess fluid in tissues, often in ankles and feet in heart failure.",
+          "The sounds heard through the stethoscope that mark systolic and diastolic pressures.",
+          "The side weakened by stroke or injury — dressed first, undressed last.",
+          "Ice chips count as half their volume in water (120 mL of chips ≈ 60 mL)."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Edema': Swelling from excess fluid in tissues, often in ankles and feet in heart failure. This item samples the Anatomy, Body Systems & Common Conditions module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Vital Signs & Measurement): a charge nurse asks you to explain 'Radial pulse' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Pulse felt at the wrist on the thumb side, the standard CNA site.",
+          "Fire response sequence: Rescue, Activate alarm, Contain, Extinguish.",
+          "Measurable fluid leaving the body — urine, vomitus, drainage, liquid stool.",
+          "A light blanket covering the resident during a bath, exposing only the area being washed."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Radial pulse': Pulse felt at the wrist on the thumb side, the standard CNA site. This item samples the Vital Signs & Measurement module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Vital Signs & Measurement): a charge nurse asks you to explain 'Systolic pressure' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Pressure in the arteries when the heart contracts — the top number.",
+          "Breathlessness when lying flat, relieved by sitting up.",
+          "Setting a scale to zero (accounting for a chair or pad) before weighing.",
+          "Permanent shortening of a muscle or joint limiting movement — never forced."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Systolic pressure': Pressure in the arteries when the heart contracts — the top number. This item samples the Vital Signs & Measurement module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Vital Signs & Measurement): a charge nurse asks you to explain 'Korotkoff sounds' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "The sounds heard through the stethoscope that mark systolic and diastolic pressures.",
+          "Pulse felt at the wrist on the thumb side, the standard CNA site.",
+          "A medication such as warfarin that slows clotting — shaving uses an electric razor.",
+          "A physician-ordered daily fluid limit, common in heart and kidney failure."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Korotkoff sounds': The sounds heard through the stethoscope that mark systolic and diastolic pressures. This item samples the Vital Signs & Measurement module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Vital Signs & Measurement): a charge nurse asks you to explain 'Orthostatic hypotension' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "A drop in blood pressure on standing that causes dizziness and fall risk.",
+          "Body mass index: kilograms divided by height in meters squared.",
+          "Thorough cleaning of a unit after discharge before a new resident uses it.",
+          "The area under your feet; wider and staggered means more stable."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Orthostatic hypotension': A drop in blood pressure on standing that causes dizziness and fall risk. This item samples the Vital Signs & Measurement module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Personal Care Skills): a charge nurse asks you to explain 'Scald' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "A burn from hot liquid — prevented by verifying bath water at 100–105°F.",
+          "The skin, hair, and nails — the body's outer protective barrier.",
+          "Pressure when the heart relaxes between beats — the bottom number.",
+          "Bad breath / inflammation of the mouth — both are observed and reported."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Scald': A burn from hot liquid — prevented by verifying bath water at 100–105°F. This item samples the Personal Care Skills module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Personal Care Skills): a charge nurse asks you to explain 'Anticoagulant' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "A medication such as warfarin that slows clotting — shaving uses an electric razor.",
+          "Measurable fluid leaving the body — urine, vomitus, drainage, liquid stool.",
+          "A light blanket covering the resident during a bath, exposing only the area being washed.",
+          "Nothing by mouth — no food, fluid, ice, or oral medication unless the order changes."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Anticoagulant': A medication such as warfarin that slows clotting — shaving uses an electric razor. This item samples the Personal Care Skills module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Personal Care Skills): a charge nurse asks you to explain 'Toothette / suction toothbrush' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Foam or suction oral-care devices used for unconscious or dysphagic residents.",
+          "Setting a scale to zero (accounting for a chair or pad) before weighing.",
+          "Permanent shortening of a muscle or joint limiting movement — never forced.",
+          "A tube draining the bladder continuously into a closed collection bag."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Toothette / suction toothbrush': Foam or suction oral-care devices used for unconscious or dysphagic residents. This item samples the Personal Care Skills module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Personal Care Skills): a charge nurse asks you to explain 'Affected (weak) side' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "The side weakened by stroke or injury — dressed first, undressed last.",
+          "A medication such as warfarin that slows clotting — shaving uses an electric razor.",
+          "A physician-ordered daily fluid limit, common in heart and kidney failure.",
+          "Sitting at the bed's edge with feet supported before standing, to stabilize blood pressure."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Affected (weak) side': The side weakened by stroke or injury — dressed first, undressed last. This item samples the Personal Care Skills module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Nutrition, Hydration & Elimination): a charge nurse asks you to explain 'Intake' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "All fluid entering the body that can be measured, recorded in milliliters.",
+          "Difficulty swallowing, raising aspiration risk.",
+          "1 kg = 2.2 lb; pounds ÷ 2.2 gives kilograms.",
+          "A bed made with the resident in it, using rolling technique and far-side security."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Intake': All fluid entering the body that can be measured, recorded in milliliters. This item samples the Nutrition, Hydration & Elimination module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Nutrition, Hydration & Elimination): a charge nurse asks you to explain 'Graduate' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "A calibrated measuring container used to measure fluid volumes accurately.",
+          "Pressure when the heart relaxes between beats — the bottom number.",
+          "Bad breath / inflammation of the mouth — both are observed and reported.",
+          "A calibrated measuring container used to measure fluid volumes accurately."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Graduate': A calibrated measuring container used to measure fluid volumes accurately. This item samples the Nutrition, Hydration & Elimination module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Nutrition, Hydration & Elimination): a charge nurse asks you to explain 'Oliguria' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Abnormally low urine output — under about 30 mL per hour in an adult.",
+          "A light blanket covering the resident during a bath, exposing only the area being washed.",
+          "Nothing by mouth — no food, fluid, ice, or oral medication unless the order changes.",
+          "A device (e.g., Hoyer-type) that lifts a non-weight-bearing resident, requiring two staff."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Oliguria': Abnormally low urine output — under about 30 mL per hour in an adult. This item samples the Nutrition, Hydration & Elimination module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Nutrition, Hydration & Elimination): a charge nurse asks you to explain 'Indwelling (Foley) catheter' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "A tube draining the bladder continuously into a closed collection bag.",
+          "Permanent shortening of a muscle or joint limiting movement — never forced.",
+          "A tube draining the bladder continuously into a closed collection bag.",
+          "Walking as therapy and care, with distance and tolerance documented."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Indwelling (Foley) catheter': A tube draining the bladder continuously into a closed collection bag. This item samples the Nutrition, Hydration & Elimination module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Mobility, Transfers & Positioning): a charge nurse asks you to explain 'Stand-pivot transfer' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "A transfer for a resident who can bear weight and stand, pivoting between surfaces.",
+          "Pulse counted with a stethoscope over the heart's apex for a full minute.",
+          "Side positioning, small fluid amounts, and suction equipment when cleaning the mouth of a resident who cannot swallow safely.",
+          "Entry of food or liquid into the airway during swallowing."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Stand-pivot transfer': A transfer for a resident who can bear weight and stand, pivoting between surfaces. This item samples the Mobility, Transfers & Positioning module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Mobility, Transfers & Positioning): a charge nurse asks you to explain 'Orthostatic hypotension' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Blood-pressure drop on standing causing dizziness — the reason for dangling and steadying.",
+          "1 kg = 2.2 lb; pounds ÷ 2.2 gives kilograms.",
+          "A bed made with the resident in it, using rolling technique and far-side security.",
+          "Inability to empty the bladder — no void in 6–8 hours is reported."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Orthostatic hypotension': Blood-pressure drop on standing causing dizziness — the reason for dangling and steadying. This item samples the Mobility, Transfers & Positioning module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Mobility, Transfers & Positioning): a charge nurse asks you to explain 'Fowler's position' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Head of bed elevated 45–60 degrees (semi-Fowler's is 30–45).",
+          "Bad breath / inflammation of the mouth — both are observed and reported.",
+          "A calibrated measuring container used to measure fluid volumes accurately.",
+          "Head of bed elevated 45–60 degrees (semi-Fowler's is 30–45)."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Fowler's position': Head of bed elevated 45–60 degrees (semi-Fowler's is 30–45). This item samples the Mobility, Transfers & Positioning module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Mobility, Transfers & Positioning): a charge nurse asks you to explain 'Shear' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Skin layers sliding against each other when a resident is dragged, damaging deep tissue.",
+          "Nothing by mouth — no food, fluid, ice, or oral medication unless the order changes.",
+          "A device (e.g., Hoyer-type) that lifts a non-weight-bearing resident, requiring two staff.",
+          "The bowel activity increase after meals — the best scheduled toileting time."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Shear': Skin layers sliding against each other when a resident is dragged, damaging deep tissue. This item samples the Mobility, Transfers & Positioning module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Restorative Care & Range of Motion): a charge nurse asks you to explain 'Assist level' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "The graded amount of help a resident needs: supervision, set-up, partial, total.",
+          "A drop in blood pressure on standing that causes dizziness and fall risk.",
+          "A protective ointment applied to intact skin to shield it from moisture.",
+          "A low-profile bedpan used for residents with hip fractures or very limited mobility."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Assist level': The graded amount of help a resident needs: supervision, set-up, partial, total. This item samples the Restorative Care & Range of Motion module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Restorative Care & Range of Motion): a charge nurse asks you to explain 'Bladder retraining' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Scheduled toileting plus adequate fluids to rebuild continence.",
+          "Side positioning, small fluid amounts, and suction equipment when cleaning the mouth of a resident who cannot swallow safely.",
+          "Entry of food or liquid into the airway during swallowing.",
+          "A transfer for a resident who can bear weight and stand, pivoting between surfaces."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Bladder retraining': Scheduled toileting plus adequate fluids to rebuild continence. This item samples the Restorative Care & Range of Motion module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Restorative Care & Range of Motion): a charge nurse asks you to explain 'Active-assistive ROM' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "The resident moves as much as possible and the CNA completes the movement.",
+          "A bed made with the resident in it, using rolling technique and far-side security.",
+          "Inability to empty the bladder — no void in 6–8 hours is reported.",
+          "Shortening and stiffening of muscle/joint tissue from immobility, preventable with ROM."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Active-assistive ROM': The resident moves as much as possible and the CNA completes the movement. This item samples the Restorative Care & Range of Motion module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Restorative Care & Range of Motion): a charge nurse asks you to explain 'Dorsiflexion / plantar flexion' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Ankle movement bringing toes up toward the shin / pointing toes down.",
+          "A calibrated measuring container used to measure fluid volumes accurately.",
+          "Head of bed elevated 45–60 degrees (semi-Fowler's is 30–45).",
+          "Increased confusion and agitation in the late afternoon and evening."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Dorsiflexion / plantar flexion': Ankle movement bringing toes up toward the shin / pointing toes down. This item samples the Restorative Care & Range of Motion module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Dementia & Alzheimer's Care): a charge nurse asks you to explain 'Hoarding / rummaging' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Collecting or searching through items — a need for occupation and control.",
+          "Cleaning of the genital and anal area, always with clean strokes front to back for women.",
+          "A small sheet across the bed's middle used to move or reposition a resident.",
+          "A resident's pattern of walking — described as steady, unsteady, shuffling, and so on."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Hoarding / rummaging': Collecting or searching through items — a need for occupation and control. This item samples the Dementia & Alzheimer's Care module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Dementia & Alzheimer's Care): a charge nurse asks you to explain 'Dementia' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Progressive loss of memory, language, and judgment from brain disease; Alzheimer's is the most common cause.",
+          "A protective ointment applied to intact skin to shield it from moisture.",
+          "A low-profile bedpan used for residents with hip fractures or very limited mobility.",
+          "A rolled towel along the hip/thigh preventing outward leg rotation."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Dementia': Progressive loss of memory, language, and judgment from brain disease; Alzheimer's is the most common cause. This item samples the Dementia & Alzheimer's Care module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Dementia & Alzheimer's Care): a charge nurse asks you to explain 'Redirection' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Gently shifting attention to a comforting activity or topic.",
+          "Entry of food or liquid into the airway during swallowing.",
+          "A transfer for a resident who can bear weight and stand, pivoting between surfaces.",
+          "Scheduled toileting plus adequate fluids to rebuild continence."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Redirection': Gently shifting attention to a comforting activity or topic. This item samples the Dementia & Alzheimer's Care module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Dementia & Alzheimer's Care): a charge nurse asks you to explain 'Delirium' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Sudden, fluctuating confusion from a medical cause — reported immediately because it is often reversible.",
+          "Inability to empty the bladder — no void in 6–8 hours is reported.",
+          "Shortening and stiffening of muscle/joint tissue from immobility, preventable with ROM.",
+          "Care focused on comfort and quality of life when cure is no longer pursued, including family support."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Delirium': Sudden, fluctuating confusion from a medical cause — reported immediately because it is often reversible. This item samples the Dementia & Alzheimer's Care module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (End-of-Life Care): a charge nurse asks you to explain 'Palliative care' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Comfort-focused care for serious illness, which can accompany treatment at any stage.",
+          "Foam or suction oral-care devices used for unconscious or dysphagic residents.",
+          "All measurable fluid leaving the body: urine, vomitus, drainage, liquid stool.",
+          "The amount of help used — supervision, one assist, two assist, lift — documented after each transfer."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Palliative care': Comfort-focused care for serious illness, which can accompany treatment at any stage. This item samples the End-of-Life Care module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (End-of-Life Care): a charge nurse asks you to explain 'Cheyne-Stokes respiration' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Breathing that cycles between deep, shallow, and pauses (apnea) near death.",
+          "A small sheet across the bed's middle used to move or reposition a resident.",
+          "A resident's pattern of walking — described as steady, unsteady, shuffling, and so on.",
+          "Care aimed at maintaining or regaining a resident's function and independence."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Cheyne-Stokes respiration': Breathing that cycles between deep, shallow, and pauses (apnea) near death. This item samples the End-of-Life Care module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (End-of-Life Care): a charge nurse asks you to explain 'Postmortem care' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Dignified care of the body after death, preparing it for family viewing and transfer.",
+          "A low-profile bedpan used for residents with hip fractures or very limited mobility.",
+          "A rolled towel along the hip/thigh preventing outward leg rotation.",
+          "Repeated attempts to leave a secured area — a supervision and reporting priority."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Postmortem care': Dignified care of the body after death, preparing it for family viewing and transfer. This item samples the End-of-Life Care module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (End-of-Life Care): a charge nurse asks you to explain 'Hospice' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Care focused on comfort and quality of life when cure is no longer pursued, including family support.",
+          "A transfer for a resident who can bear weight and stand, pivoting between surfaces.",
+          "Scheduled toileting plus adequate fluids to rebuild continence.",
+          "Passing a concern up the chain of command with facts, promptly."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Hospice': Care focused on comfort and quality of life when cure is no longer pursued, including family support. This item samples the End-of-Life Care module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Clinical Practicum (supervised, in-person)): a charge nurse asks you to explain 'Prioritization' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Ordering care by risk: airway and immediate safety first, routine comfort last — with communication.",
+          "A diagonal fold that anchors a sheet smoothly and securely.",
+          "The sealed catheter-and-bag circuit that is never opened except by protocol.",
+          "The resident moves as much as possible and the CNA completes the movement."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Prioritization': Ordering care by risk: airway and immediate safety first, routine comfort last — with communication. This item samples the Clinical Practicum (supervised, in-person) module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Clinical Practicum (supervised, in-person)): a charge nurse asks you to explain 'Escalation' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Passing a concern up the chain of command with facts, promptly.",
+          "All measurable fluid leaving the body: urine, vomitus, drainage, liquid stool.",
+          "The amount of help used — supervision, one assist, two assist, lift — documented after each transfer.",
+          "Gently shifting attention to a comforting activity or topic."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Escalation': Passing a concern up the chain of command with facts, promptly. This item samples the Clinical Practicum (supervised, in-person) module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Clinical Practicum (supervised, in-person)): a charge nurse asks you to explain 'Professional boundary' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "The limit that keeps care relationships safe — no gifts of value, no secrets, no social-media contact.",
+          "A resident's pattern of walking — described as steady, unsteady, shuffling, and so on.",
+          "Care aimed at maintaining or regaining a resident's function and independence.",
+          "Dignified care of the body after death, preparing it for family viewing and transfer."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Professional boundary': The limit that keeps care relationships safe — no gifts of value, no secrets, no social-media contact. This item samples the Clinical Practicum (supervised, in-person) module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (Clinical Practicum (supervised, in-person)): a charge nurse asks you to explain 'Competency sign-off' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "An instructor's documented verification that a skill was performed to standard.",
+          "A rolled towel along the hip/thigh preventing outward leg rotation.",
+          "Repeated attempts to leave a secured area — a supervision and reporting priority.",
+          "Punctuality, uniform, honesty about limits, and respectful acceptance of correction at the site."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Competency sign-off': An instructor's documented verification that a skill was performed to standard. This item samples the Clinical Practicum (supervised, in-person) module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (State Exam Preparation): a charge nurse asks you to explain 'Competency evaluation' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "The two-part (written and skills) state examination for CNA certification.",
+          "Fluids thickened to nectar or honey consistency to slow swallowing for dysphagia.",
+          "A snug waist belt giving the CNA a secure grip during transfers and walking.",
+          "Equipment modified to make a task possible — built-up handles, plate guards, reachers."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Competency evaluation': The two-part (written and skills) state examination for CNA certification. This item samples the State Exam Preparation module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (State Exam Preparation): a charge nurse asks you to explain 'Retrieval practice' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "Studying by recalling information from memory rather than rereading — the most effective method.",
+          "The sealed catheter-and-bag circuit that is never opened except by protocol.",
+          "The resident moves as much as possible and the CNA completes the movement.",
+          "The principle that dementia behaviors express unmet needs or distress."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Retrieval practice': Studying by recalling information from memory rather than rereading — the most effective method. This item samples the State Exam Preparation module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (State Exam Preparation): a charge nurse asks you to explain 'Nurse Aide Registry' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "The state list of CNAs who have passed competency evaluation and remain in good standing.",
+          "The amount of help used — supervision, one assist, two assist, lift — documented after each transfer.",
+          "Gently shifting attention to a comforting activity or topic.",
+          "Supervised, in-person care of real residents at a clinical site, with instructor sign-off."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Nurse Aide Registry': The state list of CNAs who have passed competency evaluation and remain in good standing. This item samples the State Exam Preparation module.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Final examination (State Exam Preparation): a charge nurse asks you to explain 'Skills evaluator' as it applies to your daily CNA work. Which explanation is correct?",
+        "choices": [
+          "The trained examiner who scores hands-on skills against the standard checklist.",
+          "Care aimed at maintaining or regaining a resident's function and independence.",
+          "Dignified care of the body after death, preparing it for family viewing and transfer.",
+          "A licensed nurse assigning a task within CNA scope to a CNA, retaining accountability for the outcome."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Skills evaluator': The trained examiner who scores hands-on skills against the standard checklist. This item samples the State Exam Preparation module.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "esthetician-anatomy-06-endocrine-systems",
+  "moduleSlug": "anatomy-physiology-skin-disorders",
+  "title": "Endocrine Influences and the Other Body Systems Skin Depends On",
+  "type": "lesson",
+  "durationMinutes": 330,
+  "hourCategory": "Anatomy, Physiology & Skin Disorders",
+  "objectives": [
+    "Explain how androgens, estrogen, thyroid, and cortisol change skin behavior across a client's life",
+    "Connect the digestive, respiratory, immune, and reproductive systems to common skin presentations",
+    "Recognize presentations that belong to medical care and frame the referral conversation"
+  ],
+  "keyTerms": [
+    {
+      "term": "Androgen",
+      "definition": "A hormone group that increases sebum production and influences acne and hair growth patterns."
+    },
+    {
+      "term": "Estrogen",
+      "definition": "A hormone supporting skin thickness and hydration; its decline at menopause thins skin and slows renewal."
+    },
+    {
+      "term": "Cortisol",
+      "definition": "The stress hormone; chronically elevated levels impair barrier repair and can flare inflammatory skin conditions."
+    },
+    {
+      "term": "Thyroid",
+      "definition": "A neck gland regulating metabolism; under- or over-activity changes skin dryness, hair, and temperature tolerance."
+    },
+    {
+      "term": "Immune system",
+      "definition": "The body's defense network; in skin it drives inflammation responses such as eczema and psoriasis flares."
+    },
+    {
+      "term": "Hormonal acne",
+      "definition": "Adult acne patterned along the jaw and chin, often cyclical, that frequently needs medical management alongside cosmetic care."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Skin is an endocrine bulletin board. Puberty's androgen rise enlarges sebaceous glands and starts acne; the menstrual cycle's hormonal swing explains the jaw-line flare many adult clients see monthly; pregnancy can deepen pigmentation (melasma) and change sensitivity; menopause removes estrogen support, thinning skin, slowing the roughly 28-day renewal further, and drying the surface. Thyroid imbalance shows up as persistently dry, coarse skin (underactive) or warm, flushed, thin skin (overactive). None of these are yours to diagnose — all of them change what a sensible cosmetic plan looks like and when a referral belongs in it.</p><h2>In Depth</h2><p>The other systems write on skin too. The immune system's overreactions appear as eczema and psoriasis; its suppression (illness, medication) raises infection risk in the treatment room, which is a consultation question, not a judgment. The digestive system matters mainly through nutrition and absorption — severe deficiencies show in skin and hair, and the esthetician's role is general nutrition education, never diet prescription. The respiratory and circulatory systems set oxygen delivery; smoking's vasoconstriction visibly slows healing, which is why post-procedure advice includes it. Your skill is pattern recognition plus honest framing: 'This pattern often has a medical driver; a physician can check what I cannot.'</p><h2>Procedure and Practice Sequence</h2><ol><li>Match four presentations to their likely systemic influence: jaw-line monthly flares (androgen cycle), new dryness and thinning at 54 (estrogen decline), coarse dry skin with fatigue (thyroid — refer), melasma in pregnancy (hormonal pigmentation).</li><li>Write the referral sentence for each of the four without naming a diagnosis.</li><li>A client on immune-suppressing medication books a peel. State the consultation step: ask, document, and follow the peel manufacturer's and facility's medical-clearance policy before scheduling.</li><li>List three questions you add to intake for a menopausal client and how each answer changes the plan.</li></ol><h2>Safety, Scope, and Correction</h2><p>Hormonal patterns tempt diagnosis. Resist it. You may describe what you see and what commonly influences it; you may not tell a client she has a thyroid disorder, a hormone imbalance, or any other medical condition. Description plus referral is the whole of your authority — and it is genuinely useful to the client.</p><h2>Worked Example</h2><p>A 29-year-old client's acne flares along her jaw in the week before her period, every month, despite a consistent home routine. You document the pattern factually, continue barrier-respecting cosmetic care, avoid promising that products will control a cyclical pattern, and recommend she discuss it with her physician or dermatologist.</p><h2>Supervised Practice</h2><p>Complete the four-presentation matching exercise and write all four referral sentences; then add the three menopausal intake questions with plan changes. Trainer reviews wording for diagnosis-free language.</p><h2>Key Terms Review</h2><ul><li><strong>Androgen</strong> — A hormone group that increases sebum production and influences acne and hair growth patterns.</li><li><strong>Estrogen</strong> — A hormone supporting skin thickness and hydration; its decline at menopause thins skin and slows renewal.</li><li><strong>Cortisol</strong> — The stress hormone; chronically elevated levels impair barrier repair and can flare inflammatory skin conditions.</li><li><strong>Thyroid</strong> — A neck gland regulating metabolism; under- or over-activity changes skin dryness, hair, and temperature tolerance.</li><li><strong>Immune system</strong> — The body's defense network; in skin it drives inflammation responses such as eczema and psoriasis flares.</li><li><strong>Hormonal acne</strong> — Adult acne patterned along the jaw and chin, often cyclical, that frequently needs medical management alongside cosmetic care.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Monthly jaw-line flares in an adult client most suggest a pattern you should:",
+        "choices": [
+          "Promise a product line will control it",
+          "Document factually, manage cosmetically, and suggest medical discussion — not diagnose a hormone disorder",
+          "Diagnose as a thyroid problem",
+          "Treat with stronger weekly peels until it stops"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cyclical patterns often have medical drivers; description and referral are the esthetician's role.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Estrogen decline at menopause typically makes skin:",
+        "choices": [
+          "Oilier and faster-renewing",
+          "Thicker with more sebum",
+          "Immune to UV",
+          "Thinner, drier, and slower to renew"
+        ],
+        "answerIndex": 3,
+        "rationale": "Estrogen supports thickness and hydration; its loss reverses both.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client taking immune-suppressing medication books a chemical peel. First step:",
+        "choices": [
+          "Skip the intake update",
+          "Follow the manufacturer's and facility's medical-clearance policy and document the consultation before scheduling",
+          "Proceed if her skin looks fine",
+          "Double the peel strength to compensate"
+        ],
+        "answerIndex": 1,
+        "rationale": "Medication status is a clearance question governed by protocol and policy.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Androgen\"?",
+        "choices": [
+          "The stress hormone; chronically elevated levels impair barrier repair and can flare inflammatory skin conditions.",
+          "A neck gland regulating metabolism; under- or over-activity changes skin dryness, hair, and temperature tolerance.",
+          "A hormone group that increases sebum production and influences acne and hair growth patterns.",
+          "A hormone supporting skin thickness and hydration; its decline at menopause thins skin and slows renewal."
+        ],
+        "answerIndex": 2,
+        "rationale": "Androgen: A hormone group that increases sebum production and influences acne and hair growth patterns.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Estrogen\"?",
+        "choices": [
+          "A neck gland regulating metabolism; under- or over-activity changes skin dryness, hair, and temperature tolerance.",
+          "A hormone supporting skin thickness and hydration; its decline at menopause thins skin and slows renewal.",
+          "A hormone group that increases sebum production and influences acne and hair growth patterns.",
+          "The stress hormone; chronically elevated levels impair barrier repair and can flare inflammatory skin conditions."
+        ],
+        "answerIndex": 1,
+        "rationale": "Estrogen: A hormone supporting skin thickness and hydration; its decline at menopause thins skin and slows renewal.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-cargo-02-securement-rules-tiedowns",
+  "moduleSlug": "cdl-cargo-weight-securement",
+  "title": "Cargo Securement: Working Load Limits and Tie-Down Rules",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Cargo Handling, Weight & Securement",
+  "objectives": [
+    "State the aggregate working load limit rule: securement must resist at least 50% of the cargo's weight",
+    "Determine minimum tie-down counts by article length and weight under 49 CFR 393.110",
+    "Apply the performance criteria: securement must withstand 0.8g forward, 0.5g rearward and lateral forces"
+  ],
+  "keyTerms": [
+    {
+      "term": "Working Load Limit (WLL)",
+      "definition": "The maximum load a securement device or system may carry, as rated by the manufacturer. Unmarked tie-downs are assigned default values by regulation tables."
+    },
+    {
+      "term": "Aggregate WLL",
+      "definition": "The sum of the WLLs of all tie-downs securing an article or group. It must equal at least 50% of the cargo's weight."
+    },
+    {
+      "term": "Tie-down count rule (393.110)",
+      "definition": "Articles over 10 feet: minimum 2 tie-downs for the first 10 feet plus 1 more for every additional 10 feet or fraction of it. Shorter articles: 1 tie-down if 5 feet or less and 1,100 lbs or less; 2 if longer or heavier."
+    },
+    {
+      "term": "Performance criteria (393.102)",
+      "definition": "The securement system must withstand 0.8g deceleration forward, and 0.5g acceleration rearward and laterally, without shifting that endangers anyone."
+    },
+    {
+      "term": "Blocking and bracing",
+      "definition": "Structures fixed to the vehicle that prevent cargo movement, used with tie-downs; friction mats increase resistance to sliding."
+    },
+    {
+      "term": "Direct vs indirect tie-down",
+      "definition": "Direct tie-downs attach cargo to the vehicle and contribute their full WLL; indirect (over-the-top) tie-downs contribute half as much in the aggregate under the standard counting convention — the anchor arrangement matters."
+    }
+  ],
+  "contentHtml": "<p>Securement law, at 49 CFR Part 393 Subpart I, answers one question: when the truck brakes, swerves, or strikes something, does the cargo stay? The system's headline rule is the <strong>aggregate working load limit</strong>: the WLLs of your tie-downs, summed under the counting rules, must reach at least <strong>50% of the cargo's weight</strong>. A 20,000-lb machine needs at least 10,000 lbs of aggregate WLL. If your straps are rated 5,400 lbs WLL each and rigged as direct tie-downs, two straps give 10,800 — compliant on strength. If those same straps run over the top as indirect tie-downs, each contributes only half its WLL to the aggregate under the standard convention — now you need four. Strength arithmetic is not optional; it is the inspection.</p><p><strong>Count rules</strong> sit beside strength rules. For an article longer than 10 feet: at least 2 tie-downs for the first 10 feet, plus 1 for every additional 10 feet <em>or any fraction of it</em> — a 33-foot beam needs 2 + 3 (the extra 23 feet count as three additional fractions: 10, 10, and 3) = 5 tie-downs minimum. For articles 5–10 feet, or over 1,100 lbs at any short length: at least 2. For an article 5 feet or shorter and 1,100 lbs or lighter: 1 may suffice — if it is also blocked against forward movement. Special commodities have their own sections (logs, metal coils, concrete pipe, vehicles, intermodal containers): a steel coil over 5,000 lbs with its eye to the sky has a specific cradle-and-chain prescription, and 'I strapped it like freight' is not a defense.</p><p><strong>The performance criteria</strong> give the numbers their meaning: the system must hold against <strong>0.8g forward</strong> (a hard brake or a crash stop), <strong>0.5g rearward</strong>, and <strong>0.5g sideways</strong>. Forward dominates because trucks stop far harder than they accelerate — which is why forward blocking (a headboard, bulkhead, or blocking) matters as much as straps, and why friction is a real but limited ally: a friction mat raises resistance to sliding, but no mat substitutes for the aggregate WLL count. Edge protection keeps straps alive over sharp corners; a strap cut halfway through by a steel edge has the WLL of the half that remains.</p><p>Inspection closes the loop, here and in Lesson 3: check securement within the first 50 miles, then every 150 miles or 3 hours (whichever comes first), at every duty-status change, and whenever the cargo may have shifted. Straps loosen as loads settle; chains sing at one tension and sag at another. The driver who re-checks is the driver whose cargo arrives in the same position it was loaded — which is to say, the driver who still has a career when something ahead of him brakes hard.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Cargo weighs 24,000 lbs. The minimum aggregate WLL of its securement system is what?",
+        "choices": [
+          "6,000 lbs",
+          "12,000 lbs",
+          "24,000 lbs",
+          "48,000 lbs"
+        ],
+        "answerIndex": 1,
+        "rationale": "Aggregate WLL must be at least 50% of cargo weight: 24,000 × 0.5 = 12,000 lbs.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A single article is 33 feet long. Minimum tie-downs by the count rule?",
+        "choices": [
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "answerIndex": 3,
+        "rationale": "2 for the first 10 feet, plus 1 per additional 10 feet or fraction: 33 ft → 2 + 3 = 5.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The securement system must withstand forward deceleration of what?",
+        "choices": [
+          "0.5g",
+          "0.8g",
+          "1.0g",
+          "2.0g"
+        ],
+        "answerIndex": 1,
+        "rationale": "0.8g forward; 0.5g rearward and lateral.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A strap runs over a sharp steel edge without edge protection. The problem is what?",
+        "choices": [
+          "Cosmetic only",
+          "The edge can cut the strap, destroying its WLL in service",
+          "It violates color rules",
+          "Nothing if the strap is new"
+        ],
+        "answerIndex": 1,
+        "rationale": "Abrasion and cutting reduce a strap to the strength of what survives.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Securement must be re-inspected at which intervals?",
+        "choices": [
+          "Only at delivery",
+          "Within the first 50 miles, then every 150 miles or 3 hours, and at duty changes",
+          "Once a day",
+          "Only if the driver feels movement"
+        ],
+        "answerIndex": 1,
+        "rationale": "50 miles first, then 150 miles / 3 hours / duty change.",
+        "type": "recall"
+      }
+    ]
+  }
+}

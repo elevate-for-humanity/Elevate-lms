@@ -16,7 +16,7 @@ export const ESTHETICIAN_APPRENTICESHIP: ProgramSchema = {
   durationWeeks: 0,
   hoursPerWeekMin: 25,
   hoursPerWeekMax: 25,
-  hoursBreakdown: { onlineInstruction: 300, handsOnLab: 0, examPrep: 0, careerPlacement: 0 },
+  hoursBreakdown: { onlineInstruction: 290, handsOnLab: 0, examPrep: 10, careerPlacement: 0 },
   schedule: 'Competency-based progression through 20 Appendix A competencies, with 300 required related-instruction hours and supervised host-site practice.',
   cohortSize: '1–3 participants per approved host site',
   fundingStatement: 'Apprenticeship enrollment is self-pay only. Review the published tuition and available payment terms before applying.',

@@ -1,0 +1,102 @@
+{
+  "slug": "cna-07-body-systems-1",
+  "moduleSlug": "cna-anatomy",
+  "title": "Musculoskeletal and Integumentary Systems: What to Observe",
+  "type": "lesson",
+  "durationMinutes": 200,
+  "hourCategory": "Anatomy, Body Systems & Common Conditions",
+  "objectives": [
+    "Explain the key principles of musculoskeletal and integumentary systems: what to observe in your own words",
+    "Perform the step sequence for observing skin and joints and reporting changes precisely in the correct order without omitting a safety step",
+    "State the numeric standards, ranges, or thresholds that govern observing skin and joints and reporting changes precisely and act on values outside them",
+    "Identify changes in this topic area that must be reported to the charge nurse, and report them with facts and times"
+  ],
+  "keyTerms": [
+    {
+      "term": "Flexion / extension",
+      "definition": "Bending a joint / straightening a joint."
+    },
+    {
+      "term": "Abduction / adduction",
+      "definition": "Moving a limb away from the body's midline / toward the midline."
+    },
+    {
+      "term": "Osteoporosis",
+      "definition": "Loss of bone density making bones fragile and fracture-prone."
+    },
+    {
+      "term": "Integumentary system",
+      "definition": "The skin, hair, and nails — the body's outer protective barrier."
+    },
+    {
+      "term": "Bony prominence",
+      "definition": "A place where bone lies close to skin — sacrum, heels, elbows — where pressure injuries start."
+    }
+  ],
+  "contentHtml": "<h2>Musculoskeletal and Integumentary Systems: What to Observe</h2><p>The musculoskeletal system — bones, muscles, joints, ligaments — gives the body structure and movement, and it weakens predictably with age: bone density falls, joints stiffen, and muscle mass shrinks, which is why a short walk to the dining room is real exercise for many residents. The integumentary system — skin, hair, nails — is the body&#x27;s first barrier. Aging skin is thinner, drier, and tears with friction or tape. Your job is observation: report new joint swelling, a limb that suddenly will not bear weight, skin tears, rashes, and any reddened area over a bony prominence that does not fade within 30 minutes of pressure relief.</p><h3>Procedure — step by step</h3><ol><li>Observe skin at every care opportunity: bath, dressing, repositioning.</li><li>Note reddened areas over heels, sacrum, elbows, and shoulder blades.</li><li>Relieve pressure and recheck a reddened area in 30 minutes; report if it has not faded.</li><li>Report joint swelling, new inability to bear weight, or sudden limb pain before moving the resident.</li><li>Support joints — never pull on an arm or leg — during all movement.</li><li>Document observations with location, size, and appearance.</li></ol><p>Know the vocabulary of movement so your reports are precise: flexion bends a joint, extension straightens it, abduction moves a limb away from the midline, adduction toward it, and rotation turns it. A fracture&#x27;s signs are pain, swelling, deformity, bruising, and loss of function — report them and do not move the limb. Osteoporosis (porous, fragile bone) means a fall from standing height can break a hip; arthritis means stiff, painful joints that loosen with gentle movement and worsen in cold, damp weather. Skin observations use plain description: location, size in centimeters, color, drainage, and odor — the nurse stages and treats; you recognize and report.</p><h3>Scope and reporting</h3><p>Work only inside CNA scope on the tasks in this lesson: observe carefully, record exactly what you saw and measured, and report changes to the charge nurse promptly. A quiz score in this lesson shows knowledge of the material; it does not by itself establish hands-on competence. Practical skills in this program are verified in person, under a licensed instructor, in lab and clinical practicum. When a situation in this lesson's topic falls outside your training — a value far outside range, a resident whose condition has suddenly changed, a task you have not been signed off to perform — stop, keep the resident safe, and get the nurse. That judgment, repeated every shift, is what safe CNA practice is built on.</p><h3>Common errors to avoid</h3><ul><li>Pulling a resident up by the arms — fragile shoulders and skin tear under that load.</li><li>Massaging a reddened bony prominence — friction worsens tissue damage.</li><li>Calling every red mark a &#x27;bedsore&#x27; in the chart — describe it; staging is the nurse&#x27;s role.</li></ul><p>Document your work on the same shift, in the resident's record, using facts and measurements rather than opinions: what you did, what you observed, the amounts and values involved, and who you reported to, with times. If it was not charted, it was not done — and charting care you did not give is falsification. Close every encounter the same way: resident safe and comfortable, belongings and call light within reach, bed in its lowest position, and your hands washed before the next resident.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A reddened area over a resident's sacrum is still red 45 minutes after you repositioned her off it. You should…",
+        "choices": [
+          "Report it to the nurse now and document location and appearance",
+          "Massage it with lotion to improve circulation",
+          "Cover it with a bandage and check tomorrow",
+          "Ignore it — redness is normal in bed"
+        ],
+        "answerIndex": 0,
+        "rationale": "Non-blanching or persistent redness is the earliest pressure-injury warning; the CNA reports, the nurse stages.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Moving a resident's arm away from the midline of the body is called…",
+        "choices": [
+          "Abduction",
+          "Adduction",
+          "Flexion",
+          "Rotation"
+        ],
+        "answerIndex": 0,
+        "rationale": "Abduction moves away from midline; adduction moves toward it.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which set is a classic sign cluster of a possible fracture?",
+        "choices": [
+          "Pain, swelling, deformity, and inability to move or bear weight",
+          "Itching, rash, and warmth",
+          "Hunger, thirst, and fatigue",
+          "Snoring and drooling"
+        ],
+        "answerIndex": 0,
+        "rationale": "Those four signs after a fall or twist mean: do not move the limb, report at once.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why does osteoporosis matter to a CNA during transfers?",
+        "choices": [
+          "Fragile bones can fracture from a fall or rough handling, so technique and support matter on every move",
+          "It makes residents heavier",
+          "It prevents range-of-motion exercises",
+          "It only matters to the provider"
+        ],
+        "answerIndex": 0,
+        "rationale": "Porous bone breaks under loads healthy bone tolerates — gentle, supported movement is protection.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The correct charting of a skin finding is…",
+        "choices": [
+          "'2 cm reddened area, left heel, no drainage, reported to nurse at 1030'",
+          "'Bad bedsore on heel.'",
+          "'Skin looks terrible today.'",
+          "'Pressure ulcer, stage 2, treated.'"
+        ],
+        "answerIndex": 0,
+        "rationale": "Describe location, size, and appearance and note the report; staging and treatment are outside CNA scope.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

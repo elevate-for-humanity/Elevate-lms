@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-control-03-turning-space-mirrors",
+  "moduleSlug": "cdl-basic-control-shifting",
+  "title": "Turning, Mirror Use, and Space Around the Truck",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Basic Vehicle Control & Shifting",
+  "objectives": [
+    "Execute wide turns correctly: delayed steering, lane position, and the buttonhook and jug-handle choices for right turns",
+    "Adjust and use flat and convex mirrors on a scan cycle, and state what each mirror can and cannot show",
+    "Manage the space cushion: following distance, lane position, and tailswing and offtracking awareness"
+  ],
+  "keyTerms": [
+    {
+      "term": "Offtracking",
+      "definition": "The rear wheels follow a shorter path than the front wheels in a turn. The longer the wheelbase, the wider the swept path — the reason trailers cut corners and climb curbs."
+    },
+    {
+      "term": "Tailswing",
+      "definition": "The rear overhang of a trailer swings opposite the turn direction as the trailer pivots, striking objects beside the trailer's rear."
+    },
+    {
+      "term": "Buttonhook turn",
+      "definition": "A right-turn technique: swing left within your lane first, then turn right — used when space allows without entering opposing lanes improperly."
+    },
+    {
+      "term": "Jug-handle turn",
+      "definition": "Staying right, going deep into the intersection, then turning sharply — used when a buttonhook would invade other lanes unsafely."
+    },
+    {
+      "term": "No-zone",
+      "definition": "The large blind areas around a truck — directly behind, alongside the cab, and close in front — where cars disappear from the driver's view."
+    },
+    {
+      "term": "Space cushion",
+      "definition": "The managed gap around the vehicle: following distance ahead, lane space beside, and clearance behind when stopping."
+    }
+  ],
+  "contentHtml": "<p>A tractor-trailer does not go where it is pointed; it goes where its five axles negotiate. <strong>Offtracking</strong> means the trailer's rear wheels track inside the tractor's path — on a tight right turn, several feet inside. <strong>Tailswing</strong> means the trailer's rear overhang sweeps outside on the opposite side. Every turning decision in this lesson is those two facts applied: you are driving the trailer's path, not the cab's.</p><p><strong>Right turns:</strong> approach in the right lane, signal early, and keep the rear of the trailer close to the curb as you begin — if you swing wide early, you open a gap on your right that a car will fill, and that car is exactly where your trailer is about to offtrack into. Two legal patterns: the <em>buttonhook</em> — a controlled swing toward the left of your own lane before turning right — and the <em>jug handle</em> — stay right, proceed deep into the intersection, then turn late and sharp. The rule that governs both: complete the turn in the first available lane of the street you are entering, never swing into oncoming lanes, and if the turn cannot be made without invading opposing traffic, wait — or choose a different route. <strong>Left turns:</strong> keep the trailer straight as long as possible, turn from the left-turn lane's center, begin the turn when the cab reaches the center of the intersection, and watch the trailer's left side clear the corner — and on multi-lane turn setups, always take the outside (right-most) turn lane so no one is trapped inside your offtrack.</p><p><strong>Mirrors are a system, not a glance.</strong> Flat mirrors show true distance down each side; convex mirrors widen the view and shrink the image — objects in the convex are closer than they appear, which is why a lane change is judged in the flat mirror and merely detected in the convex. Adjust both so you can see the trailer's rear corner and the lane line beside it with a slight head movement. Scan on a cycle — mirrors every few seconds, and always before and during any lateral move: signal, mirror, head-check toward the turn for the no-zone beside the cab, then move gradually. The no-zones themselves: roughly 20 feet in front of the cab, the length of the trailer behind, and the lanes beside the cab doors are places cars vanish; your defense is memory — you saw the car enter the blind area, so you drive as if it is still there until you see it leave.</p><p><strong>Space ahead</strong> gets the full formula treatment in Module 4, but the control habit belongs here: at speeds under 40 mph keep at least one second of following distance for every 10 feet of vehicle length — a 65-foot combination needs about 7 seconds — and add another second above 40 mph, and more again for rain, darkness, or fatigue. Space is the only resource that converts surprises into non-events; this module teaches your hands to keep it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Offtracking means the trailer's rear wheels do what in a turn?",
+        "choices": [
+          "Track outside the tractor's path",
+          "Follow a shorter, inside path compared with the front wheels",
+          "Stop turning",
+          "Track exactly over the front wheels"
+        ],
+        "answerIndex": 1,
+        "rationale": "Rear wheels cut inside — the longer the wheelbase, the greater the offtrack.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The danger of swinging wide early in a right turn is what?",
+        "choices": [
+          "It uses more fuel",
+          "It opens a gap on the right that a car can enter — exactly where the trailer will offtrack",
+          "It is illegal everywhere",
+          "It confuses pedestrians only"
+        ],
+        "answerIndex": 1,
+        "rationale": "The squeeze play: a car in the right-side gap gets crushed by the trailer's path.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A 65-foot combination traveling 35 mph needs at least what following distance in good conditions?",
+        "choices": [
+          "2 seconds",
+          "4 seconds",
+          "About 7 seconds",
+          "12 seconds"
+        ],
+        "answerIndex": 2,
+        "rationale": "One second per 10 feet of length under 40 mph: 65 ft ≈ 7 seconds (round up).",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Objects in the convex mirror are what?",
+        "choices": [
+          "Farther than they appear",
+          "Closer than they appear",
+          "Exactly as far as they appear",
+          "Not visible"
+        ],
+        "answerIndex": 1,
+        "rationale": "Convex mirrors widen the field and shrink images — vehicles are closer than they look.",
+        "type": "recall"
+      },
+      {
+        "prompt": "On a two-lane left-turn setup, a combination vehicle should use which turn lane?",
+        "choices": [
+          "The inside (left) lane",
+          "The outside (right) lane",
+          "Either — no difference",
+          "The shoulder"
+        ],
+        "answerIndex": 1,
+        "rationale": "Take the outside turn lane so no vehicle is trapped inside your offtracking path.",
+        "type": "recall"
+      }
+    ]
+  }
+}

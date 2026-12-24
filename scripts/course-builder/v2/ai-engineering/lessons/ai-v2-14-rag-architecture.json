@@ -1,0 +1,106 @@
+{
+  "slug": "ai-v2-14-rag-architecture",
+  "moduleSlug": "retrieval-vector",
+  "title": "RAG Architecture: Chunking, Retrieval, and Grounded Generation",
+  "type": "lesson",
+  "durationMinutes": 390,
+  "hourCategory": "Retrieval Systems & Vector Data",
+  "objectives": [
+    "Assemble the full RAG pipeline \u2014 ingest, chunk, embed, index, retrieve, rerank, generate, cite \u2014 and name each stage's failure mode",
+    "Write a grounded-generation prompt that constrains answers to retrieved context and requires an honest 'not in the sources' response",
+    "Measure groundedness on a golden set: fraction of answer claims supported by a retrieved chunk",
+    "Decide between RAG, fine-tuning, and long-context stuffing for a stated requirement, with cost and freshness reasoning"
+  ],
+  "keyTerms": [
+    {
+      "term": "Retrieval-augmented generation (RAG)",
+      "definition": "The architecture that fetches relevant source chunks at query time and grounds the model's answer in them. Knowledge lives in the index \u2014 updatable without retraining."
+    },
+    {
+      "term": "Groundedness",
+      "definition": "The degree to which an answer's claims are supported by the retrieved sources. Measured by claim-checking a sample of answers against their chunks."
+    },
+    {
+      "term": "Reranking",
+      "definition": "A second, more precise scoring pass over the top retrieved chunks (often a cross-encoder or the LLM itself) that reorders them before generation. Buys precision at some latency and cost."
+    },
+    {
+      "term": "Citation",
+      "definition": "A pointer from an answer (or each claim in it) to the chunk that supports it. Citations make verification a 30-second check instead of a research project."
+    },
+    {
+      "term": "Context stuffing",
+      "definition": "Pasting whole documents into the prompt instead of retrieving. Works for small, stable corpora; collapses on cost, latency, and attention dilution as the corpus grows."
+    },
+    {
+      "term": "Abstention",
+      "definition": "The designed behaviour when retrieval finds nothing adequate: say so, and route to a human or a search, rather than answering from the model's general knowledge. A feature, not a failure."
+    }
+  ],
+  "contentHtml": "<p>RAG is a pipeline, and this lesson assembles the one Lesson 13 prepared: ingest documents, chunk them with metadata, embed and index, then at query time \u2014 embed the question, retrieve top-k, optionally rerank, assemble a grounded prompt, generate with citations, and log everything. Each stage owns a failure mode you have already met: ingest owns staleness, chunking owns severed rules, retrieval owns the recall ceiling, generation owns ungrounded invention, and logging owns your ability to tell them apart. When an answer is wrong, the first diagnostic question is mechanical: was the right chunk in the retrieved set? Print the chunks beside the answer. If the chunk is absent, you have a retrieval problem (Lesson 13). If it is present and the answer contradicts it, you have a generation problem, and the grounded prompt is your tool.</p><p>The grounded-generation prompt is a contract with three clauses. One: answer only from the provided sources, quoted or paraphrased, and cite the source ID for each claim. Two: if the sources do not contain the answer, say exactly that \u2014 'The provided sources do not cover this' \u2014 and stop; do not substitute general knowledge. Three: when sources conflict, surface the conflict and prefer the source with the later effective date, naming both. Clause two is the one teams resist and the one that matters most: an assistant that abstains honestly can be deployed in front of customers; an assistant that fills gaps with plausible invention cannot, whatever its accuracy on covered questions. Abstention routes to a human or a broader search \u2014 it is a designed path, not a dead end.</p><p>Measure groundedness like you mean it. Sample 50 production-style answers; decompose each into claims; check each claim against its cited chunk. A system producing 212 claims of which 196 are supported runs at 92.5% groundedness; set the bar before launch (95% is a defensible customer-facing bar) and treat the unsupported claims as your error-analysis clusters \u2014 usually they concentrate in specific document areas (a badly chunked policy) or specific question types (comparisons across two documents, where the model blends attributes). Reranking earns its cost exactly here: when top-k retrieval brings the right chunk in at rank 7 under two near-misses, a reranker that promotes it measurably raises groundedness, and your golden set can prove the gain before you pay for it in production.</p><p>Choose the architecture by requirement, not fashion. RAG wins when knowledge changes (prices, policies), when citations are required, and when the corpus exceeds the context window. Fine-tuning wins for behaviour \u2014 format, tone, task shape \u2014 not for facts: it is slow to update, cannot cite, and happily memorises stale answers. Long-context stuffing wins only for small, stable corpora where the whole source genuinely fits and the cost per call is acceptable; it is a legitimate prototype step and a poor scaling story. Most production systems are RAG for knowledge plus a well-built prompt for behaviour, and the capstone expects exactly that reasoning, stated in your design note.</p><ol><li>Assemble the pipeline stage by stage; log retrieved chunk IDs with every answer.</li><li>Write the three grounded clauses into the prompt: sources only, honest abstention, conflict rule.</li><li>Audit groundedness on 50 sampled answers, claim by claim, against a bar set before launch.</li><li>Justify RAG vs fine-tuning vs stuffing in the design note from freshness, citation, and cost requirements.</li></ol><pre><code>GROUNDED_PROMPT = &quot;&quot;&quot;Answer the question using ONLY the sources below.\nRules:\n1. Cite the source_id for every claim, like [S3].\n2. If the sources do not contain the answer, reply exactly:\n   &quot;The provided sources do not cover this.&quot; and stop.\n3. If sources conflict, name both and prefer the later effective_date.\n\nSources:\n{context}\n\nQuestion: {question}&quot;&quot;&quot;\n\ndef answer(question: str, index, call_llm) -&gt; dict:\n    hits = index.search(question, k=8)              # retrieve\n    hits = rerank(question, hits)[:4]               # rerank, keep the best 4\n    if not hits or hits[0].score &lt; 0.25:            # nothing adequate: abstain by design\n        return {&quot;answer&quot;: &quot;The provided sources do not cover this.&quot;,\n                &quot;abstained&quot;: True, &quot;chunks&quot;: []}\n    context = &quot;\\n\\n&quot;.join(f&quot;[{h.source_id}] ({h.date}) {h.text}&quot; for h in hits)\n    out = call_llm(GROUNDED_PROMPT.format(context=context, question=question))\n    return {&quot;answer&quot;: out, &quot;abstained&quot;: False,\n            &quot;chunks&quot;: [h.source_id for h in hits]}  # logged for groundedness audits</code></pre><p>A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "An answer is wrong and the log shows the correct chunk was never retrieved. Owner of the fix?",
+        "choices": [
+          "Generation \u2014 write a sterner prompt",
+          "Retrieval \u2014 chunking, embedding, or recall; no prompt can use a chunk it never saw",
+          "The user \u2014 better questions needed",
+          "Temperature"
+        ],
+        "answerIndex": 1,
+        "rationale": "Diagnose by the log: absent chunk = retrieval problem (Lesson 13).",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Groundedness audit: 196 of 212 claims supported. Groundedness, and verdict against a 95% bar?",
+        "choices": [
+          "92.5% \u2014 below the bar; not shippable until the unsupported-claim clusters are fixed",
+          "92.5% \u2014 close enough, ship",
+          "98% \u2014 above the bar",
+          "Groundedness cannot be computed from claims"
+        ],
+        "answerIndex": 0,
+        "rationale": "196/212 \u2248 92.5% < 95%. Measure, name the clusters, fix, re-measure.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The sources genuinely do not cover a user's question. Designed behaviour?",
+        "choices": [
+          "Answer from general knowledge \u2014 helpfulness first",
+          "Abstain with the exact statement and route to a human or broader search; a designed path, not a failure",
+          "Return the nearest chunk regardless of relevance",
+          "Apologise and close the chat"
+        ],
+        "answerIndex": 1,
+        "rationale": "Honest abstention is what makes a grounded assistant deployable.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A requirement: prices change weekly, answers must cite sources, corpus is 40,000 documents. Architecture?",
+        "choices": [
+          "Fine-tuning \u2014 bake the prices in",
+          "RAG \u2014 knowledge stays in an updatable index and answers cite chunks",
+          "Context stuffing \u2014 paste all 40,000 documents",
+          "A longer system prompt"
+        ],
+        "answerIndex": 1,
+        "rationale": "Freshness + citations + scale is the RAG profile. Fine-tuning is for behaviour, not facts.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Two retrieved sources conflict on the refund window. The grounded contract says\u2026",
+        "choices": [
+          "Pick the first retrieved",
+          "Surface the conflict, name both sources, and prefer the later effective date",
+          "Average the two windows",
+          "Let the model decide silently"
+        ],
+        "answerIndex": 1,
+        "rationale": "Conflicts are surfaced with a stated preference rule \u2014 never silently blended.",
+        "type": "recall"
+      }
+    ]
+  }
+}

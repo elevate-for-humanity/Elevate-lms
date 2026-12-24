@@ -1,0 +1,105 @@
+{
+  "slug": "emt-02-cardio-respiratory",
+  "moduleSlug": "emt-anatomy-physiology",
+  "title": "Cardiovascular and Respiratory Anatomy and Physiology",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Anatomy, Physiology & Medical Terminology",
+  "objectives": [
+    "Trace the path of blood through the heart, naming chambers, valves, and vessels in order.",
+    "Explain cardiac output as heart rate \u00d7 stroke volume and predict the effect of changes in each.",
+    "Describe the mechanics of ventilation and the structures of the upper and lower airway."
+  ],
+  "keyTerms": [
+    {
+      "term": "Stroke volume",
+      "definition": "The amount of blood ejected by one ventricle in one contraction, typically about 70 mL in a resting adult."
+    },
+    {
+      "term": "Cardiac output",
+      "definition": "The volume of blood pumped per minute: heart rate \u00d7 stroke volume, normally about 5 L/min in a resting adult."
+    },
+    {
+      "term": "Atria and ventricles",
+      "definition": "The heart's two smaller upper chambers (atria) receive blood; the two larger lower chambers (ventricles) pump it out."
+    },
+    {
+      "term": "Alveoli",
+      "definition": "The microscopic air sacs of the lungs, roughly 300 million per lung set, where oxygen and carbon dioxide cross into the blood."
+    },
+    {
+      "term": "Ventilation",
+      "definition": "The mechanical movement of air into and out of the lungs; respiration is the gas exchange itself, and cellular respiration is energy production in the tissues."
+    },
+    {
+      "term": "Coronary arteries",
+      "definition": "The vessels that feed the heart muscle itself; blockage causes myocardial infarction."
+    }
+  ],
+  "contentHtml": "<p>Two systems decide whether your patient lives: the pump-and-plumbing of the cardiovascular system and the bellows-and-exchange surface of the respiratory system. Learn them as one circuit, because in the field they fail together.</p>\n<p><strong>The heart.</strong> The heart sits in the mediastinum, slightly left of midline, about the size of the patient's fist. Blood returns from the body through the superior and inferior venae cavae into the <em>right atrium</em>, passes the tricuspid valve into the <em>right ventricle</em>, and is pumped through the pulmonary arteries to the lungs \u2014 the only arteries that carry oxygen-poor blood. Oxygenated blood returns through the pulmonary veins to the <em>left atrium</em>, crosses the mitral valve into the <em>left ventricle</em> \u2014 the thickest-walled chamber, because it must drive the entire systemic circuit \u2014 and exits through the aorta. The heart feeds itself first: the coronary arteries branch from the base of the aorta, and a blocked coronary artery starves the muscle downstream, which is a myocardial infarction.</p>\n<p><strong>The numbers that run the circuit.</strong> Cardiac output (CO) = heart rate (HR) \u00d7 stroke volume (SV). A resting adult: 70 beats/min \u00d7 70 mL \u2248 4.9 L/min \u2014 about the entire blood volume (roughly 5 L, or 70 mL/kg) every minute. Worked example: your bleeding patient has a heart rate of 120 and, because the tank is emptying, a stroke volume of only 40 mL. CO = 120 \u00d7 40 = 4,800 mL/min \u2014 the racing heart is exactly compensating for the falling stroke volume. When the heart can no longer speed up or the volume falls further, output and pressure collapse: that arithmetic is decompensated shock. Blood pressure itself is the product of cardiac output and vascular resistance, which is why constricted vessels (Module 1's compensation) defend pressure while volume remains.</p>\n<p><strong>The electrical system.</strong> The sinoatrial (SA) node, the heart's pacemaker, fires 60\u2013100 times per minute and spreads the impulse across the atria, through the atrioventricular (AV) node, and down the ventricles. You will not interpret rhythms as an EMT \u2014 that is paramedic scope \u2014 but you must know that a pulse is the mechanical proof the electrical system produced a contraction, and that an AED analyzes the electrical rhythm and shocks only two: ventricular fibrillation and pulseless ventricular tachycardia.</p>\n<p><strong>The respiratory system.</strong> Air enters the nose and mouth, passes the pharynx, crosses the larynx and the epiglottis that guards it, descends the trachea, and splits at the carina into the right and left mainstem bronchi \u2014 the right is wider and more vertical, which is why aspirated objects and over-advanced tubes favor the right side. Bronchi branch into bronchioles and end at the alveoli, where a membrane one cell thick separates air from capillary blood. Ventilation is mechanical: the diaphragm and intercostal muscles expand the chest, pressure falls, air flows in; relaxation reverses it. An adult moves about 500 mL per breath (tidal volume) 12\u201320 times a minute. The drive to breathe in a healthy person is rising CO\u2082 sensed in the brainstem \u2014 a fact that matters when you give oxygen to patients with chronic lung disease in Module 3.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Blood leaving the right ventricle travels next to the:",
+        "choices": [
+          "Aorta",
+          "Pulmonary arteries",
+          "Left atrium",
+          "Venae cavae"
+        ],
+        "answerIndex": 1,
+        "rationale": "The right ventricle pumps oxygen-poor blood through the pulmonary arteries to the lungs.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A patient has a heart rate of 110 and a stroke volume of 45 mL. Cardiac output is:",
+        "choices": [
+          "2.4 L/min",
+          "4.95 L/min",
+          "7.7 L/min",
+          "Cannot be calculated without blood pressure"
+        ],
+        "answerIndex": 1,
+        "rationale": "CO = HR \u00d7 SV = 110 \u00d7 45 mL = 4,950 mL/min \u2248 4.95 L/min.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The heart's natural pacemaker is the:",
+        "choices": [
+          "AV node",
+          "Bundle of His",
+          "SA node",
+          "Purkinje fibers"
+        ],
+        "answerIndex": 2,
+        "rationale": "The sinoatrial node fires 60\u2013100/min and sets the normal rhythm.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why do aspirated foreign bodies most often enter the right lung?",
+        "choices": [
+          "The left bronchus is wider",
+          "The right mainstem bronchus is wider and more vertical than the left",
+          "The right lung has more alveoli",
+          "The carina blocks the left side"
+        ],
+        "answerIndex": 1,
+        "rationale": "The right mainstem bronchus is wider and straighter, so objects and tubes preferentially pass into it.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In a healthy adult, the primary stimulus to breathe is:",
+        "choices": [
+          "Falling oxygen in the blood",
+          "Rising carbon dioxide sensed by the brainstem",
+          "Stretch receptors in the chest wall",
+          "Blood pressure changes"
+        ],
+        "answerIndex": 1,
+        "rationale": "The central chemoreceptors respond to CO\u2082 (via pH); oxygen drive is the backup system.",
+        "type": "recall"
+      }
+    ]
+  }
+}

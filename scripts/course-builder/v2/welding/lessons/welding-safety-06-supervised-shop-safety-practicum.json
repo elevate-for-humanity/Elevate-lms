@@ -1,0 +1,101 @@
+{
+  "slug": "welding-safety-06-supervised-shop-safety-practicum",
+  "moduleSlug": "welding-safety-ppe",
+  "title": "Supervised Shop Lab: Safety Practicum and Booth Qualification",
+  "type": "lesson",
+  "durationMinutes": 780,
+  "objectives": [
+    "Set up a compliant welding booth from an empty bay, verified against the module checklist",
+    "Demonstrate correct PPE selection and inspection for two different processes",
+    "Perform a fire-watch rotation and a hot-work permit close-out to instructor sign-off"
+  ],
+  "keyTerms": [
+    {
+      "term": "Booth qualification",
+      "definition": "The instructor-verified demonstration that a student can prepare a safe workstation before being cleared to weld in lab modules."
+    },
+    {
+      "term": "Permit close-out",
+      "definition": "The final fire-watch check and signature that ends a hot-work permit after the 30-minute watch."
+    },
+    {
+      "term": "Pre-use inspection",
+      "definition": "The documented check of machine, leads, holder, and PPE completed before the first arc of a shift."
+    },
+    {
+      "term": "Sign-off",
+      "definition": "The instructor's recorded approval that a supervised task met the standard; lab hours count only with sign-off."
+    },
+    {
+      "term": "Housekeeping standard",
+      "definition": "The end-of-shift condition of a booth: leads coiled, slag and stubs in metal containers, floor swept, cylinders secured."
+    }
+  ],
+  "contentHtml": "<p>This is an <strong>in-person, supervised shop lab</strong>. It is completed at the bench with your instructor present — it cannot be completed online, and your lab hours are recorded only when the instructor signs off each station. You will convert everything in this module from knowledge into demonstrated habit.</p>\n<p><strong>Station sequence (instructor-verified, in order):</strong></p>\n<ol>\n<li><strong>Booth build-out (90 minutes).</strong> Starting from an empty bay: position the machine, run leads without walkway crossings (or ramp them), place the extraction arm, stage the extinguisher, hang screens, clear or shield everything within 35 feet, and chain the cylinders. The instructor inspects against the module checklist; every miss is corrected and re-inspected before you move on.</li>\n<li><strong>PPE qualification (60 minutes).</strong> For two assigned process/amperage combinations (for example SMAW at 200A and GTAW at 90A), select helmet shade from the OSHA table, glove type, and clothing corrections on a deliberately mis-dressed station setup. Then perform and narrate a full pre-use PPE inspection, rejecting the planted defective items (pitted cover lens, holed glove, cracked stinger insulation).</li>\n<li><strong>Machine pre-use inspection (60 minutes).</strong> Complete the written pre-use form on your assigned machine: cables, holder, work lead and clamp, duty-cycle plate reading, ventilation function. Tag out the planted defect per shop procedure.</li>\n<li><strong>Fire-watch rotation (remainder of lab, run during classmates' first stringer beads).</strong> Serve a full fire-watch post including the 30-minute post-work watch, complete the hot-work permit, and close it out with the instructor — extinguisher in hand, watching the far side and floor openings, not your phone.</li>\n<li><strong>Close-out and housekeeping (30 minutes).</strong> Return the booth to the housekeeping standard: stubs and slag into the metal container, leads coiled off the floor, cylinders capped and chained, floor swept, permit filed.</li>\n</ol>\n<p><strong>Grading:</strong> pass/fail per station against the checklist, with one re-attempt per station in the same lab block after coaching. A missed imminent-danger item (for example, failing to catch the frayed stinger) is an automatic station repeat — that is the standard you will be held to on every job site, applied here where the cost of learning it is zero.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Lab hours in this practicum are recorded when:",
+        "choices": [
+          "The student logs in to the LMS",
+          "The instructor signs off each station after observing it meet the checklist",
+          "The student submits a self-report",
+          "The booth timer reaches the scheduled end"
+        ],
+        "answerIndex": 1,
+        "rationale": "Supervised lab credit requires instructor sign-off of observed performance — attendance alone does not earn it.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During your fire-watch rotation, the welder finishes and leaves. Your watch ends:",
+        "choices": [
+          "When the welder leaves",
+          "30 minutes after the last arc, with the permit then closed out",
+          "When the metal looks dark",
+          "At the scheduled break"
+        ],
+        "answerIndex": 1,
+        "rationale": "The fire watch runs at least 30 minutes past the end of hot work, then the permit is closed out with a final check.",
+        "type": "recall"
+      },
+      {
+        "prompt": "You find the planted frayed stinger cable during pre-use inspection. Correct action?",
+        "choices": [
+          "Wrap it in electrical tape and proceed",
+          "Use it at low amperage only",
+          "Remove it from service and tag it per shop procedure",
+          "Swap it to a classmate's booth"
+        ],
+        "answerIndex": 2,
+        "rationale": "Damaged insulation comes out of service and is tagged; tape is not a repair.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which item is an automatic station repeat in the PPE qualification?",
+        "choices": [
+          "Choosing shade 11 where 10 is the minimum",
+          "Missing an imminent-danger defect such as cracked stinger insulation",
+          "Taking longer than average",
+          "Asking the instructor a question"
+        ],
+        "answerIndex": 1,
+        "rationale": "Missing an imminent-danger item fails the station outright — recognizing lethal defects is the core skill being qualified.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "End-of-shift housekeeping standard includes:",
+        "choices": [
+          "Stubs and slag in the metal container, leads coiled, cylinders capped and chained, floor swept",
+          "Leads left laid out for the next shift",
+          "Slag swept into the floor drain",
+          "Cylinders left uncapped if chained"
+        ],
+        "answerIndex": 0,
+        "rationale": "The booth returns to the full housekeeping standard every shift: waste in metal containers, leads stored, cylinders secured and capped.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "Welding Safety & PPE (OSHA, Fumes, Electrical)"
+}

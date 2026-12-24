@@ -1,0 +1,105 @@
+{
+  "slug": "culinary-baking-01-bakers-percentages-breads",
+  "moduleSlug": "culinary-baking-pastry",
+  "title": "Baker's Percentages and Breads",
+  "type": "lesson",
+  "durationMinutes": 2100,
+  "hourCategory": "Baking & Pastry Fundamentals",
+  "objectives": [
+    "Convert any bread formula to baker's percentages and scale it up or down by total dough weight",
+    "Mix, ferment, shape, proof and bake lean and enriched doughs to standard",
+    "Judge fermentation and doneness by evidence — volume, poke test, internal temperature — not by clock alone"
+  ],
+  "keyTerms": [
+    {
+      "term": "Baker's percentage",
+      "definition": "Expressing every ingredient as a percentage of the flour weight, which is always 100 percent; hydration is the water percentage."
+    },
+    {
+      "term": "Hydration",
+      "definition": "The water weight divided by flour weight, as a percentage — a lean dough at 60–65 percent, ciabatta at 75–85 percent."
+    },
+    {
+      "term": "Bulk fermentation",
+      "definition": "The dough's first rise after mixing, during which yeast produces gas and flavor and the dough is folded to build strength."
+    },
+    {
+      "term": "Proofing",
+      "definition": "The final rise of shaped dough before baking; judged by the poke test — a dent that springs back slowly and incompletely is ready."
+    },
+    {
+      "term": "Desired dough temperature (DDT)",
+      "definition": "The target temperature of a finished dough, typically 75–78°F for lean breads, achieved by adjusting water temperature."
+    },
+    {
+      "term": "Oven spring",
+      "definition": "The rapid expansion in the first minutes of baking as gases expand and yeast gives a final push before it is killed near 140°F."
+    }
+  ],
+  "contentHtml": "<p>Baking is the most mathematical cooking in the program, and baker's percentage is its language. Flour is always 100 percent; every other ingredient is weighed against it. A formula reading flour 100, water 65, salt 2, yeast 1.5 is not a recipe for one batch — it is the recipe for every batch, because scaling becomes arithmetic: decide the total dough weight, divide by the sum of the percentages (168.5 in this example), and each ingredient falls out. Hydration is the personality of a dough: 58–62 percent handles firm and tight for sandwich loaves, 65–70 is the versatile middle, 75–85 makes open-crumb ciabatta and focaccia that must be folded, not kneaded in the usual way. Salt at 2 percent is not seasoning trivia — it regulates fermentation and tightens gluten; leave it out and the dough ferments wild and tastes flat. Process is a chain of judged states: mix to development (the windowpane test for lean doughs), bulk ferment with folds, divide and preshape, rest (bench rest 15–30 minutes so the gluten relaxes), shape with surface tension, proof to the poke test, score so expansion has a planned direction, and bake — lean loaves to an internal 200–210°F, enriched doughs to 185–195°F, judged by temperature and crust color together. Steam in the first minutes keeps the crust supple so oven spring can happen; a dry oven sets the crust early and tears the loaf.</p><h3>Scope and supervision</h3><p>Work in this lesson is performed in a supervised kitchen lab with an instructor present. Treat every time, temperature, and dimension in this lesson as a working standard you will be measured against with a thermometer, a ruler, a scale, and a clock — not as trivia. A passing quiz score shows you know the standard; the signed station log shows you met it with your hands. Both are required, and neither substitutes for the other. When you are unsure whether a product is safe or a cut is to size, the professional move is to ask before service, never after.</p><h3>Procedure — step by step</h3><ol><li>Scale by baker&#x27;s percentage: total flour weight first, then every ingredient by its percentage — and write the scaled formula down before touching an ingredient.</li><li>Calculate water temperature for a desired dough temperature of 75–78°F: as a working rule, water temp ≈ (DDT × 2) minus flour temperature for a hand-mixed dough (adjust for machine friction when the instructor specifies).</li><li>Mix to development: shaggy, then smooth and elastic; lean doughs pass the windowpane test — a small piece stretched thin enough to see light through without tearing.</li><li>Bulk ferment in a marked, straight-sided container so volume is visible; fold the dough 2–4 times in the first half of fermentation to build strength and equalize temperature.</li><li>Divide by weight — every roll and loaf scaled, never eyeballed — preshape gently, bench rest 15–30 minutes, then shape with deliberate surface tension and seam down.</li><li>Proof to the poke test, not the timer: a floured finger pressed in springs back slowly and leaves a slight dent — bake now; springs back fully means wait, no spring at all means it is over-proofed and goes in immediately.</li><li>Score with a lame at a shallow angle (about 30 degrees) just before loading; bake with steam for the first third, and verify internal temperature — 200–210°F lean, 185–195°F enriched — before the loaf leaves the oven.</li></ol><h3>The numbers that govern this work</h3><p>Worked baker's percentage example (you will reproduce this in the workbook): a formula at flour 100%, water 65%, salt 2%, instant yeast 1% sums to 168%. For 1,680 g of dough, the factor is 1,680 ÷ 168 = 10 g per percentage point: flour 1,000 g, water 650 g, salt 20 g, yeast 10 g. Scale to 840 g of dough and every number halves. Hydration guide: sandwich bread 58–62%, standard lean loaves 65–70%, focaccia 70–75%, ciabatta 75–85%. Yeast conversions: instant dry yeast is the baseline; active dry is used at about 1.25× the instant weight, fresh (cake) yeast at about 3×. Salt is 1.8–2.2 percent in virtually every bread formula in this program — outside that band, something specific is being done and should be named. Internal doneness: lean 200–210°F, enriched and soft doughs 185–195°F, and a hollow thump on the bottom as the supporting cue, never the only one.</p><h3>Common errors and how a chef corrects them</h3><p>The bread errors are fermentation errors wearing disguises. A dense, tight crumb is usually under-proofed or under-hydrated — the dough never made or held its gas. A loaf that spreads sideways instead of rising was shaped without surface tension or proofed too long. Pale crust at full internal temperature means the oven ran cool or the dough was under-fermented and short on sugars for browning; a dark crust with a gummy center is the reverse — heat too aggressive for the loaf's size, pulled by color instead of temperature. The mixing error is skipping development to save time: an under-mixed dough cannot hold gas no matter how long it ferments. Each correction is evidence-based — poke test, windowpane, probe — which is why this program bans the phrase 'it looked done' from the bake log.</p><h3>Supervised lab assignment</h3><p>In the supervised lab you will scale a lean dough from percentages to two batch sizes, run it through mixing, folds, dividing by weight, shaping and proofing, and bake to a probed internal temperature; a second session covers an enriched dough (brioche-style rolls) to its lower temperature standard. Formulas, water temperatures, times and internal temperatures go in the station log for sign-off.</p><p>Before you leave the station, complete the workbook section for Baker's Percentages and Breads, record every temperature, weight, and time the assignment asks for, and present the station log to your instructor for sign-off. Work that is not logged did not happen; work that is not signed was not verified.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A formula reads flour 100%, water 70%, salt 2%, yeast 1% (total 173%). For 1,730 g of dough, the flour weight is:",
+        "choices": [
+          "865 g",
+          "1,000 g",
+          "1,730 g",
+          "700 g"
+        ],
+        "answerIndex": 1,
+        "rationale": "Factor = 1,730 ÷ 173 = 10 g per point; flour is 100 points = 1,000 g; water 700 g, salt 20 g, yeast 10 g.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Hydration of a dough with 500 g flour and 375 g water is:",
+        "choices": [
+          "57 percent",
+          "65 percent",
+          "75 percent",
+          "125 percent"
+        ],
+        "answerIndex": 2,
+        "rationale": "375 ÷ 500 = 0.75 = 75% hydration — an open-crumb, fold-don't-knead dough.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The poke test shows a dent that springs back slowly and leaves a slight mark. The dough is:",
+        "choices": [
+          "Under-proofed — wait",
+          "Correctly proofed — bake now",
+          "Over-proofed — discard",
+          "Ready to shape"
+        ],
+        "answerIndex": 1,
+        "rationale": "Slow, incomplete spring-back is the proof standard. Full spring = under; no spring = over, bake immediately.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A lean loaf probes at 205°F with good crust color. It is:",
+        "choices": [
+          "Underbaked — lean bread needs 225°F",
+          "Done — lean standard is 200–210°F",
+          "Overbaked",
+          "Ready only if it sounds hollow"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lean doughs: 200–210°F internal. Enriched: 185–195°F. The thump is a supporting cue, not the standard.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Salt's role at about 2 percent in bread dough is:",
+        "choices": [
+          "Purely flavor",
+          "Flavor plus regulating fermentation and tightening gluten",
+          "To make the crust brown",
+          "Optional in all doughs"
+        ],
+        "answerIndex": 1,
+        "rationale": "Salt controls yeast activity and dough strength; outside 1.8–2.2% a specific reason should exist.",
+        "type": "recall"
+      }
+    ]
+  }
+}

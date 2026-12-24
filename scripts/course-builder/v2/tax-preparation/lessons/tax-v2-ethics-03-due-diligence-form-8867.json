@@ -1,0 +1,105 @@
+{
+  "slug": "tax-v2-ethics-03-due-diligence-form-8867",
+  "moduleSlug": "due-diligence-ethics-and-circular-230",
+  "title": "Due Diligence and Form 8867: EIC, CTC/ACTC/ODC, AOTC, and Head of Household",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Due Diligence, Ethics & Circular 230 (PTIN rules)",
+  "objectives": [
+    "State the four due-diligence requirements: compute, complete and submit Form 8867, satisfy the knowledge requirement, and retain records",
+    "Conduct and document eligibility interviews that ask follow-up questions when answers seem inconsistent or incomplete",
+    "State the penalty structure for due-diligence failures and the record-retention period"
+  ],
+  "keyTerms": [
+    {
+      "term": "Form 8867",
+      "definition": "The Paid Preparer's Due Diligence Checklist, completed and submitted with returns claiming the EIC, CTC/ACTC/ODC, AOTC, or head of household status."
+    },
+    {
+      "term": "Knowledge requirement",
+      "definition": "The preparer must not know or have reason to know any information used to determine eligibility is incorrect, and must make reasonable inquiries when information appears incorrect, incomplete, or inconsistent."
+    },
+    {
+      "term": "Computation worksheets",
+      "definition": "The eligibility and amount worksheets (from the form instructions or the preparer's records) that must be completed or documented for each covered credit."
+    },
+    {
+      "term": "Record retention (due diligence)",
+      "definition": "Copies of Form 8867, worksheets, and the documents relied on must be kept for three years from the applicable date under the regulation."
+    },
+    {
+      "term": "Due-diligence penalty",
+      "definition": "A per-failure, inflation-adjusted penalty assessed against the preparer for each credit/status failure (verify the current amount in IRS guidance)."
+    },
+    {
+      "term": "Reasonable inquiry",
+      "definition": "Follow-up questions and document requests triggered when a client's answers are evasive, inconsistent, or implausible."
+    }
+  ],
+  "contentHtml": "<p>Due diligence is where ethics becomes paperwork with penalties. Treasury Regulation 1.6695-2 imposes four requirements on any preparer whose client's return claims the earned income credit, the child tax credit or additional child tax credit or credit for other dependents, the American opportunity credit, or head of household status. One: complete the eligibility worksheets (the form's worksheets or the preparer's own records capturing the same computation). Two: complete Form 8867 fully and submit it with the return. Three: satisfy the knowledge requirement — the preparer must not know, or have reason to know, that information used for eligibility is incorrect, and must make reasonable inquiries when information appears incorrect, incomplete, or inconsistent, documenting those inquiries and the responses contemporaneously. Four: retain the 8867, the worksheets, and copies of the documents relied on for three years. Each failure, for each credit, carries its own inflation-adjusted penalty — verify the current per-failure amount in IRS guidance for the season — and a single return can stack several.</p><p>The knowledge requirement is the soul of the rule and the part software cannot do. It is triggered by ordinary interview moments: the client claiming a child who 'stays with me mostly' but whose school is across town with the other parent; the self-employed client whose Schedule C income lands suspiciously at the EIC's maximum-credit plateau with no records; the head-of-household claimant whose spouse's mail fills the mailbox. The preparer's response is always the same shape: ask the follow-up question, ask for the document (school or medical records showing the child's address, a lease, business receipts or a ledger), note the question and the answer with the date, and if the doubt is not resolved, do not claim the credit on an unresolved fact. This program teaches the standard plainly: a preparer may rely on client answers that are consistent and plausible; a preparer may never un-hear an inconsistency. Module 10's practice lab rehearses exactly these conversations in the simulation lesson.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>At intake, identify every covered credit/status the return may claim and open the Form 8867 workpapers immediately.</li><li>Interview for eligibility facts directly (residency months, relationship, support, school enrollment, business records) and write answers down as they are given.</li><li>When an answer appears incorrect, incomplete, or inconsistent, stop and make the reasonable inquiry; request documents and record what was produced or refused.</li><li>Complete the eligibility worksheets from the established facts, not from the desired outcome.</li><li>Complete and submit Form 8867 with the return; never sign an 8867 for facts you did not establish.</li><li>File the 8867, worksheets, and relied-on documents for three years, retrievable by client.</li></ol><p><strong>Worked example.</strong> Interview drill: a client claims her nephew for the EIC, saying he lived with her 'basically the whole year,' but the child's school records (which she hands you for the education credit) show the mother's address across town, and the mother 'might also be filing.' Knowledge requirement triggered twice: residency is inconsistent, and a competing claim is possible. The preparer asks who the child lived with month by month, requests a document tying the child to the client's address (school or medical record), asks directly whether the mother will claim, and documents all of it. If the facts do not resolve, the EIC is not claimed on this return — the preparer's penalty exposure and the client's disallowance risk both outrank one season's refund.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: State the four due-diligence requirements: compute, complete and submit Form 8867, satisfy the knowledge requirement, and retain records; Conduct and document eligibility interviews that ask follow-up questions when answers seem inconsistent or incomplete; State the penalty structure for due-diligence failures and the record-retention period. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Form 8867 — The Paid Preparer's Due Diligence Checklist, completed and submitted with returns claiming the EIC, CTC/ACTC/ODC, AOTC, or head of household status.; Knowledge requirement — The preparer must not know or have reason to know any information used to determine eligibility is incorrect, and must make reasonable inquiries when information appears incorrect, incomplete, or inconsistent.; Computation worksheets — The eligibility and amount worksheets (from the form instructions or the preparer's records) that must be completed or documented for each covered credit.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>A note in this program's standing honesty: completing a lesson or passing its quiz measures knowledge of the rules taught here. It does not by itself establish practical competence, confer any credential, or authorize independent practice — those require the PTIN, the credentials, and the supervised experience the law and the practice require.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The four due-diligence requirements are:",
+        "choices": [
+          "Worksheets, Form 8867 submission, the knowledge requirement, and three-year record retention",
+          "A client signature, a retainer, advertising review, and a PTIN",
+          "State licensing, bonding, insurance, and CE",
+          "Intake, interview, invoice, and filing"
+        ],
+        "answerIndex": 0,
+        "rationale": "Those four are the regulation's requirements.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client's residency answers conflict with a document in the folder. The knowledge requirement obliges the preparer to:",
+        "choices": [
+          "Make and document reasonable inquiries and resolve the inconsistency before claiming",
+          "Accept the verbal answer over the document",
+          "Delete the document",
+          "Claim the credit and note nothing"
+        ],
+        "answerIndex": 0,
+        "rationale": "Inconsistency triggers documented inquiry.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Due-diligence records must be retained for:",
+        "choices": [
+          "Three years",
+          "One year",
+          "Seven years in all cases",
+          "Until the client returns"
+        ],
+        "answerIndex": 0,
+        "rationale": "The regulation's retention period is three years.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Form 8867 covers claims of:",
+        "choices": [
+          "EIC, CTC/ACTC/ODC, AOTC, and head of household status",
+          "Only the EIC",
+          "Only business credits",
+          "Every credit on the return"
+        ],
+        "answerIndex": 0,
+        "rationale": "Those are the covered credits and status.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A self-employed client's income lands exactly at the EIC plateau with no business records. The preparer should:",
+        "choices": [
+          "Request business records (receipts, ledger, bank records) and document the inquiry before claiming the EIC",
+          "File as presented — records are the client's problem",
+          "Raise the income slightly to look natural",
+          "Refuse all self-employed clients"
+        ],
+        "answerIndex": 0,
+        "rationale": "Implausible, undocumented income triggers the knowledge requirement.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

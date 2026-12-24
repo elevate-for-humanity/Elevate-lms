@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-chemical-08-perm-chemistry-rods-wrapping",
+  "moduleSlug": "cosmetology-chemical-services",
+  "title": "Permanent Waving I: Chemistry, Rod Selection and Wrapping Patterns",
+  "type": "lesson",
+  "durationMinutes": 220,
+  "hourCategory": "Chemical Services — Color, Perm, Relaxer",
+  "objectives": [
+    "Match waving-lotion type (alkaline, acid-balanced, exothermic) to hair condition by pH and processing character",
+    "Select rod diameter by the curl size required, using the wrap-count relationship",
+    "Execute the standard wrapping patterns — basic (9-section), bricklay, and piggyback for long hair"
+  ],
+  "keyTerms": [
+    {
+      "term": "Alkaline (cold) wave",
+      "definition": "Ammonium thioglycolate lotion at pH 9.0–9.5; processes at room temperature, gives a firm, long-lasting curl, best on resistant or normal hair."
+    },
+    {
+      "term": "Acid-balanced wave",
+      "definition": "Glyceryl monothioglycolate-based lotion at pH about 7.8–8.2; gentler, slower, produces a softer curl, suited to fragile, fine or tinted hair."
+    },
+    {
+      "term": "Exothermic wave",
+      "definition": "A lotion whose mixed activator creates heat, speeding processing — used where extra processing energy is needed, with timing watched closely."
+    },
+    {
+      "term": "Rod diameter and curl size",
+      "definition": "The rod sets the curl: hair wrapped about 2.5 times around the rod takes its size as the curl. Larger rod = larger, looser curl; smaller rod = tighter curl. Concave rods give a smaller curl at the ends; straight rods give an even curl."
+    },
+    {
+      "term": "Basic wrap (9-section)",
+      "definition": "The standard perm pattern dividing the head into nine panels following the head's shape — the foundation pattern from which variations are built."
+    },
+    {
+      "term": "Piggyback (double-rod) wrap",
+      "definition": "For hair longer than one rod can hold evenly: one rod wrapped from mid-shaft to ends, a second from scalp to mid-shaft, so long hair processes uniformly."
+    }
+  ],
+  "contentHtml": "<h2>Permanent Waving I: Chemistry, Rod Selection and Wrapping Patterns</h2><p>A perm is Module 5's chemistry with geometry added: reduce the disulfide bonds, hold the hair in a new shape while it happens, then oxidize the bonds shut around that shape. Lotion selection is the first decision and it is made from the Module 3 analysis. Alkaline waves — ammonium thioglycolate at pH 9.0–9.5 — process at room temperature and give the firmest, longest-lasting curl; they are the choice for resistant and normal hair. Acid-balanced waves, built on glyceryl monothioglycolate at about pH 7.8–8.2, process more gently and slowly and give a softer curl — the choice for fine, fragile or tinted hair. Exothermic waves add a chemical heat boost for hair that needs more processing energy. True acid waves (pH 4.5–6.5, requiring external heat) are largely historical but remain examination vocabulary. Choosing an alkaline lotion for fragile tinted hair because 'it works faster' is choosing breakage on a schedule.</p><p>Rod selection converts the client's photograph into a diameter. The governing relationship is the same wrap arithmetic as rollers: hair must wrap the rod about two and a half times to take the rod's size as its curl — so the rod for a desired curl is chosen against the hair's length, and the finished curl will relax somewhat larger than the rod itself, which is why experienced stylists choose a rod one size smaller than the curl the client pictures. Rod shape matters too: concave rods (narrower in the middle) produce a curl that is tighter at the ends and looser at the root; straight rods produce an even curl root to end. Band type and wrapping tension are quality controls — bands that dig in create crimp marks, and hair wound too tightly on the rod stretches and can break at processing's weakest moment.</p><p>Wrapping patterns organize the rods the way sectioning organizes a cut. The basic wrap divides the head into nine sections following its shape, with subsections one rod-length wide and hair distributed evenly, ends wrapped flat with end papers (bookend or single-paper technique) so no ends fishhook — a bent end dries and processes into a bent, frizzy tip that no styling removes. The bricklay pattern offsets rods row to row like bricks, eliminating the partings and splits a straight-row pattern can leave. The piggyback wrap solves length: hair too long for one rod is wrapped first on a rod from mid-shaft to ends, then a second rod carries the scalp-to-mid-shaft length, so tension and lotion reach all of it evenly. Base control repeats the styling dials — on-base placement for lift, off-base for a calmer root — and rod direction follows the intended fall of the finished style.</p><p>Before lotion touches hair, the wrap is checked as a structure: rods secure but not strangling, bands flat, no hair spilling between rods, end papers smooth. The next lesson runs the chemistry over this structure — processing, the test curl, rinsing and neutralizing — and its timings assume the wrap was built correctly here.</p><h3>Procedure — work through it in this order</h3><ol><li>Analyze: hair condition, porosity, elasticity, previous chemicals (metallic dyes and henna are perm contraindications — confirm by history and, if in doubt, test); choose lotion type by condition (alkaline 9.0–9.5 resistant/normal; acid-balanced ~7.8–8.2 fragile/tinted).</li><li>Choose rod diameter for the target curl (hair wraps ~2.5×; finished curl relaxes larger — go one size smaller than the pictured curl); choose rod shape (concave vs. straight) by the curl profile wanted.</li><li>Section into the pattern (basic 9-section, bricklay, or piggyback for long hair); wrap with end papers, even distribution, correct base placement, flat bands and no fishhooked ends.</li><li>Inspect the completed wrap as a structure — security, tension, papers, spillover — before any lotion is mixed.</li><li>Record lotion type, rod sizes and pattern on the client record.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Fine, tinted, fragile hair is to be permed. The lotion choice is:",
+        "choices": [
+          "Alkaline wave, pH 9.0–9.5, for speed",
+          "Acid-balanced wave, about pH 7.8–8.2 — gentler processing and a softer curl suited to fragile hair",
+          "Exothermic, for maximum energy",
+          "Hydroxide lotion"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lotion follows condition: acid-balanced for fragile/tinted; alkaline for resistant/normal hair needing a firm curl.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A client pictures a curl of a certain size. Rod selection should be:",
+        "choices": [
+          "Exactly that size",
+          "One size smaller than the pictured curl, because the finished curl relaxes larger than the rod",
+          "Two sizes larger",
+          "Rod size does not affect curl size"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hair takes approximately the rod's curl and then relaxes larger — choose one size down from the target.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The piggyback wrap exists to solve which problem?",
+        "choices": [
+          "Curly hair that resists wrapping",
+          "Hair too long for one rod to hold and process evenly — two rods divide the length",
+          "A client who wants two curl sizes",
+          "Gray hair coverage"
+        ],
+        "answerIndex": 1,
+        "rationale": "Piggyback (double-rod) wrapping evens tension and processing on long hair.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Fishhooked ends after a perm are caused at which stage?",
+        "choices": [
+          "Neutralizing",
+          "Wrapping — ends were bent or folded instead of lying flat in the end papers",
+          "Rinsing",
+          "The test curl"
+        ],
+        "answerIndex": 1,
+        "rationale": "End-paper technique at wrapping decides end quality; a bent end processes bent.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which history finding is a perm contraindication requiring investigation before proceeding?",
+        "choices": [
+          "Previous demi-permanent color",
+          "Metallic dye or henna use — metallic salts react dangerously with perm chemistry",
+          "A haircut last month",
+          "Daily shampooing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Metallic dyes/henna can react with perm lotion (heat, breakage, discoloration). History and testing come first.",
+        "type": "recall"
+      }
+    ]
+  }
+}

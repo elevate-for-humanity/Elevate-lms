@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-law-02-scope-rules",
+  "moduleSlug": "state-laws-licensing",
+  "title": "Scope, Facility Rules, and Prohibited Services",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "State Laws & Licensing Requirements",
+  "objectives": [
+    "State the esthetician scope boundary and the services that sit outside it",
+    "Apply Indiana facility and sanitation rules as daily practice, not exam trivia",
+    "Respond correctly when asked to perform a prohibited or out-of-scope service"
+  ],
+  "keyTerms": [
+    {
+      "term": "Scope of practice",
+      "definition": "The legal boundary of services an Indiana esthetician may perform; services outside it are referred or declined."
+    },
+    {
+      "term": "Prohibited service",
+      "definition": "A service the license does not authorize — for example medium/deep peels, diagnosis, or procedures reserved to medical licensees."
+    },
+    {
+      "term": "Facility license",
+      "definition": "The establishment's own authorization, separate from individual licenses, with its own sanitation and operation rules."
+    },
+    {
+      "term": "820 IAC",
+      "definition": "The Indiana Administrative Code title carrying cosmetology and esthetics board rules, including sanitation requirements."
+    },
+    {
+      "term": "Unlicensed activity",
+      "definition": "Performing regulated services without the required license — a violation for the performer and the facility."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Scope is the line this whole course keeps meeting: superficial cosmetic work on intact skin is yours; diagnosis, treatment of disease, medium and deep peels, injectables, laser procedures reserved to other licenses, and any service your license does not name are not. Indiana's facility rules make the boundary physical: licensed establishments, sanitation per 820 IAC (disinfection, linens, water supply, waste), licenses displayed or available as the rules require, and services matched to the licenses actually held in the room. A service does not become legal because the facility is busy, the client insists, or the machine was expensive.</p><h2>In Depth</h2><p>The refusal script is a professional skill: name the boundary plainly ('that service is outside an esthetician's license in Indiana'), offer the in-scope alternative or the referral, and document refusals that involve safety. Scope also moves — legislatures amend, boards reinterpret — so the law module's verification habit applies here too: check current rule before adopting any newly offered service, and treat a manufacturer's 'estheticians can do this' as a sales claim until the board's text agrees. The forward-dated scope references in the old course are the cautionary tale: a service taught as 'coming' is not a service you may perform today.</p><h2>Procedure and Practice Sequence</h2><ol><li>Sort eight services into in-scope / out-of-scope for an Indiana esthetician with one-line reasons (superficial peel per protocol — in; medium peel — out; diagnosis of a rash — out; facial massage — in).</li><li>Deliver the refusal script aloud for two requests: a medium peel and an injectable-adjacent service.</li><li>Find one sanitation rule in 820 IAC and write how your room complies with it daily.</li><li>State the verification step before adopting any new device service at a facility.</li></ol><h2>Safety, Scope, and Correction</h2><p>Scope violations are rarely dramatic; they accumulate as small favors. The discipline is identical at every size: check the text, honor the boundary, offer the alternative.</p><h2>Worked Example</h2><p>A facility owner asks you to run the new laser device 'since clients keep asking.' You ask for the board basis for esthetician operation of that device, find none in current rule, and decline to operate it — offering the in-scope services you can legally deliver while the owner seeks written guidance.</p><h2>Supervised Practice</h2><p>Complete the scope sort, deliver both refusal scripts, and file the 820 IAC compliance note. Trainer checks the sort against current rule sources.</p><h2>Key Terms Review</h2><ul><li><strong>Scope of practice</strong> — The legal boundary of services an Indiana esthetician may perform; services outside it are referred or declined.</li><li><strong>Prohibited service</strong> — A service the license does not authorize — for example medium/deep peels, diagnosis, or procedures reserved to medical licensees.</li><li><strong>Facility license</strong> — The establishment's own authorization, separate from individual licenses, with its own sanitation and operation rules.</li><li><strong>820 IAC</strong> — The Indiana Administrative Code title carrying cosmetology and esthetics board rules, including sanitation requirements.</li><li><strong>Unlicensed activity</strong> — Performing regulated services without the required license — a violation for the performer and the facility.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A manufacturer says estheticians 'can do' a new device service. Before adopting it you verify:",
+        "choices": [
+          "Another salon's practice",
+          "Current Indiana board rule — the manufacturer's claim is a sales claim until the text agrees",
+          "Nothing — the manufacturer decides scope",
+          "Client demand"
+        ],
+        "answerIndex": 1,
+        "rationale": "Scope is set by law and rule, not marketing.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Medium and deep chemical peels for an esthetician are:",
+        "choices": [
+          "Allowed with experience",
+          "Allowed with a waiver",
+          "Part of competency H",
+          "Outside scope — medical services to refer out"
+        ],
+        "answerIndex": 3,
+        "rationale": "Competency H covers superficial peels under protocol; deeper peels are medical.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The refusal script's three parts are:",
+        "choices": [
+          "Blame the client, close the booking, say nothing",
+          "Promise to check someday",
+          "Name the boundary, offer the in-scope alternative or referral, document safety refusals",
+          "Apologize, discount, reschedule"
+        ],
+        "answerIndex": 2,
+        "rationale": "A plain boundary plus an alternative keeps the client served and the license safe.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Scope of practice\"?",
+        "choices": [
+          "The legal boundary of services an Indiana esthetician may perform; services outside it are referred or declined.",
+          "A service the license does not authorize — for example medium/deep peels, diagnosis, or procedures reserved to medical licensees.",
+          "The establishment's own authorization, separate from individual licenses, with its own sanitation and operation rules.",
+          "The Indiana Administrative Code title carrying cosmetology and esthetics board rules, including sanitation requirements."
+        ],
+        "answerIndex": 0,
+        "rationale": "Scope of practice: The legal boundary of services an Indiana esthetician may perform; services outside it are referred or declined.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Prohibited service\"?",
+        "choices": [
+          "The legal boundary of services an Indiana esthetician may perform; services outside it are referred or declined.",
+          "The establishment's own authorization, separate from individual licenses, with its own sanitation and operation rules.",
+          "The Indiana Administrative Code title carrying cosmetology and esthetics board rules, including sanitation requirements.",
+          "A service the license does not authorize — for example medium/deep peels, diagnosis, or procedures reserved to medical licensees."
+        ],
+        "answerIndex": 3,
+        "rationale": "Prohibited service: A service the license does not authorize — for example medium/deep peels, diagnosis, or procedures reserved to medical licensees.",
+        "type": "recall"
+      }
+    ]
+  }
+}

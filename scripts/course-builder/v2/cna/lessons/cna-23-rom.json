@@ -1,0 +1,102 @@
+{
+  "slug": "cna-23-rom",
+  "moduleSlug": "cna-restorative",
+  "title": "Range of Motion: Passive, Active, and Active-Assistive",
+  "type": "lesson",
+  "durationMinutes": 150,
+  "hourCategory": "Restorative Care & Range of Motion",
+  "objectives": [
+    "Explain the key principles of range of motion: passive, active, and active-assistive in your own words",
+    "Perform the step sequence for ROM types, repetitions, and joint movements in the correct order without omitting a safety step",
+    "State the numeric standards, ranges, or thresholds that govern ROM types, repetitions, and joint movements and act on values outside them",
+    "Identify changes in this topic area that must be reported to the charge nurse, and report them with facts and times"
+  ],
+  "keyTerms": [
+    {
+      "term": "Passive ROM",
+      "definition": "The CNA moves the joint for a resident who cannot move it."
+    },
+    {
+      "term": "Active-assistive ROM",
+      "definition": "The resident moves as much as possible and the CNA completes the movement."
+    },
+    {
+      "term": "Contracture",
+      "definition": "Shortening and stiffening of muscle/joint tissue from immobility, preventable with ROM."
+    },
+    {
+      "term": "Dorsiflexion / plantar flexion",
+      "definition": "Ankle movement bringing toes up toward the shin / pointing toes down."
+    },
+    {
+      "term": "Resistance (ROM)",
+      "definition": "The point where a joint will not move further without force — the stop point."
+    }
+  ],
+  "contentHtml": "<h2>Range of Motion: Passive, Active, and Active-Assistive</h2><p>Range of motion (ROM) keeps joints mobile, prevents contractures, and maintains circulation. Active ROM is done by the resident alone; active-assistive means the resident does what they can and you help finish the movement; passive ROM means you move the joint for a resident who cannot. Every joint moves through its available range slowly and smoothly, each movement repeated 3–5 times, supporting the limb above and below the joint, and stopping at the point of resistance or pain — never forcing a joint past either. ROM is done at least twice daily for residents who cannot move themselves, often during the bath when muscles are warm.</p><h3>Procedure — step by step</h3><ol><li>Explain the session; position the resident comfortably in bed or chair.</li><li>Support the limb above and below the joint being moved.</li><li>Move each joint slowly through its full available range, 3–5 repetitions.</li><li>Stop at resistance or pain — never force a joint.</li><li>Work head to toe or in a consistent sequence so no joint is missed.</li><li>Note pain, stiffness, or change in range and report it.</li><li>Document joints exercised, type of ROM, and resident tolerance.</li></ol><p>Know each joint&#x27;s movements so your documentation is accurate: shoulder flexion/extension and abduction/adduction; elbow flexion/extension; wrist flexion/extension and rotation; finger flexion (make a fist) and extension; hip flexion/extension, abduction/adduction, and rotation; knee flexion/extension; ankle dorsiflexion (toes up) and plantar flexion (toes down). Watch the resident&#x27;s face, not just the joint — grimacing is data. Report new stiffness, swelling, pain with movement, or a joint that suddenly moves less than it did last week. A contracture prevented is worth more than any treatment after it forms: once a joint freezes in flexion, dressing, hygiene, and skin care all become painful and difficult.</p><h3>Scope and reporting</h3><p>Work only inside CNA scope on the tasks in this lesson: observe carefully, record exactly what you saw and measured, and report changes to the charge nurse promptly. A quiz score in this lesson shows knowledge of the material; it does not by itself establish hands-on competence. Practical skills in this program are verified in person, under a licensed instructor, in lab and clinical practicum. When a situation in this lesson's topic falls outside your training — a value far outside range, a resident whose condition has suddenly changed, a task you have not been signed off to perform — stop, keep the resident safe, and get the nurse. That judgment, repeated every shift, is what safe CNA practice is built on.</p><h3>Common errors to avoid</h3><ul><li>Bouncing or forcing a joint to &#x27;stretch it out&#x27; — tissue tears, not stretches.</li><li>Holding the limb only below the joint — the joint itself goes unsupported.</li><li>Skipping the fingers and ankles — small joints contracture fastest.</li></ul><p>Document your work on the same shift, in the resident's record, using facts and measurements rather than opinions: what you did, what you observed, the amounts and values involved, and who you reported to, with times. If it was not charted, it was not done — and charting care you did not give is falsification. Close every encounter the same way: resident safe and comfortable, belongings and call light within reach, bed in its lowest position, and your hands washed before the next resident.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "During passive ROM a resident winces and the shoulder resists at 90 degrees. You…",
+        "choices": [
+          "Stop at that point, note it, and report the pain and limited range",
+          "Gently push a little further each repetition",
+          "Skip the shoulder permanently without telling anyone",
+          "Move faster to get it over with"
+        ],
+        "answerIndex": 0,
+        "rationale": "Pain and resistance are stop signals; changes in range are reported.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Standard repetitions for each ROM movement are…",
+        "choices": [
+          "3–5 repetitions, at least twice daily for dependent residents",
+          "One repetition weekly",
+          "20 repetitions once a month",
+          "Until the resident is exhausted"
+        ],
+        "answerIndex": 0,
+        "rationale": "Regular, gentle repetitions maintain range without injury.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Pointing the toes downward is called…",
+        "choices": [
+          "Plantar flexion",
+          "Dorsiflexion",
+          "Inversion",
+          "Pronation"
+        ],
+        "answerIndex": 0,
+        "rationale": "Plantar flexion points the foot; dorsiflexion pulls the toes up.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Active-assistive ROM means…",
+        "choices": [
+          "The resident does what they can and you help complete the movement",
+          "You do all the movement",
+          "The resident watches you exercise",
+          "Machines move the joint"
+        ],
+        "answerIndex": 0,
+        "rationale": "It preserves the resident's own strength while ensuring full range.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The long-term harm ROM prevents is…",
+        "choices": [
+          "Contracture — permanent joint stiffening",
+          "Dehydration",
+          "Confusion",
+          "Hearing loss"
+        ],
+        "answerIndex": 0,
+        "rationale": "Immobility shortens tissue within days; ROM is the prevention.",
+        "type": "recall"
+      }
+    ]
+  }
+}

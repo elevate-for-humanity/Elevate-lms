@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-anatomy-02-nervous-circulatory",
+  "moduleSlug": "cosmetology-anatomy-physiology-electricity",
+  "title": "Nervous and Circulatory Systems: Nerves of the Head and Blood Supply",
+  "type": "lesson",
+  "durationMinutes": 220,
+  "hourCategory": "Anatomy & Physiology incl. Electricity & Light Therapy",
+  "objectives": [
+    "Describe the divisions of the nervous system and the three types of nerves by function",
+    "Name the major nerves of the head, face and neck that cosmetology services encounter",
+    "Trace blood flow through the heart and name the arteries supplying the head, face and neck"
+  ],
+  "keyTerms": [
+    {
+      "term": "Central and peripheral nervous systems",
+      "definition": "The CNS is the brain and spinal cord; the peripheral system is the nerves carrying messages between the CNS and the rest of the body."
+    },
+    {
+      "term": "Sensory, motor and mixed nerves",
+      "definition": "Sensory (afferent) nerves carry messages to the brain; motor (efferent) nerves carry commands to muscles and glands; mixed nerves do both."
+    },
+    {
+      "term": "Trigeminal nerve (fifth cranial)",
+      "definition": "The largest cranial nerve and the chief sensory nerve of the face, with ophthalmic, maxillary and mandibular branches — the nerve behind facial sensation in massage and waxing-adjacent work."
+    },
+    {
+      "term": "Facial nerve (seventh cranial)",
+      "definition": "The chief motor nerve of the face, controlling the muscles of facial expression."
+    },
+    {
+      "term": "Common carotid arteries",
+      "definition": "The paired arteries in the neck supplying blood to the head, face and neck, dividing into internal and external carotids; the external carotid feeds the face and scalp."
+    },
+    {
+      "term": "Heart circulation",
+      "definition": "Deoxygenated blood returns to the right side of the heart, is pumped to the lungs, and oxygenated blood returns to the left side and is pumped to the body — pulmonary then systemic circulation."
+    }
+  ],
+  "contentHtml": "<h2>Nervous and Circulatory Systems: Nerves of the Head and Blood Supply</h2><p>The nervous system is the body's wiring: the brain and spinal cord form the central nervous system, and the peripheral nerves carry signals out and back. Nerves are classified by the direction of their traffic. Sensory nerves carry what you feel — heat, cold, pressure, pain — from skin to brain. Motor nerves carry the brain's commands out to muscles and glands. Mixed nerves carry both. Every service sensation in this course — the warmth of a dryer, the sting that warns you a chemical is irritating skin, the relaxation of massage — is nerve traffic, and pain is the signal you are trained never to override: a client reporting burning or sharp pain during a chemical service is giving you motor-stop information, and the service pauses while you assess.</p><p>Two cranial nerves dominate cosmetology. The trigeminal nerve — the fifth and largest cranial nerve — is the chief sensory nerve of the face, dividing into ophthalmic, maxillary and mandibular branches that map the forehead and eye region, the mid-face, and the jaw. It is why the jaw and temple are so sensitive and why pressure points in facial massage follow its branches. The facial nerve — the seventh cranial — is the chief motor nerve of the face: every expression muscle from the previous lesson answers to it. In the neck, the cervical nerves serve the scalp and neck skin, and the greater occipital nerve supplies the back of the scalp — the area a client means when she says a headache 'starts at the base of the skull.' You do not treat nerve pain; you recognize the territory, keep pressure appropriate, and refer persistent complaints out.</p><p>The circulatory system delivers what skin and hair live on. The heart is a four-chambered double pump: the right side receives deoxygenated blood from the body and sends it to the lungs (pulmonary circulation); the left side receives oxygenated blood and drives it to the body (systemic circulation). Blood reaches the head through the common carotid arteries, which divide into the internal carotid (brain) and external carotid (face and scalp) — the external carotid's branches, including the superficial temporal and occipital arteries, are the scalp's supply lines, which is why a scalp nick bleeds impressively and why scalp massage increases local blood flow. Veins return blood along parallel paths, including the jugular veins. Healthy circulation is the physiology behind claims you will hear about massage 'stimulating growth': massage does increase local blood flow temporarily, and you may say that — you may not promise a client it will regrow hair, because that claim outruns the evidence and your scope.</p><h3>Procedure — work through it in this order</h3><ol><li>Trace the trigeminal nerve's three branches on a face diagram: ophthalmic (forehead/eye), maxillary (mid-face), mandibular (jaw).</li><li>Trace one drop of blood: body → right atrium → right ventricle → lungs → left atrium → left ventricle → aorta → common carotid → external carotid → scalp.</li><li>Find your own carotid pulse gently at the side of the neck — one side only, light touch — and note why massage never uses deep pressure there.</li><li>List three service situations where a client's nerve-reported sensation (burning, sharp pain, numbness) requires you to stop and assess.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A client reports a sharp burning sensation two minutes into a relaxer service. In nervous-system terms, what has happened and what do you do?",
+        "choices": [
+          "Motor nerves are firing; continue quickly to finish",
+          "Sensory nerves are signaling tissue distress; stop, assess the skin and scalp, and follow the product's removal procedure if irritation is confirmed",
+          "It is the normal feeling of the product working; reassure and continue",
+          "The trigeminal nerve is blocked; add heat"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pain and burning are sensory-nerve warnings. The service pauses for assessment — nerve signals are never overridden for timing.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The chief motor nerve of the face, controlling the muscles of expression, is the:",
+        "choices": [
+          "Trigeminal nerve (fifth cranial)",
+          "Facial nerve (seventh cranial)",
+          "Greater occipital nerve",
+          "Vagus nerve"
+        ],
+        "answerIndex": 1,
+        "rationale": "The facial nerve (VII) is motor to the expression muscles; the trigeminal (V) is the chief sensory nerve of the face.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Blood reaching the scalp travels mainly through which vessel?",
+        "choices": [
+          "The jugular vein",
+          "The external carotid artery, a branch of the common carotid",
+          "The pulmonary artery",
+          "The aorta directly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Common carotid → external carotid branches supply the face and scalp. Veins such as the jugulars return blood.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In the heart's double circuit, the right side of the heart:",
+        "choices": [
+          "Pumps oxygenated blood to the body",
+          "Receives deoxygenated blood from the body and pumps it to the lungs",
+          "Receives blood from the lungs",
+          "Supplies the scalp directly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Right side: body → lungs (pulmonary). Left side: lungs → body (systemic).",
+        "type": "recall"
+      },
+      {
+        "prompt": "A product representative claims scalp massage 'regrows hair by waking up follicles.' The scope-correct position is:",
+        "choices": [
+          "Repeat the claim — it helps retail sales",
+          "Massage temporarily increases local blood flow, which you may state; promising hair regrowth outruns the evidence and your scope",
+          "Agree, but only for clients under 40",
+          "The claim is true if the massage lasts 10 minutes"
+        ],
+        "answerIndex": 1,
+        "rationale": "State the supported effect (temporary local blood flow); never promise regrowth.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

@@ -86,7 +86,7 @@ export const BARBER_APPRENTICESHIP: ProgramSchema = {
       title: 'Barber Apprentice',
       timeframe: 'During registered apprenticeship',
       requirements: 'Registered apprentice with an approved host-shop placement',
-      salaryRange: 'Employer-set under the applicable registered wage schedule and wage law',
+      salaryRange: 'Registered wage schedule (signed Appendix A, RAPIDS 0030CB): $8.00/hour at start, $9.00/hour after 7 verified competencies, $9.50/hour after all 14 verified competencies (mentor rate $10.00/hour)',
     },
     {
       title: 'Licensed Barber',

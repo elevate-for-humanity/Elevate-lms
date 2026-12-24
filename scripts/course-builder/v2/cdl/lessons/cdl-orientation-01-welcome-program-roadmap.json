@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-orientation-01-welcome-program-roadmap",
+  "moduleSlug": "cdl-orientation",
+  "title": "Welcome to CDL Training: Your 160-Hour Roadmap",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "Orientation, CDL Requirements & the ELDT Rule",
+  "objectives": [
+    "Describe the structure of the 160-hour CDL program and what happens in each phase",
+    "State the difference between theory instruction and behind-the-wheel training under the ELDT rule",
+    "List the documents and eligibility items you must have in place before your skills test can be scheduled"
+  ],
+  "keyTerms": [
+    {
+      "term": "Entry-Level Driver Training (ELDT)",
+      "definition": "The federal training standard at 49 CFR Part 380 that anyone seeking a first CDL, an upgrade, or a new endorsement covered by the rule must complete at a provider listed on the Training Provider Registry before taking the skills test."
+    },
+    {
+      "term": "Training Provider Registry (TPR)",
+      "definition": "FMCSA's public list of approved ELDT training providers. Elevate's CDL program delivers training that is reported to the registry so the state can verify you completed ELDT before testing."
+    },
+    {
+      "term": "Commercial Learner's Permit (CLP)",
+      "definition": "The permit that lets you practice driving a commercial vehicle on public roads with a qualified CDL holder beside you. You must hold a CLP for at least 14 days before taking the CDL skills test."
+    },
+    {
+      "term": "Theory instruction",
+      "definition": "The classroom/online knowledge portion of ELDT. There is no federal minimum hour count for theory, but you must score at least 80% on the provider's assessments covering the Appendix A curriculum units."
+    },
+    {
+      "term": "Behind-the-wheel (BTW) training",
+      "definition": "Range and public-road driving practice with an instructor. BTW is never completed online; it is supervised, in-person practice in a real commercial vehicle."
+    },
+    {
+      "term": "Skills test",
+      "definition": "The state-administered CDL exam: pre-trip inspection, basic vehicle control, and on-road driving. You must pass each segment; failing one segment means retesting that segment."
+    }
+  ],
+  "contentHtml": "<p>Welcome to the Commercial Driver License Training program. Over the next 160 hours you will build, in order, the knowledge, the inspection habits, and the supervised driving skill that the federal Entry-Level Driver Training rule — 49 CFR Part 380, Appendix A — requires before a new driver may test for a Class A or Class B CDL. This lesson is your map. Keep it. Every later lesson hangs on the structure you learn here, and when a topic feels hard, this map tells you where you are and what it is for.</p><p>The program runs in three movements. <strong>First, theory:</strong> 110 hours of instruction covering the ELDT theory curriculum — orientation, vehicle systems, pre-trip inspection, basic control, safe driving, hours of service, cargo, special conditions, health and driver rights, and trip planning. Theory is assessed as you go, and the federal rule requires an overall score of at least 80% on those assessments before your completion can be certified. <strong>Second, behind-the-wheel:</strong> 40 hours of supervised, in-person range and public-road practice. Behind-the-wheel training is never done online and never signed off from a quiz — an instructor watches you inspect, back, couple, and drive a real vehicle. <strong>Third, examination preparation:</strong> 10 hours of focused review and practice testing so you walk into the state knowledge and skills tests knowing the format, the scoring, and yourself.</p><p>Your sequence outside the classroom matters just as much. You will (1) confirm eligibility — age, a valid Indiana driver's license, and the ability to pass the DOT medical exam; (2) pass the DOT physical and receive your medical card; (3) study for and pass the state knowledge tests to earn your Commercial Learner's Permit; (4) hold the CLP for at least 14 calendar days while you train behind the wheel; and (5) schedule and pass the three-part skills test. Miss a step and the next one cannot happen — the state will not schedule a skills test for a driver whose ELDT completion is not in the registry or whose CLP is too new.</p><p>Be honest with yourself about what this program is and is not. A lesson quiz proves you know the material; it does not by itself establish practical competence, and no one here will pretend otherwise. Competence is established on the range and the road, under an instructor's eye, one verified maneuver at a time. What the theory hours give you is the judgment those maneuvers depend on: why the inspection order matters, what the numbers on a gauge are telling you, and how a professional driver thinks three decisions ahead of the truck.</p><p>Finally, the professional standard. Trucking runs on documentation and credibility. Arrive on time, keep your log and your paperwork clean, ask questions the moment something is unclear, and treat every practice inspection like the real test — because on test day, and on the job, it is. Drivers who build careful habits in training keep their licenses, their records, and their jobs. That is the driver this program is built to produce.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "What does the ELDT rule require before a first-time applicant may take the CDL skills test?",
+        "choices": [
+          "Nothing — training is optional in most states",
+          "Completion of theory and behind-the-wheel training from a provider on the Training Provider Registry",
+          "Two years of experience driving a box truck",
+          "A letter of recommendation from an employer"
+        ],
+        "answerIndex": 1,
+        "rationale": "Under 49 CFR Part 380, entry-level drivers must complete ELDT from a TPR-listed provider, and the state verifies that completion before scheduling the skills test.",
+        "type": "recall"
+      },
+      {
+        "prompt": "How long must you hold a Commercial Learner's Permit before taking the skills test?",
+        "choices": [
+          "There is no minimum",
+          "At least 7 days",
+          "At least 14 days",
+          "At least 30 days"
+        ],
+        "answerIndex": 2,
+        "rationale": "Federal rules require a CLP to be held at least 14 calendar days before the skills test.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which part of this program can never be completed online?",
+        "choices": [
+          "Theory assessments",
+          "Behind-the-wheel range and public-road training",
+          "Trip-planning exercises",
+          "Workbook sections"
+        ],
+        "answerIndex": 1,
+        "rationale": "BTW training is supervised, in-person practice in a real vehicle. Only theory instruction is delivered online.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "What minimum overall score does the ELDT rule require on theory assessments?",
+        "choices": [
+          "70%",
+          "75%",
+          "80%",
+          "90%"
+        ],
+        "answerIndex": 2,
+        "rationale": "Providers must certify that the trainee scored at least 80% overall on the theory assessments.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A classmate says, 'I passed all the quizzes, so I'm a competent driver now.' What is the correct response?",
+        "choices": [
+          "Agree — quizzes are the main measure",
+          "Quizzes prove knowledge; practical competence is established by supervised, verified behind-the-wheel performance",
+          "Competence is established by the DOT physical",
+          "Competence is established after one year of employment"
+        ],
+        "answerIndex": 1,
+        "rationale": "Knowledge and competence are different evidence. BTW performance under an instructor is what demonstrates practical skill.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

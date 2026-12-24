@@ -1,0 +1,105 @@
+{
+  "slug": "welding-fcaw-02-wire-settings",
+  "moduleSlug": "fcaw",
+  "title": "FCAW Wire, Settings, and Feeding: Worked Examples",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "objectives": [
+    "Read FCAW wire classifications and select diameters for plate thickness and position",
+    "Set voltage and WFS for dual-shield and self-shielded wires from charts",
+    "Configure knurled drive rolls and correct tension for tubular wire without crushing it"
+  ],
+  "keyTerms": [
+    {
+      "term": "Tubular wire handling",
+      "definition": "Flux-cored wire is a hollow tube: excessive drive-roll tension crushes it oval, causing feeding problems and a wandering arc."
+    },
+    {
+      "term": "Knurled drive rolls",
+      "definition": "Toothed rolls that grip tubular and soft wires without the crushing force smooth rolls would need."
+    },
+    {
+      "term": "E71T-8 settings window",
+      "definition": "Typical 0.045-in. self-shielded: 17–21V, WFS 120–190 ipm, DCEN, stickout 3/4–1 in. (per manufacturer chart)."
+    },
+    {
+      "term": "E71T-1 settings window",
+      "definition": "Typical 0.045-in. dual shield: 24–28V, WFS 250–350 ipm, DCEP, C25 or CO₂ gas at 30–40 CFH, stickout 3/4 in."
+    },
+    {
+      "term": "Worm tracks",
+      "definition": "Surface marks on FCAW-S beads from gas trapped under fast-freezing slag — associated with voltage too high or damp wire."
+    },
+    {
+      "term": "Wire storage (FCAW)",
+      "definition": "Spools kept dry and in packaging until use; moisture in the core produces porosity and hydrogen like a damp stick coating."
+    }
+  ],
+  "contentHtml": "<p>FCAW settings start from the wire manufacturer's chart — flux wires vary more between brands than solid wire does — but the working windows for the program's two standard wires are stable enough to learn cold.</p>\n<p><strong>Worked example 1 — dual shield, 0.045-in. E71T-1, C25 gas, 3/8-in. plate fillet, flat.</strong> Start at <strong>26V, WFS 300 ipm</strong> (≈230–260A), gas <strong>35 CFH</strong>, stickout <strong>3/4 in.</strong>, DCEP, drag at 10–15°. The arc should be smooth and forceful with a flat, well-washed bead and light spatter. Voltage too low gives a convex, ropey bead with poor toe fusion; too high flattens and widens the bead, increases spatter, and risks undercut. WFS is your amperage: raise it for thicker sections, lower it (with voltage) for vertical work — vertical-up dual shield typically runs 0.045 at ≈22–24V and 180–230 ipm, or drops to 0.035-in. wire for finer control.</p>\n<p><strong>Worked example 2 — self-shielded, 0.045-in. E71T-8, 1/4-in. plate, outdoor repair.</strong> <strong>DCEN</strong>, start <strong>19V, WFS 150 ipm</strong> (≈160–180A), stickout <strong>3/4–1 in.</strong>, no gas. The bead carries full slag; worm tracks on the surface mean voltage is high for the wire speed or the wire is damp: drop voltage in 0.5V steps first. Self-shielded wires are also stickout-sensitive in a way solid wire is not — the long extension is part of the flux activation system, so a welder who chokes up to GMAW distance changes the arc chemistry, not just the current.</p>\n<p><strong>Feeding tubular wire</strong> is its own discipline: <strong>knurled rolls</strong>, tension set by the stall test (wire should slip at the rolls when the gun end is blocked, not crush) — a crushed tube feeds erratically and the arc wanders in sympathy. Keep spools bagged until mounting, store the open spool in a dry cabinet, and treat a rusty or damp spool the way Module 3 treated damp E7018: it is a hydrogen and porosity source, not a bargain. Tips one size up from solid-wire practice is common with FCAW because the tube expands; follow the wire maker's table when in doubt.</p><p>Keep the two windows on a card at the feeder. Most FCAW setup errors in a training shop are changeover errors — the previous process's polarity, rolls, or stickout habit carried into the new wire — and the card is the cheapest prevention.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Dual-shield 0.045 E71T-1 starting point on 3/8 plate is about:",
+        "choices": [
+          "18V, 150 ipm, DCEN, no gas",
+          "26V, 300 ipm, DCEP, C25 at ~35 CFH, 3/4-in. stickout",
+          "30V, 500 ipm, AC",
+          "22V, 100 ipm, 100% argon"
+        ],
+        "answerIndex": 1,
+        "rationale": "Dual shield: mid-20s volts, ~300 ipm, DCEP, gas-shielded.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Self-shielded E71T-8 starting point is about:",
+        "choices": [
+          "26V, 300 ipm, DCEP",
+          "19V, 150 ipm, DCEN, stickout 3/4–1 in.",
+          "15V, 60 ipm, AC",
+          "28V, 400 ipm, DCEP with argon"
+        ],
+        "answerIndex": 1,
+        "rationale": "FCAW-S runs lower voltage/WFS on DCEN with long stickout and no gas.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Worm tracks on a self-shielded bead most often indicate:",
+        "choices": [
+          "Voltage high for the wire speed, or damp wire",
+          "Too much gas",
+          "DCEP polarity working correctly",
+          "Excess stickout only"
+        ],
+        "answerIndex": 0,
+        "rationale": "Worm tracking is a classic FCAW-S voltage/moisture symptom; trim voltage down in small steps.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Drive-roll tension on tubular wire should be set so that:",
+        "choices": [
+          "The wire can never slip",
+          "The wire slips at the rolls when blocked, rather than the tube crushing oval",
+          "It matches solid-wire tension exactly",
+          "The knurls fully flatten the tube"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tubular wire crushes; the stall-slip test sets tension that grips without deforming.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A rusty, damp spool of flux-cored wire is analogous to:",
+        "choices": [
+          "A new spool",
+          "Damp E7018 — a hydrogen and porosity source to reject or dry per manufacturer",
+          "Preheated wire",
+          "A smaller diameter"
+        ],
+        "answerIndex": 1,
+        "rationale": "Core moisture behaves like coating moisture: porosity and hydrogen risk.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "FCAW Theory & Lab"
+}

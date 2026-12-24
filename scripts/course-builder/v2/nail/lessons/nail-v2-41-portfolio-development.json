@@ -1,0 +1,101 @@
+{
+  "slug": "nail-v2-41-portfolio-development",
+  "moduleSlug": "nail-v2-m11-resume-portfolio",
+  "title": "Portfolio Development: Photographing & Presenting Your Work",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Resume Building & Portfolio Development",
+  "objectives": [
+    "Photograph nail work to portfolio standard: light, background, angles, consistency",
+    "Organize a portfolio by service family with progression evidence",
+    "Apply consent and honesty rules to portfolio images"
+  ],
+  "keyTerms": [
+    {
+      "term": "Portfolio",
+      "definition": "The curated visual record of your work \u2014 digital and/or printed \u2014 organized by service family."
+    },
+    {
+      "term": "Consent (images)",
+      "definition": "Written permission from the client for their hands/feet to be photographed and shown; required for portfolio and social use."
+    },
+    {
+      "term": "Before/after pair",
+      "definition": "Matched-angle photos showing the starting condition and the finished result \u2014 the most persuasive portfolio format."
+    },
+    {
+      "term": "Curation",
+      "definition": "Selecting your best, most representative work \u2014 a portfolio of 20 excellent images beats 200 mixed ones."
+    },
+    {
+      "term": "Wear check",
+      "definition": "A photo of a set at its maintenance appointment, evidencing durability \u2014 the portfolio's strongest claim."
+    }
+  ],
+  "contentHtml": "<p>Your portfolio is your practical exam that never ends. Build it to a standard:</p>\n<p><strong>Photography.</strong> Light first: a daylight-balanced lamp or window light, no flash glare on the top coat (angle the hand slightly so the shine line shows shape without blowing out detail). Background: one consistent, clean surface or backdrop \u2014 consistency across the portfolio reads as professionalism. Angles: top-down for shape and art, a side profile for structure (apex and C-curve are your credentials in enhancement work), and a natural hand pose \u2014 relaxed, fingers gently together, no forced spreads. Capture the same angles every time so progression is visible across months. Wipe the lens, focus on the nails, and take three frames per shot.</p>\n<p><strong>Organization.</strong> Sections by service family: natural manicure, gel polish, acrylic, gel enhancements, dip, pedicure, nail art. Within each, roughly chronological \u2014 early work honest, recent work excellent; owners read the trajectory as much as the endpoint. Add one line of caption data where it helps: system, wear check ('this set at its 3-week fill'), or the challenge solved. Include a small set of before/after pairs \u2014 the lifted, grown-out arrival and the rebalanced result is the most honest advertisement in the industry.</p>\n<p><strong>Rules that do not bend.</strong> Written consent for every client's images \u2014 a portfolio does not outrank Module 2's ethics. No filters that change the work's color or shape; light correction only. Never present another technician's work, class demonstration nails you did not do, or practice tips as client work \u2014 mislabeled evidence is the portfolio version of a false record, and it ends interviews when discovered (it is always discovered, usually by the practice hand that follows). Your portfolio, like your client records, is a truth-telling instrument with pictures.</p><p>Keep the portfolio's back office as disciplined as its front. Store originals in dated folders by client (with consent status noted), so any image can be traced to its permission in seconds \u2014 the same traceability rule as your service records, applied to pictures. Refresh the public-facing selection monthly: retire work you have outgrown, promote the newest excellent sets, and keep the total tight. And when a platform changes its dimensions or your salon launches a new service line, shoot for that purpose deliberately rather than cropping at random. A portfolio is a maintained instrument, not a scrapbook \u2014 maintained is the operative word, and it is the same word that describes your implements, your records and your license.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The side-profile portfolio shot matters for enhancements because it shows:",
+        "choices": [
+          "The polish color best",
+          "Structure \u2014 apex placement and C-curve",
+          "The client's jewelry",
+          "The salon"
+        ],
+        "answerIndex": 1,
+        "rationale": "Profile = structure evidence: apex and curve are your credentials.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Portfolio image consent requires:",
+        "choices": [
+          "Verbal 'sure' in passing",
+          "Written consent from the client",
+          "Consent only for social media, not portfolios",
+          "No consent for hands-only photos"
+        ],
+        "answerIndex": 1,
+        "rationale": "Written consent for client images, portfolio included.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A filter that deepens the red of your polish photo is:",
+        "choices": [
+          "Standard practice",
+          "Prohibited \u2014 light correction only; never alter the work's color or shape",
+          "Fine if disclosed in hashtags",
+          "Required for chrome"
+        ],
+        "answerIndex": 1,
+        "rationale": "The portfolio is evidence; altering the work falsifies it.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Curation means:",
+        "choices": [
+          "Posting everything",
+          "Selecting the best representative work \u2014 20 excellent images over 200 mixed",
+          "Only nail art",
+          "Only recent work, deleting the rest"
+        ],
+        "answerIndex": 1,
+        "rationale": "Curated quality and visible progression beat volume.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Practice tips photographed and labeled as client work are:",
+        "choices": [
+          "Acceptable if skilled",
+          "Mislabeled evidence \u2014 the portfolio version of a false record",
+          "Fine for apprentices",
+          "Encouraged"
+        ],
+        "answerIndex": 1,
+        "rationale": "Label work honestly: client, model or practice.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

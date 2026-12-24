@@ -1,0 +1,105 @@
+{
+  "slug": "welding-gtaw-05-aluminum-stainless",
+  "moduleSlug": "gtaw-tig",
+  "title": "GTAW Aluminum and Stainless: AC Technique and Heat Control",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "objectives": [
+    "Set AC balance and frequency for aluminum thickness and joint type",
+    "Apply aluminum technique: cleaning, fast travel, filler discipline, crater cracking prevention",
+    "Control stainless heat input: interpass limits, chill, and color discipline"
+  ],
+  "keyTerms": [
+    {
+      "term": "Cleaning action / etch zone",
+      "definition": "The frosted band beside an aluminum TIG bead where the EP half-cycle stripped oxide; a narrow etch zone signals EN-weighted balance."
+    },
+    {
+      "term": "Hot cracking (aluminum crater cracks)",
+      "definition": "Aluminum's wide freezing range makes crater ends crack-prone; taper out with added filler or use crater-fill functions."
+    },
+    {
+      "term": "4043 vs. 5356 technique",
+      "definition": "4043 flows wetter and resists cracking on 6061; 5356 is stiffer, stronger, and anodizes color-matched — but is heat-sensitive in service above ~150°F."
+    },
+    {
+      "term": "Interpass limit (stainless)",
+      "definition": "Austenitic stainless interpass is commonly capped at 350°F to protect corrosion resistance and limit distortion."
+    },
+    {
+      "term": "Heat input (kJ/in.)",
+      "definition": "Amps × volts × 60 ÷ travel speed (in./min) ÷ 1000 — the number behind 'too hot' and 'too cold' judgments on stainless and code work."
+    },
+    {
+      "term": "Sensitization",
+      "definition": "Chromium carbide precipitation in stainless held in the 800–1,500°F range, depleting corrosion resistance near the weld — controlled by low-carbon (L) fillers and heat discipline."
+    }
+  ],
+  "contentHtml": "<p>Aluminum and stainless are where GTAW earns its reputation — two metals that punish the habits steel forgives.</p>\n<p><strong>Aluminum.</strong> The oxide melts at 3,700°F; the metal beneath it at 1,220°F — so the AC arc's cleaning action must strip the oxide <em>in the puddle's path</em> while you watch a metal that gives <strong>no color warning</strong> before it collapses. Setup for 1/8-in. 6061: AC, 3/32-in. lanthanated/ceriated tungsten, balance ~70% EN, frequency 120 Hz, argon 20–25 CFH through a #8 gas-lens cup, machine at 140–180A, ER4043 3/32 filler. Technique: clean first (dedicated stainless brush, then solvent wipe, weld within hours), establish the puddle fast (aluminum's conductivity drinks heat at the start, then suddenly needs less as the part heat-soaks), travel <strong>briskly</strong> — aluminum TIG at half of steel's pace is a puddle out of control — and feed filler generously; aluminum beads are built by the rod as much as by the arc. Ends are the danger: aluminum's freezing range makes <strong>crater cracks</strong> the default failure, so taper the pedal out while adding filler, or backstep, on every stop. A finished bead is bright with a narrow frosted etch zone; a wide etch and a balled, blackened tungsten mean the balance is spending too much time cleaning (raise EN share) or the tungsten is undersized.</p>\n<p><strong>Stainless.</strong> The enemy is total heat: stainless conducts heat at roughly one-third the rate of carbon steel, so energy piles up in the joint — warping thin sections, precipitating carbides in the <strong>800–1,500°F sensitization range</strong>, and burning the chromium out of the surface (the dark colors) that gives the metal its corrosion resistance. Discipline: amperage 10–15% under steel settings, travel steady and not slow, <strong>interpass temperature capped at 350°F</strong> (check with a temp stick or IR gun — if it is too hot to keep welding, it is too hot), chill bars on thin sheet, skip-weld/backstep sequences on long seams, and L-grade fillers (308L) whose low carbon starves sensitization. Worked heat-input example: 110A × 12V × 60 ÷ 5 in./min = 15.8 kJ/in. — if a procedure caps heat input at 20 kJ/in., you have margin; at 3 in./min the same settings give 26.4 kJ/in. and a violation. Travel speed is a compliance variable, not a preference.</p>\n<p><strong>Shared rule:</strong> on both metals, the bead's appearance is a laboratory report — etch width, color, profile, and crater condition each name a specific variable. The next lab grades your ability to read and correct them in real time.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Aluminum gives no color change before melting, so technique compensates by:",
+        "choices": [
+          "Welding slower than steel",
+          "Establishing the puddle decisively, traveling briskly, and watching puddle fluidity rather than color",
+          "Using DCEN",
+          "Skipping cleaning"
+        ],
+        "answerIndex": 1,
+        "rationale": "Aluminum technique reads the puddle's surface and fluidity; pace is brisk, not cautious-slow.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Compute heat input at 110A, 12V, travel 5 in./min:",
+        "choices": [
+          "10.5 kJ/in.",
+          "15.8 kJ/in.",
+          "26.4 kJ/in.",
+          "132 kJ/in."
+        ],
+        "answerIndex": 1,
+        "rationale": "110 × 12 × 60 / 5 / 1000 = 15.84 kJ/in.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Stainless interpass temperature is commonly capped at:",
+        "choices": [
+          "150°F",
+          "350°F",
+          "800°F",
+          "No limit"
+        ],
+        "answerIndex": 1,
+        "rationale": "350°F interpass protects corrosion resistance and limits distortion on austenitic stainless.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A wide frosted etch zone plus a balling tungsten on aluminum indicates:",
+        "choices": [
+          "Too much EN (penetration) share",
+          "Too much EP (cleaning) share in the AC balance — raise the EN percentage",
+          "Insufficient gas only",
+          "Wrong filler brand"
+        ],
+        "answerIndex": 1,
+        "rationale": "Excess cleaning time overheats the tungsten and widens the etch; shift balance toward EN.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Crater cracks in aluminum are prevented by:",
+        "choices": [
+          "Stopping abruptly at full current",
+          "Tapering current out while adding filler so the crater freezes fed, not starved",
+          "Using 5356 on 6061 always",
+          "More gas flow"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fed, tapered craters resist aluminum's freezing-range cracking.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "GTAW (TIG) Theory & Lab"
+}

@@ -1,0 +1,101 @@
+{
+  "slug": "nail-v2-45-virtual-practical-demonstration",
+  "moduleSlug": "nail-v2-m12-final-review-practical",
+  "title": "Virtual Practical Demonstration: Performing the Services to Standard",
+  "type": "lesson",
+  "durationMinutes": 600,
+  "hourCategory": "Final Review & Virtual Practical Demonstration",
+  "objectives": [
+    "Demonstrate the core services in practical format: manicure, pedicure, one enhancement system, removal",
+    "Apply the practical rubric: setup, sequence, safety, numbers, client communication, breakdown",
+    "Understand the boundary: the virtual demonstration evidences readiness; licensure and competency sign-off follow their own authorities"
+  ],
+  "keyTerms": [
+    {
+      "term": "Practical demonstration",
+      "definition": "A performed service observed and scored against a rubric \u2014 the format of school practicals and this program's virtual demonstration."
+    },
+    {
+      "term": "Rubric",
+      "definition": "The published scoring criteria: setup/sanitation, sequence, technique numbers, scope compliance, communication, breakdown."
+    },
+    {
+      "term": "Service set",
+      "definition": "The demonstrations required: basic manicure, pedicure (cosmetic scope), one enhancement application with structure, one safe removal."
+    },
+    {
+      "term": "Readiness evidence",
+      "definition": "What a passed demonstration proves: the candidate can perform to standard under observation \u2014 distinct from the state license itself."
+    },
+    {
+      "term": "Gate item",
+      "definition": "A rubric element whose failure ends the assessment regardless of other scores \u2014 sanitation in this program."
+    }
+  ],
+  "contentHtml": "<p>The signed outline reserves its largest block \u2014 45 hours of Final Review & Virtual Practical Demonstration \u2014 for proving the work in performance, and this lesson runs the demonstration format. You will perform, on a model or practice setup as your program directs, a service set: <strong>(1) the complete basic manicure, (2) the pedicure within cosmetic scope, (3) one enhancement application (acrylic on forms, gel, or dip) with structure audit, and (4) one safe removal</strong>. Each is scored on the same rubric:</p>\n<ul>\n<li><strong>Setup & sanitation (gate item):</strong> station set with clean/dirty separation, implements processed, hands washed. A sanitation gate failure ends the demonstration regardless of other scores \u2014 as it should; it is competency A.</li>\n<li><strong>Consultation:</strong> the four-part consultation performed aloud, with a stated proceed/modify decision.</li>\n<li><strong>Sequence & technique:</strong> steps in taught order, numbers honored (grits, soak times and temperatures, ratios, cure times, margins).</li>\n<li><strong>Scope compliance:</strong> no living tissue cut, no disease serviced, claims cosmetic only.</li>\n<li><strong>Communication:</strong> the client (model) is told what is happening, home care is advised (Q), and the next appointment is offered at the true interval.</li>\n<li><strong>Breakdown:</strong> station broken down in order, records written, waste and sharps handled correctly.</li>\n</ul>\n<p><strong>Preparation method.</strong> Rehearse each service against its lesson checklist (the workbook sections are those checklists) until you can perform and narrate simultaneously \u2014 narration is not decoration; in a demonstration it is how the observer scores the judgment they cannot see. Time yourself: manicure inside 60 minutes as a trainee standard, pedicure inside 60, enhancement set inside 90, removal inside 30 \u2014 with zero skipped steps; speed bought with omissions scores as failure, because in the salon it is one.</p>\n<p><strong>The boundary, stated plainly.</strong> Passing this demonstration evidences readiness to your program and mentor. It is not the state license, and it does not replace the written examination or the PLA's process. Indiana's licensure for manicurists is examination-based; where a school or program practical is required, your demonstration record is the evidence you bring. Know what each credential in your hand actually is \u2014 that precision about your own qualifications is itself a professional competency, and clients and employers will test it in conversation for your whole career.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A sanitation failure during the practical demonstration results in:",
+        "choices": [
+          "A small point deduction",
+          "Failure of the demonstration regardless of other scores \u2014 it is a gate item",
+          "A warning only",
+          "Extra time to fix it silently"
+        ],
+        "answerIndex": 1,
+        "rationale": "Competency A gates the practical: no sanitation, no pass.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Narration during the demonstration serves to:",
+        "choices": [
+          "Fill silence",
+          "Let the observer score the judgment behind your actions",
+          "Entertain the model",
+          "Slow you down usefully"
+        ],
+        "answerIndex": 1,
+        "rationale": "Talking through decisions makes judgment observable and scorable.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Trainee time standards with zero skipped steps are approximately:",
+        "choices": [
+          "Manicure 20 minutes",
+          "Manicure 60, pedicure 60, enhancement set 90, removal 30 minutes",
+          "All services 30 minutes",
+          "Unlimited \u2014 time is not scored"
+        ],
+        "answerIndex": 1,
+        "rationale": "Those are the program's demonstration targets; omissions fail regardless of speed.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Passing the virtual practical demonstration means:",
+        "choices": [
+          "You are licensed",
+          "You have evidenced readiness to your program/mentor; licensure follows the state's examination process",
+          "Competencies no longer need mentor sign-off",
+          "You may open a salon"
+        ],
+        "answerIndex": 1,
+        "rationale": "Readiness evidence \u2260 license \u2014 the boundary is stated in the lesson.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "During the enhancement demonstration, the structure audit checks:",
+        "choices": [
+          "Only the final shine",
+          "Apex position, thickness targets and skin margins against the taught numbers",
+          "The model's satisfaction only",
+          "Product brand"
+        ],
+        "answerIndex": 1,
+        "rationale": "Structure is scored against numbers: apex, ~1 mm/0.5 mm, 0.5\u20131 mm margin.",
+        "type": "recall"
+      }
+    ]
+  }
+}

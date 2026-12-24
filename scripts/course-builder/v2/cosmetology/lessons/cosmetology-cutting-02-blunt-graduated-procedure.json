@@ -1,0 +1,101 @@
+{
+  "slug": "cosmetology-cutting-02-blunt-graduated-procedure",
+  "moduleSlug": "cosmetology-haircutting-styling",
+  "title": "Blunt and Graduated Cuts: Full Procedure",
+  "type": "lesson",
+  "durationMinutes": 260,
+  "hourCategory": "Haircutting & Hair Styling",
+  "objectives": [
+    "Execute a blunt cut with controlled subsections, even tension and a verified perimeter",
+    "Execute a graduated cut maintaining 45° elevation and a consistent weight line",
+    "Correct the two classic errors of each cut: the uneven blunt perimeter and the collapsed graduation"
+  ],
+  "keyTerms": [
+    {
+      "term": "Natural fall",
+      "definition": "The position hair assumes hanging from gravity with no elevation or overdirection — the reference position for 0° cutting."
+    },
+    {
+      "term": "Weight line",
+      "definition": "The visual line where a graduated cut's stacked lengths build their heaviest concentration; its placement is set by elevation and finger angle."
+    },
+    {
+      "term": "Subsectioning",
+      "definition": "Dividing a section into smaller, controllable parts so tension and visibility stay even — cuts are executed in subsections, checked in sections."
+    },
+    {
+      "term": "Finger angle / cutting line",
+      "definition": "The angle of the fingers (and therefore the shears) relative to the parting, which shapes the line being cut — parallel fingers give a level line; angled fingers give a slanted one."
+    },
+    {
+      "term": "Tension",
+      "definition": "How firmly hair is held while cutting; even tension gives even lengths, and excessive tension on curly or elastic hair springs back shorter."
+    }
+  ],
+  "contentHtml": "<h2>Blunt and Graduated Cuts: Full Procedure</h2><p>The blunt cut looks simple — one line — and is therefore the least forgiving cut in the repertoire: every uneven millimeter shows. Set it up properly. Hair is shampooed, conditioned and combed into natural fall, center-parted front to back and ear to ear into four sections. Work from the nape in horizontal subsections no thicker than your fingers can control — about half an inch. Comb each subsection down with even, light tension (tension stretches wet hair, and stretched hair rebounds shorter), hold the fingers parallel to the floor for a level line, and cut the guide subsection to the agreed length. Bring each subsequent subsection down to that visible guide and cut to match. At the sides, connect to the front by combing hair to natural fall and checking the line against the jaw and shoulders in the mirror — the client's view, not yours, is the perimeter that matters.</p><p>The graduated cut builds its wedge on 45° elevation. Start at the nape with a short guide subsection — the perimeter length, cut at low elevation to establish the bottom line. Then take vertical or diagonal subsections (the parting pattern follows the design), elevate each to 45°, and cut with the fingers angled so each subsection is slightly longer than the one below it; that progressive length is the stack. The weight line — where the stack concentrates — should form a smooth, deliberate curve that you can see developing; if it collapses into a hard shelf, your elevation dropped toward 0°; if it dissolves and the perimeter goes wispy, your elevation crept toward 90° and you have layered instead of graduated. Travel the guideline around the head, keep the previously cut section visible in your fingers as the measure, and cross-check with diagonal partings opposite to your working direction.</p><p>Error correction is a named skill, not an apology. Blunt cut, uneven perimeter: re-wet, re-comb to natural fall, find the longest point, and re-establish the line from the shortest side's true length only with the client's consent to the shorter length — never silently even it down. Graduation with a shelf: the fix is not more cutting at the shelf; it is re-elevating the sections above the shelf to a true 45° and blending the transition so the stack resumes its slope. Graduation gone wispy: stop cutting length, re-establish the perimeter line at low elevation, and rebuild the stack above it. In all three, the discipline is identical: diagnose which variable — elevation, tension or finger angle — drifted, correct that variable, then cut.</p><p>Finish both cuts the same way: dry the hair in the style's intended finish, re-check the perimeter and weight line in natural fall and in movement, refine only what the dry check proves wrong, and confirm with the client in the mirror, front and back with a hand mirror. A cut is finished when it checks dry — wet checks alone have ended more appointments badly than any other single habit.</p><h3>Procedure — work through it in this order</h3><ol><li>Consult and analyze; agree the target length and shape in the mirror; shampoo, condition and comb to natural fall; section into four.</li><li>Blunt: work nape to crown in ~1/2-inch horizontal subsections at 0°, fingers parallel to the floor, even light tension, each subsection cut to the visible guide.</li><li>Graduated: set the nape perimeter guide at low elevation; then elevate subsections to 45° with angled fingers so each is slightly longer than the one below, traveling the guide around the head.</li><li>Cross-check in the opposite parting direction; diagnose any shelf, collapse or unevenness to its variable — elevation, tension or finger angle — and correct that variable first.</li><li>Dry-finish, re-check perimeter and weight line dry in natural fall and movement, refine only proven errors, confirm with the client front and back.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A graduated cut has developed a hard horizontal shelf. What most likely drifted, and what is the correction?",
+        "choices": [
+          "Tension; cut the shelf off at 0°",
+          "Elevation dropped toward 0°, stacking lengths at one level; re-elevate sections above the shelf to a true 45° and blend the transition",
+          "Finger angle; add more graduation at 90°",
+          "The guide was traveling; switch to a stationary guide"
+        ],
+        "answerIndex": 1,
+        "rationale": "A shelf is collapsed elevation. The fix restores 45° above the shelf — cutting the shelf itself just shortens the cut.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why is tension kept light and even when cutting a blunt perimeter on wet hair?",
+        "choices": [
+          "Wet hair under tension stretches and rebounds shorter when released, so uneven tension produces an uneven line",
+          "Tension damages the shears",
+          "Heavy tension makes hair dry faster",
+          "It is only about client comfort"
+        ],
+        "answerIndex": 0,
+        "rationale": "Wet hair's elasticity means tension is a length variable: even, light tension keeps the line true.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In a blunt cut, subsection thickness is limited to about half an inch primarily so that:",
+        "choices": [
+          "The cut goes faster",
+          "You can see the guide through the subsection and control tension evenly",
+          "The shears stay sharp",
+          "The client stays comfortable"
+        ],
+        "answerIndex": 1,
+        "rationale": "Thin subsections keep the guide visible and tension uniform — the two controls of a level line.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A graduated cut's perimeter has gone wispy and lost its bottom line. The likely cause and first correction are:",
+        "choices": [
+          "Elevation crept toward 90°, layering away the perimeter; re-establish the perimeter at low elevation, then rebuild the stack",
+          "The hair is too thick; texturize more",
+          "Tension was too light; pull harder",
+          "The guide traveled too fast; cut faster"
+        ],
+        "answerIndex": 0,
+        "rationale": "Wispy perimeters in graduation mean elevation rose toward layering. Restore the low-elevation line first.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A haircut is considered finished when:",
+        "choices": [
+          "The wet cross-check passes",
+          "It has been checked dry, in natural fall and movement, and confirmed with the client in the mirror",
+          "The timer for the appointment ends",
+          "The perimeter looks right from behind the chair"
+        ],
+        "answerIndex": 1,
+        "rationale": "Wet checks are provisional; the dry check in natural fall is the standard of completion.",
+        "type": "recall"
+      }
+    ]
+  }
+}

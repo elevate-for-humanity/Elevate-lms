@@ -1,0 +1,165 @@
+{
+  "slug": "culinary-baking-pastry-checkpoint",
+  "moduleSlug": "culinary-baking-pastry",
+  "title": "Baking & Pastry Fundamentals — Module Checkpoint",
+  "type": "checkpoint",
+  "durationMinutes": 600,
+  "hourCategory": "Baking & Pastry Fundamentals",
+  "objectives": [
+    "Demonstrate consolidated command of Baking & Pastry Fundamentals across all of the module's lessons",
+    "Apply the module's temperatures, dimensions, ratios and standards under checkpoint conditions",
+    "Identify personal gaps in this module and record a correction plan in the station log"
+  ],
+  "keyTerms": [
+    {
+      "term": "Baker's percentage",
+      "definition": "Expressing every ingredient as a percentage of the flour weight, which is always 100 percent; hydration is the water percentage."
+    },
+    {
+      "term": "Hydration",
+      "definition": "The water weight divided by flour weight, as a percentage — a lean dough at 60–65 percent, ciabatta at 75–85 percent."
+    },
+    {
+      "term": "Bulk fermentation",
+      "definition": "The dough's first rise after mixing, during which yeast produces gas and flavor and the dough is folded to build strength."
+    },
+    {
+      "term": "Proofing",
+      "definition": "The final rise of shaped dough before baking; judged by the poke test — a dent that springs back slowly and incompletely is ready."
+    },
+    {
+      "term": "Desired dough temperature (DDT)",
+      "definition": "The target temperature of a finished dough, typically 75–78°F for lean breads, achieved by adjusting water temperature."
+    },
+    {
+      "term": "Oven spring",
+      "definition": "The rapid expansion in the first minutes of baking as gases expand and yeast gives a final push before it is killed near 140°F."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint closes the Baking & Pastry Fundamentals module. It is taken under supervised conditions and draws on every lesson in the module; a passing score is 80 percent, and any missed standard is re-studied and re-checked with the instructor before the next module's lab work begins. The checkpoint does not replace the instructor's in-person sign-off on your station logs — it verifies the knowledge those sign-offs rest on.</p><p>Module review: Baker's Percentages and Breads: Baking is the most mathematical cooking in the program, and baker's percentage is its language. Flour is always 100 percent; every other ingredient is weighed against it. A formula reading flour 100, water 65, salt 2, ye. Cakes, Cookies and Pastry Doughs: Cakes are three structures wearing one name. The creaming method builds a butter cake on beaten-in air: butter and sugar whipped pale and fluffy, eggs added gradually so the emulsion holds, flour and liquid alternated so. Custards, Creams and Plated Desserts: Custards are eggs plus heat management, and the margin is ten degrees. A stirred custard like crème anglaise thickens as yolks approach 180–185°F and curdles — scrambles — if it boils; the craft is constant stirring in a.</p><p>Before you begin, rebuild the module's key numbers from memory — temperatures, dimensions, ratios and times — and compare them against your station log. Answer from the standards, show calculation work where a question asks for it, and record your result and your correction plan in the workbook section for this checkpoint.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Baking & Pastry Fundamentals checkpoint: Which term is defined as follows? \"The dough's first rise after mixing, during which yeast produces gas and flavor and the dough is folded to build strength.\"",
+        "choices": [
+          "Ganache",
+          "Hydration",
+          "Proofing",
+          "Bulk fermentation"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Bulk fermentation in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Baking & Pastry Fundamentals checkpoint: Which term is defined as follows? \"Beating butter and sugar to incorporate air, then eggs, then alternating dry and liquid — the structure method for butter cakes and many cookies.\"",
+        "choices": [
+          "Proofing",
+          "Creaming method",
+          "Tempering",
+          "Lamination"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Creaming method in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Baking & Pastry Fundamentals checkpoint: Which term is defined as follows? \"A boiled, starch-thickened custard — milk, yolks, sugar, cornstarch — that must reach a full boil to set properly and lose its starch taste.\"",
+        "choices": [
+          "Foam method",
+          "Pastry cream (crème pâtissière)",
+          "Ganache",
+          "Blind baking"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Pastry cream (crème pâtissière) in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Baking & Pastry Fundamentals checkpoint: Which term is defined as follows? \"Expressing every ingredient as a percentage of the flour weight, which is always 100 percent; hydration is the water percentage.\"",
+        "choices": [
+          "Caramel stages",
+          "Baker's percentage",
+          "Oven spring",
+          "Blind baking"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Baker's percentage in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Baking & Pastry Fundamentals checkpoint: Which term is defined as follows? \"The target temperature of a finished dough, typically 75–78°F for lean breads, achieved by adjusting water temperature.\"",
+        "choices": [
+          "Foam method",
+          "Desired dough temperature (DDT)",
+          "Hydration",
+          "Blind baking"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Desired dough temperature (DDT) in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Baking & Pastry Fundamentals checkpoint: Which term is defined as follows? \"A stirred custard sauce of milk, yolks, sugar and vanilla, cooked to the nappe stage — coating a spoon — at 180–185°F.\"",
+        "choices": [
+          "Ganache",
+          "Foam method",
+          "Caramel stages",
+          "Crème anglaise"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Crème anglaise in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Baking & Pastry Fundamentals checkpoint: Which term is defined as follows? \"Creating alternating layers of dough and fat by rolling and folding; puff pastry reaches hundreds of layers through repeated turns.\"",
+        "choices": [
+          "Oven spring",
+          "Ganache",
+          "Lamination",
+          "Tempering"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Lamination in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Baking & Pastry Fundamentals checkpoint: Which term is defined as follows? \"Warming eggs gradually with hot liquid before combining, so they do not scramble on contact.\"",
+        "choices": [
+          "Crème anglaise",
+          "Tempering",
+          "Ganache",
+          "Cookie spread"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Tempering in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Baking & Pastry Fundamentals checkpoint: Which term is defined as follows? \"Chocolate and hot cream in ratio: about 1:1 for a pourable glaze and soft filling, 2:1 chocolate to cream for firm truffles.\"",
+        "choices": [
+          "Blind baking",
+          "Cookie spread",
+          "Crème anglaise",
+          "Ganache"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Ganache in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Baking & Pastry Fundamentals checkpoint: Which term is defined as follows? \"The water weight divided by flour weight, as a percentage — a lean dough at 60–65 percent, ciabatta at 75–85 percent.\"",
+        "choices": [
+          "Pastry cream (crème pâtissière)",
+          "3-2-1 pie dough",
+          "Blind baking",
+          "Hydration"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Hydration in this program.",
+        "type": "recall"
+      }
+    ]
+  }
+}

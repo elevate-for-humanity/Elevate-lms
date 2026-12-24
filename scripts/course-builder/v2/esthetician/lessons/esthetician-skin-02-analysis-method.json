@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-skin-02-analysis-method",
+  "moduleSlug": "skin-types-conditions-product-selection",
+  "title": "Skin Analysis Method: Magnifier, Wood's Lamp, and Touch (Competency I)",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "Skin Types, Conditions & Product Selection",
+  "objectives": [
+    "Perform a structured skin analysis in the Appendix A manner — examination under a magnifying lamp (competency I)",
+    "Interpret common Wood's lamp color indications as observations, not diagnoses",
+    "Combine look, touch, and history into a documented analysis that drives the treatment plan"
+  ],
+  "keyTerms": [
+    {
+      "term": "Magnifying lamp (mag lamp)",
+      "definition": "A lamp with a magnifying lens (commonly 3–5 diopter) used to examine skin closely during analysis and extraction."
+    },
+    {
+      "term": "Wood's lamp",
+      "definition": "A filtered UV light used in a darkened room; skin features fluoresce in characteristic colors that suggest conditions for observation."
+    },
+    {
+      "term": "Diopter",
+      "definition": "A measure of lens magnification; a 5-diopter lens magnifies about 2.25 times."
+    },
+    {
+      "term": "Palpation",
+      "definition": "Assessment by touch — texture, thickness, elasticity, temperature, and hydration cues."
+    },
+    {
+      "term": "Elasticity (snap test)",
+      "definition": "A gentle pinch-and-release observation of how quickly skin recoils; slower recoil accompanies aging and sun damage."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Competency I of the signed standard is specific: examine the client's skin, using magnifying lamps or visors when necessary, to evaluate skin condition and appearance. Work a fixed sequence so nothing is skipped. First, cleanse so you are reading skin, not makeup. Second, look with the naked eye under good light for color, lesions, and pattern. Third, examine under the mag lamp zone by zone — forehead, nose, cheeks, chin, jaw, neck — noting pores, comedones, vessels, pigment, and any deferral findings. Fourth, palpate: texture, thickness, oil, hydration, elasticity. Fifth, where available and appropriate, use the Wood's lamp in a darkened room. Then — and only then — plan.</p><h2>In Depth</h2><p>Wood's lamp colors are observations with customary interpretations: blue-white suggests normal healthy skin; white spots indicate thickened or dead surface cells; light violet suggests dehydration; yellow-orange at follicles is associated with oil and the acne bacterium's porphyrins; brown patches that intensify suggest epidermal pigment, while pigment that does not intensify may sit deeper (dermal). None of these is a diagnosis — the lamp sorts what deserves attention, product adjustment, or referral. Record findings in neutral descriptive language with locations ('cluster of open comedones, nose and chin; closed comedones, forehead; no lesions noted'), because the analysis note is what the next practitioner — and the record — relies on.</p><h2>Procedure and Practice Sequence</h2><ol><li>Run the five-step sequence on a practice client and time it: a complete analysis should take about 5–8 minutes once practiced.</li><li>Convert a 3-diopter and a 5-diopter lens: magnification is roughly (diopter ÷ 4) + 1, giving about 1.75× and 2.25×. State which you would choose for extraction work and why.</li><li>Interpret four Wood's lamp findings from the color list and write each as an observation sentence, not a diagnosis.</li><li>Complete a zone-by-zone analysis chart for your practice client with at least two findings per zone.</li></ol><h2>Safety, Scope, and Correction</h2><p>Analysis is examination, not diagnosis — the line the old course taught well and this one keeps. You describe what you see with instruments and touch; you name cosmetic conditions you are trained to manage; anything beyond that is documented and referred under competency L.</p><h2>Worked Example</h2><p>Under the mag lamp you find a crusted spot on a client's temple that she says has been there, unchanged in her memory, for years — but it bleeds when the cleanser touches it. Bleeding moves it out of routine: you avoid the area, document size, appearance, and the bleeding factually, and advise medical evaluation before treating near it again.</p><h2>Supervised Practice</h2><p>Perform the timed five-step analysis on a practice client, complete the zone chart, and write the Wood's lamp interpretations as observation sentences. Trainer observes the sequence order.</p><h2>Key Terms Review</h2><ul><li><strong>Magnifying lamp (mag lamp)</strong> — A lamp with a magnifying lens (commonly 3–5 diopter) used to examine skin closely during analysis and extraction.</li><li><strong>Wood's lamp</strong> — A filtered UV light used in a darkened room; skin features fluoresce in characteristic colors that suggest conditions for observation.</li><li><strong>Diopter</strong> — A measure of lens magnification; a 5-diopter lens magnifies about 2.25 times.</li><li><strong>Palpation</strong> — Assessment by touch — texture, thickness, elasticity, temperature, and hydration cues.</li><li><strong>Elasticity (snap test)</strong> — A gentle pinch-and-release observation of how quickly skin recoils; slower recoil accompanies aging and sun damage.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A 5-diopter mag lamp magnifies approximately:",
+        "choices": [
+          "10 times",
+          "2.25 times",
+          "5 times",
+          "1.25 times"
+        ],
+        "answerIndex": 1,
+        "rationale": "Magnification ≈ (diopter ÷ 4) + 1 = (5 ÷ 4) + 1 = 2.25.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Under a Wood's lamp, yellow-orange fluorescence at follicles is customarily associated with:",
+        "choices": [
+          "Oil and acne-bacterium porphyrins — recorded as an observation",
+          "A diagnosis of infection",
+          "Dermal pigment",
+          "Normal healthy skin"
+        ],
+        "answerIndex": 0,
+        "rationale": "Wood's lamp findings are observations that guide attention, never diagnoses.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During analysis you find a spot that bleeds when cleansed. You should:",
+        "choices": [
+          "Avoid the area, document factually, and advise medical evaluation",
+          "Extract around it carefully",
+          "Cover it with mask and continue",
+          "Reassure the client"
+        ],
+        "answerIndex": 0,
+        "rationale": "Bleeding lesions are defer-and-refer findings.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Magnifying lamp (mag lamp)\"?",
+        "choices": [
+          "A measure of lens magnification; a 5-diopter lens magnifies about 2.25 times.",
+          "Assessment by touch — texture, thickness, elasticity, temperature, and hydration cues.",
+          "A lamp with a magnifying lens (commonly 3–5 diopter) used to examine skin closely during analysis and extraction.",
+          "A filtered UV light used in a darkened room; skin features fluoresce in characteristic colors that suggest conditions for observation."
+        ],
+        "answerIndex": 2,
+        "rationale": "Magnifying lamp (mag lamp): A lamp with a magnifying lens (commonly 3–5 diopter) used to examine skin closely during analysis and extraction.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Wood's lamp\"?",
+        "choices": [
+          "A filtered UV light used in a darkened room; skin features fluoresce in characteristic colors that suggest conditions for observation.",
+          "A lamp with a magnifying lens (commonly 3–5 diopter) used to examine skin closely during analysis and extraction.",
+          "A measure of lens magnification; a 5-diopter lens magnifies about 2.25 times.",
+          "Assessment by touch — texture, thickness, elasticity, temperature, and hydration cues."
+        ],
+        "answerIndex": 0,
+        "rationale": "Wood's lamp: A filtered UV light used in a darkened room; skin features fluoresce in characteristic colors that suggest conditions for observation.",
+        "type": "recall"
+      }
+    ]
+  }
+}

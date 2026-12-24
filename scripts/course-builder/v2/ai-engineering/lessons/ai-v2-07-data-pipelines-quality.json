@@ -1,0 +1,106 @@
+{
+  "slug": "ai-v2-07-data-pipelines-quality",
+  "moduleSlug": "data-evaluation",
+  "title": "Data Pipelines and Data Quality: Garbage In, Measured",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "Data Handling & Evaluation",
+  "objectives": [
+    "Diagram a data pipeline (ingest, validate, transform, store, serve) and place a quality gate at each stage",
+    "Compute a data-quality scorecard: completeness, validity, duplication, and label-agreement rates",
+    "Detect train/serve skew and data leakage and explain the damage each does to evaluation honesty",
+    "Write a validation rule set with Great-Expectations-style checks expressed as plain Python asserts"
+  ],
+  "keyTerms": [
+    {
+      "term": "Data pipeline",
+      "definition": "The staged path data travels: ingest \u2192 validate \u2192 transform \u2192 store \u2192 serve. Each stage is a place to measure quality or to corrupt it silently."
+    },
+    {
+      "term": "Data leakage",
+      "definition": "Information from the future or from the target leaking into training features \u2014 e.g. a 'resolution note' field that only exists after the ticket is solved. Leakage inflates test scores and collapses in production."
+    },
+    {
+      "term": "Train/serve skew",
+      "definition": "A mismatch between the data the model trained on and the data it sees live: different formats, units, or populations. A top cause of 'worked in testing, failed at launch'."
+    },
+    {
+      "term": "Label agreement",
+      "definition": "How often two human labellers assign the same label to the same item. If humans agree only 85% of the time, a model cannot honestly be demanded above that ceiling."
+    },
+    {
+      "term": "Schema validation",
+      "definition": "Checking incoming records against an explicit contract \u2014 required fields, types, ranges, allowed values \u2014 and rejecting or quarantining violators."
+    },
+    {
+      "term": "Data drift",
+      "definition": "Gradual change in live input distributions over time (new products, new slang, new fraud patterns) that degrades a model trained on yesterday's data."
+    }
+  ],
+  "contentHtml": "<p>Models are downstream of data, and data is downstream of pipelines. A pipeline is a sequence of stages \u2014 ingest, validate, transform, store, serve \u2014 and every stage either has a quality gate or is a place where corruption enters silently. The professional habit is a scorecard per dataset, computed on a schedule, not a feeling: completeness (what fraction of required fields are present), validity (what fraction of values obey type, range, and allowed-value rules), duplication (what fraction of rows repeat a key), and label agreement where humans labelled the data.</p><p>Work a scorecard by hand once. A 10,000-row ticket dataset: 9,620 rows have all required fields (completeness 96.2%); of those, 410 rows carry a category outside the allowed 12 (validity among complete rows 95.7%); 180 rows duplicate an existing ticket ID (duplication 1.8%); two labellers agreed on 1,700 of a 2,000-row double-labelled sample (agreement 85%). That last number is the one teams ignore and regret: if trained humans agree 85% of the time, the labels themselves contain roughly 15% noise, and demanding 95% model accuracy against those labels is demanding the model learn the noise. Fix the labelling guide before you fix the model.</p><p>Two failure modes deserve names because they counterfeit success. Data leakage puts the answer inside the input: train a model to predict which tickets will be escalated, and include the 'escalation note' field \u2014 a field agents fill in during escalation \u2014 and your test scores will be glorious and your production scores will be worthless, because at prediction time that field is always empty. Train/serve skew is quieter: training data stored amounts in cents, live API sends dollars; training text was cleaned HTML, live text is raw. Both pass casual inspection and both destroy real performance. The defences are procedural: a feature-availability audit ('does this field exist at the moment of prediction?') and a serve-path replay, where recorded live inputs are run through the exact training pipeline before launch.</p><p>Validation belongs in code, at the ingest boundary, expressed as explicit rules with quarantine \u2014 not deletion \u2014 for violators. Quarantined rows are evidence: a sudden rise in quarantines is your earliest warning of an upstream change or a drift event. The asserts in the code block are deliberately plain; a gate a junior engineer can read is a gate that stays maintained.</p><ol><li>Draw the pipeline and place a named quality gate at every stage boundary.</li><li>Compute the scorecard: completeness, validity, duplication, label agreement \u2014 with the arithmetic shown.</li><li>Audit every feature: does this field exist, in this form, at the moment of prediction? If not, it is leakage.</li><li>Quarantine violators and alert on quarantine-rate changes; never silently delete.</li></ol><pre><code>def validate_ticket(row: dict) -&gt; list[str]:\n    &quot;&quot;&quot;Return a list of violations; empty list means the row passes the gate.&quot;&quot;&quot;\n    problems = []\n    if not row.get(&quot;ticket_id&quot;):\n        problems.append(&quot;missing ticket_id&quot;)\n    if row.get(&quot;category&quot;) not in ALLOWED_CATEGORIES:      # 12 allowed values\n        problems.append(f&quot;bad category: {row.get(&#x27;category&#x27;)!r}&quot;)\n    if not isinstance(row.get(&quot;created_at&quot;), str):\n        problems.append(&quot;created_at must be an ISO timestamp string&quot;)\n    # Leakage guard: this field is written DURING escalation,\n    # so it must never be a model feature at prediction time.\n    if &quot;escalation_note&quot; in row.get(&quot;features&quot;, {}):\n        problems.append(&quot;LEAKAGE: escalation_note present in features&quot;)\n    return problems\n\ndef scorecard(rows: list[dict]) -&gt; dict:\n    n = len(rows)\n    bad = [validate_ticket(r) for r in rows]\n    invalid = sum(1 for b in bad if b)\n    ids = [r.get(&quot;ticket_id&quot;) for r in rows]\n    dupes = n - len(set(ids))\n    return {&quot;rows&quot;: n,\n            &quot;valid_rate&quot;: round(1 - invalid / n, 4),\n            &quot;duplication_rate&quot;: round(dupes / n, 4)}\n# {&#x27;rows&#x27;: 10000, &#x27;valid_rate&#x27;: 0.921, &#x27;duplication_rate&#x27;: 0.018} -&gt; act on it</code></pre><p>A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Two labellers agree on 1,700 of 2,000 double-labelled items. A manager demands the model reach 97% accuracy against these labels. Your response?",
+        "choices": [
+          "Train a bigger model",
+          "Agreement is 85%, so the labels carry ~15% noise; fix the labelling guide and re-label before demanding accuracy above the agreement ceiling",
+          "Remove the 300 disagreements and demand 97% of what remains without noting it",
+          "Average the labels"
+        ],
+        "answerIndex": 1,
+        "rationale": "Label agreement caps honest accuracy. 1700/2000 = 85%.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A churn model uses the 'cancellation_confirmation_email' field to predict cancellation and tests at 99%. Diagnosis?",
+        "choices": [
+          "Excellent feature engineering",
+          "Data leakage: the field exists only after the outcome; at prediction time it will be empty and the model will fail",
+          "Overfitting to the majority class",
+          "Train/serve skew in units"
+        ],
+        "answerIndex": 1,
+        "rationale": "If the field cannot exist at prediction time, it is leakage, however good the test score looks.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Training amounts are in cents; the live API sends dollars. Name the failure mode.",
+        "choices": [
+          "Label noise",
+          "Train/serve skew",
+          "Data drift",
+          "Duplication"
+        ],
+        "answerIndex": 1,
+        "rationale": "Same field, different form between training and serving: skew.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In a 10,000-row set, 180 rows duplicate an existing ID. Duplication rate?",
+        "choices": [
+          "0.18%",
+          "1.8%",
+          "18%",
+          "Cannot be computed without labels"
+        ],
+        "answerIndex": 1,
+        "rationale": "180/10,000 = 0.018 = 1.8%.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Why quarantine invalid rows instead of deleting them?",
+        "choices": [
+          "Storage is free",
+          "Quarantine preserves evidence; a rising quarantine rate is the earliest warning of upstream change or drift",
+          "Deletion is not possible in pandas",
+          "Regulations always require it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Deleted rows tell no story. Quarantined rows are a monitoring signal.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

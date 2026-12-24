@@ -15,7 +15,7 @@ export const CULINARY: ProgramSchema = {
   durationWeeks: 26,
   hoursPerWeekMin: 30,
   hoursPerWeekMax: 40,
-  hoursBreakdown: { onlineInstruction: 80, handsOnLab: 700, examPrep: 40, careerPlacement: 40 },
+  hoursBreakdown: { onlineInstruction: 120, handsOnLab: 800, examPrep: 40, careerPlacement: 40 },
   schedule: 'Full-time, varies by kitchen (30–40 hrs/week)',
   cohortSize: '2–4 apprentices per kitchen',
   fundingStatement: 'Earn while you learn — paid apprenticeship',
@@ -208,7 +208,7 @@ export const CULINARY: ProgramSchema = {
   facilityInfo: 'Partner restaurants and kitchens in Indianapolis area',
   employerPartners: ['Indianapolis-area restaurants and catering companies'],
   pricingIncludes: [
-    '860 hours supervised training',
+    '1,000 hours of training — theory plus supervised kitchen lab',
     'ServSafe certifications',
     'Knife kit',
     'CPR/First Aid',

@@ -1,0 +1,140 @@
+{
+  "key": "emt",
+  "newSlug": "emt-v2-20261224",
+  "title": "Emergency Medical Technician (EMT)",
+  "programSlug": "emt-apprenticeship",
+  "oldCourseSlugs": [
+    "emt-apprenticeship"
+  ],
+  "requiredHours": 180,
+  "hoursBasis": "Program total 180h (platform programs table); curriculum aligned to National EMS Education Standards",
+  "modules": [
+    {
+      "slug": "emt-ems-systems",
+      "title": "EMS Systems, Safety & Professional Practice",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "emt-01-ems-systems-overview",
+        "emt-01-medical-legal-ethics",
+        "emt-01-wellbeing-safety",
+        "emt-01-checkpoint"
+      ]
+    },
+    {
+      "slug": "emt-anatomy-physiology",
+      "title": "Anatomy, Physiology & Medical Terminology",
+      "subjectHours": 20,
+      "lessonSlugs": [
+        "emt-02-body-systems-overview",
+        "emt-02-cardio-respiratory",
+        "emt-02-neuro-musculoskeletal",
+        "emt-02-terminology",
+        "emt-02-checkpoint"
+      ]
+    },
+    {
+      "slug": "emt-airway-ventilation",
+      "title": "Airway Management & Ventilation",
+      "subjectHours": 18,
+      "lessonSlugs": [
+        "emt-03-airway-assessment",
+        "emt-03-oxygen-therapy",
+        "emt-03-ventilation-bvm",
+        "emt-03-suctioning-special",
+        "emt-03-checkpoint"
+      ]
+    },
+    {
+      "slug": "emt-patient-assessment",
+      "title": "Patient Assessment",
+      "subjectHours": 22,
+      "lessonSlugs": [
+        "emt-04-scene-primary",
+        "emt-04-assessment-simulation",
+        "emt-04-history-vitals",
+        "emt-04-secondary-reassessment",
+        "emt-04-checkpoint"
+      ]
+    },
+    {
+      "slug": "emt-pharmacology",
+      "title": "Pharmacology & Medication Administration",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "emt-05-pharm-principles",
+        "emt-05-administration",
+        "emt-05-checkpoint"
+      ]
+    },
+    {
+      "slug": "emt-shock-bls",
+      "title": "Shock, Resuscitation & BLS",
+      "subjectHours": 14,
+      "lessonSlugs": [
+        "emt-06-shock",
+        "emt-06-bls-cpr",
+        "emt-06-aed-arrest",
+        "emt-06-checkpoint"
+      ]
+    },
+    {
+      "slug": "emt-medical-emergencies",
+      "title": "Medical Emergencies",
+      "subjectHours": 30,
+      "lessonSlugs": [
+        "emt-07-cardiac",
+        "emt-07-respiratory",
+        "emt-07-neurologic",
+        "emt-07-metabolic-allergy-tox",
+        "emt-07-environmental-abdominal",
+        "emt-07-checkpoint"
+      ]
+    },
+    {
+      "slug": "emt-trauma",
+      "title": "Trauma Emergencies",
+      "subjectHours": 26,
+      "lessonSlugs": [
+        "emt-08-kinematics",
+        "emt-08-bleeding-soft-tissue",
+        "emt-08-head-spine-chest",
+        "emt-08-abdominal-msk-burns",
+        "emt-08-trauma-assessment",
+        "emt-08-checkpoint"
+      ]
+    },
+    {
+      "slug": "emt-special-populations",
+      "title": "Special Populations",
+      "subjectHours": 16,
+      "lessonSlugs": [
+        "emt-09-pediatrics",
+        "emt-09-geriatrics",
+        "emt-09-ob-neonatal",
+        "emt-09-behavioral-special",
+        "emt-09-checkpoint"
+      ]
+    },
+    {
+      "slug": "emt-ems-operations",
+      "title": "EMS Operations",
+      "subjectHours": 8,
+      "lessonSlugs": [
+        "emt-10-ambulance-ops",
+        "emt-10-extrication-rescue",
+        "emt-10-mci-hazmat",
+        "emt-10-checkpoint"
+      ]
+    },
+    {
+      "slug": "emt-nremt-prep",
+      "title": "NREMT Exam Preparation & Skills Review",
+      "subjectHours": 6,
+      "lessonSlugs": [
+        "emt-11-skills-review",
+        "emt-11-exam-strategies",
+        "emt-final-exam"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "slug": "barber-business-03-employment-rental-taxes-marketing",
+  "moduleSlug": "barber-business-practices",
+  "title": "Employment Models, Booth Rental, Taxes and Honest Marketing",
+  "type": "lesson",
+  "durationMinutes": 160,
+  "hourCategory": "Business Practices",
+  "objectives": [
+    "Compare the three working models — commission employee, booth/chair renter, shop owner — by who bears costs, taxes and risk",
+    "State the tax habits of a working barber: income records, tip reporting, quarterly estimated payments for the self-employed, and expense documentation",
+    "Apply honest-marketing rules: truthful claims, real photos of your work, review ethics, and the FTC basics for endorsements and before/after images"
+  ],
+  "keyTerms": [
+    {
+      "term": "commission employee",
+      "definition": "The shop employs the barber, takes a percentage of service revenue (commonly 40–60% to the shop), provides products/station, withholds taxes and covers the employer share of payroll taxes."
+    },
+    {
+      "term": "booth rental",
+      "definition": "The barber rents a station for a flat periodic rent, keeps all service revenue, supplies their own products, and is self-employed for tax purposes — including quarterly estimated tax payments."
+    },
+    {
+      "term": "self-employment tax",
+      "definition": "The Social Security/Medicare tax the self-employed pay in full (15.3% on net earnings, with adjustments) versus the split share employees pay — a real cost difference between models."
+    },
+    {
+      "term": "estimated quarterly payments",
+      "definition": "The self-employed barber's tax rhythm: income tax and SE tax paid in quarterly instalments to the IRS (and state), avoiding underpayment penalties and the April shock."
+    },
+    {
+      "term": "FTC endorsement basics",
+      "definition": "Advertising rules: claims must be truthful and substantiated, endorsements must disclose material connections, and before/after presentations must not misrepresent typical results."
+    }
+  ],
+  "contentHtml": "<p>Three structures organise most barbering careers, and the right one depends on clientele, capital and temperament — but you cannot choose well without the arithmetic. A commission employee trades a share of revenue (the shop commonly retains 40–60%) for stability: products, station, booking flow, tax withholding and the employer's share of payroll taxes are the shop's problem. A booth renter pays flat rent — say $150–250 a week in many markets — keeps every service dollar, and becomes a business: own products, own book, own taxes. The crossover is computable: at $200/week rent versus a 50% commission split, renting wins once weekly service revenue passes $400 — below that, commission pays better; above it, rent keeps the difference. Ownership multiplies both sides: all revenue, all costs, all risk, plus the competencies H and I work of running the place.</p><p>Taxes follow the model. Employees see withholding on each pay statement and report tips as income — tips are taxable wages, and the card-tip record your payment system keeps is the honest barber's friend. The self-employed (renters and owners) run a system instead: every dollar of income recorded (the Module 7 reconciliation habit is the foundation), tips reported, expenses documented as they occur (products, tools, education, licence, rent), and estimated taxes paid quarterly so April is a filing, not a crisis. Self-employment tax — 15.3% on net earnings — is the cost newcomers most often forget to reserve for; the working rule is to move a fixed percentage of every week's net (many barbers use 20–30% combined for income and SE tax, adjusted to their bracket) into a separate tax account the day the money lands.</p><p>Marketing is the business's public honesty. Claims must be true and provable ('licensed Indiana barber,' your real services and prices); photographs must be your work or properly licensed, with client consent for identifiable images; before/after presentations must show typical, unretouched results; reviews are earned, never purchased or fabricated, and a free service given for a review is a material connection to disclose. The sustainable marketing asset is the one this course has built lesson by lesson: a book of clients whose cuts, prices and records were exactly as promised, rebooking on honest intervals and referring their friends. Advertising buys attention; only the work converts it into a clientele.</p><h3>The procedure</h3><ol><li>Compute the commission-vs-rent crossover for three rent/split combinations and state which model wins at $300, $600 and $1,000 of weekly revenue.</li><li>Build a renter's weekly reserve plan: percentages for tax reserve, product fund and rent, applied to a sample week's net.</li><li>List the records each model must keep and who keeps them (pay statements, rent receipts, expense log, tip record).</li><li>Audit three sample advertisements against the honesty rules and rewrite the failing claims.</li><li>Write your own 12-month model plan: where you start, the revenue evidence that triggers a model change, and the reserve habits that start now.</li></ol><h3>Worked example</h3><p>Worked example — the crossover. Rent is $200/week; the commission alternative is 50/50. At $350/week revenue: commission nets $175; rent nets $350 − $200 = $150 before products — commission wins. At $600/week: commission nets $300; rent nets $400 before products (say $40) = $360 — rent wins by $60/week, about $3,100 a year. At $1,000: commission $500; rent $1,000 − $200 − $60 products = $740 — rent wins by $240/week. The model question is never 'which is better' — it is 'at my revenue, this month, which keeps more, and what risk comes with it.'</p><h3>Safety and scope</h3><p>Tax and advertising shortcuts are the two fastest ways a good barber becomes a defendant or a debtor. Report income and tips fully, reserve taxes weekly, keep expense records contemporaneously, and never publish a claim or a photo you could not defend to the board or the FTC. When a structure question is genuinely complex — entity choice, a lease, a partnership — that is what accountants and attorneys are for, and using them is a business practice, not an expense to avoid.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "CALCULATION: Rent is $200/week; commission alternative is 50%. At $600 weekly revenue (products $40 as a renter), the better model this week is:",
+        "choices": [
+          "Commission, by $60",
+          "Booth rental: $600 − $200 − $40 = $360 vs $300 commission — rental by $60",
+          "They are equal",
+          "Commission always wins"
+        ],
+        "answerIndex": 1,
+        "rationale": "Renter nets $360; employee nets $300. The crossover here sits at $400 of revenue.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Self-employment tax on net earnings is:",
+        "choices": [
+          "7.65%",
+          "15.3%",
+          "25% flat",
+          "Optional for booth renters"
+        ],
+        "answerIndex": 1,
+        "rationale": "The self-employed pay both halves: 15.3% — the cost most often forgotten in reserve planning.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Tips received by a barber are:",
+        "choices": [
+          "Tax-free gifts",
+          "Taxable income that must be reported, in both employment models",
+          "Only taxable if in cash",
+          "The shop's income"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tips are taxable wages/income; card-tip records support honest reporting.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which advertisement is compliant?",
+        "choices": [
+          "'Best barber in Indiana — guaranteed perfect cuts' with a stock photo",
+          "'Licensed Indiana barber — fades from $35' with a photo of your own work and the client's consent",
+          "A purchased five-star review",
+          "A retouched before/after presented as typical"
+        ],
+        "answerIndex": 1,
+        "rationale": "Truthful claim, real prices, your own work, consent — the honest-marketing standard.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The self-employed barber's tax rhythm is:",
+        "choices": [
+          "One payment each April",
+          "Quarterly estimated payments, funded by a weekly reserve habit",
+          "Paying when the IRS writes",
+          "Withholding by the landlord"
+        ],
+        "answerIndex": 1,
+        "rationale": "Quarterly estimates, funded weekly (many reserve 20–30% of net), keep April a filing, not a crisis.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: A product company offers you free products to post a glowing review without mentioning the gift. Under FTC basics you:",
+        "choices": [
+          "Post it — everyone does",
+          "Disclose the material connection (free products) in the post, or decline",
+          "Post it under a fake name",
+          "Disclose only if asked"
+        ],
+        "answerIndex": 1,
+        "rationale": "Material connections must be disclosed in the endorsement itself.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

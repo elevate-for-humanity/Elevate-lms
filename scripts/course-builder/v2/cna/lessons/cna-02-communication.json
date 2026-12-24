@@ -1,0 +1,102 @@
+{
+  "slug": "cna-02-communication",
+  "moduleSlug": "cna-role-rights",
+  "title": "Communication, Reporting, and Charting Rules",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Role of the CNA, Communication & Resident Rights",
+  "objectives": [
+    "Explain the key principles of communication, reporting, and charting rules in your own words",
+    "Perform the step sequence for SBAR reporting and legal charting rules in the correct order without omitting a safety step",
+    "State the numeric standards, ranges, or thresholds that govern SBAR reporting and legal charting rules and act on values outside them",
+    "Identify changes in this topic area that must be reported to the charge nurse, and report them with facts and times"
+  ],
+  "keyTerms": [
+    {
+      "term": "SBAR",
+      "definition": "A reporting structure: Situation, Background, Assessment, Recommendation."
+    },
+    {
+      "term": "Objective data",
+      "definition": "Information obtained by observation and measurement: vitals, amounts, behaviors seen."
+    },
+    {
+      "term": "Subjective data",
+      "definition": "What the resident states, such as 'my hip hurts', recorded in the resident's own words."
+    },
+    {
+      "term": "Falsification",
+      "definition": "Recording care that was not given or altering a record to hide the truth — a certifying-offense."
+    },
+    {
+      "term": "24-hour time",
+      "definition": "The clock format where 1:00 p.m. is 1300 and midnight is 0000, used to prevent a.m./p.m. errors."
+    }
+  ],
+  "contentHtml": "<h2>Communication, Reporting, and Charting Rules</h2><p>Communication is a clinical skill. Use the resident&#x27;s preferred name, face the resident, speak at eye level, and keep sentences short and concrete — especially with hearing loss, where you lower your pitch, reduce background noise, and never shout into a hearing aid. Report in SBAR order: Situation, Background, Assessment (your observations only), Recommendation (&#x27;I need you to see her&#x27;). Chart facts, not opinions: &#x27;ate 50% of lunch, drank 120 mL&#x27; is a fact; &#x27;was lazy at lunch&#x27; is a judgment and never belongs in a record.</p><h3>Procedure — step by step</h3><ol><li>Gather your observations before you call: vitals, what changed, when it started.</li><li>Report using SBAR, leading with the change that worries you.</li><li>Write the entry immediately after care, in ink, with the correct time.</li><li>State facts and measurements; put resident statements in quotation marks.</li><li>Correct any error with one line, initials, and date — never obscure it.</li><li>Sign name and title, and hand off verbally at shift change.</li></ol><p>Charting rules are strict because the chart is a legal document. Chart after care, never before. Use black ink on paper charts, correct errors with a single line-through, your initials, and the date — never white-out, never erase. Record times in the facility&#x27;s format (many use 24-hour time: 2:00 p.m. = 1400). Sign every entry with your name and title. If it was not charted, it was not done; if it was charted and not done, that is falsification, grounds for losing certification. Objective data is what you see, hear, smell, and measure; subjective data is what the resident tells you — quote it.</p><h3>Scope and reporting</h3><p>Work only inside CNA scope on the tasks in this lesson: observe carefully, record exactly what you saw and measured, and report changes to the charge nurse promptly. A quiz score in this lesson shows knowledge of the material; it does not by itself establish hands-on competence. Practical skills in this program are verified in person, under a licensed instructor, in lab and clinical practicum. When a situation in this lesson's topic falls outside your training — a value far outside range, a resident whose condition has suddenly changed, a task you have not been signed off to perform — stop, keep the resident safe, and get the nurse. That judgment, repeated every shift, is what safe CNA practice is built on.</p><h3>Common errors to avoid</h3><ul><li>Charting care before doing it &#x27;to save time&#x27; — that is falsification.</li><li>Writing opinions like &#x27;resident was difficult&#x27; instead of observable behavior.</li><li>Erasing an error — corrections stay readable under a single line.</li></ul><p>Document your work on the same shift, in the resident's record, using facts and measurements rather than opinions: what you did, what you observed, the amounts and values involved, and who you reported to, with times. If it was not charted, it was not done — and charting care you did not give is falsification. Close every encounter the same way: resident safe and comfortable, belongings and call light within reach, bed in its lowest position, and your hands washed before the next resident.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which chart entry follows the charting rules?",
+        "choices": [
+          "'1400: Resident ate 75% of lunch, drank 180 mL water. States, \"I feel full.\" — J. Lee, CNA'",
+          "'Resident was lazy and refused to eat much.'",
+          "'Gave bath early, charted at start of shift to save time.'",
+          "'Resident seemed fine today.'"
+        ],
+        "answerIndex": 0,
+        "rationale": "It gives a time, measured facts, and the resident's own words in quotes, signed by the author.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "You charted a pulse of 88 in the wrong resident's record. The correct fix on a paper chart is to…",
+        "choices": [
+          "Draw one line through it, initial and date it, then chart correctly in the right record",
+          "Erase it completely so no one sees the mistake",
+          "Use correction fluid and write over it",
+          "Leave it — the nurse will figure it out"
+        ],
+        "answerIndex": 0,
+        "rationale": "The original entry must remain readable; a single line, initials, and date keep the record legal.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Using SBAR, which statement is the Situation?",
+        "choices": [
+          "'Mrs. A is newly confused and her temperature is 101.2°F.'",
+          "'She was fine yesterday.'",
+          "'Her daughter visits on Sundays.'",
+          "'She has lived here two years.'"
+        ],
+        "answerIndex": 0,
+        "rationale": "Situation states who and what is happening right now; the rest is background.",
+        "type": "recall"
+      },
+      {
+        "prompt": "2:30 p.m. written in 24-hour time is…",
+        "choices": [
+          "1430",
+          "0230",
+          "230",
+          "14300"
+        ],
+        "answerIndex": 0,
+        "rationale": "Add 12 to p.m. hours after noon: 2 + 12 = 14, so 2:30 p.m. = 1430.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "'My chest feels tight' recorded in the chart is what kind of data?",
+        "choices": [
+          "Subjective — it is what the resident reports",
+          "Objective — you heard it yourself",
+          "Vital sign data",
+          "Not charted at all"
+        ],
+        "answerIndex": 0,
+        "rationale": "Subjective data is the resident's own statement; quote it and report it to the nurse immediately.",
+        "type": "recall"
+      }
+    ]
+  }
+}

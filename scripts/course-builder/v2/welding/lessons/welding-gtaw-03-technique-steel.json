@@ -1,0 +1,105 @@
+{
+  "slug": "welding-gtaw-03-technique-steel",
+  "moduleSlug": "gtaw-tig",
+  "title": "GTAW Technique: Torch, Filler, and Puddle Control on Steel",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "objectives": [
+    "Coordinate torch angle, filler dabbing rhythm, and pedal control into a consistent bead",
+    "Weld butt and fillet joints on steel sheet and plate with proper starts, stops, and crater fills",
+    "Diagnose TIG-specific faults: tungsten dips, filler contamination, arc wander, and porosity from coverage loss"
+  ],
+  "keyTerms": [
+    {
+      "term": "Torch angle (GTAW)",
+      "definition": "Torch held 10–15° from vertical (push angle), tungsten 1/8–1/4 in. from the work; filler enters at 10–20° to the surface, in the gas shield."
+    },
+    {
+      "term": "Dab technique",
+      "definition": "Filler is dipped into the puddle's leading edge in rhythm and withdrawn only to the edge of the gas shield — never pulled out into air while hot (oxidation)."
+    },
+    {
+      "term": "Walking the cup",
+      "definition": "Resting the cup on the work and rocking it to advance — a pipe-welding technique giving machine-like consistency on roots and fills."
+    },
+    {
+      "term": "Crater taper (pedal out)",
+      "definition": "Easing current down at the end while adding filler so the crater fills and solidifies without a crack or pinhole."
+    },
+    {
+      "term": "Tungsten stickout",
+      "definition": "Extension beyond the cup, typically 1/8–3/16 in. with a gas lens for open joints."
+    },
+    {
+      "term": "Arc gap discipline",
+      "definition": "The TIG arc is short — about the tungsten diameter; a long arc widens, wanders, oxidizes, and undercuts."
+    }
+  ],
+  "contentHtml": "<p>GTAW technique is a four-limb coordination problem — torch hand, filler hand, foot, and eyes on the puddle — and it is learned as separate drills before it is learned as welding. This lesson sequences those drills and the steel joints they build toward.</p>\n<p><strong>Positions and angles.</strong> Torch: 10–15° push angle from vertical, arc gap about the tungsten's diameter (3/32 in. tungsten → ~3/32 in. gap), stickout 1/8–3/16 in. Filler: held at 10–20° to the work surface, entering the puddle at its leading edge. The classic beginner faults are geometric: filler held too steep (it spears the tungsten or the arc), torch too upright or dragged (arc wanders, bead widens), and the filler rod pulled completely out of the gas shield between dabs — the hot rod end oxidizes in air, then carries that oxide into the puddle on the next dip. Keep the rod in the shield's fringe; the shield is bigger than the visible cup.</p>\n<p><strong>The dab rhythm.</strong> Establish the puddle (pedal up, wait for a full round puddle with a bright, fluid surface), then: dip — the rod touches the puddle's leading edge and a measure of metal transfers; advance the torch a short step (about one rod diameter) as the puddle re-forms; dip again. Dip-advance-dip, metronome steady. On a butt joint, watch both edges melt before each dip — fusion lines should disappear into the puddle symmetrically. Travel speed for 1/8-in. steel at ~110–125A runs roughly 4–6 in./min — TIG is slow, and hurrying it produces the narrow, oxidized, undercut bead that gives the process a bad name among the impatient.</p>\n<p><strong>Starts, stops, craters.</strong> Start on a run-on area or with a pedal taper-in; never blast a cold joint at full current. At the end: stop advancing, keep dabbing while easing the pedal down, let the crater fill and shrink to nothing, then hold post-flow over the cooling bead (count the machine's post-flow seconds — lifting the torch early grays the tungsten and the bead end). Restarts overlap the previous bead by ~1/4 in. with a taper-in so no crater or step remains.</p>\n<p><strong>Walking the cup</strong> — rocking the cup edge on the joint to advance in a controlled zigzag — is introduced here on plate grooves because it becomes the pipe root technique in the lab: it converts hand steadiness into geometry, and on production pipe it is how roots come out uniform for eight hours.</p>\n<p><strong>Fault diagnosis (TIG dialect):</strong> tungsten dip → stop, regrind, inspect bead for inclusion; black specks in the bead → contaminated filler or dirty metal (TIG tolerates <em>no</em> rust, oil, paint, or mill scale in the joint — clean to bright metal, wipe with acetone where specified); wandering arc → check tungsten grind and contamination before settings; porosity → gas coverage (flow, cup, draft, stickout) in that order.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Filler rod technique requires the rod to:",
+        "choices": [
+          "Be melted by the arc above the puddle",
+          "Enter the puddle's leading edge at a low angle and stay within the gas shield between dabs",
+          "Be held vertically",
+          "Be pushed through the arc flame"
+        ],
+        "answerIndex": 1,
+        "rationale": "Low-angle entry at the leading edge; the hot rod end must stay in the shield or it oxidizes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "At the end of a TIG bead, the correct finish is:",
+        "choices": [
+          "Snap the arc off at full current",
+          "Ease the pedal down while adding filler until the crater fills, then hold post-flow over the bead",
+          "Pull the torch away fast",
+          "Add a large final blob"
+        ],
+        "answerIndex": 1,
+        "rationale": "Taper-out with filler fills the crater; post-flow protects the cooling metal and tungsten.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Black specks appearing in a steel TIG bead most likely indicate:",
+        "choices": [
+          "Excess amperage",
+          "Contamination — dirty metal or filler (TIG demands bright, clean joints)",
+          "Too much argon",
+          "A new tungsten"
+        ],
+        "answerIndex": 1,
+        "rationale": "GTAW has no flux to absorb contamination; dirt in = defects in.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A wandering, unstable arc on DC most often traces to:",
+        "choices": [
+          "Gas brand",
+          "Tungsten grind (cross-ground or contaminated) or a fouled tip",
+          "Filler diameter",
+          "Cup size"
+        ],
+        "answerIndex": 1,
+        "rationale": "Arc behavior starts at the tungsten: regrind lengthwise or cut back contamination.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Walking the cup is used because it:",
+        "choices": [
+          "Hides arc length errors",
+          "Uses the cup as a rocking guide for uniform advance — the production pipe-root technique",
+          "Increases deposition",
+          "Eliminates the need for filler"
+        ],
+        "answerIndex": 1,
+        "rationale": "The cup becomes a mechanical guide, converting steadiness into geometry.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "GTAW (TIG) Theory & Lab"
+}

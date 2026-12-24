@@ -1,0 +1,105 @@
+{
+  "slug": "emt-08-head-spine-chest",
+  "moduleSlug": "emt-trauma",
+  "title": "Head, Spine, and Chest Trauma",
+  "type": "lesson",
+  "durationMinutes": 260,
+  "hourCategory": "Trauma Emergencies",
+  "objectives": [
+    "Assess head injury severity with GCS and pupil findings, and recognize herniation signs.",
+    "Apply spinal motion restriction selectively using current criteria, including proper board and collar technique.",
+    "Recognize and manage chest injuries: flail chest, pneumothorax, tension pneumothorax signs, hemothorax, and open chest wounds."
+  ],
+  "keyTerms": [
+    {
+      "term": "Traumatic brain injury (TBI)",
+      "definition": "Brain damage from trauma \u2014 primary (impact) and secondary (hypoxia, hypotension, swelling) \u2014 the EMT's war is against secondary injury: one episode of hypoxia or hypotension measurably worsens outcome."
+    },
+    {
+      "term": "Cushing's triad",
+      "definition": "The herniation warning: rising systolic pressure with widening pulse pressure, bradycardia, and irregular respirations."
+    },
+    {
+      "term": "Spinal motion restriction (SMR)",
+      "definition": "The modern, selective practice of limiting spinal movement (collar, careful handling) rather than universal rigid immobilization, applied by criteria such as NEXUS/Canadian C-spine."
+    },
+    {
+      "term": "Flail chest",
+      "definition": "Two or more ribs fractured in two or more places, creating a free segment that moves paradoxically \u2014 in on inspiration, out on expiration \u2014 with underlying pulmonary contusion as the real injury."
+    },
+    {
+      "term": "Tension pneumothorax",
+      "definition": "Air trapped under pressure in the pleural space collapsing the lung and shifting the mediastinum \u2014 hypotension, distended neck veins, absent breath sounds, late tracheal deviation; decompression is an ALS skill, recognition and speed are yours."
+    },
+    {
+      "term": "Occlusive chest seal",
+      "definition": "A vented (preferred) or non-vented dressing sealed over an open chest wound to stop air entrainment while allowing escape."
+    }
+  ],
+  "contentHtml": "<p>Head, spine, and chest injuries are the trauma patterns where minutes and millimeters matter most. This lesson teaches recognition, the secondary-injury war, and the limits of your scope stated plainly.</p>\n<p><strong>Head injury.</strong> The brain injures twice: at impact (primary \u2014 nothing you do undoes it) and afterward (secondary \u2014 hypoxia, hypotension, hypoglycemia, and swelling, all of which you fight). Your TBI protocol is therefore a perfusion protocol: oxygen to keep SpO\u2082 at 94% or better, ventilation at normal rates for the perfusing patient (hyperventilation is reserved for herniation signs and is an ALS-directed, brief maneuver \u2014 end-tidal targets belong to ALS), systolic pressure defended by rapid transport to neurosurgical capability, glucose checked, and the head elevated about 30\u00b0 when the spine and pressure allow. Assess with GCS (Module 4 \u2014 chart components) and pupils: a unilateral fixed, dilated pupil with declining consciousness is uncal herniation until proven otherwise. Watch for <em>Cushing's triad</em> \u2014 rising systolic with widening pulse pressure, slow pulse, irregular breathing \u2014 the pressure signature of a brain being squeezed. Bleeding from the ears or nose with clear fluid (CSF) means basilar skull fracture: do not pack the ear, do not use an NPA (Module 3), cover loosely and transport. Scalp wounds bleed theatrically \u2014 direct pressure controls them, but never press on a depressed or open skull fracture; use a bulky dressing around it. The lucid interval of the epidural hematoma \u2014 knocked out, wakes up talking, then crashes \u2014 is why the 'fine' head-injured patient who deteriorates is a pattern to respect, and why altered head-injured patients are never left to 'sleep it off.'</p>\n<p><strong>Spine.</strong> Modern practice is <em>spinal motion restriction</em>, applied by criteria, not by reflex: midline tenderness, neurologic deficit, altered mentation, intoxication, distracting injury, or a dangerous mechanism with symptoms earn a collar and careful movement; the alert, sober, non-tender patient without deficits often needs none. The long board is an extrication tool, not a transport mattress \u2014 move the patient to the padded stretcher or a vacuum mattress for transport, because boards cause pressure injury and pain that mimics spinal tenderness. Technique: manual in-line stabilization first, collar sized (a wrong-sized collar is worse than a careful hand), log roll as a unit, and reassess motor and sensation before and after every move. Penetrating trauma to the torso without neurologic deficit generally does not get SMR \u2014 it delays the only care that matters.</p>\n<p><strong>Chest.</strong> The chest holds the airway's far end and the pump. <em>Rib fractures</em>: splint with position and analgesia by ALS; the elderly rib patient is a pneumonia candidate. <em>Flail chest</em>: the segment moves backward (paradoxical motion) and the underlying lung contusion does the damage \u2014 oxygen, ventilation support (positive pressure splints the segment internally), and do not tape or sandbag the segment down. <em>Simple pneumothorax</em>: collapsed lung, diminished sounds, often stable \u2014 oxygen and monitored transport. <em>Open pneumothorax</em> (sucking chest wound): seal with a vented chest seal (or occlusive dressing per protocol) and watch for conversion to tension. <em>Tension pneumothorax</em>: the killer \u2014 progressive dyspnea, hypotension, absent sounds on one side, distended neck veins, and (late and unreliable) tracheal deviation away from the injury. Needle decompression is ALS scope in most systems: your treatment is recognition, high-flow oxygen, and the fastest possible ALS intercept or trauma-center run, with the diagnosis stated clearly on the radio so the receiving team is ready. <em>Hemothorax</em> adds volume loss to the same picture \u2014 shock care and speed. Pericardial tamponade (crushing chest injury, distended neck veins, muffled heart sounds, narrowing pulse pressure) is likewise recognized, radioed, and raced.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The EMT's main fight in TBI is against secondary injury, which means preventing:",
+        "choices": [
+          "Primary impact damage",
+          "Hypoxia and hypotension",
+          "Scalp bleeding",
+          "Vomiting only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Secondary injury \u2014 hypoxia, hypotension, hypoglycemia \u2014 is the preventable amplifier of brain damage.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Cushing's triad consists of:",
+        "choices": [
+          "Falling pressure, tachycardia, tachypnea",
+          "Rising systolic with widening pulse pressure, bradycardia, irregular respirations",
+          "Fever, rigidity, tremor",
+          "Hypotension, JVD, muffled sounds"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cushing's triad is the herniation pressure signature. (JVD + muffled sounds + hypotension is Beck's triad of tamponade.)",
+        "type": "recall"
+      },
+      {
+        "prompt": "A segment of chest wall moves inward on inspiration while the rest expands. This is ___ and the underlying injury of greatest concern is ___:",
+        "choices": [
+          "Tension pneumothorax; tracheal deviation",
+          "Flail chest; pulmonary contusion beneath the segment",
+          "Hemothorax; blood loss",
+          "Simple pneumothorax; collapsed lung"
+        ],
+        "answerIndex": 1,
+        "rationale": "Paradoxical motion defines flail chest; the contused lung underneath drives the hypoxia.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Progressive dyspnea, hypotension, absent breath sounds on the left, and distended neck veins after a stab wound indicate:",
+        "choices": [
+          "Simple pneumothorax",
+          "Tension pneumothorax \u2014 an ALS/rapid-transport emergency",
+          "Flail chest",
+          "Cardiac tamponade only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tension physiology: air under pressure collapsing lung and mediastinum. Decompression is ALS; recognition and speed are the EMT's contribution.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "An open chest wound is dressed with:",
+        "choices": [
+          "A bulky dry dressing left open to air",
+          "A vented chest seal (or occlusive dressing per protocol), monitored for tension conversion",
+          "A tourniquet",
+          "Packing deep into the wound"
+        ],
+        "answerIndex": 1,
+        "rationale": "Seal the hole \u2014 vented preferred \u2014 and watch for tension physiology developing.",
+        "type": "recall"
+      }
+    ]
+  }
+}

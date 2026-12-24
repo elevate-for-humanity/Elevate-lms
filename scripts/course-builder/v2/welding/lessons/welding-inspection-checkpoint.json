@@ -1,0 +1,161 @@
+{
+  "slug": "welding-inspection-checkpoint",
+  "moduleSlug": "inspection-defects-repair",
+  "title": "Checkpoint: Weld Inspection, Defects & Repair",
+  "type": "checkpoint",
+  "durationMinutes": 240,
+  "objectives": [
+    "Demonstrate mastery of VT procedure, the defect atlas, NDT selection, and repair discipline",
+    "Pair each major defect with its cause variables and first correction",
+    "Record findings in measure-cite-disposition format against a named standard"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A module mastery assessment; 80% or better is required to proceed."
+    },
+    {
+      "term": "Mastery",
+      "definition": "Demonstrated command of the module's rules and numbers."
+    },
+    {
+      "term": "Remediation",
+      "definition": "Targeted re-study of missed topics, then a re-attempt."
+    },
+    {
+      "term": "Disposition",
+      "definition": "The recorded decision on a finding: accept, repair, or reject."
+    },
+    {
+      "term": "Acceptance standard",
+      "definition": "The named criteria against which dispositions are made."
+    }
+  ],
+  "contentHtml": "<p>Checkpoint for Module 8: the three phases of VT and its gauges, discontinuity vs. defect, the six-defect atlas with causes and corrections, crack families, NDT method selection, D1.1 acceptance thinking (static vs. cyclic, the 1/8-in. bend rule), and the repair loop. Ten questions, 80% to pass; lab sign-offs remain separate.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Hi-lo on pipe fit-up refers to:",
+        "choices": [
+          "Welder height",
+          "Internal misalignment of the pipe walls at the joint",
+          "Gas pressure",
+          "Bevel angle"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hi-lo gauges measure internal wall misalignment at fit-up.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Porosity's first diagnostic territory is:",
+        "choices": [
+          "Amperage",
+          "Shielding and cleanliness (gas, arc length, contamination, damp consumables)",
+          "Travel speed only",
+          "Electrode brand"
+        ],
+        "answerIndex": 1,
+        "rationale": "Porosity is a shielding/cleanliness defect first.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A delayed toe crack found at 48-hour inspection on a high-CE restrained joint is:",
+        "choices": [
+          "Hot cracking",
+          "Hydrogen cracking",
+          "Crater cracking",
+          "Fatigue"
+        ],
+        "answerIndex": 1,
+        "rationale": "Delayed + HAZ/toe + triad = hydrogen cracking.",
+        "type": "recall"
+      },
+      {
+        "prompt": "MT cannot be used on:",
+        "choices": [
+          "Carbon steel",
+          "Aluminum (non-ferromagnetic)",
+          "Cast iron (magnetic grades)",
+          "Low-alloy steel"
+        ],
+        "answerIndex": 1,
+        "rationale": "MT requires a ferromagnetic material.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Undercut's stress effect is:",
+        "choices": [
+          "None",
+          "It concentrates stress at the toe — why fatigue service limits are tightest",
+          "It strengthens the toe",
+          "It only matters cosmetically"
+        ],
+        "answerIndex": 1,
+        "rationale": "Undercut is a notch; cyclic loading grows cracks from notches.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The repair loop's correct order is:",
+        "choices": [
+          "Re-weld, excavate, inspect",
+          "Find, excavate to sound metal, verify, re-weld, re-inspect",
+          "Grind the surface, paint, ship",
+          "Inspect only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Verification between excavation and re-welding is the integrity step.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Overlap differs from lack of fusion in that overlap:",
+        "choices": [
+          "Is internal only",
+          "Is weld metal rolled onto the surface without fusing — visible as a surface fold, often over an unfused interface",
+          "Requires X-ray always",
+          "Is a type of porosity"
+        ],
+        "answerIndex": 1,
+        "rationale": "Overlap is the surface expression of unfused flow.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Bend testing is classified as:",
+        "choices": [
+          "NDT imaging",
+          "A destructive mechanical test that interrogates the weld by straining it",
+          "A surface method",
+          "A leak test"
+        ],
+        "answerIndex": 1,
+        "rationale": "Bending strains the coupon until weak planes open — destructive testing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An inspector's finding should be recorded as:",
+        "choices": [
+          "'Looks bad'",
+          "Measurement + named standard + disposition",
+          "A photograph only",
+          "A verbal note"
+        ],
+        "answerIndex": 1,
+        "rationale": "Measure, cite, disposition — the professional format.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Centerline hot cracks form:",
+        "choices": [
+          "48 hours later",
+          "During solidification, in deep narrow beads under restraint",
+          "Only in aluminum",
+          "From excess purge"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hot cracks are a freezing event tied to bead profile and chemistry.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "Weld Inspection, Defects & Repair"
+}

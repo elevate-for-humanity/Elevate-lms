@@ -18,10 +18,10 @@ export const CDL_TRAINING: ProgramSchema = {
   hoursPerWeekMin: 30,
   hoursPerWeekMax: 40,
   hoursBreakdown: {
-    onlineInstruction: 40,
-    handsOnLab: 120,
-    examPrep: 20,
-    careerPlacement: 10,
+    onlineInstruction: 110,
+    handsOnLab: 40,
+    examPrep: 10,
+    careerPlacement: 0,
   },
   schedule: 'Full-time and part-time options; admissions confirms your training schedule',
   cohortSize: '8–12 participants per cohort',
@@ -44,12 +44,6 @@ export const CDL_TRAINING: ProgramSchema = {
       issuer: 'Federal Motor Carrier Safety Administration',
       description: 'Medical certification required for all commercial motor vehicle operators.',
       validity: '2 years',
-    },
-    {
-      name: 'OSHA 10 General Industry',
-      issuer: 'OSHA',
-      description: 'Workplace safety certification for general industry environments.',
-      validity: 'Recommended renewal every 5 years',
     },
   ],
 

@@ -1,0 +1,106 @@
+{
+  "slug": "ai-v2-19-risk-deployment",
+  "moduleSlug": "safety-deployment",
+  "title": "Risk Management and Responsible Deployment: NIST AI RMF in Practice",
+  "type": "lesson",
+  "durationMinutes": 390,
+  "hourCategory": "AI Safety, Verification & Responsible Deployment",
+  "objectives": [
+    "Run a pre-deployment risk review using the NIST AI RMF functions: Govern, Map, Measure, Manage",
+    "Write a model/system card documenting intended use, out-of-scope use, evaluation results, and known limits",
+    "Set production monitoring: quality sampling, drift signals, incident thresholds, and an owner for each",
+    "Plan the incident response for an AI failure: detection, containment, user remedy, and the post-incident change"
+  ],
+  "keyTerms": [
+    {
+      "term": "NIST AI Risk Management Framework",
+      "definition": "The US NIST framework organising AI risk work into four functions: Govern (accountability and policy), Map (context and risk identification), Measure (evaluation and monitoring), Manage (controls and incident response)."
+    },
+    {
+      "term": "System card",
+      "definition": "The standing document for a deployed AI feature: purpose, data, evaluation results with denominators, known limits, out-of-scope uses, owner. If it is not written, it is not governed."
+    },
+    {
+      "term": "Per-group performance gate",
+      "definition": "The deployment rule from Module 3 made formal: no launch (or continued operation) while a material user group's measured performance sits below the set floor."
+    },
+    {
+      "term": "Drift monitoring",
+      "definition": "Scheduled comparison of live input and output distributions against launch baselines; drift is the signal to re-evaluate, retrain, or re-index before users report the damage."
+    },
+    {
+      "term": "Incident response (AI)",
+      "definition": "The pre-written path for when the system harms or misleads: how it is detected, contained (rollback trigger, kill switch), remedied for affected users, and changed so the class cannot recur silently."
+    },
+    {
+      "term": "Kill switch",
+      "definition": "A tested, one-action way to disable the AI feature and fall back to the prior process. Untested kill switches are decorations."
+    }
+  ],
+  "contentHtml": "<p>Responsible deployment is a management system, not a mood, and the NIST AI Risk Management Framework gives it a working shape. Govern: a named owner for the system, a written policy for what it may and may not do, and a system card that states them. Map: before launch, enumerate the contexts and the harms \u2014 who uses this, who is affected by its errors, what is the worst credible output, which groups might it serve worse? Measure: the Module 3 and 5 evidence \u2014 golden-set results with denominators, per-group metrics, groundedness audits, red-team results. Manage: the controls that operate after launch \u2014 monitoring, thresholds, incident response, and the authority to roll back. A launch review that walks the four functions with documents in hand takes an afternoon; the absence of one is discovered later, in worse rooms.</p><p>The system card is the artefact that makes governance real. One or two pages: intended use and explicit out-of-scope uses ('not for eligibility decisions'); data sources and their freshness; evaluation results \u2014 acceptance rate with denominator, per-group floors, groundedness \u2014 as measured, not as hoped; known limitations in plain language; the human escalation path; the owner by name. The card is written before launch and updated at every material change, and it is the document a regulator, a customer, or a new team member reads to learn what this system is. If writing the card is embarrassing, the system is not ready, and the embarrassment is the framework working as intended.</p><p>Production is where models go to drift. Inputs change (new products, new vocabulary, new attack patterns), sources change, and the system that measured 95% at launch erodes silently \u2014 silently being the operative word, because no exception is thrown when quality decays. Monitoring is therefore scheduled measurement, not log-watching: a weekly human-scored sample of live outputs against the launch rubric, per-group metrics recomputed on live data, retrieval recall re-run when the corpus changes, and drift statistics on input distributions, each with a threshold and a named owner. The per-group gate applies in production too: if a material group's quality falls below its floor, the Manage function fires \u2014 scope narrows, autonomy drops a level, or the feature rolls back \u2014 by the pre-written rule, not by a fresh debate held while users absorb the harm.</p><p>Incidents are planned, not improvised. Detection: the monitoring threshold, a user-report channel that reaches a human, or the red-team set run on schedule. Containment: the rollback trigger and the kill switch \u2014 both tested, because an untested kill switch fails exactly when it is needed. Remedy: identify affected outputs and users from the logs (this is why Module 6's step logs and Module 5's chunk logs exist), correct the record, and notify where the harm warrants it. Change: the post-incident fix lands in the golden set as a permanent regression case, so this exact failure can never silently return. A team that has written these four steps before the incident will execute them during it; a team that has not will hold a meeting instead.</p><ol><li>Walk Govern, Map, Measure, Manage with documents in hand before any launch decision.</li><li>Write the system card before launch; treat embarrassment while writing it as a readiness signal.</li><li>Schedule production measurement \u2014 samples, per-group metrics, drift \u2014 each with a floor and an owner.</li><li>Write and test the incident path: detection, containment, remedy, and the golden-set regression case.</li></ol><pre><code># Production monitoring sketch: scheduled measurement, thresholds, owners\nMONITORS = [\n  {&quot;signal&quot;: &quot;weekly human-scored sample (n=50) acceptance&quot;,\n   &quot;floor&quot;: 0.90, &quot;owner&quot;: &quot;feature owner&quot;,\n   &quot;action&quot;: &quot;below floor -&gt; autonomy drops one level, error analysis within 2 days&quot;},\n  {&quot;signal&quot;: &quot;per-group acceptance, smallest material group&quot;,\n   &quot;floor&quot;: 0.85, &quot;owner&quot;: &quot;feature owner&quot;,\n   &quot;action&quot;: &quot;below floor -&gt; scope narrows to passing groups, gate review&quot;},\n  {&quot;signal&quot;: &quot;groundedness audit (monthly, 50 answers)&quot;,\n   &quot;floor&quot;: 0.95, &quot;owner&quot;: &quot;quality reviewer&quot;,\n   &quot;action&quot;: &quot;below floor -&gt; launch bar re-applies; fix clusters before re-audit&quot;},\n  {&quot;signal&quot;: &quot;input drift: share of out-of-vocabulary / new-category inputs&quot;,\n   &quot;floor&quot;: 0.10, &quot;owner&quot;: &quot;data owner&quot;,\n   &quot;action&quot;: &quot;above threshold -&gt; re-run recall@k, refresh golden set, re-evaluate&quot;},\n]\n# Kill switch: one flag, tested monthly, falls back to the prior manual process.</code></pre><p>A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In NIST AI RMF terms, writing the system card and naming the accountable owner belong to which function?",
+        "choices": [
+          "Map",
+          "Govern",
+          "Measure",
+          "Manage"
+        ],
+        "answerIndex": 1,
+        "rationale": "Govern covers accountability, policy, and documentation of intended use.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Launch metrics are strong overall, but one material group's acceptance is 71% against an 85% floor. Governed decision?",
+        "choices": [
+          "Launch \u2014 the average carries it",
+          "Do not launch for that group: narrow scope to passing groups or fix and re-measure; the per-group gate is a launch rule, not a report decoration",
+          "Launch and monitor the group quarterly",
+          "Remove the group from measurement"
+        ],
+        "answerIndex": 1,
+        "rationale": "Per-group floors gate deployment, overall and in production.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Quality decays over three months with no errors thrown. Which practice was missing?",
+        "choices": [
+          "A larger model",
+          "Scheduled production measurement \u2014 scored samples, per-group metrics, drift signals with floors and owners; decay is silent, so it must be measured on a schedule",
+          "More logging volume",
+          "A longer system prompt"
+        ],
+        "answerIndex": 1,
+        "rationale": "Nothing crashes when quality drifts. Scheduled measurement is the detector.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The kill switch has never been tested. Its status?",
+        "choices": [
+          "Ready \u2014 it is a simple flag",
+          "A decoration: untested containment fails when needed; test it on a schedule like the monitors",
+          "Better than no switch, so fully sufficient",
+          "Testing it is risky, so avoid testing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Containment machinery is tested before the incident, or it is theatre.",
+        "type": "recall"
+      },
+      {
+        "prompt": "After an incident, the failing case must be added permanently to\u2026",
+        "choices": [
+          "The incident chat thread",
+          "The golden set, as a regression case, so the failure class can never silently return",
+          "The marketing FAQ",
+          "The system prompt only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Incidents convert into permanent regression coverage.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

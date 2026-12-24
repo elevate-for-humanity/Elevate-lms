@@ -1,0 +1,105 @@
+{
+  "slug": "emt-10-extrication-rescue",
+  "moduleSlug": "emt-ems-operations",
+  "title": "Extrication Awareness and Rescue Operations",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "EMS Operations",
+  "objectives": [
+    "Describe the EMT's role at vehicle extrication: patient care inside the vehicle, hazard awareness, and coordination with fire/rescue.",
+    "Identify the hazards of hybrid/electric vehicles, airbags, and alternative-fuel systems at crash scenes.",
+    "Summarize EMT awareness-level roles in water, ice, confined-space, and wilderness rescue environments."
+  ],
+  "keyTerms": [
+    {
+      "term": "Extrication",
+      "definition": "The removal of a patient from entrapment \u2014 performed by trained rescue personnel with hydraulic and hand tools; the EMT's role is patient care, protection, and communication during the process."
+    },
+    {
+      "term": "Stabilization (vehicle)",
+      "definition": "Cribbing and securing a crashed vehicle so it cannot shift during extrication \u2014 no one works in or under an unstabilized vehicle."
+    },
+    {
+      "term": "Undeployed airbags / SRS",
+      "definition": "Supplemental restraint systems that can deploy during extrication; maintain clearance from their deployment paths (the 5-10-20 inch rule of thumb for side, driver, and passenger bags)."
+    },
+    {
+      "term": "High-voltage systems",
+      "definition": "Hybrid and electric vehicle components marked by orange cabling \u2014 never cut, touched, or assumed safe; vehicle shutdown and fire-service control come first."
+    },
+    {
+      "term": "Reach, throw, row, go",
+      "definition": "The water-rescue priority ladder: reach with an object, throw flotation, row (boat), and 'go' (enter the water) only with training and equipment \u2014 the untrained swim-rescue creates second victims."
+    },
+    {
+      "term": "Awareness level",
+      "definition": "The training tier at which EMTs recognize hazards, isolate scenes, and summon specialized teams rather than performing technical rescue."
+    }
+  ],
+  "contentHtml": "<p>Rescue scenes are multi-agency workplaces where your patient is inside someone else's operation. This lesson defines the EMT's lane: care, protection, and communication \u2014 inside a perimeter that fire and rescue disciplines control.</p>\n<p><strong>Vehicle extrication.</strong> The sequence belongs to the rescue team: scene safety and hazard control, vehicle stabilization (cribbing, struts \u2014 never work in an unstabilized vehicle), access, disentanglement (removing the vehicle from the patient, not the patient from the vehicle, when entrapment is mechanical), and removal. The EMT's contributions are clinical: early patient contact through a window or opened door (airway, bleeding control, reassurance \u2014 a voice and a hand are interventions), protection of the patient from glass, tools, and weather during cutting (a blanket or shield over the patient, hearing protection where possible), continuous communication with the rescue officer about the patient's condition and tolerance for time (the stable patient can wait for a careful disentanglement; the crashing patient triggers a rapid-extrication decision), and immediate care the moment a path opens. Know the modern vehicle hazards: undeployed airbags (respect deployment zones \u2014 roughly 5 inches for side bags, 10 for the driver's, 20 for the passenger's), seat-belt pretensioners, laminated glass that resists the tools of habit, ultra-high-strength steel that defeats older cutters, and hybrid/electric high-voltage systems identified by orange cabling \u2014 never cut orange, never assume a silent EV is off, and let fire crews own the battery question, including the thermal-runaway fire that water in enormous quantity or a watchful burn manages.</p>\n<p><strong>Other environments \u2014 awareness means restraint.</strong> <em>Water:</em> reach, throw, row, go \u2014 in that order, with 'go' reserved for the trained and equipped; the drowning patient of Module 6 is reached by flotation and boats, not by your swimming, because the panicked drowning person drowns rescuers. <em>Ice:</em> nobody walks on rescue ice without a suit and a tether; your role is shore-based care readiness. <em>Confined spaces</em> (tanks, silos, manholes): the statistic that defines the field is that most confined-space deaths are would-be rescuers \u2014 you do not enter, period; your role is scene control and receiving patients from the technical team. <em>Trench collapse:</em> stay back from the lip (secondary collapse kills rescuers), call the technical team. <em>Wilderness and search:</em> extended care, hypothermia defense (Module 7), and packaging for long carries \u2014 litter work is a team skill with commands and rotation. <em>Structural collapse and fire:</em> the fire service owns the interior; EMS owns the rehab sector (vital-sign monitoring of firefighters per protocol), the casualty collection point, and the hospitals' notification. In every environment the pattern is identical: recognize, isolate, notify, treat what is brought to you, and resist the heroic entry that converts one patient into two.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "During extrication, the EMT's primary roles are:",
+        "choices": [
+          "Operating the hydraulic cutters",
+          "Patient care and protection inside the vehicle, and communicating the patient's condition and time tolerance to the rescue officer",
+          "Directing the fire department",
+          "Stabilizing the vehicle personally"
+        ],
+        "answerIndex": 1,
+        "rationale": "Extrication is the rescue team's craft; the EMT brings clinical care, patient protection, and the medical clock to the operation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Orange cabling in a crashed vehicle indicates:",
+        "choices": [
+          "The fuel lines",
+          "High-voltage hybrid/EV components \u2014 never cut or handle them",
+          "The airbag system only",
+          "A safe cutting zone"
+        ],
+        "answerIndex": 1,
+        "rationale": "Orange marks high-voltage systems. Shutdown and fire-service control precede any work near them.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The water rescue priority order is:",
+        "choices": [
+          "Go, throw, reach, row",
+          "Reach, throw, row, go \u2014 entering the water only when trained and equipped",
+          "Swim first, then throw",
+          "Wait for the dive team in all cases"
+        ],
+        "answerIndex": 1,
+        "rationale": "Reach \u2192 throw \u2192 row \u2192 go protects rescuers; untrained swim entries create second victims.",
+        "type": "recall"
+      },
+      {
+        "prompt": "At a confined-space incident with a worker down inside a tank, the EMT should:",
+        "choices": [
+          "Enter quickly with a dust mask",
+          "Not enter \u2014 control the scene and receive patients from the technical rescue team",
+          "Send the newest crew member in",
+          "Ventilate by opening the hatch and reaching in"
+        ],
+        "answerIndex": 1,
+        "rationale": "Most confined-space fatalities are would-be rescuers. Awareness level means recognize, isolate, notify, and treat at the perimeter.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Before anyone works inside a crashed vehicle, the vehicle must be:",
+        "choices": [
+          "Washed down",
+          "Stabilized so it cannot shift",
+          "Turned upright in all cases",
+          "Disconnected from the patient"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stabilization (cribbing/struts) precedes all interior work \u2014 an unstabilized vehicle is a moving hazard.",
+        "type": "recall"
+      }
+    ]
+  }
+}

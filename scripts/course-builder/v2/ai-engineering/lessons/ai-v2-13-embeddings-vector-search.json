@@ -1,0 +1,106 @@
+{
+  "slug": "ai-v2-13-embeddings-vector-search",
+  "moduleSlug": "retrieval-vector",
+  "title": "Embeddings and Vector Search: Meaning as Geometry",
+  "type": "lesson",
+  "durationMinutes": 390,
+  "hourCategory": "Retrieval Systems & Vector Data",
+  "objectives": [
+    "Explain embeddings and cosine similarity, and compute a cosine similarity by hand for small vectors",
+    "Choose chunking and indexing parameters for a document set and justify them from the query pattern",
+    "Evaluate retrieval quality with recall@k on a labelled query set",
+    "Diagnose a bad retrieval result as an embedding, chunking, or query-formulation problem"
+  ],
+  "keyTerms": [
+    {
+      "term": "Embedding model",
+      "definition": "The model that converts text to vectors. Query and documents must be embedded by the same model (and version) or their vectors live in different spaces and similarity is meaningless."
+    },
+    {
+      "term": "Cosine similarity",
+      "definition": "The standard similarity measure: the cosine of the angle between two vectors, from -1 to 1. It compares direction (meaning) while ignoring length (document size)."
+    },
+    {
+      "term": "Vector index",
+      "definition": "The data structure (e.g. HNSW, IVF) that finds nearest neighbours in millions of vectors without comparing against every one \u2014 approximate, fast, and tunable."
+    },
+    {
+      "term": "Chunking",
+      "definition": "Splitting documents into retrievable pieces. Chunk size trades context completeness (large) against precision (small); overlap preserves sentences split at boundaries."
+    },
+    {
+      "term": "recall@k",
+      "definition": "Of all the documents relevant to a query, the fraction present in the top k retrieved. The governing retrieval metric: generation cannot use what retrieval missed."
+    },
+    {
+      "term": "Hybrid search",
+      "definition": "Combining vector search with keyword (BM25) search, because embeddings blur exact strings \u2014 part numbers, names, codes \u2014 that keyword search nails."
+    }
+  ],
+  "contentHtml": "<p>Retrieval is how an LLM feature earns the right to answer questions about your documents: embed the documents into vectors, embed the question into the same space, and fetch the nearest neighbours as context. Lesson 2 introduced embeddings as meaning-geometry; here they become infrastructure. Cosine similarity is the measuring stick, and you should be able to compute it once by hand: for vectors A = (1, 2) and B = (2, 1), the dot product is 1\u00d72 + 2\u00d71 = 4, the lengths are \u221a5 and \u221a5, so cosine = 4/5 = 0.80 \u2014 strongly similar. For A = (1, 0) and C = (0, 1): dot 0, cosine 0 \u2014 unrelated. For A and \u2212A: cosine \u22121 \u2014 opposite. Real embeddings have hundreds or thousands of dimensions, but the geometry is the same, and the operational rule follows from it: similarity measures direction, not magnitude, which is why a long and short passage about the same policy can score as near-identical.</p><p>Chunking is the decision that quietly determines retrieval quality. Split a 200-page handbook into 200-token chunks and a retrieved piece may contain the rule but not its exception, which was in the next chunk; split into 4,000-token chunks and each retrieval drags in pages of neighbours, diluting the prompt and the budget. Working defaults: 300\u2013800 tokens per chunk with 10\u201320% overlap, split on structural boundaries (headings, paragraphs) before token counts, and store metadata with every chunk \u2014 document title, section, date, source ID \u2014 because your answers will need citations and your debugging will need provenance. Then measure: defaults are hypotheses, and the labelled query set is the test.</p><p>Evaluation is recall@k, computed against human-labelled relevance. Build 30\u201350 real questions with the chunks that should answer them; run retrieval; recall@10 = (relevant chunks found in the top 10) \u00f7 (all relevant chunks). If 40 relevant chunks exist across the set and 34 appear in the top 10, recall@10 = 0.85 \u2014 and the 6 misses are a hard ceiling on answer quality no prompt can raise, because the generator never sees what retrieval missed. That ceiling is why retrieval is evaluated separately from generation: a wrong answer with the right chunk retrieved is a prompting problem; a wrong answer whose chunk never arrived is a retrieval problem, and the fixes live in different modules of this course.</p><p>Know the classic failure trio. Embedding mismatch: documents embedded with model v1, queries with v2 \u2014 same text, different spaces, garbage neighbours; the fix is re-embedding the corpus on any model change, versioned like a schema migration. Exact-string blindness: a user asks for part 'XR-2049' and vector search returns passages about similar parts, because embeddings encode meaning, not spelling; the fix is hybrid search, adding keyword matching for codes, names, and numbers. Stale index: the policy changed last month and the index still serves the old chunk; the fix is an indexing pipeline tied to document updates, with effective dates in metadata and old versions retired, not merely supplemented \u2014 a retriever that fetches both the old and new policy has created a contradiction generator.</p><ol><li>Embed documents and queries with the same model and version; re-embed the whole corpus on any change.</li><li>Chunk on structure first, size second: 300\u2013800 tokens, 10\u201320% overlap, metadata on every chunk.</li><li>Build the labelled query set and report recall@k before tuning anything else.</li><li>Diagnose misses by class: embedding mismatch, exact-string blindness (go hybrid), or stale index.</li></ol><pre><code>import numpy as np\n\ndef cosine(a, b):\n    a, b = np.asarray(a, float), np.asarray(b, float)\n    return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b)))\n\nprint(round(cosine([1, 2], [2, 1]), 2))    # 0.8  \u2014 similar direction\nprint(round(cosine([1, 0], [0, 1]), 2))    # 0.0  \u2014 unrelated\nprint(round(cosine([1, 2], [-1, -2]), 2))  # -1.0 \u2014 opposite\n\ndef recall_at_k(retrieved_ids: list[str], relevant_ids: set[str], k: int) -&gt; float:\n    return len(set(retrieved_ids[:k]) &amp; relevant_ids) / len(relevant_ids)\n\n# 34 of 40 relevant chunks in the top 10 -&gt; recall@10 = 0.85:\n# the missing 6 cap your answer quality no matter how good the prompt is.\n# Chunking defaults to test: 300-800 tokens, 10-20% overlap, split on\n# headings first, metadata (title, section, date, source_id) on every chunk.</code></pre><p>A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Cosine similarity of A=(3,4) and B=(4,3)?",
+        "choices": [
+          "0.80",
+          "0.96",
+          "1.00",
+          "0.50"
+        ],
+        "answerIndex": 1,
+        "rationale": "Dot = 12+12 = 24; lengths 5 and 5; 24/25 = 0.96.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Recall@10 is 0.85 across a labelled set of 40 relevant chunks. How many relevant chunks were missed by retrieval?",
+        "choices": [
+          "15",
+          "6",
+          "34",
+          "None \u2014 recall is about generation"
+        ],
+        "answerIndex": 1,
+        "rationale": "0.85 \u00d7 40 = 34 found; 40 \u2212 34 = 6 missed \u2014 a ceiling on answer quality.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Users searching exact part numbers get semantically similar but wrong parts. Fix?",
+        "choices": [
+          "Larger chunks",
+          "Hybrid search: add keyword/BM25 matching for codes and names alongside vector search",
+          "Higher temperature",
+          "A bigger embedding model only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Embeddings encode meaning, not spelling. Exact strings need keyword search.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The embedding model is upgraded; documents keep their v1 vectors while queries use v2. Result?",
+        "choices": [
+          "Slight improvement",
+          "Similarity becomes meaningless \u2014 the vectors live in different spaces; the corpus must be re-embedded",
+          "Only new documents are affected",
+          "Cosine similarity auto-corrects versions"
+        ],
+        "answerIndex": 1,
+        "rationale": "One space per corpus version. Re-embedding is a migration, not an option.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A retrieved chunk contains a rule but its exception sat in the following chunk. Which parameter addresses this?",
+        "choices": [
+          "Temperature",
+          "Chunk overlap (10\u201320%) and structure-aware splitting, so boundary content is not severed",
+          "Top-k of 1",
+          "Removing metadata"
+        ],
+        "answerIndex": 1,
+        "rationale": "Overlap and structural splits keep rules and their exceptions together.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

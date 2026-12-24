@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-safe-05-distracted-impaired-defensive",
+  "moduleSlug": "cdl-safe-driving-hazard-perception",
+  "title": "Distraction, Impairment, Aggression, and Defensive Driving",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Safe Driving Practices & Hazard Perception",
+  "objectives": [
+    "State the federal rule on handheld devices for CMV drivers and the penalties for violation",
+    "Recognize impairment in others and aggression triggers, and apply de-escalation and space responses",
+    "Describe defensive driving as a system: anticipation, space, communication, and escape routes"
+  ],
+  "keyTerms": [
+    {
+      "term": "Handheld device rule (49 CFR 392.82)",
+      "definition": "CMV drivers may not hold, dial, or reach for a mobile phone while driving. One-touch hands-free use is permitted; texting is banned outright (392.80). Violations bring fines up to $2,750 for drivers and CDL disqualification for repeated offenses."
+    },
+    {
+      "term": "Distraction types",
+      "definition": "Visual (eyes off road), manual (hands off wheel), cognitive (mind off driving). Texting combines all three — at 55 mph, a 5-second glance covers the length of a football field blind."
+    },
+    {
+      "term": "Impaired driver cues",
+      "definition": "Weaving, variable speed, late or absent braking, drifting across lines, delayed green-light starts. Response: increase space, do not pass closely, report when safe."
+    },
+    {
+      "term": "Aggressive driving / road rage",
+      "definition": "Escalating hostile behavior by another driver. The professional response is disengagement: yield space, avoid eye contact and gestures, never respond in kind, and involve authorities if followed."
+    },
+    {
+      "term": "Defensive driving",
+      "definition": "Driving to prevent crashes despite the actions of others and adverse conditions: anticipate, keep space, communicate, and always hold an escape route."
+    },
+    {
+      "term": "Following too closely (serious violation)",
+      "definition": "Tailgating is a serious traffic violation for CDL purposes; two convictions in three years bring a 60-day disqualification."
+    }
+  ],
+  "contentHtml": "<p>The most dangerous object in the cab is a phone. Federal law is blunt: under 49 CFR 392.80 and 392.82, a CMV driver may not text at all, and may not hold, dial, or reach for a handheld phone while driving — reaching for a phone in a cradle you cannot reach without unbuckling is itself a violation. The physics explain the law: five seconds of eyes-down at 55 mph is about 405 feet traveled blind — a full stopping distance spent not seeing. Penalties scale accordingly: fines up to $2,750 for the driver and $11,000 for a carrier that allows it, and repeat violations disqualify the CDL. The professional system is simple: phone mounted, hands-free, one touch, or — better — silenced and ignored until the truck is parked. No dispatch message outranks the road in front of you.</p><p><strong>Other people's impairment</strong> is a hazard class of its own. The cues: weaving within or across lanes, speed that wanders 10 mph either way, braking for nothing, no braking for something, sitting frozen at a fresh green. Your response is space and patience — drop back, give the vehicle a wide berth if you pass at all (often the right answer is not to pass and to let an exit separate you), and report the vehicle to authorities when you can do so safely. Never attempt to police another driver with your truck: your vehicle is not a law-enforcement tool, and a confrontation with an impaired stranger has no winning outcome.</p><p><strong>Aggression</strong> follows the same doctrine. You will be brake-checked, cut off, and gestured at by people whose day you have not actually ruined. The professional absorbs it: ease off, open the gap, avoid eye contact and any answering gesture, and let the aggressive driver go be angry somewhere ahead of you rather than beside your trailer. If followed, drive to a public, lit, populated place or a police station — never home, never to your customer's dock. Your ego is not cargo; do not defend it with 80,000 pounds.</p><p>Underneath all three topics sits the <strong>defensive system</strong> this module has been building: anticipate (Module 4's visual search), keep space (the following rules), communicate (signals, lights, horn, eye contact where possible), and hold an escape route (never let yourself be boxed on all sides at once). Defensive driving is not timidity — it is the disciplined assumption that everyone else on the road is about to do the wrong thing, arranged so that when they do, it becomes their story instead of your crash report.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Under federal rules, which phone use is permitted for a CMV driver while driving?",
+        "choices": [
+          "Texting at red lights",
+          "Holding the phone on speaker",
+          "One-touch hands-free use; no texting and no holding or reaching for the phone",
+          "Any use below 25 mph"
+        ],
+        "answerIndex": 2,
+        "rationale": "392.80 bans texting; 392.82 bans holding/dialing/reaching. Hands-free one-touch only.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 5-second glance at a phone at 55 mph covers about how far, blind?",
+        "choices": [
+          "100 feet",
+          "200 feet",
+          "About 405 feet",
+          "800 feet"
+        ],
+        "answerIndex": 2,
+        "rationale": "81 ft/s × 5 s ≈ 405 ft — a full stopping distance.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A car ahead weaves across the lane line twice and brakes for no reason. Best response?",
+        "choices": [
+          "Pass immediately, close, to get away",
+          "Increase following space, avoid a close pass, and report when safe",
+          "Honk until it straightens out",
+          "Match its speed beside it to warn others"
+        ],
+        "answerIndex": 1,
+        "rationale": "Treat as suspected impairment: space, patience, report.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A driver brake-checks you and gestures after you merge. The professional response is what?",
+        "choices": [
+          "Return the gesture and hold your lane firmly",
+          "Ease off, open the gap, avoid engagement, and let them go ahead",
+          "Speed up to pass them immediately",
+          "Follow them to discuss it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Disengage. Your ego is not cargo.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Tailgating, for a CDL holder, is classified as what?",
+        "choices": [
+          "A minor infraction",
+          "A serious traffic violation counting toward disqualification",
+          "Not regulated",
+          "Only a company policy issue"
+        ],
+        "answerIndex": 1,
+        "rationale": "Following too closely is a serious violation; two in three years = 60 days.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "culinary-costing-01-yield-ap-ep",
+  "moduleSlug": "culinary-menu-costing-math",
+  "title": "Yield, AP vs EP and Food Cost",
+  "type": "lesson",
+  "durationMinutes": 1200,
+  "hourCategory": "Menu Planning, Costing & Kitchen Math",
+  "objectives": [
+    "Run a yield test and compute edible-portion (EP) cost from as-purchased (AP) price and yield percentage",
+    "Compute plate cost and food-cost percentage and price a dish to a target percentage",
+    "Use trim and by-products honestly in costing — credited where they are genuinely used"
+  ],
+  "keyTerms": [
+    {
+      "term": "AP (as purchased)",
+      "definition": "The product as it arrives — whole, untrimmed — and its price per pound or unit as invoiced."
+    },
+    {
+      "term": "EP (edible portion)",
+      "definition": "The usable product after trimming, peeling, boning or cooking loss — the portion that can actually be served."
+    },
+    {
+      "term": "Yield percentage",
+      "definition": "EP weight divided by AP weight, times 100 — the single number that converts AP price into true cost."
+    },
+    {
+      "term": "EP cost",
+      "definition": "AP price divided by yield percentage (as a decimal): what a usable pound actually costs."
+    },
+    {
+      "term": "Food-cost percentage",
+      "definition": "Plate cost divided by menu price, times 100 — the industry's central ratio, commonly targeted at 28–35 percent for a full-service plate."
+    },
+    {
+      "term": "Plate (portion) cost",
+      "definition": "The summed EP cost of every component on the plate, including garnish, oil, seasoning and bread service allocations."
+    }
+  ],
+  "contentHtml": "<p>Nobody serves an as-purchased pound. A pound of whole carrots becomes about 12–13 ounces of peeled, trimmed carrot; a pound of bone-in chicken becomes meat, bones for stock, and trim; and the menu price must be built on what reaches the plate, not what arrived at the dock. The yield test is the measurement that makes costing honest: weigh the product as purchased, process it exactly as the kitchen does, weigh the edible portion, and divide. Yield percentage = EP ÷ AP × 100. True cost follows immediately: EP cost = AP price ÷ yield percentage as a decimal. Carrots at $1.20 per pound AP with a 78 percent yield cost 1.20 ÷ 0.78 = $1.54 per usable pound — a 28 percent cost increase hiding inside a peel. Plate cost is the sum of every component's EP cost at its portion weight; food-cost percentage is plate cost ÷ menu price × 100; and pricing runs the equation backward: menu price = plate cost ÷ target percentage. A plate costing $4.60 at a 30 percent target prices at $15.33 — rounded to a menu-sensible $15.50 or $15.95, with the understanding that rounding down below the computed price is a decision to subsidize, made knowingly. By-products earn credit only when genuinely used: bones that become a stock the kitchen actually serves reduce the protein's effective cost; trim thrown away is a cost, whatever the spreadsheet wishes.</p><h3>Scope and supervision</h3><p>Work in this lesson is performed in a supervised kitchen lab with an instructor present. Treat every time, temperature, and dimension in this lesson as a working standard you will be measured against with a thermometer, a ruler, a scale, and a clock — not as trivia. A passing quiz score shows you know the standard; the signed station log shows you met it with your hands. Both are required, and neither substitutes for the other. When you are unsure whether a product is safe or a cut is to size, the professional move is to ask before service, never after.</p><h3>Procedure — step by step</h3><ol><li>Run the yield test in triplicate on different days and average it — one test is an anecdote; the standard yield is a measured habit of your kitchen, not the textbook&#x27;s.</li><li>Weigh AP product on a calibrated scale, record the invoice price per unit, then process exactly to kitchen standard — no extra care, no carelessness.</li><li>Weigh the EP, compute yield percentage, and compute EP cost; record both in the yield book with the date and the cutter&#x27;s name.</li><li>Build the plate cost line by line: protein EP cost at portion weight, plus vegetable, starch, sauce, garnish, cooking fat and seasoning allocations — small lines included, because small lines are where plate costs lie.</li><li>Compute food-cost percentage at the intended menu price; if it misses the target, adjust portion, specification, garnish or price — in that order of preference — and document which lever was used.</li><li>Price from the equation: menu price = plate cost ÷ target food-cost percentage; round to a sensible menu number at or above the computed price.</li><li>Re-run yield tests when supplier, season or specification changes — a yield is a fact about a product from a source at a time, not a permanent constant.</li></ol><h3>The numbers that govern this work</h3><p>Worked example one — yield: 10.00 lb of bone-in chicken thighs AP at $0.98/lb costs $9.80. After boning and trimming, EP meat is 6.40 lb. Yield = 6.40 ÷ 10.00 = 64 percent. EP cost = 0.98 ÷ 0.64 = $1.53 per pound of usable meat. A 6-ounce portion (0.375 lb) costs 0.375 × 1.53 = $0.57. Worked example two — plate cost and price: protein $0.57 (chicken portion, above) is unrealistically the whole story, so take a fuller plate: salmon portion EP $3.85, vegetables $0.62, rice $0.28, sauce $0.41, garnish and oil $0.19 — plate cost $5.35. At a 32 percent target: price = 5.35 ÷ 0.32 = $16.72, menu-priced at $16.95. At $16.95 the realized percentage is 5.35 ÷ 16.95 = 31.6 percent. Common yields to verify against your own tests: peeled carrots about 78–82 percent, whole chicken to boneless meat about 50–55 percent (with carcass value to stock), onions peeled about 88–90 percent, russet potatoes peeled about 80 percent.</p><h3>Common errors and how a chef corrects them</h3><p>The costing errors are consistent and expensive. The first is pricing from AP cost — building a menu on invoice prices without yields, which understates every plate by the trim percentage. The second is the textbook yield: using a published 75 percent when your kitchen, your knives and your specification produce 68 — the seven points come straight out of margin. The third is the invisible plate: forgetting sauce, oil, garnish and bread because each is 'only cents' — five forgotten cents-lines on a plate served 200 times a week is real money. The fourth is crediting by-products that are never used: bones 'for stock' that go in the trash are a story, not a credit. And the fifth is never re-testing: yields drift with suppliers and seasons, and a costing built on last year's yield is fiction with footnotes. Your station-log yields from the protein and vegetable modules are the raw material of this module — measured beats published, every time.</p><h3>Supervised lab assignment</h3><p>In the supervised lab you will run yield tests on a whole chicken and two vegetables, compute EP costs from real invoice prices, build a full plate cost for a menu dish, and price it to a stated target percentage — every calculation shown, checked and recorded in the workbook for instructor sign-off.</p><p>Before you leave the station, complete the workbook section for Yield, AP vs EP and Food Cost, record every temperature, weight, and time the assignment asks for, and present the station log to your instructor for sign-off. Work that is not logged did not happen; work that is not signed was not verified.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "10 lb AP of thighs at $0.98/lb yields 6.4 lb EP. The EP cost per pound is:",
+        "choices": [
+          "$0.98",
+          "$1.53 (0.98 ÷ 0.64)",
+          "$0.63",
+          "$1.25"
+        ],
+        "answerIndex": 1,
+        "rationale": "Yield = 64%; EP cost = AP price ÷ yield = 0.98 ÷ 0.64 ≈ $1.53 per usable pound.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A plate costs $5.35 and the target food-cost percentage is 32%. The computed menu price is:",
+        "choices": [
+          "$12.50",
+          "$15.35",
+          "$16.72 (5.35 ÷ 0.32), menu-priced at or above it",
+          "$18.95"
+        ],
+        "answerIndex": 2,
+        "rationale": "Menu price = plate cost ÷ target percentage. Round to a sensible number at or above $16.72.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Yield percentage is defined as:",
+        "choices": [
+          "AP ÷ EP × 100",
+          "EP ÷ AP × 100",
+          "EP cost ÷ menu price × 100",
+          "Trim weight ÷ AP × 100"
+        ],
+        "answerIndex": 1,
+        "rationale": "Yield % = edible portion divided by as-purchased weight, times 100.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A kitchen credits chicken carcasses as 'stock value' but throws them away weekly. In honest costing, the carcasses are:",
+        "choices": [
+          "A credit, because they could be used",
+          "A cost — by-products earn credit only when genuinely used",
+          "Free, and excluded",
+          "Counted at menu price"
+        ],
+        "answerIndex": 1,
+        "rationale": "Unused by-products are trim loss. Credits require actual use in a served product.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Food-cost percentage is:",
+        "choices": [
+          "Labor ÷ sales",
+          "Plate cost ÷ menu price × 100",
+          "Menu price ÷ plate cost",
+          "Total food purchases ÷ covers"
+        ],
+        "answerIndex": 1,
+        "rationale": "Plate-level food-cost % = plate cost ÷ menu price × 100; targets commonly run 28–35%.",
+        "type": "recall"
+      }
+    ]
+  }
+}

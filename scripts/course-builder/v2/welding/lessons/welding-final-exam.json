@@ -1,0 +1,521 @@
+{
+  "slug": "welding-final-exam",
+  "moduleSlug": "aws-cert-prep",
+  "title": "Final Exam: Welding Foundations Comprehensive",
+  "type": "exam",
+  "durationMinutes": 240,
+  "objectives": [
+    "Demonstrate comprehensive mastery across all ten modules of the 576-hour program",
+    "Apply process settings, defect diagnosis, and code knowledge to new questions sampled proportionally from every module",
+    "Complete the program's knowledge requirement alongside the signed lab record"
+  ],
+  "keyTerms": [
+    {
+      "term": "Comprehensive exam",
+      "definition": "A 40-question assessment sampling every module roughly in proportion to its hours."
+    },
+    {
+      "term": "Passing standard",
+      "definition": "80% — with the lab record complete — closes the program's knowledge requirements."
+    },
+    {
+      "term": "Proportional sampling",
+      "definition": "Question counts per module track module hours: SMAW 8, GMAW 7, GTAW 6, blueprint/metallurgy 4, FCAW 4, safety 3, cutting 3, inspection 3, fabrication 1, AWS 1."
+    },
+    {
+      "term": "Program completion",
+      "definition": "Exam + full signed lab record + checkpoints = course completion (not AWS certification, which requires the administered qualification test)."
+    },
+    {
+      "term": "Remediation",
+      "definition": "A failed exam routes to module-level remediation and a re-examination covering the missed domains."
+    }
+  ],
+  "contentHtml": "<p>The final exam samples the entire 576-hour program: 40 questions drawn from all ten modules roughly in proportion to their hours — SMAW (8), GMAW (7), GTAW (6), blueprint reading and metallurgy (4), FCAW (4), safety (3), cutting (3), inspection (3), fabrication (1), and AWS qualification (1). Questions are new — not repeats of lesson or checkpoint quizzes. Passing (80%) together with your complete signed lab record and all module checkpoints completes the course. It does not confer AWS certification; Module 10 explains what does, and that distinction is itself part of what this program certifies about you.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The fire watch after hot work lasts at least:",
+        "choices": [
+          "10 minutes",
+          "30 minutes",
+          "Until the metal is black",
+          "5 minutes"
+        ],
+        "answerIndex": 1,
+        "rationale": "30-minute minimum post-work fire watch.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Minimum shade for plasma cutting at 50A is:",
+        "choices": [
+          "Shade 3",
+          "Shade 6",
+          "Shade 10",
+          "Shade 14"
+        ],
+        "answerIndex": 1,
+        "rationale": "Plasma 40–60A: minimum shade 6 per the OSHA table.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Confined-space entry requires oxygen between:",
+        "choices": [
+          "16–25%",
+          "19.5–23.5%",
+          "20–21% exactly",
+          "Any level with ventilation"
+        ],
+        "answerIndex": 1,
+        "rationale": "19.5–23.5% is the acceptable band.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A fillet symbol below the reference line with '1/4' left and nothing right specifies:",
+        "choices": [
+          "1/4-in. leg, intermittent",
+          "1/4-in. leg fillet, full joint length, arrow side",
+          "1/4 throat, other side",
+          "A groove weld"
+        ],
+        "answerIndex": 1,
+        "rationale": "Left = size; no length = continuous; below line = arrow side.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Throat of a 5/16-in. fillet is:",
+        "choices": [
+          "0.221 in.",
+          "0.312 in.",
+          "0.156 in.",
+          "0.442 in."
+        ],
+        "answerIndex": 0,
+        "rationale": "0.707 × 0.3125 = 0.221 in.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "CE of 0.38 steel is best described as:",
+        "choices": [
+          "Unweldable",
+          "Readily weldable with normal practice (below the ~0.40 caution band)",
+          "Requires 600°F preheat always",
+          "Must be quenched"
+        ],
+        "answerIndex": 1,
+        "rationale": "CE < ~0.40 is the readily weldable band.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Weight of a 3×5 ft plate at 1/4 in. is:",
+        "choices": [
+          "153 lb",
+          "306 lb",
+          "612 lb",
+          "77 lb"
+        ],
+        "answerIndex": 0,
+        "rationale": "40.8 × 15 × 0.25 = 153 lb.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "E7018's last digit (8) indicates:",
+        "choices": [
+          "8% iron",
+          "Low-hydrogen potassium iron-powder coating, AC/DCEP",
+          "800°F oven",
+          "8 positions"
+        ],
+        "answerIndex": 1,
+        "rationale": "Coating/current designator 8 = low-hydrogen iron powder.",
+        "type": "recall"
+      },
+      {
+        "prompt": "E6010's arc is best described as:",
+        "choices": [
+          "Soft and shallow",
+          "Deep-digging with fast-freezing slag — the root/pipe rod",
+          "Spray-like",
+          "Gas-shielded"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cellulosic DCEP rod for roots and pipe.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A high-crowned, ropey bead with toe slag indicates:",
+        "choices": [
+          "Excess amperage",
+          "Insufficient heat — raise ~10A and verify",
+          "Arc too long only",
+          "Wrong gas"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cold signature: add heat in small steps.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Vertical-up SMAW amperage vs. flat is:",
+        "choices": [
+          "10–15% higher",
+          "10–15% lower",
+          "Identical",
+          "Half"
+        ],
+        "answerIndex": 1,
+        "rationale": "Position work derates to control the puddle.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Arc length for SMAW should approximate:",
+        "choices": [
+          "1/2 in.",
+          "The electrode core diameter",
+          "2 in.",
+          "Zero (scratch constantly)"
+        ],
+        "answerIndex": 1,
+        "rationale": "Arc length ≈ core diameter.",
+        "type": "recall"
+      },
+      {
+        "prompt": "5G pipe position means:",
+        "choices": [
+          "Pipe vertical, rotated",
+          "Pipe fixed horizontally; welder works all positions around it",
+          "Pipe at 45°",
+          "Flat plate"
+        ],
+        "answerIndex": 1,
+        "rationale": "5G = fixed horizontal pipe.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Rod oven holding temperature for E7018 is:",
+        "choices": [
+          "250–300°F",
+          "75°F",
+          "450°F",
+          "1,000°F"
+        ],
+        "answerIndex": 0,
+        "rationale": "Low-hydrogen holding: 250–300°F.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The whip technique is associated with:",
+        "choices": [
+          "E7018 caps",
+          "E6010 root passes — controlling the keyhole",
+          "GTAW",
+          "Cutting"
+        ],
+        "answerIndex": 1,
+        "rationale": "Whipping manages keyhole and freeze on cellulosic roots.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In GMAW, amperage is set by:",
+        "choices": [
+          "Voltage",
+          "Wire-feed speed",
+          "Gas flow",
+          "Stickout alone"
+        ],
+        "answerIndex": 1,
+        "rationale": "CV system: WFS = current; voltage = arc length.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Spray transfer requires gas with at least:",
+        "choices": [
+          "0% argon",
+          "80% argon",
+          "50% helium",
+          "100% CO₂"
+        ],
+        "answerIndex": 1,
+        "rationale": "Argon-rich (≥80%) shielding enables spray.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Short-arc settings for 0.035 wire on 1/8-in. steel start near:",
+        "choices": [
+          "26V / 400 ipm",
+          "18–19V / ~210 ipm, C25 at 25 CFH",
+          "15V / 90 ipm",
+          "30V / 600 ipm"
+        ],
+        "answerIndex": 1,
+        "rationale": "The module's reference window.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Cold lap is prevented mainly by:",
+        "choices": [
+          "Wide weaves",
+          "Arc on the leading edge with adequate heat",
+          "Long stickout",
+          "Low voltage"
+        ],
+        "answerIndex": 1,
+        "rationale": "Leading-edge discipline is the fusion defense.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Stubbing wire indicates:",
+        "choices": [
+          "Voltage too high",
+          "WFS too high for the voltage",
+          "Gas too low",
+          "Tip too small"
+        ],
+        "answerIndex": 1,
+        "rationale": "Feed outrunning melt-off = stubbing.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Pulsed GMAW's droplets detach:",
+        "choices": [
+          "Randomly",
+          "One per current pulse at peak",
+          "Only in flat position",
+          "Without gas"
+        ],
+        "answerIndex": 1,
+        "rationale": "GMAW-P: one droplet per pulse.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Aluminum GMAW shielding gas is:",
+        "choices": [
+          "C25",
+          "100% argon",
+          "CO₂",
+          "Tri-mix only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Straight argon for aluminum MIG.",
+        "type": "recall"
+      },
+      {
+        "prompt": "E71T-8 runs:",
+        "choices": [
+          "DCEP with C25",
+          "DCEN, self-shielded",
+          "AC only",
+          "DCEP, self-shielded"
+        ],
+        "answerIndex": 1,
+        "rationale": "T-8 class: self-shielded, DCEN.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Dual-shield FCAW stickout is about:",
+        "choices": [
+          "3/8 in.",
+          "3/4 in.",
+          "2 in.",
+          "1/8 in."
+        ],
+        "answerIndex": 1,
+        "rationale": "Flux activation needs ~3/4-in. extension.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Wind defeats which process first?",
+        "choices": [
+          "FCAW-S",
+          "GMAW (external gas shield)",
+          "SMAW",
+          "FCAW-S and SMAW equally"
+        ],
+        "answerIndex": 1,
+        "rationale": "Bottled-gas shields blow away; flux shields do not.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "FCAW interpass cleaning standard is:",
+        "choices": [
+          "Wire wheel only",
+          "Chip and brush to bright metal, toes especially",
+          "None — slag remelts",
+          "Grinding every pass smooth"
+        ],
+        "answerIndex": 1,
+        "rationale": "Chip first; wheels burnish slag.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Tungsten for DC steel is prepared:",
+        "choices": [
+          "Balled",
+          "Lengthwise-ground taper with a small flat",
+          "Cross-ground point",
+          "Untouched"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lengthwise taper on a dedicated wheel.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Filler for 6061 aluminum (general choice) is:",
+        "choices": [
+          "ER70S-2",
+          "ER4043",
+          "ER308L",
+          "ER309L"
+        ],
+        "answerIndex": 1,
+        "rationale": "4043 for 6061 crack resistance and flow.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Stainless interpass cap is:",
+        "choices": [
+          "350°F",
+          "600°F",
+          "150°F",
+          "No cap"
+        ],
+        "answerIndex": 0,
+        "rationale": "350°F protects corrosion resistance.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A sugared stainless root means:",
+        "choices": [
+          "Perfect purge",
+          "The root oxidized — no/insufficient back purge",
+          "Too much filler",
+          "Excess amperage only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sugaring = oxidation of an unpurged root.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "AC balance at higher EN percentage gives aluminum:",
+        "choices": [
+          "More cleaning, wider etch",
+          "More penetration, narrower etch, cooler tungsten",
+          "No cleaning at all",
+          "A DC arc"
+        ],
+        "answerIndex": 1,
+        "rationale": "EN-weighted balance favors penetration.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Heat input for 100A, 11V, 6 in./min is:",
+        "choices": [
+          "11 kJ/in.",
+          "18.3 kJ/in.",
+          "7.3 kJ/in.",
+          "110 kJ/in."
+        ],
+        "answerIndex": 0,
+        "rationale": "100 × 11 × 60 / 6 / 1000 = 11 kJ/in.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Tip size for cutting 1/2-in. plate (acetylene) is:",
+        "choices": [
+          "000",
+          "1",
+          "3",
+          "5"
+        ],
+        "answerIndex": 1,
+        "rationale": "#1 tip, O₂ ~35–40 psi.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Plasma low-speed dross is:",
+        "choices": [
+          "Hard and tight",
+          "Heavy, bubbly, easily removed",
+          "Nonexistent",
+          "A sign of correct speed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Too-slow travel leaves heavy crumbly dross.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Flashback response order is:",
+        "choices": [
+          "Open both valves",
+          "Close torch valves, then cylinder valves, report and inspect before reuse",
+          "Clean the tip and relight",
+          "Add acetylene"
+        ],
+        "answerIndex": 1,
+        "rationale": "Torch valves → cylinder valves → inspection.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Bend-test acceptance (D1.1-style) rejects a single discontinuity over:",
+        "choices": [
+          "1/32 in.",
+          "1/8 in.",
+          "1/4 in.",
+          "1/2 in."
+        ],
+        "answerIndex": 1,
+        "rationale": "1/8-in. single-discontinuity limit on the tension surface.",
+        "type": "recall"
+      },
+      {
+        "prompt": "MT is chosen over PT on carbon steel because:",
+        "choices": [
+          "It works on paint",
+          "It is fast and also catches shallow subsurface cracks in ferromagnetic material",
+          "It is cheaper on aluminum",
+          "It needs no power"
+        ],
+        "answerIndex": 1,
+        "rationale": "MT: surface + near-surface, ferromagnetic only.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Undercut is most dangerous in cyclic service because it:",
+        "choices": [
+          "Looks bad",
+          "Concentrates stress at the toe where fatigue cracks start",
+          "Adds weight",
+          "Changes color"
+        ],
+        "answerIndex": 1,
+        "rationale": "Notches seed fatigue cracks.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Equal diagonals on a tacked frame prove:",
+        "choices": [
+          "Correct material",
+          "Squareness of the assembly",
+          "Weld quality",
+          "Correct root opening"
+        ],
+        "answerIndex": 1,
+        "rationale": "Diagonal equality = square.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A welder qualification lapses when the process is unused for more than:",
+        "choices": [
+          "1 month",
+          "6 months",
+          "2 years",
+          "Never"
+        ],
+        "answerIndex": 1,
+        "rationale": "D1.1 continuity window is 6 months.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "AWS Certification Preparation (D1.1 Awareness + Test Coupons)"
+}

@@ -1,0 +1,165 @@
+{
+  "slug": "ai-v2-m5-checkpoint",
+  "moduleSlug": "retrieval-vector",
+  "title": "Checkpoint: Retrieval Systems & Vector Data",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Retrieval Systems & Vector Data",
+  "objectives": [
+    "Demonstrate retained understanding of every lesson in this module",
+    "Apply module concepts to new scenarios, not only recall definitions",
+    "Identify personal gaps to revisit before continuing"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A scored review covering one full module; the passing score is 80%."
+    },
+    {
+      "term": "Mastery",
+      "definition": "Demonstrated ability to apply a concept to a new case, not merely recognise a definition."
+    },
+    {
+      "term": "Remediation",
+      "definition": "Re-studying the specific lesson tied to each missed question before retaking."
+    },
+    {
+      "term": "Golden set",
+      "definition": "The fixed evaluation set used across this course to judge changes honestly."
+    },
+    {
+      "term": "Governing metric",
+      "definition": "The metric chosen from error costs that decides whether a system passes."
+    },
+    {
+      "term": "Evidence",
+      "definition": "Artefacts \u2014 runs, counts, logs \u2014 that support a claim; assertions without artefacts are not evidence."
+    }
+  ],
+  "contentHtml": "<p><p>This checkpoint covers Module 5: embeddings and cosine similarity, chunking and metadata, recall@k and the retrieval ceiling, hybrid search, the full RAG pipeline, grounded-generation contracts, abstention, groundedness auditing, and the RAG / fine-tuning / stuffing decision.</p></p><p><p>Passing is 80%. A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Cosine of A=(1,1) and B=(1,0)?",
+        "choices": [
+          "1.00",
+          "0.71",
+          "0.50",
+          "0.00"
+        ],
+        "answerIndex": 1,
+        "rationale": "Dot = 1; lengths \u221a2 and 1; 1/\u221a2 \u2248 0.71.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "recall@5 = 0.70 on a set with 30 relevant chunks means how many were found in the top 5?",
+        "choices": [
+          "30",
+          "21",
+          "9",
+          "70"
+        ],
+        "answerIndex": 1,
+        "rationale": "0.70 \u00d7 30 = 21 found; 9 missed.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Right chunk retrieved at rank 2, answer contradicts it. Problem class?",
+        "choices": [
+          "Retrieval",
+          "Generation \u2014 the grounded prompt and its enforcement own this failure",
+          "Indexing",
+          "Chunking"
+        ],
+        "answerIndex": 1,
+        "rationale": "Chunk present, answer wrong: generation owns it.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which is a fine-tuning strength, not a RAG strength?",
+        "choices": [
+          "Citing sources",
+          "Updating facts weekly without retraining",
+          "Shaping output format and tone (behaviour)",
+          "Answering from a 40,000-document corpus"
+        ],
+        "answerIndex": 2,
+        "rationale": "Fine-tuning shapes behaviour; RAG carries fresh, citable facts.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An assistant answers a question its sources do not cover, fluently and wrongly. The missing design element?",
+        "choices": [
+          "A reranker",
+          "The abstention clause with a routed fallback",
+          "Larger chunks",
+          "More few-shot examples"
+        ],
+        "answerIndex": 1,
+        "rationale": "Abstention by design is the deployability feature.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Metadata every chunk must carry includes\u2026",
+        "choices": [
+          "Only the text",
+          "Title, section, date/effective date, and source ID \u2014 for citations, provenance, and staleness control",
+          "The embedding model only",
+          "The author's email"
+        ],
+        "answerIndex": 1,
+        "rationale": "Metadata powers citations and retires stale versions.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Reranking buys you\u2026",
+        "choices": [
+          "More documents in the index",
+          "A more precise ordering of retrieved chunks before generation, measurably raising groundedness at some cost and latency",
+          "Free accuracy with no cost",
+          "Longer context windows"
+        ],
+        "answerIndex": 1,
+        "rationale": "Rerank when the right chunk arrives buried under near-misses.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A corpus of 12 stable pages, read in full by 3 staff, questions rare. Cheapest sound architecture?",
+        "choices": [
+          "A vector database and reranker",
+          "Long-context stuffing of the 12 pages \u2014 small, stable, fits; RAG machinery would be over-engineering",
+          "Fine-tuning",
+          "No system at all"
+        ],
+        "answerIndex": 1,
+        "rationale": "Match architecture to requirement; stuffing is legitimate at small, stable scale.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Groundedness bar is 95%; audit shows 188/200 claims supported (94%). Decision?",
+        "choices": [
+          "Ship \u2014 within rounding",
+          "Do not ship at the bar; cluster the 12 unsupported claims, fix the owning stage, re-audit",
+          "Lower the bar to 90% and ship",
+          "Audit fewer claims next time"
+        ],
+        "answerIndex": 1,
+        "rationale": "Bars set before launch govern launch. Fix clusters, re-measure.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Hybrid search exists because embeddings\u2026",
+        "choices": [
+          "Are too slow",
+          "Blur exact strings like part numbers and names, which keyword search handles exactly",
+          "Cannot store metadata",
+          "Require GPUs"
+        ],
+        "answerIndex": 1,
+        "rationale": "Meaning search plus exact-string search covers both query types.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "slug": "barber-hair-04-shampoo-conditioning-scalp-massage",
+  "moduleSlug": "barber-hair-scalp-theory",
+  "title": "Shampooing, Conditioning and Scalp Massage: The Full Procedure",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "hourCategory": "Hair & Scalp Theory, Disorders & Treatments",
+  "objectives": [
+    "Execute the complete shampoo service: draping for wet services, water temperature control (about 100–105°F / 38–41°C at the scalp), product dosing and the two-lather method",
+    "Select shampoo and conditioner types by hair/scalp condition and state application amounts and contact times",
+    "Perform scalp massage manipulations (effleurage, petrissage, friction, tapping) in sequence for a timed 5–10 minute service"
+  ],
+  "keyTerms": [
+    {
+      "term": "wet draping",
+      "definition": "The shampoo-service drape: towel at the neck under a chemical/waterproof cape, protecting skin and clothing from water and product."
+    },
+    {
+      "term": "surfactant",
+      "definition": "The cleansing molecule in shampoo with a water-loving head and oil-loving tail; it lifts soil and oil so rinsing can carry them away — the reason technique (agitation + rinse) matters as much as product."
+    },
+    {
+      "term": "two-lather method",
+      "definition": "The standard shampoo protocol: the first lather removes surface oil and product build-up, the second cleanses the hair and scalp; each is fully rinsed."
+    },
+    {
+      "term": "clarifying / moisturising / anti-flake shampoo",
+      "definition": "The three working families: clarifying removes build-up (used periodically), moisturising serves dry hair/scalp daily, anti-flake cosmetic shampoos address simple dandruff."
+    },
+    {
+      "term": "conditioner types",
+      "definition": "Rinse-out (2–5 minutes contact), leave-in, and deep/conditioning treatments (10–20 minutes, often with heat) — selected by porosity and condition."
+    },
+    {
+      "term": "scalp massage manipulations",
+      "definition": "Effleurage (gliding), petrissage (kneading), friction (small circular rubbing) and tapping — sequenced over 5–10 minutes at client-confirmed pressure."
+    }
+  ],
+  "contentHtml": "<p>The shampoo service is a complete professional procedure, not a prelude. It begins with draping for water: a towel placed at the neck, then a waterproof cape over it, so no water or product reaches skin or clothing. Seat the client at the bowl with the neck supported in the bowl's rest — never pressing on the cervical spine — and test the water on your inner wrist, then on the client's scalp edge: comfortable service temperature is about 100–105°F (38–41°C), warm without any sting. Ask, and adjust: the client's report outranks your wrist once the service starts.</p><p>Product is dosed, not poured. For most heads, a coin-sized amount — roughly 5–10 mL (1–2 teaspoons) — of shampoo per lather is enough; more product does not clean more, it rinses longer. Work in this sequence: wet the hair thoroughly for 30–60 seconds (dry spots repel lather), apply the first lather with fingertip pads — never nails — using small circular movements across the whole scalp, rinse fully, then repeat: the first lather lifts oil, product and the week's build-up, the second actually cleanses hair and scalp, which is why a single lather on a product-heavy head feels clean but is not. Rinse until the water runs clear and the hair feels clean-slippery, not squeaky-stripped. Match the family to the analysis: clarifying for build-up (and always before a chemical service), moisturising for dry hair and scalp, anti-flake cosmetic shampoo for simple dandruff.</p><p>Conditioning and massage complete the service. Rinse-out conditioner is applied to the lengths and scalp as directed, combed through with a wide-tooth comb, left 2–5 minutes and rinsed with cooler water; a deep treatment runs 10–20 minutes. Use amounts by hair volume — about 5–15 mL — and keep heavy conditioner off an oily scalp. The scalp massage follows, sequenced: effleurage glides to spread product and settle the client, petrissage kneading in fingertip circles over the scalp muscles, friction for stimulation at the temples and crown, and light tapping to finish — 5 to 10 minutes total, pressure confirmed with the client, and Module 2's rules in force (no deep pressure at the front/sides of the neck, stop for dizziness or pain). Towel-dry by pressing and blotting, never by rough rubbing that tangles and breaks wet, weakened hair — wet hair stretches more and breaks sooner than dry hair, which is also why detangling starts from the ends with a wide-tooth comb.</p><h3>The procedure</h3><ol><li>Drape for a wet service: towel at the neck, waterproof cape over it, client seated with neck supported in the bowl rest.</li><li>Test water on your inner wrist, then confirm with the client; adjust to about 100–105°F (38–41°C).</li><li>Wet hair thoroughly for 30–60 seconds, checking for dry, water-repellent patches.</li><li>First lather: 5–10 mL shampoo, fingertip pads only, small circles over the whole scalp; rinse fully.</li><li>Second lather: repeat with the same dose; rinse until water runs clear and hair feels clean but not stripped.</li><li>Condition: 5–15 mL by volume, wide-tooth comb through, 2–5 minutes contact (10–20 for a deep treatment), rinse cooler.</li><li>Massage 5–10 minutes in sequence — effleurage, petrissage, friction, tapping — pressure confirmed, neck rules observed.</li><li>Blot-dry by pressing with the towel; detangle from the ends with a wide-tooth comb; proceed to the next service or styling.</li></ol><h3>Worked example</h3><p>Worked example — the product-heavy head. A client who uses wax daily complains his hair 'never feels clean.' One lather was the problem: the first application spent itself dissolving wax and never reached the scalp. The correction is procedural, not a stronger product: a clarifying shampoo for the first lather with a full 60-second fingertip work-through, complete rinse, then a second lather with his regular shampoo. Total product used: about 15 mL across both lathers. The hair rinses clean, the scalp is actually cleansed, and the client learns the two-lather rule for home.</p><h3>Safety and scope</h3><p>Water temperature is verified twice (wrist, then client), nails never touch the scalp, wet hair is handled as the fragile material it is, and massage obeys the nervous/circulatory rules from Module 2. A client who reports burning, itching or discomfort from any product is rinsed immediately and the product is not reapplied — the card records what was used.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Comfortable shampoo water temperature at the scalp is about:",
+        "choices": [
+          "80–90°F",
+          "100–105°F (38–41°C)",
+          "115–120°F",
+          "As hot as the client tolerates"
+        ],
+        "answerIndex": 1,
+        "rationale": "About 100–105°F — warm without sting; wrist test first, then the client's report governs.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The two-lather method exists because:",
+        "choices": [
+          "It uses more product",
+          "The first lather removes oil and build-up; the second cleanses hair and scalp",
+          "Clients expect two lathers",
+          "One lather is against the rules"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lather one spends itself on soil and product; lather two does the cleansing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "CALCULATION: You use 8 mL of shampoo per lather, two lathers, for 6 shampoo clients in a day. Total shampoo used is:",
+        "choices": [
+          "48 mL",
+          "96 mL",
+          "16 mL",
+          "80 mL"
+        ],
+        "answerIndex": 1,
+        "rationale": "8 × 2 × 6 = 96 mL.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Correct shampoo technique uses:",
+        "choices": [
+          "Fingernails for a deeper clean",
+          "Fingertip pads in small circular movements — never nails",
+          "A stiff brush on the scalp",
+          "Dry shampoo only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Nails scratch and can break skin; fingertip pads do the work safely.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A deep conditioning treatment's typical contact time is:",
+        "choices": [
+          "30 seconds",
+          "2–5 minutes",
+          "10–20 minutes",
+          "Overnight, always"
+        ],
+        "answerIndex": 2,
+        "rationale": "Rinse-out conditioners run 2–5 minutes; deep treatments run 10–20 minutes, often with heat.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: Mid-lather the client says the product is burning. You:",
+        "choices": [
+          "Finish quickly — it is probably the menthol",
+          "Rinse immediately and fully, do not reapply that product, and record what was used on the card",
+          "Add conditioner to calm it",
+          "Dilute the shampoo on the head and continue"
+        ],
+        "answerIndex": 1,
+        "rationale": "Any burning/itching report means immediate full rinse, no reapplication, and a factual card record.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

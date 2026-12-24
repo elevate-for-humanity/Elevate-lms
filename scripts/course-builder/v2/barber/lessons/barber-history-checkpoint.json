@@ -1,0 +1,161 @@
+{
+  "slug": "barber-history-checkpoint",
+  "moduleSlug": "barber-history-professional-development",
+  "title": "Checkpoint: History & Professional Development",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Barbering History & Professional Development",
+  "objectives": [
+    "Demonstrate retained understanding of barbering history, professional ethics and the apprenticeship's own structure",
+    "Identify and repair the weakest topic in this module before proceeding",
+    "Score at least 80% to confirm module readiness"
+  ],
+  "keyTerms": [
+    {
+      "term": "checkpoint",
+      "definition": "A module-closing assessment of at least 10 questions drawn from the module's lessons; the pass mark is 80%."
+    },
+    {
+      "term": "error log",
+      "definition": "The record of missed questions with the correct fact and the reason for each miss, used to target review."
+    },
+    {
+      "term": "readiness",
+      "definition": "The state of being able to state and apply a module's core numbers and procedures without notes."
+    },
+    {
+      "term": "pass mark",
+      "definition": "Checkpoints in this course require 80% to confirm module readiness."
+    },
+    {
+      "term": "spaced review",
+      "definition": "Revisiting material at expanding intervals (1 day, 3 days, 1 week) to consolidate memory."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint closes the module on barbering history, professional ethics and the apprenticeship's own structure. It is not new instruction; it is verification. Answer from knowledge, not from the lesson text — the point is to discover, cheaply and now, which facts and procedures are not yet yours, while the module that teaches them is still open in front of you.</p><p>When you finish, process every miss through the error log: write the correct fact, name the reason (didn't know it, misread, or fell for a distractor), and schedule the repair before you start the next module. A checkpoint score below 80% means the module is not finished, whatever the calendar says — re-study the missed topics and retake. Competency sign-off by your mentor later in the program assumes this knowledge is present; the checkpoint is where you make that assumption true.</p><p>Before you begin, take two minutes to prime your memory honestly: close the lessons and write down, from memory alone, the five numbers or procedures from this module you would least want to be asked about in front of a client. Those five are your personal risk list for barbering history, professional ethics and the apprenticeship's own structure. Students consistently find that two or three of their five appear in the questions they miss — which is precisely the diagnostic value of attempting the list first. After scoring, compare your risk list with your actual misses: where they match, you have located a known weakness and the repair is straightforward re-study; where a miss surprises you, the gap was invisible to you, and that topic deserves the deepest repair of all, because you would have carried it into the licensing examination — and into the shop — without ever knowing it was there.</p><h3>The procedure</h3><ol><li>Complete all questions in one sitting, without notes.</li><li>Score the checkpoint and enter every miss into the error log with its fact and reason.</li><li>Re-study the lessons behind your misses and note the page-level facts you had wrong.</li><li>Retake if below 80%; proceed only when the module's core numbers can be stated from memory.</li></ol><h3>Worked example</h3><p>Worked example — using a checkpoint honestly. A student scores 7 of 10 (70%) with all three misses in one topic. That is not a failed module; it is a located repair: one topic, one lesson re-read, one retake. The student who guesses to 8 of 10 and moves on carries three invisible gaps into the state examination, where they will be found at full price. Checkpoints are cheap places to be wrong; use them that way.</p><h3>Safety and scope</h3><p>Checkpoint honesty is professional honesty in miniature: no notes, no assistance, no inflated self-report. The score is information for you and your mentor — falsifying it falsifies the record your training decisions rest on.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which event legally separated barbers from surgeons in England?",
+        "choices": [
+          "The first barber school opening",
+          "The 1745 act splitting the two trades",
+          "The invention of the safety razor",
+          "The founding of the first union"
+        ],
+        "answerIndex": 1,
+        "rationale": "The 1745 separation ended the barber-surgeon era.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A product claim that a tonic 'regrows hair' is:",
+        "choices": [
+          "Good marketing",
+          "A medical claim outside barber scope",
+          "Allowed if clients believe it",
+          "Fine in small print"
+        ],
+        "answerIndex": 1,
+        "rationale": "Regrowth is a medical claim; barbers make cosmetic claims only.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The signed Barber wage schedule's second step pays:",
+        "choices": [
+          "$9.50 at 7 competencies",
+          "$9.00 at 7 competencies; $9.50 at 14",
+          "$10.00 at 14 competencies",
+          "$8.50 at 4 competencies"
+        ],
+        "answerIndex": 1,
+        "rationale": "$8.00 start, $9.00 at 7, $9.50 at 14; mentor rate $10.00.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Quoted $35 cut plus a confirmed $15 beard trim must be charged as:",
+        "choices": [
+          "$35",
+          "$45",
+          "$50",
+          "$55"
+        ],
+        "answerIndex": 2,
+        "rationale": "Confirmed add-ons join the quote: 35 + 15 = 50.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The probationary period in the signed standard is:",
+        "choices": [
+          "260 hours",
+          "500 hours",
+          "1,000 hours",
+          "90 days"
+        ],
+        "answerIndex": 1,
+        "rationale": "500 hours.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which competency is 'Question patrons regarding desired services and haircut styles'?",
+        "choices": [
+          "B",
+          "E",
+          "G",
+          "L"
+        ],
+        "answerIndex": 1,
+        "rationale": "Signed competency E.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Chair conversation about a client's private life is:",
+        "choices": [
+          "Shop entertainment",
+          "Confidential — it stays in the chair",
+          "Recorded in detail on the card",
+          "Shared with regulars only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Confidentiality covers conversation and records alike.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The guild system's modern equivalent for verifying skill is:",
+        "choices": [
+          "The product distributor",
+          "The mentor's observed competency sign-off within the registered program",
+          "The client's tip size",
+          "Social media following"
+        ],
+        "answerIndex": 1,
+        "rationale": "Mentor verification inside the registered program replaced guild judgement.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: A client offers to pay extra for you to skip the disinfection step because he is in a hurry. You:",
+        "choices": [
+          "Accept — his time, his risk",
+          "Decline: the standard protects every client, including the next one, and is not for sale",
+          "Skip it but charge the same",
+          "Let him sign a waiver"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sanitation standards are not negotiable per client.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The first U.S. barber licensing laws were driven mainly by:",
+        "choices": [
+          "Fashion",
+          "Sanitation and infection control in shops",
+          "Tax policy",
+          "Immigration rules"
+        ],
+        "answerIndex": 1,
+        "rationale": "Public protection from unsanitary practice drove licensure.",
+        "type": "recall"
+      }
+    ]
+  }
+}

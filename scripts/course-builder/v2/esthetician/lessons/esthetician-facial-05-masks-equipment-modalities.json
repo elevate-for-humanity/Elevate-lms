@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-facial-05-masks-equipment-modalities",
+  "moduleSlug": "facial-techniques-equipment",
+  "title": "Masks, Treatment Equipment, and Electrical Modalities",
+  "type": "lesson",
+  "durationMinutes": 350,
+  "hourCategory": "Facial Techniques & Equipment Usage",
+  "objectives": [
+    "Select mask types — clay, gel, cream, alginate/setting — by skin presentation and treatment goal",
+    "Operate common treatment equipment safely: steamer, mag lamp, high frequency, galvanic, and LED, at orientation level",
+    "Apply electrical safety rules: inspection, contraindication screening, and manufacturer protocol"
+  ],
+  "keyTerms": [
+    {
+      "term": "Alginate (setting) mask",
+      "definition": "A rubberizing mask mixed with water to a working consistency, applied thickly, setting in about 10–15 minutes and peeled off in one piece."
+    },
+    {
+      "term": "High frequency",
+      "definition": "A glass-electrode device producing a mild oscillating current, used per manufacturer protocol for its purported germicidal and stimulating effects."
+    },
+    {
+      "term": "Galvanic current",
+      "definition": "A direct current used in desincrustation (softening sebum) and iontophoresis (product penetration) modes, per protocol."
+    },
+    {
+      "term": "LED light therapy",
+      "definition": "Non-thermal light at specific wavelengths (for example blue around 415 nm, red around 630 nm) applied per device protocol with eye protection."
+    },
+    {
+      "term": "Clay mask",
+      "definition": "An oil-absorbing mask for oily and congested presentations; removed before it cracks and over-dries the surface."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Masks finish what earlier steps started, and each type has a job. Clay absorbs oil for congested skin and comes off before it fully dries and cracks. Gel cools and hydrates — the reactive and post-exfoliation choice. Cream nourishes dry presentations. Alginate/setting masks are mixed to a smooth, thick consistency (powder into water, fast, to avoid lumps), applied in a thick, even layer including edges, set in about 10–15 minutes, and lift off in one piece — they occlude and cool while delivering a professional finish clients remember. Sheet masks are single-use and hygienic by design. Selection rule: the mask treats the condition you found in analysis, not the one the product display promotes.</p><h2>In Depth</h2><p>Electrical modalities are protocol devices, not improvisation toys. High frequency uses argon or neon glass electrodes with a mild current, applied per the manufacturer's timing and movement pattern. Galvanic work has two modes — desincrustation softens sebum before extraction; iontophoresis drives water-soluble product — with polarity set by the protocol, never by guess. LED panels deliver non-thermal light at set wavelengths for set minutes with eye protection for client and practitioner. Universal rules: inspect cords and electrodes before every use, screen contraindications the manufacturer lists (pacemakers and implanted devices, pregnancy, metal implants in the area, epilepsy for light devices — per each device's own list), never use electrical equipment near water or with wet hands, and stop for any reported discomfort, sparking, or odor.</p><h2>Procedure and Practice Sequence</h2><ol><li>Match five presentations to mask types (oily-congested → clay; reactive post-exfoliation → gel; dry mature → cream; special-occasion finish → alginate; dehydrated → gel or sheet) with one-line reasons.</li><li>Mix an alginate mask to working consistency and state its set time and removal method.</li><li>For high frequency, galvanic, and LED, write the one-line mode/purpose and one device-specific screening item each.</li><li>Run the pre-use inspection: cords, electrodes, controls, cleanliness — and state the stop conditions.</li></ol><h2>Safety, Scope, and Correction</h2><p>If you cannot state a device's protocol, contraindications, and stop conditions from its manufacturer instructions, you do not use the device. 'Orientation level' in this lesson means knowing what each modality is and what governs it — hands-on authorization comes from device-specific training and your trainer's sign-off.</p><h2>Worked Example</h2><p>A client with a pacemaker requests 'the full electrical facial' she saw online. You screen against the manufacturers' lists, find implanted-device contraindications for the electrical modalities on offer, decline those steps, and deliver an excellent manual facial instead — documenting the screening and the substitution.</p><h2>Supervised Practice</h2><p>Complete the mask-matching exercise, mix the alginate mask, and write the three-modality protocol cards. Trainer inspects the mask consistency and the cards.</p><h2>Key Terms Review</h2><ul><li><strong>Alginate (setting) mask</strong> — A rubberizing mask mixed with water to a working consistency, applied thickly, setting in about 10–15 minutes and peeled off in one piece.</li><li><strong>High frequency</strong> — A glass-electrode device producing a mild oscillating current, used per manufacturer protocol for its purported germicidal and stimulating effects.</li><li><strong>Galvanic current</strong> — A direct current used in desincrustation (softening sebum) and iontophoresis (product penetration) modes, per protocol.</li><li><strong>LED light therapy</strong> — Non-thermal light at specific wavelengths (for example blue around 415 nm, red around 630 nm) applied per device protocol with eye protection.</li><li><strong>Clay mask</strong> — An oil-absorbing mask for oily and congested presentations; removed before it cracks and over-dries the surface.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "An alginate mask typically sets in about:",
+        "choices": [
+          "1–2 minutes",
+          "45 minutes",
+          "It never sets",
+          "10–15 minutes and lifts off in one piece"
+        ],
+        "answerIndex": 3,
+        "rationale": "Alginate's rubberized set and one-piece removal are its defining handling traits.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client with a pacemaker requests electrical modalities listed as contraindicated for implanted devices. You should:",
+        "choices": [
+          "Decline those steps, deliver a manual alternative, and document the screening",
+          "Proceed at the lowest setting",
+          "Proceed if she signs a waiver",
+          "Use only LED without checking its list"
+        ],
+        "answerIndex": 0,
+        "rationale": "Manufacturer contraindication lists govern; waivers do not amend them.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Galvanic desincrustation is used to:",
+        "choices": [
+          "Set an alginate mask",
+          "Sterilize electrodes",
+          "Measure skin pH",
+          "Soften sebum before extraction"
+        ],
+        "answerIndex": 3,
+        "rationale": "Desincrustation is the sebum-softening galvanic mode.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Alginate (setting) mask\"?",
+        "choices": [
+          "A rubberizing mask mixed with water to a working consistency, applied thickly, setting in about 10–15 minutes and peeled off in one piece.",
+          "A glass-electrode device producing a mild oscillating current, used per manufacturer protocol for its purported germicidal and stimulating effects.",
+          "A direct current used in desincrustation (softening sebum) and iontophoresis (product penetration) modes, per protocol.",
+          "Non-thermal light at specific wavelengths (for example blue around 415 nm, red around 630 nm) applied per device protocol with eye protection."
+        ],
+        "answerIndex": 0,
+        "rationale": "Alginate (setting) mask: A rubberizing mask mixed with water to a working consistency, applied thickly, setting in about 10–15 minutes and peeled off in one piece.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"High frequency\"?",
+        "choices": [
+          "Non-thermal light at specific wavelengths (for example blue around 415 nm, red around 630 nm) applied per device protocol with eye protection.",
+          "A glass-electrode device producing a mild oscillating current, used per manufacturer protocol for its purported germicidal and stimulating effects.",
+          "A rubberizing mask mixed with water to a working consistency, applied thickly, setting in about 10–15 minutes and peeled off in one piece.",
+          "A direct current used in desincrustation (softening sebum) and iontophoresis (product penetration) modes, per protocol."
+        ],
+        "answerIndex": 1,
+        "rationale": "High frequency: A glass-electrode device producing a mild oscillating current, used per manufacturer protocol for its purported germicidal and stimulating effects.",
+        "type": "recall"
+      }
+    ]
+  }
+}

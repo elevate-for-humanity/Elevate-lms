@@ -1,0 +1,101 @@
+{
+  "slug": "cosmetology-chemical-05-single-process-gray-coverage",
+  "moduleSlug": "cosmetology-chemical-services",
+  "title": "Single-Process Color and Gray Coverage: Application Procedure",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Chemical Services — Color, Perm, Relaxer",
+  "objectives": [
+    "Execute virgin and retouch single-process applications with correct sectioning and saturation",
+    "Apply the gray-coverage protocol, including pre-softening for highly resistant gray",
+    "Finish a color service correctly: emulsify, rinse, acid-balance and record"
+  ],
+  "keyTerms": [
+    {
+      "term": "Single-process color",
+      "definition": "One color service that lifts and deposits (or deposits only) in a single step — the standard permanent or demi-permanent all-over application."
+    },
+    {
+      "term": "Pre-softening",
+      "definition": "Applying developer (commonly 20 volume) or a preliminary treatment to resistant gray hair for about 10–15 minutes before the color, to open the compact cuticle so pigment can enter."
+    },
+    {
+      "term": "Saturation standard",
+      "definition": "Applying enough product that every strand is fully coated — under-application is the leading cause of weak coverage and uneven results."
+    },
+    {
+      "term": "Emulsifying at the bowl",
+      "definition": "Massaging a little water through the color at the shampoo bowl before rinsing, to loosen pigment from the skin line and lift excess color evenly."
+    },
+    {
+      "term": "New growth (regrowth)",
+      "definition": "The untreated hair at the scalp since the last service — commonly about 1/2 inch per month — which is the retouch application's target zone."
+    }
+  ],
+  "contentHtml": "<h2>Single-Process Color and Gray Coverage: Application Procedure</h2><p>Single-process color is where formulation becomes handwork. Setup decides results: four sections (front-to-back and ear-to-ear partings), clips, barrier cream at the hairline, gloves, and the formula mixed only after the client is draped and the analysis is confirmed. Application is done in thin subsections — about 1/4 inch for permanent color — because product can only process what it fully coats. Saturation is judged visually: every strand glossy with product, no dry patches combed through afterward hoping for the best. The bowl-and-brush and bottle methods differ in tooling, not in standard.</p><p>Order follows service type, per the simulation lesson: virgin applications go mid-shaft first, then roots (scalp heat), then ends briefly; retouches go on new growth only — about half an inch a month — with lengths refreshed in the final 5–10 minutes only when tone has faded. Gray coverage adds its protocol: the formula carries at least half natural series, the grayest zones (usually the front hairline and temples) are applied first so they receive the longest processing, and highly resistant gray is pre-softened — developer applied to the dry gray areas for roughly 10–15 minutes, blotted, then the color applied over it — before timing even starts. Total permanent timing remains 30–45 minutes from the manufacturer's reference point, and the timer is started deliberately, not estimated.</p><p>The finish is part of the service, not cleanup. At the bowl, emulsify: work a little warm water through the color with massage for a minute or two, which releases pigment from the hairline skin and evens the rinse. Rinse until the water runs clear, then shampoo gently with an acid-balanced or color-safe shampoo and condition — the acid finish closes the cuticle the alkali opened and is a chemical step, not a courtesy. Check the result dry at the crown, hairline and nape before the client leaves: coverage failures hide at the temples and the back hairline. Record the complete formula, actual timing, and the result honestly — including 'front hairline gray still visible at 35 minutes; extended to 45 next visit,' because that sentence is next visit's better service.</p><h3>Procedure — work through it in this order</h3><ol><li>Drape, analyze, confirm the patch test is on file; mix the formula only when the client is ready; section into four and apply barrier cream.</li><li>Apply in ~1/4-inch subsections to full saturation, in the service's order: virgin = mid-shaft, roots, ends; retouch = new growth only; gray coverage = grayest zones first (pre-soften resistant gray 10–15 minutes first).</li><li>Start the timer at the manufacturer's reference point; process permanent color 30–45 minutes (demi 20–25) without adding heat unless directed.</li><li>Emulsify at the bowl with warm water and massage; rinse to clear water; acid-balanced shampoo and conditioner.</li><li>Dry-check crown, hairline and nape; record formula, timing, result and next-visit adjustments.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A retouch client has 3/4 inch of new growth and faded lengths. Correct application is:",
+        "choices": [
+          "Full-head application for the full time, as usual",
+          "Color on the new growth for the main processing time; lengths refreshed only in the final 5–10 minutes if tone has faded",
+          "Lengths first, then roots",
+          "New growth only, and never touch the lengths again"
+        ],
+        "answerIndex": 1,
+        "rationale": "Retouch targets new growth; lengths get a brief refresh at most — full reprocessing damages and darkens them.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Pre-softening resistant gray means:",
+        "choices": [
+          "Shampooing twice",
+          "Applying developer to the dry gray areas for about 10–15 minutes before the color to open the compact cuticle",
+          "Using 40-volume in the color formula",
+          "Skipping the patch test"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pre-softening opens resistant gray cuticle so the color (applied after, blotted) can penetrate and cover.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Subsections for permanent color application are about 1/4 inch primarily to ensure:",
+        "choices": [
+          "Speed",
+          "Full saturation — every strand coated, since under-application is the leading cause of weak, uneven coverage",
+          "The client stays warm",
+          "Less product use"
+        ],
+        "answerIndex": 1,
+        "rationale": "Thin subsections are a saturation control. Dry patches do not process.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Emulsifying at the shampoo bowl serves to:",
+        "choices": [
+          "Add more lift",
+          "Loosen pigment from the hairline skin and even the rinse before shampooing",
+          "Replace the acid-balanced shampoo",
+          "Set the color permanently"
+        ],
+        "answerIndex": 1,
+        "rationale": "Emulsifying releases skin-line pigment and evens removal; the acid-balanced finish still follows.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A gray-coverage result shows sparkle (uncovered gray) at the temples at 35 minutes. The record entry and next-visit fix are:",
+        "choices": [
+          "Say nothing and hope she does not notice",
+          "Record it honestly; next visit: apply temples first, confirm pre-softening, and extend toward the full 45 minutes",
+          "Switch to 40 volume next time",
+          "Use less natural series next time"
+        ],
+        "answerIndex": 1,
+        "rationale": "Honest records drive corrections: application order, pre-softening and full timing are the gray-coverage levers.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

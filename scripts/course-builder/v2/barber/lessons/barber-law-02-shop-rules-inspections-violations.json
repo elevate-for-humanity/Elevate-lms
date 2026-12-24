@@ -1,0 +1,113 @@
+{
+  "slug": "barber-law-02-shop-rules-inspections-violations",
+  "moduleSlug": "barber-state-board-laws",
+  "title": "Shop Rules, Inspections and Violations: Running a Compliant Chair",
+  "type": "lesson",
+  "durationMinutes": 160,
+  "hourCategory": "State Board Laws, Rules & Regulations",
+  "objectives": [
+    "State the shop-level requirements a barber works under: establishment licence, licence display, sanitation rules in 820 IAC Article 3, and prohibited practices",
+    "Prepare for and conduct yourself during a board inspection: documents, station state, and the inspector's access",
+    "Classify common violations by seriousness and state the discipline range (warnings, fines, probation, suspension, revocation)"
+  ],
+  "keyTerms": [
+    {
+      "term": "establishment licence",
+      "definition": "The licence for the shop itself, distinct from each barber's personal licence; both must be current for lawful operation."
+    },
+    {
+      "term": "820 IAC Article 3",
+      "definition": "The board's barber rules, including sanitation requirements for tools, towels, stations and waste that Module 4's procedures implement."
+    },
+    {
+      "term": "inspection",
+      "definition": "A board/PLA inspection of the premises, licences, sanitation practice and records — inspectors may inspect during business hours without an appointment."
+    },
+    {
+      "term": "prohibited practices",
+      "definition": "Services and acts outside barber scope or expressly barred: medical procedures, services on infected skin, reusing single-use items, practising without a current licence."
+    },
+    {
+      "term": "discipline range",
+      "definition": "Board sanctions run from warnings and fines through probation and suspension to revocation; aiding unlicensed practice and sanitation violations are recurring causes."
+    }
+  ],
+  "contentHtml": "<p>A compliant shop runs on two licences at once: the establishment licence for the premises and a current personal licence for every practitioner, displayed as the rules require. Around those licences, 820 IAC Article 3 builds the sanitation floor your Module 4 procedures were designed to meet: disinfection of tools between clients with approved products and methods, clean towels for each client (laundered and stored protected), covered waste, clean stations, and no service performed over skin conditions the rules exclude. The point of this lesson is not to re-teach sanitation but to show its legal address: when you run the jar protocol correctly, you are not being tidy, you are being compliant — and when a shortcut is proposed, it is a rule, not a preference, that is being broken.</p><p>Inspections are a normal cost of licensure, conducted during business hours, and they examine exactly what this course has trained: licences current and displayed, disinfectant mixed and labelled correctly with tools actually immersed, single-use items being treated as single-use, towels and capes clean, sharps handled correctly, and records in order. The professional posture is simple: nothing to hide and nothing staged. You do not 'get ready' for an inspector by suddenly disinfecting — a shop that runs correctly daily has no inspection mode. If an inspector identifies a deficiency, the correct responses are factual answers, immediate correction where correction is possible on the spot, and documentation of the fix afterward.</p><p>Violations sort by the harm they risk. Paper violations (a licence not displayed, a record incomplete) draw warnings and fines. Practice violations (shortened disinfection, reused blades, services over infected skin) draw heavier fines and probation because clients were exposed. Status violations (practising unlicensed or on a lapsed licence, aiding unlicensed practice) reach suspension and revocation because they defeat the licensing system itself. Notice the pattern: the discipline scale tracks exactly the safety scale this course has taught you — the law and the craft agree about what matters most.</p><h3>The procedure</h3><ol><li>Walk your station as an inspector: licences, jar mix and label, immersion state, single-use handling, towel storage, sharps container, waste — and write the deficiency list.</li><li>Read the sanitation provisions of 820 IAC Article 3 and map each to the Module 4 procedure that satisfies it.</li><li>Sort eight violation cards (paper / practice / status) and match each to its likely discipline range.</li><li>Write your inspection script: greeting, document locations, factual answering, on-the-spot correction, follow-up documentation.</li><li>List the prohibited practices relevant to your chair and the scope sentence you use when a client requests one.</li></ol><h3>Worked example</h3><p>Worked example — inspection day, ordinary day. An inspector arrives mid-Saturday. Because the shop runs its systems daily, the visit is unremarkable: licences displayed and current; the jar solution mixed that morning, labelled, with a set of tools mid-immersion and the timer habit visible; blades visibly travelling to the sharps container; towels in covered storage. One deficiency is found — a secondary spray bottle whose label has worn illegible — corrected on the spot by relabelling, and noted in the shop log. That is the entire drama a compliant shop ever has with inspections: a worn label, fixed in a minute, because everything load-bearing was already true.</p><h3>Safety and scope</h3><p>Compliance is a daily state, not an inspection performance. Never falsify a record for an inspector or anyone else, never hide a deficiency, and never let a busy day convert a rule into a suggestion — the discipline scale in this lesson is priced in licences, not in warnings alone.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A lawful barbershop operates under:",
+        "choices": [
+          "The owner's licence only",
+          "An establishment licence for the premises plus a current personal licence for every practitioner",
+          "A business tax permit only",
+          "The senior barber's licence covering everyone"
+        ],
+        "answerIndex": 1,
+        "rationale": "Two layers: establishment licence + each practitioner's current licence.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Board inspections occur:",
+        "choices": [
+          "Only after a complaint, by appointment",
+          "During business hours, and may be unannounced",
+          "Once every ten years",
+          "Only for new shops"
+        ],
+        "answerIndex": 1,
+        "rationale": "Inspectors may inspect during business hours without an appointment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which violation sits in the most serious class?",
+        "choices": [
+          "A licence displayed in the wrong frame",
+          "Practising on a lapsed licence (a status violation defeating the licensing system)",
+          "A record filed a day late",
+          "A worn spray-bottle label"
+        ],
+        "answerIndex": 1,
+        "rationale": "Status violations — unlicensed/lapsed practice — reach suspension and revocation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The sanitation procedures of Module 4 correspond legally to:",
+        "choices": [
+          "Shop custom",
+          "820 IAC Article 3's sanitation requirements",
+          "OSHA's general duty only",
+          "The landlord's rules"
+        ],
+        "answerIndex": 1,
+        "rationale": "820 IAC Article 3 sets the sanitation floor the procedures implement.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: An inspector finds your disinfectant jar mixed yesterday and cloudy. The professional response is:",
+        "choices": [
+          "Argue that it still works",
+          "Answer factually, replace the solution immediately in the inspector's presence, and log the correction",
+          "Hide the jar",
+          "Blame the morning opener"
+        ],
+        "answerIndex": 1,
+        "rationale": "Factual answers, on-the-spot correction, documented fix — the compliant posture.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which is a prohibited practice for a barber?",
+        "choices": [
+          "Refusing a service on infected skin",
+          "Performing a medical procedure such as removing a skin growth",
+          "Charging for a consultation",
+          "Recommending a client see a doctor"
+        ],
+        "answerIndex": 1,
+        "rationale": "Medical procedures are outside scope and prohibited; refusal and referral are the correct practices.",
+        "type": "recall"
+      }
+    ]
+  }
+}

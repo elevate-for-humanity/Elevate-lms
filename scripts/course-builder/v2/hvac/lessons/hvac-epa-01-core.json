@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-epa-01-core",
+  "moduleSlug": "hvac-epa-608-certification-preparation",
+  "title": "EPA 608 Core: Ozone, the Clean Air Act, and the Rules of the Trade",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "EPA 608 Certification Preparation",
+  "objectives": [
+    "Explain how chlorine from CFCs and HCFCs destroys stratospheric ozone and why the Montreal Protocol phased them out",
+    "State the Clean Air Act Section 608 requirements that govern daily work: technician certification, the venting prohibition, and sales restrictions",
+    "Apply the leak-repair thresholds and record-keeping rules to appliances by charge size"
+  ],
+  "keyTerms": [
+    {
+      "term": "Stratospheric ozone",
+      "definition": "The ozone layer that absorbs ultraviolet radiation; one chlorine atom released from a CFC can destroy on the order of 100,000 ozone molecules."
+    },
+    {
+      "term": "Montreal Protocol",
+      "definition": "The 1987 international treaty that phased out ozone-depleting substances, implemented in the U.S. through Clean Air Act Title VI."
+    },
+    {
+      "term": "Section 608",
+      "definition": "The Clean Air Act section governing refrigerant handling: certification, recovery, venting prohibition, leak repair, and sales restrictions."
+    },
+    {
+      "term": "De minimis release",
+      "definition": "A small release that results from good-faith, proper connection and disconnection of hoses — the only tolerated release, and still to be minimized."
+    },
+    {
+      "term": "Leak rate threshold",
+      "definition": "The annual leak percentage that triggers mandatory repair: 20% for commercial refrigeration, 30% for industrial process refrigeration, 10% for comfort cooling appliances with 50+ lb charges (per the 2016 rule framework tested on the exam)."
+    },
+    {
+      "term": "Sales restriction",
+      "definition": "Only certified technicians (and wholesalers selling to them or to certified employers) may purchase refrigerant in containers of 2 lb or more; small cans under 2 lb for MVAC-style use follow their own rules."
+    }
+  ],
+  "contentHtml": "<p>The Core section of the EPA 608 exam is the same for every technician type, and it tests whether you understand WHY the rules exist before it tests the rules themselves. The science in one paragraph: CFC and HCFC molecules are stable enough to survive the trip to the stratosphere, where ultraviolet light breaks off chlorine atoms; each chlorine atom then destroys ozone molecules catalytically — on the order of 100,000 ozone molecules per chlorine atom before it is removed — thinning the layer that shields the surface from UV-B. That is why R-12 and R-22 became controlled substances, why the Montreal Protocol (1987) scheduled their phase-out, and why the U.S. Clean Air Act Title VI, including Section 608, is the law you work under every day.</p><p>The working rules of Section 608, as the exam frames them: technicians who maintain, service, repair, or dispose of appliances that could release refrigerant must be certified (Type I, II, III, or Universal). Knowingly venting refrigerant during service, repair, or disposal has been prohibited since July 1, 1992; releases are excused only when they are de minimis — the unavoidable puff from properly connecting and disconnecting hoses with good-faith effort to minimize it, which is why low-loss fittings exist. Refrigerant sales are restricted: containers of 2 pounds or more may be sold only to certified technicians or their employers. Recovery equipment must be certified and registered, and every recovery must reach the vacuum levels the EPA table sets for the appliance class and equipment date — the numbers the Type lessons drill.</p><p>Leak repair is where Core meets arithmetic. For appliances with a charge of 50 pounds or more, owners must repair leaks when the calculated annual leak rate exceeds the threshold for the class: 10% for comfort cooling, 20% for commercial refrigeration, and 30% for industrial process refrigeration under the framework the exam tests. The leak rate is computed from refrigerant added: (pounds added ÷ pounds in full charge) × (365 ÷ days since last addition) × 100. Worked example: a 200 lb comfort-cooling system took 30 lb in 90 days. Leak rate = (30 ÷ 200) × (365 ÷ 90) × 100 = 0.15 × 4.06 × 100 ≈ 61% per year — six times the 10% threshold, so repair, verification tests, and records are mandatory, not optional. Owners must keep records of additions, leak inspections, and repairs for 3 years; technicians keep records of refrigerant recovered and sold, and disposal records follow the appliance to its final person in the chain.</p><p>Exam strategy for Core: the test loves definitions (recover vs recycle vs reclaim, from the refrigeration module), dates (1992 venting prohibition; November 14, 1994 certification requirement; R-22 production/import end in 2020), and the phrase 'knowingly' — venting while servicing is prohibited, and claiming you did not know the law is not a defense the exam accepts. Answer with the regulation's logic: protect the ozone layer and climate, minimize every release, document everything. When two answers both sound careful, choose the one that releases less refrigerant and records more.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Approximately how many ozone molecules can one chlorine atom from a CFC destroy?",
+        "choices": [
+          "About 100",
+          "About 1,000",
+          "On the order of 100,000",
+          "Exactly one"
+        ],
+        "answerIndex": 2,
+        "rationale": "Chlorine acts catalytically in the stratosphere, destroying on the order of 100,000 ozone molecules per atom.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Knowingly venting refrigerant during service has been prohibited since:",
+        "choices": [
+          "1987",
+          "July 1, 1992",
+          "2001",
+          "2020"
+        ],
+        "answerIndex": 1,
+        "rationale": "The venting prohibition during service took effect July 1, 1992.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 200 lb comfort-cooling appliance (50+ lb class) received 30 lb of refrigerant 90 days after the last addition. Its annual leak rate is about:",
+        "choices": [
+          "15%",
+          "61% — far above the 10% comfort-cooling threshold, so repair is mandatory",
+          "6%",
+          "30%"
+        ],
+        "answerIndex": 1,
+        "rationale": "(30÷200) × (365÷90) × 100 ≈ 61% per year.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Refrigerant in containers of 2 lb or more may be sold to:",
+        "choices": [
+          "Anyone with a business license",
+          "Certified technicians or their employers only",
+          "Homeowners doing their own work",
+          "Anyone over 18"
+        ],
+        "answerIndex": 1,
+        "rationale": "The Section 608 sales restriction limits purchases to certified technicians/employers.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The only release tolerated during hose connection is:",
+        "choices": [
+          "Up to 1 lb per connection",
+          "A de minimis release despite good-faith effort using proper procedures and low-loss fittings",
+          "Any release outdoors",
+          "Releases of HFCs only"
+        ],
+        "answerIndex": 1,
+        "rationale": "De minimis means unavoidable despite good faith — minimized, never a method.",
+        "type": "recall"
+      }
+    ]
+  }
+}

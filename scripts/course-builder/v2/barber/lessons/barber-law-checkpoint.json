@@ -1,0 +1,161 @@
+{
+  "slug": "barber-law-checkpoint",
+  "moduleSlug": "barber-state-board-laws",
+  "title": "Checkpoint: State Board Laws, Rules & Regulations",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "State Board Laws, Rules & Regulations",
+  "objectives": [
+    "Demonstrate retained understanding of Indiana licensure structure, shop compliance and inspections, and scope/records/renewal discipline",
+    "Identify and repair the weakest topic in this module before proceeding",
+    "Score at least 80% to confirm module readiness"
+  ],
+  "keyTerms": [
+    {
+      "term": "checkpoint",
+      "definition": "A module-closing assessment of at least 10 questions drawn from the module's lessons; the pass mark is 80%."
+    },
+    {
+      "term": "error log",
+      "definition": "The record of missed questions with the correct fact and the reason for each miss, used to target review."
+    },
+    {
+      "term": "readiness",
+      "definition": "The state of being able to state and apply a module's core numbers and procedures without notes."
+    },
+    {
+      "term": "pass mark",
+      "definition": "Checkpoints in this course require 80% to confirm module readiness."
+    },
+    {
+      "term": "spaced review",
+      "definition": "Revisiting material at expanding intervals (1 day, 3 days, 1 week) to consolidate memory."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint closes the module on Indiana licensure structure, shop compliance and inspections, and scope/records/renewal discipline. It is not new instruction; it is verification. Answer from knowledge, not from the lesson text — the point is to discover, cheaply and now, which facts and procedures are not yet yours, while the module that teaches them is still open in front of you.</p><p>When you finish, process every miss through the error log: write the correct fact, name the reason (didn't know it, misread, or fell for a distractor), and schedule the repair before you start the next module. A checkpoint score below 80% means the module is not finished, whatever the calendar says — re-study the missed topics and retake. Competency sign-off by your mentor later in the program assumes this knowledge is present; the checkpoint is where you make that assumption true.</p><p>Before you begin, take two minutes to prime your memory honestly: close the lessons and write down, from memory alone, the five numbers or procedures from this module you would least want to be asked about in front of a client. Those five are your personal risk list for Indiana licensure structure, shop compliance and inspections, and scope/records/renewal discipline. Students consistently find that two or three of their five appear in the questions they miss — which is precisely the diagnostic value of attempting the list first. After scoring, compare your risk list with your actual misses: where they match, you have located a known weakness and the repair is straightforward re-study; where a miss surprises you, the gap was invisible to you, and that topic deserves the deepest repair of all, because you would have carried it into the licensing examination — and into the shop — without ever knowing it was there.</p><h3>The procedure</h3><ol><li>Complete all questions in one sitting, without notes.</li><li>Score the checkpoint and enter every miss into the error log with its fact and reason.</li><li>Re-study the lessons behind your misses and note the page-level facts you had wrong.</li><li>Retake if below 80%; proceed only when the module's core numbers can be stated from memory.</li></ol><h3>Worked example</h3><p>Worked example — using a checkpoint honestly. A student scores 7 of 10 (70%) with all three misses in one topic. That is not a failed module; it is a located repair: one topic, one lesson re-read, one retake. The student who guesses to 8 of 10 and moves on carries three invisible gaps into the state examination, where they will be found at full price. Checkpoints are cheap places to be wrong; use them that way.</p><h3>Safety and scope</h3><p>Checkpoint honesty is professional honesty in miniature: no notes, no assistance, no inflated self-report. The score is information for you and your mentor — falsifying it falsifies the record your training decisions rest on.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The board governing Indiana barbers is the:",
+        "choices": [
+          "Board of Nursing",
+          "State Board of Cosmetology and Barber Examiners",
+          "Department of Commerce",
+          "RAPIDS board"
+        ],
+        "answerIndex": 1,
+        "rationale": "The Cosmetology and Barber Examiners board, under the PLA.",
+        "type": "recall"
+      },
+      {
+        "prompt": "820 IAC Article 3 principally sets:",
+        "choices": [
+          "Tax rates",
+          "Barber sanitation and practice rules",
+          "Wage schedules",
+          "School tuition"
+        ],
+        "answerIndex": 1,
+        "rationale": "Article 3 carries the barber rules including sanitation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Per the credential file, the theory exam pass mark is:",
+        "choices": [
+          "70 of 100",
+          "75 of 100",
+          "80 of 100",
+          "60 of 100"
+        ],
+        "answerIndex": 1,
+        "rationale": "100 questions, 75 to pass.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Practising on a lapsed licence is:",
+        "choices": [
+          "A grace period",
+          "Unlicensed practice until reinstatement",
+          "Allowed for apprentices",
+          "A shop decision"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lapsed = reinstate first; practising meanwhile is unlicensed practice.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The most serious violation class is:",
+        "choices": [
+          "Paper",
+          "Practice",
+          "Status (unlicensed/lapsed practice)",
+          "Signage"
+        ],
+        "answerIndex": 2,
+        "rationale": "Status violations defeat the licensing system itself.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An inspector arrives unannounced mid-day. The shop:",
+        "choices": [
+          "Closes until ready",
+          "Continues normally — compliance is a daily state, with factual answers and on-the-spot corrections",
+          "Asks the inspector to return next week",
+          "Hides the apprentice"
+        ],
+        "answerIndex": 1,
+        "rationale": "No inspection mode exists in a compliant shop.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A chemical record is written:",
+        "choices": [
+          "Monthly from memory",
+          "At the service: products, strengths, times, test results, outcome",
+          "Only after a complaint",
+          "By the client"
+        ],
+        "answerIndex": 1,
+        "rationale": "Contemporaneous records are the only reliable ones.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which request fails the scope test?",
+        "choices": [
+          "A relaxer service",
+          "Removing a skin growth for a client",
+          "A hot-towel shave",
+          "A beard design"
+        ],
+        "answerIndex": 1,
+        "rationale": "Medical acts are never in barber scope.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Renewal requirements are verified:",
+        "choices": [
+          "From a colleague's memory",
+          "At the PLA/board source each cycle",
+          "From this course's notes forever",
+          "From the landlord"
+        ],
+        "answerIndex": 1,
+        "rationale": "Current rule governs; verify at the source.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Client records left open on the counter are:",
+        "choices": [
+          "Transparent practice",
+          "A confidentiality failure",
+          "Required display",
+          "Harmless if accurate"
+        ],
+        "answerIndex": 1,
+        "rationale": "Storage and access are part of record-keeping.",
+        "type": "recall"
+      }
+    ]
+  }
+}

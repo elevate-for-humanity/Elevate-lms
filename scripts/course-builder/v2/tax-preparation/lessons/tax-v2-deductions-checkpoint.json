@@ -1,0 +1,161 @@
+{
+  "slug": "tax-v2-deductions-checkpoint",
+  "moduleSlug": "adjustments-deductions-and-standard-deduction",
+  "title": "Checkpoint: Adjustments, Deductions & the Standard Deduction",
+  "type": "checkpoint",
+  "durationMinutes": 240,
+  "hourCategory": "Adjustments, Deductions & the Standard Deduction",
+  "objectives": [
+    "Compute adjustments within caps and phase-outs on mixed cases",
+    "Choose standard vs. itemized from documented totals with floors and caps applied",
+    "Select and verify the correct tax computation method"
+  ],
+  "keyTerms": [
+    {
+      "term": "Above the line",
+      "definition": "Deductions (adjustments) taken before AGI; below the line refers to the standard or itemized deduction after AGI."
+    },
+    {
+      "term": "Substantiation",
+      "definition": "The records that prove an amount: receipts, acknowledgments, statements, and confirmations."
+    },
+    {
+      "term": "Acquisition debt",
+      "definition": "Mortgage debt used to buy, build, or substantially improve the home securing it; the category whose interest is generally deductible within limits."
+    },
+    {
+      "term": "Noncash contribution",
+      "definition": "Property given to charity, with valuation and form requirements that tighten as value rises."
+    },
+    {
+      "term": "Spousal IRA",
+      "definition": "An IRA contribution for a non-working spouse based on the working spouse's compensation, with its own deductibility range."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint combines the module's three skills on single fact patterns: first find every adjustment and apply its cap and document rule, then build the itemized total with the medical floor and SALT cap applied and compare it honestly against the (season-verified) standard deduction, and finally pick the computation method the taxable income requires. The recurring failure this checkpoint is designed to catch is skipping a gate — claiming the full student-loan interest over the cap, counting medical dollars under the floor, or letting software choose a computation method the preparer never verified.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>Hunt adjustments first and apply each cap before totaling.</li><li>Build itemized deductions bucket by bucket with floors and caps.</li><li>Compare, choose the larger deduction, and keep the worksheet.</li><li>Name the computation method out loud before accepting the tax figure.</li></ol><p><strong>Worked example.</strong> Combined drill (example figures): AGI before adjustments $58,000; student-loan interest paid $2,800 (claim $2,500 cap, subject to phase-out check); educator expenses within the season's per-educator amount; medical $3,000 against a floor of 7.5% × AGI so $0 counts; SALT at the cap; mortgage interest $9,400; charity $2,200. The itemized total is built only from dollars that survive their gates — that discipline, not the arithmetic, is the skill being graded.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Compute adjustments within caps and phase-outs on mixed cases; Choose standard vs. itemized from documented totals with floors and caps applied; Select and verify the correct tax computation method. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Above the line — Deductions (adjustments) taken before AGI; below the line refers to the standard or itemized deduction after AGI.; Substantiation — The records that prove an amount: receipts, acknowledgments, statements, and confirmations.; Acquisition debt — Mortgage debt used to buy, build, or substantially improve the home securing it; the category whose interest is generally deductible within limits.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>Professional boundary: when a fact pattern exceeds the material taught here — a complex entity, a multi-state business, a contested examination — the correct professional act is to say so, document the referral, and bring in a credentialed practitioner whose scope covers it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Deductions checkpoint 1: An adjustment differs from an itemized deduction because it:",
+        "choices": [
+          "Reduces AGI and is available without itemizing",
+          "Requires Schedule A",
+          "Is a refundable credit",
+          "Applies only to businesses"
+        ],
+        "answerIndex": 0,
+        "rationale": "Adjustments sit above the AGI line.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Deductions checkpoint 2: Student-loan interest paid is $4,000. The pre-phase-out adjustment cannot exceed:",
+        "choices": [
+          "$2,500",
+          "$4,000",
+          "$2,000",
+          "$5,000"
+        ],
+        "answerIndex": 0,
+        "rationale": "The statutory cap is $2,500.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Deductions checkpoint 3: Medical expenses of $5,000 with AGI of $100,000 yield a Schedule A medical deduction of:",
+        "choices": [
+          "$0 — the floor is $7,500",
+          "$5,000",
+          "$7,500",
+          "$2,500"
+        ],
+        "answerIndex": 0,
+        "rationale": "7.5% of $100,000 is $7,500; expenses below the floor deduct nothing.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Deductions checkpoint 4: The SALT deduction on Schedule A is:",
+        "choices": [
+          "Capped at the statutory amount in force for the season",
+          "Unlimited",
+          "Limited to property tax only",
+          "Available only to itemizers over age 65"
+        ],
+        "answerIndex": 0,
+        "rationale": "State and local taxes are capped; verify the season's amount.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Deductions checkpoint 5: A taxpayer 67 and blind, filing single, receives how many additional standard deduction amounts (structure)?",
+        "choices": [
+          "Two — one for age and one for blindness",
+          "One",
+          "Three",
+          "None"
+        ],
+        "answerIndex": 0,
+        "rationale": "Each condition adds an amount for that taxpayer.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Deductions checkpoint 6: Charitable gifts of $250 or more require:",
+        "choices": [
+          "A contemporaneous written acknowledgment from the charity",
+          "Only a canceled check in all cases",
+          "An appraisal for any amount",
+          "Nothing extra"
+        ],
+        "answerIndex": 0,
+        "rationale": "The $250 threshold triggers the acknowledgment rule.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Deductions checkpoint 7: Taxable income of $150,000 is computed with:",
+        "choices": [
+          "The Tax Computation Worksheet",
+          "The Tax Table",
+          "The standard deduction table",
+          "Form 8867"
+        ],
+        "answerIndex": 0,
+        "rationale": "At $100,000 or more the worksheet applies.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Deductions checkpoint 8: Bunching helps when:",
+        "choices": [
+          "Itemized totals sit just under the standard deduction in steady years",
+          "The taxpayer has no deductions",
+          "AGI is negative",
+          "The client files MFS"
+        ],
+        "answerIndex": 0,
+        "rationale": "Concentrating gifts can push one year over the standard deduction.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Deductions checkpoint 9: Half of self-employment tax is claimed:",
+        "choices": [
+          "As an adjustment to income",
+          "On Schedule A",
+          "As a withholding payment",
+          "Nowhere — it is not deductible"
+        ],
+        "answerIndex": 0,
+        "rationale": "It is an above-the-line adjustment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Deductions checkpoint 10: A dependent's standard deduction is generally:",
+        "choices": [
+          "Limited, tied to the dependent's earned income plus a set amount, not more than the regular amount for the status (verify season figures)",
+          "The full adult amount in all cases",
+          "Zero",
+          "Equal to the parents' amount"
+        ],
+        "answerIndex": 0,
+        "rationale": "Dependents have a limited standard deduction formula.",
+        "type": "recall"
+      }
+    ]
+  }
+}

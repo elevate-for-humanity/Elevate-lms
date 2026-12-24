@@ -1,0 +1,121 @@
+{
+  "slug": "nail-v2-27-gel-systems",
+  "moduleSlug": "nail-v2-m07-nail-art-specialty-services",
+  "title": "Gel Systems in Full: Types, Cure Times, Lamp Wattage, Application & Removal",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "Nail Art & Specialty Services",
+  "objectives": [
+    "Distinguish gel types: hard gel, soft/soak-off gel, gel polish, polygel \u2014 and their uses",
+    "State cure times and lamp requirements (wattage, wavelength, bulb/diode condition) and diagnose under-cure",
+    "Apply gel with correct layer discipline and remove soak-off gel safely without plate damage"
+  ],
+  "keyTerms": [
+    {
+      "term": "Hard gel",
+      "definition": "A non-porous, file-off gel for extensions and overlays; cannot be soaked off \u2014 removed by filing."
+    },
+    {
+      "term": "Soft (soak-off) gel",
+      "definition": "A porous gel that breaks down in acetone for removal; used for overlays and structure at natural length."
+    },
+    {
+      "term": "Gel polish",
+      "definition": "Soak-off color system: base, color, top, each layer light-cured; wear of about 2\u20133 weeks."
+    },
+    {
+      "term": "Photoinitiator",
+      "definition": "The molecule in gel that starts polymerization when exposed to the lamp's wavelength (typically ~365\u2013405 nm)."
+    },
+    {
+      "term": "Cure",
+      "definition": "Polymerization under UV/LED light; a layer is cured per the manufacturer's time for that product and lamp \u2014 under-cured gel is weak and a sensitization risk."
+    },
+    {
+      "term": "Heat spike",
+      "definition": "A brief burning sensation during curing when thick layers cure fast, more likely on thin or damaged plates."
+    },
+    {
+      "term": "Wattage (lamp)",
+      "definition": "Lamp power rating; common professional LED/UV lamps run 36\u201348W. Wattage alone does not guarantee cure \u2014 wavelength match and diode condition matter."
+    }
+  ],
+  "contentHtml": "<p>Gel is the system the old course never mentioned and clients ask for daily. Learn it as a family:</p>\n<ul>\n<li><strong>Hard gel</strong> \u2014 strongest, non-porous, file-off only. Extensions and overlays for clients who are hard on nails.</li>\n<li><strong>Soft/soak-off gel (including builder-in-a-bottle)</strong> \u2014 porous, acetone-removable, natural-length structure and overlays.</li>\n<li><strong>Gel polish</strong> \u2014 soak-off color: base, 2 color coats, top; about 2\u20133 weeks of wear.</li>\n<li><strong>Polygel (hybrid)</strong> \u2014 acrylic-gel hybrid in a tube, worked with slip solution, cured like gel.</li>\n</ul>\n<p><strong>Curing \u2014 the numbers.</strong> Gel polymerizes when its photoinitiators absorb the lamp's wavelength, typically in the <strong>365\u2013405 nm</strong> range. Professional lamps are commonly <strong>36\u201348W</strong> LED/UV combination units. Cure times are the manufacturer's, for their product in a matched lamp \u2014 training references: gel polish layers typically <strong>30\u201360 seconds in LED</strong> (about 2 minutes in older UV-only lamps); builder/hard gel layers typically <strong>60 seconds LED</strong> per layer; final top coats per label. Wattage is not a cure guarantee: a high-watt lamp with the wrong wavelength or dead diodes under-cures, and an inexpensive low-output lamp may need the product's full UV time. Rules that keep curing honest: thin layers cure fully (thick layers skin over and stay raw beneath), dark colors cure slower (give them the label's longer time), keep the client's hand flat and still with thumbs cured separately if the lamp geometry misses them, and replace lamps/diodes on schedule \u2014 output fades before bulbs visibly fail.</p>\n<p><strong>Under-cure is the gel system's central hazard.</strong> Uncured monomers in soft gel are skin sensitizers: repeated contact with under-cured product is the main route to acrylate allergy \u2014 for clients and for you. Signs of under-cure: surface stays gummy beyond the inhibition layer, color wipes off on the cleanser pad, product wrinkles in the lamp (layer too thick or lamp mismatch), service breaks down in days. The inhibition (sticky) layer on many gels is normal and is cleansed or sealed per system \u2014 but sticky is a thin film, not a soft layer.</p>\n<p><strong>Application discipline.</strong> Prep like polish (Module 6 plate prep, plus gentle surface etch only where the system requires, 180\u2013240 grit), base thin and cured, color in two thin coats capped at the free edge, top sealed. Keep gel off skin before curing \u2014 uncured gel on skin that then cures is prolonged skin contact; wipe it off with a cleanser-dampened brush <em>before</em> the hand enters the lamp. Heat spike management: thin layers, a 'low-heat' lamp mode if available, and the client may briefly remove the hand and press fingertips to the table \u2014 never tell a client to endure burning.</p>\n<p><strong>Removal.</strong> Soak-off systems: break the top-coat seal with a 180-grit file, apply acetone-saturated cotton to each nail, wrap in foil, wait <strong>10\u201315 minutes</strong>, then push softened product off gently with an orangewood stick, re-wrapping any stubborn nail for 5 more minutes instead of prying. Prying and scraping are how plates lose layers. Hard gel is filed off \u2014 80\u2013100 grit for bulk by e-file or hand with training, slowing to 180/240 near the plate, always leaving a whisper of product rather than filing into natural nail if a new set follows. After any removal: assess the plate, oil it, and be honest about its condition before selling the next set.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Hard gel differs from soft gel in that hard gel:",
+        "choices": [
+          "Cures faster",
+          "Is non-porous and must be filed off; soft gel soaks off in acetone",
+          "Is always colored",
+          "Needs no lamp"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hard gel = file-off; soft/soak-off = acetone-removable.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A gel polish color layer in a professional LED lamp typically cures in:",
+        "choices": [
+          "5 seconds",
+          "30\u201360 seconds per manufacturer",
+          "5 minutes",
+          "It air-dries"
+        ],
+        "answerIndex": 1,
+        "rationale": "LED gel-polish layers: typically 30\u201360 s per label; UV-only lamps ~2 minutes.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Color keeps wiping off on your cleanser pad after curing. Most likely cause:",
+        "choices": [
+          "Too much top coat",
+          "Under-cure \u2014 layer too thick, lamp mismatch or faded output",
+          "Wrong color",
+          "Client's skin oil"
+        ],
+        "answerIndex": 1,
+        "rationale": "Wiping color = uncured layer; thin the layers and verify lamp/product match.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Before the hand enters the lamp, gel that touched skin must be:",
+        "choices": [
+          "Cured quickly to seal it",
+          "Wiped off with a cleanser-dampened brush \u2014 uncured gel on skin is a sensitization risk",
+          "Covered with more gel",
+          "Ignored if the client doesn't mind"
+        ],
+        "answerIndex": 1,
+        "rationale": "Remove uncured gel from skin before curing; skin contact is the allergy route.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Soak-off removal: after breaking the seal, acetone wraps stay on for:",
+        "choices": [
+          "2 minutes, then pry hard",
+          "10\u201315 minutes, then push softened product gently; re-wrap stubborn nails",
+          "45 minutes",
+          "Until the client complains"
+        ],
+        "answerIndex": 1,
+        "rationale": "10\u201315 minutes softens product for gentle push-off; prying removes plate layers.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A client reports a burning heat spike during curing. You:",
+        "choices": [
+          "Tell her it means it's working",
+          "Use thinner layers / low-heat mode; she may briefly remove her hand and press fingertips down",
+          "Cure longer",
+          "Add more product"
+        ],
+        "answerIndex": 1,
+        "rationale": "Heat spikes are managed with thin layers and low-heat mode \u2014 never endured.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

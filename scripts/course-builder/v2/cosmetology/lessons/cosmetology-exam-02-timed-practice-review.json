@@ -1,0 +1,101 @@
+{
+  "slug": "cosmetology-exam-02-timed-practice-review",
+  "moduleSlug": "cosmetology-state-board-exam-prep",
+  "title": "Timed Practice and Error Review: Working the Whole Course Under the Clock",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "State Board Exam Preparation",
+  "objectives": [
+    "Complete mixed practice sets at examination pace — roughly a minute per question — without pausing",
+    "Classify every miss by cause: knowledge gap, misread question, calculation slip or scope confusion",
+    "Convert the error log into targeted re-study assignments before the next set"
+  ],
+  "keyTerms": [
+    {
+      "term": "Examination pacing",
+      "definition": "A working pace of about one minute per multiple-choice question, with flagged questions revisited from the time banked on fast questions — never two minutes sunk into one item while others wait."
+    },
+    {
+      "term": "Error taxonomy",
+      "definition": "The four miss causes: knowledge gap (did not know), misread (knew, but answered a different question), calculation slip (right method, wrong arithmetic), scope confusion (knew a salon custom, not the rule). Each has a different cure."
+    },
+    {
+      "term": "Distractor reading",
+      "definition": "Examination wrong answers are engineered from common errors — the universal number, the reversed sequence, the waiver fallacy — so options are read as claims to be tested, not phrases to recognize."
+    },
+    {
+      "term": "Flag-and-return",
+      "definition": "Marking an uncertain question and moving on, returning with banked time — the pacing discipline that protects the whole test from one hard item."
+    },
+    {
+      "term": "Cumulative error log",
+      "definition": "The running record of classified misses across all practice sets, whose most frequent topic directs the next study block."
+    }
+  ],
+  "contentHtml": "<h2>Timed Practice and Error Review: Working the Whole Course Under the Clock</h2><p>Timed practice exists because knowledge and retrieval-at-pace are different skills, and the examination tests the second. The working pace is about a minute a question. That budget is generous for a fact you know cold ('the lunula is part of the —') and tight for a scenario you must reason through, which is exactly the design: bank seconds on the recalls, spend them on the scenarios, and never let one stubborn item consume three questions' worth of time. Flag it, move, return with what is banked. A question answered in a rush at the end because an earlier question ate its time is a pacing failure, not a knowledge failure — and pacing failures are the most fixable kind.</p><p>The error review is where the score actually improves. Every miss is classified before it is re-studied, because the four causes have four different cures. A knowledge gap sends you back to a lesson. A misread — you knew the rule but answered the question you expected instead of the one printed — is cured by a reading discipline: underline the operative words (NOT, first, except, most) and state the question in your own words before looking at the options. A calculation slip (the developer ratio inverted, the guard conversion off by an eighth) is cured by writing the arithmetic, every time, even when it feels easy — slips live in mental math. A scope confusion — answering what a salon you worked in did, rather than what the rule says — is cured by re-deriving from the governing source: statute, rule, label or this course's stated standard.</p><p>Worked example of the taxonomy in action: a candidate misses 'A #3 guard leaves —' by choosing 1/4 inch. That is not a knowledge gap about guards; it is a conversion slip (3 eighths = 3/8, answered with the #2 value), cured by writing 'guard number = eighths' on the scratch paper at the start of every set. Another misses the blood-exposure sequence by choosing 'disinfect implements first': scope confusion between tidiness and the rule (client first) — cured by re-reciting the sequence, not by re-reading the whole lesson. Classify honestly; a misclassified miss gets the wrong cure and survives to the real examination. Keep the log cumulative across sets — the topic that appears three times is your highest-value study hour in the course.</p><h3>Procedure — work through it in this order</h3><ol><li>Sit a mixed set at one minute per question; flag rather than stall; no pausing, no notes — examination conditions.</li><li>Score it, then classify every miss into the four causes before re-studying anything.</li><li>Apply the matched cure per cause: lesson re-study (gap), reading discipline drill (misread), written-arithmetic rule (slip), source re-derivation (scope).</li><li>Log misses cumulatively by topic across sets; schedule the most frequent topic as the next study block.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "You have spent two minutes on one difficult question with half the set remaining. Pacing discipline says:",
+        "choices": [
+          "Stay with it — leaving feels like quitting",
+          "Flag it, move on, and return with time banked from faster questions",
+          "Guess randomly and never return",
+          "Rush the next five questions to catch up"
+        ],
+        "answerIndex": 1,
+        "rationale": "Flag-and-return protects the whole test from a single item.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A candidate who knows the quat ratio answers 2 oz for a quart batch (correct: 0.5 oz). The miss class and cure are:",
+        "choices": [
+          "Knowledge gap — re-study the lesson",
+          "Calculation slip — cure is written arithmetic on every computation, however easy it feels",
+          "Misread — read slower",
+          "Scope confusion — check the rule source"
+        ],
+        "answerIndex": 1,
+        "rationale": "Right method, wrong number = slip. The cure is procedural: write the math.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Examination distractors are best approached as:",
+        "choices": [
+          "Phrases to recognize from the lessons",
+          "Claims to be tested against the rule — many are engineered from the universal-number, reversed-sequence and waiver errors",
+          "Always longer than the correct answer",
+          "Safe to ignore if two options look alike"
+        ],
+        "answerIndex": 1,
+        "rationale": "Distractors are built from predictable errors; test each as a claim.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The highest-value study topic after three practice sets is:",
+        "choices": [
+          "The topic you enjoy most",
+          "The topic appearing most often in your cumulative error log",
+          "The longest module",
+          "Whatever the next lesson in the book is"
+        ],
+        "answerIndex": 1,
+        "rationale": "The cumulative log ranks topics by demonstrated weakness — study follows evidence.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A miss caused by answering 'what my old salon did' instead of the rule is classified as:",
+        "choices": [
+          "Knowledge gap",
+          "Misread",
+          "Calculation slip",
+          "Scope confusion — cured by re-deriving the answer from the governing source"
+        ],
+        "answerIndex": 3,
+        "rationale": "Custom vs. rule = scope confusion. The cure is returning to the source: statute, rule, label, standard.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

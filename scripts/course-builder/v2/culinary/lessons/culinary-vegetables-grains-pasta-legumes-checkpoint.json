@@ -1,0 +1,165 @@
+{
+  "slug": "culinary-vegetables-grains-pasta-legumes-checkpoint",
+  "moduleSlug": "culinary-vegetables-grains-pasta-legumes",
+  "title": "Vegetables, Grains, Pasta & Legumes — Module Checkpoint",
+  "type": "checkpoint",
+  "durationMinutes": 600,
+  "hourCategory": "Vegetables, Grains, Pasta & Legumes",
+  "objectives": [
+    "Demonstrate consolidated command of Vegetables, Grains, Pasta & Legumes across all of the module's lessons",
+    "Apply the module's temperatures, dimensions, ratios and standards under checkpoint conditions",
+    "Identify personal gaps in this module and record a correction plan in the station log"
+  ],
+  "keyTerms": [
+    {
+      "term": "Chlorophyll",
+      "definition": "The green pigment in vegetables; protected by brief cooking in abundant boiling water, uncovered, and degraded by acid and long heat."
+    },
+    {
+      "term": "Carotenoids",
+      "definition": "Orange and yellow pigments (carrots, squash, sweet potato) that are stable to heat and acid and dissolve in fat — a little fat aids their absorption."
+    },
+    {
+      "term": "Anthocyanins",
+      "definition": "Red and purple pigments (red cabbage, beets) that shift with pH: acid brightens them toward red, alkaline turns them blue-gray."
+    },
+    {
+      "term": "Flavones",
+      "definition": "White pigments in cauliflower, onions and potatoes; acid keeps them white, alkaline water yellows them."
+    },
+    {
+      "term": "Glazing",
+      "definition": "Finishing vegetables in a small amount of water, butter, sugar and salt that reduces to a shiny coating."
+    },
+    {
+      "term": "Étuver",
+      "definition": "Cooking vegetables in their own juices with butter and a covered pan — 'smothering' — for delicate items like peas and lettuce."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint closes the Vegetables, Grains, Pasta & Legumes module. It is taken under supervised conditions and draws on every lesson in the module; a passing score is 80 percent, and any missed standard is re-studied and re-checked with the instructor before the next module's lab work begins. The checkpoint does not replace the instructor's in-person sign-off on your station logs — it verifies the knowledge those sign-offs rest on.</p><p>Module review: Vegetables: Selection, Cuts and Cooking: Vegetables are cooked by chemistry, and the chemistry is organized by color. Green vegetables carry chlorophyll, which long heat and acid destroy: they cook briefly, in a large volume of boiling salted water, uncovered s. Grains, Rice and Pasta: Grains cook by ratio, and each grain has its own. Long-grain white rice absorbs about 1 1/2 times its volume in water; brown rice needs about 2 parts water and 40–45 minutes; jasmine runs slightly drier at about 1 1/4; b. Legumes and Plant Proteins: Legumes are the kitchen's protein economics: the cheapest complete cooking in the program, and the most schedule-sensitive. Dried beans need sorting (stones and shriveled beans out), rinsing, and soaking — 8–12 hours col.</p><p>Before you begin, rebuild the module's key numbers from memory — temperatures, dimensions, ratios and times — and compare them against your station log. Answer from the standards, show calculation work where a question asks for it, and record your result and your correction plan in the workbook section for this checkpoint.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Vegetables, Grains, Pasta & Legumes checkpoint: Which term is defined as follows? \"The cooking liquid from chickpeas, which whips like egg white and serves as a binder and foaming agent in plant-based baking.\"",
+        "choices": [
+          "Aquafaba",
+          "Glazing",
+          "Chlorophyll",
+          "Al dente"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Aquafaba in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Vegetables, Grains, Pasta & Legumes checkpoint: Which term is defined as follows? \"A spore-forming bacterium associated with cooked rice held warm too long — the reason cooked rice is a TCS food with strict cooling and holding rules.\"",
+        "choices": [
+          "Al dente",
+          "Bacillus cereus",
+          "Étuver",
+          "Lentils (no-soak legumes)"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Bacillus cereus in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Vegetables, Grains, Pasta & Legumes checkpoint: Which term is defined as follows? \"Lentils and split peas cook in 20–40 minutes without soaking; red lentils dissolve into purées and dals.\"",
+        "choices": [
+          "Lentils (no-soak legumes)",
+          "Tempeh",
+          "Glazing",
+          "Polenta"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Lentils (no-soak legumes) in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Vegetables, Grains, Pasta & Legumes checkpoint: Which term is defined as follows? \"Cooking rice in a measured amount of water that is fully absorbed — long-grain white typically 1 part rice to 1 1/2 parts water.\"",
+        "choices": [
+          "Bacillus cereus",
+          "Flavones",
+          "Absorption method",
+          "Soaking"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Absorption method in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Vegetables, Grains, Pasta & Legumes checkpoint: Which term is defined as follows? \"Toasting grains in fat with aromatics before adding hot liquid (about 1:1 3/4 for rice pilaf), then covering and finishing — grains stay separate and flavored.\"",
+        "choices": [
+          "Pilaf method",
+          "Chlorophyll",
+          "Risotto method",
+          "Soaking"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Pilaf method in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Vegetables, Grains, Pasta & Legumes checkpoint: Which term is defined as follows? \"Cooking vegetables in their own juices with butter and a covered pan — 'smothering' — for delicate items like peas and lettuce.\"",
+        "choices": [
+          "Flavones",
+          "Carotenoids",
+          "Étuver",
+          "Acid rule for beans"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Étuver in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Vegetables, Grains, Pasta & Legumes checkpoint: Which term is defined as follows? \"Arborio rice stirred with hot stock added gradually so released starch builds a creamy sauce; served immediately, flowing (all'onda, 'like a wave').\"",
+        "choices": [
+          "Aquafaba",
+          "Polenta",
+          "Risotto method",
+          "Carotenoids"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Risotto method in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Vegetables, Grains, Pasta & Legumes checkpoint: Which term is defined as follows? \"White pigments in cauliflower, onions and potatoes; acid keeps them white, alkaline water yellows them.\"",
+        "choices": [
+          "Soaking",
+          "Flavones",
+          "Absorption method",
+          "Anthocyanins"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Flavones in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Vegetables, Grains, Pasta & Legumes checkpoint: Which term is defined as follows? \"Red and purple pigments (red cabbage, beets) that shift with pH: acid brightens them toward red, alkaline turns them blue-gray.\"",
+        "choices": [
+          "Glazing",
+          "Polenta",
+          "Anthocyanins",
+          "Al dente"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Anthocyanins in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Vegetables, Grains, Pasta & Legumes checkpoint: Which term is defined as follows? \"'To the tooth' — pasta cooked until it offers slight resistance at the center; it finishes cooking in the sauce.\"",
+        "choices": [
+          "Soaking",
+          "Tempeh",
+          "Chlorophyll",
+          "Al dente"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Al dente in this program.",
+        "type": "recall"
+      }
+    ]
+  }
+}

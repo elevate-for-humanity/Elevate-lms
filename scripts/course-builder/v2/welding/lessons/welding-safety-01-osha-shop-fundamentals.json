@@ -1,0 +1,105 @@
+{
+  "slug": "welding-safety-01-osha-shop-fundamentals",
+  "moduleSlug": "welding-safety-ppe",
+  "title": "OSHA Welding Safety Fundamentals and Shop Rules",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "objectives": [
+    "Identify the OSHA standards that govern welding and cutting work (29 CFR 1910 Subpart Q and 1926 Subpart J)",
+    "Apply the 35-foot combustible-clearance rule and state when a fire watch is required",
+    "Describe the hot-work permit sequence used before striking an arc in this shop"
+  ],
+  "keyTerms": [
+    {
+      "term": "29 CFR 1910 Subpart Q",
+      "definition": "The OSHA general-industry standard covering welding, cutting, and brazing: fire prevention, ventilation, PPE, and cylinder handling."
+    },
+    {
+      "term": "Hot work",
+      "definition": "Any work producing sparks, flame, or heat capable of igniting combustibles — welding, cutting, grinding, and brazing."
+    },
+    {
+      "term": "Fire watch",
+      "definition": "A trained person stationed with an extinguisher during hot work and for at least 30 minutes after, watching for smoldering fires."
+    },
+    {
+      "term": "35-foot rule",
+      "definition": "Combustibles must be moved at least 35 feet from hot work, or shielded with fire-resistant covers if they cannot be moved."
+    },
+    {
+      "term": "Flash burn (arc eye)",
+      "definition": "A painful ultraviolet burn to the cornea caused by viewing an arc without proper eye protection; symptoms can appear hours later."
+    },
+    {
+      "term": "Permit-required confined space",
+      "definition": "A space with limited entry/exit and a hazardous atmosphere or engulfment risk, requiring a written entry permit under 29 CFR 1910.146."
+    }
+  ],
+  "contentHtml": "<p>Welding concentrates more hazards into one workstation than almost any other trade task: an electric arc hotter than the surface of the sun (roughly 6,500°F / 3,600°C at the arc core), ultraviolet radiation, molten metal, toxic fumes, compressed gases, and 120–480 volts of electrical supply. OSHA regulates this work primarily through <strong>29 CFR 1910 Subpart Q</strong> (welding, cutting, and brazing in general industry) and <strong>29 CFR 1926 Subpart J</strong> for construction. This lesson gives you the rule framework every later lesson assumes you know.</p>\n<p><strong>Fire prevention is the first discipline.</strong> Sparks and slag from welding and cutting can travel 35 feet horizontally and fall much farther through floor openings. The rule is mechanical, not judgment-based:</p>\n<ol>\n<li>Move all combustibles at least <strong>35 feet</strong> from the work, or cover what cannot be moved with listed fire-resistant blankets or sheet metal shields.</li>\n<li>Check floors, walls, and the <em>other side</em> of walls and partitions — heat conducts through steel and ignites material you cannot see.</li>\n<li>Seal or cover floor and wall openings within 35 feet so sparks cannot drop to a lower level.</li>\n<li>Station a <strong>fire watch</strong> whenever combustibles are within 35 feet, when openings expose combustibles in adjacent areas, or when work is done on metal-enclosed walls or ceilings. The fire watch stays at least <strong>30 minutes after work stops</strong>, because smoldering fires typically declare themselves late.</li>\n<li>Keep a charged, inspected extinguisher within reach — a Class ABC dry-chemical unit (minimum 2A:10B:C rating in most shop policies) for ordinary combustibles, and never water on an electrical or molten-metal fire.</li>\n</ol>\n<p><strong>Hot-work permits.</strong> In this program's shop, hot work outside a designated welding booth requires a permit signed by the instructor: area inspected, combustibles cleared or shielded, extinguisher present, fire watch assigned, and the permit posted at the work location. The permit is not paperwork for its own sake — it forces the inspection sequence to happen in order, every time.</p>\n<p><strong>Housekeeping and shop rules.</strong> Keep leads and hoses off walkways or covered with cable ramps; coil excess lead so it does not contact your body in a loop (a coiled lead under load also heats up). Never weld on a container that held flammables unless it has been cleaned and verified per 1910.252(a)(3) procedures — an \"empty\" drum that held gasoline is a bomb until proven otherwise. Gas cylinders are chained upright, capped when not in use, and stored with oxygen separated from fuel gases by 20 feet or a 5-foot, 30-minute fire-rated barrier. Report every injury, flash, and near miss to the instructor the same shift; the log is how the shop finds the next accident before it happens.</p>\n<p><strong>Confined spaces.</strong> Welding inside tanks, vessels, pits, or vaults triggers the permit-required confined space rules (1910.146): atmospheric testing for oxygen (acceptable range 19.5–23.5%), flammables below 10% of the lower explosive limit, ventilation, an attendant, and a rescue plan that does not consist of \"someone goes in after them\" — most confined-space deaths are would-be rescuers.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "How far must combustibles be moved from hot work, or else shielded with fire-resistant covers?",
+        "choices": [
+          "10 feet",
+          "20 feet",
+          "35 feet",
+          "50 feet"
+        ],
+        "answerIndex": 2,
+        "rationale": "OSHA's hot-work rule uses 35 feet: move combustibles at least 35 feet away, or shield them in place with listed fire-resistant material.",
+        "type": "recall"
+      },
+      {
+        "prompt": "How long must a fire watch remain after hot work ends?",
+        "choices": [
+          "Until the metal is cool to the touch",
+          "At least 30 minutes",
+          "5 minutes",
+          "Until the end of the shift"
+        ],
+        "answerIndex": 1,
+        "rationale": "The fire watch stays at least 30 minutes after work stops because smoldering fires in concealed material typically appear late.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A student needs to weld a patch on the outside of a steel wall; cardboard boxes are stacked against the inside of that same wall. What is the correct action?",
+        "choices": [
+          "Weld quickly before the wall gets hot",
+          "Move the boxes or shield them and post a fire watch — heat conducts through steel and can ignite the far side",
+          "Spray the wall with water while welding",
+          "Weld only on the lowest amperage setting"
+        ],
+        "answerIndex": 1,
+        "rationale": "Heat conducts through metal partitions; 1910.252 requires checking and protecting the far side, with a fire watch when combustibles are exposed.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which oxygen readings make a confined space acceptable for entry?",
+        "choices": [
+          "Any reading above 16%",
+          "19.5% to 23.5%",
+          "Exactly 20.9% only",
+          "Below 19.5% is fine if ventilated later"
+        ],
+        "answerIndex": 1,
+        "rationale": "Oxygen-deficient is below 19.5% and oxygen-enriched above 23.5%; both are outside the acceptable entry range.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An 'empty' 55-gallon drum that held gasoline needs a bracket welded on. The correct procedure is to:",
+        "choices": [
+          "Fill it with water and weld immediately",
+          "Purge it with shop air and weld",
+          "Have it cleaned and verified safe under the hot-work-on-containers procedure before any welding",
+          "Drill a vent hole and weld away from it"
+        ],
+        "answerIndex": 2,
+        "rationale": "Containers that held flammables must be cleaned and tested/verified per 1910.252(a)(3); residual vapor in an 'empty' drum is explosive.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "Welding Safety & PPE (OSHA, Fumes, Electrical)"
+}

@@ -1,0 +1,101 @@
+{
+  "slug": "nail-v2-30-efile-fills-repairs",
+  "moduleSlug": "nail-v2-m07-nail-art-specialty-services",
+  "title": "Electric Filing (Competency D) & Maintenance: Fills and Rebalances",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Nail Art & Specialty Services",
+  "objectives": [
+    "Select e-file bits by material and grit and set safe working speeds",
+    "Apply e-file technique rules: angle, pressure, movement, heat control",
+    "Perform fill/rebalance maintenance: remove lifted product, rebuild structure, restore the apex"
+  ],
+  "keyTerms": [
+    {
+      "term": "E-file (electric file)",
+      "definition": "A rotary machine (commonly up to 30,000\u201335,000 RPM capability) driving interchangeable bits; competency D's 'rotary abrasive wheels.'"
+    },
+    {
+      "term": "Bit families",
+      "definition": "Carbide (product removal/shaping), ceramic (cooler-running removal/refining), diamond (cuticle-area and natural-nail-adjacent work), sanding bands (single-use surface work)."
+    },
+    {
+      "term": "Working speed (training ranges)",
+      "definition": "Rough guide: product removal on enhancements ~15,000\u201325,000 RPM with carbide; refining ~8,000\u201315,000; cuticle-area diamond work ~3,000\u20138,000. Product and bit manufacturer guidance governs."
+    },
+    {
+      "term": "Rings of fire",
+      "definition": "Arc-shaped grooves burned/filed into the natural plate by a tilted bit held in one spot \u2014 a technique injury, not an accident."
+    },
+    {
+      "term": "Fill / rebalance",
+      "definition": "Maintenance at 2\u20133 weeks: remove lifted and grown-out product, re-prep the new growth, rebuild the apex at its new position."
+    }
+  ],
+  "contentHtml": "<p>Competency D names the rotary tool directly: <em>use rotary abrasive wheels to shape and smooth nails or artificial extensions</em>. The e-file is a skill multiplier \u2014 it multiplies errors at the same rate as good work, so its rules are strict.</p>\n<p><strong>Bits and speeds (training ranges \u2014 the bit and product manufacturers' guidance governs).</strong> Carbide bits (fluted metal) remove and shape enhancement product: work around 15,000\u201325,000 RPM. Ceramic bits cut similarly but run cooler \u2014 a good choice for removal near the plate. Diamond bits are for the cuticle area and gentle surface work at low speed, roughly 3,000\u20138,000 RPM. Sanding bands (mandrel-mounted, single-use) do surface work at low-to-medium speeds. Coarse bits at high speed near a natural nail are forbidden in this program: the machine does in one second what a hand file does in a minute, in both directions.</p>\n<p><strong>Technique rules.</strong> Hold the handpiece like a pen, braced, with the bit parallel to the surface being worked; keep the bit moving in smooth strokes \u2014 a stationary spinning bit digs a hole and builds heat in under two seconds. Let the bit's speed do the cutting: pressure is guidance, not force. Work in the direction that pulls debris away from the cuticle. Heat check: if the client feels warmth, you are late \u2014 stop, lift, let it cool, reduce speed or pressure. 'Rings of fire' \u2014 red arc grooves in the natural plate \u2014 come from a tilted bit edge working in one place; they grow out at 3 mm a month, signed by your technique.</p>\n<p><strong>Fills and rebalances \u2014 where enhancement clients actually live.</strong> At 2\u20133 weeks the enhancement has grown out: the apex has migrated toward the free edge (now a lever working against the nail), the cuticle area shows a ledge, and edges may lift. The maintenance sequence: assess all ten; remove lifted product (clip and file the lifted portion away \u2014 never pry a bonded area, never seal a lift); shorten and reshape; remove shine from the new growth and re-prep it; apply product to rebuild, placing the new apex back over the stress area; refine and finish. A 'fill' that only paints product over the gap without removing lift or restoring structure is how clients end up with green nails and broken plates. Full removal and a fresh set is the right call when lifting is widespread, product is old and discolored beneath, or the client wants a system change.</p><p>Competency J belongs in this lesson's family too: <em>roughen surfaces of fingernails, using abrasive wheel</em> \u2014 the signed standard's own description of rotary surface preparation. Read it with its modern limits: roughening is for enhancement prep on product and the gentlest surface work the system requires, at the low end of the speed range, with the plate's thickness as the budget you are spending. The standard names the tool; this course's numbers govern its use. When the two ever seem to conflict \u2014 an old habit says 'rough it up well,' the plate in front of you is thin \u2014 the plate wins, and you document why.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Cuticle-area diamond bit work runs at roughly:",
+        "choices": [
+          "25,000\u201330,000 RPM",
+          "3,000\u20138,000 RPM",
+          "Maximum speed",
+          "Speed doesn't matter"
+        ],
+        "answerIndex": 1,
+        "rationale": "Low speeds near skin and natural nail: ~3,000\u20138,000 RPM for diamond cuticle work.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "'Rings of fire' are caused by:",
+        "choices": [
+          "Old product",
+          "A tilted bit held in one spot, grooving the natural plate",
+          "The client's circulation",
+          "Gel polish"
+        ],
+        "answerIndex": 1,
+        "rationale": "A stationary, tilted spinning bit digs arc grooves \u2014 a technique injury.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A spinning bit held still on product will:",
+        "choices": [
+          "Polish it",
+          "Dig in and build heat in under two seconds \u2014 keep the bit moving",
+          "Cool the nail",
+          "Cure the product"
+        ],
+        "answerIndex": 1,
+        "rationale": "Constant smooth movement is the heat and gouge control.",
+        "type": "recall"
+      },
+      {
+        "prompt": "At a fill, lifted product is:",
+        "choices": [
+          "Sealed with fresh product",
+          "Removed \u2014 clip/file the lifted portion away; never pry bonded areas or seal lifts",
+          "Glued down",
+          "Covered with wrap fabric"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lifted product comes off; sealing a lift traps moisture.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The grown-out apex at three weeks is a problem because:",
+        "choices": [
+          "It looks dull",
+          "It has migrated toward the free edge and now acts as a lever against the nail; the fill must rebuild it over the stress area",
+          "It changes color",
+          "It blocks polish"
+        ],
+        "answerIndex": 1,
+        "rationale": "Rebalancing restores the apex to the stress area.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

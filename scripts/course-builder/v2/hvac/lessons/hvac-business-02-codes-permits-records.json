@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-business-02-codes-permits-records",
+  "moduleSlug": "hvac-customer-service-codes-business-practices",
+  "title": "Codes, Permits, Licensing, and Professional Records",
+  "type": "lesson",
+  "durationMinutes": 160,
+  "hourCategory": "Customer Service, Codes & Business Practices",
+  "objectives": [
+    "State which HVAC work requires permits and inspections in typical jurisdictions (new installs, replacements, fuel-gas changes) and what an inspection verifies",
+    "Identify the codes that govern daily decisions — mechanical and fuel-gas codes, electrical code for disconnects and wire sizing, and manufacturer instructions as enforceable requirements",
+    "Maintain the professional record set: EPA records, refrigerant logs, service documentation, and warranty registrations"
+  ],
+  "keyTerms": [
+    {
+      "term": "Permit and inspection",
+      "definition": "Most jurisdictions require permits for equipment installation/replacement and gas work; the inspector verifies code compliance (venting, clearances, disconnects, condensate, gas piping) — a passed inspection is part of the product sold."
+    },
+    {
+      "term": "Manufacturer instructions as code",
+      "definition": "Codes incorporate installation instructions by reference: clearances, venting tables, and sizing rules in the manual carry the force of code."
+    },
+    {
+      "term": "NEC touchpoints",
+      "definition": "The electrical code governs the HVAC disconnect within sight of the unit, wire and breaker sizing from the nameplate MCA/MOP, and working clearances at equipment."
+    },
+    {
+      "term": "MCA / MOP",
+      "definition": "Minimum Circuit Ampacity and Maximum Overcurrent Protection on the nameplate: the wire is sized to MCA, the breaker to MOP — not to the unit's running amps."
+    },
+    {
+      "term": "Refrigerant records",
+      "definition": "EPA-required logs: purchases, additions by appliance, recoveries, leak repairs, and disposal documentation, kept 3 years."
+    },
+    {
+      "term": "License scope",
+      "definition": "Working within your license and certification scope — EPA 608 for refrigerant, state/local mechanical and gas credentials where required — and never signing off work you did not do or supervise per your jurisdiction's rules."
+    }
+  ],
+  "contentHtml": "<p>Permits are not bureaucracy draped over the work; they are the mechanism that makes a stranger's inspection part of your quality system. Typical triggers: installing or replacing furnaces, air conditioners, and heat pumps; gas-line work; duct system changes; and water-heater-style replacements in many jurisdictions. What the inspector verifies is the safety skeleton of this whole course: venting category and clearances, combustion air, gas-pipe sizing and shutoffs, the disconnect within sight of the outdoor unit, condensate disposal, equipment access, and — in the jurisdictions that check — that the equipment matches the permit. A company that 'saves the customer the permit fee' is selling an uninspected gas appliance and, often, voiding the homeowner's insurance position and the equipment's warranty posture. The professional sells the permit as what it is: independent proof, filed with the city, that the work met code.</p><p>The codes themselves form a hierarchy you should be able to name: the mechanical code (IMC or the state equivalent) for equipment, ducts, and ventilation; the fuel-gas code (IFGC/NFPA 54) for piping, venting, and combustion air; the electrical code (NEC) for the circuits that feed you — including the two nameplate numbers that size them, MCA for the wire and MOP for the breaker, which is why a unit 'drawing only 14 amps' can lawfully sit on a 25-amp breaker with 12 AWG wire when its plate says MCA 18 / MOP 25; and the manufacturer's instructions, which the codes adopt by reference — a clearance or venting table in the install manual is not a suggestion, it is the code for that appliance. Local amendments sit on top, which is why the professional habit is: pull the permit, read the local amendments that touch your trade, and install to the strictest applicable line.</p><p>Records are the trade's memory, and three sets matter. EPA records: refrigerant purchases, every addition to a regulated appliance with the leak context, recoveries, and disposal documentation — three years, producible on demand. Service records: the as-found/as-left documentation from Module 10, which is simultaneously a diagnostic tool, a warranty defense, and a sales asset at replacement time ('here is seven years of this system's history' closes replacement conversations honestly). Business records: licenses and certifications current and carried, insurance certificates, warranty registrations filed for the customer (an unregistered warranty can quietly shrink from 10 years of parts coverage to 5 — a five-year gift installers forget to give), and permit/inspection history per address. The through-line of this whole module: the professional's work survives inspection — by the city, by the EPA, by the customer, and by the next technician — because it was documented as if it would be.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Wire and breaker for a new condenser are sized from:",
+        "choices": [
+          "Running amps measured on a mild day",
+          "The nameplate MCA (wire) and MOP (breaker)",
+          "Whatever is on the truck",
+          "The old unit's breaker in all cases"
+        ],
+        "answerIndex": 1,
+        "rationale": "MCA sizes conductors; MOP caps the overcurrent device.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A unit drawing 14 A sits lawfully on a 25 A breaker because:",
+        "choices": [
+          "Breakers are approximate",
+          "Its nameplate MOP is 25 — the breaker protects against short circuits and ground faults while overload protection lives in the equipment",
+          "14 A wire was unavailable",
+          "It cannot happen"
+        ],
+        "answerIndex": 1,
+        "rationale": "Nameplate MCA/MOP, set by the manufacturer's listing, govern the circuit.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Skipping a required permit to 'save the customer money' actually:",
+        "choices": [
+          "Saves money with no downside",
+          "Leaves a gas appliance uninspected, can void insurance and warranty positions, and exposes the company — the permit is part of the product",
+          "Is standard practice",
+          "Only matters on commercial work"
+        ],
+        "answerIndex": 1,
+        "rationale": "The permit is independent proof the work met code.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Manufacturer installation instructions matter legally because:",
+        "choices": [
+          "They are marketing material",
+          "Codes incorporate them by reference — clearances and venting tables carry the force of code",
+          "They are optional reading",
+          "Inspectors never check them"
+        ],
+        "answerIndex": 1,
+        "rationale": "Instructions are adopted by reference into the code framework.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An unregistered equipment warranty can cost the customer:",
+        "choices": [
+          "Nothing",
+          "Years of parts coverage (commonly 10 years registered vs 5 unregistered)",
+          "The permit",
+          "The thermostat warranty only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Registration is part of the installer's deliverable.",
+        "type": "recall"
+      }
+    ]
+  }
+}

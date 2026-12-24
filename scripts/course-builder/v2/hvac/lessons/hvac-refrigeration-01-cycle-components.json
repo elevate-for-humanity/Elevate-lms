@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-refrigeration-01-cycle-components",
+  "moduleSlug": "hvac-refrigeration-cycle-refrigerants",
+  "title": "The Refrigeration Cycle and Its Four Components",
+  "type": "lesson",
+  "durationMinutes": 260,
+  "hourCategory": "Refrigeration Cycle & Refrigerants",
+  "objectives": [
+    "Trace refrigerant through compressor, condenser, metering device, and evaporator, stating its pressure, temperature, and state at each point",
+    "Explain superheat and subcooling as the two measurements that describe what the cycle is doing at the evaporator outlet and condenser outlet",
+    "Distinguish fixed-orifice (piston) systems from TXV systems by how each meters refrigerant and what each uses as its charging method"
+  ],
+  "keyTerms": [
+    {
+      "term": "Refrigeration cycle",
+      "definition": "The loop that moves heat: evaporation absorbs heat indoors, compression lifts refrigerant temperature, condensation rejects heat outdoors, and expansion drops pressure to start again."
+    },
+    {
+      "term": "Compressor",
+      "definition": "Raises refrigerant vapor from low pressure to high pressure; the heart of the system and its most expensive component."
+    },
+    {
+      "term": "Metering device",
+      "definition": "The restriction (piston or TXV) that drops high-pressure liquid to low pressure before the evaporator, setting evaporator feed."
+    },
+    {
+      "term": "Superheat",
+      "definition": "The degrees a refrigerant vapor is heated ABOVE its saturation temperature at the evaporator outlet; proves all liquid boiled off before the compressor."
+    },
+    {
+      "term": "Subcooling",
+      "definition": "The degrees a liquid is cooled BELOW its saturation temperature at the condenser outlet; proves a solid column of liquid feeds the metering device."
+    },
+    {
+      "term": "Saturation temperature",
+      "definition": "The temperature at which a refrigerant boils or condenses at a given pressure, read from the PT chart."
+    }
+  ],
+  "contentHtml": "<p>The refrigeration cycle does one job: it moves heat from where you do not want it to where you do not care about it. Follow one molecule. In the evaporator coil indoors, cold low-pressure liquid refrigerant boils at about 40°F, absorbing heat from the air blown across the coil — that boiling IS the cooling. The vapor leaves slightly warmed above its boiling point, and that margin is SUPERHEAT: if the suction line reads 55°F while the refrigerant inside boils at 40°F, superheat is 15°F, and it is the compressor's insurance that no liquid — which cannot be compressed — reaches it. The compressor then squeezes that vapor to high pressure, raising its temperature well above the outdoor air, typically to a condensing temperature of 115–125°F on a 95°F day.</p><p>In the condenser coil outdoors, the hot high-pressure vapor gives up its heat to the outdoor air and condenses back to liquid. The liquid leaves slightly cooled below its condensing temperature — that margin is SUBCOOLING: liquid at 105°F against a condensing temperature of 118°F is 13°F of subcooling, and it guarantees the metering device receives solid liquid with no flash gas bubbles. The metering device — a fixed piston or a thermostatic expansion valve (TXV) — is a deliberate restriction: pressure crashes across it, part of the liquid flashes to vapor, and the mixture enters the evaporator cold, at about 40°F saturation, ready to boil again. Four components, four jobs: evaporator absorbs, compressor lifts, condenser rejects, metering device drops.</p><p>The metering device decides how you charge and diagnose. A piston is a fixed hole: its feed rises and falls with pressure, so superheat swings with conditions, and piston systems are charged BY SUPERHEAT against the manufacturer's chart of outdoor temperature and indoor wet-bulb. A TXV is a valve with a sensing bulb on the suction line that actively holds superheat nearly constant (typically 8–15°F) by opening and closing; because the valve controls superheat itself, charge on a TXV system is judged BY SUBCOOLING against the nameplate target, commonly 8–15°F. Mixing the methods up — charging a TXV system by superheat or a piston system by subcooling — is the most common charging error in the trade, and the next lesson makes you calculate both until the pairing is automatic.</p><p>State changes are where the energy lives. Refrigerant absorbs the most heat when it boils (latent heat) and rejects the most when it condenses; the compressor's work shows up as the temperature lift between the 40°F evaporating and the ~118°F condensing. Anything that forces the compressor to lift further — a dirty condenser raising condensing temperature, low airflow dropping evaporating temperature — raises energy use and wear while lowering capacity. Every diagnostic in this course is ultimately a question about these four components and the two margins, superheat and subcooling, that describe their health.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Superheat is measured at the:",
+        "choices": [
+          "Condenser outlet",
+          "Evaporator outlet / suction line",
+          "Liquid line at the metering device",
+          "Compressor discharge"
+        ],
+        "answerIndex": 1,
+        "rationale": "Superheat describes vapor leaving the evaporator: suction-line temperature minus saturation temperature at suction pressure.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Suction pressure corresponds to a 40°F saturation temperature and the suction line measures 55°F. Superheat is:",
+        "choices": [
+          "95°F",
+          "15°F",
+          "40°F",
+          "Cannot be determined"
+        ],
+        "answerIndex": 1,
+        "rationale": "55 − 40 = 15°F of superheat.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A TXV system is charged by ______ against the nameplate target; a piston system is charged by ______.",
+        "choices": [
+          "Superheat; subcooling",
+          "Subcooling; superheat (using the manufacturer's chart)",
+          "Weight only; pressure only",
+          "Delta T; amp draw"
+        ],
+        "answerIndex": 1,
+        "rationale": "The TXV holds superheat itself, so charge shows in subcooling. The piston cannot, so superheat is the charge indicator.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Condensing temperature is 118°F and the liquid line measures 105°F. Subcooling is:",
+        "choices": [
+          "13°F",
+          "23°F",
+          "118°F",
+          "5°F"
+        ],
+        "answerIndex": 0,
+        "rationale": "118 − 105 = 13°F of subcooling.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Why is liquid reaching the compressor so dangerous?",
+        "choices": [
+          "It cools the compressor too much",
+          "Liquid cannot be compressed; it can break valves, wash out oil, and destroy the compressor",
+          "It raises superheat",
+          "It lowers head pressure"
+        ],
+        "answerIndex": 1,
+        "rationale": "Compressors pump vapor. Liquid slugging is a mechanical killer — superheat exists to prevent it.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

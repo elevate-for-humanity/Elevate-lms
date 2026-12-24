@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-electricity-02-circuits-components",
+  "moduleSlug": "hvac-electricity-for-hvac",
+  "title": "Electricity for HVAC II: Circuits, Transformers, and Components",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Electricity for HVAC",
+  "objectives": [
+    "Distinguish series control circuits from parallel power circuits and predict the effect of any open switch in each",
+    "Explain how a 40 VA control transformer steps 240V down to 24V and calculate its maximum secondary current",
+    "Identify contactors, relays, capacitors, and sequencers by function and state the failure each one produces when it fails open or welded"
+  ],
+  "keyTerms": [
+    {
+      "term": "Control transformer",
+      "definition": "Steps line voltage (240V or 120V) down to 24V for thermostats and control boards; rated in VA (volt-amps)."
+    },
+    {
+      "term": "Contactor",
+      "definition": "A heavy-duty relay: a 24V coil pulls in contacts that switch 240V power to the compressor and condenser fan."
+    },
+    {
+      "term": "Run capacitor",
+      "definition": "Stays in the circuit while a PSC motor runs, creating the phase shift that gives the motor starting and running torque; rated in microfarads."
+    },
+    {
+      "term": "Start capacitor",
+      "definition": "A high-microfarad capacitor switched in only for starting by a potential relay; left in circuit, it overheats and fails."
+    },
+    {
+      "term": "Sequencer",
+      "definition": "A heat-actuated time-delay switch that stages electric heat strips on one at a time to limit inrush current."
+    },
+    {
+      "term": "VA rating",
+      "definition": "Volt-amps: a 40 VA transformer at 24V can supply at most 40 ÷ 24 ≈ 1.67 amps of control current."
+    }
+  ],
+  "contentHtml": "<p>An HVAC system is two electrical worlds bolted together. The power circuit is parallel, high voltage, and dumb: 240 volts waits at the contactor for permission. The control circuit is series, low voltage, and smart: 24 volts flows from the transformer through the thermostat, through every safety switch — high-pressure, low-pressure, condensate overflow, flame rollout on a furnace — and finally through the contactor coil. Series means the chain rules: any single open link, including a $12 condensate float switch tripped by a clogged drain, stops the entire cooling call. This is why 'no cool' diagnosis starts by finding WHERE the 24V chain is broken, not by replacing the most expensive part in the yard.</p><p>The transformer is the border between the worlds. A standard residential unit carries a 40 VA transformer: primary 240V (or 120V on some air handlers), secondary 24V. VA is its budget: 40 VA ÷ 24V = 1.67 amps maximum on the secondary. A contactor coil draws roughly 0.3–0.5 amps holding; add a zone panel, a Wi-Fi thermostat stealing power, and a second contactor, and an undersized or failing transformer sags below the ~19–20V a coil needs to pull in firmly — producing the classic chattering contactor that arcs its own contacts to death. Many boards protect the secondary with a 3-amp or 5-amp automotive-style fuse; a blown board fuse is a symptom of a short in the 24V wiring (a weed-eater-nicked thermostat cable is the classic), never a part to upsize.</p><p>Component failures have signatures. A contactor with pitted contacts drops voltage under load; a contactor with WELDED contacts never opens, so the compressor runs until something else stops it — a dangerous failure you find when the unit runs with the thermostat satisfied. A weak run capacitor (more than ~10% under its microfarad rating) leaves a PSC motor humming, overheating, and tripping on its internal overload, then mysteriously 'working again' after it cools — the most misdiagnosed fault in residential cooling. A failed start capacitor or stuck potential relay gives a compressor that grunts and trips in seconds. A sequencer that fails closed stages all 15 kW of heat at once and can pull 60+ amps through wiring staged for sequence; one that fails open leaves a heat call with blower only and a cold house.</p><p>Test order keeps you honest and fast: verify 24V at the transformer secondary, then walk the series chain with the meter at each switch until voltage disappears — the open device is between the last live point and the first dead one. Test capacitors by microfarad value, not by appearance alone, though bulging or leaking always condemns. And remember the safety lesson: control voltage will not shock you, but the same cabinet holds 240V that will; isolate before hands go in, test live only with rated gear.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A 40 VA transformer feeds a 24V control circuit. Its maximum secondary current is about:",
+        "choices": [
+          "0.6 A",
+          "1.67 A",
+          "4 A",
+          "40 A"
+        ],
+        "answerIndex": 1,
+        "rationale": "40 VA ÷ 24 V ≈ 1.67 A — the whole control budget.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A condensate float switch trips on a clogged drain. The whole cooling call dies because the control circuit is:",
+        "choices": [
+          "Parallel",
+          "Series — any open link stops the chain",
+          "Grounded",
+          "Overloaded"
+        ],
+        "answerIndex": 1,
+        "rationale": "Safeties are wired in series with the coil; one open switch breaks the call.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The outdoor unit keeps running after the thermostat is satisfied. The likely failed component is:",
+        "choices": [
+          "A weak run capacitor",
+          "A contactor with welded contacts",
+          "A blown 3A board fuse",
+          "An open pressure switch"
+        ],
+        "answerIndex": 1,
+        "rationale": "Welded contacts never open, so power keeps flowing regardless of the control call.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A PSC blower hums, overheats, trips its overload, then runs again after cooling. First component to test is:",
+        "choices": [
+          "The transformer",
+          "The sequencer",
+          "The run capacitor's microfarad value against its rating",
+          "The thermostat"
+        ],
+        "answerIndex": 2,
+        "rationale": "A weak run capacitor is the classic cause of exactly this cycle.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A board's 3-amp fuse keeps blowing. The correct response is:",
+        "choices": [
+          "Install a 5-amp fuse",
+          "Install a 10-amp fuse",
+          "Find the short in the 24V wiring the fuse is protecting against",
+          "Bypass the fuse"
+        ],
+        "answerIndex": 2,
+        "rationale": "The fuse is a symptom reporter; upsizing it trades a fuse for a burned board or transformer.",
+        "type": "recall"
+      }
+    ]
+  }
+}

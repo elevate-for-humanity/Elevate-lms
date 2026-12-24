@@ -1,0 +1,161 @@
+{
+  "slug": "cna-clinical-practicum-checkpoint",
+  "moduleSlug": "cna-clinical-practicum",
+  "title": "Checkpoint: Clinical Practicum (supervised, in-person)",
+  "type": "checkpoint",
+  "durationMinutes": 60,
+  "hourCategory": "Clinical Practicum (supervised, in-person)",
+  "objectives": [
+    "Demonstrate recall of the core terms and thresholds from Clinical Practicum (supervised, in-person)",
+    "Apply the safety and reporting rules from Clinical Practicum (supervised, in-person) to short scenarios",
+    "Identify any weak area in this module to review before moving on"
+  ],
+  "keyTerms": [
+    {
+      "term": "Prioritization",
+      "definition": "Ordering care by risk: airway and immediate safety first, routine comfort last — with communication."
+    },
+    {
+      "term": "Clinical judgment",
+      "definition": "Applying knowledge of the resident, the change, and the risk to choose the next action."
+    },
+    {
+      "term": "Escalation",
+      "definition": "Passing a concern up the chain of command with facts, promptly."
+    },
+    {
+      "term": "Closed-loop communication",
+      "definition": "Repeating back an instruction or report to confirm it was heard correctly."
+    },
+    {
+      "term": "Professional boundary",
+      "definition": "The limit that keeps care relationships safe — no gifts of value, no secrets, no social-media contact."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint reviews Clinical Practicum (supervised, in-person) before you move forward. It draws on every lesson in the module: the vocabulary, the numeric standards, the step sequences, and the reporting duties. Answer from the standards taught in the module — normal ranges, required frequencies, correct sequences, and the rule that the CNA observes, records, and reports. A passing score is 80%. If you miss questions, return to the lesson that taught that material and review it before continuing; the state examination and, more importantly, your residents assume this material is secure. This checkpoint is a knowledge check only: it does not establish practical competence, which is verified in person by your instructor during lab and clinical practicum.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Module checkpoint — Clinical Practicum (supervised, in-person): which statement best defines 'Prioritization'?",
+        "choices": [
+          "Ordering care by risk: airway and immediate safety first, routine comfort last — with communication.",
+          "Repeating back an instruction or report to confirm it was heard correctly.",
+          "Supervised, in-person care of real residents at a clinical site, with instructor sign-off.",
+          "A critical step in a skills evaluation whose omission fails the skill regardless of other performance."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Prioritization' is defined as: Ordering care by risk: airway and immediate safety first, routine comfort last — with communication.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Clinical Practicum (supervised, in-person): which statement best defines 'Clinical judgment'?",
+        "choices": [
+          "Applying knowledge of the resident, the change, and the risk to choose the next action.",
+          "The limit that keeps care relationships safe — no gifts of value, no secrets, no social-media contact.",
+          "An instructor's documented verification that a skill was performed to standard.",
+          "The licensed nurse supervising and evaluating students at the clinical site."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Clinical judgment' is defined as: Applying knowledge of the resident, the change, and the risk to choose the next action.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Clinical Practicum (supervised, in-person): which statement best defines 'Escalation'?",
+        "choices": [
+          "Passing a concern up the chain of command with facts, promptly.",
+          "Supervised, in-person care of real residents at a clinical site, with instructor sign-off.",
+          "A critical step in a skills evaluation whose omission fails the skill regardless of other performance.",
+          "Punctuality, uniform, honesty about limits, and respectful acceptance of correction at the site."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Escalation' is defined as: Passing a concern up the chain of command with facts, promptly.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Clinical Practicum (supervised, in-person): which statement best defines 'Closed-loop communication'?",
+        "choices": [
+          "Repeating back an instruction or report to confirm it was heard correctly.",
+          "An instructor's documented verification that a skill was performed to standard.",
+          "The licensed nurse supervising and evaluating students at the clinical site.",
+          "Ordering care by risk: airway and immediate safety first, routine comfort last — with communication."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Closed-loop communication' is defined as: Repeating back an instruction or report to confirm it was heard correctly.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Clinical Practicum (supervised, in-person): which statement best defines 'Professional boundary'?",
+        "choices": [
+          "The limit that keeps care relationships safe — no gifts of value, no secrets, no social-media contact.",
+          "A critical step in a skills evaluation whose omission fails the skill regardless of other performance.",
+          "Punctuality, uniform, honesty about limits, and respectful acceptance of correction at the site.",
+          "Applying knowledge of the resident, the change, and the risk to choose the next action."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Professional boundary' is defined as: The limit that keeps care relationships safe — no gifts of value, no secrets, no social-media contact.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Clinical Practicum (supervised, in-person): which statement best defines 'Clinical practicum'?",
+        "choices": [
+          "Supervised, in-person care of real residents at a clinical site, with instructor sign-off.",
+          "The licensed nurse supervising and evaluating students at the clinical site.",
+          "Ordering care by risk: airway and immediate safety first, routine comfort last — with communication.",
+          "Passing a concern up the chain of command with facts, promptly."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Clinical practicum' is defined as: Supervised, in-person care of real residents at a clinical site, with instructor sign-off.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Clinical Practicum (supervised, in-person): which statement best defines 'Competency sign-off'?",
+        "choices": [
+          "An instructor's documented verification that a skill was performed to standard.",
+          "Punctuality, uniform, honesty about limits, and respectful acceptance of correction at the site.",
+          "Applying knowledge of the resident, the change, and the risk to choose the next action.",
+          "Repeating back an instruction or report to confirm it was heard correctly."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Competency sign-off' is defined as: An instructor's documented verification that a skill was performed to standard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Clinical Practicum (supervised, in-person): which statement best defines 'Bold step'?",
+        "choices": [
+          "A critical step in a skills evaluation whose omission fails the skill regardless of other performance.",
+          "Ordering care by risk: airway and immediate safety first, routine comfort last — with communication.",
+          "Passing a concern up the chain of command with facts, promptly.",
+          "The limit that keeps care relationships safe — no gifts of value, no secrets, no social-media contact."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Bold step' is defined as: A critical step in a skills evaluation whose omission fails the skill regardless of other performance.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Clinical Practicum (supervised, in-person): which statement best defines 'Preceptor / clinical instructor'?",
+        "choices": [
+          "The licensed nurse supervising and evaluating students at the clinical site.",
+          "Applying knowledge of the resident, the change, and the risk to choose the next action.",
+          "Repeating back an instruction or report to confirm it was heard correctly.",
+          "Supervised, in-person care of real residents at a clinical site, with instructor sign-off."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Preceptor / clinical instructor' is defined as: The licensed nurse supervising and evaluating students at the clinical site.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Clinical Practicum (supervised, in-person): which statement best defines 'Professional conduct (clinical)'?",
+        "choices": [
+          "Punctuality, uniform, honesty about limits, and respectful acceptance of correction at the site.",
+          "Passing a concern up the chain of command with facts, promptly.",
+          "The limit that keeps care relationships safe — no gifts of value, no secrets, no social-media contact.",
+          "An instructor's documented verification that a skill was performed to standard."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Professional conduct (clinical)' is defined as: Punctuality, uniform, honesty about limits, and respectful acceptance of correction at the site.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "slug": "barber-business-02-booking-records-retail",
+  "moduleSlug": "barber-business-practices",
+  "title": "Booking, Client Records and Retail That Serves the Client",
+  "type": "lesson",
+  "durationMinutes": 160,
+  "hourCategory": "Business Practices",
+  "objectives": [
+    "Run a booking system that protects the chair: service durations, buffers, no-show and late policies stated at booking",
+    "Maintain the client record system (competency M) as a business asset: complete cards, preference notes and rebooking intervals",
+    "Recommend and sell products (competency L) ethically: needs-based recommendation, honest cosmetic claims, price stated before commitment"
+  ],
+  "keyTerms": [
+    {
+      "term": "booking buffer",
+      "definition": "The scheduled minutes between appointments for the reset (disinfection, station cleaning, record completion) — typically 5–10 minutes; a book without buffers is a book that runs late by design."
+    },
+    {
+      "term": "no-show policy",
+      "definition": "The stated rule for missed appointments (e.g., a fee or prepayment after repeated no-shows), communicated at booking and applied uniformly — a policy applied selectively is a grievance, not a policy."
+    },
+    {
+      "term": "rebooking interval",
+      "definition": "The service-specific return window given at checkout: fades ~2–3 weeks, classic cuts ~4–5 weeks, beard maintenance ~2–4 weeks — the number that keeps clients in shape and the book full."
+    },
+    {
+      "term": "client record as asset",
+      "definition": "The card system's business value: preferences, formulas, intervals and history that let any visit feel personal and any barber in the shop serve the client well."
+    },
+    {
+      "term": "needs-based retail",
+      "definition": "Recommending a product because the client's hair/scalp analysis calls for it, with cosmetic-only claims and the price stated up front (competency L done ethically)."
+    }
+  ],
+  "contentHtml": "<p>The appointment book is the shop's production schedule, and it is built from honest durations. A fade that takes 35 minutes plus a 10-minute reset is a 45-minute booking; scheduling it in 30 guarantees a day of apologies by 11 a.m. Buffers are not slack — they contain the Module 4 reset, the card entry and the late client you can still absorb. Late and no-show policies protect the same system: stated at booking ('if you're more than 10 minutes late we may need to shorten or rebook; repeated no-shows move to prepayment'), applied to everyone, and recorded factually. The goal is not punishment; it is that a chair hour given away to a no-show is an hour no paying client could buy and no wage is earned from.</p><p>The client record system (competency M) compounds in value. A complete card — services, formulas and products, preferences ('likes the fringe forward, takes a #2.5 lever-open on the sides'), intervals, life details the client shared for conversation — means the client is known, not re-interviewed, at every visit, and a colleague covering your chair can deliver 'his cut' without him. Shops are sold, in part, on their books: a clientele with records is a transferable asset; a clientele in one barber's memory retires when he does. Keep the system current at the close of every service (Module 5's rule) and stored confidentially (Module 6's rule).</p><p>Retail completes the business triangle when it is done as a service. Competency L — recommend and sell lotions, tonics and other cosmetic supplies — is performed ethically by tying every recommendation to the analysis: the pomade that holds this client's texture, the anti-flake cosmetic shampoo for his simple dandruff, each with its cosmetic effect stated plainly, its price stated before commitment, and 'no' accepted without a second pitch. The arithmetic is honest too: retail adds margin without chair time — a $18 product at a typical 40–50% retail margin contributes roughly $7–9 — but a single oversold client costs more in trust than a shelf of product earns. The barbers who sell most over a career are the ones whose recommendations were right when the client got home.</p><h3>The procedure</h3><ol><li>Build a practice day's book: six services with true durations plus 5–10-minute buffers, and mark where the day's pressure points fall.</li><li>Write the late/no-show policy script as spoken at booking, in under 30 seconds, firm and courteous.</li><li>Complete a model client card from a practice service, including preference notes and a dated rebooking interval.</li><li>Script three needs-based retail recommendations (texture product, dandruff shampoo, beard oil), each with effect and price stated and a graceful 'no' exit.</li><li>Calculate the retail margin on three shop products from their cost and shelf price.</li></ol><h3>Worked example</h3><p>Worked example — the buffer that saved the day. A book built without buffers meets a 10:00 client who arrives 12 minutes late: by noon the chair is 40 minutes behind and three clients have waited. The same book with 10-minute buffers absorbs the late arrival inside the first buffer and the reset discipline, and the day runs on time. The buffer did not create time; it decided in advance which minutes would absorb reality — the reset and record minutes, protected, instead of the next client's minutes, stolen.</p><h3>Safety and scope</h3><p>Policies protect people only when applied uniformly and recorded factually: a no-show fee waived for friends and charged to strangers is discrimination with a receipt. Client records are confidential business assets — their loss, exposure or casual discussion is a business and ethical failure, not a clerical one.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A 35-minute fade plus reset and records should be booked as:",
+        "choices": [
+          "30 minutes — work faster",
+          "45 minutes: the service plus a 5–10-minute buffer for disinfection, station reset and the card entry",
+          "60 minutes always",
+          "Back-to-back with the next client"
+        ],
+        "answerIndex": 1,
+        "rationale": "Buffers contain the reset; a book without them runs late by design.",
+        "type": "recall"
+      },
+      {
+        "prompt": "CALCULATION: A product costs the shop $9.50 and sells at $18. The margin is:",
+        "choices": [
+          "$8.50, about 47% of the selling price",
+          "$18",
+          "$9.50",
+          "$27.50"
+        ],
+        "answerIndex": 0,
+        "rationale": "18 − 9.50 = $8.50; 8.50 ÷ 18 ≈ 47%.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A needs-based retail recommendation includes:",
+        "choices": [
+          "A cure claim to close the sale",
+          "The cosmetic effect stated plainly, the price stated before commitment, and 'no' accepted without a second pitch",
+          "Pressure at the till",
+          "A discount you invent"
+        ],
+        "answerIndex": 1,
+        "rationale": "Competency L performed ethically: need, honest claim, price up front, refusal respected.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Rebooking intervals are given because:",
+        "choices": [
+          "They pressure clients",
+          "They match the service's real maintenance window (fades ~2–3 weeks, classic cuts ~4–5) and keep both the client's shape and the book healthy",
+          "The shop requires a quota",
+          "They are a sales trick"
+        ],
+        "answerIndex": 1,
+        "rationale": "Intervals are service facts stated at checkout — maintenance honesty that also fills the book.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: A regular no-shows for the third time; your policy (stated at booking) moves repeat no-shows to prepayment. A colleague suggests waiving it 'because he's a regular.' You:",
+        "choices": [
+          "Waive it — regulars are exempt",
+          "Apply the policy uniformly and courteously; selective application converts a policy into a grievance",
+          "Cancel the client entirely",
+          "Charge double next time without telling him"
+        ],
+        "answerIndex": 1,
+        "rationale": "Uniform application is what makes a policy fair and defensible.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The client record system's business value is that it:",
+        "choices": [
+          "Lets the shop sell client data",
+          "Makes the clientele a transferable, known asset — preferences and formulas any barber in the shop can serve from",
+          "Replaces consultation",
+          "Is only for disputes"
+        ],
+        "answerIndex": 1,
+        "rationale": "Records make clients known at every visit and the book valuable beyond one barber's memory.",
+        "type": "recall"
+      }
+    ]
+  }
+}

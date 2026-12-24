@@ -1,0 +1,106 @@
+{
+  "slug": "ai-v2-02-how-llms-work",
+  "moduleSlug": "ai-foundations",
+  "title": "How Large Language Models Work: Tokens, Training, and Prediction",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "AI & Machine Learning Foundations",
+  "objectives": [
+    "Describe next-token prediction and explain why it produces fluent text without guaranteeing true text",
+    "Explain embeddings and attention in working terms an engineer can use when debugging retrieval and context problems",
+    "Predict the effect of temperature and context-window limits on a given workload",
+    "Explain why a model hallucinates: the training objective rewards plausible continuation, not verified fact"
+  ],
+  "keyTerms": [
+    {
+      "term": "Next-token prediction",
+      "definition": "The training objective of an LLM: given a sequence of tokens, predict the most probable next token. Fluency comes from this objective; factual reliability does not."
+    },
+    {
+      "term": "Embedding",
+      "definition": "A vector of numbers representing the meaning of a token, sentence, or document, positioned so that similar meanings sit near each other. Embeddings power search and retrieval."
+    },
+    {
+      "term": "Attention",
+      "definition": "The mechanism that lets the model weigh which earlier tokens matter for the next prediction. Attention is why a model can connect a pronoun to a name three paragraphs earlier \u2014 and why very long contexts dilute focus."
+    },
+    {
+      "term": "Context window",
+      "definition": "The maximum number of tokens the model can consider in one call \u2014 input plus output. Anything outside the window does not exist for that call."
+    },
+    {
+      "term": "Temperature",
+      "definition": "A sampling control: low temperature makes output more deterministic and repetitive; high temperature makes it more varied and less predictable. It does not make the model smarter or more truthful."
+    },
+    {
+      "term": "Hallucination",
+      "definition": "Fluent output that is not supported by fact or source material. A predictable consequence of the prediction objective, managed by grounding and verification \u2014 never fully eliminated by prompting."
+    }
+  ],
+  "contentHtml": "<p>A large language model does one thing: it predicts the next token. Trained on enormous text corpora, it learns statistical patterns of language so well that predicting the next token, repeatedly, produces essays, code, and dialogue. Everything an LLM does well \u2014 and everything it does badly \u2014 follows from that single objective. It writes fluently because fluent text is what probable continuations look like. It invents a court case citation because a plausible-looking citation is a probable continuation in a legal brief, and the objective never asked whether the case exists.</p><p>Under the hood, tokens become embeddings: vectors, lists of numbers, that place meaning in geometric space. 'Invoice', 'bill', and 'payment due' end up near each other; 'invoice' and 'banana' do not. Attention then lets each position in the sequence weigh every earlier position when predicting what comes next, which is how the model resolves 'the bank raised its rates' differently from 'the bank of the river'. You will use embeddings directly in Module 5 for retrieval; attention matters to you now because it explains the context window's soft failure mode: as input grows, attention spreads thinner, instructions buried in the middle of a long prompt get less weight, and quality quietly degrades before you hit any hard limit.</p><p>The context window is a hard budget. A model with a 128,000-token window accepts input plus output within that total; a document set of 200,000 tokens does not fit, no matter how you ask. Engineers manage the budget deliberately: summarise before passing forward, retrieve only the relevant chunks (Module 5), and put the instruction that matters most at the start or the end of the prompt, where attention is strongest \u2014 never buried in the middle of a data dump.</p><p>Sampling controls shape output character. Temperature rescales the probability distribution before a token is chosen: at temperature 0 the model nearly always picks the most probable token (good for extraction, classification, and any output a test must reproduce); at 0.8\u20131.0 it samples widely (good for brainstorming, bad for JSON your parser must read). A worked rule: if another program consumes the output, run low temperature and validate the schema anyway; if a human consumes it for ideas, higher temperature is a legitimate choice. What temperature never does is change what the model knows.</p><p>Hold the central fact plainly: the model is a prediction engine, not a knowledge base with a lookup guarantee. It has no internal flag separating 'I read this' from 'this sounds right'. That is not a defect to prompt away; it is the architecture. Your job as an engineer is to build the systems around it \u2014 grounding in retrieved sources, verification against independent records, and honest uncertainty in the interface \u2014 that make a prediction engine safe to deploy. Modules 3 and 7 turn that into procedure.</p><ol><li>State the training objective in one sentence and derive one strength and one failure mode from it.</li><li>Measure a sample document with a tokenizer and compare it against the model's context window before designing the feature.</li><li>Choose temperature by consumer: low when software parses the output, higher when a human judges ideas.</li><li>Place the critical instruction at the start or end of a long prompt, never in the middle of pasted data.</li></ol><pre><code># Same prompt, different sampling: why machine-consumed output runs cold\nresponse_cold = client.chat.completions.create(\n    model=&quot;example-llm&quot;,\n    temperature=0,            # near-deterministic: extraction, classification\n    messages=[{&quot;role&quot;: &quot;user&quot;,\n               &quot;content&quot;: &quot;Extract the invoice total as JSON only.&quot;}])\n\nresponse_warm = client.chat.completions.create(\n    model=&quot;example-llm&quot;,\n    temperature=0.9,          # varied: brainstorming names a human will judge\n    messages=[{&quot;role&quot;: &quot;user&quot;,\n               &quot;content&quot;: &quot;Suggest 10 names for a community bakery.&quot;}])\n# Temperature changes variety. It never changes what the model knows.</code></pre><p>A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Why does an LLM sometimes invent a realistic-looking but nonexistent reference?",
+        "choices": [
+          "It searches a database and the database is corrupted",
+          "Its objective is probable continuation; a plausible citation is a probable continuation, and nothing in the objective verifies existence",
+          "High temperature deletes facts from its weights",
+          "References are stored as embeddings and decay over time"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hallucination follows from next-token prediction. Grounding and verification are the countermeasures.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your parser fails on malformed JSON roughly 1 time in 20 at temperature 0.8. First change?",
+        "choices": [
+          "Raise temperature to 1.2 for more creativity",
+          "Lower temperature toward 0 and validate the schema with a retry",
+          "Increase the context window",
+          "Fine-tune the model on JSON"
+        ],
+        "answerIndex": 1,
+        "rationale": "Machine-consumed output runs cold and validated. Temperature controls variety, not knowledge.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A 200,000-token document set must be used with a 128,000-token window model. Which plan works?",
+        "choices": [
+          "Send it anyway; the model reads the most important parts",
+          "Retrieve or summarise down to the relevant sections so input plus output fits the window",
+          "Set temperature to 0 so tokens compress",
+          "Split the document across two user accounts"
+        ],
+        "answerIndex": 1,
+        "rationale": "The window is a hard budget. Retrieval (Module 5) and summarisation are how engineers live inside it.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Embeddings place which pair closest together?",
+        "choices": [
+          "'invoice' and 'banana'",
+          "'invoice' and 'payment due'",
+          "'invoice' and 'invoice' spelled backwards",
+          "Embeddings are random per call"
+        ],
+        "answerIndex": 1,
+        "rationale": "Embeddings encode meaning geometrically; near-synonyms sit near each other, which is what makes vector search work.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A long prompt's key instruction sits in the middle of 40 pages of pasted logs and is often ignored. Best fix?",
+        "choices": [
+          "Repeat the whole log twice",
+          "Move the instruction to the start or end and trim the logs to the relevant lines",
+          "Raise temperature",
+          "Ask the model to try harder in the instruction"
+        ],
+        "answerIndex": 1,
+        "rationale": "Attention dilutes mid-context. Placement plus trimming beats pleading.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

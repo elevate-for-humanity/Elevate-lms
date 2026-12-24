@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-law-01-indiana-licensing",
+  "moduleSlug": "state-laws-licensing",
+  "title": "Indiana Esthetician Licensing: Requirements and the PLA",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "State Laws & Licensing Requirements",
+  "objectives": [
+    "State the Indiana licensing pathway for estheticians and the roles of the PLA and the State Board",
+    "Distinguish apprenticeship completion from state licensure — two separate finish lines",
+    "Locate and verify current requirements from official sources rather than memory"
+  ],
+  "keyTerms": [
+    {
+      "term": "Indiana Professional Licensing Agency (PLA)",
+      "definition": "The state agency administering professional licenses, including esthetician licenses, under its boards."
+    },
+    {
+      "term": "State Board of Cosmetology and Barber Examiners",
+      "definition": "The Indiana board overseeing cosmetology and esthetician licensure and rules (820 IAC)."
+    },
+    {
+      "term": "License requirements",
+      "definition": "The education, examination, age, and application conditions Indiana sets for an esthetician license — verified from current PLA sources."
+    },
+    {
+      "term": "Registered apprenticeship completion",
+      "definition": "Finishing the RAPIDS program's competencies and 300 RTI hours; a program record, distinct from the state license."
+    },
+    {
+      "term": "Examination",
+      "definition": "The state-required licensing examination(s) administered through the board's designated testing route."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Two finish lines govern your career, and confusing them misleads clients and employers. Finish line one is this program: the signed Appendix A for Esthetician (RAPIDS 2089CB) — 20 competencies (A–T) and 300 hours of related instruction, recorded by the sponsor. Finish line two is the Indiana esthetician license, issued by the Professional Licensing Agency under the State Board of Cosmetology and Barber Examiners, on the state's own conditions: approved education, examination, application, and fees as current Indiana law and rule (IC 25-8 and 820 IAC) provide. Completing the apprenticeship supports the licensing pathway the state recognizes; it does not itself print a license, and no one in this program may tell a student otherwise.</p><h2>In Depth</h2><p>Because requirements change, the professional skill is verification, not memorization. The authoritative sources are the PLA's esthetician licensing page, the board's statutes and rules (IC 25-8; 820 IAC), and written board or PLA guidance — in that order. Check them when you apply, when you renew, and whenever a client or employer asks a licensing question you are not certain of. Note the date you verified; a requirement quoted from a two-year-old screenshot is a rumor with a timestamp. This lesson deliberately teaches the structure and the sources rather than a table of figures that could age out from under you.</p><h2>Procedure and Practice Sequence</h2><ol><li>Write the two finish lines in your own words, one sentence each, and what document proves each.</li><li>Find the PLA esthetician page (official source) and record three facts from it with today's verification date: an education condition, the examination route, and one application item.</li><li>A salon offers you work 'since you've basically finished.' State the correction: services requiring a license wait for the license itself.</li><li>List the three authoritative sources in verification order.</li></ol><h2>Safety, Scope, and Correction</h2><p>Practicing beyond your authorization — performing licensed services before the license issues, or after it lapses — is the violation that ends careers at the starting line. When in doubt, the answer is the PLA's current text, not a coworker's confidence.</p><h2>Worked Example</h2><p>A graduate completes her 20 competencies and 300 RTI hours and updates her social profile to 'Licensed Esthetician.' You correct it the same day: she is a program completer and license applicant until the PLA issues the license, and the profile changes then — a distinction that protects her and the public.</p><h2>Supervised Practice</h2><p>Write the two-finish-lines summary and complete the PLA verification record with dated facts. Trainer checks the sources are official and current.</p><h2>Key Terms Review</h2><ul><li><strong>Indiana Professional Licensing Agency (PLA)</strong> — The state agency administering professional licenses, including esthetician licenses, under its boards.</li><li><strong>State Board of Cosmetology and Barber Examiners</strong> — The Indiana board overseeing cosmetology and esthetician licensure and rules (820 IAC).</li><li><strong>License requirements</strong> — The education, examination, age, and application conditions Indiana sets for an esthetician license — verified from current PLA sources.</li><li><strong>Registered apprenticeship completion</strong> — Finishing the RAPIDS program's competencies and 300 RTI hours; a program record, distinct from the state license.</li><li><strong>Examination</strong> — The state-required licensing examination(s) administered through the board's designated testing route.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Apprenticeship completion and state licensure are:",
+        "choices": [
+          "The same event",
+          "Interchangeable credentials",
+          "Both issued by the sponsor",
+          "Two separate finish lines — the program record and the PLA-issued license"
+        ],
+        "answerIndex": 3,
+        "rationale": "Program completion supports the pathway; the state issues the license.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A completer advertises herself as 'Licensed Esthetician' before the PLA issues her license. This is:",
+        "choices": [
+          "Fine if she passed her exams",
+          "A marketing choice",
+          "Misrepresentation that must be corrected immediately",
+          "Acceptable shorthand"
+        ],
+        "answerIndex": 2,
+        "rationale": "Titles follow issued credentials, not completed coursework.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The authoritative source for current licensing requirements is:",
+        "choices": [
+          "Last year's class notes",
+          "A product company's education page",
+          "The PLA and the board's current statute and rules",
+          "A coworker's memory"
+        ],
+        "answerIndex": 2,
+        "rationale": "Licensing facts are verified from the issuing authority's current texts.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Indiana Professional Licensing Agency (PLA)\"?",
+        "choices": [
+          "Finishing the RAPIDS program's competencies and 300 RTI hours; a program record, distinct from the state license.",
+          "The state agency administering professional licenses, including esthetician licenses, under its boards.",
+          "The Indiana board overseeing cosmetology and esthetician licensure and rules (820 IAC).",
+          "The education, examination, age, and application conditions Indiana sets for an esthetician license — verified from current PLA sources."
+        ],
+        "answerIndex": 1,
+        "rationale": "Indiana Professional Licensing Agency (PLA): The state agency administering professional licenses, including esthetician licenses, under its boards.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"State Board of Cosmetology and Barber Examiners\"?",
+        "choices": [
+          "The Indiana board overseeing cosmetology and esthetician licensure and rules (820 IAC).",
+          "The state agency administering professional licenses, including esthetician licenses, under its boards.",
+          "The education, examination, age, and application conditions Indiana sets for an esthetician license — verified from current PLA sources.",
+          "Finishing the RAPIDS program's competencies and 300 RTI hours; a program record, distinct from the state license."
+        ],
+        "answerIndex": 0,
+        "rationale": "State Board of Cosmetology and Barber Examiners: The Indiana board overseeing cosmetology and esthetician licensure and rules (820 IAC).",
+        "type": "recall"
+      }
+    ]
+  }
+}

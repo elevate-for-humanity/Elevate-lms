@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-skin-10-environment-seasons",
+  "moduleSlug": "skin-types-conditions-product-selection",
+  "title": "Environment, Seasons, and Skin Planning",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "hourCategory": "Skin Types, Conditions & Product Selection",
+  "objectives": [
+    "Adjust plans for humidity, cold, UV index, and indoor heating/cooling effects on skin",
+    "Build seasonal plan reviews into the client calendar — what changes, what never changes",
+    "Counsel clients on environmental protection with accurate, modest claims"
+  ],
+  "keyTerms": [
+    {
+      "term": "UV index",
+      "definition": "A daily forecast scale of UV intensity; protection urgency rises from index 3 upward."
+    },
+    {
+      "term": "Seasonal adjustment",
+      "definition": "Planned changes to a regimen as climate shifts — richer moisturizers in dry cold, lighter vehicles in humid heat."
+    },
+    {
+      "term": "Humectant draw",
+      "definition": "In very dry air, humectants without an occlusive seal can leave skin feeling tighter; vehicles are matched to climate."
+    },
+    {
+      "term": "Environmental exposure history",
+      "definition": "The sun, wind, and occupational exposure record that forms part of a complete skin history."
+    },
+    {
+      "term": "Seasonal review",
+      "definition": "The planned twice-yearly plan review — in Indiana, roughly October and April — that adjusts vehicles and frequency to the coming climate."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Skin lives in weather, and plans that ignore climate fail on schedule. Winter in Indiana means cold outdoor air, heated indoor air at low humidity, and a barrier losing water at both ends of the day: plans answer with richer cream vehicles, gentler cleansing frequency, and humectants sealed under an occlusive layer. Summer reverses the vehicle logic — gel and lotion textures, the same SPF discipline at higher UV indices, and sweat-and-sunscreen reapplication teaching for outdoor workers and athletes. The constants never change with season: daily photoprotection (UVA passes clouds and windows year-round), the contraindication screen, and barrier respect.</p><h2>In Depth</h2><p>Build the review into the calendar rather than the crisis: at the season turns — roughly October and April in Indiana — each regular client's plan gets a 5-minute environmental review at her visit: vehicle weight, cleansing frequency, SPF product and dose, and any exposure changes (new outdoor job, winter sports, a sunny vacation, which also re-times exfoliation series away from the weeks around intense sun). Vacation planning is a genuine esthetic service: pre-trip, hold aggressive treatments about 2 weeks out; post-trip, assess sun response before resuming actives. Modest, accurate counsel — 'we adjust the plan to the season; we do not chase the weather daily' — keeps clients compliant instead of anxious.</p><h2>Procedure and Practice Sequence</h2><ol><li>Write the winter and summer versions of one practice client's plan, changing only vehicle, cleansing frequency, and protection details — and state what stayed constant.</li><li>A client travels to high UV in 10 days and is mid-peel-series. State the adjustment and its timing logic.</li><li>Set the two seasonal review months for a client book and write the 5-minute review checklist.</li><li>Check today's UV index from an official source and write the protection counsel it calls for at index 3 versus index 8.</li></ol><h2>Safety, Scope, and Correction</h2><p>Sun advice is health advice with a legal shadow: you teach protection and behavior, you never estimate a client's skin-cancer risk or interpret her lesions beyond the describe-and-refer rule from the disorders lessons.</p><h2>Worked Example</h2><p>A client's barrier fails every January and she buys a new 'miracle' product each year. The seasonal review replaces the annual crisis: in October her plan shifts to a cream vehicle, once-daily gentle cleansing, and a sealed humectant step — and January passes without the flare or the purchase.</p><h2>Supervised Practice</h2><p>Produce the two seasonal plan versions, the vacation adjustment, and the review checklist. Trainer checks that constants (SPF, screening) survived both versions.</p><h2>Key Terms Review</h2><ul><li><strong>UV index</strong> — A daily forecast scale of UV intensity; protection urgency rises from index 3 upward.</li><li><strong>Seasonal adjustment</strong> — Planned changes to a regimen as climate shifts — richer moisturizers in dry cold, lighter vehicles in humid heat.</li><li><strong>Humectant draw</strong> — In very dry air, humectants without an occlusive seal can leave skin feeling tighter; vehicles are matched to climate.</li><li><strong>Environmental exposure history</strong> — The sun, wind, and occupational exposure record that forms part of a complete skin history.</li><li><strong>Seasonal review</strong> — The planned twice-yearly plan review — in Indiana, roughly October and April — that adjusts vehicles and frequency to the coming climate.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In dry winter air, humectants perform best when:",
+        "choices": [
+          "Replaced by acids",
+          "Applied to dry skin only",
+          "Sealed under an occlusive or cream layer",
+          "Used alone in large amounts"
+        ],
+        "answerIndex": 2,
+        "rationale": "Without a seal in dry air, humectant water escapes; vehicle logic is climate logic.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client leaves for high-UV travel in 10 days, mid-peel-series. You should:",
+        "choices": [
+          "Complete two extra peels before departure",
+          "Cancel her SPF to 'build tolerance'",
+          "Proceed unchanged",
+          "Hold aggressive treatments until after the trip and reassess sun response before resuming"
+        ],
+        "answerIndex": 3,
+        "rationale": "Aggressive work sits about 2 weeks away from intense sun exposure on either side.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which items never change with the season?",
+        "choices": [
+          "Daily photoprotection, the contraindication screen, and barrier respect",
+          "Moisturizer vehicle",
+          "Cleansing frequency",
+          "Product textures"
+        ],
+        "answerIndex": 0,
+        "rationale": "Constants are safety and protection; variables are vehicles and frequency.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"UV index\"?",
+        "choices": [
+          "The sun, wind, and occupational exposure record that forms part of a complete skin history.",
+          "A daily forecast scale of UV intensity; protection urgency rises from index 3 upward.",
+          "Planned changes to a regimen as climate shifts — richer moisturizers in dry cold, lighter vehicles in humid heat.",
+          "In very dry air, humectants without an occlusive seal can leave skin feeling tighter; vehicles are matched to climate."
+        ],
+        "answerIndex": 1,
+        "rationale": "UV index: A daily forecast scale of UV intensity; protection urgency rises from index 3 upward.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Seasonal adjustment\"?",
+        "choices": [
+          "A daily forecast scale of UV intensity; protection urgency rises from index 3 upward.",
+          "In very dry air, humectants without an occlusive seal can leave skin feeling tighter; vehicles are matched to climate.",
+          "The sun, wind, and occupational exposure record that forms part of a complete skin history.",
+          "Planned changes to a regimen as climate shifts — richer moisturizers in dry cold, lighter vehicles in humid heat."
+        ],
+        "answerIndex": 3,
+        "rationale": "Seasonal adjustment: Planned changes to a regimen as climate shifts — richer moisturizers in dry cold, lighter vehicles in humid heat.",
+        "type": "recall"
+      }
+    ]
+  }
+}

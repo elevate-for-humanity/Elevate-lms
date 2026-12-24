@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-skin-08-active-ingredients",
+  "moduleSlug": "skin-types-conditions-product-selection",
+  "title": "Active Ingredients in Practice: Retinoids, Vitamin C, Niacinamide, and Peptides",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "hourCategory": "Skin Types, Conditions & Product Selection",
+  "objectives": [
+    "State what each major active family does, its typical use strengths, and its irritation profile",
+    "Sequence actives into regimens without stacking conflicts",
+    "Recognize overuse presentations and execute the step-back protocol"
+  ],
+  "keyTerms": [
+    {
+      "term": "Retinoid",
+      "definition": "A vitamin A derivative that speeds surface renewal and supports collagen over time; increases sun sensitivity and initial irritation risk."
+    },
+    {
+      "term": "Vitamin C (L-ascorbic acid)",
+      "definition": "An antioxidant active used for brightness and photoprotection support; effective formulas are commonly 10–20% and pH-dependent."
+    },
+    {
+      "term": "Niacinamide",
+      "definition": "Vitamin B3, used at commonly 2–5% for barrier support, tone, and sebum appearance."
+    },
+    {
+      "term": "Peptide",
+      "definition": "Short amino-acid chains used in firming-appearance products; gentle and combinable with most actives."
+    },
+    {
+      "term": "Active stacking",
+      "definition": "Layering multiple potent actives at once — the most common cause of self-inflicted barrier damage in home care."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Actives are where home care succeeds or injures, and each family has a working profile. Retinoids speed renewal — pea-sized amount for the whole face, started 2–3 nights weekly and built as tolerated, with moisturizer buffering ('sandwiching') for sensitive skin, and mandatory daytime SPF because renewal thins the surface temporarily. Vitamin C serums at 10–20% L-ascorbic acid are morning antioxidants under sunscreen; stinging and orange oxidation (a darkened, rusty serum) mark a formula to replace. Niacinamide at 2–5% is the diplomat — barrier-friendly, tone-supporting, combinable with nearly everything. Peptides are gentle finishers. The skill is not collecting actives; it is assigning each one a job, a night, and a dose.</p><h2>In Depth</h2><p>Conflicts are scheduling problems. Retinoid nights and acid nights alternate rather than stack. Vitamin C lives in the morning, retinoids at night, niacinamide wherever a gap needs filling. Introduce one active at a time on the 2-week rule from the product-selection lesson, and teach the step-back protocol for overuse: when stinging, flaking, and new sensitivity arrive together, actives pause entirely, the routine returns to cleanser–moisturizer–SPF basics for 2 weeks, and reintroduction happens one product at half frequency. Clients overuse because each product promised speed; your plan's pacing is the professionalism they are paying for.</p><h2>Procedure and Practice Sequence</h2><ol><li>Build a 7-night active schedule for a client using a retinoid and an AHA: alternate nights, two rest nights, with the pea-sized retinoid dose written in.</li><li>Sort six actives into morning / evening / either with one-line reasons.</li><li>A client's vitamin C serum has turned dark orange-brown. State the decision and the client explanation.</li><li>Write the step-back protocol as a client instruction card: pause, basics, duration, reintroduction rule.</li></ol><h2>Safety, Scope, and Correction</h2><p>Pregnancy changes the retinoid answer entirely: topical retinoids are avoided in pregnancy as a standard precaution — screen for it in consultation, substitute the plan (for example niacinamide-based), and document the substitution.</p><h2>Worked Example</h2><p>A client using nightly retinoid plus daily acid toner plus a vitamin C serum presents with stinging and flakes. You run the step-back: all actives paused, basics only for 2 weeks, then the retinoid alone at 2 nights weekly — and her barrier, not her product shelf, sets the pace from here.</p><h2>Supervised Practice</h2><p>Produce the 7-night schedule, the morning/evening sort, and the step-back instruction card. Trainer checks the schedule for stacking conflicts.</p><h2>Key Terms Review</h2><ul><li><strong>Retinoid</strong> — A vitamin A derivative that speeds surface renewal and supports collagen over time; increases sun sensitivity and initial irritation risk.</li><li><strong>Vitamin C (L-ascorbic acid)</strong> — An antioxidant active used for brightness and photoprotection support; effective formulas are commonly 10–20% and pH-dependent.</li><li><strong>Niacinamide</strong> — Vitamin B3, used at commonly 2–5% for barrier support, tone, and sebum appearance.</li><li><strong>Peptide</strong> — Short amino-acid chains used in firming-appearance products; gentle and combinable with most actives.</li><li><strong>Active stacking</strong> — Layering multiple potent actives at once — the most common cause of self-inflicted barrier damage in home care.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The correct retinoid amount for the whole face is:",
+        "choices": [
+          "A dime-sized amount per cheek",
+          "As much as the skin absorbs",
+          "A full dropper",
+          "A pea-sized amount"
+        ],
+        "answerIndex": 3,
+        "rationale": "More retinoid buys irritation, not speed; a pea-sized amount covers the face.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Stinging, flaking, and new sensitivity arrive together after a client stacked three actives. The protocol is:",
+        "choices": [
+          "Pause all actives, return to basics for 2 weeks, reintroduce one at a time at half frequency",
+          "Add a fourth soothing active",
+          "Push through — it means it is working",
+          "Stop only the cheapest product"
+        ],
+        "answerIndex": 0,
+        "rationale": "The step-back protocol treats barrier overuse by subtraction and paced reintroduction.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A client is pregnant and using a topical retinoid. You should:",
+        "choices": [
+          "Advise pausing it as a standard precaution, substitute a pregnancy-appropriate plan, and document",
+          "Continue at half dose",
+          "Switch to nightly use",
+          "Ignore it — topical does not count"
+        ],
+        "answerIndex": 0,
+        "rationale": "Topical retinoids are avoided in pregnancy as a standard precaution.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Retinoid\"?",
+        "choices": [
+          "An antioxidant active used for brightness and photoprotection support; effective formulas are commonly 10–20% and pH-dependent.",
+          "Vitamin B3, used at commonly 2–5% for barrier support, tone, and sebum appearance.",
+          "Short amino-acid chains used in firming-appearance products; gentle and combinable with most actives.",
+          "A vitamin A derivative that speeds surface renewal and supports collagen over time; increases sun sensitivity and initial irritation risk."
+        ],
+        "answerIndex": 3,
+        "rationale": "Retinoid: A vitamin A derivative that speeds surface renewal and supports collagen over time; increases sun sensitivity and initial irritation risk.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Vitamin C (L-ascorbic acid)\"?",
+        "choices": [
+          "A vitamin A derivative that speeds surface renewal and supports collagen over time; increases sun sensitivity and initial irritation risk.",
+          "Vitamin B3, used at commonly 2–5% for barrier support, tone, and sebum appearance.",
+          "Short amino-acid chains used in firming-appearance products; gentle and combinable with most actives.",
+          "An antioxidant active used for brightness and photoprotection support; effective formulas are commonly 10–20% and pH-dependent."
+        ],
+        "answerIndex": 3,
+        "rationale": "Vitamin C (L-ascorbic acid): An antioxidant active used for brightness and photoprotection support; effective formulas are commonly 10–20% and pH-dependent.",
+        "type": "recall"
+      }
+    ]
+  }
+}

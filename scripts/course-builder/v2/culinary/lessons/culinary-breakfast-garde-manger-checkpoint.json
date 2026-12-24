@@ -1,0 +1,165 @@
+{
+  "slug": "culinary-breakfast-garde-manger-checkpoint",
+  "moduleSlug": "culinary-breakfast-garde-manger",
+  "title": "Breakfast & Garde Manger — Module Checkpoint",
+  "type": "checkpoint",
+  "durationMinutes": 600,
+  "hourCategory": "Breakfast & Garde Manger",
+  "objectives": [
+    "Demonstrate consolidated command of Breakfast & Garde Manger across all of the module's lessons",
+    "Apply the module's temperatures, dimensions, ratios and standards under checkpoint conditions",
+    "Identify personal gaps in this module and record a correction plan in the station log"
+  ],
+  "keyTerms": [
+    {
+      "term": "Omelet (French vs American)",
+      "definition": "The French omelet is rolled, pale, and creamy-centered (baveuse); the American is folded in half, lightly browned, and filled — different standards, both correct."
+    },
+    {
+      "term": "Soft-, medium-, hard-boiled (in shell)",
+      "definition": "Timed from a boil or steam start: about 6 minutes soft, 8–9 medium, 11–12 hard for large eggs, then shocked or cooled."
+    },
+    {
+      "term": "Egg safety standards",
+      "definition": "Eggs cooked to 145°F for immediate service; 155°F when cooked and held for service (buffet eggs); pooled eggs are high-risk and pasteurized eggs are required for raw or lightly cooked preparations for highly susceptible populations."
+    },
+    {
+      "term": "Emulsion (egg-based)",
+      "definition": "Egg yolks stabilize hollandaise and mayonnaise; the yolk's lecithin is the emulsifier — the science behind two modules of sauces."
+    },
+    {
+      "term": "Griddle standard",
+      "definition": "Pancakes and French toast cooked on a 350–375°F griddle; bubbles set at the edges signal the flip for pancakes."
+    },
+    {
+      "term": "Home fries / hash browns",
+      "definition": "Breakfast potatoes cooked from par-cooked or raw potato respectively; crispness requires dry potato and an uncrowded hot pan or griddle."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint closes the Breakfast & Garde Manger module. It is taken under supervised conditions and draws on every lesson in the module; a passing score is 80 percent, and any missed standard is re-studied and re-checked with the instructor before the next module's lab work begins. The checkpoint does not replace the instructor's in-person sign-off on your station logs — it verifies the knowledge those sign-offs rest on.</p><p>Module review: Eggs and Breakfast Cookery: Breakfast is the fastest service in the kitchen and eggs are its least forgiving product: the distance between a perfect scrambled egg and a rubbery one is about ninety seconds and ten degrees. The principles are few and. Salads, Dressings and Sandwiches — Garde Manger I: The garde manger station is the cold kitchen, and its discipline is temperature and timing: everything is held at 41°F or below, dressed at the last defensible moment, and built so components keep their identities. The v. Charcuterie and Cold Appetizers — Garde Manger II: Garde manger's second half is preservation craft: charcuterie began as the technology for keeping meat safe before refrigeration, and its techniques — salting, curing, confit in fat, emulsified forcemeats — still run on .</p><p>Before you begin, rebuild the module's key numbers from memory — temperatures, dimensions, ratios and times — and compare them against your station log. Answer from the standards, show calculation work where a question asks for it, and record your result and your correction plan in the workbook section for this checkpoint.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Breakfast & Garde Manger checkpoint: Which term is defined as follows? \"A stable oil-in-water (or water-in-oil) emulsion such as mayonnaise — oil added drop by drop, then in a thin stream, to a yolk base.\"",
+        "choices": [
+          "Mise en bouche / amuse",
+          "Emulsified dressing",
+          "Nitrite curing salts",
+          "Griddle standard"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Emulsified dressing in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Breakfast & Garde Manger checkpoint: Which term is defined as follows? \"The branch of the cold kitchen devoted to prepared meat products — pâtés, terrines, rillettes, sausages and cured meats.\"",
+        "choices": [
+          "Charcuterie",
+          "Home fries / hash browns",
+          "Garde manger",
+          "Nitrite curing salts"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Charcuterie in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Breakfast & Garde Manger checkpoint: Which term is defined as follows? \"A forcemeat or layered preparation cooked in a mold (also called a terrine), chilled, unmolded and sliced.\"",
+        "choices": [
+          "Terrine",
+          "Egg safety standards",
+          "Omelet (French vs American)",
+          "Garde manger"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Terrine in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Breakfast & Garde Manger checkpoint: Which term is defined as follows? \"Eggs cooked to 145°F for immediate service; 155°F when cooked and held for service (buffet eggs); pooled eggs are high-risk and pasteurized eggs are required for raw or lightly cooked preparations for highly susceptible populations.\"",
+        "choices": [
+          "Rillettes",
+          "Soft-, medium-, hard-boiled (in shell)",
+          "Egg safety standards",
+          "Mise en bouche / amuse"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Egg safety standards in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Breakfast & Garde Manger checkpoint: Which term is defined as follows? \"The cold kitchen — salads, dressings, cold appetizers, sandwiches, and historically charcuterie — and the cook who runs it.\"",
+        "choices": [
+          "Forcemeat",
+          "Vinaigrette ratio",
+          "Mise en bouche / amuse",
+          "Garde manger"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Garde manger in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Breakfast & Garde Manger checkpoint: Which term is defined as follows? \"Egg yolks stabilize hollandaise and mayonnaise; the yolk's lecithin is the emulsifier — the science behind two modules of sauces.\"",
+        "choices": [
+          "Nitrite curing salts",
+          "Emulsion (egg-based)",
+          "Composed salad",
+          "Rillettes"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Emulsion (egg-based) in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Breakfast & Garde Manger checkpoint: Which term is defined as follows? \"Bringing cheese to room temperature for about 30–60 minutes before service so texture and flavor open; done within food-safety time limits.\"",
+        "choices": [
+          "Bound salad",
+          "Charcuterie",
+          "Terrine",
+          "Tempering (cheese service)"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Tempering (cheese service) in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Breakfast & Garde Manger checkpoint: Which term is defined as follows? \"The French omelet is rolled, pale, and creamy-centered (baveuse); the American is folded in half, lightly browned, and filled — different standards, both correct.\"",
+        "choices": [
+          "Mise en bouche / amuse",
+          "Composed salad",
+          "Omelet (French vs American)",
+          "Garde manger"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Omelet (French vs American) in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Breakfast & Garde Manger checkpoint: Which term is defined as follows? \"Curing salts (such as Prague powder) measured precisely by weight for cured products; they are functional chemicals with exact dosages, never estimated.\"",
+        "choices": [
+          "Nitrite curing salts",
+          "Emulsified dressing",
+          "Egg safety standards",
+          "Omelet (French vs American)"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Nitrite curing salts in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Breakfast & Garde Manger checkpoint: Which term is defined as follows? \"Meat cooked slowly in its own fat until it shreds, then packed under a fat cap — a preservation-born technique.\"",
+        "choices": [
+          "Rillettes",
+          "Garde manger",
+          "Forcemeat",
+          "Tempering (cheese service)"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Rillettes in this program.",
+        "type": "recall"
+      }
+    ]
+  }
+}

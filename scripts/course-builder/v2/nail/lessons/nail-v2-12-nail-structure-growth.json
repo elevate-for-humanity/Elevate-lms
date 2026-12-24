@@ -1,0 +1,121 @@
+{
+  "slug": "nail-v2-12-nail-structure-growth",
+  "moduleSlug": "nail-v2-m04-nail-anatomy-disorders",
+  "title": "Nail Structure & Growth: Matrix, Plate, Bed and How Nails Grow",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "hourCategory": "Nail Anatomy & Disorders",
+  "objectives": [
+    "Name and locate every part of the nail unit: matrix, plate, bed, lunula, eponychium, cuticle, hyponychium, free edge",
+    "State nail growth rates and the factors that speed, slow or distort growth",
+    "Explain how structure governs safe service decisions: filing pressure, cuticle work, enhancement weight"
+  ],
+  "keyTerms": [
+    {
+      "term": "Matrix",
+      "definition": "The living tissue under the proximal nail fold where nail plate cells are produced; damage here can permanently distort growth."
+    },
+    {
+      "term": "Nail plate",
+      "definition": "The hard keratin structure \u2014 about 100 layers of flattened cells in fingernails \u2014 that covers the bed; the visible 'nail.'"
+    },
+    {
+      "term": "Nail bed",
+      "definition": "The living skin under the plate, rich in nerves and blood vessels, which nourishes and anchors the plate."
+    },
+    {
+      "term": "Lunula",
+      "definition": "The pale half-moon at the base of the nail; the visible front edge of the matrix."
+    },
+    {
+      "term": "Eponychium",
+      "definition": "The living skin fold at the base of the nail \u2014 never cut; distinct from the non-living cuticle on the plate."
+    },
+    {
+      "term": "Hyponychium",
+      "definition": "The seal of skin under the free edge that blocks pathogens from the nail bed."
+    },
+    {
+      "term": "Onyx",
+      "definition": "The technical term for the nail itself; the root of disorder names (onychomycosis, onycholysis)."
+    }
+  ],
+  "contentHtml": "<p>You cannot service a structure you cannot name. The nail unit, part by part:</p>\n<ul>\n<li><strong>Matrix</strong> \u2014 the growth engine, hidden under the skin at the base. It produces the keratin cells that become the plate. Crush or cut injuries here can scar and permanently ridge or split every nail that grows afterward \u2014 which is why aggressive cuticle cutting near the fold is a career error, not a technique.</li>\n<li><strong>Lunula</strong> \u2014 the whitish half-moon: the visible front of the matrix, largest on the thumb. The plate over the lunula is thinner and softer; file and press gently there.</li>\n<li><strong>Nail plate</strong> \u2014 roughly 100 layers of flattened keratin cells (fingernails; toenails are thicker). It is dead, hard, and slightly porous \u2014 it absorbs water and swells, which is why long soaks soften it and why oil improves its flexibility.</li>\n<li><strong>Nail bed</strong> \u2014 living, nerve-rich, vascular skin under the plate. Its grooves guide the plate forward; its blood gives the nail its pink color. The plate and bed adhere; separating them (onycholysis) opens a pocket where Pseudomonas thrives.</li>\n<li><strong>Eponychium</strong> \u2014 the living fold at the base. <strong>Cuticle</strong> \u2014 the dead, colorless tissue the eponychium sheds onto the plate. The distinction is the whole of safe cuticle work: cuticle on the plate may be softened and gently lifted; living eponychium is never cut.</li>\n<li><strong>Hyponychium</strong> \u2014 the seal under the free edge. Breaking it with aggressive under-edge cleaning opens a door for pathogens.</li>\n<li><strong>Free edge</strong> \u2014 the part beyond the fingertip; what you shape.</li>\n</ul>\n<p><strong>Growth, with numbers.</strong> Fingernails grow on average about <strong>3 mm per month</strong> (roughly 0.1 mm per day); toenails about <strong>1 mm per month</strong> \u2014 one-third the speed. A fingernail replaces itself fully in about 4\u20136 months; a toenail in 12\u201318 months. Growth is faster in summer, on the dominant hand, on longer fingers (middle fastest), and in youth; it slows with age, illness, poor circulation and some medications. This math runs your service calendar: a client growing out damage at the free edge waits months, not weeks; a fungal toenail referral is a long treatment precisely because the plate replaces slowly. Structure governs technique everywhere in this course: thin plate over the lunula, a bed that feels everything, a seal at each end \u2014 work with the anatomy and the anatomy works for you.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The nail plate is produced by the:",
+        "choices": [
+          "Nail bed",
+          "Matrix",
+          "Lunula",
+          "Hyponychium"
+        ],
+        "answerIndex": 1,
+        "rationale": "The matrix generates the keratin cells that become the plate.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Average fingernail growth is about:",
+        "choices": [
+          "1 mm per month",
+          "3 mm per month",
+          "10 mm per month",
+          "3 mm per week"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fingernails average ~3 mm/month; toenails ~1 mm/month.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A toenail plate fully replaces itself in approximately:",
+        "choices": [
+          "4\u20136 months",
+          "6 weeks",
+          "12\u201318 months",
+          "2 years"
+        ],
+        "answerIndex": 2,
+        "rationale": "Slow toenail growth (1 mm/month) means 12\u201318 months for full replacement.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The eponychium differs from the cuticle because the eponychium is:",
+        "choices": [
+          "Dead tissue on the plate",
+          "Living skin that must never be cut",
+          "Part of the free edge",
+          "Under the nail tip"
+        ],
+        "answerIndex": 1,
+        "rationale": "Eponychium is living; cuticle is the dead tissue shed onto the plate that may be gently lifted.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The hyponychium's job is to:",
+        "choices": [
+          "Produce new nail cells",
+          "Seal the underside of the free edge against pathogens",
+          "Give the nail its pink color",
+          "Anchor the cuticle"
+        ],
+        "answerIndex": 1,
+        "rationale": "It seals the bed's front edge; breaking the seal invites infection.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why is the plate over the lunula treated more gently?",
+        "choices": [
+          "It is infected",
+          "The plate there is thinner and softer over the visible matrix",
+          "It grows faster",
+          "It contains no keratin"
+        ],
+        "answerIndex": 1,
+        "rationale": "The lunula area plate is thinner/softer; pressure and filing must be lighter.",
+        "type": "recall"
+      }
+    ]
+  }
+}

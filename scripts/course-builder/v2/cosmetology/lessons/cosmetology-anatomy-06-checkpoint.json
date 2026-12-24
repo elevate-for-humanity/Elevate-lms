@@ -1,0 +1,161 @@
+{
+  "slug": "cosmetology-anatomy-06-checkpoint",
+  "moduleSlug": "cosmetology-anatomy-physiology-electricity",
+  "title": "Checkpoint: Anatomy, Physiology, Electricity and Light Therapy",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Anatomy & Physiology incl. Electricity & Light Therapy",
+  "objectives": [
+    "Verify mastery of skeletal, muscular, nervous, circulatory and skin systems before continuing",
+    "Verify electrical units, calculations and modality polarity and contraindications",
+    "Integrate systems knowledge — muscle, nerve, blood, skin — inside single scenario questions as the state examination does"
+  ],
+  "keyTerms": [
+    {
+      "term": "Aponeurosis",
+      "definition": "The tendon sheet joining the frontal and occipital bellies of the epicranius."
+    },
+    {
+      "term": "Melanocyte",
+      "definition": "The basal-layer cell producing melanin, the pigment that colors skin and hair."
+    },
+    {
+      "term": "Kilowatt",
+      "definition": "1,000 watts; salon electricity is billed and load-planned in these terms."
+    },
+    {
+      "term": "Rectifier",
+      "definition": "The device that changes alternating current to direct current for galvanic work."
+    },
+    {
+      "term": "Contraindication screen",
+      "definition": "The pre-modality check for pacemakers, implants, pregnancy and broken skin that gates every electrical treatment."
+    }
+  ],
+  "contentHtml": "<h2>Checkpoint: Anatomy, Physiology, Electricity and Light Therapy</h2><p>This checkpoint closes the module the old course never taught — and the module the state theory examination draws on across anatomy, physiology, electricity and light therapy. The questions mix the systems on purpose: a massage question that is really a muscle question, a modality question that is really a polarity question, a safety question that is really an arithmetic question. Work them from structure and first principles. If you miss, the miss tells you which lesson to reopen: bones and muscles to Lesson 1, nerves and blood to Lesson 2, skin to Lesson 3, currents and circuits to Lesson 4, modalities to Lesson 5.</p><p>Numbers to hold: watts = volts × amps; a 1,875 W dryer on 120 V draws about 15.6 A; infrared at about 30 inches; desincrustation on the negative pole; iontophoresis by like-charge repulsion. Structures to hold: parietal ridge, mandible as the only movable facial bone, insertion moving toward origin, trigeminal for sensation and facial nerve for expression, external carotid for the scalp, basal layer for new skin cells, sebaceous for oil and eccrine for cooling sweat. Eighty percent is the pass line, and it is a floor, not a target — this material returns inside cutting, chemical and facial questions for the rest of the course.</p><h3>Guided review — work these aloud before you begin</h3><p>Walk the skull first: frontal, parietal, occipital, temporal, and the parietal ridge — then point to where the mandible moves and the maxilla does not. Take three muscles — epicranius, masseter, sternocleidomastoid — and give origin, insertion and action for each without notes, then explain why the front of the neck is light-pressure territory. Trace the nerves: trigeminal for sensation in three branches, facial for expression, and state what a client's report of burning during a chemical service means in nerve terms and demands in service terms. Trace the blood: right side of the heart to the lungs, left side to the body, up the common carotid and out the external carotid to the scalp. Descend through the skin: basal layer births and melanocytes, corneum sheds, sebaceous oils, eccrine cools. Then the electricity: define the four units, compute the draw of a 1,100-watt tool on 120 volts in writing, and state what a rectifier, a breaker and a GFCI each protect. Close with the modalities: the negative pole's two jobs, the like-charge rule, four high-frequency contraindications, the infrared distance, and the truth about UV cabinets. This module was the old course's largest hole; this review is how you prove it is not yours.</p><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which bone is the landmark where the side of the head begins to curve inward, used in sectioning?",
+        "choices": [
+          "Occipital",
+          "Parietal ridge (parietal bones)",
+          "Zygomatic",
+          "Hyoid"
+        ],
+        "answerIndex": 1,
+        "rationale": "The parietal ridge is the sectioning landmark.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The epicranius's two bellies are joined by the:",
+        "choices": [
+          "Platysma",
+          "Aponeurosis",
+          "Masseter",
+          "Pericardium"
+        ],
+        "answerIndex": 1,
+        "rationale": "The aponeurosis joins frontal and occipital bellies.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 1,500 W dryer and a 900 W steamer share a 120 V circuit. Their combined draw is:",
+        "choices": [
+          "12.5 A",
+          "20 A",
+          "15 A",
+          "24 A"
+        ],
+        "answerIndex": 1,
+        "rationale": "(1,500 + 900) ÷ 120 = 2,400 ÷ 120 = 20 A.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Which nerve is chiefly sensory for the face?",
+        "choices": [
+          "Facial (VII)",
+          "Trigeminal (V)",
+          "Cervical plexus",
+          "Greater occipital"
+        ],
+        "answerIndex": 1,
+        "rationale": "The trigeminal is the face's chief sensory nerve.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Melanin is produced by melanocytes located in the:",
+        "choices": [
+          "Stratum corneum",
+          "Basal (germinativum) layer of the epidermis",
+          "Subcutaneous fat",
+          "Dermis only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Melanocytes sit in the basal layer.",
+        "type": "recall"
+      },
+      {
+        "prompt": "To drive a positively charged product into the skin by iontophoresis, use:",
+        "choices": [
+          "The negative pole",
+          "The positive pole — like charges repel",
+          "High frequency",
+          "Infrared light"
+        ],
+        "answerIndex": 1,
+        "rationale": "Like pole repels like charge into the skin: positive product, positive pole.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which pairing is correct?",
+        "choices": [
+          "Sebaceous gland — sweat for cooling",
+          "Eccrine gland — sebum",
+          "Sebaceous gland — sebum for lubrication",
+          "Apocrine gland — covers the palms"
+        ],
+        "answerIndex": 2,
+        "rationale": "Sebaceous glands secrete sebum; eccrine glands sweat over most of the body; apocrine concentrate in underarm/groin and are absent from palms' oil supply.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client with metal implants in the jaw from surgery asks for high-frequency treatment on the face. You should:",
+        "choices": [
+          "Proceed — the current is low voltage",
+          "Decline the modality and offer an in-scope alternative; metal implants are a contraindication",
+          "Proceed if she signs a waiver",
+          "Use the electrode only on the forehead"
+        ],
+        "answerIndex": 1,
+        "rationale": "Metal implants contraindicate high frequency; a waiver does not change physiology.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The external carotid artery supplies:",
+        "choices": [
+          "The brain only",
+          "The face and scalp",
+          "The lungs",
+          "The lower body"
+        ],
+        "answerIndex": 1,
+        "rationale": "External carotid branches feed face and scalp; internal carotid feeds the brain.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Ultraviolet light's correct salon characterization is:",
+        "choices": [
+          "A sterilizing method for implements",
+          "Chemical and germicidal in action, damaging with overexposure, and not a substitute for EPA-registered disinfection",
+          "The safest light for long exposures",
+          "Used to dry nail polish only"
+        ],
+        "answerIndex": 1,
+        "rationale": "UV is germicidal but hazardous and never replaces disinfection.",
+        "type": "recall"
+      }
+    ]
+  }
+}

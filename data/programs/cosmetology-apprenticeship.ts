@@ -51,7 +51,8 @@ export const COSMETOLOGY: ProgramSchema = {
     },
     { statement: 'Complete the registered 2,000–2,500-hour hybrid term and 154 RTI hours', assessedAt: 'Registered-program completion' },
     {
-      statement: 'Pass Indiana cosmetology theory and practical exams',
+      statement:
+        'Pass the Indiana cosmetology theory (written) examination — Indiana has no separate state practical exam — and complete the program-administered final practical demonstration',
       assessedAt: 'After registered completion and state eligibility review',
     },
     { statement: 'Maintain sanitation and infection control standards', assessedAt: 'Ongoing' },
@@ -115,7 +116,8 @@ export const COSMETOLOGY: ProgramSchema = {
     {
       week: 'Months 11–12',
       title: 'Exam Prep & Licensing',
-      competencyMilestone: 'Pass Indiana cosmetology theory and practical exams',
+      competencyMilestone:
+        'Pass the Indiana cosmetology theory (written) examination and complete the program-administered final practical demonstration',
     },
   ],
   curriculum: [
@@ -126,7 +128,7 @@ export const COSMETOLOGY: ProgramSchema = {
         'Color theory and application',
         'Chemical straightening and perms',
         'Styling and finishing',
-        'Extensions and weaves',
+        'Hair and scalp analysis',
       ],
     },
     {
@@ -134,7 +136,7 @@ export const COSMETOLOGY: ProgramSchema = {
       topics: [
         'Facials and skin analysis',
         'Manicures and pedicures',
-        'Waxing and hair removal',
+        'Skin analysis and Fitzpatrick skin types',
         'Makeup application',
         'Sanitation for each service',
       ],
@@ -212,7 +214,7 @@ export const COSMETOLOGY: ProgramSchema = {
       focus: 'Exam preparation and licensing.',
       labCompetencies: [
         'Pass practice theory exam at 80%+',
-        'Pass practice practical exam',
+        'Complete the program-administered final practical demonstration',
         'Submit licensing application',
       ],
     },

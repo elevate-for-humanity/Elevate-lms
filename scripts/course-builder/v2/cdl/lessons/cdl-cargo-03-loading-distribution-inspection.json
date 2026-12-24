@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-cargo-03-loading-distribution-inspection",
+  "moduleSlug": "cdl-cargo-weight-securement",
+  "title": "Loading, Distribution, and En-Route Cargo Duties",
+  "type": "lesson",
+  "durationMinutes": 150,
+  "hourCategory": "Cargo Handling, Weight & Securement",
+  "objectives": [
+    "Load for balance: center of gravity low and centered, weight distributed to keep axles legal before the scale",
+    "Inspect cargo and securement on the regulatory schedule and after any event that could shift the load",
+    "Refuse and document loads that are improperly prepared, overweight as tendered, or unsafe to transport"
+  ],
+  "keyTerms": [
+    {
+      "term": "Center of gravity",
+      "definition": "The point where the load's weight balances. Keep it low and near the trailer's longitudinal center: high loads roll, nose-heavy loads overload tandems or drives depending on placement."
+    },
+    {
+      "term": "Load shift",
+      "definition": "Movement of cargo in transit that changes axle weights, handling, and securement tension — a leading cause of rollovers and securement failures."
+    },
+    {
+      "term": "Shipper's load and count",
+      "definition": "When the shipper loads and seals a trailer, the driver notes 'shipper's load and count' — but the driver remains responsible for weight legality and for securement they can inspect."
+    },
+    {
+      "term": "Sealed load",
+      "definition": "A trailer sealed by the shipper or customs. The driver verifies the seal number against the bill of lading and reports any mismatch before moving."
+    },
+    {
+      "term": "Partial deliveries",
+      "definition": "Each delivery changes weight and balance; re-check securement and axle distribution after freight comes off, not just when it goes on."
+    },
+    {
+      "term": "Overlength / overhang",
+      "definition": "Cargo extending beyond the vehicle requires flags, lights, and permits per state rules; rear overhang is a collision hazard in turns (tailswing grows)."
+    }
+  ],
+  "contentHtml": "<p>Loading is where weight law and securement law meet the physical world. The principles are few and unforgiving. <strong>Low:</strong> heavy items on the floor, light items above — a top-heavy trailer rolls at speeds the driver has used safely all week. <strong>Centered:</strong> weight balanced side to side (a lopsided load leans the trailer, scrubs tires, and pulls steering) and positioned lengthwise so the axles come out legal before you ever reach a scale — freight centered roughly over the midpoint between drives and tandems is the starting point your scale ticket then refines. <strong>Secured as you go:</strong> each layer blocked or tied before the next covers it, because securement you cannot reach at the end was never installed. And <strong>documented:</strong> piece counts, seal numbers, and discrepancies go on the bill of lading at the dock, where they are facts — not at the receiver, where they are arguments.</p><p><strong>En-route duties</strong> were introduced in Lesson 2: inspect cargo and securement within the first 50 miles, then at least every 150 miles or 3 hours, at each change of duty status, and after any hard braking, sharp maneuver, or partial delivery. What are you looking for? Straps that have gone slack as the load settled, chains that have lost tension, cargo that has walked toward a door, liquid totes that have begun to lean, and the early polish marks where freight is chafing against a strap. Each check is also an axle-weight check in disguise: a load that has shifted forward is now riding your drives, and the scale ahead will grade the shift even if your straps held.</p><p><strong>The driver's authority at the dock</strong> is real and must be exercised early. You may — and must — refuse freight that is overweight as tendered, leaking, improperly packaged for its hazard class, or loaded in a way that cannot be secured legally. The conversation is factual and documented: weights, photos, a call to your safety department, and a note on the bill before you sign anything. A driver who signs a clean bill for damaged or short freight has adopted the problem; a driver who notes exceptions at the dock has handed it back to its owner. 'Shipper's load and count' protects you on contents you could not see — it does not protect you on weight, which the scale assigns to the person holding the steering wheel.</p><p>Partial deliveries deserve a final word because they are where good loads go bad: every stop removes weight from somewhere, changes the balance, and loosens the securement geometry that was tensioned against the full load. After each delivery, re-inspect, re-tension, and think about the new center of gravity before the next highway segment. The driver who treats a half-empty trailer as a new load — because it is one — arrives with the remaining freight in the condition it left the last dock.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A load is heavy on the right side and light on the left. The primary risks are what?",
+        "choices": [
+          "None — only total weight matters",
+          "Lean, uneven tire wear and failure, steering pull, and rollover tendency in left maneuvers",
+          "Better fuel economy",
+          "Faster loading"
+        ],
+        "answerIndex": 1,
+        "rationale": "Side-to-side imbalance degrades handling and tire life and raises rollover risk.",
+        "type": "recall"
+      },
+      {
+        "prompt": "After a partial delivery, securement must be what?",
+        "choices": [
+          "Left as originally tensioned",
+          "Re-inspected and re-tensioned for the new load configuration",
+          "Removed to save time",
+          "Checked only at the final stop"
+        ],
+        "answerIndex": 1,
+        "rationale": "Every delivery creates a new load: re-inspect and re-secure.",
+        "type": "recall"
+      },
+      {
+        "prompt": "'Shipper's load and count' on the bill protects the driver regarding what, and not what?",
+        "choices": [
+          "Everything, including weight",
+          "Contents the driver could not verify — but not weight legality, which the scale assigns to the driver",
+          "Nothing at all",
+          "Only the seal"
+        ],
+        "answerIndex": 1,
+        "rationale": "SL&C covers uncounted contents; weight remains the driver's problem.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The seal number on your trailer differs from the bill of lading. You should do what?",
+        "choices": [
+          "Break the seal and count the freight",
+          "Not move the load; report the mismatch and document it before proceeding",
+          "Note it at delivery",
+          "Ignore it — seals are approximate"
+        ],
+        "answerIndex": 1,
+        "rationale": "A seal mismatch stops the process until it is resolved and documented.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The first en-route cargo inspection is due within how many miles?",
+        "choices": [
+          "10 miles",
+          "50 miles",
+          "150 miles",
+          "300 miles"
+        ],
+        "answerIndex": 1,
+        "rationale": "Within the first 50 miles, then every 150 miles or 3 hours.",
+        "type": "recall"
+      }
+    ]
+  }
+}

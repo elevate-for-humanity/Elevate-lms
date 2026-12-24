@@ -1,0 +1,117 @@
+{
+  "slug": "barber-anatomy-05-circulatory-lymphatic",
+  "moduleSlug": "barber-anatomy-physiology",
+  "title": "Circulatory and Lymphatic Systems: Blood Flow, Healing and the Nick Protocol",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "hourCategory": "Anatomy, Physiology & Skin/Nail Disorders",
+  "objectives": [
+    "Trace blood flow through the heart and name the major vessels of the head and neck (carotid, jugular, temporal artery)",
+    "Explain how circulation affects scalp health, healing speed and massage benefits and limits",
+    "State the exact response to a nick or cut under bloodborne-pathogen procedure"
+  ],
+  "keyTerms": [
+    {
+      "term": "artery / vein / capillary",
+      "definition": "Arteries carry blood away from the heart, veins return it, and capillaries — one cell thick — exchange nutrients and waste with tissues, including the scalp."
+    },
+    {
+      "term": "common carotid artery",
+      "definition": "The major artery supplying the head and face, running up the side of the neck — a no-pressure zone for massage and a landmark for taking care during neck work."
+    },
+    {
+      "term": "superficial temporal artery",
+      "definition": "The artery you can feel pulsing in front of the ear; its pulse confirms the landmark and reminds you how close vessels sit to your clipper path."
+    },
+    {
+      "term": "lymphatic system",
+      "definition": "The drainage and immune network that collects fluid from tissues and filters it through lymph nodes; gentle massage strokes move with its flow, toward the nodes."
+    },
+    {
+      "term": "platelet / clotting",
+      "definition": "Platelets and clotting factors seal small breaks in vessels; a healthy nick stops with pressure in a few minutes — one that does not is a referral sign."
+    },
+    {
+      "term": "styptic",
+      "definition": "An agent (e.g., styptic pencil/powder) that helps stop minor surface bleeding; used on a nick only within blood-exposure procedure and never shared between clients."
+    }
+  ],
+  "contentHtml": "<p>Blood reaches the scalp through a system built for delivery and return: the heart pumps oxygenated blood out through arteries, capillaries trade nutrients and waste with the tissues cell by cell, and veins carry the return. The head's supply runs through the carotid arteries in the neck and branches across the face and scalp — the superficial temporal artery pulses just in front of the ear, in the middle of your fade territory. This is why a healthy scalp is warm and pink, why massage visibly flushes the skin, and why scalp tissue with good circulation heals a minor nick quickly while poorly perfused tissue does not.</p><p>The lymphatic system is circulation's quieter partner: it drains excess fluid from tissues and filters it through lymph nodes on its way back to the blood, carrying immune cells as it goes. Its flow is slow and one-directional, moved by muscle movement and external pressure — which is why massage strokes are directed along the drainage path, and why you never massage over swollen glands, infected skin or a fresh injury: you would be pushing against a system that is actively walling something off. Swollen, tender nodes behind the ears or in the neck that a client mentions are an observation to note and, if new or persistent, to suggest they raise with a doctor.</p><p>When a vessel is cut, the systems meet your procedure. A nick during a shave is a blood-exposure event, handled the same way every time: stop the service, glove, apply pressure with clean gauze, and if you use a styptic it is single-client only. Blood-contaminated items are disposed of as contaminated waste, tools that contacted blood are cleaned and disinfected per label, and the incident is handled under the shop's exposure-control plan (Module 4 teaches the full OSHA procedure). A small nick in a healthy client seals within a few minutes of pressure; bleeding that does not slow with 10 minutes of steady pressure, or a client who takes blood-thinning medication and bleeds freely, changes the response — stop, keep pressure, and recommend medical attention.</p><h3>The procedure</h3><ol><li>Find your own superficial temporal pulse in front of the ear and your carotid pulse (one side only, gently) and mark both on a diagram.</li><li>Trace the path on a diagram: heart → carotid → scalp capillaries → veins → heart, and write one barbering consequence of each leg.</li><li>Rehearse the nick protocol in order: stop service, glove up, pressure with gauze, single-client styptic if used, contaminated waste disposal, tool disinfection, hand hygiene.</li><li>Time a practice pressure hold and state the escalation rule: bleeding not slowing after 10 minutes of steady pressure → keep pressure and recommend medical attention.</li><li>Ask every shave client, as part of consultation, whether they take blood-thinning medication — and write how a 'yes' changes your pressure and stroke plan.</li></ol><h3>Worked example</h3><p>Worked example — the anticoagulant client. Consultation reveals a client takes a prescribed blood thinner. The shave plan changes before the razor comes out: strokes stay with the grain only, pressure is halved, skin is stretched gently rather than firmly, and gauze and a fresh styptic are staged at the station instead of across the room. A small nick occurs anyway; pressure is applied immediately and held a full 5 minutes without peeking, and it seals. The anatomy — thinner clotting capacity — was known in advance, so the event was managed, not survived.</p><h3>Safety and scope</h3><p>Every nick is a blood-exposure event: gloves, pressure, single-client styptic only, contaminated waste, disinfection, hand hygiene — in that order, every time, whoever the client is. Never massage over swollen nodes or infected skin, and never apply pressure over the carotid. Bleeding that will not slow is a medical referral, not a barbering problem to solve.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Blood is exchanged with scalp tissue at the level of the:",
+        "choices": [
+          "Carotid artery",
+          "Capillaries, whose walls are one cell thick",
+          "Jugular vein",
+          "Heart valves"
+        ],
+        "answerIndex": 1,
+        "rationale": "Capillaries are the exchange vessels — one cell thick, in direct contact with tissues.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The pulse you can feel just in front of the ear belongs to the:",
+        "choices": [
+          "Carotid artery",
+          "Superficial temporal artery",
+          "Occipital vein",
+          "Frontal vein"
+        ],
+        "answerIndex": 1,
+        "rationale": "The superficial temporal artery pulses in front of the ear — inside your fade territory.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The correct first actions for a shave nick, in order, are:",
+        "choices": [
+          "Styptic, then gloves, then continue",
+          "Stop the service, glove, apply pressure with clean gauze",
+          "Finish the shave, then clean up",
+          "Rinse with water and continue"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stop — glove — pressure. Then single-client styptic if used, waste disposal, disinfection, hand hygiene.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "CALCULATION: Steady pressure has been applied to a nick for 10 minutes and bleeding has not slowed. The rule from this lesson says:",
+        "choices": [
+          "Apply a second styptic and finish the service",
+          "Keep pressure on and recommend medical attention",
+          "Wait another 20 minutes",
+          "Use a hot towel to speed clotting"
+        ],
+        "answerIndex": 1,
+        "rationale": "Bleeding not slowing after 10 minutes of steady pressure escalates to medical attention.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Why must massage never be applied over swollen lymph nodes or infected skin?",
+        "choices": [
+          "It is against shop policy only",
+          "The lymphatic system is walling off a problem; pressure works against its drainage and immune function",
+          "It wastes massage time",
+          "Nodes are too deep to affect"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lymph flow is one-directional drainage; swollen nodes signal an active immune response to leave alone.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: A client on blood-thinning medication books a straight-razor shave. Before the service you should:",
+        "choices": [
+          "Refuse all razor services permanently",
+          "Adjust the plan in advance: with-grain strokes, lighter pressure, gentle stretch, gauze and fresh styptic staged at the station",
+          "Use extra-hot towels to help clotting",
+          "Skip the consultation questions"
+        ],
+        "answerIndex": 1,
+        "rationale": "Known thinner clotting capacity changes pressure, strokes and staging — in advance, not mid-event.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

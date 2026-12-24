@@ -1,0 +1,105 @@
+{
+  "slug": "welding-cutting-01-oxyfuel-setup-safety",
+  "moduleSlug": "cutting",
+  "title": "Oxy-Fuel Cutting: Equipment, Setup, and Safety",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "objectives": [
+    "Assemble and leak-test an oxy-fuel cutting outfit in the correct sequence",
+    "Explain flashback and backfire and the function of flashback arrestors and check valves",
+    "Apply cylinder handling, storage, and regulator rules specific to fuel gases"
+  ],
+  "keyTerms": [
+    {
+      "term": "Oxy-fuel cutting (OFC)",
+      "definition": "Cutting by preheating steel to its kindling temperature (~1,600°F) and burning it in a jet of pure oxygen — the steel itself is the fuel."
+    },
+    {
+      "term": "Flashback",
+      "definition": "Flame traveling back through the torch and hose toward the regulator/cylinder — the dangerous event arrestors exist to stop."
+    },
+    {
+      "term": "Backfire",
+      "definition": "A momentary pop of the flame back into the tip, usually from a dirty/overheated tip or wrong pressures — a warning, not yet a flashback."
+    },
+    {
+      "term": "Flashback arrestor / check valve",
+      "definition": "Devices at torch and regulator that stop reverse flow and flame travel; both are required equipment in this program."
+    },
+    {
+      "term": "Acetylene stability limit",
+      "definition": "Acetylene becomes unstable above 15 psi working pressure — regulators are marked with a red line at 15 psi for this reason."
+    },
+    {
+      "term": "Kindling temperature",
+      "definition": "The temperature at which steel burns rapidly in oxygen, about 1,600°F (a bright cherry red)."
+    }
+  ],
+  "contentHtml": "<p>Oxy-fuel cutting is controlled burning: a preheat flame raises steel to its kindling temperature (~1,600°F, bright cherry red), then a jet of pure oxygen oxidizes the iron so violently that the reaction sustains itself and blows the resulting slag out of the kerf. It cuts steel plate thicker than any other portable process, runs anywhere, and — because it involves fuel gas under pressure — carries the shop's most unforgiving safety rules.</p>\n<p><strong>The outfit, in setup order:</strong></p>\n<ol>\n<li>Cylinders secured upright; caps removed only when regulators go on. Crack each cylinder valve briefly (standing aside) to blow debris from the outlet before attaching the regulator.</li>\n<li>Regulators attached and hand-tight plus wrench snug; oxygen fittings are right-hand thread, fuel-gas fittings left-hand (notched nuts) — the threads themselves prevent cross-connection.</li>\n<li>Hoses inspected (no cracks, burns, or oil — <strong>oil or grease on oxygen equipment can ignite explosively</strong>; never handle oxygen fittings with greasy gloves).</li>\n<li>Check valves and flashback arrestors confirmed at the torch (and regulators per program standard).</li>\n<li>Stand to the side, open the oxygen cylinder valve <em>slowly, all the way</em> (its seat seals at full open); open the acetylene valve <strong>3/4 to 1 turn maximum</strong> so it can be closed instantly, with the wrench left on the valve stem.</li>\n<li>Set working pressures with the torch valves open (flowing pressures, per the tip chart — next lesson), then leak-test every joint with approved solution: bubbles mean stop and fix.</li>\n</ol>\n<p><strong>Lighting and shutdown:</strong> open the fuel valve slightly, light with a <strong>friction striker only</strong> (never a lighter or matches), add fuel until the smoke clears, then add cutting oxygen to a neutral preheat flame. Shutdown reverses: fuel off first at the torch, then oxygen; close cylinders, bleed lines, back out regulator screws at shift end.</p>\n<p><strong>Backfire vs. flashback.</strong> A backfire is a pop — the flame retreats into the tip with a hiss or whistle; close the oxygen, then fuel, let the tip cool, clean it, check pressures. A flashback is the flame burning <em>inside</em> the hose — squealing, hot hose, smoke from the torch: close both torch valves immediately, then both cylinder valves, and report it; the outfit is inspected before reuse. Arrestors and check valves are what keep a flashback from reaching a cylinder, which is why they are never removed \"because they slow the gas.\"</p>\n<p><strong>Fuel-gas specifics:</strong> acetylene working pressure never exceeds <strong>15 psi</strong> (free acetylene can decompose explosively above it — the regulator's red line), and acetylene cylinders stay upright so the acetone solvent stays in the porous filler. Propane and propylene alternatives run different tip designs and pressures; the chart follows the gas and the tip, never habit.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Oxy-fuel cutting works because at ~1,600°F:",
+        "choices": [
+          "Steel melts and runs out",
+          "Steel burns (oxidizes) rapidly in the oxygen jet, sustaining the cut",
+          "The flame blows the metal away mechanically",
+          "Carbon evaporates"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cutting is rapid oxidation; the oxygen jet both burns the iron and expels the slag.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Acetylene working pressure must never exceed:",
+        "choices": [
+          "5 psi",
+          "15 psi",
+          "30 psi",
+          "Whatever the regulator allows"
+        ],
+        "answerIndex": 1,
+        "rationale": "Free acetylene is unstable above 15 psi — the regulator red line.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The acetylene cylinder valve is opened only 3/4–1 turn so that:",
+        "choices": [
+          "Pressure stays low",
+          "It can be closed instantly in an emergency (wrench left on the stem)",
+          "The regulator lasts longer",
+          "Gas is saved"
+        ],
+        "answerIndex": 1,
+        "rationale": "Emergency shutoff speed is the reason; oxygen, by contrast, is opened fully to seat its valve.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A squealing torch with a hot, smoking hose indicates:",
+        "choices": [
+          "A backfire — clean the tip",
+          "A flashback — close torch valves, then cylinder valves, and report it before any reuse",
+          "Normal operation",
+          "Low gas"
+        ],
+        "answerIndex": 1,
+        "rationale": "Flashback is flame inside the hose: shut down in order and have the outfit inspected.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Oil or grease on oxygen fittings is prohibited because:",
+        "choices": [
+          "It stains",
+          "Oxygen plus hydrocarbons can ignite violently under pressure",
+          "It voids warranties",
+          "It clogs tips"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pressurized oxygen and oil/grease are an ignition combination.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "Oxy-Fuel & Plasma Cutting"
+}

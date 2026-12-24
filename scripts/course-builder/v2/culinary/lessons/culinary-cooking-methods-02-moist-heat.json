@@ -1,0 +1,105 @@
+{
+  "slug": "culinary-cooking-methods-02-moist-heat",
+  "moduleSlug": "culinary-cooking-methods",
+  "title": "Moist-Heat Methods: Poach, Simmer, Steam, Boil",
+  "type": "lesson",
+  "durationMinutes": 2100,
+  "hourCategory": "Cooking Methods: Dry Heat, Moist Heat, Combination",
+  "objectives": [
+    "Poach, simmer, steam and boil at their distinct temperature ranges and choose the method by product",
+    "Build a court bouillon and poach fish and eggs to standard",
+    "Steam vegetables and grains to doneness without waterlogging, and blanch-and-shock green vegetables"
+  ],
+  "keyTerms": [
+    {
+      "term": "Poaching",
+      "definition": "Cooking submerged in liquid held at 160–180°F — gentle enough for fish, eggs and fruit; the liquid barely moves."
+    },
+    {
+      "term": "Simmering",
+      "definition": "Cooking in liquid at 185–205°F with occasional bubbles; the working temperature for stocks, soups and braises' liquid phase."
+    },
+    {
+      "term": "Steaming",
+      "definition": "Cooking by vapor over (not in) boiling water; preserves nutrients and texture and cooks without added fat."
+    },
+    {
+      "term": "Court bouillon",
+      "definition": "An acidulated, aromatic poaching liquid — water, wine or vinegar, mirepoix, herbs — built for fish and shellfish."
+    },
+    {
+      "term": "Blanching",
+      "definition": "Briefly cooking in boiling water, then shocking in ice water to stop cooking; sets color and loosens skins."
+    },
+    {
+      "term": "Shocking",
+      "definition": "Plunging blanched product into ice water to halt cooking immediately and protect color and texture."
+    }
+  ],
+  "contentHtml": "<p>Moist-heat methods are distinguished by temperature, and each temperature exists for a reason. Poaching at 160–180°F is the gentlest cooking in the kitchen: the liquid shimmers but does not bubble, and delicate proteins — fish, eggs, chicken breast, fruit — set without contracting, because violent heat squeezes protein fibers and wrings out moisture and tenderness. Simmering at 185–205°F is the workhorse range of stocks, soups and sauces. Boiling at 212°F (at sea level) is reserved for what benefits from agitation and speed: pasta, blanching, grains that need movement. Steaming surrounds food with 212°F vapor without immersion — vegetables keep color and nutrients that boiling water would leach, and the product never waterlogs. The method choice is a product choice: a salmon fillet poached in court bouillon stays silken; the same fillet boiled is chalk. Blanching and shocking is the two-step that makes banquet vegetables possible — 30 seconds to 2 minutes in well-salted boiling water sets chlorophyll bright green, and the ice bath stops the carryover that would turn it olive and soft; the vegetable is then reheated gently at service in butter or oil, seasoned, and served tasting freshly cooked.</p><h3>Scope and supervision</h3><p>Nothing in this program certifies you to cook for the public on the strength of an online lesson. Competencies in this course are signed off in person, at the station, by the program chef instructor, after repeated supervised practice. This lesson gives you the language, the numbers, and the sequence so your lab time is spent cooking instead of guessing. Read it before the lab, bring your station log, and expect to be corrected — correction at the bench is how cooks are made, and it is recorded as progress, not failure.</p><h3>Procedure — step by step</h3><ol><li>Choose the method by product: poach the delicate, simmer the foundational, steam the color-sensitive, boil only what agitation helps.</li><li>Build court bouillon before the fish: water, white wine or a measured acid, mirepoix, sachet — simmer 20–30 minutes to marry, strain, then poach in it.</li><li>Poach at 160–180°F verified by thermometer — surface shimmering, no bubbles — and time from the moment the liquid returns to range after the product goes in.</li><li>Poach eggs in water at about 180°F with a splash of vinegar (roughly 1–2 teaspoons per quart) to help whites set; 3 minutes for a runny yolk, then lift with a slotted spoon and drain on a towel.</li><li>Steam over, never in, the water: lid on, product in a single layer, and check by tenderness at the earliest expected minute — steaming continues fast past done.</li><li>Blanch green vegetables in a large volume of well-salted boiling water (about 1 tablespoon salt per quart), uncovered, 30 seconds to 2 minutes by size; shock immediately in ice water for the same time, drain thoroughly.</li><li>Reheat blanched vegetables at service in a pan with butter or oil and seasoning — 1–2 minutes only — because the cooking already happened at the blanch.</li></ol><h3>The numbers that govern this work</h3><p>Temperature map to memorize: poach 160–180°F; simmer 185–205°F; steam and boil 212°F at sea level (boiling point drops about 1°F per 500 feet of elevation — relevant to timing, not to standards). Court bouillon proportions: per quart of water, about 1/2 cup wine or 2–3 tablespoons vinegar or lemon, a small mirepoix, and a sachet. Fish poaching time runs about 8–10 minutes per inch of thickness measured at the thickest point. Blanching salt: roughly 1 tablespoon per quart of water — the water should taste seasoned, because the vegetable's seasoning happens in those 60 seconds. Steaming benchmarks: green beans 4–5 minutes, broccoli florets 3–4, dense root vegetables 15–25 by cut size.</p><h3>Common errors and how a chef corrects them</h3><p>The poaching error is impatience — letting the liquid climb to a simmer or boil 'to be sure', which toughens exactly the proteins poaching exists to protect; the probe, set in the liquid, is the correction. The blanching error is the small pot: too little water, which crashes in temperature when the product lands, cooks unevenly, and dulls color; the correction is volume — more water than seems reasonable — and batches. Shocking is skipped by cooks in a hurry, and the carryover quietly finishes the vegetable to olive-soft in the holding pan; the ice bath is not optional garnish, it is the second half of the method. Steaming's error is the crowded, lidded-too-long basket discovered at service; steam in layers with room for vapor, and set a timer at the earliest minute, not the expected one.</p><h3>Supervised lab assignment</h3><p>In the supervised lab you will poach salmon and eggs in court bouillon at probe-verified temperatures, steam a mixed vegetable set to staggered doneness, and blanch-and-shock green beans for a service reheat — logging liquid temperatures and times for every item, for instructor tasting and sign-off.</p><p>Before you leave the station, complete the workbook section for Moist-Heat Methods: Poach, Simmer, Steam, Boil, record every temperature, weight, and time the assignment asks for, and present the station log to your instructor for sign-off. Work that is not logged did not happen; work that is not signed was not verified.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Poaching liquid should be held at:",
+        "choices": [
+          "212°F, rolling boil",
+          "185–205°F",
+          "160–180°F, shimmering with no bubbles",
+          "120–140°F"
+        ],
+        "answerIndex": 2,
+        "rationale": "Poaching is 160–180°F. Higher ranges contract delicate proteins and wring out moisture.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A salmon fillet is 1 1/2 inches thick. Poaching time at range is about:",
+        "choices": [
+          "3 minutes",
+          "8–10 minutes per inch — roughly 12–15 minutes",
+          "30 minutes",
+          "Until it flakes apart completely"
+        ],
+        "answerIndex": 1,
+        "rationale": "The fish rule: 8–10 minutes per inch of thickness, measured at the thickest point, timed from return to temperature.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Blanched green beans left in the hot water 'just a minute more' while you answer the pass will:",
+        "choices": [
+          "Stay bright green",
+          "Carry over to olive color and soft texture — shocking is the second half of the method",
+          "Become unsafe",
+          "Need re-salting only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Blanch-and-shock is one method in two steps; skipping the ice bath lets residual heat destroy color and texture.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Court bouillon is:",
+        "choices": [
+          "A clarified beef stock",
+          "An acidulated aromatic poaching liquid of water, wine or vinegar, mirepoix and herbs",
+          "A butter sauce for fish",
+          "The water left from boiling vegetables"
+        ],
+        "answerIndex": 1,
+        "rationale": "Court bouillon is built and simmered 20–30 minutes before the fish ever enters it.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Steaming protects vegetables better than boiling for color and nutrients because:",
+        "choices": [
+          "Steam is hotter than boiling water",
+          "The product is not immersed, so pigments and nutrients are not leached into cooking water",
+          "Steam adds seasoning automatically",
+          "It cooks slower in all cases"
+        ],
+        "answerIndex": 1,
+        "rationale": "Both are 212°F at sea level; the difference is immersion — boiling water extracts what steaming leaves in the vegetable.",
+        "type": "recall"
+      }
+    ]
+  }
+}

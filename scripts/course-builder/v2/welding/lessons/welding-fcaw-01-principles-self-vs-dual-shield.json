@@ -1,0 +1,105 @@
+{
+  "slug": "welding-fcaw-01-principles-self-vs-dual-shield",
+  "moduleSlug": "fcaw",
+  "title": "FCAW Principles: Self-Shielded vs. Dual-Shield Wire",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "objectives": [
+    "Explain how flux-cored wire generates shielding from its core and from external gas",
+    "Distinguish FCAW-S (self-shielded) and FCAW-G (gas-shielded/dual-shield) applications and polarity",
+    "State where FCAW beats SMAW and GMAW: deposition, position capability, wind tolerance, thick plate"
+  ],
+  "keyTerms": [
+    {
+      "term": "FCAW",
+      "definition": "Flux-Cored Arc Welding — a tubular wire filled with flux; the core provides shielding, slag, deoxidizers, and alloys."
+    },
+    {
+      "term": "FCAW-S (self-shielded)",
+      "definition": "No external gas; the flux generates the full shield. Runs DCEN for common wires (e.g., E71T-8, E71T-11). Wind-tolerant — the field/structural-erection process."
+    },
+    {
+      "term": "FCAW-G (dual shield)",
+      "definition": "Flux core plus external gas (75/25 or 100% CO₂); runs DCEP; smooth arc, high deposition, low spatter — the shop production process."
+    },
+    {
+      "term": "E71T-1",
+      "definition": "A common dual-shield wire: E = electrode, 7 = 70 ksi, 1 = all-position, T = tubular, -1 = usability designator (gas-shielded, DCEP)."
+    },
+    {
+      "term": "Deposition advantage",
+      "definition": "FCAW deposits 8–15+ lb/hr in flat work versus SMAW's 2–4 — the economic reason it dominates structural fabrication."
+    },
+    {
+      "term": "Slag system (FCAW)",
+      "definition": "Like SMAW, FCAW leaves a slag cover that must be fully removed between passes; technique drags, as with stick."
+    }
+  ],
+  "contentHtml": "<p>Flux-cored welding is the deliberate hybrid: it feeds like MIG and welds like stick. The wire is a metal tube whose core carries the same chemistry as a stick electrode's coating — flux, deoxidizers, arc stabilizers, and alloy additions. It comes in two families that share a machine and nothing else:</p>\n<ol>\n<li><strong>FCAW-S (self-shielded)</strong> generates its entire shield from the burning flux. No gas bottle, no wind problem — it is the process of structural erection, shipyards, and field repair. Most common wires (E71T-8 for structural, E71T-11 for light fabrication) run <strong>DCEN</strong> — the reverse of solid-wire MIG, and the first thing to check when a self-shielded arc misbehaves. Deposition is high, penetration strong, and the bead carries a full slag cover.</li>\n<li><strong>FCAW-G (gas-shielded, \"dual shield\")</strong> adds external gas (C25-class mixes or 100% CO₂) over the flux shield and runs <strong>DCEP</strong>. The result is the smoothest high-deposition arc in the shop: deep penetration, flat handsome beads, all-position wires (E71T-1), and deposition rates of 8–15 lb/hr that leave SMAW and solid-wire GMAW behind on plate 1/4 in. and thicker.</li>\n</ol>\n<p><strong>Why industry runs FCAW on heavy work:</strong> no rod changes (a 25-lb spool versus a pocket of electrodes), high deposition, excellent out-of-position capability with the right wires, tolerance for mill scale (not dirt — tolerance), and code acceptance across AWS D1.1 structural work. <strong>The costs:</strong> a full slag system (every pass chipped and brushed, or slag inclusions bloom between passes), more fume than GMAW (extraction discipline from Module 1 applies double), and wire that costs more per pound than solid wire — repaid by the deposition rate on any joint with real volume.</p>\n<p><strong>Technique preview:</strong> FCAW <strong>drags</strong> — \"if there's slag, you drag\" returns — with a longer stickout than GMAW (3/4 in. typical for dual shield, up to 1 in. for self-shielded per wire specs), because the flux needs the electrical preheat of the extension to activate properly. Settings and technique get their own lessons next; this one fixes the family tree: same feeder, two processes, opposite polarities, chosen by environment (wind/gas) and joint volume.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "FCAW-S (self-shielded) differs from FCAW-G in that it:",
+        "choices": [
+          "Uses no flux",
+          "Generates its entire shield from the flux core — no external gas — and commonly runs DCEN",
+          "Cannot be used outdoors",
+          "Requires 100% argon"
+        ],
+        "answerIndex": 1,
+        "rationale": "Self-shielded wire carries its shield in the core and typically runs DCEN.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Dual-shield FCAW on structural plate is chosen mainly for:",
+        "choices": [
+          "Lowest fume",
+          "High deposition (8–15 lb/hr) with deep penetration and all-position capability",
+          "No slag",
+          "Thin sheet work"
+        ],
+        "answerIndex": 1,
+        "rationale": "FCAW-G's deposition and fusion on plate are its production case.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A self-shielded arc is harsh and spattery at chart settings and the machine was just used for solid-wire MIG. First check:",
+        "choices": [
+          "Gas flow",
+          "Polarity — FCAW-S wires typically need DCEN, the machine is likely still on DCEP",
+          "Wire brand",
+          "Tip size"
+        ],
+        "answerIndex": 1,
+        "rationale": "Polarity is the classic cross-process setup error; E71T-8/-11 run DCEN.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "FCAW stickout compared with GMAW short-arc is:",
+        "choices": [
+          "Shorter — 1/8 in.",
+          "Longer — about 3/4 in. for dual shield, up to ~1 in. for self-shielded per wire spec",
+          "Identical",
+          "Irrelevant"
+        ],
+        "answerIndex": 1,
+        "rationale": "Flux activation needs the longer electrical extension.",
+        "type": "recall"
+      },
+      {
+        "prompt": "FCAW technique direction is:",
+        "choices": [
+          "Push, like solid-wire GMAW",
+          "Drag — the slag rule returns",
+          "Either, randomly",
+          "Vertical only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Slag-forming processes drag so slag trails the arc.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "FCAW Theory & Lab"
+}

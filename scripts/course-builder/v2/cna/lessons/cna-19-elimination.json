@@ -1,0 +1,102 @@
+{
+  "slug": "cna-19-elimination",
+  "moduleSlug": "cna-nutrition",
+  "title": "Elimination: Toileting, Bedpans, Catheter Care, and Specimens",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "Nutrition, Hydration & Elimination",
+  "objectives": [
+    "Explain the key principles of elimination: toileting, bedpans, catheter care, and specimens in your own words",
+    "Perform the step sequence for toileting schedules, catheter care, and specimen labeling in the correct order without omitting a safety step",
+    "State the numeric standards, ranges, or thresholds that govern toileting schedules, catheter care, and specimen labeling and act on values outside them",
+    "Identify changes in this topic area that must be reported to the charge nurse, and report them with facts and times"
+  ],
+  "keyTerms": [
+    {
+      "term": "Fracture pan",
+      "definition": "A low-profile bedpan used for residents with hip fractures or very limited mobility."
+    },
+    {
+      "term": "Indwelling (Foley) catheter",
+      "definition": "A tube draining the bladder continuously into a closed collection bag."
+    },
+    {
+      "term": "Clean-catch midstream",
+      "definition": "A urine specimen collected after perineal cleaning, catching the middle of the stream."
+    },
+    {
+      "term": "Closed drainage system",
+      "definition": "The sealed catheter-and-bag circuit that is never opened except by protocol."
+    },
+    {
+      "term": "Urinary retention",
+      "definition": "Inability to empty the bladder — no void in 6–8 hours is reported."
+    }
+  ],
+  "contentHtml": "<h2>Elimination: Toileting, Bedpans, Catheter Care, and Specimens</h2><p>Toileting preserves dignity, skin, and independence. Offer the toilet or bedside commode on a schedule (on waking, before and after meals, at bedtime, and every 2 hours for residents rebuilding continence) rather than waiting for the call light. A fracture pan is used for residents with hip fractures or limited mobility — it is flatter and placed with the handle toward the foot of the bed. Men use a urinal standing, sitting, or in bed per ability; never leave a urinal balanced on the bed. Provide privacy, toilet paper within reach, and time — but stay nearby for any resident who is a fall risk, and answer the return call promptly.</p><h3>Procedure — step by step</h3><ol><li>Offer toileting on schedule — waking, around meals, bedtime, and every 2 hours for retraining.</li><li>Use a fracture pan for hip-fracture or limited-mobility residents.</li><li>Provide privacy and stay near any fall-risk resident; respond promptly when called.</li><li>Give catheter care twice daily and after bowel episodes, cleaning away from the insertion site.</li><li>Keep the drainage bag below the bladder, off the floor, tubing unkinked.</li><li>Empty and measure output into the resident&#x27;s own graduate; record milliliters.</li><li>Label specimens at the bedside with name, date, and time.</li></ol><p>Catheter care is perineal care plus: clean the catheter tubing from the insertion site outward about 4 inches with soap and water (or per facility protocol) at least twice daily and after bowel episodes; keep the drainage bag below bladder level at all times, off the floor, with no kinks and no dependent loops; never disconnect the closed system; and empty the bag into a resident-dedicated graduate, measuring and recording the amount. Report cloudy, foul, or bloody urine, output that stops, leakage around the catheter, or a resident pulling at the tubing. Specimen collection follows the label rule: right resident, right container, labeled at the bedside with name, date, and time — a clean-catch midstream specimen means perineal cleaning first, void a little, then catch the middle of the stream.</p><h3>Scope and reporting</h3><p>Work only inside CNA scope on the tasks in this lesson: observe carefully, record exactly what you saw and measured, and report changes to the charge nurse promptly. A quiz score in this lesson shows knowledge of the material; it does not by itself establish hands-on competence. Practical skills in this program are verified in person, under a licensed instructor, in lab and clinical practicum. When a situation in this lesson's topic falls outside your training — a value far outside range, a resident whose condition has suddenly changed, a task you have not been signed off to perform — stop, keep the resident safe, and get the nurse. That judgment, repeated every shift, is what safe CNA practice is built on.</p><h3>Common errors to avoid</h3><ul><li>Hanging a drainage bag on a bed rail that is raised above bladder level — urine flows backward and infection follows.</li><li>Disconnecting a catheter to &#x27;drain it faster&#x27; — the closed system is the infection barrier.</li><li>Labeling a specimen at the nurse&#x27;s station later — bedside labeling prevents mix-ups.</li></ul><p>Document your work on the same shift, in the resident's record, using facts and measurements rather than opinions: what you did, what you observed, the amounts and values involved, and who you reported to, with times. If it was not charted, it was not done — and charting care you did not give is falsification. Close every encounter the same way: resident safe and comfortable, belongings and call light within reach, bed in its lowest position, and your hands washed before the next resident.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A catheter drainage bag must always be…",
+        "choices": [
+          "Below bladder level, off the floor, with unkinked tubing",
+          "On the bed beside the resident",
+          "Raised to drain faster before rounds",
+          "On the floor if the hook is broken"
+        ],
+        "answerIndex": 0,
+        "rationale": "Gravity drainage below bladder level prevents backflow and infection.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Catheter care cleaning strokes move…",
+        "choices": [
+          "Away from the insertion site, down the tubing about 4 inches",
+          "Toward the body to push bacteria out",
+          "In circles around the bag",
+          "Only when the urine looks cloudy"
+        ],
+        "answerIndex": 0,
+        "rationale": "Cleaning away from the meatus avoids carrying organisms toward the bladder.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A resident has not voided in 7 hours and complains of lower abdominal fullness. You…",
+        "choices": [
+          "Report it to the nurse now — possible retention",
+          "Give two extra glasses of water and wait another shift",
+          "Chart 'no void' without reporting",
+          "Offer the bedpan again tomorrow"
+        ],
+        "answerIndex": 0,
+        "rationale": "No void in 6–8 hours with fullness suggests retention and is reported promptly.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "For a clean-catch specimen, the resident…",
+        "choices": [
+          "Cleans the perineal area, voids a small amount, then catches the middle of the stream",
+          "Catches the first urine of the stream",
+          "Collects from the bedpan",
+          "Uses the catheter bag"
+        ],
+        "answerIndex": 0,
+        "rationale": "The first stream flushes contaminants; the midstream portion represents bladder urine.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A fracture pan is positioned with…",
+        "choices": [
+          "Its flat handle end toward the foot of the bed",
+          "The high end under the back",
+          "Either way — it is symmetrical",
+          "The resident standing on it"
+        ],
+        "answerIndex": 0,
+        "rationale": "The fracture pan's low, flat design slides under with minimal hip movement.",
+        "type": "recall"
+      }
+    ]
+  }
+}

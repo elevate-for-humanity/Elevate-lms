@@ -1,0 +1,105 @@
+{
+  "slug": "emt-11-exam-strategies",
+  "moduleSlug": "emt-nremt-prep",
+  "title": "Written Examination Strategy and Domain Review",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "NREMT Exam Preparation & Skills Review",
+  "objectives": [
+    "Describe the NREMT cognitive examination format: computer-adaptive testing, the 70\u2013120 question range, and the content domains.",
+    "Apply question-dissection technique: identifying the question being asked, eliminating distractors, and recognizing the 'first/best/most' framings.",
+    "Build a study plan weighted by the exam blueprint and by personal weak domains identified in this course's checkpoints."
+  ],
+  "keyTerms": [
+    {
+      "term": "Computer adaptive testing (CAT)",
+      "definition": "The NREMT format in which question difficulty adapts to your answers; the exam ends when the system is statistically confident you are above or below the standard (70\u2013120 questions)."
+    },
+    {
+      "term": "Content domains",
+      "definition": "The blueprint areas: Airway, Respiration & Ventilation; Cardiology & Resuscitation; Trauma; Medical & Obstetrics/Gynecology; EMS Operations \u2014 weighted roughly evenly with airway and cardiology heaviest."
+    },
+    {
+      "term": "Distractor",
+      "definition": "A wrong answer choice designed to attract a specific misconception \u2014 the true-but-not-first action, the right drug at the wrong dose, the ALS intervention offered to an EMT."
+    },
+    {
+      "term": "First-action questions",
+      "definition": "Items asking what to do FIRST or NEXT, in which several choices are correct actions but only one is the priority by the assessment sequence."
+    },
+    {
+      "term": "Scope trap",
+      "definition": "A choice describing correct care that is outside EMT scope (IV therapy, intubation, rhythm interpretation) \u2014 always wrong for this examination."
+    },
+    {
+      "term": "Pass standard",
+      "definition": "A criterion-referenced standard, not a percentage: the adaptive system measures ability against the entry-level competency line."
+    }
+  ],
+  "contentHtml": "<p>The cognitive examination is a measurement instrument, not a trivia contest. This lesson teaches you how it works, how its questions are built, and how to study against its blueprint.</p>\n<p><strong>How the exam works.</strong> The NREMT cognitive exam is computer-adaptive: it opens near the competency line and adjusts \u2014 correct answers draw harder questions, wrong answers easier ones \u2014 until it is statistically confident (95%) that your ability sits above or below the standard. That takes between 70 and 120 questions, in up to 2 hours. Two consequences follow. First, everyone meets questions that feel too hard \u2014 the algorithm is doing its job, and a hard question is evidence you are performing near or above the line, not below it. Second, there is no going back: answers are final, so each question gets your full method once. The blueprint weights the five domains: airway/respiration/ventilation and cardiology/resuscitation carry the largest shares (roughly 18\u201322% each in recent blueprints), trauma and medical/obstetrics follow (roughly 14\u201319% and 25\u201329% \u2014 medical is the largest single domain in the current blueprint), and EMS operations the smallest (roughly 10\u201314%). Your course checkpoints map to the same domains; your two lowest checkpoint percentages are your study plan's first two lines.</p>\n<p><strong>Dissecting questions.</strong> Read the last sentence first \u2014 it names the actual task (the FIRST action, the MOST likely cause, the finding that indicates X). Then read the stem for the discriminating facts: age, vital signs, the one finding that changes the answer. Predict your answer before reading the choices; then eliminate. The distractors are built from known errors: the <em>true-but-later</em> action (a correct intervention sequenced after the airway the stem says is obstructed), the <em>scope trap</em> (correct ALS care offered as an EMT choice \u2014 always eliminable), the <em>dose twin</em> (the right drug at the wrong dose or route \u2014 Module 5's numbers decide), the <em>absolute</em> ('always' and 'never' choices are usually wrong, with the course's genuine absolutes \u2014 never loosen a tourniquet, nothing in a seizing patient's mouth \u2014 as the exceptions you know by name), and the <em>reassuring distractor</em> (the choice that waits, watches, or releases the patient the findings say is dying). When two choices survive, ask which one the assessment sequence ranks first, and which one kills the patient if wrong \u2014 the exam consistently rewards the responder who treats the life threat and transports the time-critical patient.</p>\n<p><strong>Study method.</strong> Study by retrieval, not review: closed-book question sets in the domain proportions, every miss diagnosed to its root (knowledge gap, misread stem, scope confusion, arithmetic) and logged \u2014 the log, reviewed weekly, is the highest-yield document you own. Rebuild weak domains from the course lessons rather than from summaries: the checkpoint workbooks in Modules 2\u201310 are written for exactly this. Protect the arithmetic: GCS components, cardiac output, cylinder duration, rule of nines, pediatric ranges, and the six drug doses should be producible from memory in under ten seconds each \u2014 drill them as flashcards until they are. In the final week, taper to mixed timed sets and logistics: identification, the testing-center rules, sleep, and the professional truth that the exam samples the competence this course built \u2014 it does not create it on test day.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In a computer-adaptive exam, receiving a very difficult question usually means:",
+        "choices": [
+          "You are failing",
+          "The algorithm estimates you are performing near or above the standard and is probing your ceiling",
+          "The exam is malfunctioning",
+          "You should change earlier answers"
+        ],
+        "answerIndex": 1,
+        "rationale": "CAT raises difficulty after correct answers. Hard questions are the system working \u2014 and answers cannot be changed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A question asks for the FIRST action for a patient with gurgling respirations. Choices include suctioning, a full set of vitals, SAMPLE history, and a 12-lead. The answer is:",
+        "choices": [
+          "Vitals",
+          "SAMPLE",
+          "Suctioning \u2014 the airway threat is treated as found",
+          "12-lead"
+        ],
+        "answerIndex": 2,
+        "rationale": "First-action questions are sequence questions: the obstructed airway outranks every assessment task.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which choice is a scope trap on the EMT exam?",
+        "choices": [
+          "Administer oral glucose",
+          "Start an IV and give dextrose",
+          "Assist with nitroglycerin",
+          "Apply a tourniquet"
+        ],
+        "answerIndex": 1,
+        "rationale": "IV therapy is AEMT/paramedic scope. On the EMT examination, out-of-scope choices are always wrong.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The largest single content domain on the current NREMT blueprint is:",
+        "choices": [
+          "EMS Operations",
+          "Trauma",
+          "Medical emergencies and obstetrics/gynecology",
+          "Cardiology"
+        ],
+        "answerIndex": 2,
+        "rationale": "Medical/OB is the largest domain in the current blueprint \u2014 matching this course's hour allocation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The most effective study method per the lesson is:",
+        "choices": [
+          "Re-reading notes passively",
+          "Retrieval practice with an error log diagnosed by root cause",
+          "Highlighting the textbook",
+          "Watching videos at double speed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Closed-book retrieval plus a categorized error log outperforms passive review \u2014 and mirrors how the exam measures you.",
+        "type": "recall"
+      }
+    ]
+  }
+}

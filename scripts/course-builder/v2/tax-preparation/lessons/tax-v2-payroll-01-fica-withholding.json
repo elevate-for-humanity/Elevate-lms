@@ -1,0 +1,105 @@
+{
+  "slug": "tax-v2-payroll-01-fica-withholding",
+  "moduleSlug": "payroll-and-small-business-tax-basics",
+  "title": "Payroll Taxes and Withholding: FICA, FUTA, and the Employer's Two Hats",
+  "type": "lesson",
+  "durationMinutes": 200,
+  "hourCategory": "Payroll & Small-Business Tax Basics",
+  "objectives": [
+    "Compute employee FICA withholding and the employer match on a pay period",
+    "Distinguish income tax withholding, FICA, FUTA, and state obligations by who pays and what funds them",
+    "Explain trust fund taxes and the personal liability that follows them"
+  ],
+  "keyTerms": [
+    {
+      "term": "FICA",
+      "definition": "The Federal Insurance Contributions Act taxes: Social Security 6.2% up to the wage base and Medicare 1.45%, withheld from the employee and matched by the employer (season wage base — verify)."
+    },
+    {
+      "term": "Trust fund taxes",
+      "definition": "Withheld income and employee FICA taxes held in trust for the government; willful failure to pay them over can create personal liability for responsible persons."
+    },
+    {
+      "term": "FUTA",
+      "definition": "Federal unemployment tax paid by the employer only, on the first $7,000 of each employee's wages, with a credit for state unemployment tax paid timely."
+    },
+    {
+      "term": "Wage base (payroll)",
+      "definition": "The annual per-employee cap for the Social Security portion of FICA and for FUTA's wage limit; different bases for different taxes."
+    },
+    {
+      "term": "Additional Medicare withholding",
+      "definition": "The employer must withhold an extra 0.9% Medicare tax on wages over $200,000 paid to an employee in the year, regardless of filing status."
+    },
+    {
+      "term": "Gross-up",
+      "definition": "An employer paying an employee's tax share as extra wages, which itself becomes taxable wages."
+    }
+  ],
+  "contentHtml": "<p>Payroll is where a small-business client stops being a taxpayer and becomes a tax collector. On every paycheck the employer withholds federal income tax (from the employee's Form W-4 elections through the wage-bracket or percentage method) and the employee's FICA share — 6.2% Social Security up to the year's wage base and 1.45% Medicare on all wages — and then matches that FICA from the business's own funds. The withheld income tax and both FICA shares are not the business's money at any moment: they are trust fund taxes, deposited on the business's assigned schedule, and the IRS collects them from responsible persons personally (the trust fund recovery penalty) when a business spends them on rent instead. That one fact — payroll taxes are never a loan the business may take from itself — is the most valuable sentence in this module.</p><p>FUTA is the employer's alone: a federal unemployment tax on the first $7,000 of each employee's annual wages at 6.0%, reduced by a credit of up to 5.4% for state unemployment taxes paid timely into a compliant state fund, for an effective 0.6% in the standard case (states with federal loan balances can lose part of the credit — verify the season's credit-reduction list). State obligations layer on top: state income tax withholding, state unemployment insurance at the employer's assigned rate, and workers' compensation. The preparer advising a first-time employer sets the whole calendar at once — deposit schedule, quarterly Form 941, annual FUTA Form 940, state filings, and W-2/W-3 in January — because a business that learns its obligations one penalty notice at a time pays tuition to the IRS instead of to its preparer.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>For each pay period, compute gross wages, income tax withholding from the current W-4, employee FICA (6.2% to the wage base, 1.45% on all wages, plus 0.9% over $200,000 paid), and net pay; record the employer FICA match as a business expense.</li><li>Deposit withheld amounts plus the employer match on the assigned deposit schedule (monthly or semiweekly) via EFTPS.</li><li>Track each employee's year-to-date wages against the Social Security wage base and the $7,000 FUTA/SUTA bases.</li><li>Pay FUTA and state unemployment on their own calendars and keep proof of timely state payments for the FUTA credit.</li><li>Reconcile the payroll register quarterly to Form 941 before filing it.</li><li>Never net payroll obligations against business cash flow — flag shortfalls to the owner immediately as trust-fund risk.</li></ol><p><strong>Worked example.</strong> One employee earns $1,000 gross in a pay period, early in the year. Employee Social Security: $1,000 × 6.2% = $62.00. Employee Medicare: $1,000 × 1.45% = $14.50. The employer matches both: another $76.50. If income tax withholding is $80, the deposit obligation from this single paycheck is $80 + $62 + $14.50 + $76.50 = $233.00, and FUTA accrues separately at an effective 0.6% × $1,000 = $6.00 while the employee is under the $7,000 FUTA base. Small numbers, exact habits.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Compute employee FICA withholding and the employer match on a pay period; Distinguish income tax withholding, FICA, FUTA, and state obligations by who pays and what funds them; Explain trust fund taxes and the personal liability that follows them. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: FICA — The Federal Insurance Contributions Act taxes: Social Security 6.2% up to the wage base and Medicare 1.45%, withheld from the employee and matched by the employer (season wage base — verify).; Trust fund taxes — Withheld income and employee FICA taxes held in trust for the government; willful failure to pay them over can create personal liability for responsible persons.; FUTA — Federal unemployment tax paid by the employer only, on the first $7,000 of each employee's wages, with a credit for state unemployment tax paid timely.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>Scope reminder: this course teaches preparation knowledge for individual and small-business returns of the kinds covered in this module. It does not authorize the learner to promise any client a refund amount, a filing outcome, or an e-filing capability the practice has not documented for the current season.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "An employee's gross pay is $2,000 (below all bases). Employee Medicare withholding is:",
+        "choices": [
+          "$29.00",
+          "$124.00",
+          "$12.40",
+          "$90.00"
+        ],
+        "answerIndex": 0,
+        "rationale": "$2,000 × 1.45% = $29.00.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "FUTA is paid by:",
+        "choices": [
+          "The employer only, on the first $7,000 of each employee's wages",
+          "The employee only",
+          "Both equally",
+          "The state"
+        ],
+        "answerIndex": 0,
+        "rationale": "FUTA is an employer-only tax.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Withheld payroll taxes a business spends on rent expose the owner to:",
+        "choices": [
+          "The trust fund recovery penalty — personal liability for the withheld amounts",
+          "No consequence if repaid later in all cases",
+          "A small late fee only",
+          "Criminal immunity"
+        ],
+        "answerIndex": 0,
+        "rationale": "Trust fund taxes carry personal liability for responsible persons.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The standard effective FUTA rate with full timely state credit is:",
+        "choices": [
+          "0.6%",
+          "6.0%",
+          "5.4%",
+          "1.45%"
+        ],
+        "answerIndex": 0,
+        "rationale": "6.0% minus the 5.4% credit equals 0.6%.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Employer withholding of the additional 0.9% Medicare tax begins when an employee's wages from that employer pass:",
+        "choices": [
+          "$200,000 in the year, regardless of the employee's filing status",
+          "$250,000 for everyone",
+          "The Social Security wage base",
+          "$7,000"
+        ],
+        "answerIndex": 0,
+        "rationale": "The $200,000 employer withholding trigger is statutory.",
+        "type": "recall"
+      }
+    ]
+  }
+}

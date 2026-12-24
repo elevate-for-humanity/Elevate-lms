@@ -1,0 +1,105 @@
+{
+  "slug": "bk5-03-payroll-taxes-and-filings",
+  "moduleSlug": "bk-m05-payroll",
+  "title": "Employer Taxes, Deposits, and Quarterly Filings (941, 940, W-2)",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "Payroll Fundamentals (wages, withholdings, FICA, filings)",
+  "objectives": [
+    "Compute FUTA and explain the state unemployment credit",
+    "Determine a deposit schedule and the amounts a deposit must include",
+    "Match Form 941, Form 940, and W-2/W-3 to what each reports"
+  ],
+  "keyTerms": [
+    {
+      "term": "FUTA",
+      "definition": "Federal Unemployment Tax Act tax: 6.0% on the first $7,000 of each employee's annual wages, normally reduced by a credit of up to 5.4% for state unemployment tax paid, for an effective 0.6%."
+    },
+    {
+      "term": "SUTA",
+      "definition": "State unemployment tax, paid to the state on a state-set wage base and rate based on the employer's experience rating."
+    },
+    {
+      "term": "Form 941",
+      "definition": "The employer's quarterly federal return reporting wages, income tax withheld, and both shares of FICA."
+    },
+    {
+      "term": "Form 940",
+      "definition": "The employer's annual federal return reporting FUTA tax."
+    },
+    {
+      "term": "EFTPS",
+      "definition": "The Electronic Federal Tax Payment System used to make federal payroll tax deposits."
+    },
+    {
+      "term": "Form W-2 / W-3",
+      "definition": "W-2 reports each employee's annual wages and withholdings; W-3 is the transmittal summarizing all W-2s for the Social Security Administration."
+    }
+  ],
+  "contentHtml": "<p>Beyond the match, employing people carries unemployment taxes that fall entirely on the employer. FUTA is 6.0% of the first $7,000 each employee earns in a year, but states run their own unemployment programs, so the federal government credits up to 5.4% for SUTA paid on time \u2014 making the effective FUTA rate 0.6%, or a maximum of $42 per employee per year ($7,000 \u00d7 0.6%). The wage base matters: FUTA and usually SUTA stop accumulating once an employee passes $7,000 (federal) or the state base, which is why first-quarter payroll taxes are always the heaviest. Deposits of income tax and FICA follow a schedule set by the employer's lookback history \u2014 monthly or semiweekly \u2014 and new employers generally start monthly. Missing a deposit deadline is not a bookkeeping embarrassment; it is a penalty that starts at 2% and climbs to 15% of the deposit.</p><h3>How it works</h3><p>Compute a quarter's FUTA for a three-employee shop. Employee A earns $19,200 in the quarter, B earns $8,400, C earns $5,100. FUTA applies only to the first $7,000 per employee per year, so taxable FUTA wages are $7,000 + $7,000 + $5,100 = $19,100. Gross FUTA at 6.0% = $19,100 \u00d7 0.06 = $1,146.00. With the full 5.4% state credit: $19,100 \u00d7 0.054 = $1,031.40. Net FUTA = $1,146.00 \u2212 $1,031.40 = $114.60 \u2014 equivalently $19,100 \u00d7 0.6% = $114.60. If the state tax was paid late, the credit shrinks to 90% of what it would have been, and the 'savings' from paying SUTA late evaporate into extra FUTA. This is a number worth showing any owner tempted to float the state payment.</p><h3>Worked example \u2014 follow the numbers</h3><p>Know which form says what. Form 941, filed quarterly, reconciles the quarter: total wages, federal income tax withheld, taxable Social Security and Medicare wages, and both the employee and employer shares of FICA; the 941 total must tie to the sum of the quarter's deposits plus any balance due. Form 940, filed annually, reports FUTA only. In January, each employee receives a W-2 showing wages and withholdings, and the W-3 transmits the totals to the Social Security Administration; the sum of all W-2s must equal the four 941s' wage totals for the year, and a mismatch letter from the SSA or IRS is answered with records, not arguments. Build the year-end check into December: run the four-quarter 941 wage total and the payroll register total side by side before W-2s are printed, while corrections are still cheap.</p><h3>Procedure</h3><ol><li>Track each employee's year-to-date wages against the FUTA, SUTA, and Social Security wage bases.</li><li>Calendar deposit due dates by the assigned schedule and deposit through EFTPS with confirmation saved.</li><li>Reconcile each Form 941 to the quarter's payroll register and deposit confirmations before filing.</li><li>Pay SUTA on time to preserve the full 5.4% FUTA credit.</li><li>Before printing W-2s, tie total W-2 wages to the sum of the year's four 941s.</li></ol><h3>Common errors and how to catch them</h3><p>The classic filing error is reporting tips, bonuses, or third-party sick pay in the payroll register but not on the 941, so the forms never tie and every reconciliation starts with a mystery. The second is depositing the right total on the wrong schedule \u2014 a semiweekly depositor paying monthly 'because the total is the same' still owes late-deposit penalties. The third is the January surprise: W-2 totals that do not match the 941s because a mid-year software conversion dropped a payroll. Each of these is prevented by the same habit \u2014 reconcile quarterly, while the trail is short.</p><p><strong>Scope and honesty:</strong> this lesson teaches the bookkeeping procedure and the arithmetic behind it. Passing the quiz shows you understand the procedure on paper; it does not by itself establish practical competence on a live set of books. Competence is proven when you complete the workbook drills and the module simulations accurately, with source documents, under the same rules you would follow for a real client or employer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "FUTA-taxable wages for a quarter are $19,100 with the full state credit. Net FUTA is:",
+        "choices": [
+          "$1,146.00",
+          "$114.60",
+          "$1,031.40",
+          "$19.10"
+        ],
+        "answerIndex": 1,
+        "rationale": "$19,100 \u00d7 0.6% effective rate = $114.60 after the 5.4% credit.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "An employee earns $19,200 in the first quarter. FUTA-taxable wages for that employee are:",
+        "choices": [
+          "$19,200",
+          "$12,200",
+          "$7,000",
+          "$0"
+        ],
+        "answerIndex": 2,
+        "rationale": "FUTA applies only to the first $7,000 of annual wages per employee.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Form 941 reports which of the following?",
+        "choices": [
+          "FUTA tax for the year",
+          "Quarterly wages, income tax withheld, and both shares of FICA",
+          "Individual employee W-2 detail",
+          "State unemployment tax"
+        ],
+        "answerIndex": 1,
+        "rationale": "The 941 is the quarterly reconciliation of income tax and FICA.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Paying SUTA late can increase FUTA because:",
+        "choices": [
+          "FUTA rates rise annually",
+          "The 5.4% credit is reduced (to 90% of the full credit) when state tax is paid late",
+          "The wage base doubles",
+          "EFTPS adds a fee"
+        ],
+        "answerIndex": 1,
+        "rationale": "Late state payments shrink the federal credit, raising net FUTA.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Before W-2s are printed, the key tie-out is:",
+        "choices": [
+          "W-2 totals versus the sum of the year's four 941 wage totals",
+          "W-2 totals versus bank deposits",
+          "W-2 totals versus the general ledger cash account",
+          "No tie-out is needed if software generated them"
+        ],
+        "answerIndex": 0,
+        "rationale": "W-2/W-3 totals must equal the four quarterly 941s combined.",
+        "type": "recall"
+      }
+    ]
+  }
+}

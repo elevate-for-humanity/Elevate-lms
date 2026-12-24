@@ -1,0 +1,117 @@
+{
+  "slug": "barber-hair-05-styling-blowdry-thermal",
+  "moduleSlug": "barber-hair-scalp-theory",
+  "title": "Hair Styling: Blow-Drying, Curling and Straightening With Control",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "hourCategory": "Hair & Scalp Theory, Disorders & Treatments",
+  "objectives": [
+    "Execute blow-dry styling by hair type: tension, airflow direction (root-to-tip), brush selection and cool-shot setting",
+    "Set thermal-tool temperatures by hair condition — fine/damaged about 250–300°F, normal 300–375°F, coarse/resistant up to 400–450°F only when condition allows — and state the test-curl rule",
+    "Use irons (Marcel/flat) with correct section sizes, pass counts and heat-protectant protocol"
+  ],
+  "keyTerms": [
+    {
+      "term": "blow-dry styling",
+      "definition": "Shaping hair while drying it, using brush tension and airflow directed from roots to ends so the cuticle lies flat; finished with a cool shot to set hydrogen bonds."
+    },
+    {
+      "term": "cool shot",
+      "definition": "The dryer's cool-air finish that sets the temporary hydrogen-bond pattern formed during heated drying."
+    },
+    {
+      "term": "thermal protectant",
+      "definition": "A product applied before heat work that reduces (does not eliminate) heat damage; it never licenses higher temperatures or extra passes."
+    },
+    {
+      "term": "Marcel iron",
+      "definition": "The stove/manual-clamp curling iron whose tension the barber controls by hand; modern electric irons regulate temperature but demand the same section discipline."
+    },
+    {
+      "term": "test curl",
+      "definition": "A single curl made on an inconspicuous section to verify temperature and timing before the full head — the thermal equivalent of a strand test."
+    },
+    {
+      "term": "heat damage",
+      "definition": "Cumulative cortex injury from excessive temperature or passes: loss of elasticity, breakage, and curl pattern that no longer reverts — irreversible until grown out."
+    }
+  ],
+  "contentHtml": "<p>Styling is hydrogen-bond management with tools. Wet hair's hydrogen bonds are open; as you dry hair under tension in a chosen direction, the bonds reset in that shape, and the cool shot locks the set as the hair returns to room temperature. Blow-drying therefore follows physics, not habit: work in sections no wider than the brush, keep airflow directed from roots toward ends so the cuticle shingles lie flat (air blown up the shaft roughens cuticle and manufactures frizz), maintain tension with the brush rather than heat alone, and dry each section fully — a section left 10% damp will revert within the hour. Brush choice follows the goal: vent brushes for speed on short work, round brushes sized to the curl you want (smaller barrel, tighter curl), paddle brushes for straight, smooth finishes on longer hair.</p><p>Thermal irons demand temperature discipline, because the same iron that styles coarse hair destroys fine hair. Working ranges: fine, fragile or chemically treated hair, about 250–300°F (120–150°C); normal hair, 300–375°F (150–190°C); coarse, resistant hair in good condition, up to 400–450°F (205–232°C) — and only after a test curl proves the hair tolerates it. The test curl is non-negotiable on a new client or changed condition: one curl, inconspicuous section, check for smoothness, spring, and any sign of scorching or smell. Section size controls evenness: sections about as wide as the iron's barrel and no thicker than roughly ¼ inch for flat irons, combed smooth, one or two passes at a steady pace — never parked on the hair, never rushed over the same section five times, which is simply five doses of damage.</p><p>Product and finish complete the service. Heat protectant goes on before heat, every time, in the amount the label directs; it reduces damage but changes no temperature rule. Straightening with a pressing comb or flat iron on chemically relaxed hair drops to the lowest effective temperature, because that hair's disulfide structure is already altered and its margin is thin. Finish with the product matched to the style — pomade for definition and shine on short work, light oils or creams for longer styles — applied in pea-sized amounts, built up rather than dumped. And teach the client the two-minute home version of the style; a style the client cannot reproduce is a style that only existed in your chair.</p><h3>The procedure</h3><ol><li>Analyse texture and condition, then set the dryer/iron temperatures from the ranges in this lesson and note them on the card.</li><li>Apply heat protectant per label before any heat tool touches the hair.</li><li>Section the hair; blow-dry root-to-tip with brush tension, each section fully dry, then cool-shot to set.</li><li>For iron work: make a test curl on an inconspicuous section; inspect for spring, smoothness and any scorch sign before proceeding.</li><li>Work in sections matched to the barrel (flat-iron sections ≤ ~¼ inch thick), 1–2 steady passes each, never parking the iron.</li><li>Check the result in natural light, finish with a pea-sized amount of matched product, and teach the client the home routine.</li></ol><h3>Worked example</h3><p>Worked example — one head, two temperatures. A client has coarse, resistant hair at the crown but fine, lightened hair at the front hairline. A single iron setting would either fail the crown or fry the front. The plan splits: flat iron at 400°F for crown sections after a passing test curl, dropped to 275°F for the front sections, with the front worked in thinner sections and single passes. The style is uniform; the temperatures were not — because the hair was not.</p><h3>Safety and scope</h3><p>Heat injury is cumulative and irreversible. Temperatures follow hair condition, never habit; the test curl precedes full-head work; irons never park on hair; and chemically treated hair always drops to the lowest effective temperature. A burnt smell, steam with sizzling, or a curl that will not spring back means stop, cool, reassess — the service changes or ends.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Airflow during blow-drying should be directed:",
+        "choices": [
+          "Ends to roots, to lift the cuticle",
+          "Roots to ends, so the cuticle lies flat",
+          "Directly at the scalp",
+          "In circles"
+        ],
+        "answerIndex": 1,
+        "rationale": "Root-to-tip airflow keeps cuticle shingles flat; reverse airflow roughens them into frizz.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Fine, chemically treated hair should be thermal-styled at about:",
+        "choices": [
+          "450°F",
+          "400–425°F",
+          "250–300°F",
+          "Temperature does not matter with protectant"
+        ],
+        "answerIndex": 2,
+        "rationale": "Fine/damaged hair: ~250–300°F. Protectant reduces damage but never raises the limit.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The purpose of a test curl is to:",
+        "choices": [
+          "Warm up the iron",
+          "Verify temperature and timing on an inconspicuous section before the full head",
+          "Show the client the style",
+          "Dry the hair faster"
+        ],
+        "answerIndex": 1,
+        "rationale": "The test curl is the thermal strand test — proof before commitment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The cool shot at the end of a blow-dry works by:",
+        "choices": [
+          "Adding moisture",
+          "Setting the hydrogen bonds as the hair cools into its new shape",
+          "Disinfecting the hair",
+          "Closing the pores"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cooling sets the temporary hydrogen-bond pattern formed under heat and tension.",
+        "type": "recall"
+      },
+      {
+        "prompt": "CALCULATION: A flat-iron service uses sections of about ¼ inch. A panel of hair is 2 inches thick in total depth across 8 subsections. Average subsection thickness is:",
+        "choices": [
+          "½ inch — too thick",
+          "¼ inch — correct",
+          "⅛ inch",
+          "1 inch"
+        ],
+        "answerIndex": 1,
+        "rationale": "2 ÷ 8 = ¼ inch per subsection — at the target thickness for even heat.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "SCENARIO: Mid-service you smell scorching and a curl hangs limp with no spring. You:",
+        "choices": [
+          "Raise the temperature to finish faster",
+          "Stop heat work on that hair, cool it, reassess condition, and change or end the thermal service — the hair is signalling damage",
+          "Add more protectant and continue",
+          "Spray water and re-iron"
+        ],
+        "answerIndex": 1,
+        "rationale": "Scorch smell and lost spring are damage signals: stop, cool, reassess.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

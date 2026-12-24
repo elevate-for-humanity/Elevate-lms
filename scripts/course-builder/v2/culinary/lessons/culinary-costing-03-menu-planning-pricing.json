@@ -1,0 +1,105 @@
+{
+  "slug": "culinary-costing-03-menu-planning-pricing",
+  "moduleSlug": "culinary-menu-costing-math",
+  "title": "Menu Planning and Pricing Psychology",
+  "type": "lesson",
+  "durationMinutes": 600,
+  "hourCategory": "Menu Planning, Costing & Kitchen Math",
+  "objectives": [
+    "Plan a balanced menu across methods, proteins, colors and price points with no station bottleneck",
+    "Apply menu-engineering categories — stars, plowhorses, puzzles, dogs — from sales and margin data",
+    "Write menu descriptions that are accurate, appetizing and allergen-honest"
+  ],
+  "keyTerms": [
+    {
+      "term": "Menu engineering",
+      "definition": "Analyzing each item's popularity and margin to classify it as a star (high/high), plowhorse (popular, low margin), puzzle (high margin, unpopular) or dog (low/low) and acting on the classification."
+    },
+    {
+      "term": "Contribution margin",
+      "definition": "Menu price minus plate cost — the dollars an item contributes per sale, distinct from its food-cost percentage."
+    },
+    {
+      "term": "Station balance",
+      "definition": "Distributing menu items across stations (grill, sauté, garde manger, oven) so no single station carries the whole service."
+    },
+    {
+      "term": "Truth in menu",
+      "definition": "The legal and ethical standard that descriptions match what is served — species, origin claims, preparation and price accuracy."
+    },
+    {
+      "term": "Price anchoring",
+      "definition": "Placing a premium item so mid-priced items read as reasonable by comparison — a layout and pricing technique, never a license to misdescribe."
+    },
+    {
+      "term": "Allergen declaration",
+      "definition": "Menu and verbal disclosure of the major allergens (the FDA's nine, including sesame) present in a dish, with cross-contact honesty."
+    }
+  ],
+  "contentHtml": "<p>A menu is a production plan disguised as a poem. Every item on it loads a station, consumes a yield-tested ingredient, and returns a contribution margin, and the planning discipline is to see all three at once. Balance is the first test: proteins spread across price points, cooking methods spread across stations (six sauté items and one oven item means the sauté cook drowns while the oven idles), colors and textures varied across the plate and the page, and at least one genuinely satisfying plant-based entrée — built from the legume and grain work of this program, not a salad with the chicken removed. Menu engineering then reads the sales data: stars (popular, high margin) are protected and featured; plowhorses (popular, low margin) are re-costed — portion, spec or price — because their volume makes small fixes large; puzzles (high margin, few sales) are re-described, repositioned or re-plated before they are cut; dogs (unpopular, low margin) are removed unless they serve a strategic purpose someone can name. Pricing psychology is the honest half of persuasion: prices without dollar signs reduce friction in some formats, a premium anchor item makes the middle of the menu legible, and descriptions sell with specific, sensory, origin-true language — 'Idaho russet' only if it is one. Truth-in-menu is not a style preference: species substitution, false origin claims and 'fresh' applied to frozen product are violations, and allergen information is a safety system, with the nine major allergens declared and cross-contact answered honestly.</p><h3>Scope and supervision</h3><p>This is supervised, in-person kitchen training. The reading and quiz in this lesson prepare you for the lab; they do not, by themselves, establish cooking competence and they never replace the instructor sign-off on your station log. Your program chef instructor watches the actual work — grip, temperature, timing, taste — and signs only what was demonstrated in the kitchen, in person, to standard. If a step here conflicts with what your instructor demonstrates on the day, stop and ask: the instructor in the room governs the lab, and this text governs the theory you are tested on.</p><h3>Procedure — step by step</h3><ol><li>Draft the menu grid first: rows are items, columns are protein, method, station, plate cost, price, margin — an item that cannot fill its row is not ready for the menu.</li><li>Check station balance across a simulated service: count covers per station per hour at forecast volume and move methods until no station is the bottleneck.</li><li>Cost every item from the yield book (EP costs only) and compute both food-cost percentage and contribution margin; flag items outside the target band.</li><li>Classify the existing menu from the last period&#x27;s sales mix: stars, plowhorses, puzzles, dogs — with one named action per item (protect, re-cost, re-describe, remove).</li><li>Write descriptions last, from the plate outward: cooking method, key flavors, texture, origin where true — and read each aloud for accuracy before it prints.</li><li>Build the allergen matrix for the full menu (nine major allergens per item, plus cross-contact notes) and keep it at the pass where servers can answer from it.</li><li>Review the menu on a cycle: prices, yields and sales mix re-checked together, because a menu is a costing document that drifts like any other.</li></ol><h3>The numbers that govern this work</h3><p>Menu-engineering arithmetic: an item selling 120 portions a week at a $6.10 contribution margin contributes $732 weekly; a puzzle selling 12 at $9.40 contributes $112.80 — the puzzle needs salesmanship or a re-plate, the plowhorse at 200 portions and $2.90 margin contributes $580 and needs a cost fix worth more than any puzzle rescue: raising its margin by $0.50 through portion or spec work is worth $100 a week. Food-cost percentage alone misleads here — a 40-percent item with a $9 margin can out-earn a 25-percent item with a $3 margin; both numbers are reported, and margin in dollars pays the rent. Price-point architecture for a training menu: entrées clustered in a legible band with one anchor above and value items below, spaced so the middle — where the kitchen's best margin usually sits — is where a guest's eye lands second.</p><h3>Common errors and how a chef corrects them</h3><p>The planning errors are predictable. Menus written as literature first and costed later produce beautiful documents that lose money item by item. Station blindness is the operational version: the menu reads balanced and cooks as a pile-up on one burner. The engineering errors are acting on one metric — cutting a high-percentage item that carries the week's margin dollars, or protecting a 'star' whose sales were a one-week anomaly. Description errors cross into compliance: 'fresh' for frozen, a species name the product does not carry, an origin the invoice does not support. And the allergen error is the gravest in the module: a matrix built from memory instead of from recipes and labels. Every claim on the menu must trace to an invoice, a recipe or a yield test — the same evidence standard as the rest of this program.</p><h3>Supervised lab assignment</h3><p>In the supervised lab you will build a complete menu grid for a 10-item menu, classify a provided sales-mix dataset into the four engineering categories with actions, write the descriptions, and produce the allergen matrix — presented to the instructor as a menu review, with all calculations shown, for sign-off.</p><p>Before you leave the station, complete the workbook section for Menu Planning and Pricing Psychology, record every temperature, weight, and time the assignment asks for, and present the station log to your instructor for sign-off. Work that is not logged did not happen; work that is not signed was not verified.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "An item is popular with a low margin. In menu engineering it is a:",
+        "choices": [
+          "Star",
+          "Plowhorse — re-cost it (portion, spec or price), because its volume makes small fixes large",
+          "Puzzle",
+          "Dog — remove it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Plowhorses are worked on cost; puzzles are worked on sales; dogs are removed; stars are protected.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Item A: 40% food cost, $9.00 margin, 150 sales. Item B: 25% food cost, $3.00 margin, 150 sales. Weekly contribution:",
+        "choices": [
+          "B earns more — lower percentage wins",
+          "A contributes $1,350; B contributes $450 — margin dollars, not percentage alone, pay the rent",
+          "They are equal",
+          "Percentages cannot be compared"
+        ],
+        "answerIndex": 1,
+        "rationale": "150 × $9.00 = $1,350 vs 150 × $3.00 = $450. Report both metrics; act on dollars.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "'Fresh-caught local walleye' on the menu describes frozen, imported product. This is:",
+        "choices": [
+          "Good marketing",
+          "A truth-in-menu violation — species, origin and preparation claims must match what is served",
+          "Acceptable if it tastes fresh",
+          "Only a problem if a guest asks"
+        ],
+        "answerIndex": 1,
+        "rationale": "Menu claims trace to invoices and recipes; substitution and false origin are violations, not style.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Station balance matters because:",
+        "choices": [
+          "Chefs prefer variety",
+          "A menu whose items cluster on one station creates a service bottleneck no skill at that station can fix",
+          "It changes food cost",
+          "It is a health-code rule"
+        ],
+        "answerIndex": 1,
+        "rationale": "The grid exposes load per station per hour before service discovers it.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The FDA's major allergens that menus must be ready to declare number:",
+        "choices": [
+          "Six",
+          "Eight",
+          "Nine — including sesame",
+          "Twelve"
+        ],
+        "answerIndex": 2,
+        "rationale": "Nine major allergens: milk, eggs, fish, shellfish, tree nuts, peanuts, wheat, soy, sesame.",
+        "type": "recall"
+      }
+    ]
+  }
+}

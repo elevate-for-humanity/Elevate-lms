@@ -1,0 +1,105 @@
+{
+  "slug": "welding-gmaw-01-principles-transfer-modes",
+  "moduleSlug": "gmaw-mig",
+  "title": "GMAW Principles and Metal Transfer Modes",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "objectives": [
+    "Explain the GMAW process: constant-voltage power, wire feed, and external gas shielding",
+    "Distinguish short-circuit, globular, spray, and pulsed transfer and their applications",
+    "State the shielding gases used for each transfer mode on carbon steel and aluminum"
+  ],
+  "keyTerms": [
+    {
+      "term": "GMAW",
+      "definition": "Gas Metal Arc Welding — a continuous wire electrode fed through a gun, shielded by external gas; CV power source."
+    },
+    {
+      "term": "Short-circuit transfer",
+      "definition": "The wire touches the puddle 20–200 times per second, extinguishing and reigniting the arc; low heat input for thin material and out-of-position work."
+    },
+    {
+      "term": "Spray transfer",
+      "definition": "Above a transition current, metal crosses the arc as a fine spray; deep penetration, flat/horizontal only, requires argon-rich gas (≥80% argon)."
+    },
+    {
+      "term": "Globular transfer",
+      "definition": "Irregular large-droplet transfer between short-circuit and spray; spattery and generally avoided."
+    },
+    {
+      "term": "Pulsed spray (GMAW-P)",
+      "definition": "The machine pulses between peak and background current, achieving spray-like transfer at lower average heat — usable out of position."
+    },
+    {
+      "term": "Transition current",
+      "definition": "The current above which transfer changes from globular to spray for a given wire/gas — for 0.035-in. steel wire in argon-rich gas, roughly 165–180A."
+    }
+  ],
+  "contentHtml": "<p>Gas Metal Arc Welding replaces the stick electrode with a <strong>continuously fed wire</strong> and the flux shield with <strong>bottled gas</strong>. No slag (with solid wire), no stopping to change rods, and deposition rates two to three times SMAW's — which is why production shops run MIG. The welder's controls change: a constant-voltage (CV) machine where <strong>voltage sets arc length</strong> and <strong>wire-feed speed (WFS) sets amperage</strong>. Learn that pairing now; everything in this module hangs on it.</p>\n<p><strong>The four transfer modes</strong> describe how metal crosses the arc, and each is a different tool:</p>\n<ol>\n<li><strong>Short-circuit (short-arc):</strong> the wire advances until it touches the puddle, shorts, and the magnetic pinch snaps it off — 20 to 200 times per second. Lowest heat input: thin sheet (auto body, 20-gauge), root passes, and all positions. Gas: 75% argon / 25% CO₂ (C25) or 100% CO₂. Its weakness is lack-of-fusion risk on thick, cold plate — the puddle is small and freezes fast, so technique (staying on the leading edge) matters.</li>\n<li><strong>Globular:</strong> droplets larger than the wire diameter fall irregularly with heavy spatter — a transition zone to pass through quickly, not a mode to weld in.</li>\n<li><strong>Spray:</strong> above the transition current (≈165–180A for 0.035-in. wire), the arc streams metal as a fine mist: deep penetration, high deposition, smooth quiet arc — but the puddle is large and fluid, so <strong>flat and horizontal only</strong>, and the gas must be argon-rich (90/10, 98/2 Ar/CO₂ or Ar/O₂ blends). You cannot spray with 100% CO₂.</li>\n<li><strong>Pulsed spray:</strong> the power source pulses current hundreds of times per second, detaching one droplet per pulse at spray peak while the background current keeps average heat low — spray-quality fusion in all positions and on thinner material. Modern synergic machines set the pulse program from wire type/diameter and one knob (trim) adjusts arc length.</li>\n</ol>\n<p><strong>Gas is half the process.</strong> CO₂ is cheap, penetrative, and spattery; C25 balances arc smoothness, spatter, and cost for short-circuit steel work; argon-rich mixes unlock spray and clean up stainless (with tri-mix helium blends for stainless) and aluminum runs 100% argon. Gas flow at the nozzle typically <strong>20–30 CFH</strong> for steel short-circuit — the next lesson works the numbers. Too little flow starves the shield; too much creates turbulence that pulls air in — more gas is not more protection.</p>\n<p><strong>Where GMAW wins and loses:</strong> unbeatable for production mild steel, thin material, and long welds; wind strips its gas shield (outdoor limit ~5 mph breeze without shelter), and its clean appearance can hide cold-lap lack of fusion — the defect this module will teach you to hunt.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "On a CV GMAW machine, voltage primarily controls ___ and wire-feed speed controls ___.",
+        "choices": [
+          "Amperage; arc length",
+          "Arc length; amperage",
+          "Gas flow; travel speed",
+          "Polarity; inductance"
+        ],
+        "answerIndex": 1,
+        "rationale": "Voltage sets arc length on CV machines; WFS determines current draw (amperage).",
+        "type": "recall"
+      },
+      {
+        "prompt": "Spray transfer on steel requires:",
+        "choices": [
+          "100% CO₂ gas",
+          "Argon-rich gas (≥80% argon) and current above the transition point",
+          "DCEN polarity",
+          "Short-circuit settings"
+        ],
+        "answerIndex": 1,
+        "rationale": "Spray needs argon-rich shielding and current above transition (~165–180A for 0.035-in. wire).",
+        "type": "recall"
+      },
+      {
+        "prompt": "Short-circuit transfer is the right choice for:",
+        "choices": [
+          "Thick plate spray welds",
+          "Thin sheet and out-of-position roots, where low heat input is the point",
+          "Maximum deposition",
+          "Aluminum thick plate"
+        ],
+        "answerIndex": 1,
+        "rationale": "Short-arc's low heat suits thin material and position work; watch for lack of fusion on thick cold plate.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Pulsed GMAW's advantage is:",
+        "choices": [
+          "It eliminates shielding gas",
+          "Spray-like transfer at lower average heat, usable in all positions",
+          "It doubles wire speed automatically",
+          "It works without a ground"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pulsing detaches droplets at peak current while average heat stays low.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Globular transfer is best described as:",
+        "choices": [
+          "The preferred production mode",
+          "An irregular, spattery transition zone to move through, not weld in",
+          "Required for aluminum",
+          "The same as short-circuit"
+        ],
+        "answerIndex": 1,
+        "rationale": "Globular transfer is unstable and spattery — a zone between short-circuit and spray.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "GMAW (MIG) Theory & Lab"
+}

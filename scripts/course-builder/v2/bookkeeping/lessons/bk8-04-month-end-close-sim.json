@@ -1,0 +1,105 @@
+{
+  "slug": "bk8-04-month-end-close-sim",
+  "moduleSlug": "bk-m08-quickbooks",
+  "title": "Simulation Lab: The Month-End Close in QuickBooks Online",
+  "type": "simulation",
+  "durationMinutes": 240,
+  "hourCategory": "QuickBooks Online Workflow (setup, banking feeds, month-end close)",
+  "objectives": [
+    "Execute a complete month-end close sequence in the correct order",
+    "Reconcile all bank and card accounts and clear suspense and undeposited balances",
+    "Issue the month-end report package with a signed-off checklist"
+  ],
+  "keyTerms": [
+    {
+      "term": "Month-end close",
+      "definition": "The ordered set of procedures that finalizes a month's books: cutoff, adjustments, reconciliations, review, and locking."
+    },
+    {
+      "term": "Close checklist",
+      "definition": "The written, dated, initialled list of close steps used every month without variation."
+    },
+    {
+      "term": "Suspense / Uncategorized account",
+      "definition": "A holding account for unidentified items; must be zero or fully explained at close."
+    },
+    {
+      "term": "Reconciliation report",
+      "definition": "QBO's saved proof for each account showing the reconciled balance and outstanding items."
+    },
+    {
+      "term": "Management report package",
+      "definition": "The month's P&L, balance sheet, cash summary, and aging reports issued together to the owner."
+    }
+  ],
+  "contentHtml": "<p>This simulation puts you at the desk on the last business day of the month with a live QBO file, a stack of source documents, and an owner who wants reports she can trust. You will run the close in the order professionals run it, because the order is the control: transactions first, then adjustments, then reconciliations, then review, then lock. Closing out of order \u2014 reconciling before the last bills are entered, or adjusting before the bank feed is worked \u2014 guarantees rework and quietly wrong reports. The scenario presents the conditions real closes present: a deposit recorded but not in the feed, a vendor bill dated the 31st that arrives on the 3rd, a payroll accrual, depreciation to post, and one unidentified $214 charge that must be resolved or honestly carried in suspense with a note \u2014 not buried in an expense account to make the checklist look clean.</p><h3>How it works</h3><p>Anchor the simulation in the close arithmetic you have already proven. The bank reconciliation must land on the adjusted balance both ways \u2014 bank side: statement balance plus deposits in transit minus outstanding checks; book side: book balance adjusted for charges, NSF items, interest, and errors \u2014 and the two must agree to the penny before any report is issued. Depreciation for the month posts from the fixed-asset schedule: for each asset, (cost \u2212 salvage) \u00f7 life \u00f7 12, and the accumulated depreciation on the balance sheet must equal the schedule's total, not merely the sum of whatever entries happen to exist. Receivables and payables agings must agree to the balance sheet control accounts. These are the same proofs as Modules 2, 6, and 7, executed inside QBO, under time pressure, with documents that do not all agree with each other \u2014 which is the actual job.</p><h3>Worked example \u2014 follow the numbers</h3><p>Treat the simulation honestly, the way this course treats every lab: completing the scenario shows you can perform the close procedure in a training environment with training data. It does not by itself establish that you can close the books of an unfamiliar business unaided \u2014 that is proven on real closes, reviewed by a second pair of eyes, over several months. What the lab does prove is sequence discipline and error recognition: whether you match before you add, whether you accrue the 31st-dated bill into the closing month, whether the unidentified charge stays visible. Work it slowly. A close done carefully in ninety minutes beats a close done twice.</p><h3>Procedure</h3><ol><li>Work the bank feed completely: match first, then categorize, then exclude duplicates.</li><li>Enter all bills and invoices dated in the closing month, including late arrivals.</li><li>Post accruals, prepaids, and depreciation from their schedules.</li><li>Reconcile every bank and card account to the penny; resolve or document every difference.</li><li>Agree agings to control accounts, review the P&L against prior months, issue the package, set the closing date.</li></ol><h3>Common errors and how to catch them</h3><p>The simulation is seeded with the classic close failures: a feed item added instead of matched (doubling a loan payment), a January-dated bill that belongs to December, an undeposited funds balance three weeks old, and a suspense balance someone 'temporarily' posted in October. Each one you catch is a defect that would otherwise have shipped inside official reports. Each one you miss will surface in the debrief with its dollar effect stated \u2014 read those carefully, because in live work the same misses surface as a lender's question or an owner's lost confidence, not as a friendly debrief.</p><p><strong>Scope and honesty:</strong> this lesson teaches the bookkeeping procedure and the arithmetic behind it. Passing the quiz shows you understand the procedure on paper; it does not by itself establish practical competence on a live set of books. Competence is proven when you complete the workbook drills and the module simulations accurately, with source documents, under the same rules you would follow for a real client or employer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The correct order for a month-end close is:",
+        "choices": [
+          "Lock the period, then enter transactions",
+          "Transactions, adjustments, reconciliations, review, then lock",
+          "Reconcile first, then enter bills",
+          "Issue reports, then adjust"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sequence is the control: complete the data before adjusting, reconciling, and locking.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An unidentified $214 charge cannot be resolved by month end. Correct treatment is:",
+        "choices": [
+          "Bury it in Office Expenses so the checklist is clean",
+          "Leave it visible in suspense/uncategorized with a documented note and owner awareness",
+          "Delete the feed item",
+          "Record it as owner income"
+        ],
+        "answerIndex": 1,
+        "rationale": "Unresolved items stay visible and documented \u2014 never disguised as expenses.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A vendor bill dated the 31st arrives on the 3rd of the next month. In an accrual close it is:",
+        "choices": [
+          "Next month's expense",
+          "Accrued into the closing month, because that is when the cost was incurred",
+          "Ignored until paid",
+          "Split across both months"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cutoff follows the bill date and the period the cost belongs to.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Accumulated depreciation on the balance sheet must agree to:",
+        "choices": [
+          "Last year's tax return",
+          "The fixed-asset schedule's total accumulated depreciation",
+          "The sum of depreciation expense accounts only",
+          "The bank balance"
+        ],
+        "answerIndex": 1,
+        "rationale": "The control total is the depreciation schedule, proven asset by asset.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Reports may be issued when:",
+        "choices": [
+          "The feed is mostly worked",
+          "All accounts reconcile to the penny, agings agree to control accounts, and differences are resolved or documented",
+          "The owner asks twice",
+          "The month has ended, regardless of open items"
+        ],
+        "answerIndex": 1,
+        "rationale": "Issuance waits for proven reconciliations and agreed control accounts.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "scenario-sim",
+    "simId": "bookkeeping-month-end-lab"
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "slug": "welding-smaw-checkpoint",
+  "moduleSlug": "smaw-stick",
+  "title": "Checkpoint: SMAW (Stick) Theory & Lab",
+  "type": "checkpoint",
+  "durationMinutes": 360,
+  "objectives": [
+    "Demonstrate mastery of SMAW principles, electrodes, settings, and technique",
+    "Diagnose bead signatures and select single-variable corrections",
+    "State position methods and settings for flat, vertical, overhead, and pipe work"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A module mastery assessment; 80% or better is required to proceed."
+    },
+    {
+      "term": "Mastery",
+      "definition": "Demonstrated command of the module's rules and numbers."
+    },
+    {
+      "term": "Remediation",
+      "definition": "Targeted re-study of missed topics, then a re-attempt."
+    },
+    {
+      "term": "Parameter window",
+      "definition": "The settings range producing sound welds for a given joint."
+    },
+    {
+      "term": "Coupon standard",
+      "definition": "The visual acceptance criteria applied to lab coupons."
+    }
+  ],
+  "contentHtml": "<p>Checkpoint for Module 3: SMAW process principles and flux functions, polarity and machine types, AWS electrode classification and low-hydrogen storage, amperage ranges and bead diagnosis, stringer/weave technique and pass sequencing, vertical-up and overhead method, and pipe positions 5G/6G. Ten questions, 80% to pass. Lab sign-offs remain a separate, practical requirement — this checkpoint covers the knowledge half of the module.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "E6010 runs on which polarity?",
+        "choices": [
+          "DCEN only",
+          "DCEP only",
+          "AC only",
+          "Any polarity equally"
+        ],
+        "answerIndex": 1,
+        "rationale": "E6010 is a DCEP-only cellulosic electrode.",
+        "type": "recall"
+      },
+      {
+        "prompt": "E7018 5/32 in. published range is approximately:",
+        "choices": [
+          "90–150A",
+          "130–200A",
+          "50–90A",
+          "250–350A"
+        ],
+        "answerIndex": 1,
+        "rationale": "E7018 5/32 runs about 130–200A.",
+        "type": "recall"
+      },
+      {
+        "prompt": "'If there's slag, you drag' means SMAW uses:",
+        "choices": [
+          "A pushing angle",
+          "A 10–15° drag (backhand) travel angle",
+          "A 45° push angle",
+          "No angle"
+        ],
+        "answerIndex": 1,
+        "rationale": "SMAW drags at 10–15° so slag stays behind the arc.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Slag trapped between passes becomes:",
+        "choices": [
+          "Porosity",
+          "Slag inclusion — a rejectable internal defect",
+          "Extra strength",
+          "A cosmetic issue only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Buried slag is slag inclusion, found by bend/RT/X-ray, not by looking.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The rod oven holding range for E7018 is:",
+        "choices": [
+          "250–300°F",
+          "100°F",
+          "600°F",
+          "Ovens are unnecessary"
+        ],
+        "answerIndex": 0,
+        "rationale": "Low-hydrogen holding is 250–300°F.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A keyhole that balloons and sags during a root pass warns of:",
+        "choices": [
+          "Burn-through — correct heat/speed now",
+          "Perfect conditions",
+          "A dry electrode",
+          "Excess root face"
+        ],
+        "answerIndex": 0,
+        "rationale": "A growing keyhole precedes blowing through the root.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Arc blow is best managed by all EXCEPT:",
+        "choices": [
+          "Shortening the arc",
+          "Moving the work lead",
+          "Switching to AC",
+          "Lengthening the arc and raising amperage"
+        ],
+        "answerIndex": 3,
+        "rationale": "Longer arcs worsen arc blow; the fixes are shorter arc, lead placement, direction, or AC.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Overhead SMAW with 1/8 E7018 runs about:",
+        "choices": [
+          "150A with wide weaves",
+          "100–115A with short arc and stringers",
+          "70A with long arc",
+          "Same as flat with weaves"
+        ],
+        "answerIndex": 1,
+        "rationale": "Overhead = low-end amperage, short arc, small stringers.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Throat of a 1/4-in. fillet pass laid with E7018 is checked with:",
+        "choices": [
+          "A tape measure",
+          "A fillet gauge measuring legs and profile",
+          "A thermometer",
+          "The coupon log"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fillet gauges verify leg size and profile against spec.",
+        "type": "recall"
+      },
+      {
+        "prompt": "6G differs from 5G in that the pipe is fixed:",
+        "choices": [
+          "Vertically",
+          "At 45°, making it the all-position pipe qualification",
+          "Horizontally and rotated",
+          "Underwater"
+        ],
+        "answerIndex": 1,
+        "rationale": "6G fixes the pipe at 45° and qualifies all pipe positions when passed.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "SMAW (Stick) Theory & Lab"
+}

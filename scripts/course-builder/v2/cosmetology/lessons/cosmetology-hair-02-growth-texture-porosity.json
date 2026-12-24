@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-hair-02-growth-texture-porosity",
+  "moduleSlug": "cosmetology-hair-theory-scalp-analysis",
+  "title": "Growth Cycle and Hair Properties: Texture, Density, Porosity, Elasticity",
+  "type": "lesson",
+  "durationMinutes": 200,
+  "hourCategory": "Hair Theory, Scalp & Hair Analysis",
+  "objectives": [
+    "Sequence the anagen, catagen and telogen phases with their approximate durations and scalp percentages",
+    "Measure and record texture, density, porosity and elasticity using the standard salon tests",
+    "Predict how each property changes a cutting, color or chemical-service decision"
+  ],
+  "keyTerms": [
+    {
+      "term": "Anagen, catagen, telogen",
+      "definition": "The growth cycle: anagen (active growth, 2–6 years, about 90% of scalp hairs), catagen (brief transition, about 2–3 weeks, ~1%), telogen (resting/shedding, about 3 months, ~10%). Average shed is 50–100 hairs a day."
+    },
+    {
+      "term": "Texture",
+      "definition": "The diameter of the individual hair strand — fine, medium or coarse — measured by feel and sight, not by how much hair there is."
+    },
+    {
+      "term": "Density",
+      "definition": "The number of hairs per square inch of scalp — how much hair there is — described as low, medium or high; distinct from texture."
+    },
+    {
+      "term": "Porosity",
+      "definition": "Hair's ability to absorb and retain moisture, graded low, average or high; tested by the slide test (roughness of the cuticle) and by how fast a strand absorbs water."
+    },
+    {
+      "term": "Elasticity",
+      "definition": "Hair's ability to stretch and return: wet hair in good condition stretches up to about 50% of its length; low elasticity means brittle hair that chemical services may break."
+    },
+    {
+      "term": "Wave pattern",
+      "definition": "Hair's natural shape — straight, wavy, curly, coily — determined by follicle shape and disulfide-bond arrangement; the starting point for cutting and styling design."
+    }
+  ],
+  "contentHtml": "<h2>Growth Cycle and Hair Properties: Texture, Density, Porosity, Elasticity</h2><p>Hair grows in a cycle, not continuously, and the cycle explains everything from shedding complaints to why hair reaches a maximum length. In the anagen phase the follicle actively produces hair; it lasts roughly two to six years and holds about 90 percent of your scalp hairs at any time — anagen length is what sets how long hair can grow. Catagen is a two-to-three-week transition in which growth stops and the follicle shrinks. In telogen, the hair rests for about three months and then sheds — 50 to 100 hairs a day is normal arithmetic from roughly 100,000 scalp hairs cycling independently. A client alarmed by hair in the brush is usually seeing telogen arithmetic, and your job is to explain the cycle, count nothing as diagnosis, and refer when shedding comes with patches, scaling or sudden change — pattern loss and alopecia are medical territory.</p><p>Four properties, measured fresh on every client, drive service design. Texture is strand diameter: fine, medium or coarse. Roll a strand between your fingers — fine is barely felt, coarse is wiry and obvious. Density is quantity — hairs per square inch — judged by how easily you can see the scalp through parted hair. Students constantly confuse the two: a client can have fine texture at high density (a lot of thin hair) and the cutting and product choices for that head are the opposite of coarse texture at low density. Wave pattern — straight, wavy, curly, coily — is read dry and natural, before any product, because it decides shrinkage allowances in cutting and rod choices in perming.</p><p>Porosity and elasticity are the chemical-service gatekeepers. Porosity is the cuticle's condition as a door: low-porosity hair has a tight, flat cuticle and resists absorbing water and chemicals — color may need more time or a stronger push; high-porosity hair, usually from prior chemical or heat damage, drinks product fast, grabs color dark and uneven, and loses moisture just as fast. The slide test reads it with your fingers: slide two fingers up a strand toward the scalp — smooth is low porosity, ruffled and catching is high. Elasticity is the cortex's report card: wet a strand and stretch gently — healthy wet hair stretches up to about half its length and returns without breaking; hair that stretches and stays limp, or snaps, has low elasticity and is a chemical-service warning, not a challenge.</p><p>Record all four properties, plus wave pattern, on the client record before any chemical service, every time — because porosity and elasticity change as hair is processed, and last year's readings do not describe this year's hair. Module 5's formulation math takes these readings as inputs: developer choice, timing and whether to proceed at all are decided here, at the analysis chair, not at the color bar with a bowl already mixed.</p><h3>Procedure — work through it in this order</h3><ol><li>Read wave pattern on dry, product-free hair; note straight, wavy, curly or coily and any pattern variation by zone.</li><li>Test texture by rolling a single strand between finger and thumb at the crown, side and nape; record fine, medium or coarse.</li><li>Judge density by parting in three zones and noting scalp visibility; record low, medium or high.</li><li>Run the slide test for porosity in two zones; note whether previously colored lengths read differently from new growth.</li><li>Perform the wet elasticity test on a shed strand: measure, stretch gently, record stretch-and-return, stretch-and-stay, or snap.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "About what share of scalp hairs are in the anagen (growth) phase at any time, and how long does it last?",
+        "choices": [
+          "50%, for about 6 months",
+          "About 90%, for roughly 2–6 years",
+          "10%, for about 3 months",
+          "99%, for a lifetime"
+        ],
+        "answerIndex": 1,
+        "rationale": "Anagen: ~90% of hairs, 2–6 years. Telogen holds ~10% for about 3 months before shedding.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client has a great deal of hair, but each strand is very thin and silky. Correctly stated, she has:",
+        "choices": [
+          "Coarse texture, low density",
+          "Fine texture, high density",
+          "High porosity, low elasticity",
+          "Coarse texture, high density"
+        ],
+        "answerIndex": 1,
+        "rationale": "Texture is strand diameter (fine); density is quantity (high). They are independent properties.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The slide test — fingers sliding up a strand toward the scalp and feeling it ruffle and catch — indicates:",
+        "choices": [
+          "Low porosity",
+          "High porosity: a raised, damaged cuticle that absorbs product quickly and unevenly",
+          "High elasticity",
+          "Coarse texture"
+        ],
+        "answerIndex": 1,
+        "rationale": "A catching, ruffled feel means raised cuticle scales: high porosity, with fast, uneven product absorption.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A wet strand stretches to about 140% of its resting length and springs back without breaking. Its elasticity is:",
+        "choices": [
+          "Poor — it stretched",
+          "Good — healthy wet hair stretches up to about 50% and returns",
+          "Irrelevant to chemical services",
+          "A sign of high porosity"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stretch-and-return up to ~50% on wet hair is the healthy standard and a green light input for chemical decisions.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A client sheds what she counts as 80 hairs a day, with no patches, scaling or sudden change. The professional response is:",
+        "choices": [
+          "Diagnose early alopecia",
+          "Explain the growth cycle — 50–100 hairs a day is normal telogen arithmetic — and refer out if pattern, patches or symptoms appear",
+          "Recommend a medicated shampoo",
+          "Tell her shedding is impossible at her age"
+        ],
+        "answerIndex": 1,
+        "rationale": "Normal shedding is cycle arithmetic. Cosmetologists explain and observe; patches, scaling or sudden change trigger referral, never diagnosis.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

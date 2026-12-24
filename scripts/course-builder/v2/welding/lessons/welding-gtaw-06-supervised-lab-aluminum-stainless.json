@@ -1,0 +1,101 @@
+{
+  "slug": "welding-gtaw-06-supervised-lab-aluminum-stainless",
+  "moduleSlug": "gtaw-tig",
+  "title": "Supervised Shop Lab: GTAW Aluminum and Stainless Coupons",
+  "type": "lesson",
+  "durationMinutes": 1560,
+  "objectives": [
+    "Produce aluminum GTAW butt and fillet coupons on 6061 with sound craters and narrow etch zones",
+    "Produce stainless coupons within interpass and color discipline, including a thin-sheet exercise",
+    "Read bead evidence (etch, color, profile) and correct variables under instructor coaching"
+  ],
+  "keyTerms": [
+    {
+      "term": "Etch-zone standard",
+      "definition": "A narrow, even frosted band flanking the aluminum bead — evidence of balanced AC cleaning."
+    },
+    {
+      "term": "Color standard (stainless)",
+      "definition": "Cap colors from bright silver to light gold/straw accepted in training; dark blue/gray triggers a heat/coverage diagnosis."
+    },
+    {
+      "term": "Thin-sheet stainless exercise",
+      "definition": "A warping-prone joint welded with chill bars, skip sequence, and interpass checks."
+    },
+    {
+      "term": "Crater standard",
+      "definition": "Every bead end tapered and filled; any crater crack fails the coupon regardless of the bead's middle."
+    },
+    {
+      "term": "Two-metal log",
+      "definition": "Separate log sections per metal with metal-specific fields (balance/frequency; interpass readings)."
+    }
+  ],
+  "contentHtml": "<p>This is an <strong>in-person, supervised shop lab</strong> (26 hours across scheduled sessions) completing GTAW: production of aluminum and stainless coupons to the evidence standards of Lesson 5. Instructor-observed, logged per metal, with bead-evidence reading graded as a skill in itself.</p>\n<p><strong>Series to complete:</strong></p>\n<ol>\n<li><strong>Aluminum beads and butts:</strong> 1/8-in. 6061 bead plates (etch-zone and crater standards), then butt joints with full penetration and fed, crack-free craters; one fillet series on 1/4-in. plate.</li>\n<li><strong>Aluminum fault clinic:</strong> instructor-set faults (balance shifted to excess EP, contaminated brush work, low gas) diagnosed by the student from bead evidence alone before being told the variable.</li>\n<li><strong>Stainless plate:</strong> 1/8-in. 304 fillets and groove with interpass checks logged at every pass (temp stick or IR), cap color held to standard.</li>\n<li><strong>Thin stainless sheet:</strong> 16-gauge butt/lap with chill bars and skip sequence; distortion measured against a straightedge before and after; the heat-management write-up is part of the grade.</li>\n<li><strong>Mixed review set:</strong> one coupon in each metal drawn by lot on the final session — the module's practical exit standard.</li>\n</ol>\n<p><strong>Standards:</strong> aluminum — bright bead, etch zone narrow and even, no crater cracks (any crater crack fails the coupon), no porosity; stainless — fusion complete, interpass log within 350°F, color within standard, distortion on the sheet exercise within the instructor's stated tolerance. As always: the log's metal-specific fields are required — balance and frequency for aluminum, interpass readings for stainless — because in these metals the settings <em>are</em> the quality record.</p><p><strong>Session structure:</strong> aluminum and stainless run in separate booths with separate tool sets, and students rotate metals between sessions rather than within one — the cleaning and parameter mindsets are different enough that switching hourly produces exactly the cross-contamination and wrong-balance errors the fault clinic then has to cure.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Any crater crack in an aluminum coupon results in:",
+        "choices": [
+          "A minor deduction",
+          "Coupon failure regardless of the rest of the bead",
+          "A note only",
+          "Extra credit for difficulty"
+        ],
+        "answerIndex": 1,
+        "rationale": "Crater integrity is binary in this lab — a cracked crater fails the coupon.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In the fault clinic, diagnosis must be made from:",
+        "choices": [
+          "The instructor's hints",
+          "Bead evidence alone — etch width, tungsten condition, color, porosity pattern",
+          "The machine's last settings screen only",
+          "Guessing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Reading bead evidence is the graded skill; variables are confirmed after the diagnosis.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Interpass readings in the stainless log must show:",
+        "choices": [
+          "Readings under 350°F before each subsequent pass",
+          "Only the final temperature",
+          "Readings are optional",
+          "Temperatures in Celsius only"
+        ],
+        "answerIndex": 0,
+        "rationale": "Interpass discipline is documented per pass, ≤350°F.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The thin-sheet distortion write-up is graded because:",
+        "choices": [
+          "It fills the log",
+          "Heat management reasoning — sequence, chill, interpass — is the actual skill the exercise teaches",
+          "Instructors like essays",
+          "Distortion cannot be measured"
+        ],
+        "answerIndex": 1,
+        "rationale": "The write-up evidences the judgment, not just the outcome.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A wide etch zone with a blackened, balled tungsten in the clinic points to:",
+        "choices": [
+          "Excess EN share",
+          "Excess EP (cleaning) share in the balance",
+          "Low frequency only",
+          "Wrong filler"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cleaning-heavy balance overheats tungsten and widens etch — raise EN share.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "GTAW (TIG) Theory & Lab"
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-anatomy-05-light-therapy-electrical-modalities",
+  "moduleSlug": "cosmetology-anatomy-physiology-electricity",
+  "title": "Light Therapy and Electrical Modalities: Galvanic, High Frequency and Light",
+  "type": "lesson",
+  "durationMinutes": 220,
+  "hourCategory": "Anatomy & Physiology incl. Electricity & Light Therapy",
+  "objectives": [
+    "Explain how galvanic current is used for desincrustation and iontophoresis, including polarity",
+    "Describe high-frequency (Tesla) current application, its effects and its contraindications",
+    "Distinguish visible light, infrared and ultraviolet, and state the salon use and safety limit of each"
+  ],
+  "keyTerms": [
+    {
+      "term": "Galvanic current",
+      "definition": "Constant direct current used to create chemical reactions in the skin: the negative pole softens and liquefies sebum (desincrustation); polarity drives water-soluble products into the skin (iontophoresis)."
+    },
+    {
+      "term": "Desincrustation",
+      "definition": "Galvanic softening of sebum and debris in the follicles using the negative pole, performed before extractions on oily, congested skin."
+    },
+    {
+      "term": "Iontophoresis",
+      "definition": "Using galvanic polarity to introduce water-soluble products into the skin: like poles repel — a negatively charged product is pushed in with the negative pole."
+    },
+    {
+      "term": "High-frequency (Tesla) current",
+      "definition": "Alternating current of high frequency and low voltage passed through a gas-filled glass electrode, producing a mild thermal and germicidal effect and ozone at the surface; contraindicated with metal implants, pacemakers, pregnancy and broken skin."
+    },
+    {
+      "term": "Infrared rays",
+      "definition": "Invisible rays beyond red that produce heat; used in heat lamps for conditioning and processing, at a safe distance (commonly about 30 inches) for limited time."
+    },
+    {
+      "term": "Ultraviolet rays",
+      "definition": "Invisible rays beyond violet with chemical and germicidal action; in the salon their use is limited (e.g., in sanitizing cabinets' claims and tanning contexts) and overexposure damages skin and eyes — UV does not disinfect implements to the salon standard."
+    }
+  ],
+  "contentHtml": "<h2>Light Therapy and Electrical Modalities: Galvanic, High Frequency and Light</h2><p>Electrical modalities turn Module 2's current theory into treatments. Galvanic current — direct current, remember — does chemistry in the skin. With the negative pole as the active electrode, the current produces an alkaline reaction that softens and emulsifies sebum and debris packed in the follicles: desincrustation, the pre-extraction step for oily, congested skin, typically worked for several minutes over a desincrustation solution. The same current, with polarity matched to the product's charge, performs iontophoresis: like charges repel, so a negatively charged, water-soluble product held under the negative electrode is driven into the skin. Polarity questions are examination staples precisely because they are pure reasoning: decide the charge, choose the pole, predict the effect.</p><p>High-frequency current — Tesla current — is the opposite configuration: alternating current at very high frequency and low voltage, delivered through a glass electrode filled with gas that glows violet or orange as it passes. The application is brief — a few minutes over gauze on the face — and the claimed effects are a mild thermal warming, increased local circulation, and a germicidal surface effect from the ozone formed at the electrode. Its contraindications are as important as its technique: never over broken skin, never on a client with a pacemaker or significant metal implants, not during pregnancy, and never while the client holds metal or while you use alcohol-based product nearby — the spark can ignite it. The electrode is cleaned and disinfected between clients like any other client-contact surface.</p><p>Light therapy sorts the spectrum. Visible light is the band the eye sees; within it, LED devices use specific colors for cosmetic skin applications, with blue light marketed for acne-prone skin and red for appearance of aging — cosmetic claims only, inside cosmetology scope. Infrared rays sit just beyond red: invisible, and they produce heat. Salon heat lamps using infrared are kept at a distance — commonly about 30 inches from the client — and timed, because heat that feels pleasant at minute five burns at minute twenty-five on a client who has dozed off. Ultraviolet rays sit beyond violet: they are chemical and germicidal, which is why UV appears in tanning and in cabinet claims — but UV exposure damages skin and eyes, is a known carcinogen with overexposure, and a UV cabinet does not meet the disinfection standard for implements from Module 1. The examination's favorite trap is upgrading UV or a cabinet into 'sterilization'; it is neither disinfection nor sterilization.</p><p>Every modality shares one discipline: screen before you apply. Ask about pacemakers, implants, pregnancy, metal in the treatment area, and broken or irritated skin; check the machine's cords and electrodes; use the manufacturer's settings and timing; and stay in the room — an energized modality is never left running on an unattended client.</p><h3>Procedure — work through it in this order</h3><ol><li>Screen the client: pacemaker, implants or metal in the area, pregnancy, broken or irritated skin, recent treatments — before selecting any modality.</li><li>For desincrustation: cleanse, apply desincrustation solution, set the galvanic unit to the negative pole as the active electrode, work the congested zones for the manufacturer's time, then proceed to extraction.</li><li>For high frequency: dry skin or gauze in place, no alcohol-based product on the skin, electrode kept moving, a few minutes only, machine off before the electrode leaves the skin.</li><li>For infrared heat: lamp at about 30 inches, timer set, client checked verbally at intervals, never left unattended.</li><li>After any modality: clean and disinfect electrodes and surfaces, log the modality, settings and client response.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Desincrustation uses galvanic current to soften sebum. Which pole is the active electrode?",
+        "choices": [
+          "The positive pole",
+          "The negative pole",
+          "Either — polarity does not matter for desincrustation",
+          "High-frequency current is used instead"
+        ],
+        "answerIndex": 1,
+        "rationale": "The negative pole produces the alkaline, softening reaction used in desincrustation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A negatively charged, water-soluble serum is to be introduced by iontophoresis. The product is placed under:",
+        "choices": [
+          "The positive electrode, because opposites attract",
+          "The negative electrode, because like charges repel and drive the product into the skin",
+          "A high-frequency electrode",
+          "No electrode — iontophoresis uses light"
+        ],
+        "answerIndex": 1,
+        "rationale": "Iontophoresis works by repulsion: like pole pushes like-charged product into the skin.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which client must NOT receive high-frequency treatment?",
+        "choices": [
+          "A client with oily skin",
+          "A client with a pacemaker",
+          "A client wearing nail polish",
+          "A client with dry skin"
+        ],
+        "answerIndex": 1,
+        "rationale": "High frequency is contraindicated with pacemakers and significant metal implants, in pregnancy, and over broken skin.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "An infrared heat lamp for a conditioning treatment should be positioned:",
+        "choices": [
+          "As close as possible for maximum effect",
+          "About 30 inches away, timed, with the client checked and never left unattended",
+          "Touching the hair cap",
+          "At any distance — infrared cannot burn"
+        ],
+        "answerIndex": 1,
+        "rationale": "Infrared produces heat; distance (about 30 inches), timing and attendance are the controls.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A salesperson says a UV cabinet 'sterilizes combs between clients.' The accurate correction is:",
+        "choices": [
+          "True, if the combs stay in for an hour",
+          "A UV cabinet neither disinfects nor sterilizes to the salon standard; implements are cleaned and disinfected with an EPA-registered product",
+          "True for plastic combs only",
+          "UV cabinets disinfect but do not clean"
+        ],
+        "answerIndex": 1,
+        "rationale": "UV cabinets are storage. The implement standard remains cleaning plus EPA-registered disinfection.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

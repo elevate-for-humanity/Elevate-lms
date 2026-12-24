@@ -1,0 +1,189 @@
+{
+  "slug": "esthetician-retailing-client-care-business-checkpoint",
+  "moduleSlug": "retailing-client-care-business",
+  "title": "Checkpoint: Retailing, Client Care & Business Practices",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Retailing, Client Care & Business Practices",
+  "objectives": [
+    "Demonstrate recall of the core terms and figures from Retailing, Client Care & Business Practices",
+    "Apply the safety and scope rules of Retailing, Client Care & Business Practices to new situations",
+    "Identify personal weak areas in this module and restudy them before proceeding"
+  ],
+  "keyTerms": [
+    {
+      "term": "Turnover buffer",
+      "definition": "The minutes between appointments reserved for room reset and disinfection contact time; bookings that omit it create unsafe shortcuts."
+    },
+    {
+      "term": "Service pricing",
+      "definition": "Setting a price from product cost, time, overhead share, and wage — a calculation, not a guess."
+    },
+    {
+      "term": "Reorder point",
+      "definition": "The stock level at which an item is reordered so it arrives before stock runs out."
+    },
+    {
+      "term": "Backbar",
+      "definition": "Professional-use product stock, costed into service pricing separately from retail stock."
+    },
+    {
+      "term": "Utilization",
+      "definition": "The share of available service hours actually booked; the operations number that drives scheduling decisions."
+    },
+    {
+      "term": "Client record (competency R)",
+      "definition": "The record of client needs, preferences, services, and products — the signed standard's own description of the duty."
+    }
+  ],
+  "contentHtml": "<h2>Module Checkpoint: Retailing, Client Care &amp; Business Practices</h2><p>This checkpoint verifies recall and judgment across every lesson in Retailing, Client Care &amp; Business Practices before you move on. Work through the lesson summaries below, then answer at least 10 questions drawn from this module. A checkpoint score does not establish practical competence; your trainer's observation signs off live skills.</p><h3>Spa Operations: Scheduling, Pricing, and Inventory (Competency H)</h3><p>Competency H includes running the place, and operations is arithmetic with a clock. Scheduling: a 60-minute facial is not a 60-minute booking — it is 60 minutes plus the turnover (room reset plus disinfectant contact time, realistically 10–15 minutes), so a bookable slot is 75 minutes and a practitioner promising back-to-back facials on the hour is promising to skip disinfection. Pricing: a service price is built, not felt — product cost per service (backbar amounts), plus time at the practitioner's rate, plus an overhead share (rent, laundry, disposables), checked against the market. When a client asks why a service costs what it costs, that build is the honest answer.</p><h3>Client Records and Ethical Retail Transactions (Competencies R, S)</h3><p>Competency R is one sentence in the standard — keep records of client needs and preferences and the services provided — and a career of discipline in practice. Write observations, not opinions: 'cluster of open comedones across nose and chin' is a record; 'bad skin' is a judgment. Record the consultation, the plan, products and protocols, reactions and referrals, and the client's own stated preferences (fragrance-free, no steam, prefers morning appointments). Correct by amendment. Store records so other clients cannot see them, discuss them only within the care team, and never photograph or post record content. When a client asks for her record, the facility's policy and current law govern the process — and a complete record makes that request easy to honor.</p><h3>Client Care, Retention, and Building a Professional Career</h3><p>Clients return to systems, not to luck. The care cycle: a welcome that uses her name and her record ('last time the enzyme treatment suited you better than the scrub — we'll stay with that'), the consultation update, the service itself, aftercare teaching with teach-back, and rebooking before she leaves — because a plan with a date is a plan, and 'call us sometime' is a goodbye. Follow-up contact 24–72 hours after a first service, a new product, or any corrective work catches reactions while they are small and tells the client the relationship outlasts the transaction. Track the simple metrics: rebooking rate, retention at 90 days, retail attachment — and read them as information about your care, not as pressure to sell.</p><h2>Module Glossary</h2><ul><li><strong>Turnover buffer</strong> — The minutes between appointments reserved for room reset and disinfection contact time; bookings that omit it create unsafe shortcuts.</li><li><strong>Service pricing</strong> — Setting a price from product cost, time, overhead share, and wage — a calculation, not a guess.</li><li><strong>Reorder point</strong> — The stock level at which an item is reordered so it arrives before stock runs out.</li><li><strong>Backbar</strong> — Professional-use product stock, costed into service pricing separately from retail stock.</li><li><strong>Utilization</strong> — The share of available service hours actually booked; the operations number that drives scheduling decisions.</li><li><strong>Client record (competency R)</strong> — The record of client needs, preferences, services, and products — the signed standard's own description of the duty.</li><li><strong>Observation vs. opinion</strong> — Records state observable facts ('3 mm brown spot, left cheek') not conclusions ('harmless mole').</li><li><strong>Confidentiality</strong> — Client records are shared only with the client, the care team, and lawful authority — never as anecdotes or marketing.</li><li><strong>Transaction record</strong> — The receipt-level documentation of what was sold, at what price, and what was returned or credited.</li><li><strong>Amendment</strong> — The strike-through, initial, and date method of correcting records without erasing history.</li><li><strong>Client-care cycle</strong> — The repeating loop — welcome, consult, serve, follow up, rebook — that turns a visit into a relationship.</li><li><strong>Service recovery</strong> — The structured response to a complaint: listen, acknowledge, act from the record, follow up.</li><li><strong>Rebooking rate</strong> — The share of clients who book their next appointment before leaving; a core book-health metric.</li><li><strong>Portfolio</strong> — The documented body of a practitioner's work — before/after records with consent, credentials, and training history.</li><li><strong>Follow-up contact</strong> — The post-service check (commonly 24–72 hours after a first or corrective service) that catches reactions early.</li></ul><p>Review any term or summary you cannot explain in your own words by returning to its lesson before attempting the checkpoint a second time.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Turnover buffer\"?",
+        "choices": [
+          "Professional-use product stock, costed into service pricing separately from retail stock.",
+          "The minutes between appointments reserved for room reset and disinfection contact time; bookings that omit it create unsafe shortcuts.",
+          "Setting a price from product cost, time, overhead share, and wage — a calculation, not a guess.",
+          "The stock level at which an item is reordered so it arrives before stock runs out."
+        ],
+        "answerIndex": 1,
+        "rationale": "Turnover buffer: The minutes between appointments reserved for room reset and disinfection contact time; bookings that omit it create unsafe shortcuts.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Service pricing\"?",
+        "choices": [
+          "Professional-use product stock, costed into service pricing separately from retail stock.",
+          "Setting a price from product cost, time, overhead share, and wage — a calculation, not a guess.",
+          "The minutes between appointments reserved for room reset and disinfection contact time; bookings that omit it create unsafe shortcuts.",
+          "The stock level at which an item is reordered so it arrives before stock runs out."
+        ],
+        "answerIndex": 1,
+        "rationale": "Service pricing: Setting a price from product cost, time, overhead share, and wage — a calculation, not a guess.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Reorder point\"?",
+        "choices": [
+          "Professional-use product stock, costed into service pricing separately from retail stock.",
+          "The stock level at which an item is reordered so it arrives before stock runs out.",
+          "The minutes between appointments reserved for room reset and disinfection contact time; bookings that omit it create unsafe shortcuts.",
+          "Setting a price from product cost, time, overhead share, and wage — a calculation, not a guess."
+        ],
+        "answerIndex": 1,
+        "rationale": "Reorder point: The stock level at which an item is reordered so it arrives before stock runs out.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Backbar\"?",
+        "choices": [
+          "The minutes between appointments reserved for room reset and disinfection contact time; bookings that omit it create unsafe shortcuts.",
+          "Setting a price from product cost, time, overhead share, and wage — a calculation, not a guess.",
+          "The stock level at which an item is reordered so it arrives before stock runs out.",
+          "Professional-use product stock, costed into service pricing separately from retail stock."
+        ],
+        "answerIndex": 3,
+        "rationale": "Backbar: Professional-use product stock, costed into service pricing separately from retail stock.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Utilization\"?",
+        "choices": [
+          "Setting a price from product cost, time, overhead share, and wage — a calculation, not a guess.",
+          "The stock level at which an item is reordered so it arrives before stock runs out.",
+          "The share of available service hours actually booked; the operations number that drives scheduling decisions.",
+          "The minutes between appointments reserved for room reset and disinfection contact time; bookings that omit it create unsafe shortcuts."
+        ],
+        "answerIndex": 2,
+        "rationale": "Utilization: The share of available service hours actually booked; the operations number that drives scheduling decisions.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Client record (competency R)\"?",
+        "choices": [
+          "The minutes between appointments reserved for room reset and disinfection contact time; bookings that omit it create unsafe shortcuts.",
+          "Setting a price from product cost, time, overhead share, and wage — a calculation, not a guess.",
+          "The stock level at which an item is reordered so it arrives before stock runs out.",
+          "The record of client needs, preferences, services, and products — the signed standard's own description of the duty."
+        ],
+        "answerIndex": 3,
+        "rationale": "Client record (competency R): The record of client needs, preferences, services, and products — the signed standard's own description of the duty.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Observation vs. opinion\"?",
+        "choices": [
+          "Records state observable facts ('3 mm brown spot, left cheek') not conclusions ('harmless mole').",
+          "The minutes between appointments reserved for room reset and disinfection contact time; bookings that omit it create unsafe shortcuts.",
+          "Setting a price from product cost, time, overhead share, and wage — a calculation, not a guess.",
+          "The stock level at which an item is reordered so it arrives before stock runs out."
+        ],
+        "answerIndex": 0,
+        "rationale": "Observation vs. opinion: Records state observable facts ('3 mm brown spot, left cheek') not conclusions ('harmless mole').",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Confidentiality\"?",
+        "choices": [
+          "The stock level at which an item is reordered so it arrives before stock runs out.",
+          "Client records are shared only with the client, the care team, and lawful authority — never as anecdotes or marketing.",
+          "The minutes between appointments reserved for room reset and disinfection contact time; bookings that omit it create unsafe shortcuts.",
+          "Setting a price from product cost, time, overhead share, and wage — a calculation, not a guess."
+        ],
+        "answerIndex": 1,
+        "rationale": "Confidentiality: Client records are shared only with the client, the care team, and lawful authority — never as anecdotes or marketing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Transaction record\"?",
+        "choices": [
+          "The minutes between appointments reserved for room reset and disinfection contact time; bookings that omit it create unsafe shortcuts.",
+          "Setting a price from product cost, time, overhead share, and wage — a calculation, not a guess.",
+          "The stock level at which an item is reordered so it arrives before stock runs out.",
+          "The receipt-level documentation of what was sold, at what price, and what was returned or credited."
+        ],
+        "answerIndex": 3,
+        "rationale": "Transaction record: The receipt-level documentation of what was sold, at what price, and what was returned or credited.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Amendment\"?",
+        "choices": [
+          "The strike-through, initial, and date method of correcting records without erasing history.",
+          "The minutes between appointments reserved for room reset and disinfection contact time; bookings that omit it create unsafe shortcuts.",
+          "Setting a price from product cost, time, overhead share, and wage — a calculation, not a guess.",
+          "The stock level at which an item is reordered so it arrives before stock runs out."
+        ],
+        "answerIndex": 0,
+        "rationale": "Amendment: The strike-through, initial, and date method of correcting records without erasing history.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Client-care cycle\"?",
+        "choices": [
+          "The minutes between appointments reserved for room reset and disinfection contact time; bookings that omit it create unsafe shortcuts.",
+          "Setting a price from product cost, time, overhead share, and wage — a calculation, not a guess.",
+          "The stock level at which an item is reordered so it arrives before stock runs out.",
+          "The repeating loop — welcome, consult, serve, follow up, rebook — that turns a visit into a relationship."
+        ],
+        "answerIndex": 3,
+        "rationale": "Client-care cycle: The repeating loop — welcome, consult, serve, follow up, rebook — that turns a visit into a relationship.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Service recovery\"?",
+        "choices": [
+          "The stock level at which an item is reordered so it arrives before stock runs out.",
+          "The structured response to a complaint: listen, acknowledge, act from the record, follow up.",
+          "The minutes between appointments reserved for room reset and disinfection contact time; bookings that omit it create unsafe shortcuts.",
+          "Setting a price from product cost, time, overhead share, and wage — a calculation, not a guess."
+        ],
+        "answerIndex": 1,
+        "rationale": "Service recovery: The structured response to a complaint: listen, acknowledge, act from the record, follow up.",
+        "type": "recall"
+      }
+    ]
+  }
+}

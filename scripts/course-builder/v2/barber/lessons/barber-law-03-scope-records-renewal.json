@@ -1,0 +1,113 @@
+{
+  "slug": "barber-law-03-scope-records-renewal",
+  "moduleSlug": "barber-state-board-laws",
+  "title": "Scope, Records and Renewal: The Legal Habits of a Long Career",
+  "type": "lesson",
+  "durationMinutes": 160,
+  "hourCategory": "State Board Laws, Rules & Regulations",
+  "objectives": [
+    "State the barber's scope boundary with neighbouring licences (cosmetology, esthetics) and with medicine, and apply it to service requests",
+    "Maintain the records a career requires: client cards, service/chemical records, incident and exposure records, with retention discipline",
+    "Operate licence renewal as a system: dates known, requirements verified at the PLA, no lapse"
+  ],
+  "keyTerms": [
+    {
+      "term": "scope of practice (legal)",
+      "definition": "The set of services your licence authorises. Barber scope centres on hair cutting/styling, shaving, and facial/neck grooming services as defined in IC 25-8 and board rules — not skin treatments reserved to esthetics, and never medical acts."
+    },
+    {
+      "term": "chemical record",
+      "definition": "The card entry for every chemical service: products, strengths, times, test results — the record that protects the client at the next service and the barber in any dispute."
+    },
+    {
+      "term": "incident record",
+      "definition": "The factual, same-day record of any injury, reaction or exposure event, kept under the exposure plan's and shop's procedures."
+    },
+    {
+      "term": "continuing requirements",
+      "definition": "Whatever the board currently requires to renew — verified at the PLA/board source each cycle rather than assumed from the last cycle."
+    },
+    {
+      "term": "negligence / liability",
+      "definition": "Legal exposure for harm caused by falling below the professional standard; records, protocols and scope discipline are the working defences."
+    }
+  ],
+  "contentHtml": "<p>Scope is where law meets the service menu. Indiana's barber licence authorises the grooming core this course teaches — cutting, styling, shampooing, shaving, beard work and the chemical hair services within board rules. It does not authorise the esthetician's skin-care services (facials as skin treatment, waxing programmes, lash services) merely because they happen in the same building, and it never authorises medical acts: diagnosing conditions, treating skin disease, removing growths, or prescribing. The practical test for any requested service is three questions: Is it in my licence's scope? Is it in my verified competence? Is the client's skin/state suitable today? A service must pass all three — a 'yes' to the first two never cures a 'no' on the third.</p><p>Records are the career's memory and its evidence. The client card (competency M) carries services, products and fees; the chemical record adds products, strengths, timings and test results, because the next chemical decision — possibly by another barber, possibly in a dispute — is only as good as that entry. Incident and exposure records are written the same day, factually, without blame language or speculation: what happened, what was done, what was advised. Retention follows the shop's policy and any governing rule, and records are stored as the confidential documents they are — a card file left open on the counter is a privacy failure even if every entry in it is perfect.</p><p>Renewal closes the lesson because it is the legal habit that fails silently. Licences expire on their cycle whether or not anyone remembers; the professional system is redundant: the date recorded in the shop's compliance calendar, in your own calendar, and known by a second person — with the cycle's requirements verified at the PLA source each time, since requirements are set by the current rule, not by what the last cycle asked. The graduate who internalises scope, records and renewal as routines — not events — is the barber still practising, insured and unembarrassed, in year twenty.</p><h3>The procedure</h3><ol><li>Sort twelve service requests into: barber scope / another licence's scope / medical — never yours, with the three-question test applied aloud.</li><li>Write a complete chemical record for a practice relaxer service: products, strength, test results, application and processing times, neutralising count, result.</li><li>Write an incident record for a practice nick event in factual, blame-free language, the same day as the event.</li><li>Build your renewal system: expiry date in two calendars, a second person informed, and the PLA verification step scheduled 60 days ahead.</li><li>Audit a practice card file for confidentiality: storage, access, and what a client may see of their own record.</li></ol><h3>Worked example</h3><p>Worked example — the record that answered the question. Eight months after a colour service, a client reports breakage and blames the shop. The chemical record shows: strand test performed and passed, 20-volume developer (not the 40 the client remembers being 'strong'), 25-minute processing within chart, prior home lightening disclosed by the client at consultation and noted. The record does not win an argument by volume; it settles the facts — what was disclosed, what was tested, what was used — and the conversation becomes about repair options instead of accusations. Records written on the day are the only witnesses whose memory never improves with time.</p><h3>Safety and scope</h3><p>When scope is doubtful, the answer is no until the board's text says yes. When an incident occurs, the record is written that day, factually. When a licence date approaches, it is treated like a client's appointment — kept, prepared for, and never allowed to lapse quietly.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A service may proceed only when it passes which three tests?",
+        "choices": [
+          "Cheap, fast, popular",
+          "In my licence's scope; within my verified competence; suitable for this client's state today",
+          "Requested, paid, scheduled",
+          "Taught, practised, advertised"
+        ],
+        "answerIndex": 1,
+        "rationale": "Scope + competence + suitability — all three, every time.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which service sits outside barber scope?",
+        "choices": [
+          "A hot-towel shave",
+          "Diagnosing and treating a scalp disease",
+          "A chemical relaxer",
+          "Beard design"
+        ],
+        "answerIndex": 1,
+        "rationale": "Diagnosis and treatment are medical acts, never barber scope.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A chemical record must include:",
+        "choices": [
+          "Only the price",
+          "Products, strengths, test results, application/processing times and result",
+          "The client's opinion of the barber",
+          "Nothing — memory suffices"
+        ],
+        "answerIndex": 1,
+        "rationale": "The chemical record is the next service's safety data and the dispute record.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Incident records are written:",
+        "choices": [
+          "At month's end, from memory, with blame assigned",
+          "The same day, factually, without blame language or speculation",
+          "Only if a lawyer asks",
+          "By the client"
+        ],
+        "answerIndex": 1,
+        "rationale": "Same-day, factual, blame-free — records are evidence, not editorials.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: Your licence expires in 45 days and a colleague says renewal requirements 'are the same as last time.' You:",
+        "choices": [
+          "Take his word",
+          "Verify the current cycle's requirements at the PLA/board source and renew on the verified list",
+          "Renew after it lapses to save time",
+          "Let the shop handle it without checking"
+        ],
+        "answerIndex": 1,
+        "rationale": "Requirements are set by the current rule; verify at the source each cycle.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A client's card file left open on the counter is:",
+        "choices": [
+          "Fine if entries are accurate",
+          "A confidentiality failure — records are stored protected, with access limited to authorised people",
+          "Required for transparency",
+          "The receptionist's problem"
+        ],
+        "answerIndex": 1,
+        "rationale": "Accurate records stored carelessly still breach confidentiality.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

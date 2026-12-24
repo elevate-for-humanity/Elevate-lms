@@ -1,0 +1,101 @@
+{
+  "slug": "cdl-trip-03-fuel-stops-communication",
+  "moduleSlug": "cdl-trip-planning-documentation",
+  "title": "Fuel, Stops, and Professional Communication",
+  "type": "lesson",
+  "durationMinutes": 60,
+  "hourCategory": "Trip Planning, Maps & Documentation",
+  "objectives": [
+    "Plan fuel stops as combined service stops: fuel, inspection, cargo check, and personal needs in one window-efficient halt",
+    "Communicate with dispatch, shippers, and receivers in the professional standard: early, factual, and documented",
+    "Handle delays, breakdowns, and appointment changes with the notification discipline that protects the plan"
+  ],
+  "keyTerms": [
+    {
+      "term": "Combined stop",
+      "definition": "One stop serving fuel, vehicle and cargo inspection, break time, and the driver — scheduled so its on-duty minutes buy the most."
+    },
+    {
+      "term": "ETA discipline",
+      "definition": "Estimated times of arrival are computed from remaining distance at realistic speed plus required breaks — and updated proactively when they change."
+    },
+    {
+      "term": "Detention",
+      "definition": "Time held at a shipper or receiver beyond the appointment. Documented arrival/departure times are the basis for detention pay and for HOS planning."
+    },
+    {
+      "term": "Breakdown protocol",
+      "definition": "Safe stop, scene protection (triangles), notification with location and symptoms, and documentation — the Module 7 sequence applied to a mechanical event."
+    },
+    {
+      "term": "Professional communication",
+      "definition": "Early, factual, brief, and documented: bad news delivered early is planning information; delivered late, it is a surprise."
+    }
+  ],
+  "contentHtml": "<p>Stops are where trip plans are spent, so spend them once. The <strong>combined stop</strong> is the unit of professional efficiency: a single halt that takes fuel, runs the vehicle walk-around and the Module 6 cargo check, satisfies or advances the 30-minute break, and restores the driver. Four separate stops for those four purposes can burn an hour of window; one planned stop buys them all for the price of the longest. Place combined stops by the math of Lesson 1: at the fuel range's comfortable fraction, at the cargo-check interval, and ahead of the break deadline — never behind it.</p><p><strong>Communication</strong> is the other half of the stop discipline, and it has one rule: <em>early and factual</em>. An ETA is a computation, not a hope — remaining miles at your realistic average, plus the breaks the law will require, stated with its assumptions. When the computation changes — weather, a breakdown, a shipper's delay — the update goes to dispatch when you know it, with the new number and the reason, in writing where the system allows. Detention is documented the same way: arrival time, appointment time, door time, departure time, recorded as they happen, because detention claims and HOS arguments are both won with timestamps. The driver's reputation in a fleet is substantially the history of his ETAs: the driver whose numbers can be planned around gets planned around — with the good freight.</p><p><strong>Breakdowns</strong> follow the Module 7 script with a communications overlay: stop safely, protect the scene with triangles at the regulated distances, then notify with the four facts a dispatcher or road-service provider needs — exact location (mile marker or address), vehicle, symptoms in plain language, and whether the load or safety is affected. Then document: times, names, instructions received. A driver who reports 'it broke' from 'somewhere on I-70' has added an hour to his own repair.</p><p>The lesson's summary is a sentence worth posting in the cab: <strong>nobody ever got in trouble for communicating early</strong>. Every failure in this module — the missed appointment, the HOS surprise, the detention dispute, the four-hour roadside wait — traces to information that existed in the cab and did not leave it in time. Send the message. Make the call. Write the time down.</p><p>Communication also has a <strong>safety channel</strong> that outranks every schedule message: hazards you encounter — a wreck ahead, debris, a wrong-way driver, a disabled truck in a blind curve — are reported immediately to dispatch and, where they endanger the public, to 911, before any ETA conversation continues. The professional's radio and phone discipline is a triage: safety first, then legality (HOS impacts), then schedule (ETAs and appointments), then everything else. Messages sent in that order are never the wrong messages, and a driver known for that order is a driver whose calls get answered first.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A combined stop is designed to accomplish what?",
+        "choices": [
+          "Rest only",
+          "Fuel, inspections, cargo check, break progress, and driver needs in one window-efficient halt",
+          "Avoid inspections",
+          "Use as much window as possible"
+        ],
+        "answerIndex": 1,
+        "rationale": "One stop, many purposes — window is the currency.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A professional ETA is computed how?",
+        "choices": [
+          "From the speed limit and hope",
+          "Remaining distance at a realistic average speed plus legally required breaks, updated proactively when it changes",
+          "From the appointment time backward",
+          "By the receiver"
+        ],
+        "answerIndex": 1,
+        "rationale": "ETA = distance ÷ realistic speed + required breaks, revised early.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Detention pay and HOS planning both depend on what?",
+        "choices": [
+          "The driver's memory",
+          "Documented arrival, appointment, door, and departure times recorded as they happen",
+          "The shipper's goodwill",
+          "The load's value"
+        ],
+        "answerIndex": 1,
+        "rationale": "Timestamps are the evidence for both.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A breakdown notification must include which four facts?",
+        "choices": [
+          "Driver name, load value, weather, mood",
+          "Exact location, vehicle, symptoms, and whether load or safety is affected",
+          "Only the mile marker",
+          "The mechanic's name"
+        ],
+        "answerIndex": 1,
+        "rationale": "Location, vehicle, symptoms, impact.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Bad news about a delay should reach dispatch when?",
+        "choices": [
+          "At the appointment time",
+          "As soon as you know it, with the new ETA and reason",
+          "At the end of the day",
+          "Only if asked"
+        ],
+        "answerIndex": 1,
+        "rationale": "Early bad news is planning information.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-facial-03-steam-exfoliation-extraction",
+  "moduleSlug": "facial-techniques-equipment",
+  "title": "Steaming, Exfoliation Methods, and Conservative Extraction (Competencies C, E)",
+  "type": "lesson",
+  "durationMinutes": 350,
+  "hourCategory": "Facial Techniques & Equipment Usage",
+  "objectives": [
+    "Operate a facial steamer at safe distance and duration and state who should not receive steam",
+    "Choose among enzyme, mechanical, and chemical exfoliation by skin presentation",
+    "Perform conservative comedone extraction — preparation, pressure, limits, and stop rules (competency E)"
+  ],
+  "keyTerms": [
+    {
+      "term": "Facial steamer",
+      "definition": "A device producing warm vapor that softens surface debris and warms skin; typically used at about 45–60 cm (roughly 18 inches or per manufacturer) for about 8–12 minutes."
+    },
+    {
+      "term": "Enzyme exfoliation",
+      "definition": "Exfoliation by protein-digesting enzymes (papain, bromelain) that loosen surface corneocytes; among the gentlest professional options."
+    },
+    {
+      "term": "Mechanical exfoliation",
+      "definition": "Physical removal of surface cells by scrubs, brushes, or devices; dose is pressure × passes × grit."
+    },
+    {
+      "term": "Extraction",
+      "definition": "Manual removal of comedone contents using wrapped fingers or a comedone extractor with gentle, controlled pressure (competency E)."
+    },
+    {
+      "term": "Milia",
+      "definition": "Small, hard, white keratin cysts under the surface; they are not comedones and are not extracted by pressure."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Steam softens, warms, and hydrates the surface so cleansing and extraction work with less force. The working figures: vapor at roughly 45–60 cm from the face — follow your unit's manufacturer distance — for about 8–12 minutes, checking the client at intervals. Steam is modified or skipped for rosacea patterns, dense telangiectasia, asthma or respiratory sensitivity, and claustrophobia; heat is a drug with a dose, not a default. Exfoliation choice follows the same logic. Enzymes are the gentle default for sensitive and first-time skin. Mechanical methods dose by grit, pressure, and passes and are the easiest to overdo. Chemical exfoliation follows its own protocol lesson and is never improvised.</p><h2>In Depth</h2><p>Extraction is competency E — 'perform simple extractions to remove blackheads' — and the word simple is the boundary. Candidates: open comedones and soft, superficial closed comedones, on cleansed, steamed, softened skin. Technique: fingers wrapped in damp cotton or gauze (or a disinfected extractor used per training), gentle pressure down and under the plug, one or two attempts maximum per lesion, then move on. Never extracted: inflamed papules and pustules you judge active, nodules, cysts, milia (a different structure entirely), anything on broken skin, and anything you cannot confidently identify. Force is failure — a comedone that resists two gentle attempts stays, gets documented, and is addressed by the home plan and time, not by pressure.</p><h2>Procedure and Practice Sequence</h2><ol><li>Set the steamer: state distance, duration, and two client profiles who get modified or no steam.</li><li>Choose the exfoliation method for three presentations (sensitive first-timer → enzyme; resilient congested → per-protocol option; rosacea pattern → enzyme or none, with reasons).</li><li>On a practice model, demonstrate wrapped-finger extraction pressure on three comedones with the two-attempt rule, narrating each decision.</li><li>List the never-extract set from memory: inflamed lesions, nodules, cysts, milia, broken skin, unidentified findings.</li></ol><h2>Safety, Scope, and Correction</h2><p>No lancets, no needles, no blood. The moment extraction would break skin beyond the comedone's own opening, it has left competency E and your scope. Document what was extracted, what was left, and why.</p><h2>Worked Example</h2><p>After steaming, a client has one soft blackhead on the nose and one deep, tender, red bump on the chin she begs you to 'get out.' You extract the comedone with two gentle attempts, decline the inflamed lesion, explain that pressure would deepen inflammation and risk a scar, and note both decisions in her record.</p><h2>Supervised Practice</h2><p>Demonstrate steamer setup with figures, the three-case exfoliation selection, and the narrated extraction on a model. Trainer checks the two-attempt discipline and the never-extract list.</p><h2>Key Terms Review</h2><ul><li><strong>Facial steamer</strong> — A device producing warm vapor that softens surface debris and warms skin; typically used at about 45–60 cm (roughly 18 inches or per manufacturer) for about 8–12 minutes.</li><li><strong>Enzyme exfoliation</strong> — Exfoliation by protein-digesting enzymes (papain, bromelain) that loosen surface corneocytes; among the gentlest professional options.</li><li><strong>Mechanical exfoliation</strong> — Physical removal of surface cells by scrubs, brushes, or devices; dose is pressure × passes × grit.</li><li><strong>Extraction</strong> — Manual removal of comedone contents using wrapped fingers or a comedone extractor with gentle, controlled pressure (competency E).</li><li><strong>Milia</strong> — Small, hard, white keratin cysts under the surface; they are not comedones and are not extracted by pressure.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Facial steamer working figures in this lesson are:",
+        "choices": [
+          "15 cm for 5 minutes",
+          "Distance does not matter",
+          "About 45–60 cm distance for about 8–12 minutes, per the unit's manufacturer guidance",
+          "As close as possible for 30 minutes"
+        ],
+        "answerIndex": 2,
+        "rationale": "Steam is dosed by distance and time, modified for reactive presentations.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A comedone resists two gentle extraction attempts. You should:",
+        "choices": [
+          "Use a lancet to open it",
+          "Squeeze from a different angle repeatedly",
+          "Stop, document it, and address it through the home plan and time",
+          "Press harder with the extractor"
+        ],
+        "answerIndex": 2,
+        "rationale": "Force is failure; the two-attempt rule protects skin from injury and scarring.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Milia are:",
+        "choices": [
+          "Extracted with extra steam",
+          "Removed by squeezing",
+          "Keratin cysts that are not comedones and are not extracted by pressure",
+          "A type of blackhead"
+        ],
+        "answerIndex": 2,
+        "rationale": "Milia are a different structure; pressure extraction is the wrong instrument.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Facial steamer\"?",
+        "choices": [
+          "A device producing warm vapor that softens surface debris and warms skin; typically used at about 45–60 cm (roughly 18 inches or per manufacturer) for about 8–12 minutes.",
+          "Exfoliation by protein-digesting enzymes (papain, bromelain) that loosen surface corneocytes; among the gentlest professional options.",
+          "Physical removal of surface cells by scrubs, brushes, or devices; dose is pressure × passes × grit.",
+          "Manual removal of comedone contents using wrapped fingers or a comedone extractor with gentle, controlled pressure (competency E)."
+        ],
+        "answerIndex": 0,
+        "rationale": "Facial steamer: A device producing warm vapor that softens surface debris and warms skin; typically used at about 45–60 cm (roughly 18 inches or per manufacturer) for about 8–12 minutes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Enzyme exfoliation\"?",
+        "choices": [
+          "Manual removal of comedone contents using wrapped fingers or a comedone extractor with gentle, controlled pressure (competency E).",
+          "Exfoliation by protein-digesting enzymes (papain, bromelain) that loosen surface corneocytes; among the gentlest professional options.",
+          "A device producing warm vapor that softens surface debris and warms skin; typically used at about 45–60 cm (roughly 18 inches or per manufacturer) for about 8–12 minutes.",
+          "Physical removal of surface cells by scrubs, brushes, or devices; dose is pressure × passes × grit."
+        ],
+        "answerIndex": 1,
+        "rationale": "Enzyme exfoliation: Exfoliation by protein-digesting enzymes (papain, bromelain) that loosen surface corneocytes; among the gentlest professional options.",
+        "type": "recall"
+      }
+    ]
+  }
+}

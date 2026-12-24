@@ -1,0 +1,161 @@
+{
+  "slug": "nail-v2-24-checkpoint-manicure-pedicure",
+  "moduleSlug": "nail-v2-m06-manicure-pedicure-techniques",
+  "title": "Checkpoint: Manicure & Pedicure Techniques",
+  "type": "checkpoint",
+  "durationMinutes": 180,
+  "hourCategory": "Manicure & Pedicure Techniques",
+  "objectives": [
+    "Verify consultation sequence and the complete manicure and pedicure procedures",
+    "Verify diabetic precautions, contraindications and massage/exfoliation limits",
+    "Verify massage direction and pressure limits"
+  ],
+  "keyTerms": [
+    {
+      "term": "Service sequence",
+      "definition": "The fixed order of a service's steps; order is a safety and quality control, not a preference."
+    },
+    {
+      "term": "Waterlogging",
+      "definition": "Plate swelling from prolonged soaking that later shrinks and loosens product adhesion."
+    },
+    {
+      "term": "Plate prep",
+      "definition": "Cleansing and dehydrating the plate surface immediately before coating \u2014 the adhesion step."
+    },
+    {
+      "term": "Defer threshold",
+      "definition": "How much uncertainty or risk triggers a no-service decision; deliberately low for diabetic feet."
+    },
+    {
+      "term": "Venous return",
+      "definition": "Blood flow back toward the heart in veins \u2014 the reason limb massage strokes move upward."
+    }
+  ],
+  "contentHtml": "<p>Checkpoint anchors: consultation runs goal \u2192 history \u2192 analysis \u2192 stated decision. Manicure: remove (press-and-pull), shape dry at 240, soak 3\u20135 minutes, lift cuticle low-angle, cleanse, massage, strip plate oils, base + two thin three-stroke color coats with sealed edges + top. Pedicure: inspect before soaking, water 96\u2013101\u00b0F for 5\u201310 minutes, toenails straight across, callus filed gradually (no blades), polish over single-use separators. Diabetic: short lukewarm soak, no cutting, gentle filing, moisturize except between toes, low defer threshold. Defer list: tinea, fungal nails, open breaks, infected ingrown, one hot swollen leg. Massage: toward the heart, no deep pressure behind knee or over varicose veins, cosmetic claims only.</p><p><strong>How to use this checkpoint.</strong> Separate your misses by layer, as the workbook section directs: sequence, numbers, or judgment. Sequence misses are repaired by performance, not reading \u2014 walk the service on a practice model, narrating, until the order survives without the list. Number misses (soak minutes, water temperature, grit, intervals) are repaired by writing the module's number set from memory and checking it, twice, on separate days. Judgment misses \u2014 diabetic modifications, the defer list, the hot swollen leg \u2014 are repaired by re-reading the pedicure lesson's precautions and contraindications in full, because those are the misses with a person's health attached to them, and this program treats them that way even when a percentage score might forgive them.</p>\n<p><strong>What this checkpoint certifies.</strong> The two basic services are the program's foundation skills: the manicure carries six competencies inside one procedure, and the pedicure carries the course's highest-stakes judgment. A pass here means you can be trusted to learn enhancements next \u2014 not because enhancements are easier, but because they are performed with the same consultation, the same scope discipline and the same respect for tissue that these two services taught. Module 7 will add chemistry and speed to your hands; it will not add judgment. The judgment is certified here.</p><p>Before Module 7 raises the technical stakes, fix one intention about these two services: they are never 'just' a manicure or 'just' a pedicure. The manicure is where your consultation, cuticle scope and polish discipline are most visible; the pedicure is where your disease recognition and diabetic judgment protect people who cannot protect their own feet. Senior technicians are not the ones who escaped basic services into enhancements \u2014 they are the ones whose basic services became flawless enough to build a book on. Your enhancement work will be judged against the standard these two services set in the client's mind during her very first appointment with you.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A manicure client soaked for 20 minutes 'to relax.' The service risk created is:",
+        "choices": [
+          "None",
+          "Waterlogged plate swells then shrinks, loosening polish adhesion",
+          "Cuticles grow faster",
+          "Polish dries too fast"
+        ],
+        "answerIndex": 1,
+        "rationale": "Prolonged soaking waterlogs the plate and undermines adhesion.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Correct pedicure inspection timing is:",
+        "choices": [
+          "After the soak, in the water",
+          "Before the soak \u2014 both feet, including between the toes",
+          "Only if the client mentions a problem",
+          "After polish"
+        ],
+        "answerIndex": 1,
+        "rationale": "Inspection precedes soaking; the bath is not where findings are discovered.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A diabetic client's pedicure soak should be:",
+        "choices": [
+          "15 minutes, hot",
+          "About 5 minutes, lukewarm, temperature verified by you",
+          "Skipped entirely in all cases",
+          "The same as any client"
+        ],
+        "answerIndex": 1,
+        "rationale": "Short, lukewarm, self-verified \u2014 the client may not feel excess heat.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Base coat adhesion fails most often because:",
+        "choices": [
+          "The base coat was too thin",
+          "Oil/lotion remained on the plate \u2014 plate prep was skipped",
+          "The client chose a dark color",
+          "The top coat was applied last"
+        ],
+        "answerIndex": 1,
+        "rationale": "Plate prep is the adhesion step.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Massage pressure over a varicose vein should be:",
+        "choices": [
+          "Deep, to move the blood",
+          "Avoided \u2014 no deep pressure over varicose veins",
+          "Friction circles",
+          "Whatever the client requests"
+        ],
+        "answerIndex": 1,
+        "rationale": "Varicose veins are a no-deep-pressure zone regardless of request.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Toenail corners are kept un-rounded because rounding:",
+        "choices": [
+          "Looks untidy",
+          "Invites ingrown nails",
+          "Slows growth",
+          "Thins the plate"
+        ],
+        "answerIndex": 1,
+        "rationale": "Straight-across with smooth corners prevents ingrowth.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The consultation decision 'modify' must include:",
+        "choices": [
+          "A discount",
+          "The named modification (e.g., no soak, shorter length, skip a digit)",
+          "A referral",
+          "Nothing \u2014 just proceed quietly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Modify means a specific, stated adjustment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Callus work endpoint is:",
+        "choices": [
+          "As thin as possible",
+          "Smoother and even, checked by feel \u2014 never thinnest",
+          "Until the client feels heat",
+          "Until the file is worn"
+        ],
+        "answerIndex": 1,
+        "rationale": "Over-reduction leaves the foot sore and defenseless.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client's other leg looks normal, but one calf is swollen, red and warm mid-pedicure. You:",
+        "choices": [
+          "Finish quickly",
+          "Stop, do not massage that leg, and refer for same-day medical evaluation",
+          "Apply a cold soak and continue",
+          "Massage the other leg only and say nothing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Possible clot signs end the service and trigger same-day referral.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Hand massage strokes on the forearm move:",
+        "choices": [
+          "Toward the fingers",
+          "Toward the heart (up the forearm)",
+          "Side to side",
+          "In random order"
+        ],
+        "answerIndex": 1,
+        "rationale": "Effleurage follows venous return toward the heart.",
+        "type": "recall"
+      }
+    ]
+  }
+}

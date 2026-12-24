@@ -1,0 +1,101 @@
+{
+  "slug": "ai-v2-21-portfolio-evidence",
+  "moduleSlug": "capstone",
+  "title": "Portfolio and Evidence: Presenting Engineering Work",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "Capstone Project & Portfolio",
+  "objectives": [
+    "Assemble a portfolio that leads with measured results and reproducible artefacts, not screenshots and adjectives",
+    "Write a project summary a hiring manager can verify: problem, system, metrics with denominators, hardest failure, fix",
+    "Prepare a 10-minute technical walkthrough that survives 'show me' at every claim"
+  ],
+  "keyTerms": [
+    {
+      "term": "Portfolio",
+      "definition": "The curated, public-facing selection of your engineering evidence: project summaries, code, evaluation reports, and design documents \u2014 each claim in it verifiable by a link or a number."
+    },
+    {
+      "term": "Reproducibility",
+      "definition": "The property that a reviewer can re-run your evaluation and get your numbers. Code, data versions, and commands are included, or the claim is a story."
+    },
+    {
+      "term": "Results-first summary",
+      "definition": "The ordering discipline: outcome and measured result first, method second, tools last. Managers hire outcomes; engineers verify methods."
+    },
+    {
+      "term": "Failure narrative",
+      "definition": "The honest account of the hardest failure in the project and the fix it drove. Interviewers trust engineers who can narrate a failure precisely; it is evidence of the error-analysis habit."
+    },
+    {
+      "term": "Walkthrough",
+      "definition": "The live, artefact-backed presentation of a project: system running, evaluation report open, one failure case and its fix ready to show. Prepared against the three reviewer questions \u2014 how do you know it works, what breaks it, what next."
+    }
+  ],
+  "contentHtml": "<p>A portfolio is evidence arranged for a sceptical reader. The reader \u2014 a hiring manager, a technical interviewer, a client \u2014 has seen a hundred portfolios of screenshots and adjectives ('passionate about AI', 'built a chatbot') and discounts all of them. Yours will be built from the artefacts this course made you produce: the design note, the golden set and its results, the error analysis, the system card, the code. The organising rule is results-first: every project summary opens with the outcome and its measurement \u2014 'Grounded support assistant over 1,900 policy chunks; 95.5% acceptance on a 200-case golden set; groundedness 96% on a 50-answer audit; cost per successful task $0.0038' \u2014 and only then describes the method. A claim with a denominator invites verification; a claim without one invites the discount bin.</p><p>Write the failure narrative with the same care as the results. Every real project in this course produced a failure cluster that mattered: the retrieval misses, the blended sources, the threshold that was wrong. Your summary names the hardest one, quantifies it ('groundedness 88% at first audit, driven by comparison questions blending two products'), and states the fix and the re-measured result. This is not humility theatre; it is the single most credible paragraph in the portfolio, because only someone who actually ran the evaluation could write it. Interviewers probe here, and the candidate who built the system answers from the artefacts while the candidate who watched a tutorial changes the subject.</p><p>Prepare the walkthrough as a demonstration, not a recitation: ten minutes, live system, golden-set report open, one failure case ready to show alongside its fix. Rehearse the three questions every technical reviewer asks \u2014 'how do you know it works?' (the evaluation), 'what breaks it?' (the failure narrative and the red-team results), 'what would you do next?' (the ranked backlog from your error analysis) \u2014 until each answer points at an artefact on screen. Then cut everything in the portfolio that you could not defend under those questions; a smaller portfolio of verified claims outperforms a larger one of hopeful claims, in hiring exactly as in engineering.</p><ol><li>Rewrite each project summary results-first: outcome, measurement with denominator, then method.</li><li>Draft the failure narrative: cluster, quantified impact, fix, re-measured result.</li><li>Rehearse the walkthrough against the three reviewer questions, artefact on screen for each answer.</li><li>Cut any portfolio claim you could not defend live; keep the portfolio smaller and true.</li></ol><p>A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which portfolio opening is results-first?",
+        "choices": [
+          "'I am passionate about AI and love LangChain.'",
+          "'Grounded support assistant: 95.5% acceptance on a 200-case golden set, groundedness 96% (50-answer audit), $0.0038 per successful task.'",
+          "'Built a chatbot using cutting-edge technology.'",
+          "'Completed an AI engineering course.'"
+        ],
+        "answerIndex": 1,
+        "rationale": "Outcome and measurement first, with denominators; method second; tools last.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The failure narrative's function in a portfolio is\u2026",
+        "choices": [
+          "To apologise for imperfections",
+          "To demonstrate the error-analysis habit with a quantified failure, its fix, and the re-measured result \u2014 the most credible evidence that the author ran the system",
+          "To fill the second page",
+          "To pre-empt all criticism by confessing everything"
+        ],
+        "answerIndex": 1,
+        "rationale": "Precise failure narration is proof of real operation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A reviewer asks 'how do you know it works?' The prepared answer points at\u2026",
+        "choices": [
+          "Your confidence",
+          "The evaluation artefacts: golden set, results with denominators, groundedness audit, red-team record",
+          "The course certificate",
+          "The model's reputation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Every claim in the walkthrough is backed by an artefact on screen.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A portfolio claim cannot be reproduced or defended live. Correct action?",
+        "choices": [
+          "Keep it \u2014 portfolios are marketing",
+          "Cut it; a smaller portfolio of verified claims outperforms a larger one of hopeful claims",
+          "Add a footnote",
+          "Move it to the summary"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cut what you cannot defend. The rule is the course's honesty standard applied to your career.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Reproducibility in a portfolio means\u2026",
+        "choices": [
+          "The code is long",
+          "A reviewer can re-run your evaluation from the included code, data versions, and commands and obtain your numbers",
+          "The screenshots are high resolution",
+          "The project used popular tools"
+        ],
+        "answerIndex": 1,
+        "rationale": "Included artefacts that let a sceptical reader verify the claim \u2014 that is the portfolio standard.",
+        "type": "recall"
+      }
+    ]
+  }
+}

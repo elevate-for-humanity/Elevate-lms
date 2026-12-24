@@ -1,0 +1,806 @@
+{
+  "title": "Tax Preparation Workbook v2",
+  "slug": "tax-preparation-workbook-v2",
+  "sections": [
+    {
+      "sectionNumber": 1,
+      "title": "How the Federal Income Tax Works: From Gross Income to Refund or Amount Owed",
+      "unit": "Tax Foundations: Filing Status, Dependents & Income",
+      "pdfPage": 1,
+      "lessonSlug": "tax-v2-foundations-01-how-federal-tax-works",
+      "teaching": "This workbook section accompanies the lesson \"How the Federal Income Tax Works: From Gross Income to Refund or Amount Owed\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Gross income, Adjusted gross income (AGI), Taxable income — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"How the Federal Income Tax Works: From Gross Income to Refund or Amount Owed\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"How the Federal Income Tax Works: From Gross Income to Refund or Amount Owed\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"How the Federal Income Tax Works: From Gross Income to Refund or Amount Owed\" and where you verified its current-season figure",
+          "List the form or schedule where \"How the Federal Income Tax Works: From Gross Income to Refund or Amount Owed\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"How the Federal Income Tax Works: From Gross Income to Refund or Amount Owed\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"How the Federal Income Tax Works: From Gross Income to Refund or Amount Owed\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"How the Federal Income Tax Works: From Gross Income to Refund or Amount Owed\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 2,
+      "title": "Filing Status: Single, Married Filing Jointly, Married Filing Separately, Head of Household, and Qualifying Surviving Spouse",
+      "unit": "Tax Foundations: Filing Status, Dependents & Income",
+      "pdfPage": 2,
+      "lessonSlug": "tax-v2-foundations-02-filing-status",
+      "teaching": "This workbook section accompanies the lesson \"Filing Status: Single, Married Filing Jointly, Married Filing Separately, Head of Household, and Qualifying Surviving Spouse\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Filing status, Marital status date, Head of household — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Filing Status: Single, Married Filing Jointly, Married Filing Separately, Head of Household, and Qualifying Surviving Spouse\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Filing Status: Single, Married Filing Jointly, Married Filing Separately, Head of Household, and Qualifying Surviving Spouse\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Filing Status: Single, Married Filing Jointly, Married Filing Separately, Head of Household, and Qualifying Surviving Spouse\" and where you verified its current-season figure",
+          "List the form or schedule where \"Filing Status: Single, Married Filing Jointly, Married Filing Separately, Head of Household, and Qualifying Surviving Spouse\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Filing Status: Single, Married Filing Jointly, Married Filing Separately, Head of Household, and Qualifying Surviving Spouse\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Filing Status: Single, Married Filing Jointly, Married Filing Separately, Head of Household, and Qualifying Surviving Spouse\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Filing Status: Single, Married Filing Jointly, Married Filing Separately, Head of Household, and Qualifying Surviving Spouse\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 3,
+      "title": "Dependents: Qualifying Child and Qualifying Relative Tests",
+      "unit": "Tax Foundations: Filing Status, Dependents & Income",
+      "pdfPage": 3,
+      "lessonSlug": "tax-v2-foundations-03-dependents",
+      "teaching": "This workbook section accompanies the lesson \"Dependents: Qualifying Child and Qualifying Relative Tests\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Qualifying child, Qualifying relative, Support test — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Dependents: Qualifying Child and Qualifying Relative Tests\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Dependents: Qualifying Child and Qualifying Relative Tests\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Dependents: Qualifying Child and Qualifying Relative Tests\" and where you verified its current-season figure",
+          "List the form or schedule where \"Dependents: Qualifying Child and Qualifying Relative Tests\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Dependents: Qualifying Child and Qualifying Relative Tests\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Dependents: Qualifying Child and Qualifying Relative Tests\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Dependents: Qualifying Child and Qualifying Relative Tests\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 4,
+      "title": "Income: What Counts, What Is Excluded, and the Documents That Prove It",
+      "unit": "Tax Foundations: Filing Status, Dependents & Income",
+      "pdfPage": 4,
+      "lessonSlug": "tax-v2-foundations-04-income",
+      "teaching": "This workbook section accompanies the lesson \"Income: What Counts, What Is Excluded, and the Documents That Prove It\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Taxable income (item), Excluded income, Form W-2 — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Income: What Counts, What Is Excluded, and the Documents That Prove It\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Income: What Counts, What Is Excluded, and the Documents That Prove It\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Income: What Counts, What Is Excluded, and the Documents That Prove It\" and where you verified its current-season figure",
+          "List the form or schedule where \"Income: What Counts, What Is Excluded, and the Documents That Prove It\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Income: What Counts, What Is Excluded, and the Documents That Prove It\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Income: What Counts, What Is Excluded, and the Documents That Prove It\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Income: What Counts, What Is Excluded, and the Documents That Prove It\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 5,
+      "title": "Checkpoint: Filing Status, Dependents & Income",
+      "unit": "Tax Foundations: Filing Status, Dependents & Income",
+      "pdfPage": 5,
+      "lessonSlug": "tax-v2-foundations-checkpoint",
+      "teaching": "This workbook section accompanies the lesson \"Checkpoint: Filing Status, Dependents & Income\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Provisional income, Amount owed, Refund — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Checkpoint: Filing Status, Dependents & Income\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Checkpoint: Filing Status, Dependents & Income\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Checkpoint: Filing Status, Dependents & Income\" and where you verified its current-season figure",
+          "List the form or schedule where \"Checkpoint: Filing Status, Dependents & Income\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Checkpoint: Filing Status, Dependents & Income\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Checkpoint: Filing Status, Dependents & Income\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Checkpoint: Filing Status, Dependents & Income\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 6,
+      "title": "Adjustments to Income: The Above-the-Line Deductions on Schedule 1",
+      "unit": "Adjustments, Deductions & the Standard Deduction",
+      "pdfPage": 6,
+      "lessonSlug": "tax-v2-deductions-01-adjustments-to-income",
+      "teaching": "This workbook section accompanies the lesson \"Adjustments to Income: The Above-the-Line Deductions on Schedule 1\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Adjustment to income, Student loan interest deduction, Educator expense — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Adjustments to Income: The Above-the-Line Deductions on Schedule 1\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Adjustments to Income: The Above-the-Line Deductions on Schedule 1\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Adjustments to Income: The Above-the-Line Deductions on Schedule 1\" and where you verified its current-season figure",
+          "List the form or schedule where \"Adjustments to Income: The Above-the-Line Deductions on Schedule 1\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Adjustments to Income: The Above-the-Line Deductions on Schedule 1\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Adjustments to Income: The Above-the-Line Deductions on Schedule 1\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Adjustments to Income: The Above-the-Line Deductions on Schedule 1\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 7,
+      "title": "Standard Deduction vs. Itemizing: Making the Larger Number Win Honestly",
+      "unit": "Adjustments, Deductions & the Standard Deduction",
+      "pdfPage": 7,
+      "lessonSlug": "tax-v2-deductions-02-standard-vs-itemized",
+      "teaching": "This workbook section accompanies the lesson \"Standard Deduction vs. Itemizing: Making the Larger Number Win Honestly\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Standard deduction, Itemized deductions, SALT cap — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Standard Deduction vs. Itemizing: Making the Larger Number Win Honestly\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Standard Deduction vs. Itemizing: Making the Larger Number Win Honestly\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Standard Deduction vs. Itemizing: Making the Larger Number Win Honestly\" and where you verified its current-season figure",
+          "List the form or schedule where \"Standard Deduction vs. Itemizing: Making the Larger Number Win Honestly\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Standard Deduction vs. Itemizing: Making the Larger Number Win Honestly\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Standard Deduction vs. Itemizing: Making the Larger Number Win Honestly\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Standard Deduction vs. Itemizing: Making the Larger Number Win Honestly\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 8,
+      "title": "Taxable Income and Tax Computation: Tables, Worksheets, and Capital Gain Rates",
+      "unit": "Adjustments, Deductions & the Standard Deduction",
+      "pdfPage": 8,
+      "lessonSlug": "tax-v2-deductions-03-taxable-income-and-tax-computation",
+      "teaching": "This workbook section accompanies the lesson \"Taxable Income and Tax Computation: Tables, Worksheets, and Capital Gain Rates\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Tax Table, Tax Computation Worksheet, Marginal rate — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Taxable Income and Tax Computation: Tables, Worksheets, and Capital Gain Rates\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Taxable Income and Tax Computation: Tables, Worksheets, and Capital Gain Rates\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Taxable Income and Tax Computation: Tables, Worksheets, and Capital Gain Rates\" and where you verified its current-season figure",
+          "List the form or schedule where \"Taxable Income and Tax Computation: Tables, Worksheets, and Capital Gain Rates\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Taxable Income and Tax Computation: Tables, Worksheets, and Capital Gain Rates\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Taxable Income and Tax Computation: Tables, Worksheets, and Capital Gain Rates\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Taxable Income and Tax Computation: Tables, Worksheets, and Capital Gain Rates\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 9,
+      "title": "Checkpoint: Adjustments, Deductions & the Standard Deduction",
+      "unit": "Adjustments, Deductions & the Standard Deduction",
+      "pdfPage": 9,
+      "lessonSlug": "tax-v2-deductions-checkpoint",
+      "teaching": "This workbook section accompanies the lesson \"Checkpoint: Adjustments, Deductions & the Standard Deduction\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Above the line, Substantiation, Acquisition debt — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Checkpoint: Adjustments, Deductions & the Standard Deduction\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Checkpoint: Adjustments, Deductions & the Standard Deduction\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Checkpoint: Adjustments, Deductions & the Standard Deduction\" and where you verified its current-season figure",
+          "List the form or schedule where \"Checkpoint: Adjustments, Deductions & the Standard Deduction\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Checkpoint: Adjustments, Deductions & the Standard Deduction\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Checkpoint: Adjustments, Deductions & the Standard Deduction\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Checkpoint: Adjustments, Deductions & the Standard Deduction\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 10,
+      "title": "How Tax Credits Work: Nonrefundable, Refundable, and the Order They Apply",
+      "unit": "Tax Credits (CTC, EITC, AOTC, Premium Tax Credit)",
+      "pdfPage": 10,
+      "lessonSlug": "tax-v2-credits-01-how-credits-work",
+      "teaching": "This workbook section accompanies the lesson \"How Tax Credits Work: Nonrefundable, Refundable, and the Order They Apply\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Nonrefundable credit, Refundable credit, Credit ordering — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"How Tax Credits Work: Nonrefundable, Refundable, and the Order They Apply\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"How Tax Credits Work: Nonrefundable, Refundable, and the Order They Apply\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"How Tax Credits Work: Nonrefundable, Refundable, and the Order They Apply\" and where you verified its current-season figure",
+          "List the form or schedule where \"How Tax Credits Work: Nonrefundable, Refundable, and the Order They Apply\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"How Tax Credits Work: Nonrefundable, Refundable, and the Order They Apply\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"How Tax Credits Work: Nonrefundable, Refundable, and the Order They Apply\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"How Tax Credits Work: Nonrefundable, Refundable, and the Order They Apply\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 11,
+      "title": "Child Tax Credit and Credit for Other Dependents",
+      "unit": "Tax Credits (CTC, EITC, AOTC, Premium Tax Credit)",
+      "pdfPage": 11,
+      "lessonSlug": "tax-v2-credits-02-child-tax-credit",
+      "teaching": "This workbook section accompanies the lesson \"Child Tax Credit and Credit for Other Dependents\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Child tax credit (CTC), Additional child tax credit (ACTC), Credit for other dependents (ODC) — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Child Tax Credit and Credit for Other Dependents\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Child Tax Credit and Credit for Other Dependents\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Child Tax Credit and Credit for Other Dependents\" and where you verified its current-season figure",
+          "List the form or schedule where \"Child Tax Credit and Credit for Other Dependents\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Child Tax Credit and Credit for Other Dependents\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Child Tax Credit and Credit for Other Dependents\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Child Tax Credit and Credit for Other Dependents\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 12,
+      "title": "Earned Income Tax Credit: Eligibility, Investment Limits, and the No-Qualifying-Child Rules",
+      "unit": "Tax Credits (CTC, EITC, AOTC, Premium Tax Credit)",
+      "pdfPage": 12,
+      "lessonSlug": "tax-v2-credits-03-earned-income-tax-credit",
+      "teaching": "This workbook section accompanies the lesson \"Earned Income Tax Credit: Eligibility, Investment Limits, and the No-Qualifying-Child Rules\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Earned income, Investment income limit, Qualifying child (EIC) — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Earned Income Tax Credit: Eligibility, Investment Limits, and the No-Qualifying-Child Rules\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Earned Income Tax Credit: Eligibility, Investment Limits, and the No-Qualifying-Child Rules\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Earned Income Tax Credit: Eligibility, Investment Limits, and the No-Qualifying-Child Rules\" and where you verified its current-season figure",
+          "List the form or schedule where \"Earned Income Tax Credit: Eligibility, Investment Limits, and the No-Qualifying-Child Rules\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Earned Income Tax Credit: Eligibility, Investment Limits, and the No-Qualifying-Child Rules\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Earned Income Tax Credit: Eligibility, Investment Limits, and the No-Qualifying-Child Rules\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Earned Income Tax Credit: Eligibility, Investment Limits, and the No-Qualifying-Child Rules\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 13,
+      "title": "Education Credits (AOTC and Lifetime Learning) and the Premium Tax Credit",
+      "unit": "Tax Credits (CTC, EITC, AOTC, Premium Tax Credit)",
+      "pdfPage": 13,
+      "lessonSlug": "tax-v2-credits-04-education-and-premium-credits",
+      "teaching": "This workbook section accompanies the lesson \"Education Credits (AOTC and Lifetime Learning) and the Premium Tax Credit\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — American opportunity tax credit (AOTC), Lifetime learning credit (LLC), Qualified education expenses — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Education Credits (AOTC and Lifetime Learning) and the Premium Tax Credit\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Education Credits (AOTC and Lifetime Learning) and the Premium Tax Credit\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Education Credits (AOTC and Lifetime Learning) and the Premium Tax Credit\" and where you verified its current-season figure",
+          "List the form or schedule where \"Education Credits (AOTC and Lifetime Learning) and the Premium Tax Credit\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Education Credits (AOTC and Lifetime Learning) and the Premium Tax Credit\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Education Credits (AOTC and Lifetime Learning) and the Premium Tax Credit\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Education Credits (AOTC and Lifetime Learning) and the Premium Tax Credit\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 14,
+      "title": "Checkpoint: Tax Credits",
+      "unit": "Tax Credits (CTC, EITC, AOTC, Premium Tax Credit)",
+      "pdfPage": 14,
+      "lessonSlug": "tax-v2-credits-checkpoint",
+      "teaching": "This workbook section accompanies the lesson \"Checkpoint: Tax Credits\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Schedule 3, Shared policy allocation, Recertification — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Checkpoint: Tax Credits\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Checkpoint: Tax Credits\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Checkpoint: Tax Credits\" and where you verified its current-season figure",
+          "List the form or schedule where \"Checkpoint: Tax Credits\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Checkpoint: Tax Credits\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Checkpoint: Tax Credits\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Checkpoint: Tax Credits\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 15,
+      "title": "Schedule C: Profit or Loss from Business — Income, Cost of Goods, and Ordinary Expenses",
+      "unit": "Business Income: Schedule C & Self-Employment Tax",
+      "pdfPage": 15,
+      "lessonSlug": "tax-v2-business-01-schedule-c",
+      "teaching": "This workbook section accompanies the lesson \"Schedule C: Profit or Loss from Business — Income, Cost of Goods, and Ordinary Expenses\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Sole proprietorship, Ordinary and necessary, Gross receipts — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Schedule C: Profit or Loss from Business — Income, Cost of Goods, and Ordinary Expenses\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Schedule C: Profit or Loss from Business — Income, Cost of Goods, and Ordinary Expenses\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Schedule C: Profit or Loss from Business — Income, Cost of Goods, and Ordinary Expenses\" and where you verified its current-season figure",
+          "List the form or schedule where \"Schedule C: Profit or Loss from Business — Income, Cost of Goods, and Ordinary Expenses\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Schedule C: Profit or Loss from Business — Income, Cost of Goods, and Ordinary Expenses\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Schedule C: Profit or Loss from Business — Income, Cost of Goods, and Ordinary Expenses\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Schedule C: Profit or Loss from Business — Income, Cost of Goods, and Ordinary Expenses\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 16,
+      "title": "Self-Employment Tax: The 15.3% Computation, Step by Step",
+      "unit": "Business Income: Schedule C & Self-Employment Tax",
+      "pdfPage": 16,
+      "lessonSlug": "tax-v2-business-02-self-employment-tax",
+      "teaching": "This workbook section accompanies the lesson \"Self-Employment Tax: The 15.3% Computation, Step by Step\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Self-employment tax, Net earnings from self-employment, Wage base — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Self-Employment Tax: The 15.3% Computation, Step by Step\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Self-Employment Tax: The 15.3% Computation, Step by Step\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Self-Employment Tax: The 15.3% Computation, Step by Step\" and where you verified its current-season figure",
+          "List the form or schedule where \"Self-Employment Tax: The 15.3% Computation, Step by Step\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Self-Employment Tax: The 15.3% Computation, Step by Step\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Self-Employment Tax: The 15.3% Computation, Step by Step\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Self-Employment Tax: The 15.3% Computation, Step by Step\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 17,
+      "title": "Business Use of Home, Depreciation, and Estimated Taxes for the Self-Employed",
+      "unit": "Business Income: Schedule C & Self-Employment Tax",
+      "pdfPage": 17,
+      "lessonSlug": "tax-v2-business-03-home-office-depreciation-estimates",
+      "teaching": "This workbook section accompanies the lesson \"Business Use of Home, Depreciation, and Estimated Taxes for the Self-Employed\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Exclusive and regular use, Simplified method, Depreciation — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Business Use of Home, Depreciation, and Estimated Taxes for the Self-Employed\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Business Use of Home, Depreciation, and Estimated Taxes for the Self-Employed\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Business Use of Home, Depreciation, and Estimated Taxes for the Self-Employed\" and where you verified its current-season figure",
+          "List the form or schedule where \"Business Use of Home, Depreciation, and Estimated Taxes for the Self-Employed\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Business Use of Home, Depreciation, and Estimated Taxes for the Self-Employed\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Business Use of Home, Depreciation, and Estimated Taxes for the Self-Employed\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Business Use of Home, Depreciation, and Estimated Taxes for the Self-Employed\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 18,
+      "title": "Checkpoint: Business Income & Self-Employment Tax",
+      "unit": "Business Income: Schedule C & Self-Employment Tax",
+      "pdfPage": 18,
+      "lessonSlug": "tax-v2-business-checkpoint",
+      "teaching": "This workbook section accompanies the lesson \"Checkpoint: Business Income & Self-Employment Tax\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Hobby loss, De minimis safe harbor, Form 1099-NEC — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Checkpoint: Business Income & Self-Employment Tax\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Checkpoint: Business Income & Self-Employment Tax\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Checkpoint: Business Income & Self-Employment Tax\" and where you verified its current-season figure",
+          "List the form or schedule where \"Checkpoint: Business Income & Self-Employment Tax\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Checkpoint: Business Income & Self-Employment Tax\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Checkpoint: Business Income & Self-Employment Tax\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Checkpoint: Business Income & Self-Employment Tax\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 19,
+      "title": "Capital Gains and Losses: Basis, Holding Periods, and Schedule D",
+      "unit": "Capital Gains, Rentals & Other Schedules",
+      "pdfPage": 19,
+      "lessonSlug": "tax-v2-schedules-01-capital-gains",
+      "teaching": "This workbook section accompanies the lesson \"Capital Gains and Losses: Basis, Holding Periods, and Schedule D\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Basis, Amount realized, Holding period — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Capital Gains and Losses: Basis, Holding Periods, and Schedule D\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Capital Gains and Losses: Basis, Holding Periods, and Schedule D\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Capital Gains and Losses: Basis, Holding Periods, and Schedule D\" and where you verified its current-season figure",
+          "List the form or schedule where \"Capital Gains and Losses: Basis, Holding Periods, and Schedule D\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Capital Gains and Losses: Basis, Holding Periods, and Schedule D\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Capital Gains and Losses: Basis, Holding Periods, and Schedule D\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Capital Gains and Losses: Basis, Holding Periods, and Schedule D\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 20,
+      "title": "Rental Real Estate on Schedule E: Income, Expenses, and Passive Loss Limits",
+      "unit": "Capital Gains, Rentals & Other Schedules",
+      "pdfPage": 20,
+      "lessonSlug": "tax-v2-schedules-02-rental-schedule-e",
+      "teaching": "This workbook section accompanies the lesson \"Rental Real Estate on Schedule E: Income, Expenses, and Passive Loss Limits\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Schedule E, Rental income, Passive activity loss — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Rental Real Estate on Schedule E: Income, Expenses, and Passive Loss Limits\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Rental Real Estate on Schedule E: Income, Expenses, and Passive Loss Limits\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Rental Real Estate on Schedule E: Income, Expenses, and Passive Loss Limits\" and where you verified its current-season figure",
+          "List the form or schedule where \"Rental Real Estate on Schedule E: Income, Expenses, and Passive Loss Limits\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Rental Real Estate on Schedule E: Income, Expenses, and Passive Loss Limits\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Rental Real Estate on Schedule E: Income, Expenses, and Passive Loss Limits\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Rental Real Estate on Schedule E: Income, Expenses, and Passive Loss Limits\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 21,
+      "title": "Other Income and the Remaining Schedules: Retirement, Gambling, Schedule 1/2/3, and Form 1099-R Codes",
+      "unit": "Capital Gains, Rentals & Other Schedules",
+      "pdfPage": 21,
+      "lessonSlug": "tax-v2-schedules-03-other-income-and-schedules",
+      "teaching": "This workbook section accompanies the lesson \"Other Income and the Remaining Schedules: Retirement, Gambling, Schedule 1/2/3, and Form 1099-R Codes\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Form 1099-R, Early distribution additional tax, Gambling losses — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Other Income and the Remaining Schedules: Retirement, Gambling, Schedule 1/2/3, and Form 1099-R Codes\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Other Income and the Remaining Schedules: Retirement, Gambling, Schedule 1/2/3, and Form 1099-R Codes\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Other Income and the Remaining Schedules: Retirement, Gambling, Schedule 1/2/3, and Form 1099-R Codes\" and where you verified its current-season figure",
+          "List the form or schedule where \"Other Income and the Remaining Schedules: Retirement, Gambling, Schedule 1/2/3, and Form 1099-R Codes\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Other Income and the Remaining Schedules: Retirement, Gambling, Schedule 1/2/3, and Form 1099-R Codes\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Other Income and the Remaining Schedules: Retirement, Gambling, Schedule 1/2/3, and Form 1099-R Codes\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Other Income and the Remaining Schedules: Retirement, Gambling, Schedule 1/2/3, and Form 1099-R Codes\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 22,
+      "title": "Checkpoint: Capital Gains, Rentals & Other Schedules",
+      "unit": "Capital Gains, Rentals & Other Schedules",
+      "pdfPage": 22,
+      "lessonSlug": "tax-v2-schedules-checkpoint",
+      "teaching": "This workbook section accompanies the lesson \"Checkpoint: Capital Gains, Rentals & Other Schedules\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Net investment income tax, Suspended loss, Form 8949 — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Checkpoint: Capital Gains, Rentals & Other Schedules\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Checkpoint: Capital Gains, Rentals & Other Schedules\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Checkpoint: Capital Gains, Rentals & Other Schedules\" and where you verified its current-season figure",
+          "List the form or schedule where \"Checkpoint: Capital Gains, Rentals & Other Schedules\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Checkpoint: Capital Gains, Rentals & Other Schedules\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Checkpoint: Capital Gains, Rentals & Other Schedules\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Checkpoint: Capital Gains, Rentals & Other Schedules\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 23,
+      "title": "Payroll Taxes and Withholding: FICA, FUTA, and the Employer's Two Hats",
+      "unit": "Payroll & Small-Business Tax Basics",
+      "pdfPage": 23,
+      "lessonSlug": "tax-v2-payroll-01-fica-withholding",
+      "teaching": "This workbook section accompanies the lesson \"Payroll Taxes and Withholding: FICA, FUTA, and the Employer's Two Hats\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — FICA, Trust fund taxes, FUTA — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Payroll Taxes and Withholding: FICA, FUTA, and the Employer's Two Hats\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Payroll Taxes and Withholding: FICA, FUTA, and the Employer's Two Hats\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Payroll Taxes and Withholding: FICA, FUTA, and the Employer's Two Hats\" and where you verified its current-season figure",
+          "List the form or schedule where \"Payroll Taxes and Withholding: FICA, FUTA, and the Employer's Two Hats\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Payroll Taxes and Withholding: FICA, FUTA, and the Employer's Two Hats\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Payroll Taxes and Withholding: FICA, FUTA, and the Employer's Two Hats\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Payroll Taxes and Withholding: FICA, FUTA, and the Employer's Two Hats\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 24,
+      "title": "Payroll Forms and Deadlines: W-4, W-2/W-3, Form 941, Form 940, and Deposit Schedules",
+      "unit": "Payroll & Small-Business Tax Basics",
+      "pdfPage": 24,
+      "lessonSlug": "tax-v2-payroll-02-forms-and-deposits",
+      "teaching": "This workbook section accompanies the lesson \"Payroll Forms and Deadlines: W-4, W-2/W-3, Form 941, Form 940, and Deposit Schedules\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Form W-4, Form 941, Form 940 — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Payroll Forms and Deadlines: W-4, W-2/W-3, Form 941, Form 940, and Deposit Schedules\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Payroll Forms and Deadlines: W-4, W-2/W-3, Form 941, Form 940, and Deposit Schedules\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Payroll Forms and Deadlines: W-4, W-2/W-3, Form 941, Form 940, and Deposit Schedules\" and where you verified its current-season figure",
+          "List the form or schedule where \"Payroll Forms and Deadlines: W-4, W-2/W-3, Form 941, Form 940, and Deposit Schedules\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Payroll Forms and Deadlines: W-4, W-2/W-3, Form 941, Form 940, and Deposit Schedules\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Payroll Forms and Deadlines: W-4, W-2/W-3, Form 941, Form 940, and Deposit Schedules\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Payroll Forms and Deadlines: W-4, W-2/W-3, Form 941, Form 940, and Deposit Schedules\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 25,
+      "title": "Checkpoint: Payroll & Small-Business Tax Basics",
+      "unit": "Payroll & Small-Business Tax Basics",
+      "pdfPage": 25,
+      "lessonSlug": "tax-v2-payroll-checkpoint",
+      "teaching": "This workbook section accompanies the lesson \"Checkpoint: Payroll & Small-Business Tax Basics\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Lookback period, EFTPS, Semiweekly depositor — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Checkpoint: Payroll & Small-Business Tax Basics\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Checkpoint: Payroll & Small-Business Tax Basics\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Checkpoint: Payroll & Small-Business Tax Basics\" and where you verified its current-season figure",
+          "List the form or schedule where \"Checkpoint: Payroll & Small-Business Tax Basics\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Checkpoint: Payroll & Small-Business Tax Basics\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Checkpoint: Payroll & Small-Business Tax Basics\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Checkpoint: Payroll & Small-Business Tax Basics\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 26,
+      "title": "PTIN Rules and Who May Prepare Returns: Credentials, Registration, and Representation",
+      "unit": "Due Diligence, Ethics & Circular 230 (PTIN rules)",
+      "pdfPage": 26,
+      "lessonSlug": "tax-v2-ethics-01-ptin-and-who-may-prepare",
+      "teaching": "This workbook section accompanies the lesson \"PTIN Rules and Who May Prepare Returns: Credentials, Registration, and Representation\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — PTIN, Tax return preparer, Enrolled agent — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"PTIN Rules and Who May Prepare Returns: Credentials, Registration, and Representation\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"PTIN Rules and Who May Prepare Returns: Credentials, Registration, and Representation\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"PTIN Rules and Who May Prepare Returns: Credentials, Registration, and Representation\" and where you verified its current-season figure",
+          "List the form or schedule where \"PTIN Rules and Who May Prepare Returns: Credentials, Registration, and Representation\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"PTIN Rules and Who May Prepare Returns: Credentials, Registration, and Representation\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"PTIN Rules and Who May Prepare Returns: Credentials, Registration, and Representation\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"PTIN Rules and Who May Prepare Returns: Credentials, Registration, and Representation\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 27,
+      "title": "Circular 230 in Practice: Diligence, Fees, Conflicts, and Client Records",
+      "unit": "Due Diligence, Ethics & Circular 230 (PTIN rules)",
+      "pdfPage": 27,
+      "lessonSlug": "tax-v2-ethics-02-circular-230",
+      "teaching": "This workbook section accompanies the lesson \"Circular 230 in Practice: Diligence, Fees, Conflicts, and Client Records\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Circular 230, Diligence as to accuracy, Contingent fee — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Circular 230 in Practice: Diligence, Fees, Conflicts, and Client Records\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Circular 230 in Practice: Diligence, Fees, Conflicts, and Client Records\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Circular 230 in Practice: Diligence, Fees, Conflicts, and Client Records\" and where you verified its current-season figure",
+          "List the form or schedule where \"Circular 230 in Practice: Diligence, Fees, Conflicts, and Client Records\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Circular 230 in Practice: Diligence, Fees, Conflicts, and Client Records\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Circular 230 in Practice: Diligence, Fees, Conflicts, and Client Records\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Circular 230 in Practice: Diligence, Fees, Conflicts, and Client Records\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 28,
+      "title": "Due Diligence and Form 8867: EIC, CTC/ACTC/ODC, AOTC, and Head of Household",
+      "unit": "Due Diligence, Ethics & Circular 230 (PTIN rules)",
+      "pdfPage": 28,
+      "lessonSlug": "tax-v2-ethics-03-due-diligence-form-8867",
+      "teaching": "This workbook section accompanies the lesson \"Due Diligence and Form 8867: EIC, CTC/ACTC/ODC, AOTC, and Head of Household\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Form 8867, Knowledge requirement, Computation worksheets — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Due Diligence and Form 8867: EIC, CTC/ACTC/ODC, AOTC, and Head of Household\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Due Diligence and Form 8867: EIC, CTC/ACTC/ODC, AOTC, and Head of Household\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Due Diligence and Form 8867: EIC, CTC/ACTC/ODC, AOTC, and Head of Household\" and where you verified its current-season figure",
+          "List the form or schedule where \"Due Diligence and Form 8867: EIC, CTC/ACTC/ODC, AOTC, and Head of Household\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Due Diligence and Form 8867: EIC, CTC/ACTC/ODC, AOTC, and Head of Household\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Due Diligence and Form 8867: EIC, CTC/ACTC/ODC, AOTC, and Head of Household\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Due Diligence and Form 8867: EIC, CTC/ACTC/ODC, AOTC, and Head of Household\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 29,
+      "title": "Checkpoint: Due Diligence, Ethics & Circular 230",
+      "unit": "Due Diligence, Ethics & Circular 230 (PTIN rules)",
+      "pdfPage": 29,
+      "lessonSlug": "tax-v2-ethics-checkpoint",
+      "teaching": "This workbook section accompanies the lesson \"Checkpoint: Due Diligence, Ethics & Circular 230\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Office of Professional Responsibility (OPR), Ghost preparer, Form 2848 — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Checkpoint: Due Diligence, Ethics & Circular 230\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Checkpoint: Due Diligence, Ethics & Circular 230\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Checkpoint: Due Diligence, Ethics & Circular 230\" and where you verified its current-season figure",
+          "List the form or schedule where \"Checkpoint: Due Diligence, Ethics & Circular 230\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Checkpoint: Due Diligence, Ethics & Circular 230\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Checkpoint: Due Diligence, Ethics & Circular 230\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Checkpoint: Due Diligence, Ethics & Circular 230\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 30,
+      "title": "The E-File Workflow: Authorization, Form 8879, and What This Program Does and Does Not Promise",
+      "unit": "E-File Process, Rejects & Amendments",
+      "pdfPage": 30,
+      "lessonSlug": "tax-v2-efile-01-workflow-and-authorization",
+      "teaching": "This workbook section accompanies the lesson \"The E-File Workflow: Authorization, Form 8879, and What This Program Does and Does Not Promise\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Form 8879, ERO, Acknowledgment (ACK) — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"The E-File Workflow: Authorization, Form 8879, and What This Program Does and Does Not Promise\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"The E-File Workflow: Authorization, Form 8879, and What This Program Does and Does Not Promise\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"The E-File Workflow: Authorization, Form 8879, and What This Program Does and Does Not Promise\" and where you verified its current-season figure",
+          "List the form or schedule where \"The E-File Workflow: Authorization, Form 8879, and What This Program Does and Does Not Promise\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"The E-File Workflow: Authorization, Form 8879, and What This Program Does and Does Not Promise\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"The E-File Workflow: Authorization, Form 8879, and What This Program Does and Does Not Promise\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"The E-File Workflow: Authorization, Form 8879, and What This Program Does and Does Not Promise\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 31,
+      "title": "Rejects, Corrections, Amended Returns (Form 1040-X), Extensions, and Refund Tracing",
+      "unit": "E-File Process, Rejects & Amendments",
+      "pdfPage": 31,
+      "lessonSlug": "tax-v2-efile-02-rejects-amendments-extensions",
+      "teaching": "This workbook section accompanies the lesson \"Rejects, Corrections, Amended Returns (Form 1040-X), Extensions, and Refund Tracing\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Reject code, Form 1040-X, Form 4868 — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Rejects, Corrections, Amended Returns (Form 1040-X), Extensions, and Refund Tracing\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Rejects, Corrections, Amended Returns (Form 1040-X), Extensions, and Refund Tracing\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Rejects, Corrections, Amended Returns (Form 1040-X), Extensions, and Refund Tracing\" and where you verified its current-season figure",
+          "List the form or schedule where \"Rejects, Corrections, Amended Returns (Form 1040-X), Extensions, and Refund Tracing\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Rejects, Corrections, Amended Returns (Form 1040-X), Extensions, and Refund Tracing\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Rejects, Corrections, Amended Returns (Form 1040-X), Extensions, and Refund Tracing\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Rejects, Corrections, Amended Returns (Form 1040-X), Extensions, and Refund Tracing\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 32,
+      "title": "Checkpoint: E-File Process, Rejects & Amendments",
+      "unit": "E-File Process, Rejects & Amendments",
+      "pdfPage": 32,
+      "lessonSlug": "tax-v2-efile-checkpoint",
+      "teaching": "This workbook section accompanies the lesson \"Checkpoint: E-File Process, Rejects & Amendments\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Name control, Superseding return, Statute of limitations (refund) — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Checkpoint: E-File Process, Rejects & Amendments\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Checkpoint: E-File Process, Rejects & Amendments\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Checkpoint: E-File Process, Rejects & Amendments\" and where you verified its current-season figure",
+          "List the form or schedule where \"Checkpoint: E-File Process, Rejects & Amendments\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Checkpoint: E-File Process, Rejects & Amendments\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Checkpoint: E-File Process, Rejects & Amendments\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Checkpoint: E-File Process, Rejects & Amendments\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 33,
+      "title": "Indiana State Tax Overview: IT-40, County Tax, and Indiana-Specific Adjustments",
+      "unit": "Indiana State Tax Overview",
+      "pdfPage": 33,
+      "lessonSlug": "tax-v2-indiana-01-it40-overview",
+      "teaching": "This workbook section accompanies the lesson \"Indiana State Tax Overview: IT-40, County Tax, and Indiana-Specific Adjustments\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Form IT-40, County income tax, Add-back — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Indiana State Tax Overview: IT-40, County Tax, and Indiana-Specific Adjustments\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Indiana State Tax Overview: IT-40, County Tax, and Indiana-Specific Adjustments\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Indiana State Tax Overview: IT-40, County Tax, and Indiana-Specific Adjustments\" and where you verified its current-season figure",
+          "List the form or schedule where \"Indiana State Tax Overview: IT-40, County Tax, and Indiana-Specific Adjustments\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Indiana State Tax Overview: IT-40, County Tax, and Indiana-Specific Adjustments\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Indiana State Tax Overview: IT-40, County Tax, and Indiana-Specific Adjustments\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Indiana State Tax Overview: IT-40, County Tax, and Indiana-Specific Adjustments\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 34,
+      "title": "Checkpoint: Indiana State Tax Overview",
+      "unit": "Indiana State Tax Overview",
+      "pdfPage": 34,
+      "lessonSlug": "tax-v2-indiana-checkpoint",
+      "teaching": "This workbook section accompanies the lesson \"Checkpoint: Indiana State Tax Overview\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Reciprocity agreement, Part-year resident, Indiana DOR — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Checkpoint: Indiana State Tax Overview\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Checkpoint: Indiana State Tax Overview\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Checkpoint: Indiana State Tax Overview\" and where you verified its current-season figure",
+          "List the form or schedule where \"Checkpoint: Indiana State Tax Overview\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Checkpoint: Indiana State Tax Overview\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Checkpoint: Indiana State Tax Overview\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Checkpoint: Indiana State Tax Overview\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 35,
+      "title": "Intake and Interview: Building the File Before Touching the Return",
+      "unit": "Supervised Practice Lab: Complete Returns End to End",
+      "pdfPage": 35,
+      "lessonSlug": "tax-v2-lab-01-intake-and-interview",
+      "teaching": "This workbook section accompanies the lesson \"Intake and Interview: Building the File Before Touching the Return\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Intake form, Engagement terms, Document checklist — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Intake and Interview: Building the File Before Touching the Return\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Intake and Interview: Building the File Before Touching the Return\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Intake and Interview: Building the File Before Touching the Return\" and where you verified its current-season figure",
+          "List the form or schedule where \"Intake and Interview: Building the File Before Touching the Return\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Intake and Interview: Building the File Before Touching the Return\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Intake and Interview: Building the File Before Touching the Return\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Intake and Interview: Building the File Before Touching the Return\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 36,
+      "title": "Simulation Lab: The Due-Diligence Interview Under Pressure",
+      "unit": "Supervised Practice Lab: Complete Returns End to End",
+      "pdfPage": 36,
+      "lessonSlug": "tax-v2-lab-02-simulation-due-diligence",
+      "teaching": "This workbook section accompanies the lesson \"Simulation Lab: The Due-Diligence Interview Under Pressure\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Scenario simulation, Inconsistent information, Competing claim — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Simulation Lab: The Due-Diligence Interview Under Pressure\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Simulation Lab: The Due-Diligence Interview Under Pressure\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Simulation Lab: The Due-Diligence Interview Under Pressure\" and where you verified its current-season figure",
+          "List the form or schedule where \"Simulation Lab: The Due-Diligence Interview Under Pressure\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Simulation Lab: The Due-Diligence Interview Under Pressure\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Simulation Lab: The Due-Diligence Interview Under Pressure\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Simulation Lab: The Due-Diligence Interview Under Pressure\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 37,
+      "title": "Quality Review and the Client Explanation: The Second Set of Eyes",
+      "unit": "Supervised Practice Lab: Complete Returns End to End",
+      "pdfPage": 37,
+      "lessonSlug": "tax-v2-lab-03-quality-review",
+      "teaching": "This workbook section accompanies the lesson \"Quality Review and the Client Explanation: The Second Set of Eyes\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Quality review, Source-document tie-out, Diagnostic review — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Quality Review and the Client Explanation: The Second Set of Eyes\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Quality Review and the Client Explanation: The Second Set of Eyes\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Quality Review and the Client Explanation: The Second Set of Eyes\" and where you verified its current-season figure",
+          "List the form or schedule where \"Quality Review and the Client Explanation: The Second Set of Eyes\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Quality Review and the Client Explanation: The Second Set of Eyes\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Quality Review and the Client Explanation: The Second Set of Eyes\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Quality Review and the Client Explanation: The Second Set of Eyes\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 38,
+      "title": "Checkpoint: Supervised Practice Lab",
+      "unit": "Supervised Practice Lab: Complete Returns End to End",
+      "pdfPage": 38,
+      "lessonSlug": "tax-v2-lab-checkpoint",
+      "teaching": "This workbook section accompanies the lesson \"Checkpoint: Supervised Practice Lab\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Permanent file, Second-preparer review, Scope limitation — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Checkpoint: Supervised Practice Lab\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Checkpoint: Supervised Practice Lab\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Checkpoint: Supervised Practice Lab\" and where you verified its current-season figure",
+          "List the form or schedule where \"Checkpoint: Supervised Practice Lab\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Checkpoint: Supervised Practice Lab\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Checkpoint: Supervised Practice Lab\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Checkpoint: Supervised Practice Lab\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 39,
+      "title": "Season Readiness Review: Updates, Systems, and the Pre-Season Checklist",
+      "unit": "Exam & Season Readiness Review",
+      "pdfPage": 39,
+      "lessonSlug": "tax-v2-readiness-01-season-review",
+      "teaching": "This workbook section accompanies the lesson \"Season Readiness Review: Updates, Systems, and the Pre-Season Checklist\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Annual inflation adjustment release, Forms and instructions update, Continuing education — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Season Readiness Review: Updates, Systems, and the Pre-Season Checklist\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Season Readiness Review: Updates, Systems, and the Pre-Season Checklist\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Season Readiness Review: Updates, Systems, and the Pre-Season Checklist\" and where you verified its current-season figure",
+          "List the form or schedule where \"Season Readiness Review: Updates, Systems, and the Pre-Season Checklist\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Season Readiness Review: Updates, Systems, and the Pre-Season Checklist\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Season Readiness Review: Updates, Systems, and the Pre-Season Checklist\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Season Readiness Review: Updates, Systems, and the Pre-Season Checklist\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    },
+    {
+      "sectionNumber": 40,
+      "title": "Final Exam: Tax Preparation Comprehensive Examination",
+      "unit": "Exam & Season Readiness Review",
+      "pdfPage": 40,
+      "lessonSlug": "tax-v2-readiness-02-final-exam",
+      "teaching": "This workbook section accompanies the lesson \"Final Exam: Tax Preparation Comprehensive Examination\" and turns its rules into written practice before the learner meets the fact pattern on a live return. The governing ideas are the lesson's key terms — Comprehensive examination, Proportional sampling, Passing standard — and the discipline the lesson teaches: establish the facts from documents, apply the rule that governs those facts, compute in the order the form requires, and write down what was asked, what was produced, and what was decided. Tax figures that change by season (standard deduction amounts, caps, thresholds, wage bases, and state rates) are never written from memory in this workbook: the learner records the figure used, the source it came from — the IRS annual inflation release, the Indiana DOR booklet, or the form instructions for the year — and the date it was verified. Work every prompt in this section in ink-ready form, showing arithmetic step by step; a correct answer with no visible work is treated as unfinished, because on a real return the workpapers are the defense. Where a prompt presents a client conversation, answer with the words the preparer would actually say and the document the preparer would actually request.",
+      "prompts": {
+        "explain": "In your own words, explain the central rule taught in \"Final Exam: Tax Preparation Comprehensive Examination\" to a first-time client, including the one exception or limit clients most often misunderstand, and cite the form or schedule where the rule lands on the return.",
+        "checklist": [
+          "Name the source document that proves the key fact in \"Final Exam: Tax Preparation Comprehensive Examination\" before any number is entered",
+          "Write the governing cap, threshold, or test for \"Final Exam: Tax Preparation Comprehensive Examination\" and where you verified its current-season figure",
+          "List the form or schedule where \"Final Exam: Tax Preparation Comprehensive Examination\" is reported and the line or part it feeds",
+          "Record the follow-up question you must ask when a client's answer about \"Final Exam: Tax Preparation Comprehensive Examination\" conflicts with a document",
+          "State what record of this work is retained, and for how long"
+        ],
+        "practice": "Practice drill for \"Final Exam: Tax Preparation Comprehensive Examination\": take the worked example from the lesson, change two of its facts (an amount and a date, status, or code), recompute the result from scratch showing every step, and write one sentence explaining why the answer changed.",
+        "scenario": "Scenario for \"Final Exam: Tax Preparation Comprehensive Examination\": a client pressures you to skip the document or test this topic requires because a relative 'got the refund without it.' Write your exact response — the rule you cite, the document you request, and what you will file if the document never arrives."
+      }
+    }
+  ]
+}

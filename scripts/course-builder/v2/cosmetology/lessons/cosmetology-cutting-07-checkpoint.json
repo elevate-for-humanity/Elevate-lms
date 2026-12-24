@@ -1,0 +1,161 @@
+{
+  "slug": "cosmetology-cutting-07-checkpoint",
+  "moduleSlug": "cosmetology-haircutting-styling",
+  "title": "Checkpoint: Haircutting & Hair Styling",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Haircutting & Hair Styling",
+  "objectives": [
+    "Verify elevation recipes, guard arithmetic, thermal bands and wet-set placement across mixed scenarios",
+    "Diagnose cutting and styling errors to the variable that caused them",
+    "State the governing number (elevation, guard, temperature band, wrap count) behind each diagnosis offered"
+  ],
+  "keyTerms": [
+    {
+      "term": "Overdirection",
+      "definition": "Pulling a section beyond its natural position toward a guide or reference point — the mechanism of the long-layer cut at its extreme of 180°."
+    },
+    {
+      "term": "Natural fall check",
+      "definition": "Judging a cut or style with hair hanging as gravity places it — the position in which clients actually wear it."
+    },
+    {
+      "term": "Diagnosis-first correction",
+      "definition": "Naming the drifted variable — elevation, tension, finger angle, placement, temperature — before cutting any correction."
+    },
+    {
+      "term": "Shrinkage allowance",
+      "definition": "The length reserved when cutting curly hair wet, repaid by the dry check in natural fall."
+    },
+    {
+      "term": "Weight placement",
+      "definition": "Where a cut's mass concentrates, set by elevation: low and solid at 0°, stacked at 45°, distributed at 90°."
+    }
+  ],
+  "contentHtml": "<h2>Checkpoint: Haircutting & Hair Styling</h2><p>Module 4's checkpoint is a diagnosis test. Almost every question describes a result — a shelf, a wisp, a fallen set, a short dry length — and asks for the variable behind it: elevation, tension, finger angle, placement, wrap count, temperature band, or shrinkage. That is the professional skill the module built: not four cuts memorized as choreography, but a small set of controllable variables whose drift explains every failure you will ever stand behind. If you can name the variable, you can fix the result; if you cannot, you will cut more hair hoping.</p><p>Hold the numbers one more time: 0°/45°/90°/180° for blunt, graduated, uniform and long-layer; guards in eighths (#3 = 3/8 inch); thermal bands 250–300 / 300–350 / up to 400–450°F with condition overriding texture; wraps at 2.5 / 1.5 / 1 for curl, wave and body; on-base / half-base / off-base for maximum, medium and least volume. Eighty percent passes — and any missed diagnosis question is worth reviewing against its lesson before Module 5, where the variables become chemical and the corrections stop being free.</p><h3>Guided review — work these aloud before you begin</h3><p>Recite the elevation table as four sentences, one per cut, each naming the angle, the guide strategy and the weight result: blunt, graduated, uniform layer, long layer. Convert the guards without hesitation — #1 through #8 into inches — and state the two blending techniques that erase a guard line. Walk the blunt cut's controls: subsection thickness, finger angle, tension and the reason wet tension lies about length. Walk graduation's two failures: draw the shelf and the wisp in the air with your hand, name the drifted variable in each, and give the correction that does not begin with cutting. Then the thermal bands — three ranges, the condition-override rule, the paper test, the dry-hair rule, and the cool-down that sets a curl. Finish with wet work: placements and their volumes, wrap counts and their results, the triangular base's job at the hairline, and the four anchoring rules of an updo that survives a wedding. Every number in this review is a decision you will make with a client watching; the checkpoint simply asks you to make them here first, where a wrong one costs a grade instead of a haircut.</p><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A long-layer cut's layers are barely visible and the perimeter is nearly one-length. The likely cause is:",
+        "choices": [
+          "Sections were not fully overdirected to the stationary guide — hair was cut near where it grows",
+          "The guide was stationary",
+          "The hair was cut wet",
+          "Point cutting was overdone"
+        ],
+        "answerIndex": 0,
+        "rationale": "Incomplete overdirection collapses the distance gradient that creates long layers.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A #4 guard leaves how much hair?",
+        "choices": [
+          "1/4 inch",
+          "3/8 inch",
+          "1/2 inch",
+          "1 inch"
+        ],
+        "answerIndex": 2,
+        "rationale": "Guards: each number = that many eighths of an inch; #4 = 4/8 = 1/2 inch.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Fine, fragile hair is being curled with an iron. The correct band is:",
+        "choices": [
+          "400–450°F",
+          "300–350°F",
+          "250–300°F with heat protectant",
+          "Any temperature with a ceramic iron"
+        ],
+        "answerIndex": 2,
+        "rationale": "Fine/fragile = lowest band, 250–300°F.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A roller set meant to produce curls produced only soft body. The wrap-count diagnosis is:",
+        "choices": [
+          "The rollers were too large for the hair length, giving about one wrap instead of the ~2.5 needed for a curl",
+          "The hair was too clean",
+          "Off-base placement was used",
+          "The setting lotion was too strong"
+        ],
+        "answerIndex": 0,
+        "rationale": "Result follows wraps: ~1 wrap = body only. The roller was too big for the length.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Wet-cutting a tight curl pattern to the exact target length will dry:",
+        "choices": [
+          "To the same length",
+          "Shorter than target, by the pattern's shrinkage",
+          "Longer than target",
+          "Straighter"
+        ],
+        "answerIndex": 1,
+        "rationale": "Curl shrinkage raises length on drying — cut conservatively, confirm dry.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A shelf in a graduated cut is corrected by:",
+        "choices": [
+          "Cutting the shelf off level",
+          "Re-elevating the sections above the shelf to 45° and blending the transition",
+          "Texturizing the shelf with thinning shears",
+          "Adding a harder weight line below it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Restore the 45° stack above the shelf; removing the shelf just shortens the cut.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The paper test for a pressing comb protects against:",
+        "choices": [
+          "Electrical shock",
+          "Applying a comb hot enough to scorch hair — browning paper means too hot",
+          "Rust on the comb",
+          "Product buildup"
+        ],
+        "answerIndex": 1,
+        "rationale": "Browning on white paper = too hot for hair. Cool and retest.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Maximum-volume roller placement is:",
+        "choices": [
+          "Off-base",
+          "Half-base",
+          "On-base",
+          "Placement does not affect volume"
+        ],
+        "answerIndex": 2,
+        "rationale": "On-base dries with maximum lift.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client's coarse virgin roots and fragile lightened ends are flat-ironed. Correct practice is:",
+        "choices": [
+          "One medium setting throughout",
+          "Zone the temperatures: higher band only where condition allows (roots), fragile band on the ends",
+          "Highest setting throughout for speed",
+          "Skip the ends entirely"
+        ],
+        "answerIndex": 1,
+        "rationale": "Temperature follows each zone's condition — the override rule by section.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Cross-checking is performed by:",
+        "choices": [
+          "Re-cutting every section",
+          "Parting in the opposite direction from the cutting direction and verifying lengths meet evenly",
+          "Asking the client to shake her head",
+          "Checking only the perimeter in the mirror"
+        ],
+        "answerIndex": 1,
+        "rationale": "Opposite-direction parting exposes what the cutting direction hides.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "bk3-01-invoicing-and-receivables",
+  "moduleSlug": "bk-m03-receivables",
+  "title": "Invoicing Customers and Managing Accounts Receivable",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "hourCategory": "Accounts Receivable & Revenue",
+  "objectives": [
+    "Issue an invoice with complete terms and record the sale on account",
+    "Track receivable balances by customer and age",
+    "Record partial payments and apply them to the correct invoice"
+  ],
+  "keyTerms": [
+    {
+      "term": "Invoice",
+      "definition": "The bill sent to a customer stating what was sold, the amount, and the payment terms."
+    },
+    {
+      "term": "Terms (Net 30)",
+      "definition": "Payment is due 30 days from the invoice date; '2/10 Net 30' offers a 2% discount if paid within 10 days."
+    },
+    {
+      "term": "Accounts receivable aging",
+      "definition": "A report sorting unpaid invoices into current, 1\u201330, 31\u201360, 61\u201390, and 90+ days past due."
+    },
+    {
+      "term": "Credit memo",
+      "definition": "A document reducing what a customer owes, issued for returns, damage, or billing corrections."
+    },
+    {
+      "term": "Sales discount",
+      "definition": "A reduction granted for early payment under stated terms, recorded separately from revenue."
+    },
+    {
+      "term": "Open invoice",
+      "definition": "An invoice issued but not yet fully paid."
+    }
+  ],
+  "contentHtml": "<p>Accounts receivable is money the business has already earned but does not yet have. Every day an invoice sits unpaid, the business is lending money to its customer for free, so receivables work is a rhythm: invoice immediately when work is complete, state terms plainly, apply payments to the correct invoice, and review the aging every week. An invoice needs five things to be collectible without argument: the seller's and buyer's names, a unique invoice number, the date, a clear description of what was delivered, and the amount with its due date. Missing any one of them gives a slow payer a reason to ask questions instead of paying. Record the sale when the invoice is issued \u2014 debit Accounts Receivable, credit Revenue \u2014 because under accrual accounting the earning, not the collection, creates the income.</p><h3>How it works</h3><p>Work the discount terms. An invoice for $2,850 is issued March 3 with terms 2/10 Net 30. If the customer pays by March 13, the discount is 2% \u00d7 $2,850 = $57, and the business receives $2,850 \u2212 $57 = $2,793. The entry: debit Cash $2,793, debit Sales Discounts $57, credit Accounts Receivable $2,850. Sales Discounts is a contra-revenue account, so the P&L reports gross sales minus discounts honestly instead of hiding the cost of early payment inside lower revenue. If the customer pays March 20 instead, no discount applies: debit Cash $2,850, credit Accounts Receivable $2,850. Granting the discount after the window quietly trains customers to pay late and still take 2% \u2014 over a year of $30,000 monthly billings, that habit costs $600 a month, $7,200 a year.</p><h3>Worked example \u2014 follow the numbers</h3><p>Apply a partial payment correctly. Invoice #311 totals $1,940. The customer pays $1,200 with a note that the balance follows Friday. Apply the $1,200 to invoice #311 specifically \u2014 never to the customer's general balance and never to the oldest invoice by default unless the customer directs it \u2014 leaving an open balance of $1,940 \u2212 $1,200 = $740 on #311. Entry: debit Cash $1,200, credit Accounts Receivable $1,200, with the memo naming invoice #311. If instead a $160 billing error is found on #311, issue credit memo CM-14 for $160: debit Sales Returns and Allowances $160, credit Accounts Receivable $160, reducing the open balance to $740 \u2212 $160 = $580. The original invoice is never edited; the credit memo is the correction, and both documents stay in the file.</p><h3>Procedure</h3><ol><li>Issue the invoice the day work is complete or goods ship \u2014 never in a weekly batch days later.</li><li>Verify the five collectibility elements before sending: parties, number, date, description, amount with due date.</li><li>Apply every payment to the specific invoice the customer names; confirm in writing when they do not.</li><li>Review the aging weekly and contact customers at 1 day, 15 days, and 30 days past due.</li><li>Use credit memos \u2014 never edits \u2014 to reduce what a customer owes.</li></ol><h3>Common errors and how to catch them</h3><p>Two errors poison receivables. First, recording a collection as new revenue (debit Cash, credit Revenue) double-counts income and leaves the invoice open forever, so the aging fills with phantom balances and collection calls embarrass everyone. Second, writing a new invoice to replace a wrong one instead of issuing a credit memo inflates both revenue and receivables. If the aging shows an invoice over 90 days that 'the customer says they paid,' the first check is always whether a payment was posted to revenue or to the wrong customer.</p><p><strong>Scope and honesty:</strong> this lesson teaches the bookkeeping procedure and the arithmetic behind it. Passing the quiz shows you understand the procedure on paper; it does not by itself establish practical competence on a live set of books. Competence is proven when you complete the workbook drills and the module simulations accurately, with source documents, under the same rules you would follow for a real client or employer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "An invoice of $2,850 with terms 2/10 Net 30 is paid on day 8. Cash received is:",
+        "choices": [
+          "$2,850",
+          "$2,793",
+          "$2,907",
+          "$2,565"
+        ],
+        "answerIndex": 1,
+        "rationale": "Discount = 2% \u00d7 $2,850 = $57; $2,850 \u2212 $57 = $2,793.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A $160 billing error is found on an open invoice. The proper correction is:",
+        "choices": [
+          "Edit the invoice down by $160",
+          "Delete the invoice and reissue it",
+          "Issue a credit memo for $160",
+          "Short-pay it at collection"
+        ],
+        "answerIndex": 2,
+        "rationale": "Credit memos correct receivables while preserving the audit trail.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why is a payment never recorded as debit Cash, credit Revenue when an invoice exists?",
+        "choices": [
+          "It understates cash",
+          "It double-counts revenue and leaves the invoice open",
+          "It violates the terms",
+          "It changes the due date"
+        ],
+        "answerIndex": 1,
+        "rationale": "Revenue was recorded at invoicing; crediting it again duplicates income and strands the receivable.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Invoice #311 is $1,940; a $1,200 payment is applied to it. The open balance is:",
+        "choices": [
+          "$1,940",
+          "$1,200",
+          "$740",
+          "$0"
+        ],
+        "answerIndex": 2,
+        "rationale": "$1,940 \u2212 $1,200 = $740 remains open on invoice #311.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The aging report's most urgent column to work first is:",
+        "choices": [
+          "Current",
+          "1\u201330 days",
+          "31\u201360 days",
+          "90+ days past due"
+        ],
+        "answerIndex": 3,
+        "rationale": "The oldest balances are the least collectible and need immediate attention.",
+        "type": "recall"
+      }
+    ]
+  }
+}

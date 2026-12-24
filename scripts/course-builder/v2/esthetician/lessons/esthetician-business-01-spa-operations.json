@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-business-01-spa-operations",
+  "moduleSlug": "retailing-client-care-business",
+  "title": "Spa Operations: Scheduling, Pricing, and Inventory (Competency H)",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Retailing, Client Care & Business Practices",
+  "objectives": [
+    "Run a service schedule with turnover buffers and realistic service timing",
+    "Price services from cost and time, and explain a price without apology or invention",
+    "Manage retail and backbar inventory with counts, reorder points, and expiry discipline"
+  ],
+  "keyTerms": [
+    {
+      "term": "Turnover buffer",
+      "definition": "The minutes between appointments reserved for room reset and disinfection contact time; bookings that omit it create unsafe shortcuts."
+    },
+    {
+      "term": "Service pricing",
+      "definition": "Setting a price from product cost, time, overhead share, and wage — a calculation, not a guess."
+    },
+    {
+      "term": "Reorder point",
+      "definition": "The stock level at which an item is reordered so it arrives before stock runs out."
+    },
+    {
+      "term": "Backbar",
+      "definition": "Professional-use product stock, costed into service pricing separately from retail stock."
+    },
+    {
+      "term": "Utilization",
+      "definition": "The share of available service hours actually booked; the operations number that drives scheduling decisions."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Competency H includes running the place, and operations is arithmetic with a clock. Scheduling: a 60-minute facial is not a 60-minute booking — it is 60 minutes plus the turnover (room reset plus disinfectant contact time, realistically 10–15 minutes), so a bookable slot is 75 minutes and a practitioner promising back-to-back facials on the hour is promising to skip disinfection. Pricing: a service price is built, not felt — product cost per service (backbar amounts), plus time at the practitioner's rate, plus an overhead share (rent, laundry, disposables), checked against the market. When a client asks why a service costs what it costs, that build is the honest answer.</p><h2>In Depth</h2><p>Inventory discipline keeps both safety and margin. Count retail and backbar on a fixed rhythm (weekly for fast movers), set a reorder point for each item (the level that covers the supplier's lead time — if a cleanser sells 3 a week and delivery takes 2 weeks, the reorder point is at least 6, plus a safety unit), rotate stock first-in-first-out, and pull expired product the day it expires — the product-selection lesson's expiry rule applied to the shelf. Utilization tells the scheduling truth: booked hours divided by available hours; a book at 85% with honest buffers outperforms a book at 100% that runs late, rushes screens, and burns out practitioners.</p><h2>Procedure and Practice Sequence</h2><ol><li>Build a day schedule: four 60-minute facials with 15-minute turnovers starting at 9:00 — state the finish time (9:00 + 4×75 = 300 minutes → 2:00 p.m.).</li><li>Price a facial: backbar cost $6, 60 minutes of practitioner time, overhead share $14 — assemble the floor price and name each component.</li><li>Set a reorder point: an item sells 4/week, lead time is 1.5 weeks, safety stock 2 — reorder at 8 units. Show the math.</li><li>Compute utilization: 30 booked hours of 40 available = 75%. State one scheduling change the figure suggests.</li></ol><h2>Safety, Scope, and Correction</h2><p>Buffers are not inefficiency; they are where disinfection, documentation, and hand-washing live. A schedule with no slack is a plan to skip safety steps, written in advance.</p><h2>Worked Example</h2><p>A spa double-books you 'to fit everyone in,' leaving no turnover between facials. You show the arithmetic — the disinfectant's 10-minute contact time alone exceeds the zero-minute gap — and propose the 75-minute slot grid, which the owner adopts after seeing the utilization math holds up.</p><h2>Supervised Practice</h2><p>Complete the schedule build, pricing assembly, and reorder-point calculation with all math shown. Trainer verifies each figure.</p><h2>Key Terms Review</h2><ul><li><strong>Turnover buffer</strong> — The minutes between appointments reserved for room reset and disinfection contact time; bookings that omit it create unsafe shortcuts.</li><li><strong>Service pricing</strong> — Setting a price from product cost, time, overhead share, and wage — a calculation, not a guess.</li><li><strong>Reorder point</strong> — The stock level at which an item is reordered so it arrives before stock runs out.</li><li><strong>Backbar</strong> — Professional-use product stock, costed into service pricing separately from retail stock.</li><li><strong>Utilization</strong> — The share of available service hours actually booked; the operations number that drives scheduling decisions.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Four 60-minute facials with 15-minute turnovers, starting 9:00, finish at:",
+        "choices": [
+          "1:00 p.m.",
+          "1:40 p.m.",
+          "2:30 p.m.",
+          "2:00 p.m."
+        ],
+        "answerIndex": 3,
+        "rationale": "4 × 75 minutes = 300 minutes = 5 hours; 9:00 + 5:00 = 2:00 p.m.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A booking grid with zero turnover minutes is best described as:",
+        "choices": [
+          "Standard practice",
+          "The client's preference",
+          "A plan to skip disinfection and documentation steps",
+          "Efficient scheduling"
+        ],
+        "answerIndex": 2,
+        "rationale": "Buffers are where the safety steps physically happen.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Reorder point for 4/week sales, 1.5-week lead time, safety stock 2 is:",
+        "choices": [
+          "6 units",
+          "10 units",
+          "8 units",
+          "4 units"
+        ],
+        "answerIndex": 2,
+        "rationale": "4 × 1.5 = 6, plus 2 safety = 8.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Turnover buffer\"?",
+        "choices": [
+          "The stock level at which an item is reordered so it arrives before stock runs out.",
+          "Professional-use product stock, costed into service pricing separately from retail stock.",
+          "The minutes between appointments reserved for room reset and disinfection contact time; bookings that omit it create unsafe shortcuts.",
+          "Setting a price from product cost, time, overhead share, and wage — a calculation, not a guess."
+        ],
+        "answerIndex": 2,
+        "rationale": "Turnover buffer: The minutes between appointments reserved for room reset and disinfection contact time; bookings that omit it create unsafe shortcuts.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Service pricing\"?",
+        "choices": [
+          "The minutes between appointments reserved for room reset and disinfection contact time; bookings that omit it create unsafe shortcuts.",
+          "The stock level at which an item is reordered so it arrives before stock runs out.",
+          "Professional-use product stock, costed into service pricing separately from retail stock.",
+          "Setting a price from product cost, time, overhead share, and wage — a calculation, not a guess."
+        ],
+        "answerIndex": 3,
+        "rationale": "Service pricing: Setting a price from product cost, time, overhead share, and wage — a calculation, not a guess.",
+        "type": "recall"
+      }
+    ]
+  }
+}

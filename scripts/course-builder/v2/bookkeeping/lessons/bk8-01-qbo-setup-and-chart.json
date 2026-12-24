@@ -1,0 +1,105 @@
+{
+  "slug": "bk8-01-qbo-setup-and-chart",
+  "moduleSlug": "bk-m08-quickbooks",
+  "title": "QuickBooks Online Setup: Company Settings, Chart of Accounts, and Opening Balances",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "QuickBooks Online Workflow (setup, banking feeds, month-end close)",
+  "objectives": [
+    "Configure a QBO company file with the correct fiscal year, accounting basis, and tax form",
+    "Import or build a chart of accounts in QBO without duplicate or misclassified accounts",
+    "Enter opening balances that tie to the prior period's closing trial balance"
+  ],
+  "keyTerms": [
+    {
+      "term": "QuickBooks Online (QBO)",
+      "definition": "Intuit's cloud accounting application; the company file holds the chart of accounts, transactions, and reports."
+    },
+    {
+      "term": "Opening balance",
+      "definition": "An account's balance at the start date of the QBO file, entered so reports continue seamlessly from the prior system."
+    },
+    {
+      "term": "Opening Balance Equity",
+      "definition": "The offset account QBO uses for opening balances; it must be cleared to real equity accounts once setup is complete."
+    },
+    {
+      "term": "Account type / detail type",
+      "definition": "QBO's two-level classification that determines where an account appears on reports; detail type drives statement placement."
+    },
+    {
+      "term": "Fiscal year start",
+      "definition": "The month the company's reporting year begins, set in QBO settings; it drives year-to-date reporting."
+    },
+    {
+      "term": "Bank feed connection",
+      "definition": "The live link importing bank and card transactions into QBO's banking center for categorization."
+    }
+  ],
+  "contentHtml": "<p>Setting up QBO is bookkeeping, not IT: every choice in the setup screens is an accounting decision that reports will inherit. Choose the accounting method the business actually uses (accrual for the books in this course), the fiscal year start, the entity's tax form, and the start date \u2014 the date from which QBO transactions will be complete. Then build the chart of accounts with correct types and detail types, because QBO places accounts on the balance sheet and P&L by those classifications, and a loan classified as an income account will poison reports in a way no journal entry can fix later. Resist QBO's default chart where it does not fit: delete or deactivate accounts the business will never use so staff cannot post to them, and add the accounts this course has taught \u2014 payroll liabilities, sales tax payable, undeposited funds \u2014 before the first transaction is entered.</p><h3>How it works</h3><p>Enter opening balances from evidence, not memory. The prior system closed March 31 with: Checking $9,482.17; Accounts Receivable $3,915 (by customer: Alvarez $1,240, Brooks $975, Chen $1,700); Inventory $5,260; Equipment $28,000; Accumulated Depreciation $9,300; Accounts Payable $2,847 (by vendor); Sales Tax Payable $612.44; Loan Payable $14,850; Owner Capital $12,000. Total debits from assets: $9,482.17 + $3,915 + $5,260 + $28,000 = $46,657.17. Credits: $9,300 + $2,847 + $612.44 + $14,850 + $12,000 = $39,609.44. The difference, $46,657.17 \u2212 $39,609.44 = $7,047.73, is retained earnings \u2014 the prior years' accumulated profit \u2014 and it is entered as the equity opening balance so the file balances from day one. If your computed difference does not match the prior system's retained earnings, stop: an account is missing or misstated, and importing a wrong opening position makes every later reconciliation start from a lie.</p><h3>Worked example \u2014 follow the numbers</h3><p>Clear Opening Balance Equity to zero. QBO parks opening-balance offsets in an account called Opening Balance Equity as balances are typed in one by one. That account is scaffolding, not a real equity account: when setup is complete, its balance must be journaled into the proper equity accounts (Owner Capital and Retained Earnings) so it reads $0.00. A file still showing Opening Balance Equity months later is a file whose setup was never finished, and any competent reviewer \u2014 a lender, a CPA, a certification grader \u2014 reads it that way. Receivables and payables opening balances must be entered as actual open invoices and bills by customer and vendor, not as single lump sums: the aging reports and the drill-down behind the balance can only work if the detail exists, and the first collections and payments need open items to apply against.</p><h3>Procedure</h3><ol><li>Set company settings first: legal name, entity type, tax form, fiscal year, accounting method, start date.</li><li>Build the chart from the business's real activity; set type and detail type for every account.</li><li>Enter opening balances from the prior closing trial balance, with receivable and payable detail by name.</li><li>Compute retained earnings as the balancing figure and agree it to the prior system's records.</li><li>Journal Opening Balance Equity to zero and lock the setup period when the owner approves it.</li></ol><h3>Common errors and how to catch them</h3><p>The setup error with the longest tail is the lump-sum receivable: entering '$3,915 Accounts Receivable' with no customer detail makes the balance right and the function useless \u2014 nothing to collect against, no aging, no customer statements. The second is connecting bank feeds before the opening balance date is fixed, so the feed imports months of already-recorded history and duplicates a season of transactions. Connect feeds to start from the day after the opening balance date. The third is letting every staff login create accounts; restrict that permission, because a chart that grows by accident reports by accident too.</p><p><strong>Scope and honesty:</strong> this lesson teaches the bookkeeping procedure and the arithmetic behind it. Passing the quiz shows you understand the procedure on paper; it does not by itself establish practical competence on a live set of books. Competence is proven when you complete the workbook drills and the module simulations accurately, with source documents, under the same rules you would follow for a real client or employer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Opening debits are $46,657.17 and identified credits total $39,609.44. The retained earnings opening balance is:",
+        "choices": [
+          "$86,266.61",
+          "$7,047.73",
+          "$0",
+          "$12,000"
+        ],
+        "answerIndex": 1,
+        "rationale": "$46,657.17 \u2212 $39,609.44 = $7,047.73, the accumulated prior profit.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Opening Balance Equity shows $7,047.73 six months after setup. This means:",
+        "choices": [
+          "The file is healthy",
+          "Setup was never finished; the balance must be journaled to real equity accounts so it reads zero",
+          "Profits are overstated",
+          "The bank feed is broken"
+        ],
+        "answerIndex": 1,
+        "rationale": "Opening Balance Equity is scaffolding and must be cleared to zero at setup.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why must opening receivables be entered by customer rather than as one lump sum?",
+        "choices": [
+          "The IRS requires customer names",
+          "Aging, statements, and applying collections all require open-invoice detail",
+          "It changes the total",
+          "QBO charges per lump sum"
+        ],
+        "answerIndex": 1,
+        "rationale": "Without detail there is nothing to collect against and no aging report.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Bank feeds should be connected to import starting:",
+        "choices": [
+          "One year back, always",
+          "The day after the opening balance date, to avoid duplicating recorded history",
+          "The date the company was founded",
+          "After the first reconciliation only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Feeds starting before the opening date duplicate transactions already in the file.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A loan account classified in QBO as an income detail type will:",
+        "choices": [
+          "Self-correct at year end",
+          "Misplace the loan on reports in a way journal entries cannot fix; classification must be corrected",
+          "Only affect the dashboard",
+          "Increase the loan balance"
+        ],
+        "answerIndex": 1,
+        "rationale": "Report placement follows account classification; wrong type means wrong statements.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,185 @@
+{
+  "slug": "emt-04-checkpoint",
+  "moduleSlug": "emt-patient-assessment",
+  "title": "Module 4 Checkpoint: Patient Assessment",
+  "type": "checkpoint",
+  "durationMinutes": 240,
+  "hourCategory": "Patient Assessment",
+  "objectives": [
+    "Demonstrate mastery of scene size-up, primary and secondary assessment, history frameworks, vital-sign interpretation, and GCS scoring from Module 4.",
+    "Score the Glasgow Coma Scale by components from described findings and state the transport priority it drives.",
+    "Interpret vital signs against age-specific normal ranges and defend a priority decision from trended findings."
+  ],
+  "keyTerms": [
+    {
+      "term": "Priority decision",
+      "definition": "The judgment, made at the end of the primary assessment, that classifies the patient as high or low priority for transport."
+    },
+    {
+      "term": "Focused assessment",
+      "definition": "An examination concentrated on the body system of the chief complaint, used for responsive medical patients."
+    },
+    {
+      "term": "Palpated blood pressure",
+      "definition": "A systolic pressure estimated by feeling for the return of a pulse while deflating the cuff, used when noise prevents listening; charted as 'by palpation.'"
+    },
+    {
+      "term": "Medic-alert identification",
+      "definition": "Jewelry or wallet cards identifying conditions such as diabetes, epilepsy, or anticoagulant use \u2014 searched for on every unresponsive patient."
+    },
+    {
+      "term": "Pertinent history",
+      "definition": "Past medical history relevant to the current complaint, as opposed to a complete lifetime history."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint verifies Module 4, the assessment core of the entire course. You will size up scenes, run the primary assessment in order, work SAMPLE and OPQRST, interpret vital signs against age-specific ranges, and compute Glasgow Coma Scale scores from described findings. These are the skills every later module assumes: pharmacology needs a history, shock needs trended vitals, and trauma needs a mechanism read. Work each question the way you would work a patient \u2014 in sequence, treating what you find, and letting the numbers argue with your first impression until they agree.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The correct order of the primary assessment is:",
+        "choices": [
+          "History, vitals, airway, breathing",
+          "General impression, responsiveness, airway, breathing, circulation",
+          "Circulation, airway, breathing, history",
+          "Vitals, secondary exam, primary exam"
+        ],
+        "answerIndex": 1,
+        "rationale": "General impression \u2192 responsiveness (AVPU) \u2192 airway \u2192 breathing \u2192 circulation, treating life threats as found.",
+        "type": "recall"
+      },
+      {
+        "prompt": "GCS: eyes open spontaneously, patient is confused, withdraws from pain. Score:",
+        "choices": [
+          "11",
+          "12",
+          "13",
+          "14"
+        ],
+        "answerIndex": 1,
+        "rationale": "E4 + V4 + M4 = 12.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Which vital sign set is normal for a healthy 2-year-old?",
+        "choices": [
+          "Pulse 70, resp 16",
+          "Pulse 120, resp 28",
+          "Pulse 160, resp 12",
+          "Pulse 55, resp 34"
+        ],
+        "answerIndex": 1,
+        "rationale": "Toddler norms: pulse about 90\u2013150, respirations about 24\u201340. Option B fits.",
+        "type": "recall"
+      },
+      {
+        "prompt": "OPQRST's 'Q' asks about:",
+        "choices": [
+          "Quantity of pain medication taken",
+          "Quality of the pain in the patient's words",
+          "Questions the patient has",
+          "Quickness of onset"
+        ],
+        "answerIndex": 1,
+        "rationale": "Quality: sharp, dull, crushing, tearing \u2014 described by the patient.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A patient with a poor general impression, inadequate breathing, and uncontrolled bleeding is:",
+        "choices": [
+          "Low priority; complete the secondary on scene",
+          "High priority; treat life threats and transport rapidly",
+          "Stable if the blood pressure is normal",
+          "A refusal candidate"
+        ],
+        "answerIndex": 1,
+        "rationale": "Poor impression plus ABC problems defines high priority \u2014 load and go with treatment en route.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Capillary refill is most reliable as a perfusion sign in:",
+        "choices": [
+          "Elderly adults",
+          "Children under 6",
+          "Patients with dark skin pigmentation at the nail bed only",
+          "All patients equally"
+        ],
+        "answerIndex": 1,
+        "rationale": "Capillary refill under 2 seconds is most dependable in young children; adult perfusion assessment leans on pulse, skin, and pressure trends.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During the secondary exam of an unresponsive medical patient you should also search for:",
+        "choices": [
+          "The patient's insurance card first",
+          "Medic-alert identification and medication evidence",
+          "Auscultated heart murmurs",
+          "Nothing beyond the chest"
+        ],
+        "answerIndex": 1,
+        "rationale": "Unresponsive patients cannot give history; medic-alert tags and medications are the history.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A blood pressure obtained by palpation gives you:",
+        "choices": [
+          "Systolic and diastolic values",
+          "Systolic value only, charted as by palpation",
+          "Mean arterial pressure",
+          "No usable information"
+        ],
+        "answerIndex": 1,
+        "rationale": "Palpation yields the systolic pressure only.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The events element of SAMPLE ('E') asks:",
+        "choices": [
+          "What the patient ate last",
+          "What happened leading up to the call",
+          "Whether the patient exercises",
+          "The patient's employer"
+        ],
+        "answerIndex": 1,
+        "rationale": "Events leading up to the incident or illness.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Reassessment after giving a medication must include:",
+        "choices": [
+          "Only a signature",
+          "The patient's response and any adverse effect, with repeat vitals",
+          "A second full SAMPLE history",
+          "Nothing if the dose was correct"
+        ],
+        "answerIndex": 1,
+        "rationale": "Every intervention is reassessed for effect and adverse reaction, and the result is charted.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which mechanism most strongly predicts serious internal injury?",
+        "choices": [
+          "Rear-end collision at 10 mph, no intrusion",
+          "Fall of 20 feet onto concrete",
+          "Isolated ankle twist on stairs",
+          "Low-speed bicycle fall with helmet, no complaints"
+        ],
+        "answerIndex": 1,
+        "rationale": "Falls over 20 feet (adult) are a high-energy mechanism predicting multisystem injury.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A GCS of 8 or less indicates:",
+        "choices": [
+          "Mild impairment; routine transport",
+          "Severe brain dysfunction; the airway is at high risk",
+          "A normal exam in children",
+          "That the patient is faking"
+        ],
+        "answerIndex": 1,
+        "rationale": "GCS \u2264 8 marks severe dysfunction with high airway risk \u2014 a high-priority patient.",
+        "type": "recall"
+      }
+    ]
+  }
+}

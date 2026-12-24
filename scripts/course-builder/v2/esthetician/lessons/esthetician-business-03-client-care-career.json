@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-business-03-client-care-career",
+  "moduleSlug": "retailing-client-care-business",
+  "title": "Client Care, Retention, and Building a Professional Career",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "Retailing, Client Care & Business Practices",
+  "objectives": [
+    "Run the client-care cycle: welcome, consultation, service, aftercare contact, and rebooking",
+    "Handle complaints and service recovery from the record, without defensiveness",
+    "Plan early-career steps: employment settings, portfolio, and the metrics of a growing book"
+  ],
+  "keyTerms": [
+    {
+      "term": "Client-care cycle",
+      "definition": "The repeating loop — welcome, consult, serve, follow up, rebook — that turns a visit into a relationship."
+    },
+    {
+      "term": "Service recovery",
+      "definition": "The structured response to a complaint: listen, acknowledge, act from the record, follow up."
+    },
+    {
+      "term": "Rebooking rate",
+      "definition": "The share of clients who book their next appointment before leaving; a core book-health metric."
+    },
+    {
+      "term": "Portfolio",
+      "definition": "The documented body of a practitioner's work — before/after records with consent, credentials, and training history."
+    },
+    {
+      "term": "Follow-up contact",
+      "definition": "The post-service check (commonly 24–72 hours after a first or corrective service) that catches reactions early."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Clients return to systems, not to luck. The care cycle: a welcome that uses her name and her record ('last time the enzyme treatment suited you better than the scrub — we'll stay with that'), the consultation update, the service itself, aftercare teaching with teach-back, and rebooking before she leaves — because a plan with a date is a plan, and 'call us sometime' is a goodbye. Follow-up contact 24–72 hours after a first service, a new product, or any corrective work catches reactions while they are small and tells the client the relationship outlasts the transaction. Track the simple metrics: rebooking rate, retention at 90 days, retail attachment — and read them as information about your care, not as pressure to sell.</p><h2>In Depth</h2><p>Complaints are audits you did not have to pay for. The recovery sequence: listen fully without interrupting, acknowledge the experience without conceding or inventing facts, act from the record (what was done, what policy provides), offer the remedy the situation warrants, and follow up after it. Careers are built the same unglamorous way: choose settings whose scope and supervision fit your stage, keep the portfolio current (consented photographs, credentials, training log from competency P), and let documented competence — not promises — carry your reputation. The apprentice who finishes this program with clean records, honest counsel, and a book of clients who return has built the asset every employer and future business is priced on.</p><h2>Procedure and Practice Sequence</h2><ol><li>Write the follow-up script for a first-time peel client at 48 hours: three questions, in order.</li><li>Compute a rebooking rate: 17 of 20 clients rebooked = 85%. State whether that is healthy and one care change if it were 40%.</li><li>Draft the complaint-recovery response for a client whose facial 'did nothing,' using the record and the sequence.</li><li>List the portfolio contents you will maintain from your first month of practice.</li></ol><h2>Safety, Scope, and Correction</h2><p>Never argue a client out of her experience. You can correct a fact from the record; you cannot correct a feeling — and the attempt converts a recoverable complaint into a lost client and a public review.</p><h2>Worked Example</h2><p>A client messages that her skin 'looks worse' three days after her first enzyme facial. Your 48-hour follow-up rhythm means you are already in contact: you ask the three scripted questions, learn she started a new scrub at home the next day, connect the two factually, adjust the plan, and document — recovery handled inside the relationship, not in a review thread.</p><h2>Supervised Practice</h2><p>Write the follow-up script, the rebooking calculation, and the complaint response. Trainer checks tone and record use.</p><h2>Key Terms Review</h2><ul><li><strong>Client-care cycle</strong> — The repeating loop — welcome, consult, serve, follow up, rebook — that turns a visit into a relationship.</li><li><strong>Service recovery</strong> — The structured response to a complaint: listen, acknowledge, act from the record, follow up.</li><li><strong>Rebooking rate</strong> — The share of clients who book their next appointment before leaving; a core book-health metric.</li><li><strong>Portfolio</strong> — The documented body of a practitioner's work — before/after records with consent, credentials, and training history.</li><li><strong>Follow-up contact</strong> — The post-service check (commonly 24–72 hours after a first or corrective service) that catches reactions early.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Follow-up contact after a first or corrective service is timed at:",
+        "choices": [
+          "At the next visit",
+          "24–72 hours",
+          "One month later",
+          "Only if the client calls"
+        ],
+        "answerIndex": 1,
+        "rationale": "The 24–72 hour window catches reactions while they are small.",
+        "type": "recall"
+      },
+      {
+        "prompt": "17 of 20 clients rebook. The rebooking rate is:",
+        "choices": [
+          "75%",
+          "95%",
+          "85%",
+          "17%"
+        ],
+        "answerIndex": 2,
+        "rationale": "17 ÷ 20 = 0.85 = 85%.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A client says her facial 'did nothing.' The recovery begins with:",
+        "choices": [
+          "Offering a discount immediately",
+          "Blaming her home care",
+          "Listening fully, then acting from the record",
+          "Arguing that results take time"
+        ],
+        "answerIndex": 2,
+        "rationale": "Listen, acknowledge, act from the record, follow up — in that order.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Client-care cycle\"?",
+        "choices": [
+          "The share of clients who book their next appointment before leaving; a core book-health metric.",
+          "The documented body of a practitioner's work — before/after records with consent, credentials, and training history.",
+          "The repeating loop — welcome, consult, serve, follow up, rebook — that turns a visit into a relationship.",
+          "The structured response to a complaint: listen, acknowledge, act from the record, follow up."
+        ],
+        "answerIndex": 2,
+        "rationale": "Client-care cycle: The repeating loop — welcome, consult, serve, follow up, rebook — that turns a visit into a relationship.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Service recovery\"?",
+        "choices": [
+          "The repeating loop — welcome, consult, serve, follow up, rebook — that turns a visit into a relationship.",
+          "The share of clients who book their next appointment before leaving; a core book-health metric.",
+          "The documented body of a practitioner's work — before/after records with consent, credentials, and training history.",
+          "The structured response to a complaint: listen, acknowledge, act from the record, follow up."
+        ],
+        "answerIndex": 3,
+        "rationale": "Service recovery: The structured response to a complaint: listen, acknowledge, act from the record, follow up.",
+        "type": "recall"
+      }
+    ]
+  }
+}

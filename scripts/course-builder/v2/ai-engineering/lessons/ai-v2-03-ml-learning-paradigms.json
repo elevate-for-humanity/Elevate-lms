@@ -1,0 +1,106 @@
+{
+  "slug": "ai-v2-03-ml-learning-paradigms",
+  "moduleSlug": "ai-foundations",
+  "title": "Learning Paradigms: Supervised, Unsupervised, and Reinforcement Learning",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "AI & Machine Learning Foundations",
+  "objectives": [
+    "Classify a problem as supervised, unsupervised, or reinforcement learning from its data and feedback structure",
+    "Distinguish classification from regression and pick the right metric family for each",
+    "Explain overfitting in terms of training versus held-out performance and name two controls for it",
+    "Decide when a pretrained foundation model replaces training a model from scratch"
+  ],
+  "keyTerms": [
+    {
+      "term": "Supervised learning",
+      "definition": "Learning from labelled examples: inputs paired with correct outputs. Classification (which category) and regression (what number) are its two main forms."
+    },
+    {
+      "term": "Unsupervised learning",
+      "definition": "Finding structure in unlabelled data \u2014 clustering similar customers, flagging anomalies \u2014 where no correct answer is supplied in advance."
+    },
+    {
+      "term": "Reinforcement learning",
+      "definition": "Learning by trial and reward: an agent takes actions, receives reward signals, and improves its policy. Powerful, expensive, and hard to make safe."
+    },
+    {
+      "term": "Overfitting",
+      "definition": "When a model memorises the training data instead of learning the pattern: training score high, real-world score poor. Detected only by evaluating on data the model never trained on."
+    },
+    {
+      "term": "Label",
+      "definition": "The correct output attached to a training example \u2014 the category, number, or judgement the model learns to predict. Label quality caps model quality."
+    },
+    {
+      "term": "Foundation model",
+      "definition": "A large pretrained model (like an LLM) adapted to tasks via prompting, retrieval, or fine-tuning instead of training from scratch."
+    }
+  ],
+  "contentHtml": "<p>Machine learning problems sort by the feedback they learn from. Supervised learning trains on labelled examples \u2014 10,000 support tickets already tagged by humans \u2014 and learns to predict the label for new inputs. Unsupervised learning gets no labels: it clusters, compresses, and flags anomalies, which makes it the tool for exploration ('group these customers by behaviour') rather than prediction. Reinforcement learning learns from reward over sequences of actions; it built game-playing systems and fine-tunes chatbots through RLHF, but as an application engineer you will consume RL-trained models far more often than you will train with RL.</p><p>Within supervised learning, the output type decides the metrics. Classification predicts a category \u2014 spam or not, which of 12 invoice types \u2014 and is judged with precision, recall, and F1 (Module 3 works the arithmetic). Regression predicts a number \u2014 delivery time, house price \u2014 and is judged with errors in the original units, like mean absolute error: predictions off by 2.1 days on average. Choosing the wrong family produces nonsense evaluations: a regression scored with accuracy, or a classifier tuned for overall accuracy when the costly error is a missed positive.</p><p>Overfitting is the central disease of supervised learning. A model with enough capacity memorises the training set \u2014 including its noise and its typos \u2014 and then fails on new data. You cannot see overfitting from training performance; by construction, training performance looks great. The only detector is a held-out test set the model never trained on, which is why Module 3 treats the train/test split as sacred procedure. Two standard controls: simplify the model or add regularisation, and get more (or cleaner) training data. A model that scores 99% in training and 71% on held-out data has not learned the job; it has memorised the homework.</p><p>The practical question for a working engineer in 2026 is rarely 'which algorithm?' \u2014 it is 'train, adapt, or prompt?' Training a classical model from scratch is right when you have labelled data, a narrow prediction task, and a need for cheap, calibrated, auditable inference. Adapting a foundation model \u2014 prompting it, grounding it with retrieval, or fine-tuning it \u2014 is right when the task is open-ended language work and labelled data is scarce. Prompting first is the professional default: it costs nothing to train, it can be evaluated in an afternoon, and its measured performance becomes the baseline any heavier approach must beat to justify itself.</p><ol><li>Name the feedback available: labels, no labels, or rewards over actions \u2014 that names the paradigm.</li><li>For supervised work, state classification or regression before choosing any metric.</li><li>Reserve a held-out test set before training anything, and never tune against it.</li><li>Write the prompting baseline first; require any trained model to beat it on the held-out set.</li></ol><pre><code># The shape of supervised learning \u2014 and the split that detects overfitting\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.ensemble import GradientBoostingClassifier\nfrom sklearn.metrics import accuracy_score\n\nX_train, X_test, y_train, y_test = train_test_split(\n    features, labels, test_size=0.20, random_state=42, stratify=labels)\n\nmodel = GradientBoostingClassifier().fit(X_train, y_train)\ntrain_acc = accuracy_score(y_train, model.predict(X_train))\ntest_acc = accuracy_score(y_test, model.predict(X_test))\nprint(f&quot;train {train_acc:.2f}  held-out {test_acc:.2f}&quot;)\n# train 0.99 / held-out 0.71  -&gt;  overfitting: memorised, not learned.\n# train 0.84 / held-out 0.82  -&gt;  a model that generalises.</code></pre><p>A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Grouping 40,000 unlabelled customers into behaviour segments for a marketing team is which paradigm?",
+        "choices": [
+          "Supervised classification",
+          "Supervised regression",
+          "Unsupervised learning (clustering)",
+          "Reinforcement learning"
+        ],
+        "answerIndex": 2,
+        "rationale": "No labels exist; the job is finding structure. That is unsupervised learning.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A model scores 0.99 accuracy in training and 0.71 on held-out data. Diagnosis?",
+        "choices": [
+          "Underfitting \u2014 the model is too simple",
+          "Overfitting \u2014 it memorised training data and generalises poorly",
+          "The test set is too large",
+          "Temperature is set too high"
+        ],
+        "answerIndex": 1,
+        "rationale": "A wide train/held-out gap is the signature of overfitting. Only held-out evaluation reveals it.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Predicting tomorrow's delivery time in hours for each order is which task type?",
+        "choices": [
+          "Classification",
+          "Regression",
+          "Clustering",
+          "Next-token prediction"
+        ],
+        "answerIndex": 1,
+        "rationale": "The output is a number in units; judge it with error measures like MAE, not accuracy.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A startup has 300 labelled examples and an open-ended drafting task. Sensible first move?",
+        "choices": [
+          "Train a neural network from scratch on the 300 examples",
+          "Prompt a foundation model and measure it \u2014 that baseline is free and fast; escalate only if it fails the requirement",
+          "Use reinforcement learning",
+          "Buy more GPUs"
+        ],
+        "answerIndex": 1,
+        "rationale": "Prompt-first is the professional default: zero training cost and a measured baseline any heavier method must beat.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why must the held-out test set never be used for tuning decisions?",
+        "choices": [
+          "It makes training slower",
+          "Tuning against it leaks it into the design, so it stops measuring performance on truly unseen data",
+          "Providers charge per test example",
+          "It changes the model's weights directly"
+        ],
+        "answerIndex": 1,
+        "rationale": "A test set you tune against becomes training data in effect \u2014 your generalisation estimate becomes fiction.",
+        "type": "recall"
+      }
+    ]
+  }
+}

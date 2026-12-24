@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-electricity-05-control-wiring-field-practice",
+  "moduleSlug": "hvac-electricity-for-hvac",
+  "title": "Electricity for HVAC V: Control Wiring in the Field — Thermostat Wire, Boards, and Fuses",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Electricity for HVAC",
+  "objectives": [
+    "Run and land thermostat cable correctly: colors as convention, labels as truth, and spare conductors preserved",
+    "Read a control board's terminal strip and LED fault codes and use the code as a starting point rather than a verdict",
+    "Protect low-voltage circuits correctly — board fuses, transformer sizing when adding accessories, and surge basics"
+  ],
+  "keyTerms": [
+    {
+      "term": "Thermostat cable",
+      "definition": "18 AWG solid multi-conductor cable (18/5, 18/8 common); colors are convention only — the letter at BOTH ends is the contract."
+    },
+    {
+      "term": "Board fault code",
+      "definition": "A flashing LED pattern or display code that names the circuit the board is unhappy with; it starts the diagnosis, it does not finish it."
+    },
+    {
+      "term": "Float switch (condensate safety)",
+      "definition": "A switch in the drain or pan that opens the control circuit (or just the Y call, depending on wiring) when water backs up — wired in series, it stops cooling to prevent a flood."
+    },
+    {
+      "term": "Wet switch / flood detector",
+      "definition": "A sensor pad that opens on contact with water, used in pans and around water heaters."
+    },
+    {
+      "term": "Surge protection",
+      "definition": "A device that clamps voltage spikes at the equipment; legitimate protection for ECM motors and inverter boards, not a magic box."
+    },
+    {
+      "term": "Common-maker / add-a-wire",
+      "definition": "Devices that create a C connection over existing conductors when no spare wire exists, as an alternative to repurposing the G wire."
+    }
+  ],
+  "contentHtml": "<p>Most control callbacks are born in the wiring, not the components. Thermostat cable is 18-gauge solid copper, and its colors are a convention — red for R, white for W, yellow for Y, green for G, blue or black for C — that holds only until the first installer who ran out of yellow. The professional habit is letters, not colors: label or photograph every conductor at both ends before moving anything, and land by terminal letter. Spare conductors are gold: an 18/8 pull in a wall is future-proofing for the C wire, the outdoor sensor, and the second stage the next system will want, which is why you never cut spares off flush at the jacket — coil them, labeled, in the wall box and at the board. Splices belong in accessible boxes, never buried in walls, and every low-voltage splice in a damp location gets a proper connector, because a corroded thermostat splice is a resistance that eats the 24V budget one intermittent call at a time.</p><p>The control board is the system's switchboard and its witness. Its terminal strip repeats the thermostat letters plus the safeties' landing points, and its LED speaks in codes: a steady heartbeat of normal, flash patterns for specific faults — pressure switch failed open, limit open, flame lost, low flame signal. The code is the board's TESTIMONY, not the verdict: a 'pressure switch open' code means the board did not see the switch close, which can be a failed switch, a blocked vent, a flooded collector box, a cracked hose to the switch, or a weak inducer — five causes, one code, and the module's sequence knowledge is what separates them. Write the code down before you power-cycle anything; a reset board forgets its testimony, and 'it works now' after a reset, with no cause found, is a callback scheduled.</p><p>Protection of the low-voltage side is unglamorous and decisive. The board's 3A or 5A fuse protects the transformer and board from shorts in the field wiring — the nicked cable in the wall, the weed-eater casualty at the outdoor unit, the staple through a conductor from a remodel. When you add accessories — a condensate pump's safety switch, a float switch, a UV light's relay, a zone panel, a smart thermostat — you are spending from the transformer's VA budget (40 VA ≈ 1.67 A at 24V), and the honest installer adds the loads up before the board starts browning out in August. Float switches deserve a wiring decision stated on the ticket: break the whole control circuit (safest; the system stops and the customer calls) or break only Y (cooling stops, fan and heat remain) — either is defensible; an unwired float switch in a pan is neither, it is decoration.</p><p>Surge protection closes the lesson with an honesty test. ECM modules and inverter boards are genuinely vulnerable to voltage spikes, and a properly installed surge protective device at the disconnect is a reasonable, sellable protection — with its limits stated: it clamps spikes, it does not regulate chronic low voltage, fix a bad neutral, or survive a direct lightning strike, and its indicator light must be checked because a spent protector looks exactly like a working one. Sell it as insurance with a deductible-shaped limit, not as armor. The through-line of this lesson is the module's through-line: the control circuit is a series chain of small things, and professionalism is landing, labeling, protecting, and documenting every link.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Thermostat wire colors can be trusted absolutely because:",
+        "choices": [
+          "They are code-mandated",
+          "They cannot — colors are convention; the terminal letters at both ends are the contract, verified before moving any conductor",
+          "All installers follow them",
+          "Smart thermostats require exact colors"
+        ],
+        "answerIndex": 1,
+        "rationale": "Land by letter, photograph first; a previous installer may have improvised.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A board flashes 'pressure switch failed open.' The code means:",
+        "choices": [
+          "Replace the pressure switch",
+          "The board did not see the switch close — causes include the switch, venting, condensate blockage, a cracked hose, or a weak inducer; diagnose before replacing",
+          "Replace the board",
+          "The furnace is done"
+        ],
+        "answerIndex": 1,
+        "rationale": "Codes are testimony, not verdicts.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Before power-cycling a locked-out furnace you should:",
+        "choices": [
+          "Never record anything",
+          "Record the fault code first — a reset board forgets its testimony",
+          "Replace the filter",
+          "Jump the pressure switch"
+        ],
+        "answerIndex": 1,
+        "rationale": "Write the code down; resetting erases the evidence.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Adding a zone panel, smart stat, and condensate accessories to a 40 VA transformer requires:",
+        "choices": [
+          "Nothing — accessories are free",
+          "Adding up the control loads against the ~1.67 A budget at 24V",
+          "A second furnace",
+          "Removing the board fuse"
+        ],
+        "answerIndex": 1,
+        "rationale": "Every accessory spends from the same VA budget.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A surge protector's honest description to a customer is:",
+        "choices": [
+          "It makes the system lightning-proof",
+          "It clamps voltage spikes that threaten ECM and inverter electronics; it does not fix chronic low voltage or survive a direct strike, and its indicator must be checked",
+          "It lowers the electric bill",
+          "It replaces the breaker"
+        ],
+        "answerIndex": 1,
+        "rationale": "Insurance with stated limits, not armor.",
+        "type": "recall"
+      }
+    ]
+  }
+}

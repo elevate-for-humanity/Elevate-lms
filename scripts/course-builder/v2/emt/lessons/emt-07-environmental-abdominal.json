@@ -1,0 +1,105 @@
+{
+  "slug": "emt-07-environmental-abdominal",
+  "moduleSlug": "emt-medical-emergencies",
+  "title": "Environmental Emergencies and Abdominal, GU, and Hematologic Emergencies",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "hourCategory": "Medical Emergencies",
+  "objectives": [
+    "Manage heat exhaustion and heat stroke, and hypothermia and local cold injury, with correct cooling and rewarming priorities.",
+    "Assess abdominal pain by quadrant and history, recognizing the presentations of AAA, GI bleeding, and ectopic pregnancy.",
+    "Describe EMT care for renal failure/dialysis patients, sickle cell crisis, and drowning."
+  ],
+  "keyTerms": [
+    {
+      "term": "Heat stroke",
+      "definition": "Failure of thermoregulation with core temperature above about 104\u00b0F (40\u00b0C) and altered mental status \u2014 a true emergency requiring rapid cooling; exertional cases are cooled aggressively on scene per protocol ('cool first, transport second' in many systems)."
+    },
+    {
+      "term": "Heat exhaustion",
+      "definition": "Volume and salt depletion from heat stress with sweating intact, weakness, nausea, and normal or mildly elevated temperature \u2014 treated with rest, shade, and oral or ALS fluids."
+    },
+    {
+      "term": "Hypothermia",
+      "definition": "Core temperature under 95\u00b0F (35\u00b0C); mild (shivering), moderate (shivering stops, mentation dulls), severe (coma, arrhythmia risk) \u2014 handle gently and prevent further heat loss."
+    },
+    {
+      "term": "Abdominal aortic aneurysm (AAA)",
+      "definition": "A weakened, ballooning aorta; rupture presents with sudden abdominal/back pain, hypotension, and a pulsatile mass \u2014 a load-and-go surgical emergency."
+    },
+    {
+      "term": "GI bleeding",
+      "definition": "Upper (vomiting blood or coffee-ground material; black tarry melena stools) versus lower (bright red blood per rectum) \u2014 both are volume-loss shock problems."
+    },
+    {
+      "term": "Ectopic pregnancy",
+      "definition": "Implantation outside the uterus, usually tubal; rupture causes internal bleeding \u2014 any woman of childbearing age with abdominal pain and a missed period is an ectopic until proven otherwise."
+    }
+  ],
+  "contentHtml": "<p>The environment and the abdomen generate the calls where the diagnosis hides behind vague complaints. This lesson covers thermoregulation failure, cold injury, the surgical abdomen, and the blood and kidney emergencies that ride along.</p>\n<p><strong>Heat.</strong> The body sheds heat by radiation, conduction, convection, and evaporation; humidity defeats evaporation, which is why humid heat kills. <em>Heat cramps</em> are salt-loss muscle cramps \u2014 rest, shade, oral electrolytes. <em>Heat exhaustion</em>: heavy sweating, weakness, nausea, headache, cool clammy skin, temperature normal or mildly raised \u2014 move to shade, loosen clothing, cool with wetting and fanning, oral fluids if alert, transport if vomiting, elderly, or not improving. <em>Heat stroke</em> is the thermostat's failure: temperature above ~104\u00b0F (40\u00b0C), altered mental status, skin hot \u2014 classically dry in the elderly (classic heat stroke) but often still sweating in the young athlete (exertional). This is a cool-now emergency: cold-water immersion is the gold standard for exertional cases where available; otherwise aggressive evaporative cooling \u2014 soak the patient and fan \u2014 with ice packs to neck, axillae, and groin, per protocol, generally cooling before and during transport rather than delaying for a full cool-down in classic cases. Stop active cooling around 102\u00b0F to avoid overshoot. No antipyretics \u2014 the set point is not the problem.</p>\n<p><strong>Cold.</strong> <em>Hypothermia</em> stages by core temperature: mild (95\u201397\u00b0F, shivering, alert), moderate (90\u201395\u00b0F, shivering stops, mentation and coordination fail), severe (under 90\u00b0F, coma, rigid, arrhythmia-prone). Field care: stop the loss (shelter, remove wet clothing, insulate including the head, vapor barrier), handle <em>gently</em> \u2014 the cold heart is irritable and rough handling can trigger fibrillation \u2014 warm the trunk first with packs to the core, and give nothing by mouth to the altered patient. Check pulse and respirations for up to a full minute before starting CPR on the cold patient; remember Module 6: not dead until warm and dead. <em>Frostbite</em>: frozen tissue is hard, waxy, and mottled; do not rub it, do not rewarm if refreezing is possible \u2014 refreezing thawed tissue is worse than keeping it frozen \u2014 and transport for controlled warm-water (100\u2013105\u00b0F) rewarming.</p>\n<p><strong>The abdomen and beyond.</strong> Abdominal pain assessment is OPQRST plus quadrant plus associated signs, with hands gentle and palpation last in the tender area. The killers: <em>ruptured AAA</em> (sudden abdominal or back pain, hypotension, pulsatile mass \u2014 minimal palpation, rapid transport), <em>GI bleeding</em> (vomited blood or coffee grounds, melena, bright-red rectal bleeding \u2014 shock care and volume-loss vigilance), <em>ectopic pregnancy</em> (childbearing-age woman, abdominal pain, missed period, syncope \u2014 internal bleeding until proven otherwise), <em>appendicitis</em> (periumbilical pain migrating to the right lower quadrant, fever, rebound tenderness), and <em>bowel obstruction</em> (distention, vomiting, no stool). Nothing by mouth for the surgical abdomen \u2014 the operating room thanks you. <em>Renal patients</em>: the dialysis patient who missed sessions presents with fluid overload (pulmonary edema picture) and hyperkalemia risk; never take a blood pressure or start anything on the fistula arm, and ask when they last dialyzed. <em>Sickle cell crisis</em>: vaso-occlusive pain (bones, chest, abdomen) in a patient who knows the diagnosis \u2014 oxygen if hypoxic, warmth, analgesia is ALS, transport; acute chest syndrome (pain plus dyspnea and hypoxia) is the lethal form. <em>Drowning</em> closes the loop to Module 6: asphyxial arrest, ventilation-first resuscitation, all drowning patients transported regardless of apparent recovery, and cervical caution only when the mechanism suggests it (diving, trauma).</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "An athlete collapses with a temperature of 105.8\u00b0F and confusion. This is ___ and the priority is ___:",
+        "choices": [
+          "Heat exhaustion; oral fluids and rest",
+          "Heat stroke; rapid aggressive cooling",
+          "A seizure; protect and time it",
+          "Dehydration; shade only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Heat stroke = temperature >104\u00b0F with altered mentation. Cooling is the treatment \u2014 cold-water immersion for exertional cases where available.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A moderately hypothermic patient must be handled gently because:",
+        "choices": [
+          "His bones are brittle",
+          "The cold myocardium is irritable and rough handling can trigger ventricular fibrillation",
+          "He will wake up fighting",
+          "Gentle handling prevents frostbite"
+        ],
+        "answerIndex": 1,
+        "rationale": "The hypothermic heart is electrically irritable; gentle handling, horizontal position, and core rewarming are the rules.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Frostbitten feet should be rewarmed in the field when:",
+        "choices": [
+          "Always, with hot water",
+          "Only if refreezing can be prevented; refreezing thawed tissue causes worse injury",
+          "By rubbing with snow",
+          "Never under any circumstances anywhere"
+        ],
+        "answerIndex": 1,
+        "rationale": "Rewarm only when the part can stay thawed. Refreezing is more destructive than continued freezing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Sudden abdominal and back pain with hypotension and a pulsatile abdominal mass suggests:",
+        "choices": [
+          "Appendicitis",
+          "Ruptured abdominal aortic aneurysm",
+          "Kidney stones",
+          "Gastroenteritis"
+        ],
+        "answerIndex": 1,
+        "rationale": "The ruptured AAA triad: pain, hypotension, pulsatile mass \u2014 a load-and-go surgical emergency.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Any woman of childbearing age with abdominal pain and a missed period is treated as ___ until proven otherwise:",
+        "choices": [
+          "Appendicitis",
+          "Ectopic pregnancy",
+          "Urinary infection",
+          "Ovarian cyst pain only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Ectopic rupture is painless-looking internal bleeding until it is not. Assume ectopic and transport.",
+        "type": "recall"
+      }
+    ]
+  }
+}

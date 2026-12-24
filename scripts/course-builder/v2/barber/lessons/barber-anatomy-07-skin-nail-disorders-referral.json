@@ -1,0 +1,117 @@
+{
+  "slug": "barber-anatomy-07-skin-nail-disorders-referral",
+  "moduleSlug": "barber-anatomy-physiology",
+  "title": "Skin and Nail Disorders a Barber Must Recognise — and Refer",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "hourCategory": "Anatomy, Physiology & Skin/Nail Disorders",
+  "objectives": [
+    "Recognise the presentations of common skin disorders seen in the chair: acne, eczema/dermatitis, psoriasis, folliculitis, tinea (ringworm), impetigo, herpes simplex, moles that change",
+    "Recognise nail disorders relevant to barbering: onychomycosis (fungal), paronychia, ingrown nail, bruised nail",
+    "Apply the service rule set: which conditions defer service, which allow adapted service, and how to refer without diagnosing"
+  ],
+  "keyTerms": [
+    {
+      "term": "folliculitis",
+      "definition": "Inflammation/infection of hair follicles, appearing as small red bumps or pustules around follicles — common in shaved areas and a reason to defer shaving that zone."
+    },
+    {
+      "term": "tinea capitis / tinea barbae",
+      "definition": "Fungal infection of the scalp (capitis) or beard area (barbae): scaly patches, broken hairs, sometimes boggy swelling. Contagious — service deferred, referral required."
+    },
+    {
+      "term": "impetigo",
+      "definition": "A contagious bacterial skin infection with honey-coloured crusts, often around the mouth/nose; a barbering no-service condition until cleared medically."
+    },
+    {
+      "term": "psoriasis",
+      "definition": "A chronic, non-contagious condition of rapid cell overproduction forming silvery-scaled plaques; not contagious, but broken plaques are not serviced over."
+    },
+    {
+      "term": "onychomycosis",
+      "definition": "Fungal nail infection: thickened, yellowed, crumbling nails. Relevant when your work brings you to hands/nails; not treated by barbers."
+    },
+    {
+      "term": "ABCDE mole rule",
+      "definition": "A memory aid for moles needing medical review: Asymmetry, Border irregularity, Colour variation, Diameter over ~6 mm, Evolving (changing). Barbers observe and suggest review; they never judge a mole safe."
+    }
+  ],
+  "contentHtml": "<p>You will see more scalps, faces and necks in a month than most people see in a year, which makes the barber's chair an early-warning post — if the barber knows what he is looking at and where his role ends. Disorders divide into three working groups. Contagious conditions — tinea (ringworm) of scalp or beard, impetigo, active herpes simplex (cold sore) at the service site, head lice, scabies — mean the service is deferred, tools that contacted the area are disinfected, and the client is directed to medical care or a pharmacist. Non-contagious conditions — psoriasis, eczema, acne — do not spread, but broken, weeping or inflamed skin within them is still not serviced over. And a third group is not about the service at all: changing moles and unexplained lesions, where your job is a quiet word suggesting medical review.</p><p>Learn the pictures. Tinea capitis: round scaly patches with hairs broken off at the surface, sometimes with a swollen, boggy area (a kerion). Folliculitis: red bumps centred on follicles, the classic 'razor rash' pattern when mild, but pustular and spreading when infected. Impetigo: golden, honey-coloured crusts. Herpes simplex: a cluster of small blisters, often at the lip edge, preceded by tingling. Psoriasis: well-defined plaques with silvery scale, often at the hairline and behind the ears — exactly your territory. Acne: comedones, papules and pustules across face, neck and shoulders. Each has a different cause and a different correct response from you, and none of them has a barber-delivered treatment.</p><p>Nails enter barbering through hands — yours and the client's — and through manicure-adjacent services in some shops. Onychomycosis thickens and yellows the nail until it crumbles; paronychia is a red, swollen, tender nail fold; an ingrown nail drives the nail edge into the fold, most often on toes. Your rules: never work on or over an infected nail area, never attempt to dig out an ingrown nail, keep your own nails short, clean and unbroken (a barber's broken skin is an infection route in both directions), and refer nail disease to medical care or a podiatrist. The referral itself is a skill: factual ('I've noticed the nail has thickened and yellowed since your last visit'), non-alarming, and clearly outside your licence ('that's one for a doctor to look at — I can't treat it, and we shouldn't work over it today').</p><h3>The procedure</h3><ol><li>Study labelled photographs of the eight presentations in this lesson until you can name each from a fresh photograph.</li><li>Sort ten case cards into three piles: defer-and-refer (contagious), adapt-and-proceed (non-contagious, intact skin), suggest-medical-review (lesions/moles).</li><li>Write referral scripts for three cases — tinea, a changing mole, onychomycosis — each under 40 words, factual and diagnosis-free.</li><li>State the tool and station actions after a deferred contagious case is discovered mid-service.</li><li>Inspect your own hands and nails against the barber standard: short, clean, no broken skin unprotected.</li></ol><h3>Worked example</h3><p>Worked example — the scaly patch. During a fade you find a round, scaly patch at the crown with hairs broken at the surface and a slightly swollen feel. The recognition pattern matches tinea capitis. The response: stop cutting that zone, finish nothing over the patch, explain factually ('there's a scaly patch with broken hairs — that's something a doctor or pharmacist needs to see before we cut over it, because some scalp infections spread'), disinfect the tools and station per procedure, and record the observation and deferral on the card. The client is seen the next day and treated; he returns in three weeks, patch cleared, and books with you for years — because you protected him and every client after him.</p><h3>Safety and scope</h3><p>Recognition is not diagnosis and deferral is not rejection. Say what you see, say what you cannot do, say where to go — and protect the next client with full disinfection whenever a contagious condition is found. Never service over broken, weeping, infected or undiagnosed-changing skin or nails.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Round scaly patches with hairs broken off at the surface on a scalp most closely match:",
+        "choices": [
+          "Psoriasis",
+          "Tinea capitis (fungal infection) — defer service and refer",
+          "Dry skin",
+          "Sunburn"
+        ],
+        "answerIndex": 1,
+        "rationale": "Broken hairs over scaly patches are the classic tinea capitis picture; it is contagious.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Honey-coloured crusts around a client's mouth indicate impetigo. The correct action is:",
+        "choices": [
+          "Shave carefully around them",
+          "Defer the service and direct the client to medical care — impetigo is contagious",
+          "Apply a hot towel to soften the crusts",
+          "Cover them with aftershave"
+        ],
+        "answerIndex": 1,
+        "rationale": "Impetigo is a contagious bacterial infection: no service until medically cleared.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Psoriasis plaques at the hairline are:",
+        "choices": [
+          "Contagious — defer all services",
+          "Non-contagious, but broken or weeping plaques are not serviced over",
+          "A reason to exfoliate the area",
+          "Curable with the right shampoo"
+        ],
+        "answerIndex": 1,
+        "rationale": "Psoriasis does not spread, but you never work over broken/inflamed skin.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In the ABCDE mole rule, 'E' stands for:",
+        "choices": [
+          "Elevated",
+          "Evolving — a mole that is changing should be medically reviewed",
+          "Erythema",
+          "Exfoliating"
+        ],
+        "answerIndex": 1,
+        "rationale": "Asymmetry, Border, Colour, Diameter >~6 mm, Evolving. Barbers observe and suggest review only.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A thickened, yellowed, crumbling fingernail most likely indicates onychomycosis. The barber's correct response is:",
+        "choices": [
+          "File it smooth and polish it",
+          "Do not work on it; refer to medical care — barbers do not treat nail fungus",
+          "Soak it in disinfectant",
+          "Trim it shorter than the others"
+        ],
+        "answerIndex": 1,
+        "rationale": "Onychomycosis is a fungal infection for medical care; never work on or over it.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "SCENARIO: Mid-fade you discover what appears to be head lice. The complete correct response is:",
+        "choices": [
+          "Finish quickly and say nothing",
+          "Stop the service, explain factually and privately, disinfect tools/station per procedure, record the deferral, and direct the client to treatment before rebooking",
+          "Pick out what you can and continue",
+          "Spray the client's head with disinfectant"
+        ],
+        "answerIndex": 1,
+        "rationale": "Contagious discovery mid-service: stop, explain privately, disinfect fully, record, direct to treatment.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

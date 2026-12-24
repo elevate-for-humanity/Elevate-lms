@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-facial-01-sequence-cleansing",
+  "moduleSlug": "facial-techniques-equipment",
+  "title": "The Full Facial Sequence and Professional Cleansing (Competency C)",
+  "type": "lesson",
+  "durationMinutes": 350,
+  "hourCategory": "Facial Techniques & Equipment Usage",
+  "objectives": [
+    "Perform the facial sequence in order — consultation, analysis, cleansing, treatment, finishing, aftercare",
+    "Execute a professional double cleanse with correct amounts, timing, and removal",
+    "Adapt the sequence for skin type and condition without skipping safety steps"
+  ],
+  "keyTerms": [
+    {
+      "term": "Double cleanse",
+      "definition": "A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type."
+    },
+    {
+      "term": "Treatment plan",
+      "definition": "The service design chosen from analysis findings — products, steps, timing — recorded before the service begins."
+    },
+    {
+      "term": "Finishing care",
+      "definition": "The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime."
+    },
+    {
+      "term": "Aftercare instructions",
+      "definition": "The client's home guidance for the hours and days after a service, including what to avoid and for how long."
+    },
+    {
+      "term": "Bolster",
+      "definition": "The support placed under the knees during treatment to relieve lower-back pressure."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>A professional facial is a sequence, and the sequence is the quality system. One: consultation and update screen (5 minutes). Two: skin analysis under the lamp (5–8 minutes). Three: cleansing — the competency C core. Four: the treatment steps analysis selected — exfoliation, steam, extraction, massage, mask. Five: finishing care. Six: aftercare teaching and rebooking. Total chair time for a standard facial is 60 minutes, with a 90-minute extended format adding treatment steps, never consultation shortcuts. Every step's product and timing is chosen from the analysis you just performed; a facial performed from habit instead of findings is a ritual, not a treatment.</p><h2>In Depth</h2><p>Cleansing itself is technique. First pass: an oil cleanser or makeup remover on dry skin, worked for about 60 seconds, removes sunscreen, makeup, and sebum. Second pass: a water-based cleanser matched to type, a nickel-sized amount, worked for a full 60 seconds with light circular movements — most clients self-cleanse for under 20 seconds, which is why demonstration matters — then removed with lukewarm water and soft sponges or towels, never hot water, which strips lipids and flares reactive skin. Tone or pat dry, and inspect: the skin you see now is the true starting point for every later step. Skipping or rushing the cleanse corrupts the analysis and every decision downstream of it.</p><h2>Procedure and Practice Sequence</h2><ol><li>Time a full sequence plan for a 60-minute facial: allocate minutes per step (consult 5, analysis 5, cleanse 8, exfoliation/steam 12, extraction 8, massage 10, mask 10 overlapping finishing prep, finishing/aftercare remainder) and defend the total.</li><li>Perform the double cleanse on a practice client with a timer: 60 seconds per pass, lukewarm removal, and narrate each choice.</li><li>List the six sequence steps in order and name the decision each step feeds.</li><li>State two sequence adaptations: one for a barrier-compromised client (drop aggressive exfoliation), one for a first-time client (extend consultation and explanation).</li></ol><h2>Safety, Scope, and Correction</h2><p>The sequence flexes; the screen does not. Consultation, contraindication check, and analysis happen for every client at every visit, including the regular whose 'usual' you think you know.</p><h2>Worked Example</h2><p>A regular arrives 15 minutes late for a 60-minute facial and says 'just do the usual, skip the questions.' You keep the update screen and analysis (shortened, not skipped), trim massage and mask time instead, and explain that the safety steps are the service's foundation, not its padding.</p><h2>Supervised Practice</h2><p>Produce the timed sequence plan and perform the timed double cleanse for trainer observation; the trainer checks pass timing, water temperature, and narration.</p><h2>Key Terms Review</h2><ul><li><strong>Double cleanse</strong> — A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type.</li><li><strong>Treatment plan</strong> — The service design chosen from analysis findings — products, steps, timing — recorded before the service begins.</li><li><strong>Finishing care</strong> — The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime.</li><li><strong>Aftercare instructions</strong> — The client's home guidance for the hours and days after a service, including what to avoid and for how long.</li><li><strong>Bolster</strong> — The support placed under the knees during treatment to relieve lower-back pressure.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A client self-cleanses for about how long, versus the professional standard taught here?",
+        "choices": [
+          "5 seconds",
+          "Under 20 seconds, versus a full 60 seconds per pass",
+          "60 seconds, the same",
+          "2 minutes, longer than professional"
+        ],
+        "answerIndex": 1,
+        "rationale": "The 60-second-per-pass standard is why demonstration changes home results.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A late client asks you to skip the update screen to save time. You should:",
+        "choices": [
+          "Skip analysis but keep the screen",
+          "Cancel the appointment",
+          "Keep the screen and analysis, and trim treatment-step time instead",
+          "Skip it for regulars"
+        ],
+        "answerIndex": 2,
+        "rationale": "Safety steps are never the time buffer; treatment steps are.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Removal water for cleansing should be:",
+        "choices": [
+          "Hot, to open pores",
+          "Cold, to close pores",
+          "As hot as tolerated",
+          "Lukewarm"
+        ],
+        "answerIndex": 3,
+        "rationale": "Hot water strips lipids and flares reactive skin; pores do not open and close.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Double cleanse\"?",
+        "choices": [
+          "The service design chosen from analysis findings — products, steps, timing — recorded before the service begins.",
+          "The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime.",
+          "The client's home guidance for the hours and days after a service, including what to avoid and for how long.",
+          "A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type."
+        ],
+        "answerIndex": 3,
+        "rationale": "Double cleanse: A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Treatment plan\"?",
+        "choices": [
+          "The service design chosen from analysis findings — products, steps, timing — recorded before the service begins.",
+          "A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type.",
+          "The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime.",
+          "The client's home guidance for the hours and days after a service, including what to avoid and for how long."
+        ],
+        "answerIndex": 0,
+        "rationale": "Treatment plan: The service design chosen from analysis findings — products, steps, timing — recorded before the service begins.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "slug": "welding-inspection-04-supervised-lab-bend-repair",
+  "moduleSlug": "inspection-defects-repair",
+  "title": "Supervised Shop Lab: Bend Testing, Defect Excavation, and Repair Welding",
+  "type": "lesson",
+  "durationMinutes": 1080,
+  "objectives": [
+    "Prepare and bend-test earlier lab coupons (face, root, and side bends as assigned)",
+    "Excavate defects by gouging/grinding to sound metal and verify excavation before re-welding",
+    "Execute repair welds and re-inspect them to the original acceptance standard"
+  ],
+  "keyTerms": [
+    {
+      "term": "Face bend / root bend",
+      "definition": "Coupons bent with the weld face (or root) on the tension side, exposing the weakest surface to maximum strain."
+    },
+    {
+      "term": "Side bend",
+      "definition": "A bend specimen cut so the full weld cross-section is on the tension face — used on thick material to test the whole thickness."
+    },
+    {
+      "term": "Excavation verification",
+      "definition": "Confirming a defect is fully removed — by visual grinding checks, MT/PT, or etching — before any repair metal is deposited."
+    },
+    {
+      "term": "Repair welding procedure",
+      "definition": "Re-welding an excavated area under the original WPS, often with added controls (preheat, smaller passes) — then re-inspection to the same standard."
+    },
+    {
+      "term": "Failure analysis write-up",
+      "definition": "The lab's required record for any failed coupon: defect, location, cause variable, corrective action."
+    }
+  ],
+  "contentHtml": "<p>This is an <strong>in-person, supervised shop lab</strong> (18 hours across scheduled sessions) where the program's earlier coupons meet their verdicts — and where failed work is converted, properly, into repaired work. Instructor-supervised throughout; bend testing and repair are graded performances.</p>\n<p><strong>Sequence:</strong></p>\n<ol>\n<li><strong>Coupon preparation:</strong> select assigned coupons from Modules 3–6 (your 3G SMAW groove and 3G FCAW groove are the default candidates); cut bend specimens to D1.1-style dimensions, grind reinforcement flush per specimen rules, round the edges, and mark face/root orientation.</li>\n<li><strong>Bend testing:</strong> guided bends around the specified plunger (1-1/2-in. diameter class for these thicknesses). Read the tension surface against the acceptance rule: no single discontinuity over 1/8 in. Every failure is sectioned at the crack to identify the originating defect — slag line, fusion line, porosity cluster — and the failure analysis is written before any discussion of grades.</li>\n<li><strong>Excavation practice:</strong> on provided defective coupons (and your own failures, where reparable), gouge/grind the defect out to sound metal; verify by instructor inspection (grind-and-etch or MT where assigned). The excavation must be a weldable shape — smooth, blended, no sharp re-entrant corners that guarantee the repair fails the same way.</li>\n<li><strong>Repair welding:</strong> re-weld excavations under the original process/WPS with repair discipline (preheat where specified, controlled pass size), then cool, clean, and re-inspect visually — and bend-test one repair specimen where the instructor assigns it.</li>\n<li><strong>Records:</strong> every tested coupon leaves this lab with a complete file: original log, bend result, failure analysis or pass note, repair record, re-inspection result.</li>\n</ol>\n<p><strong>The professional point:</strong> repair is not the opposite of quality — undocumented, unverified repair is. Industry repairs welds every day under exactly this loop: find, excavate to sound metal, verify, re-weld, re-inspect. What this lab certifies is that you can run the loop honestly on your own work.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A bend specimen fails with a 3/16-in. opening. Under the D1.1-style rule used here:",
+        "choices": [
+          "It passes if the rest is clean",
+          "It fails — a single discontinuity over 1/8 in. on the tension surface is rejection",
+          "It passes for training",
+          "Rebend it until it passes"
+        ],
+        "answerIndex": 1,
+        "rationale": "The 1/8-in. single-discontinuity limit is the bend acceptance line.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Before repair metal is deposited, the excavation must be:",
+        "choices": [
+          "Deep",
+          "Verified to sound metal and shaped weldable — smooth and blended, no sharp re-entrant corners",
+          "Painted",
+          "Cooled overnight"
+        ],
+        "answerIndex": 1,
+        "rationale": "Unverified excavation seals the defect's remainder into the repair.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Failed coupons are sectioned at the crack in order to:",
+        "choices": [
+          "Make them smaller",
+          "Identify the originating defect (slag, fusion line, porosity) for the failure analysis",
+          "Hide them",
+          "Test the saw"
+        ],
+        "answerIndex": 1,
+        "rationale": "The fracture face names the defect; the write-up names the variable.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A repaired weld is re-inspected:",
+        "choices": [
+          "To a looser 'repair' standard",
+          "To the original acceptance standard, by the original methods",
+          "Only if it looks rough",
+          "Never"
+        ],
+        "answerIndex": 1,
+        "rationale": "Repairs meet the same standard as original work — that is the system's integrity.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The lab's position on repair is:",
+        "choices": [
+          "Repair means the welder failed professionally",
+          "Repair is a normal production loop — find, excavate, verify, re-weld, re-inspect — when it is documented and verified",
+          "Repairs should be hidden from inspectors",
+          "Only instructors repair"
+        ],
+        "answerIndex": 1,
+        "rationale": "Documented, verified repair is professional practice; concealment is not.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "Weld Inspection, Defects & Repair"
+}

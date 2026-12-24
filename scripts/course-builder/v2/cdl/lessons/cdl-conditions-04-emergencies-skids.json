@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-conditions-04-emergencies-skids",
+  "moduleSlug": "cdl-special-conditions",
+  "title": "Emergencies: Skids, Blowouts, Brake Failure, and Crash Duties",
+  "type": "lesson",
+  "durationMinutes": 210,
+  "hourCategory": "Driving in Special Conditions",
+  "objectives": [
+    "Recover from drive-wheel skids and recognize and counter trailer swing (jackknife) before it folds",
+    "Respond correctly to a tire blowout, brake failure, and steering failure",
+    "Execute post-crash duties: stop, protect the scene, assist, notify, and document"
+  ],
+  "keyTerms": [
+    {
+      "term": "Drive-wheel braking skid",
+      "definition": "Locked drive wheels slide sideways; the truck yaws. Recovery: release the brakes, declutch (manual), steer straight until traction returns, then reapply gently."
+    },
+    {
+      "term": "Trailer swing / jackknife",
+      "definition": "The trailer pushes the tractor around when trailer wheels lock or drives lose traction. Prevention is brake balance and gentle inputs; once folded, recovery is rarely possible — the skill is never starting one."
+    },
+    {
+      "term": "Steering-tire blowout",
+      "definition": "A front tire failure pulls the truck hard toward the failed side. Grip the wheel firmly, ease off the throttle, do not brake hard, steer straight, and stop gently off the road."
+    },
+    {
+      "term": "Brake failure sequence",
+      "definition": "Downshift, pump brakes (air: may rebuild pressure briefly), apply parking/spring brakes gradually, use upgrade or escape ramp, rub tires on a curb or guardrail as a last resort — never turn the engine off (steering assist and engine braking are lost)."
+    },
+    {
+      "term": "Counter-steering in a skid",
+      "definition": "Steer in the direction you want the front to go (into the skid's correction), quickly and in small amounts; overcorrection starts the swing the other way."
+    },
+    {
+      "term": "Post-crash duties",
+      "definition": "Stop, secure the vehicle, protect the scene with triangles, assist the injured, notify authorities and the carrier, and document facts. Leaving the scene is a disqualifying offense."
+    }
+  ],
+  "contentHtml": "<p>Emergencies are pre-decided or they are improvised, and improvisation at 60 mph is a poor technology. This lesson pre-decides the four failures that matter. <strong>Skids</strong> first. A <em>drive-wheel braking skid</em> — drives locked by too much brake — slides the rear of the tractor sideways. Recovery: get off the brake, push the clutch in on a manual, look and steer where you want to go, and let the wheels roll and grip again; braking harder is the cause dressed as the cure. A <em>trailer skid</em> — trailer wheels locked, usually from a hard brake in an empty or lightly loaded trailer — swings the trailer out; the counterintuitive save is to release the service brake and let the trailer wheels roll straight again (never use the trailer hand brake to 'fix' a swing; that locks them harder). Prevention beats both recoveries: balanced brakes, gentle applications, and speed chosen so emergency braking stays below the lock threshold of the lightest axle.</p><p><strong>Tire blowout.</strong> A steer tire failure announces itself with a bang, a hard pull toward the failed side, and vibration. The drilled response: both hands, firm grip, ease off the throttle — do not brake — hold the truck straight while speed bleeds, then brake gently and work to the shoulder once control is secure. Drive-axle and trailer blowouts are less violent but shred quickly; stop promptly and safely, because the surviving dual now carries double load and is failing on a timer. After stopping: triangles out, and the tire is changed or road service is called — a CDL driver does not limp on a destroyed tire.</p><p><strong>Brake failure</strong> is a sequence, executed in order: downshift (engine braking is now your primary brake), pump the service brake (in an air system this can briefly restore partial pressure if the failure is partial), apply the parking brake gradually — spring brakes lock wheels when dumped at speed, so modulate — and steer for rising ground, an escape ramp, or as a last resort a sideswipe against a guardrail or curb to scrub speed. Two prohibitions: never shut the engine off (you lose power steering and engine braking), and never let the truck coast to 'save' anything. <strong>Steering failure</strong> is the mirror problem: brake firmly (accepting the skid risk), use the parking brake progressively, and aim for the softest available stop.</p><p><strong>After any crash</strong>, the law and the profession impose the same list: stop (leaving is a disqualifying offense and a crime), secure the truck, protect the scene — triangles placed per the rules (10, 100, and 200 feet on divided highways; on the blind side of hills and curves as conditions require) — assist the injured within your ability, call 911 and your carrier, and document facts: positions, conditions, witnesses, photos. Say what happened factually to authorities; speculate to no one. The emergency lesson's real content is temperament: the driver who has rehearsed these sequences spends the worst minute of his career executing a list instead of inventing one.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In a drive-wheel braking skid, the first recovery actions are what?",
+        "choices": [
+          "Brake harder and steer away",
+          "Release the brakes, declutch, steer where you want to go until traction returns",
+          "Apply the trailer brake",
+          "Accelerate"
+        ],
+        "answerIndex": 1,
+        "rationale": "Locked wheels cannot steer or grip; free them first.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A trailer swing begins under braking. The correct response is what?",
+        "choices": [
+          "Apply the trailer hand brake firmly",
+          "Release the service brake to let the trailer wheels roll and straighten",
+          "Steer sharply against it",
+          "Speed up"
+        ],
+        "answerIndex": 1,
+        "rationale": "Rolling trailer wheels track straight; locking them harder deepens the swing.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A steer tire blows at highway speed. Your first actions?",
+        "choices": [
+          "Brake hard immediately",
+          "Firm grip, ease off the throttle, hold it straight, brake gently once speed is down",
+          "Steer hard to the shoulder at once",
+          "Downshift to first"
+        ],
+        "answerIndex": 1,
+        "rationale": "Control first, then a gentle stop; hard braking on a blown steer can spin the truck.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "In total brake failure, why must you never shut the engine off?",
+        "choices": [
+          "It is illegal",
+          "You lose power steering and engine braking — your two remaining tools",
+          "The starter will fail",
+          "It voids the warranty"
+        ],
+        "answerIndex": 1,
+        "rationale": "Engine off removes steering assist and engine braking.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Leaving the scene of a crash is classified as what for a CDL holder?",
+        "choices": [
+          "A minor infraction",
+          "A disqualifying offense",
+          "A company matter only",
+          "Acceptable if no one is hurt"
+        ],
+        "answerIndex": 1,
+        "rationale": "Leaving the scene brings a one-year first-offense disqualification (and criminal exposure).",
+        "type": "recall"
+      }
+    ]
+  }
+}

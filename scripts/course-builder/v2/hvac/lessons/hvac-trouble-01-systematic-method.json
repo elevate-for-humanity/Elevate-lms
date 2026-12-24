@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-trouble-01-systematic-method",
+  "moduleSlug": "hvac-troubleshooting-diagnostics",
+  "title": "The Systematic Diagnostic Method: Interview, Inspect, Measure, Prove",
+  "type": "lesson",
+  "durationMinutes": 260,
+  "hourCategory": "Troubleshooting & Diagnostics",
+  "objectives": [
+    "Run a service call in the fixed order — customer interview, visual inspection, airflow, electrical, refrigeration — and state why the order saves parts and time",
+    "Use the complaint's exact words and history (when, how often, what changed) to narrow the failure family before touching tools",
+    "Prove every verdict with one measurement and record as-found and as-left values on the service record"
+  ],
+  "keyTerms": [
+    {
+      "term": "As-found / as-left",
+      "definition": "The measurements taken before any adjustment and after the repair; the pair is the evidence the diagnosis and the fix were real."
+    },
+    {
+      "term": "Failure family",
+      "definition": "The group of causes sharing a symptom pattern (e.g., 'runs but no cool' splits into airflow, electrical, and refrigeration families)."
+    },
+    {
+      "term": "Half-splitting",
+      "definition": "Testing at the midpoint of a chain to eliminate half the suspects per measurement — the fastest path through series systems."
+    },
+    {
+      "term": "Intermittent fault",
+      "definition": "A fault that appears only under specific conditions (heat, vibration, run-time); the method is to reproduce the conditions with instruments attached."
+    },
+    {
+      "term": "Callback",
+      "definition": "A return visit for the same complaint; the metric that separates systematic shops from parts-swapping shops."
+    },
+    {
+      "term": "Parts cannon",
+      "definition": "Replacing components by probability until the symptom stops — expensive, unprovable, and the opposite of diagnosis."
+    }
+  ],
+  "contentHtml": "<p>Every great diagnostician runs the same call. It starts with the INTERVIEW, and the interview is data collection, not small talk: When did it start? Suddenly or gradually? All the time or only at certain hours? What changed — a filter, a thermostat, a storm, a remodel, a new puppy chewing something in the yard? Has anyone else worked on it, and what did they replace? The answers sort the failure family before a panel comes off: 'quit during the thunderstorm' points electrical; 'weaker every week since spring' points to fouling, leakage, or a slow refrigerant loss; 'only the upstairs bedroom' points to ducts, not equipment. Then the EYES: a full visual pass — filter, coil faces, disconnect, contactor condition, wire insulation, drain pan, ice patterns, oil stains (refrigerant leaks carry oil; a shiny oily joint is a leak with a flag on it) — because a third of all faults are visible to a technician who looks before measuring.</p><p>Then the fixed measurement order, which this whole course has been building: AIRFLOW first (filter, static pressure, blower, coil — Module 5), ELECTRICAL second (voltage at the load under load, controls chain, capacitors by microfarads, amps against nameplate — Module 2), REFRIGERATION last (gauges on, PT chart out, the superheat/subcooling pair — Module 3). The order is economic: airflow and electrical faults imitate refrigeration faults, but not the reverse; gauges attached too early also cost the customer refrigerant through hose losses and can contaminate a system that was never opened. Half-splitting runs inside each family: in a dead 24V chain, test at the midpoint — voltage present there sends you downstream, absent sends you upstream — halving the suspects with every reading instead of marching component to component.</p><p>The method ends with PROOF, in both directions. Before the repair: one measurement that convicts the failed part (0.6 µA of flame signal, 39 µF on a 45 µF capacitor, 28°F of superheat with 22°F of subcooling). After the repair: the same measurement, now healthy, plus the system's full vital signs returned to their ranges — as-found and as-left, both on the record. 'It works now' is not proof; a system can 'work' because the evening cooled off. If the fault is intermittent, the job is reproduction: leave instruments attached, recreate the conditions (the 3 p.m. heat, the long run, the defrost cycle), and let the fault introduce itself to your meter. A technician who cannot reproduce a fault says exactly that, documents what was verified healthy, and sets the monitoring plan — that honesty is worth more than a confident guess billed as a repair.</p><p>The business of the method is callbacks. Shops that diagnose by pattern-and-proof run callback rates a fraction of parts-cannon shops, because the cannon's 'fixes' are coincidences waiting for the weather to change back. Your service record is the method made visible: complaint in the customer's words, history, as-found measurements, the convicted part with its number, the repair, as-left measurements, and the recommendations you made and the customer declined (a declined dirty-coil cleaning, documented, is next summer's 'I told you so' handled with grace). Diagnose in order, convict with numbers, prove the cure — that is the whole lesson, and the rest of this module is its application.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The fixed measurement order on a cooling call is:",
+        "choices": [
+          "Refrigeration, electrical, airflow",
+          "Airflow, electrical, refrigeration",
+          "Electrical, refrigeration, airflow",
+          "Whichever the customer suggests"
+        ],
+        "answerIndex": 1,
+        "rationale": "Airflow and electrical faults imitate refrigeration faults; gauges go on last.",
+        "type": "recall"
+      },
+      {
+        "prompt": "'It got weaker every week since spring' most suggests which family?",
+        "choices": [
+          "A sudden electrical failure",
+          "A gradual fault: fouling, duct leakage, or slow refrigerant loss",
+          "A tripped breaker",
+          "A dead thermostat battery"
+        ],
+        "answerIndex": 1,
+        "rationale": "The timeline in the interview sorts the family before tools come out.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Half-splitting a dead 24V chain means:",
+        "choices": [
+          "Replacing half the parts",
+          "Testing at the chain's midpoint so each reading eliminates half the suspects",
+          "Splitting the call into two visits",
+          "Testing only half the switches"
+        ],
+        "answerIndex": 1,
+        "rationale": "Midpoint testing is the fastest route through series systems.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An oily residue at a flare joint on the suction line most likely indicates:",
+        "choices": [
+          "Normal sweating",
+          "A refrigerant leak — oil travels with refrigerant and marks the leak",
+          "A water leak",
+          "Excess insulation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Oil at a joint is a leak flag; verify with a detector or bubbles.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The proof standard for a completed repair is:",
+        "choices": [
+          "The system runs when you leave",
+          "As-found and as-left measurements on the record, with the convicted part's number and the system's vitals back in range",
+          "The customer's verbal thanks",
+          "A new part was installed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Proof is the measured pair, not the running sound.",
+        "type": "recall"
+      }
+    ]
+  }
+}

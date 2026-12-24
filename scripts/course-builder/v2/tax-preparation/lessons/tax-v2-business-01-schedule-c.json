@@ -1,0 +1,105 @@
+{
+  "slug": "tax-v2-business-01-schedule-c",
+  "moduleSlug": "business-income-schedule-c",
+  "title": "Schedule C: Profit or Loss from Business — Income, Cost of Goods, and Ordinary Expenses",
+  "type": "lesson",
+  "durationMinutes": 270,
+  "hourCategory": "Business Income: Schedule C & Self-Employment Tax",
+  "objectives": [
+    "Classify a sole proprietor's receipts and expenses onto Schedule C in the correct parts",
+    "Distinguish deductible ordinary-and-necessary expenses from personal and capital items",
+    "Handle inventory and cost of goods sold at a working level for small sellers"
+  ],
+  "keyTerms": [
+    {
+      "term": "Sole proprietorship",
+      "definition": "An unincorporated business owned by one person; its profit or loss is reported on the owner's Schedule C and flows to Form 1040."
+    },
+    {
+      "term": "Ordinary and necessary",
+      "definition": "The statutory test for business expenses: common and accepted in the trade (ordinary) and helpful and appropriate (necessary) — not necessarily indispensable."
+    },
+    {
+      "term": "Gross receipts",
+      "definition": "Total amounts received from sales or services before expenses; reported on Schedule C line 1 and reconciled to Forms 1099-NEC/1099-K."
+    },
+    {
+      "term": "Cost of goods sold",
+      "definition": "Beginning inventory plus purchases and production costs, minus ending inventory; the direct cost of what was sold."
+    },
+    {
+      "term": "Capital expenditure",
+      "definition": "Spending that creates a long-term asset; recovered through depreciation rather than deducted at once (subject to expensing elections)."
+    },
+    {
+      "term": "Commingling",
+      "definition": "Mixing personal and business money, which destroys substantiation and invites disallowance."
+    }
+  ],
+  "contentHtml": "<p>Schedule C is where informal businesses meet formal rules, and the preparer's first job is translation: the client's shoebox, payment-app history, and bank deposits must become gross receipts, cost of goods sold, and categorized expenses that reconcile to the information returns the IRS already has. Gross receipts are everything the business took in — cash, cards, payment apps, and amounts on Forms 1099-NEC and 1099-K — and a total below the 1099 amounts the IRS received is an examination letter waiting to happen, because the matching program compares them mechanically. Barter counts at fair market value. Refunds and allowances come out on their own line, not netted silently against receipts.</p><p>Expenses must pass the ordinary-and-necessary test and be sorted into the Schedule's categories: advertising, vehicle (standard mileage or actual, never both for the same miles), supplies, utilities for the business space, insurance, legal and professional services, contract labor (which triggers the client's own 1099-NEC filing duties), and repairs versus improvements — a repair keeps an asset running and is deductible; an improvement that betters, restores, or adapts it is capitalized and depreciated, with the de minimis safe harbor and Section 179/bonus expensing elections available within their rules (verify current percentages and caps for the season). Personal spending routed through the business account is not an expense, and the preparer who spots it says so in the interview, removes it, and documents the conversation. A net loss is legitimate for a real business, but repeated losses invite the hobby-loss question — whether the activity is engaged in for profit — which the preparer flags honestly.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>Reconcile gross receipts to bank deposits plus cash records, and to every 1099-NEC/1099-K the client received; investigate shortfalls before filing.</li><li>Sort expenses into Schedule C categories from records, removing personal items and documenting removals.</li><li>Separate repairs from improvements; apply the de minimis or expensing elections deliberately and keep the election statements.</li><li>For inventory businesses, compute cost of goods sold from beginning inventory, purchases, and a physical ending count.</li><li>Confirm contract-labor totals and whether the client issued required 1099-NEC forms.</li><li>Carry the net profit or loss to Schedule SE and Form 1040, and confirm both moved together.</li></ol><p><strong>Worked example.</strong> A reseller begins the year with $4,000 of inventory, buys $21,000 more, and counts $5,500 on hand at year-end. Cost of goods sold is $4,000 + $21,000 − $5,500 = $19,500. Against gross receipts of $34,000, gross profit is $14,500 before operating expenses. The client who 'just deducts everything I bought' overstates cost by the $5,500 still sitting on the shelf — inventory is the single most common Schedule C error for sellers, and the fix is a count, not an argument.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Classify a sole proprietor's receipts and expenses onto Schedule C in the correct parts; Distinguish deductible ordinary-and-necessary expenses from personal and capital items; Handle inventory and cost of goods sold at a working level for small sellers. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Sole proprietorship — An unincorporated business owned by one person; its profit or loss is reported on the owner's Schedule C and flows to Form 1040.; Ordinary and necessary — The statutory test for business expenses: common and accepted in the trade (ordinary) and helpful and appropriate (necessary) — not necessarily indispensable.; Gross receipts — Total amounts received from sales or services before expenses; reported on Schedule C line 1 and reconciled to Forms 1099-NEC/1099-K.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>Professional boundary: when a fact pattern exceeds the material taught here — a complex entity, a multi-state business, a contested examination — the correct professional act is to say so, document the referral, and bring in a credentialed practitioner whose scope covers it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A client's 1099-K shows $28,000 but the client reports $22,000 of receipts with no explanation. The preparer should:",
+        "choices": [
+          "Reconcile the difference (personal items, refunds, shared account) and document it before filing",
+          "File the lower figure silently",
+          "Add a matching fake expense",
+          "Ignore information returns"
+        ],
+        "answerIndex": 0,
+        "rationale": "Receipts must reconcile to information returns with documented explanations.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "An expense is deductible on Schedule C when it is:",
+        "choices": [
+          "Ordinary and necessary for the business",
+          "Anything paid from the business account",
+          "Approved by the client",
+          "Over $100"
+        ],
+        "answerIndex": 0,
+        "rationale": "The statutory test is ordinary and necessary.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Beginning inventory $3,000, purchases $12,000, ending inventory $4,000. Cost of goods sold is:",
+        "choices": [
+          "$11,000",
+          "$19,000",
+          "$15,000",
+          "$16,000"
+        ],
+        "answerIndex": 0,
+        "rationale": "$3,000 + $12,000 − $4,000 = $11,000.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A new roof that extends a rental-shop building's life is generally:",
+        "choices": [
+          "Capitalized and depreciated, not expensed as a repair",
+          "A current repair expense",
+          "A personal expense",
+          "Deductible as supplies"
+        ],
+        "answerIndex": 0,
+        "rationale": "Improvements that better or restore an asset are capitalized.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Paying a contractor $900 for business work triggers, for the client:",
+        "choices": [
+          "A duty to issue Form 1099-NEC (at the $600 threshold) and to have collected a W-9",
+          "Nothing",
+          "A W-2",
+          "A sales tax filing"
+        ],
+        "answerIndex": 0,
+        "rationale": "Contract labor at or above the threshold carries 1099-NEC duties.",
+        "type": "recall"
+      }
+    ]
+  }
+}

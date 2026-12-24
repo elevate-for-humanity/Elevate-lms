@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-safe-01-visual-search-hazard-perception",
+  "moduleSlug": "cdl-safe-driving-hazard-perception",
+  "title": "Visual Search and Hazard Perception",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Safe Driving Practices & Hazard Perception",
+  "objectives": [
+    "Use the 12–15 second visual lead time and explain what it buys at highway speed",
+    "Classify hazards — vehicles, pedestrians, fixed conditions — and apply the see-decide-act sequence",
+    "Manage the special hazard groups: railroad crossings, work zones, school zones, and emergency vehicles"
+  ],
+  "keyTerms": [
+    {
+      "term": "Visual lead time",
+      "definition": "How far ahead the eyes search, measured in seconds of travel. At 55 mph, 12–15 seconds is roughly a quarter mile — one to two city blocks."
+    },
+    {
+      "term": "Hazard",
+      "definition": "Anything that may require a speed or position change: a vehicle, a pedestrian, a surface change, a sight obstruction."
+    },
+    {
+      "term": "Conflict point",
+      "definition": "A place where your path can cross another user's path — intersections, merges, driveways, crossings."
+    },
+    {
+      "term": "Escape route",
+      "definition": "A planned space — a lane, a shoulder, a gap — you can move into if the hazard develops. Professional driving keeps one identified at all times."
+    },
+    {
+      "term": "Railroad crossing rule",
+      "definition": "Never stop on tracks, never shift on tracks, and for placarded and passenger vehicles, stop 15–50 feet from the nearest rail as required."
+    },
+    {
+      "term": "Move-over law",
+      "definition": "Drivers must change lanes or slow for stopped emergency and service vehicles with flashing lights — in Indiana, change lanes if safe or slow to 10 mph below the limit."
+    }
+  ],
+  "contentHtml": "<p>At 55 mph your truck covers about 81 feet every second. A hazard you first notice two seconds ahead is not a hazard you can manage — it is a crash you get to watch. The professional standard is a <strong>12–15 second visual lead</strong>: your eyes work a quarter-mile ahead on the highway, dropping to the next intersection and beyond in town, constantly sweeping near, middle, and far so that nothing arrives unannounced. Everything in this lesson is what that lead time is for: seeing the hazard while it is still a choice instead of an emergency.</p><p><strong>See–decide–act.</strong> Hazards announce themselves in patterns. Vehicles: brake lights two cars deep, a front wheel turned toward your lane, a car drifting toward the merge point, exhaust vapor from a parked car that is about to pull out. People: children near the street (assume the ball, then the child), a pedestrian looking at a phone at a corner, a cyclist glancing over the shoulder — the universal prelude to a swerve. Conditions: a wet patch that is ice in the shade, gravel at a rural intersection, a work zone's first barrel out of line. The discipline is to name the hazard silently, decide the response early (cover the brake, open space, change lanes while it is cheap), and act smoothly. A driver who narrates hazards aloud for a week — instructors call it commentary driving — permanently changes what his eyes report to him; try it in the practice task.</p><p><strong>Fixed hazard theaters.</strong> <em>Railroad crossings:</em> slow, look both ways twice, never stop on the tracks, never shift on them, and leave the full length of your combination plus 15 feet clear beyond the far rail before you commit. Placarded hazmat and passenger vehicles stop 15–50 feet from the nearest rail regardless of signals. <em>Work zones:</em> fines double, workers stand feet from live lanes, and lane shifts move your offtrack onto barrels — slow early, hold the lane center, and watch for the worker with the sign, not the sign alone. <em>School zones and buses:</em> a stopped school bus with red lights flashing means stop — on undivided roads from both directions — and children cross where the driver cannot see them. <em>Emergency scenes:</em> move over a lane or slow substantially (Indiana: change lanes if safe, else 10 mph below the posted limit), and never rubberneck through a scene your mirrors should be watching instead.</p><p>Hazard perception is the highest-leverage skill in this program: it is what converts Module 3's controls from reactions into plans. The skills test's on-road segment is largely a hazard-perception exam performed with a steering wheel, and every employer road test after it is the same. Train your eyes here; your hands already know what to do with the extra seconds.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "At 55 mph, a 12–15 second visual lead covers about how far?",
+        "choices": [
+          "100 feet",
+          "About a quarter mile",
+          "One mile",
+          "Two car lengths"
+        ],
+        "answerIndex": 1,
+        "rationale": "55 mph ≈ 81 ft/s; 12–15 s ≈ 970–1,210 ft — about a quarter mile.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A parked car's front wheels are turned toward your lane and its exhaust puffs. The professional response is what?",
+        "choices": [
+          "Maintain speed; it is parked",
+          "Treat it as a developing hazard: cover the brake, open space, be ready for it to pull out",
+          "Honk continuously",
+          "Speed up to pass before it moves"
+        ],
+        "answerIndex": 1,
+        "rationale": "Turned wheels plus exhaust vapor announce a pull-out; decide early while it is cheap.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Placarded vehicles at a railroad crossing must stop how far from the nearest rail?",
+        "choices": [
+          "They need not stop",
+          "15–50 feet",
+          "100 feet",
+          "On the tracks to see better"
+        ],
+        "answerIndex": 1,
+        "rationale": "Required stops are made 15–50 feet from the nearest rail.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Indiana's move-over rule, when a lane change is not safely possible, requires what?",
+        "choices": [
+          "Maintain speed",
+          "Slow to 10 mph below the posted limit while passing the stopped vehicle",
+          "Stop completely",
+          "Use the shoulder at speed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Change lanes if safe; otherwise slow to 10 mph below the limit.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An escape route is what?",
+        "choices": [
+          "The fastest way home",
+          "A pre-identified space you can move into if a hazard develops",
+          "The shoulder, always",
+          "A route avoiding scales"
+        ],
+        "answerIndex": 1,
+        "rationale": "Professionals keep an escape space identified at all times.",
+        "type": "recall"
+      }
+    ]
+  }
+}

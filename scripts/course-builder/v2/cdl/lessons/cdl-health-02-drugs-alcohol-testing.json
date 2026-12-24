@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-health-02-drugs-alcohol-testing",
+  "moduleSlug": "cdl-health-wellness-rights",
+  "title": "Drug & Alcohol Rules and the Testing Program",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "Health, Wellness & Whistleblower/Coercion Rules",
+  "objectives": [
+    "State the prohibited substances and thresholds: 0.04 alcohol concentration, the 4-hour pre-duty alcohol rule, and the drug panel under Part 40",
+    "Describe the six testing occasions: pre-employment, random, post-accident, reasonable suspicion, return-to-duty, and follow-up",
+    "Explain the Clearinghouse, the return-to-duty process, and the career consequences of a verified positive"
+  ],
+  "keyTerms": [
+    {
+      "term": "49 CFR Part 382 / Part 40",
+      "definition": "Part 382 sets the employer's drug and alcohol program duties; Part 40 sets the testing procedures — collection, laboratory, MRO review, and reporting."
+    },
+    {
+      "term": "0.04 rule",
+      "definition": "A driver with an alcohol concentration of 0.04 or more may not perform safety-sensitive functions; 0.02–0.039 requires removal from duty for 24 hours. Alcohol use is prohibited within 4 hours before duty."
+    },
+    {
+      "term": "Testing occasions",
+      "definition": "Pre-employment (drug), random (unannounced, spread through the year), post-accident (per the regulatory thresholds), reasonable suspicion (trained-supervisor observation), return-to-duty, and follow-up."
+    },
+    {
+      "term": "Post-accident testing thresholds",
+      "definition": "Alcohol test within 8 hours and drug test within 32 hours when: a fatality occurred; or the driver receives a citation with a bodily-injury/treated-away or disabling-damage/tow-away outcome."
+    },
+    {
+      "term": "Clearinghouse",
+      "definition": "FMCSA's database of violations. A verified positive or refusal is recorded; the driver is prohibited from safety-sensitive work until the return-to-duty process (SAP evaluation, treatment/education, negative RTD test, follow-up plan) is complete."
+    },
+    {
+      "term": "Refusal to test",
+      "definition": "Treated as a positive: failure to appear, leaving the collection site, failing to provide a specimen, or adulteration all count as refusals."
+    }
+  ],
+  "contentHtml": "<p>The drug and alcohol program is the least forgiving system in trucking, and the simplest to survive: never be impaired, never refuse, and know that the record follows you nationally through the Clearinghouse. The governing rules are 49 CFR Part 382 (the program) and Part 40 (the procedures). Alcohol first: a concentration of <strong>0.04 or more</strong> prohibits safety-sensitive work and triggers the violation process; <strong>0.02 to 0.039</strong> removes you from duty for 24 hours; and alcohol use is prohibited within <strong>4 hours</strong> before performing safety-sensitive functions — with many carriers imposing stricter zero-tolerance policies that are theirs to enforce. There is no 'one beer with dinner' arithmetic worth doing at these thresholds.</p><p><strong>Drugs.</strong> The federal panel tests for marijuana, cocaine, amphetamines, opioids, and phencyclidine, with laboratory confirmation and Medical Review Officer verification before anything is reported. Marijuana deserves its own sentence because state law misleads new drivers: marijuana remains a prohibited substance for CDL drivers under federal rule regardless of any state's legalization, a positive is a positive, and CBD products — unregulated, variably contaminated with THC — have ended careers through positives their users did not expect. The only safe CBD policy for a CDL holder is abstinence. Prescription medications are handled through the MRO process: a legitimate prescription, verified, with no safety concern, is reported negative — which is why you keep prescriptions documented and disclose through the proper channel, never to the collector beyond what's asked.</p><p><strong>When testing happens.</strong> Pre-employment drug testing precedes your first safety-sensitive duty. Random testing is unannounced and spread across the year — federal minimum annual rates are 50% of the driver pool for drugs and 10% for alcohol — and a selection must be completed within the selection period, so 'random' means 'today, when notified, proceed immediately.' Post-accident testing follows the regulatory table: fatality (always), or citation plus injury treated away from the scene, or citation plus a vehicle towed for disabling damage — alcohol within 8 hours, drugs within 32. Reasonable-suspicion testing rests on a trained supervisor's specific observations of appearance, behavior, speech, or odor. Return-to-duty and follow-up testing govern the road back after a violation.</p><p><strong>The road back, and why to avoid needing it.</strong> A verified positive or refusal is reported to the Clearinghouse; you are prohibited from safety-sensitive work for any carrier until a DOT-qualified Substance Abuse Professional evaluates you, you complete the prescribed education or treatment, you pass a return-to-duty test, and you enter a follow-up testing plan (at least 6 unannounced tests in the first 12 months back, extendable to 5 years). Carriers query the Clearinghouse before hiring and annually; the record is visible for 5 years. The system is survivable — people complete it and drive again — but it costs a year or more of career and a permanent explanation. The professional standard is simpler: nothing in your body that you cannot account for, ever.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Alcohol use is prohibited within how many hours before safety-sensitive duty?",
+        "choices": [
+          "1 hour",
+          "2 hours",
+          "4 hours",
+          "8 hours"
+        ],
+        "answerIndex": 2,
+        "rationale": "4 hours before duty; 0.04+ is a violation; 0.02–0.039 means 24 hours out of service.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A driver in a state where marijuana is legal uses it on vacation. Under federal CDL rules the result of a positive test is what?",
+        "choices": [
+          "Negative — state law governs",
+          "A verified positive and Clearinghouse violation; state legalization is no defense",
+          "A warning",
+          "Only a problem if used on duty"
+        ],
+        "answerIndex": 1,
+        "rationale": "Federal prohibition controls for safety-sensitive drivers regardless of state law.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Post-accident drug testing is required within how many hours when the regulatory criteria are met?",
+        "choices": [
+          "2 hours",
+          "8 hours",
+          "24 hours",
+          "32 hours"
+        ],
+        "answerIndex": 3,
+        "rationale": "Alcohol within 8 hours; drugs within 32 hours, when the table's criteria apply.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Refusing a test — for example, leaving the collection site — is treated how?",
+        "choices": [
+          "As a postponement",
+          "The same as a positive test, with Clearinghouse reporting",
+          "As a negative",
+          "As a company-only matter"
+        ],
+        "answerIndex": 1,
+        "rationale": "Refusal equals positive in consequence.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The return-to-duty process is directed by whom?",
+        "choices": [
+          "The dispatcher",
+          "A DOT-qualified Substance Abuse Professional (SAP)",
+          "The driver's physician alone",
+          "The MRO"
+        ],
+        "answerIndex": 1,
+        "rationale": "The SAP evaluates, prescribes, and clears the RTD steps.",
+        "type": "recall"
+      }
+    ]
+  }
+}

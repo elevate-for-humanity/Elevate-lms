@@ -1,0 +1,101 @@
+{
+  "slug": "welding-smaw-05-supervised-lab-flat-horizontal",
+  "moduleSlug": "smaw-stick",
+  "title": "Supervised Shop Lab: SMAW Flat and Horizontal Coupons",
+  "type": "lesson",
+  "durationMinutes": 1560,
+  "objectives": [
+    "Produce flat (1G/1F) and horizontal (2G/2F) coupons meeting visual acceptance criteria",
+    "Maintain a coupon log recording electrode, amperage, position, and bead observations",
+    "Demonstrate interpass cleaning and restart technique to instructor standard"
+  ],
+  "keyTerms": [
+    {
+      "term": "Coupon",
+      "definition": "A standardized test plate assembly welded for practice or qualification and subjected to visual and mechanical testing."
+    },
+    {
+      "term": "Visual acceptance",
+      "definition": "The surface criteria a weld must meet before destructive testing: profile, undercut limits, no cracks, no surface porosity."
+    },
+    {
+      "term": "Coupon log",
+      "definition": "The written record tying each coupon to its exact settings and materials — the welder's lab notebook."
+    },
+    {
+      "term": "Restart (tie-in)",
+      "definition": "Resuming a bead mid-joint so the joint is continuous and fused at the junction."
+    },
+    {
+      "term": "Fillet gauge",
+      "definition": "A leaf gauge measuring fillet leg size and throat profile against specified sizes."
+    }
+  ],
+  "contentHtml": "<p>This is an <strong>in-person, supervised shop lab</strong> (26 hours across scheduled sessions). You will weld the flat and horizontal coupon series with the electrodes and settings from Lessons 1–4, under instructor observation, with every coupon logged and visually inspected. Lab credit requires instructor sign-off per coupon series — attendance alone earns nothing.</p>\n<p><strong>Series to complete (in order):</strong></p>\n<ol>\n<li><strong>Bead plate proficiency:</strong> padded plate, stringers and weaves, E7018 1/8 in., until ten consecutive stringers meet the width-consistency standard.</li>\n<li><strong>1F fillet:</strong> T-joint, 1/4-in. plate, 1/4-in. fillet in a single pass and 3/8-in. fillet in three passes; legs verified with a fillet gauge; one coupon sectioned or break-tested by the instructor.</li>\n<li><strong>1G groove:</strong> single-V butt joint on 3/8-in. plate, E6010 root (or E7018 root per instructor), E7018 fill and cap, root opening 1/16–3/32 in., root face 1/16 in. Cap reinforcement ≤1/8 in., no undercut beyond 1/32 in.</li>\n<li><strong>2F fillet:</strong> horizontal T-joint, stacked stringers, top-toe inspection emphasized.</li>\n<li><strong>2G groove:</strong> horizontal V-groove; passes stacked from the bottom shelf upward; the top pass is where the grade is won or lost.</li>\n</ol>\n<p><strong>Coupon log (required for every coupon):</strong> date, joint and position, material and thickness, electrode type/diameter/storage (oven), polarity, amperage per pass, pass count, interpass cleaning confirmation, visual result, and instructor initials. A coupon without a log is practice scrap, not evidence.</p>\n<p><strong>Visual acceptance used in this lab</strong> (aligned to AWS D1.1 principles, detailed in Module 8): no cracks (any length — reject), no surface porosity clusters, undercut ≤1/32 in. for this training standard, reinforcement within limits, fillet legs within −0/+1/16 in. of specified size, complete fusion at the toes as far as the eye can judge. Coupons that pass visual go forward as your baseline for the vertical/overhead lab; coupons that fail get cut, diagnosed with the instructor, and the diagnosis written in the log — that write-up is where the learning is.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A coupon welded without a completed log entry is treated as:",
+        "choices": [
+          "Full credit",
+          "Practice scrap, not evidence — the log ties the coupon to its settings and materials",
+          "Credit if photographed",
+          "The instructor's responsibility"
+        ],
+        "answerIndex": 1,
+        "rationale": "The coupon log is the record that makes a coupon count; without it there is no verifiable evidence.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Training visual limit for undercut in this lab is:",
+        "choices": [
+          "1/8 in.",
+          "1/32 in.",
+          "No limit",
+          "1/16 in. everywhere including cracks"
+        ],
+        "answerIndex": 1,
+        "rationale": "This lab holds undercut to ≤1/32 in. and rejects any crack regardless of size.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In the 2G groove, passes are sequenced:",
+        "choices": [
+          "Top down",
+          "Stacked from the bottom shelf upward, finishing with the top pass",
+          "Random order",
+          "Root last"
+        ],
+        "answerIndex": 1,
+        "rationale": "Horizontal groove passes stack bottom-up so each pass is supported by the one below.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 3/8-in. fillet with 1/8 E7018 is welded as:",
+        "choices": [
+          "One wide weave",
+          "Three passes: root centered, then low, then high",
+          "Two passes both high",
+          "A single stringer at maximum amperage"
+        ],
+        "answerIndex": 1,
+        "rationale": "The standard three-pass sequence fills the corner and both toes in order.",
+        "type": "recall"
+      },
+      {
+        "prompt": "When a coupon fails visual inspection, the required next step is:",
+        "choices": [
+          "Discard it quietly",
+          "Cut/diagnose it with the instructor and write the diagnosis in the log",
+          "Re-weld over the defect",
+          "Submit it anyway"
+        ],
+        "answerIndex": 1,
+        "rationale": "Failed coupons are diagnosed and documented — the written diagnosis is the training value.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "SMAW (Stick) Theory & Lab"
+}

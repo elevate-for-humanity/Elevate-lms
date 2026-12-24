@@ -1,0 +1,101 @@
+{
+  "slug": "culinary-professional-01-career-portfolio",
+  "moduleSlug": "culinary-professional-development",
+  "title": "Professionalism, Career Portfolio and the Working Kitchen",
+  "type": "lesson",
+  "durationMinutes": 600,
+  "hourCategory": "Professional Development & Certification Review",
+  "objectives": [
+    "Present for kitchen work to the professional standard: uniform, tools, hygiene, punctuality and communication",
+    "Build a career portfolio — résumé, station logs, certifications and references — from your program records",
+    "Describe the career ladder from prep cook to executive chef with the skills each step demands"
+  ],
+  "keyTerms": [
+    {
+      "term": "Stage (stahj)",
+      "definition": "A working trial or short unpaid/low-paid trial shift by which kitchens evaluate a cook and a cook evaluates a kitchen; its terms should be agreed in advance."
+    },
+    {
+      "term": "Knife roll standard",
+      "definition": "The professional's kit: chef's knife, paring, serrated, boning, steel, peeler, thermometer, tweezers and spoons — maintained, sharp and clean."
+    },
+    {
+      "term": "Professional communication",
+      "definition": "Call-backs, called 86s, early help requests and written hand-offs — the brigade's communication system treated as a personal standard, not a house rule."
+    },
+    {
+      "term": "Portfolio evidence",
+      "definition": "Station logs, yield records, photographs of plated work and certifications — documented proof of competence assembled during training."
+    },
+    {
+      "term": "Career ladder",
+      "definition": "Prep cook → line cook → station chef (chef de partie) → sous chef → executive chef, with pastry and garde manger as parallel tracks."
+    }
+  ],
+  "contentHtml": "<p>Professionalism in a kitchen is visible in the first ninety seconds: the uniform complete and clean, the knife roll stocked with sharp, maintained tools, the thermometer in the pocket, the station read before the first ticket. This lesson converts your training into a career asset. The portfolio is built from evidence you already generated in this program: signed station logs across twelve modules, yield tests with your name on them, costing worksheets, photographs of plated work taken at the pass (with the house's permission), and your certifications — ServSafe Food Handler and, on passing the manager examination, ServSafe Food Protection Manager, valid five years. The résumé translates the same evidence into the industry's language: stations run, covers served, techniques and cuisines, costing and inventory experience — verbs and numbers, not adjectives. The stage — the working interview — is how kitchens actually hire: you will be watched for exactly what this program trained: mise en place, knife work, cleanliness in cycles, communication, and how you take a correction. References come from instructors and supervisors who watched you work; the program chef instructor who signed your logs is the first of them, and the time to conduct yourself accordingly is every lab, not the last week.</p><h3>Scope and supervision</h3><p>Work in this lesson is performed in a supervised kitchen lab with an instructor present. Treat every time, temperature, and dimension in this lesson as a working standard you will be measured against with a thermometer, a ruler, a scale, and a clock — not as trivia. A passing quiz score shows you know the standard; the signed station log shows you met it with your hands. Both are required, and neither substitutes for the other. When you are unsure whether a product is safe or a cut is to size, the professional move is to ask before service, never after.</p><h3>Procedure — step by step</h3><ol><li>Arrive to the standard: uniform complete, apron clean, hair restrained, nails short, no prohibited jewelry, thermometer and tools in place — before the shift&#x27;s first task.</li><li>Maintain the knife roll weekly: edges honed, stones scheduled, thermometer calibrated, kit cleaned — the roll is inspected as part of this lesson&#x27;s lab.</li><li>Assemble the portfolio in order: certifications, résumé, station-log summary by module, yield and costing samples, plated-work photographs, references with contact information.</li><li>Write the résumé from evidence: each claim traceable to a log, a worksheet or a certificate in the same portfolio.</li><li>Prepare for the stage: research the house, arrive early with your roll, ask about the station&#x27;s standards before improvising, work clean, call back, and send a thank-you note within a day.</li><li>Map your next step on the ladder honestly: the skills the next role demands, the gaps your logs reveal, and the plan to close them.</li><li>Keep learning on the record: every new certification, stage and role is added to the portfolio as it happens — the file is a career habit, not a graduation project.</li></ol><h3>The numbers that govern this work</h3><p>Career numbers from the program's published pathway: prep and line cook roles in the Indianapolis market commonly post in the range this program's materials cite (line cook roughly $26,000–$40,000 by experience, sous chef $40,000–$55,000, executive chef $55,000–$80,000) — ranges, not promises, and your interview questions should test them against the actual house. ServSafe Manager certification is valid 5 years; Food Handler 3 years; CPR/AED 2 years — renewal dates belong on the portfolio's first page. A stage typically runs one shift; its terms (duration, pay if any, what you will be asked to do) are agreed before you arrive, and a stage that stretches into a week of unpaid full shifts is a fact about that kitchen worth weighing. Portfolio standard: no claim without evidence in the file — the same rule as every costing and menu claim in this program.</p><h3>Common errors and how a chef corrects them</h3><p>The professionalism errors are small and cumulative: the dull knife that announces its owner, the phone at the station, the correction argued instead of absorbed, the hand-off left verbal. Each is cheap to fix and expensive to repeat. The portfolio errors mirror the menu errors of the costing module: adjectives without evidence ('passionate team player') where the industry reads verbs and numbers ('ran sauté for 90-cover services; salmon variance investigated to portion drift'). And the interview error is interviewing the kitchen not at all — a cook who asks nothing about standards, volume and team learns the answers in the first month, at higher cost. Your logs make you unusual among applicants: you can prove what you can do. Keep them accurate, because their accuracy is the credential.</p><h3>Supervised lab assignment</h3><p>In the supervised lab you will present your assembled portfolio and knife roll for instructor inspection, deliver a two-minute professional introduction built from your evidence, and complete a mock stage evaluation on a live station — graded against the brigade's communication and cleanliness standards, and recorded as the module's sign-off.</p><p>Before you leave the station, complete the workbook section for Professionalism, Career Portfolio and the Working Kitchen, record every temperature, weight, and time the assignment asks for, and present the station log to your instructor for sign-off. Work that is not logged did not happen; work that is not signed was not verified.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A stage is:",
+        "choices": [
+          "A type of internship lasting a year",
+          "A working trial shift by which a kitchen evaluates a cook — terms agreed in advance",
+          "A classroom exam",
+          "A stage name for the pass"
+        ],
+        "answerIndex": 1,
+        "rationale": "The stage is the industry's real interview: mise, knife work, cleanliness, communication, response to correction.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The strongest résumé line for this program's graduate is:",
+        "choices": [
+          "'Passionate foodie and team player'",
+          "'Ran sauté station for 90-cover training services; maintained signed station logs across 12 modules including yield and costing work'",
+          "'Expert in all cuisines'",
+          "'Available immediately' as the only content"
+        ],
+        "answerIndex": 1,
+        "rationale": "Verbs and numbers traceable to evidence in the portfolio — the program's standard applied to a career.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "ServSafe Food Protection Manager certification is valid for:",
+        "choices": [
+          "2 years",
+          "3 years",
+          "5 years",
+          "Life"
+        ],
+        "answerIndex": 2,
+        "rationale": "Manager: 5 years. Food Handler: 3 years. CPR/AED: 2 years — renewals tracked on the portfolio's first page.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your thermometer reads 35°F in an ice slurry at a new job's first shift. You:",
+        "choices": [
+          "Say nothing — it is your first day",
+          "Calibrate it before service and mention it to your station lead as part of setup",
+          "Adjust readings mentally",
+          "Use the house's display instead"
+        ],
+        "answerIndex": 1,
+        "rationale": "Calibration is setup, and doing it visibly is professionalism — the same standard as every lab in this program.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A stage stretches into a fifth consecutive unpaid full shift. The professional reading is:",
+        "choices": [
+          "Normal — always accept",
+          "A fact about that kitchen to weigh; stage terms should have been agreed in advance",
+          "Proof you are hired",
+          "A reason to work slower"
+        ],
+        "answerIndex": 1,
+        "rationale": "Agree duration and terms before the stage; an open-ended unpaid arrangement is information about the house.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

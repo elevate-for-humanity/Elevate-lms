@@ -1,0 +1,113 @@
+{
+  "slug": "barber-history-02-professional-image-ethics",
+  "moduleSlug": "barber-history-professional-development",
+  "title": "Professional Image, Ethics and Conduct in the Barbershop",
+  "type": "lesson",
+  "durationMinutes": 160,
+  "hourCategory": "Barbering History & Professional Development",
+  "objectives": [
+    "Describe the elements of a professional image a client can verify in the first 60 seconds",
+    "Apply a code of ethics to pricing, tipping, confidentiality and product recommendations",
+    "Distinguish honest marketing claims from claims a barber may not make"
+  ],
+  "keyTerms": [
+    {
+      "term": "professional image",
+      "definition": "The total impression a barber presents: hygiene, dress, posture, language, station condition and punctuality."
+    },
+    {
+      "term": "ethics",
+      "definition": "The agreed standards of right conduct in a profession, beyond what law alone requires."
+    },
+    {
+      "term": "confidentiality",
+      "definition": "Keeping a client's personal information, service history and conversation private and unshared."
+    },
+    {
+      "term": "informed pricing",
+      "definition": "Telling the client the price of a service before it begins, including any add-on charges."
+    },
+    {
+      "term": "scope of practice",
+      "definition": "The services a licence legally permits; for barbers, grooming services on hair, beard and skin surface — not medical treatment."
+    }
+  ],
+  "contentHtml": "<p>Clients judge competence before the first cut. Research on service businesses is consistent: the first impression forms in seconds and is built from things entirely in your control — a clean station, disinfected tools laid out in order, your own grooming, a greeting that uses the client's name, and starting on time. A station with loose hair from the previous client tells the next client exactly how much care to expect, whatever your technical skill. Professional image is therefore not vanity; it is evidence, presented in advance, of the standard the service will meet.</p><p>Ethics is what you do when no rule is watching. The recurring tests in a barbershop are money and information. Money: quote the price before the service starts, charge what was quoted, and never invent an add-on at the till. A $35 cut agreed at the chair is a $35 cut at the register; if the client asks mid-service for a beard trim priced at $15, confirm the new total — $50 — before you pick up the trimmer. Information: what a client tells you in the chair stays in the chair, and the client record (signed competency M) is a professional document, not gossip material.</p><p>Product recommendations sit on the same line. Recommending a $18 pomade the client's hair actually needs is a service; pushing a $40 tonic with a claim it will 'regrow hair' is a false medical claim and outside your scope. You may describe what a cosmetic product does cosmetically — holds, shines, cleanses — and you must stop there. The shops that keep clients for decades are rarely the ones that sold the most product in week one; they are the ones whose word on price, time and results proved exact.</p><h3>The procedure</h3><ol><li>Before each client, run the 60-second station check: sweep, disinfect surfaces, lay out disinfected tools, fresh cape and neck strip ready, your own hands washed.</li><li>Greet by name, confirm the service and the price out loud before draping: 'Classic taper, $35 — correct?'</li><li>During the service, keep conversation professional: no other client's business, no shop gossip, no medical advice.</li><li>If you recommend a product, state what it does cosmetically, its price, and that the choice is the client's.</li><li>Close by confirming the charged amount equals the quoted amount, and record the service on the client card.</li></ol><h3>Worked example</h3><p>Worked example — the mid-service add-on. Quoted: haircut $35. Mid-cut the client asks for a beard trim ($15) and a line-up ($10). Unethical path: do both silently and present $60 at the till. Professional path: 'Happy to — that adds $25, so $60 total. Go ahead?' The client agrees with full information, or declines one item, and either way the register matches the conversation. The arithmetic is trivial; the trust is the product.</p><h3>Safety and scope</h3><p>Never make medical claims for services or products, never repeat a client's private information, and never let a discount, a friend or a busy Saturday move a sanitation step. Ethics failures in barbering are usually small and quiet — a skipped disinfection, a padded price — which is why the standard must hold when nobody is checking.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A client was quoted $35 for a cut and asks mid-service for a $15 beard trim. The ethical action is:",
+        "choices": [
+          "Add it silently and charge $50",
+          "Confirm the new $50 total before starting the trim",
+          "Do the trim free without mentioning it",
+          "Charge $50 but call it $35 plus a 'service fee'"
+        ],
+        "answerIndex": 1,
+        "rationale": "Informed pricing means the client agrees to the new total before the added service begins.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which product statement stays inside a barber's scope?",
+        "choices": [
+          "'This tonic will regrow your hair in 90 days'",
+          "'This pomade gives a firm hold and a matte finish for the style we cut today'",
+          "'This shampoo cures dandruff permanently'",
+          "'This oil treats scalp psoriasis'"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cosmetic claims (hold, finish, cleansing) are permitted; cure/regrowth claims are medical and out of scope.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Confidentiality in the barbershop means:",
+        "choices": [
+          "Never writing anything on a client card",
+          "Keeping client information and chair conversation private and unshared",
+          "Only sharing client stories with other barbers",
+          "Discussing clients only when they are absent"
+        ],
+        "answerIndex": 1,
+        "rationale": "Client information and conversation are private; the card file is a professional record, not material for stories.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which first-impression item is fully within the barber's control before a client sits down?",
+        "choices": [
+          "The client's mood",
+          "A swept station with disinfected tools laid out in order",
+          "The weather",
+          "The client's hair history"
+        ],
+        "answerIndex": 1,
+        "rationale": "Station condition, tool readiness, grooming and punctuality are the controllable evidence of your standard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "CALCULATION: Quoted services: cut $35, beard trim $15, line-up $10. The client declines the line-up after you confirm prices. The correct charge is:",
+        "choices": [
+          "$60",
+          "$35",
+          "$50",
+          "$45"
+        ],
+        "answerIndex": 2,
+        "rationale": "35 + 15 = 50; the declined $10 line-up is not charged.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "SCENARIO: A regular tells you, in confidence, about a medical diagnosis while in your chair. At the next appointment his friend asks what is 'wrong with him.' You should:",
+        "choices": [
+          "Share it — the friend is clearly concerned",
+          "Say you don't discuss clients' private matters",
+          "Confirm only part of it",
+          "Write it on the client card so staff know"
+        ],
+        "answerIndex": 1,
+        "rationale": "Chair conversation is confidential; the correct move is a polite refusal to discuss another client.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

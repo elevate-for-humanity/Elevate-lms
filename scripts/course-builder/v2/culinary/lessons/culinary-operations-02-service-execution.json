@@ -1,0 +1,105 @@
+{
+  "slug": "culinary-operations-02-service-execution",
+  "moduleSlug": "culinary-kitchen-operations",
+  "title": "Service Execution: Tickets, Timing and the Pass",
+  "type": "lesson",
+  "durationMinutes": 2100,
+  "hourCategory": "Kitchen Operations, Stations & Service",
+  "objectives": [
+    "Read a ticket completely and fire courses so all items of a course land together",
+    "Communicate by call-back discipline and manage ticket times against station standards",
+    "Plate to the house standard — temperature, saucing, rim, garnish — and recover from errors honestly"
+  ],
+  "keyTerms": [
+    {
+      "term": "Firing",
+      "definition": "Starting the cooking of an item or course at the calculated moment so it finishes with its course-mates."
+    },
+    {
+      "term": "Call-back",
+      "definition": "Repeating an order or instruction aloud to confirm it was heard and understood — the kitchen's closed-loop communication."
+    },
+    {
+      "term": "The pass",
+      "definition": "The heated shelf/counter where plates are finished, checked by the expo and picked up by servers — the kitchen's quality gate."
+    },
+    {
+      "term": "Selling (calling for pickup)",
+      "definition": "The expo's call that a table's food is complete and ready to run — food is run immediately, never left to die in the window."
+    },
+    {
+      "term": "On the fly",
+      "definition": "An item fired immediately out of sequence — for a dropped plate, an allergy remake or a VIP correction — announced so the whole line knows."
+    },
+    {
+      "term": "Dying in the window",
+      "definition": "Finished food losing quality while waiting for pickup or for a course-mate — the timing failure the firing calculation exists to prevent."
+    }
+  ],
+  "contentHtml": "<p>Service is arithmetic performed aloud. A ticket is read in full before anything is fired — proteins, temperatures, modifications, allergens — because the ticket's longest item sets the course's clock: on a table ordering a well-done steak (18 minutes), a medium-rare steak (10) and a salmon (8), the well-done fires first, the medium-rare at minute 8, the salmon at minute 10, and all three meet at the pass at minute 18. Fire everything at once and the salmon dies in the window; fire in ticket order without math and the steaks never meet. Communication is the mechanism: the expo calls the order, stations call back what they heard — closed-loop, every time — and times are called as warnings ('five minutes on table 12') rather than discovered as failures. Plating is the last quality gate and it is standardized: hot food on hot plates, protein placed to the house position, sauce under or over per the dish's spec — never drowning — rim wiped, garnish as a component, and the expo's final check against the ticket, including the allergen flag, before the plate is sold. Errors in service are handled by a hierarchy: an allergen remake outranks everything and is fired on the fly with fresh pans and utensils; a dropped plate is re-fired immediately and announced; a wrong temperature is re-cooked honestly rather than disguised — a steak flashed to fake a temperature it does not have is a lie served on a plate.</p><h3>Scope and supervision</h3><p>Nothing in this program certifies you to cook for the public on the strength of an online lesson. Competencies in this course are signed off in person, at the station, by the program chef instructor, after repeated supervised practice. This lesson gives you the language, the numbers, and the sequence so your lab time is spent cooking instead of guessing. Read it before the lab, bring your station log, and expect to be corrected — correction at the bench is how cooks are made, and it is recorded as progress, not failure.</p><h3>Procedure — step by step</h3><ol><li>Read the whole ticket before touching a pan: items, temperatures, modifications, allergens, course structure, table and time in.</li><li>Compute the fire order from the longest item backward; announce the plan to the expo and call back every order you receive, verbatim, before starting.</li><li>Fire in the computed sequence, calling times as you go (&#x27;firing salmon, table 12, eight minutes&#x27;) so the pass can choreograph pickups and courses.</li><li>Hold nothing finished hostage: if a course-mate is delayed, tell the expo immediately — the decision to hold, re-fire or split the course belongs to the pass, not to a silent station.</li><li>Plate to spec: plate temperature matched to the food, protein positioned, sauce placed by the dish&#x27;s standard, rim wiped, garnish fresh and relevant — then present to the expo without leaving the station&#x27;s post unless assigned.</li><li>On an allergen ticket: stop, confirm the allergen with the expo, fresh gloves, washed hands, clean pans and utensils, separate plating — the remake is fired on the fly and walked to the pass by the cook if directed.</li><li>Recover errors at once and aloud: dropped, wrong, or cold food is announced, re-fired on the fly, and the table&#x27;s server is informed by the expo with an honest time.</li></ol><h3>The numbers that govern this work</h3><p>Timing standards used in training service: appetizers out in 8–12 minutes, entrées 15–20, desserts 5–8; a course's items land within 2 minutes of each other. Protein clocks for the fire calculation (from the proteins module): salmon about 8–10 minutes by thickness, chicken breast sauté 10–12, medium-rare steak 8–10 plus rest, well-done steak 16–20, pork chop 12–14 to 145°F plus rest. Resting is inside the calculation: a steak ordered with a 6-minute rest is fired 6 minutes earlier than its plate time, not rested at the pass while the table waits. Window discipline: a completed plate's quality window is about 2–3 minutes before fried items soften, sauces skin and greens wilt — which is why 'selling' a table is a call for immediate running, and why servers are part of the timing system, not an audience for it.</p><h3>Common errors and how a chef corrects them</h3><p>The service errors are choreography errors. Firing in the order items are read, rather than by their clocks, is the beginner's signature and the window fills with dying food. The second is the unannounced problem — a station quietly re-firing a dropped plate while the expo sells a course that no longer exists; every failure is called the second it is known, because the pass can only choreograph the truth. The third is plating drift under pressure: rims unwiped, sauce migrating, garnish forgotten — the spec is the spec at ticket one and ticket one hundred, and the expo's check exists to hold it. And the gravest error is the allergen shortcut: the same pan 'wiped out' for an allergy remake. That is never a judgment call; it is a stop, a wash, fresh tools, and a fresh fire, every time.</p><h3>Supervised lab assignment</h3><p>In the supervised lab you will run a full simulated service: multi-course tickets with mixed temperatures and one allergen flag, fired by computed sequence under expo direction, with ticket times recorded per course. The debrief reviews the timing log plate by plate — where the math held, where it broke, and what the call should have been — for instructor sign-off.</p><p>Before you leave the station, complete the workbook section for Service Execution: Tickets, Timing and the Pass, record every temperature, weight, and time the assignment asks for, and present the station log to your instructor for sign-off. Work that is not logged did not happen; work that is not signed was not verified.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Table 12: well-done steak (18 min), medium-rare steak (10), salmon (8). Correct firing is:",
+        "choices": [
+          "Fire all three at once",
+          "Well-done first; medium-rare at minute 8; salmon at minute 10 — all land at minute 18",
+          "Salmon first, steaks later",
+          "In the order printed on the ticket"
+        ],
+        "answerIndex": 1,
+        "rationale": "The longest item sets the clock; everything else fires backward from the landing time.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Call-back discipline means:",
+        "choices": [
+          "Calling the server back to the kitchen",
+          "Repeating an order aloud to confirm it was heard and understood before starting",
+          "Calling out when you leave the station",
+          "Phoning the supplier"
+        ],
+        "answerIndex": 1,
+        "rationale": "Closed-loop communication: the expo calls, the station repeats verbatim, then cooks.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An allergen remake is fired:",
+        "choices": [
+          "After the current tickets, carefully",
+          "On the fly, outranking everything, with washed hands, fresh gloves, clean pans and utensils",
+          "In the same pan, wiped out",
+          "Only by the expo"
+        ],
+        "answerIndex": 1,
+        "rationale": "Allergen remakes are a stop-and-reset: new tools, new pan, immediate fire, announced to the line.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A finished plate's quality window in the pass is about:",
+        "choices": [
+          "15 minutes",
+          "2–3 minutes before fried items soften, sauces skin and greens wilt",
+          "30 seconds",
+          "Unlimited under a heat lamp"
+        ],
+        "answerIndex": 1,
+        "rationale": "The window is minutes, not a holding strategy — completed tables are run immediately.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A steak comes back as undercooked. The honest recovery is:",
+        "choices": [
+          "Flash it and re-serve without comment",
+          "Re-cook or re-fire it properly, announce the delay to the expo with an honest time",
+          "Microwave it",
+          "Send a different table's steak"
+        ],
+        "answerIndex": 1,
+        "rationale": "Errors are announced and fixed properly; a disguised re-serve is a lie on a plate.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

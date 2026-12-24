@@ -1,0 +1,161 @@
+{
+  "slug": "hvac-heatpumps-checkpoint",
+  "moduleSlug": "hvac-heat-pumps-defrost-systems",
+  "title": "Checkpoint: Heat Pumps & Defrost Systems",
+  "type": "checkpoint",
+  "durationMinutes": 270,
+  "hourCategory": "Heat Pumps & Defrost Systems",
+  "objectives": [
+    "Demonstrate reversing-valve, COP, balance-point, and defrost fluency across the module",
+    "Score at least 80%; review the lesson behind any missed question before retaking",
+    "Explain defrost and aux staging to a homeowner in plain language with the cycle's numbers attached"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A module gate of at least 10 questions drawn from the whole module; 80% is required to proceed."
+    },
+    {
+      "term": "Mode discipline",
+      "definition": "Judging every heat-pump component in the mode the complaint is about."
+    },
+    {
+      "term": "Thermal balance point",
+      "definition": "The outdoor temperature where heat-pump capacity equals the house's heat loss."
+    },
+    {
+      "term": "Demand defrost",
+      "definition": "Defrost initiated by measured frost penalty rather than by a clock alone."
+    },
+    {
+      "term": "Emergency heat",
+      "definition": "Strips-only operation with the compressor locked out, at COP 1.0 cost."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers the Heat Pumps & Defrost Systems module: the reversed cycle and reversing-valve diagnosis, COP calculation, capacity versus outdoor temperature, the balance point, defrost initiation and termination, demand versus time-temperature controls, aux-heat staging economics, and emergency heat. Below 80%, return to the lesson behind each miss and retake.</p> Every question on this gate is drawn from the module's stated numbers and procedures, and the remediation path for a miss is the lesson that taught it — return there first, then retake.",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In cooling mode the outdoor coil is the:",
+        "choices": [
+          "Evaporator",
+          "Condenser",
+          "Accumulator",
+          "Metering device"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cooling is the standard AC arrangement.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A unit delivers 30,708 BTU/hr of heat while drawing 3.0 kW. Its COP is:",
+        "choices": [
+          "3.0",
+          "1.0",
+          "10.2",
+          "0.33"
+        ],
+        "answerIndex": 0,
+        "rationale": "30,708 ÷ (3.0 × 3,412) = 30,708 ÷ 10,236 = 3.0.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The thermal balance point is where:",
+        "choices": [
+          "The thermostat is set",
+          "Heat-pump capacity exactly equals the house's heat loss",
+          "Defrost begins",
+          "The valve shifts"
+        ],
+        "answerIndex": 1,
+        "rationale": "Capacity line crosses loss line.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Frost forms worst in heating at outdoor temperatures around:",
+        "choices": [
+          "60–70°F",
+          "25–35°F with humidity",
+          "−10°F and dry",
+          "Above 45°F always"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cold coil + moist air in that band frosts fastest.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Demand defrost initiates based on:",
+        "choices": [
+          "A fixed clock only",
+          "Measured performance loss from frost (coil-to-air temperature spread)",
+          "The customer's call",
+          "Random intervals"
+        ],
+        "answerIndex": 1,
+        "rationale": "Demand controls measure the frost penalty.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A reversing-valve suction-tube ΔT of 11°F (limit ~3°F) means:",
+        "choices": [
+          "Healthy valve",
+          "Internal leak across the valve",
+          "Low charge only",
+          "A dirty coil"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hot gas bleeding across raises the ΔT.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Emergency heat mode:",
+        "choices": [
+          "Uses the compressor at high speed",
+          "Locks out the compressor and runs strips only, at COP 1.0 cost",
+          "Is the most efficient mode",
+          "Disables the thermostat"
+        ],
+        "answerIndex": 1,
+        "rationale": "Emergency heat is strips-only backup.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Aux strips during defrost serve to:",
+        "choices": [
+          "Defrost the coil",
+          "Temper supply air while the cycle is reversed",
+          "Protect the compressor from cold",
+          "Raise suction pressure"
+        ],
+        "answerIndex": 1,
+        "rationale": "They mask the temporary cooling indoors.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A bi-flow filter-drier is required on heat pumps because:",
+        "choices": [
+          "It is cheaper",
+          "Refrigerant flows through the liquid line in both directions across modes",
+          "It filters air too",
+          "Code requires two driers"
+        ],
+        "answerIndex": 1,
+        "rationale": "One-way driers become restrictions in a heat pump.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Strips locked out above the balance point but available in defrost describes:",
+        "choices": [
+          "Broken controls",
+          "Correct aux-heat staging",
+          "Emergency heat",
+          "A stuck valve"
+        ],
+        "answerIndex": 1,
+        "rationale": "Staging supplements; defrost tempering always available.",
+        "type": "recall"
+      }
+    ]
+  }
+}

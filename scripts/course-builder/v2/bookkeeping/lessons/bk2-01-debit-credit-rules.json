@@ -1,0 +1,105 @@
+{
+  "slug": "bk2-01-debit-credit-rules",
+  "moduleSlug": "bk-m02-recording",
+  "title": "Debit and Credit Rules: The Normal Balance of Every Account",
+  "type": "lesson",
+  "durationMinutes": 420,
+  "hourCategory": "Recording Transactions: Journals, Ledgers & the Trial Balance",
+  "objectives": [
+    "State the normal balance of each of the five account types from memory",
+    "Determine whether a transaction debits or credits a given account",
+    "Prove total debits equal total credits for a multi-line entry"
+  ],
+  "keyTerms": [
+    {
+      "term": "Debit",
+      "definition": "The left side of an account entry. Debits increase assets and expenses, and decrease liabilities, equity, and revenue."
+    },
+    {
+      "term": "Credit",
+      "definition": "The right side of an account entry. Credits increase liabilities, equity, and revenue, and decrease assets and expenses."
+    },
+    {
+      "term": "Normal balance",
+      "definition": "The side \u2014 debit or credit \u2014 on which an account's balance normally grows."
+    },
+    {
+      "term": "Double-entry bookkeeping",
+      "definition": "Every transaction is recorded with at least one debit and one credit, and total debits always equal total credits."
+    },
+    {
+      "term": "Contra account",
+      "definition": "An account that offsets its parent account with the opposite normal balance, e.g., Accumulated Depreciation or Sales Returns."
+    },
+    {
+      "term": "T-account",
+      "definition": "A simple two-sided diagram used to trace debits and credits through one account."
+    }
+  ],
+  "contentHtml": "<p>Debit does not mean increase and credit does not mean decrease. Debit means left, credit means right, and what each side does depends entirely on the account type. Assets and expenses grow on the debit side. Liabilities, equity, and revenue grow on the credit side. Learn it as one picture: draw a line, put Assets and Expenses on the debit-increase side, and Liabilities, Equity, and Revenue on the credit-increase side. Every journal entry in this course \u2014 and in the certification exams \u2014 is just this rule applied carefully. If you hesitate on a new account, ask one question: is this something the business owns or spent (debit-normal), or something it owes, owns as a claim, or earned (credit-normal)?</p><h3>How it works</h3><p>Trace a week through T-accounts. Start: Cash has a $5,000 debit balance. Monday, the business performs $1,800 of services on account: debit Accounts Receivable $1,800, credit Service Revenue $1,800 \u2014 an asset and revenue both grow, each on its normal side. Wednesday it pays $650 rent: debit Rent Expense $650, credit Cash $650 \u2014 cash now shows $5,000 \u2212 $650 = $4,350 debit. Friday the customer pays $1,000 toward the receivable: debit Cash $1,000, credit Accounts Receivable $1,000; cash rises to $5,350 and receivables fall to $800. Notice that 'credit cash' decreased an asset, while 'credit revenue' increased revenue \u2014 the word credit did opposite things because the accounts live on opposite sides of the equation. That is why professionals never say 'credit means good' or 'debit means bad.'</p><h3>Worked example \u2014 follow the numbers</h3><p>Prove a compound entry balances. The business buys a $9,600 copier, paying $2,600 down and financing $7,000. Debits: Equipment $9,600. Credits: Cash $2,600 and Notes Payable $7,000. Total credits = $2,600 + $7,000 = $9,600. Debits $9,600 = credits $9,600, so the entry may be posted. Now check the equation: assets change by +$9,600 (equipment) \u2212 $2,600 (cash) = +$7,000, and liabilities rise $7,000. Balanced. Run both proofs \u2014 debits equal credits, and the equation still balances \u2014 on every compound entry you write; each proof catches a different class of mistake.</p><h3>Procedure</h3><ol><li>Name each account affected and state its type before choosing a side.</li><li>Write the debit lines first, then the credit lines, indenting credits.</li><li>Add each column and confirm total debits equal total credits before posting.</li><li>Re-check the accounting equation after any entry touching three or more accounts.</li><li>When an entry will not balance, re-derive each account's normal balance instead of forcing a plug figure.</li></ol><h3>Common errors and how to catch them</h3><p>The most damaging habit is posting a 'plug' \u2014 an unexplained amount to a miscellaneous account to force balance. A plug hides the real error and poisons every later report. The second common error is debiting an expense when a prepaid asset should be debited: paying $1,440 for a year of insurance is debit Prepaid Insurance $1,440, credit Cash $1,440; only $120 a month becomes Insurance Expense as time passes. If you debit the whole $1,440 to expense, month one is overstated by $1,320 and the next eleven months are understated.</p><p><strong>Scope and honesty:</strong> this lesson teaches the bookkeeping procedure and the arithmetic behind it. Passing the quiz shows you understand the procedure on paper; it does not by itself establish practical competence on a live set of books. Competence is proven when you complete the workbook drills and the module simulations accurately, with source documents, under the same rules you would follow for a real client or employer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which account has a credit normal balance?",
+        "choices": [
+          "Prepaid Rent",
+          "Service Revenue",
+          "Wages Expense",
+          "Equipment"
+        ],
+        "answerIndex": 1,
+        "rationale": "Revenue grows with credits. Assets and expenses are debit-normal.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A business pays $480 cash for office supplies it will use over the next four months. The correct entry is:",
+        "choices": [
+          "Debit Supplies Expense $480; Credit Cash $480",
+          "Debit Supplies (asset) $480; Credit Cash $480",
+          "Debit Cash $480; Credit Supplies $480",
+          "Debit Office Expense $480; Credit Supplies $480"
+        ],
+        "answerIndex": 1,
+        "rationale": "Unused supplies are an asset; the expense is recognized as they are consumed.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "An entry debits Equipment $9,600 and credits Cash $2,600. What credit amount to Notes Payable makes it balance?",
+        "choices": [
+          "$12,200",
+          "$2,600",
+          "$7,000",
+          "$9,600"
+        ],
+        "answerIndex": 2,
+        "rationale": "Credits must total $9,600; $9,600 \u2212 $2,600 = $7,000.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "'Credit Cash $650' in the rent entry decreased the Cash account because:",
+        "choices": [
+          "Credits always decrease accounts",
+          "Cash is an asset with a debit normal balance, so a credit moves it down",
+          "Rent is a liability",
+          "The entry was reversed"
+        ],
+        "answerIndex": 1,
+        "rationale": "A credit to a debit-normal account reduces its balance.",
+        "type": "recall"
+      },
+      {
+        "prompt": "What should you do when an entry's debits exceed its credits by $120?",
+        "choices": [
+          "Plug $120 to Miscellaneous Expense",
+          "Re-derive each line from the source document and normal balances until the difference is found",
+          "Delete the entry",
+          "Post it anyway; the trial balance will fix it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Never plug. The difference is a real error with a findable cause.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

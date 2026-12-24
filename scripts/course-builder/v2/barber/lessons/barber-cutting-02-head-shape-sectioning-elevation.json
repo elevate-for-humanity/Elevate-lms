@@ -1,0 +1,117 @@
+{
+  "slug": "barber-cutting-02-head-shape-sectioning-elevation",
+  "moduleSlug": "barber-hair-cutting-techniques",
+  "title": "Head Shape, Sectioning and Elevation: The Geometry of the Haircut",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "hourCategory": "Hair Cutting Theory, Tool Safety & Techniques",
+  "objectives": [
+    "Analyse head shape using Module 2 landmarks and identify where to add or remove visual weight",
+    "Section hair for cutting (horseshoe/partings) and state the four sectioning controls: elevation, over-direction, finger angle, tension",
+    "Cut the three fundamental elevations — 0° (blunt), 45° (graduation), 90° (layering) — and predict each result"
+  ],
+  "keyTerms": [
+    {
+      "term": "elevation",
+      "definition": "The angle hair is held from the head while cutting: 0° builds weight (blunt), 45° builds graduation, 90° creates uniform layers, 180° creates long layers/inversion."
+    },
+    {
+      "term": "over-direction",
+      "definition": "Pulling hair away from its natural fall to a cutting position — used to preserve length in a direction or build weight where hair is pulled from."
+    },
+    {
+      "term": "finger / cutting angle",
+      "definition": "The angle of the fingers (and shears) relative to the head, which sets the line the cut follows — diagonal forward/back changes the shape's direction."
+    },
+    {
+      "term": "horseshoe section",
+      "definition": "The U-shaped parting over the parietal ridge that separates the top of the head from the sides and back for most men's cuts."
+    },
+    {
+      "term": "natural fall",
+      "definition": "The position hair occupies with gravity and growth pattern, unelevated — the reference every elevation is measured against."
+    },
+    {
+      "term": "weight line",
+      "definition": "The point of maximum fullness in a shape, placed by elevation and finger angle; moving it is the core correction in most cut fixes."
+    }
+  ],
+  "contentHtml": "<p>Every haircut is a shape built on a skull (Module 2), and the shape is controlled by four variables you can name and repeat. Elevation is the master variable: hair cut at 0° elevation — hanging in natural fall — builds maximum weight and a blunt line; at 45° it stacks into graduation, the shape of classic tapers and stacked backs; at 90° from the head it produces uniform layers that remove weight evenly; at 180°, pulled straight up and over, it creates the long top layers of disconnected and textured shapes. The same shears, the same client — the elevation alone decides whether the result is a wall, a wedge or a cloud.</p><p>Sectioning makes elevation repeatable. The horseshoe parting — a U running over the parietal ridge from temple to temple around the back — separates the top plane from the sides on most men's work, because the two planes are cut with different elevations and often different tools. Within a plane, subsections are taken at a consistent thickness (about ¼–½ inch) so each new subsection can be checked against the previous one — the travelling guide. Over-direction then moves length where you want it: hair pulled forward and cut preserves length toward the front; hair pulled back preserves it toward the back. Finger angle sets the line: fingers held parallel to the desired line, with diagonal angles pushing the shape's direction forward or back.</p><p>Head-shape analysis tells the geometry where to go. A flat occipital area needs weight left or built (lower elevation, less removal over the flat zone); a strong crown whorl needs length to lie down; a narrow head can carry more top weight, a wide head usually wants the sides kept closer. Tension is the quiet fourth control: consistent, moderate tension gives a true line; uneven tension — tighter on one side — builds an uneven cut that only appears when the hair dries and relaxes. Work the four controls consciously for your first thousand cuts and they become the instincts older barbers call 'eye.'</p><h3>The procedure</h3><ol><li>Part a mannequin into a horseshoe section and clip the top away; state which plane each side of the parting belongs to.</li><li>Cut three swatch panels at 0°, 45° and 90° elevation and compare the resulting shapes and weight lines.</li><li>Demonstrate over-direction: cut one panel pulled forward and one in natural fall, and measure the length difference at the front edge.</li><li>Analyse a partner's head shape: name one flat zone, one prominence and the crown whorl direction, and write the elevation plan each feature produces.</li><li>Cut a full side panel using a travelling guide, ¼–½-inch subsections, consistent tension — then check the dried result for line truth.</li></ol><h3>Worked example</h3><p>Worked example — the flat back. A client's occipital area is flat, so a uniform 90° layer cut makes the back of his head look caved in once dry. The geometric fix: over the flat zone, drop elevation toward 45° and leave the guide slightly longer, building a graduation that fakes the missing curve; blend into the 90° work above and below. Nothing about the tools changed — the shape was corrected by placing weight where the skull did not provide it. That is head-shape analysis earning its keep.</p><h3>Safety and scope</h3><p>Geometry never overrides the client in the chair: confirm length with the client before the first cut (show the length on a comb, in inches), re-confirm before any dramatic change, and remember that wet hair reads about ¼ inch longer than dry — curly hair considerably more. A shape can be adjusted; removed length cannot be returned.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Hair cut at 45° elevation produces:",
+        "choices": [
+          "A blunt, maximum-weight line",
+          "Graduation — stacked weight",
+          "Uniform layers",
+          "Disconnection"
+        ],
+        "answerIndex": 1,
+        "rationale": "0° = blunt weight, 45° = graduation, 90° = uniform layers.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The horseshoe section separates:",
+        "choices": [
+          "The fringe from the crown",
+          "The top plane from the sides and back, parting over the parietal ridge",
+          "Wet hair from dry hair",
+          "The left side from the right"
+        ],
+        "answerIndex": 1,
+        "rationale": "The horseshoe runs over the parietal ridge, dividing the planes most men's cuts treat differently.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Over-direction is used to:",
+        "choices": [
+          "Dry hair faster",
+          "Preserve length in the direction hair is pulled from, or build weight where needed",
+          "Sharpen shears",
+          "Replace sectioning"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pulling hair from its natural fall to the cut position moves length and weight deliberately.",
+        "type": "recall"
+      },
+      {
+        "prompt": "CALCULATION: Wet hair is cut to hang exactly 4 inches at the nape. Allowing for the standard wet-to-dry difference of about ¼ inch on straight hair, the dried length will read about:",
+        "choices": [
+          "4¼ inches",
+          "4 inches",
+          "3¾ inches",
+          "3½ inches"
+        ],
+        "answerIndex": 2,
+        "rationale": "Wet hair reads ~¼ inch longer; dried, the same cut measures about 3¾ inches.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A flat occipital area is corrected geometrically by:",
+        "choices": [
+          "Cutting it shortest of all",
+          "Lowering elevation toward 45° over the flat zone and leaving the guide longer to build the missing curve",
+          "Using a higher guard",
+          "Ignoring it — shape evens out"
+        ],
+        "answerIndex": 1,
+        "rationale": "Built graduation fakes the curve the skull does not provide.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "SCENARIO: A dried cut shows one side visibly shorter although both were cut to the same guide. The most likely control failure was:",
+        "choices": [
+          "The shears",
+          "Uneven tension between sides during cutting",
+          "The client's hair colour",
+          "The chair height"
+        ],
+        "answerIndex": 1,
+        "rationale": "Uneven tension builds an uneven cut that only appears when hair dries and relaxes.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

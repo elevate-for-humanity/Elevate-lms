@@ -1,0 +1,113 @@
+{
+  "slug": "barber-exam-01-written-exam-strategy",
+  "moduleSlug": "barber-licensing-exam-prep",
+  "title": "The Written Examination: Subject Map and Study System",
+  "type": "lesson",
+  "durationMinutes": 160,
+  "hourCategory": "Licensing Exam Preparation",
+  "objectives": [
+    "Map the theory examination's subject areas to this course's modules and weight study time by the RTI outline",
+    "Apply the study system: spaced review, practice questions under time, and error-log review",
+    "Use examination technique: reading for what is asked, eliminating distractors, and managing 100 questions in the allotted session"
+  ],
+  "keyTerms": [
+    {
+      "term": "examination blueprint",
+      "definition": "The test-maker's subject weighting; your study map mirrors it through the RTI outline — the 60-hour subjects (anatomy, hair/scalp) and 40-hour infection control dominate the course and the paper alike."
+    },
+    {
+      "term": "spaced review",
+      "definition": "Studying material in repeated, expanding intervals (1 day, 3 days, 1 week, 3 weeks) — the schedule that moves facts into long-term memory far better than a single cram."
+    },
+    {
+      "term": "error log",
+      "definition": "The written record of every practice question missed, with the correct fact and the reason for the miss — the highest-value study document you own."
+    },
+    {
+      "term": "distractor",
+      "definition": "A wrong answer option designed to attract a specific misunderstanding; eliminating two distractors doubles your odds on a genuine guess."
+    },
+    {
+      "term": "passing standard",
+      "definition": "Per the program credential file: 100 questions, 75 to pass — a standard that rewards breadth (no subject at zero) over perfection in one area."
+    }
+  ],
+  "contentHtml": "<p>The theory examination is not a surprise attack; it is a sample of the same body of knowledge this course is built from, weighted roughly as the RTI outline weights it. Anatomy/physiology and hair/scalp theory carry 60 hours each, infection control 40 — together 160 of your 260 hours — and a sensible study plan spends its hours in the same proportions rather than re-reading favourite topics. Cutting theory, law, business and history divide the remainder. Module 8's checkpoint and the course final examination are built to the same map, so your scores in this module are a genuine readiness signal, not a rehearsal of unrelated trivia.</p><p>The study system that works is boring and mechanical. Spaced review: every topic is revisited at expanding intervals — a day later, three days, a week, three weeks — because memory consolidates on retrieval, not on exposure. Practice questions are taken under time (the real paper's pace works out near a minute a question across 100 questions) and every miss goes into the error log with the correct fact and the reason: didn't know it, misread the question, or fell for a distractor. The reason matters — 'didn't know' sends you back to a lesson; 'misread' sends you to technique; 'distractor' sends you to the concept's boundary cases. A week of error-log study repairs more marks than a month of re-reading notes.</p><p>In the room, technique protects knowledge. Read the stem for exactly what is asked — the words 'first,' 'most,' 'except' reverse questions silently. Answer in passes: certain answers first, flagged guesses second, and never leave a blank, because an unanswered question is a guaranteed miss while a narrowed guess (two distractors eliminated) is a coin you should always flip. Track the clock in blocks of 25 questions. And protect the night before and the morning: sleep is a study technique, arriving early with identification and documents in order is a logistics technique, and both are worth marks that no cram can buy back.</p><h3>The procedure</h3><ol><li>Build your study map: allocate the next four weeks of study hours in the RTI proportions (60/60/40/60/10/10/10/10).</li><li>Start the error log today: enter every missed question from this module's checkpoint with fact and miss-reason.</li><li>Take a 25-question timed block at one minute per question; score it; log every miss.</li><li>Practise the two-pass technique on a mixed block: certain answers, flagged returns, no blanks.</li><li>Write your examination-day logistics list: documents, identification, arrival time, sleep plan.</li></ol><h3>Worked example</h3><p>Worked example — reading the error log. After three practice blocks, a student's log shows 22 misses: 4 'didn't know' (all in anatomy vessels/nerves), 11 'misread' (mostly 'except' questions answered as if straightforward), 7 'distractor' (all on disinfection levels — sanitise vs disinfect vs sterilise). The study prescription writes itself: one anatomy review session, a technique rule (circle the reversing word before answering), and one focused lesson re-read on control levels. Without the log, the same student would have 'studied everything' and repaired nothing in particular.</p><h3>Safety and scope</h3><p>Honesty rules apply to examinations as to records: no unauthorised materials, no assistance, no misrepresentation — an examination offence ends careers before they start, and the board's discipline for it is not a warning. Prepare so thoroughly that the honest path is also the easy one.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Study time should be weighted primarily by:",
+        "choices": [
+          "Your favourite topics",
+          "The RTI outline's proportions — the 60/60/40-hour subjects dominate",
+          "Alphabetical order",
+          "Whatever the last lesson covered"
+        ],
+        "answerIndex": 1,
+        "rationale": "Anatomy, hair/scalp (60 each) and infection control (40) are 160 of 260 hours — study follows the map.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An error log entry should record:",
+        "choices": [
+          "Only the question number",
+          "The correct fact and the reason for the miss (didn't know / misread / distractor)",
+          "How unfair the question was",
+          "Nothing — move on"
+        ],
+        "answerIndex": 1,
+        "rationale": "The miss-reason prescribes the repair: lesson, technique, or boundary cases.",
+        "type": "recall"
+      },
+      {
+        "prompt": "On a question where you can eliminate two of four options, you should:",
+        "choices": [
+          "Leave it blank",
+          "Always answer — a narrowed guess is far better than a guaranteed miss",
+          "Choose the longest option by rule",
+          "Skip it permanently"
+        ],
+        "answerIndex": 1,
+        "rationale": "No blanks: eliminating two distractors makes the guess a coin worth flipping.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "CALCULATION: A 100-question paper taken at a steady one minute per question, in blocks of 25, gives a pacing checkpoint at 50 questions of:",
+        "choices": [
+          "25 minutes",
+          "50 minutes elapsed",
+          "75 minutes",
+          "Pacing cannot be tracked"
+        ],
+        "answerIndex": 1,
+        "rationale": "50 questions × 1 minute = 50 minutes at the halfway checkpoint.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The words in a stem that most often reverse a question's meaning are:",
+        "choices": [
+          "'the' and 'a'",
+          "'first,' 'most,' and 'except'",
+          "Brand names",
+          "Numbers"
+        ],
+        "answerIndex": 1,
+        "rationale": "Reversing words change what is asked; circle them before answering.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: The night before the examination, a friend offers to sell you 'the actual questions.' You:",
+        "choices": [
+          "Buy them — everyone needs an edge",
+          "Decline — examination offences end careers before they start; your error log is the honest edge",
+          "Buy but don't use them",
+          "Ask for a discount"
+        ],
+        "answerIndex": 1,
+        "rationale": "Unauthorised materials are a career-ending offence, not a shortcut.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

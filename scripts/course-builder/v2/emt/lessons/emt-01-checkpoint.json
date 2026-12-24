@@ -1,0 +1,185 @@
+{
+  "slug": "emt-01-checkpoint",
+  "moduleSlug": "emt-ems-systems",
+  "title": "Module 1 Checkpoint: EMS Systems, Law, and Safety",
+  "type": "checkpoint",
+  "durationMinutes": 150,
+  "hourCategory": "EMS Systems, Safety & Professional Practice",
+  "objectives": [
+    "Demonstrate mastery of EMS system structure, consent and negligence law, and responder safety from Module 1.",
+    "Apply the standard of care and the four elements of negligence to documentation and handoff decisions.",
+    "Select PPE and scene actions that reflect the fixed safety order: self, crew, patient, bystanders."
+  ],
+  "keyTerms": [
+    {
+      "term": "Certification",
+      "definition": "The process by which a body such as the NREMT verifies that a practitioner meets competency standards by examination."
+    },
+    {
+      "term": "Licensure",
+      "definition": "The state-granted legal permission to practice as an EMT."
+    },
+    {
+      "term": "Duty to act",
+      "definition": "The legal obligation to provide care once on duty and dispatched, or once care has begun."
+    },
+    {
+      "term": "Defamation",
+      "definition": "Damaging a person's reputation through false written (libel) or spoken (slander) statements, including in careless documentation."
+    },
+    {
+      "term": "Staging",
+      "definition": "Holding at a safe distance from an unsecured scene until law enforcement declares it safe to enter."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint verifies the system, legal, and safety foundations of Module 1 before you move to anatomy and physiology. You will be asked to separate the four practitioner levels, apply consent law to patients who can and cannot decide, work the four elements of negligence, and choose protective equipment and scene actions that keep the crew alive to do the work. Answer from the standard taught in the module: scope boundaries are legal lines, refusal documentation lives or dies on the capacity assessment, and scene safety is ordered self, crew, patient, bystanders. A passing score here shows knowledge; practical competence is demonstrated in skills lab and field training.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which practitioner level adds IV access and supraglottic airways?",
+        "choices": [
+          "EMR",
+          "EMT",
+          "AEMT",
+          "None; those are hospital-only skills"
+        ],
+        "answerIndex": 2,
+        "rationale": "AEMTs add IV/IO access, supraglottic airways, and several medications beyond the EMT level.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Offline medical direction is best described as:",
+        "choices": [
+          "A physician's live radio order",
+          "Protocols and standing orders written by the medical director",
+          "Orders from the receiving nurse",
+          "The state EMS statute itself"
+        ],
+        "answerIndex": 1,
+        "rationale": "Protocols and standing orders are offline direction; live orders are online direction.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A patient is unconscious and bleeding severely. No family is present. You treat under:",
+        "choices": [
+          "Expressed consent",
+          "Involuntary consent",
+          "Implied consent",
+          "A court order"
+        ],
+        "answerIndex": 2,
+        "rationale": "Implied consent presumes an incapacitated patient would want lifesaving care.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "All four elements of negligence are:",
+        "choices": [
+          "Duty, breach, damages, causation",
+          "Duty, intent, damages, causation",
+          "Breach, malice, damages, intent",
+          "Duty, breach, consent, damages"
+        ],
+        "answerIndex": 0,
+        "rationale": "Duty, breach of duty, damages, and causation must all be proven.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which finding most undermines a refusing patient's decision-making capacity?",
+        "choices": [
+          "The patient is angry at the crew",
+          "The patient is hypoxic and confused",
+          "The patient refuses to sign the form but accepts care",
+          "The patient asks about cost"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hypoxia with confusion impairs capacity; anger and cost questions do not.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Once you have begun care, leaving a patient without an equal or higher handoff is:",
+        "choices": [
+          "Defamation",
+          "Abandonment",
+          "Negligence per se",
+          "False imprisonment"
+        ],
+        "answerIndex": 1,
+        "rationale": "That is abandonment \u2014 ending care without an accepted transfer to equal or higher care.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your protection against an airborne disease such as tuberculosis is:",
+        "choices": [
+          "Gloves alone",
+          "A fit-tested N95 or higher respirator",
+          "A surgical mask on yourself only",
+          "Holding your breath during assessment"
+        ],
+        "answerIndex": 1,
+        "rationale": "Airborne precautions require a fit-tested N95 or better on the rescuer.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The correct order of scene-safety priorities is:",
+        "choices": [
+          "Patient, crew, self, bystanders",
+          "Self, crew, patient, bystanders",
+          "Bystanders, patient, crew, self",
+          "Crew, self, bystanders, patient"
+        ],
+        "answerIndex": 1,
+        "rationale": "Self first, then crew, then patient, then bystanders.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A valid DNR order is presented for a patient in cardiac arrest. Per protocol you should:",
+        "choices": [
+          "Ignore it; EMTs always resuscitate",
+          "Honor the valid order and contact medical direction as required",
+          "Ask the family to vote",
+          "Begin CPR and stop only if a physician arrives"
+        ],
+        "answerIndex": 1,
+        "rationale": "Valid advance directives and DNR orders are honored under state protocol.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which charting practice best defends you in a negligence case years later?",
+        "choices": [
+          "Charting opinions about the patient's character",
+          "Objective, complete, contemporaneous documentation of findings and care",
+          "Copying your partner's narrative word for word",
+          "Leaving blanks to complete after the next call"
+        ],
+        "answerIndex": 1,
+        "rationale": "Objective, complete, timely documentation is the primary legal record of the standard of care you delivered.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "An EMT's role at a hazardous materials incident is limited to the awareness level, meaning:",
+        "choices": [
+          "Performing victim rescue in the hot zone",
+          "Recognizing, isolating, and notifying",
+          "Running the decontamination corridor",
+          "Neutralizing the spilled chemical"
+        ],
+        "answerIndex": 1,
+        "rationale": "Awareness level is recognize, isolate, deny entry, and notify specialized resources.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Posting a scene photo with an identifiable patient to social media violates:",
+        "choices": [
+          "Only agency policy, not law",
+          "HIPAA privacy protections and professional standards",
+          "Nothing, if the patient is deceased",
+          "Only the patient's family's wishes"
+        ],
+        "answerIndex": 1,
+        "rationale": "Identifiable patient information is protected health information; posting it violates HIPAA and professional ethics.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "slug": "cna-role-rights-checkpoint",
+  "moduleSlug": "cna-role-rights",
+  "title": "Checkpoint: Role of the CNA, Communication & Resident Rights",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Role of the CNA, Communication & Resident Rights",
+  "objectives": [
+    "Demonstrate recall of the core terms and thresholds from Role of the CNA, Communication & Resident Rights",
+    "Apply the safety and reporting rules from Role of the CNA, Communication & Resident Rights to short scenarios",
+    "Identify any weak area in this module to review before moving on"
+  ],
+  "keyTerms": [
+    {
+      "term": "Scope of practice",
+      "definition": "The set of tasks a CNA is legally permitted and trained to perform, defined by state rules and the care plan."
+    },
+    {
+      "term": "Delegation",
+      "definition": "A licensed nurse assigning a task within CNA scope to a CNA, retaining accountability for the outcome."
+    },
+    {
+      "term": "Care plan",
+      "definition": "The individualized written plan that states each resident's needs, goals, and the care the team will provide."
+    },
+    {
+      "term": "Chain of command",
+      "definition": "The ordered line of reporting from CNA to charge nurse to manager to provider."
+    },
+    {
+      "term": "Accountability",
+      "definition": "Being answerable for your own actions, observations, and documentation."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint reviews Role of the CNA, Communication &amp; Resident Rights before you move forward. It draws on every lesson in the module: the vocabulary, the numeric standards, the step sequences, and the reporting duties. Answer from the standards taught in the module — normal ranges, required frequencies, correct sequences, and the rule that the CNA observes, records, and reports. A passing score is 80%. If you miss questions, return to the lesson that taught that material and review it before continuing; the state examination and, more importantly, your residents assume this material is secure. This checkpoint is a knowledge check only: it does not establish practical competence, which is verified in person by your instructor during lab and clinical practicum.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Module checkpoint — Role of the CNA, Communication & Resident Rights: which statement best defines 'Scope of practice'?",
+        "choices": [
+          "The set of tasks a CNA is legally permitted and trained to perform, defined by state rules and the care plan.",
+          "The ordered line of reporting from CNA to charge nurse to manager to provider.",
+          "A reporting structure: Situation, Background, Assessment, Recommendation.",
+          "What the resident states, such as 'my hip hurts', recorded in the resident's own words."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Scope of practice' is defined as: The set of tasks a CNA is legally permitted and trained to perform, defined by state rules and the care plan.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Role of the CNA, Communication & Resident Rights: which statement best defines 'Delegation'?",
+        "choices": [
+          "A licensed nurse assigning a task within CNA scope to a CNA, retaining accountability for the outcome.",
+          "Being answerable for your own actions, observations, and documentation.",
+          "Information obtained by observation and measurement: vitals, amounts, behaviors seen.",
+          "Recording care that was not given or altering a record to hide the truth — a certifying-offense."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Delegation' is defined as: A licensed nurse assigning a task within CNA scope to a CNA, retaining accountability for the outcome.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Role of the CNA, Communication & Resident Rights: which statement best defines 'Care plan'?",
+        "choices": [
+          "The individualized written plan that states each resident's needs, goals, and the care the team will provide.",
+          "A reporting structure: Situation, Background, Assessment, Recommendation.",
+          "What the resident states, such as 'my hip hurts', recorded in the resident's own words.",
+          "The clock format where 1:00 p.m. is 1300 and midnight is 0000, used to prevent a.m./p.m. errors."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Care plan' is defined as: The individualized written plan that states each resident's needs, goals, and the care the team will provide.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Role of the CNA, Communication & Resident Rights: which statement best defines 'Chain of command'?",
+        "choices": [
+          "The ordered line of reporting from CNA to charge nurse to manager to provider.",
+          "Information obtained by observation and measurement: vitals, amounts, behaviors seen.",
+          "Recording care that was not given or altering a record to hide the truth — a certifying-offense.",
+          "The 1987 federal law setting resident rights and CNA training/competency standards for nursing facilities."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Chain of command' is defined as: The ordered line of reporting from CNA to charge nurse to manager to provider.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Role of the CNA, Communication & Resident Rights: which statement best defines 'Accountability'?",
+        "choices": [
+          "Being answerable for your own actions, observations, and documentation.",
+          "What the resident states, such as 'my hip hurts', recorded in the resident's own words.",
+          "The clock format where 1:00 p.m. is 1300 and midnight is 0000, used to prevent a.m./p.m. errors.",
+          "A person legally required to report suspected abuse, neglect, or exploitation of a vulnerable person."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Accountability' is defined as: Being answerable for your own actions, observations, and documentation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Role of the CNA, Communication & Resident Rights: which statement best defines 'SBAR'?",
+        "choices": [
+          "A reporting structure: Situation, Background, Assessment, Recommendation.",
+          "Recording care that was not given or altering a record to hide the truth — a certifying-offense.",
+          "The 1987 federal law setting resident rights and CNA training/competency standards for nursing facilities.",
+          "Failure to provide the care, food, fluids, or supervision a resident needs."
+        ],
+        "answerIndex": 0,
+        "rationale": "'SBAR' is defined as: A reporting structure: Situation, Background, Assessment, Recommendation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Role of the CNA, Communication & Resident Rights: which statement best defines 'Objective data'?",
+        "choices": [
+          "Information obtained by observation and measurement: vitals, amounts, behaviors seen.",
+          "The clock format where 1:00 p.m. is 1300 and midnight is 0000, used to prevent a.m./p.m. errors.",
+          "A person legally required to report suspected abuse, neglect, or exploitation of a vulnerable person.",
+          "Taking or using a resident's money or property without permission."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Objective data' is defined as: Information obtained by observation and measurement: vitals, amounts, behaviors seen.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Role of the CNA, Communication & Resident Rights: which statement best defines 'Subjective data'?",
+        "choices": [
+          "What the resident states, such as 'my hip hurts', recorded in the resident's own words.",
+          "The 1987 federal law setting resident rights and CNA training/competency standards for nursing facilities.",
+          "Failure to provide the care, food, fluids, or supervision a resident needs.",
+          "A resident's right to decline care after being told the risks; it is reported and documented, not overridden."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Subjective data' is defined as: What the resident states, such as 'my hip hurts', recorded in the resident's own words.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Role of the CNA, Communication & Resident Rights: which statement best defines 'Falsification'?",
+        "choices": [
+          "Recording care that was not given or altering a record to hide the truth — a certifying-offense.",
+          "A person legally required to report suspected abuse, neglect, or exploitation of a vulnerable person.",
+          "Taking or using a resident's money or property without permission.",
+          "The set of tasks a CNA is legally permitted and trained to perform, defined by state rules and the care plan."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Falsification' is defined as: Recording care that was not given or altering a record to hide the truth — a certifying-offense.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Role of the CNA, Communication & Resident Rights: which statement best defines '24-hour time'?",
+        "choices": [
+          "The clock format where 1:00 p.m. is 1300 and midnight is 0000, used to prevent a.m./p.m. errors.",
+          "Failure to provide the care, food, fluids, or supervision a resident needs.",
+          "A resident's right to decline care after being told the risks; it is reported and documented, not overridden.",
+          "A licensed nurse assigning a task within CNA scope to a CNA, retaining accountability for the outcome."
+        ],
+        "answerIndex": 0,
+        "rationale": "'24-hour time' is defined as: The clock format where 1:00 p.m. is 1300 and midnight is 0000, used to prevent a.m./p.m. errors.",
+        "type": "recall"
+      }
+    ]
+  }
+}

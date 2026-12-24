@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-skin-01-fitzpatrick-typing",
+  "moduleSlug": "skin-types-conditions-product-selection",
+  "title": "Skin Typing and the Fitzpatrick Scale",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "Skin Types, Conditions & Product Selection",
+  "objectives": [
+    "Classify clients on the Fitzpatrick I–VI scale from history and observation",
+    "Explain why skin type (oil pattern) and Fitzpatrick type (sun response) are different assessments",
+    "Adjust exfoliation, waxing, and product-strength decisions by Fitzpatrick type"
+  ],
+  "keyTerms": [
+    {
+      "term": "Fitzpatrick scale",
+      "definition": "A I–VI classification of skin by its response to UV — burning and tanning behavior — used to predict pigment and sensitivity risk."
+    },
+    {
+      "term": "Skin type",
+      "definition": "A classification by sebum output and barrier behavior: normal, dry, oily, combination, and sensitive presentations."
+    },
+    {
+      "term": "Constitutive color",
+      "definition": "A person's genetically determined baseline skin color, as distinct from facultative color acquired by tanning."
+    },
+    {
+      "term": "Erythema dose",
+      "definition": "The UV exposure that produces visible redness; lower in types I–II, higher in types V–VI."
+    },
+    {
+      "term": "Keloid",
+      "definition": "An overgrown scar response more common in deeper skin tones; a caution for aggressive or injuring treatments."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Two different questions get confused in treatment rooms. 'What is her skin type?' asks about sebum and barrier: normal, dry, oily, combination, sensitive. 'What is her Fitzpatrick type?' asks about UV response and pigment behavior, on a I–VI scale: type I always burns and never tans; type II burns easily, tans minimally; type III sometimes burns, tans gradually; type IV rarely burns, tans easily; type V very rarely burns; type VI never burns and is deeply pigmented. You assess Fitzpatrick from history ('What happens after an hour of midday sun without protection?') plus natural hair, eye, and unexposed-skin color — never from a tan she is currently wearing.</p><h2>In Depth</h2><p>The scale predicts risk, and risk sets your plan. Types I–II burn, flush, and show telangiectasia; they need gentler heat, shorter steam, and vigilant sun counsel. Types IV–VI rarely burn but pigment readily: post-inflammatory hyperpigmentation is their chief treatment risk, so aggressive exfoliation, forceful extraction, and hot wax over reactive skin can trade a blemish for a dark mark that lasts months. Deeper tones also carry higher keloid tendency, which counsels against any injuring technique. Typing is therefore not paperwork — it is the first safety calculation of every service, recorded on the intake and revisited when history changes.</p><h2>Procedure and Practice Sequence</h2><ol><li>Classify four histories: always burns/never tans (I), burns then light tan (II–III), rarely burns/tans easily (IV), never burns/deep pigment (VI).</li><li>For each of types II and V, write two plan adjustments — one for exfoliation strength/frequency, one for extraction or waxing caution.</li><li>A type V client requests the strongest peel for acne marks. Explain, using PIH, why the plan starts gentler and slower despite her never burning.</li><li>Record a full typing entry: skin type, Fitzpatrick type, the history question you asked, and her answer.</li></ol><h2>Safety, Scope, and Correction</h2><p>Never type from appearance alone in a single glance — ethnicity, ancestry, and sun history do not map one-to-one onto the scale, and guessing wrong in either direction misprices risk. Ask the sun-response question every time and write down the answer.</p><h2>Worked Example</h2><p>A new client with deep-brown skin asks for an aggressive peel series for acne marks. Her history (never burns, pigments easily after any blemish) places her around type V–VI. You explain that her skin's main risk is not burning but darkening after inflammation, start with a gentle enzyme protocol and strict photoprotection, and set expectations in months.</p><h2>Supervised Practice</h2><p>Complete the four-history classification and the type II versus type V plan adjustments, then record a full typing entry for a practice client profile. Trainer verifies classifications against sun-response answers.</p><h2>Key Terms Review</h2><ul><li><strong>Fitzpatrick scale</strong> — A I–VI classification of skin by its response to UV — burning and tanning behavior — used to predict pigment and sensitivity risk.</li><li><strong>Skin type</strong> — A classification by sebum output and barrier behavior: normal, dry, oily, combination, and sensitive presentations.</li><li><strong>Constitutive color</strong> — A person's genetically determined baseline skin color, as distinct from facultative color acquired by tanning.</li><li><strong>Erythema dose</strong> — The UV exposure that produces visible redness; lower in types I–II, higher in types V–VI.</li><li><strong>Keloid</strong> — An overgrown scar response more common in deeper skin tones; a caution for aggressive or injuring treatments.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A client always burns and never tans. Her Fitzpatrick type is:",
+        "choices": [
+          "Type VI",
+          "Type I",
+          "Type III",
+          "Type V"
+        ],
+        "answerIndex": 1,
+        "rationale": "Type I is defined by always burning and never tanning.",
+        "type": "recall"
+      },
+      {
+        "prompt": "For Fitzpatrick type V skin, the chief risk of aggressive exfoliation is:",
+        "choices": [
+          "Sunburn during the service",
+          "Keloid-free rapid healing",
+          "Loss of sebum",
+          "Post-inflammatory hyperpigmentation"
+        ],
+        "answerIndex": 3,
+        "rationale": "Deeper tones pigment after inflammation; that risk, not burning, governs strength choices.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The correct way to assess Fitzpatrick type is:",
+        "choices": [
+          "Ask the sun-response history question and observe unexposed skin, hair, and eye color",
+          "Judge from the tan she is wearing today",
+          "Assume from ethnicity alone",
+          "Skip it for regular clients"
+        ],
+        "answerIndex": 0,
+        "rationale": "Typing is a history-based assessment recorded on intake.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Fitzpatrick scale\"?",
+        "choices": [
+          "A I–VI classification of skin by its response to UV — burning and tanning behavior — used to predict pigment and sensitivity risk.",
+          "A classification by sebum output and barrier behavior: normal, dry, oily, combination, and sensitive presentations.",
+          "A person's genetically determined baseline skin color, as distinct from facultative color acquired by tanning.",
+          "The UV exposure that produces visible redness; lower in types I–II, higher in types V–VI."
+        ],
+        "answerIndex": 0,
+        "rationale": "Fitzpatrick scale: A I–VI classification of skin by its response to UV — burning and tanning behavior — used to predict pigment and sensitivity risk.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Skin type\"?",
+        "choices": [
+          "The UV exposure that produces visible redness; lower in types I–II, higher in types V–VI.",
+          "A classification by sebum output and barrier behavior: normal, dry, oily, combination, and sensitive presentations.",
+          "A I–VI classification of skin by its response to UV — burning and tanning behavior — used to predict pigment and sensitivity risk.",
+          "A person's genetically determined baseline skin color, as distinct from facultative color acquired by tanning."
+        ],
+        "answerIndex": 1,
+        "rationale": "Skin type: A classification by sebum output and barrier behavior: normal, dry, oily, combination, and sensitive presentations.",
+        "type": "recall"
+      }
+    ]
+  }
+}

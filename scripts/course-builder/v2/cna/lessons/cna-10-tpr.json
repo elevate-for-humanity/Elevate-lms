@@ -1,0 +1,102 @@
+{
+  "slug": "cna-10-tpr",
+  "moduleSlug": "cna-vital-signs",
+  "title": "Temperature, Pulse, and Respiration: Technique and Normal Ranges",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Vital Signs & Measurement",
+  "objectives": [
+    "Explain the key principles of temperature, pulse, and respiration: technique and normal ranges in your own words",
+    "Perform the step sequence for vital-sign ranges and counting technique for temperature, pulse, respiration in the correct order without omitting a safety step",
+    "State the numeric standards, ranges, or thresholds that govern vital-sign ranges and counting technique for temperature, pulse, respiration and act on values outside them",
+    "Identify changes in this topic area that must be reported to the charge nurse, and report them with facts and times"
+  ],
+  "keyTerms": [
+    {
+      "term": "Febrile",
+      "definition": "Having a fever — temperature of 100.4°F (38°C) or higher."
+    },
+    {
+      "term": "Bradycardia / tachycardia",
+      "definition": "Pulse below 60 / above 100 beats per minute in a resting adult."
+    },
+    {
+      "term": "Apical pulse",
+      "definition": "Pulse counted with a stethoscope over the heart's apex for a full minute."
+    },
+    {
+      "term": "Radial pulse",
+      "definition": "Pulse felt at the wrist on the thumb side, the standard CNA site."
+    },
+    {
+      "term": "Tachypnea",
+      "definition": "Respiratory rate above the normal range, over about 20–24 per minute at rest."
+    }
+  ],
+  "contentHtml": "<h2>Temperature, Pulse, and Respiration: Technique and Normal Ranges</h2><p>Vital signs are measurements, not estimates, and each has a normal adult range you must know cold. Temperature: oral 97.6–99.6°F (average 98.6°F); report 100.4°F (38°C) or higher as fever. Pulse: 60–100 beats per minute at rest, counted a full 60 seconds if irregular (30 seconds × 2 only when regular). Respirations: 12–20 per minute, counted for a full minute by watching the chest rise — count immediately after the pulse while your fingers stay on the wrist, so the resident does not change breathing because they know you are counting. Report a pulse under 60 or over 100, respirations under 10 or over 24, and any irregular rhythm you feel.</p><h3>Procedure — step by step</h3><ol><li>Wash hands, gather equipment, identify the resident, explain the procedure.</li><li>Take temperature by the care-plan route, respecting the 20–30 minute wait after eating or drinking.</li><li>Palpate the radial pulse; count 30 seconds × 2 if regular, a full 60 seconds if irregular.</li><li>Without announcing it, count respirations for a full minute right after the pulse.</li><li>Record all three values, the route, and any rhythm or quality notes immediately.</li><li>Report values outside range — pulse &lt;60 or &gt;100, respirations &lt;10 or &gt;24, temperature ≥100.4°F — the same round.</li></ol><p>Technique decides accuracy. For an oral temperature, wait 20–30 minutes after the resident eats, drinks, or smokes; place the probe under the tongue in the rear pocket, lips closed. Never take an oral temperature on a resident who is unconscious, confused and biting, or on oxygen by mask — use the route the care plan specifies. The radial pulse is felt with two or three fingertips (never your thumb, which has its own pulse) at the wrist below the thumb. The apical pulse — stethoscope at the apex of the heart, counted a full minute — is used when the radial pulse is weak or irregular. Note rhythm (regular/irregular) and quality (strong/weak/thready) with every pulse; a number alone is half the observation.</p><h3>Scope and reporting</h3><p>Work only inside CNA scope on the tasks in this lesson: observe carefully, record exactly what you saw and measured, and report changes to the charge nurse promptly. A quiz score in this lesson shows knowledge of the material; it does not by itself establish hands-on competence. Practical skills in this program are verified in person, under a licensed instructor, in lab and clinical practicum. When a situation in this lesson's topic falls outside your training — a value far outside range, a resident whose condition has suddenly changed, a task you have not been signed off to perform — stop, keep the resident safe, and get the nurse. That judgment, repeated every shift, is what safe CNA practice is built on.</p><h3>Common errors to avoid</h3><ul><li>Counting respirations while telling the resident you are counting — breathing changes the moment it is watched.</li><li>Using your thumb to take a pulse — you will count your own heartbeat.</li><li>Recording a temperature 5 minutes after hot coffee — the reading is the coffee, not the resident.</li></ul><p>Document your work on the same shift, in the resident's record, using facts and measurements rather than opinions: what you did, what you observed, the amounts and values involved, and who you reported to, with times. If it was not charted, it was not done — and charting care you did not give is falsification. Close every encounter the same way: resident safe and comfortable, belongings and call light within reach, bed in its lowest position, and your hands washed before the next resident.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A resident's resting pulse is 118 and regular. This is…",
+        "choices": [
+          "Tachycardia — report it",
+          "Normal for adults",
+          "Bradycardia",
+          "Only a concern if it reaches 150"
+        ],
+        "answerIndex": 0,
+        "rationale": "Resting pulse over 100 is tachycardia and is reported with the other vitals.",
+        "type": "recall"
+      },
+      {
+        "prompt": "You count a resident's pulse for 30 seconds and get 34 beats, rhythm regular. The recorded rate is…",
+        "choices": [
+          "68 beats per minute",
+          "34 beats per minute",
+          "102 beats per minute",
+          "17 beats per minute"
+        ],
+        "answerIndex": 0,
+        "rationale": "30-second count × 2 = 34 × 2 = 68 bpm.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The pulse feels irregular. Correct technique is to…",
+        "choices": [
+          "Count for a full 60 seconds and note the irregular rhythm",
+          "Count 15 seconds and multiply by 4",
+          "Estimate between two regular beats",
+          "Skip it and chart yesterday's value"
+        ],
+        "answerIndex": 0,
+        "rationale": "Irregular rhythms require a full-minute count and a rhythm note; never chart a prior value.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "An oral temperature should be delayed 20–30 minutes after the resident…",
+        "choices": [
+          "Drinks hot coffee",
+          "Wakes up",
+          "Has a visitor",
+          "Watches television"
+        ],
+        "answerIndex": 0,
+        "rationale": "Hot or cold intake changes oral readings; waiting restores accuracy.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which respiratory rate in a resting adult must be reported?",
+        "choices": [
+          "26 per minute",
+          "14 per minute",
+          "16 per minute",
+          "12 per minute"
+        ],
+        "answerIndex": 0,
+        "rationale": "Normal is 12–20; 26 is tachypnea and is reported the same round.",
+        "type": "calculation"
+      }
+    ]
+  }
+}

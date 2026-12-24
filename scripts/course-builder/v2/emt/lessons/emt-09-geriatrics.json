@@ -1,0 +1,105 @@
+{
+  "slug": "emt-09-geriatrics",
+  "moduleSlug": "emt-special-populations",
+  "title": "Geriatric Emergencies and the Aging Patient",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Special Populations",
+  "objectives": [
+    "Describe the physiologic changes of aging that alter emergency presentation and assessment.",
+    "Assess the geriatric patient for polypharmacy effects, falls, and atypical presentations of MI, infection, and stroke.",
+    "Adapt communication, handling, and transport for elderly patients, including elder-abuse recognition and reporting."
+  ],
+  "keyTerms": [
+    {
+      "term": "Polypharmacy",
+      "definition": "The use of multiple medications \u2014 five or more is the common threshold \u2014 whose interactions and side effects (bleeding on anticoagulants, blunted heart-rate response on beta blockers) reshape emergency presentations."
+    },
+    {
+      "term": "Physiologic reserve",
+      "definition": "The margin between baseline function and failure; aging narrows it, so elders decompensate faster and recover slower from the same insult."
+    },
+    {
+      "term": "Silent MI",
+      "definition": "Myocardial infarction without chest pain \u2014 dyspnea, weakness, confusion, or syncope instead \u2014 common in the elderly and diabetic patient."
+    },
+    {
+      "term": "GEMS diamond",
+      "definition": "The geriatric assessment framework: Geriatric, Environmental, Medical, Social \u2014 a reminder to assess the home, the history, and the support system, not just the body."
+    },
+    {
+      "term": "Presbyopia / presbycusis",
+      "definition": "Age-related loss of near vision and of hearing (especially high frequencies) \u2014 communication barriers the EMT accommodates rather than shouts through."
+    },
+    {
+      "term": "Elder abuse and neglect",
+      "definition": "Physical, emotional, financial abuse or caregiver neglect of an older adult \u2014 a mandated-reporting category in every state."
+    }
+  ],
+  "contentHtml": "<p>The elderly are EMS's largest patient population and its most atypical presenters. This lesson teaches the physiology of aging as it changes your assessment, and the geriatric-specific traps.</p>\n<p><strong>What aging changes.</strong> The cardiovascular system stiffens: vessels lose elasticity (systolic pressures run higher at baseline \u2014 an elder's 'normal' 120 may be their hypotension if their baseline is 170), the heart's maximum rate falls, and beta-receptor responsiveness dulls \u2014 so the elderly shock patient may not mount tachycardia, especially on beta blockers. The lungs lose elastic recoil and the chest wall stiffens; respiratory reserve shrinks and pneumonia arrives faster. The kidneys clear drugs slowly; the liver metabolizes slowly; total body water falls while fat fraction rises \u2014 drug doses that suit a 30-year-old linger in an 80-year-old. Bones lose density (osteoporosis), so fractures come from standing-height falls; skin thins and tears with tape and blood-pressure cuffs; thermoregulation blunts, so hypothermia develops indoors and fever may never appear despite serious infection \u2014 the septic elder may be hypothermic or simply newly confused.</p>\n<p><strong>Atypical presentations \u2014 the geriatric rule.</strong> In the elderly, emergencies wear disguises: the MI presents as dyspnea, weakness, syncope, or confusion (the 'silent' MI); the infection presents as a fall or delirium without fever; the surgical abdomen presents with vague discomfort because pain perception blunts; the GI bleed presents as dizziness on standing. New confusion in an elder is a symptom with a differential (Module 7's AEIOU-TIPS, plus medication effects), never a baseline to assume \u2014 establish the baseline from family or facility staff, because 'she's always like this' from someone who knows her is data, and from someone guessing is a trap. <em>Falls</em> are a diagnosis to work up, not a mechanism to dismiss: the fall may be the presentation of syncope, MI, stroke, infection, hypoglycemia, or a medication effect, layered on top of the injuries the fall itself caused \u2014 assess both directions. Check orthostatics where protocol allows, glucose always, and the medication list for the anticoagulant that turns a head strike into a delayed intracranial bleed (the patient who looks fine at hour one and deteriorates at hour twelve).</p>\n<p><strong>Practice adaptations.</strong> Use the GEMS diamond: Geriatric (the patient's baseline and frailty), Environmental (the home \u2014 stairs, heat, food, hazards \u2014 explains the fall and the failure to thrive), Medical (the full history and the medication list, which you photograph or transport with the patient), Social (who checks on her, who holds the healthcare power of attorney, what the advance directives say). Communicate facing the patient, low-pitched and unhurried, glasses and hearing aids in place before you judge mentation. Handle gently: pad the stretcher for kyphotic spines (a pillow behind the head so the neck is not forced flat), protect paper-thin skin, and expect positioning limits from arthritic joints. Recognize and report elder abuse and neglect \u2014 unexplained bruises in protected areas, poor hygiene, malnutrition, a caregiver who answers every question \u2014 with the same objective documentation as child abuse. Respect refusals with the same capacity rigor as any adult (Module 1), while remembering that confusion masquerading as refusal is a medical finding, not a choice.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "An 82-year-old on beta blockers is bleeding internally. Her pulse is 76. The most likely explanation is:",
+        "choices": [
+          "She is not really bleeding",
+          "Beta blockade blunts the tachycardic compensation \u2014 heart rate cannot be trusted to exclude shock in medicated elders",
+          "Bradycardia is expected in shock",
+          "The bleeding is venous only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Beta blockers cap the heart-rate response. In the medicated elder, perfusion is judged by mentation, skin, pressure trend, and mechanism \u2014 not pulse alone.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "New confusion in an elderly patient should be treated as:",
+        "choices": [
+          "Normal aging",
+          "A symptom requiring a differential workup \u2014 glucose, oxygen, infection, medication effects",
+          "Dementia until proven otherwise",
+          "A psychiatric problem"
+        ],
+        "answerIndex": 1,
+        "rationale": "Acute confusion (delirium) is a medical symptom. Establish baseline from people who know the patient and hunt the cause.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A geriatric MI most characteristically presents atypically as:",
+        "choices": [
+          "Severe tearing back pain",
+          "Dyspnea, weakness, syncope, or confusion without chest pain",
+          "A rash",
+          "High fever"
+        ],
+        "answerIndex": 1,
+        "rationale": "Silent/atypical MI is a geriatric (and diabetic) hallmark \u2014 suspicion must outrun the textbook picture.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The 'M' and 'S' of the GEMS diamond refer to:",
+        "choices": [
+          "Medications and surgery",
+          "Medical history and Social situation",
+          "Mobility and strength",
+          "Memory and speech"
+        ],
+        "answerIndex": 1,
+        "rationale": "GEMS: Geriatric, Environmental, Medical, Social \u2014 body, home, history, and support system.",
+        "type": "recall"
+      },
+      {
+        "prompt": "When assessing an elderly trauma patient, remember that:",
+        "choices": [
+          "Their bones are stronger than a young adult's",
+          "Osteoporosis makes fractures likely from low-energy falls, and thin skin tears with routine handling",
+          "They always mount a fever with infection",
+          "Blood pressure of 120 is normal for every elder"
+        ],
+        "answerIndex": 1,
+        "rationale": "Low-energy fractures, fragile skin, blunted fever, and individualized pressure baselines define geriatric trauma assessment.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

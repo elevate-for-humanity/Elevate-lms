@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-controls-01-thermostats-smart-systems",
+  "moduleSlug": "hvac-controls-thermostats-smart-systems",
+  "title": "Thermostats and Smart Controls: Wiring, Configuration, and Power",
+  "type": "lesson",
+  "durationMinutes": 210,
+  "hourCategory": "Controls, Thermostats & Smart Systems",
+  "objectives": [
+    "Wire and identify the standard thermostat terminals (R, C, W, Y, G, O/B, Aux/E, S sensors) and state what each energizes",
+    "Diagnose power problems: missing C-wire, power-stealing limits, and transformer VA budgeting with Wi-Fi thermostats",
+    "Configure a heat-pump thermostat correctly — O/B convention, aux staging, compressor lockouts, and cycle-rate settings — and state the cost of each wrong setting"
+  ],
+  "keyTerms": [
+    {
+      "term": "Terminal letters",
+      "definition": "R = 24V hot, C = common, W = heat, Y = compressor, G = fan, O/B = reversing valve, W2/Aux = auxiliary heat, E = emergency heat."
+    },
+    {
+      "term": "C-wire",
+      "definition": "The common conductor that completes the 24V circuit at the thermostat, giving smart thermostats a steady power supply instead of stolen sips."
+    },
+    {
+      "term": "Power stealing",
+      "definition": "A thermostat technique that trickles current through a load's coil to charge itself; can cause contactor chatter or ghost calls on sensitive equipment."
+    },
+    {
+      "term": "Cycle rate / cycles per hour (CPH)",
+      "definition": "A thermostat setting matching equipment type: furnaces ~3–5 CPH equivalent behavior via anticipator/swing settings; wrong rates short-cycle or overshoot."
+    },
+    {
+      "term": "Swing / differential",
+      "definition": "The temperature band between on and off points; too tight short-cycles equipment, too loose sacrifices comfort."
+    },
+    {
+      "term": "Smart features with costs",
+      "definition": "Adaptive recovery (starts early to hit setpoint by the scheduled time — can fire aux heat on heat pumps), geofencing, and learning algorithms that must be configured, not just enabled."
+    }
+  ],
+  "contentHtml": "<p>The thermostat is a switchboard, and its letters are a language the whole trade reads. R brings 24V hot from the transformer; C is the common return — the wire older systems did not run to the thermostat because a mercury bulb needed no power. W calls heat (furnace or strips through the board), Y calls the compressor/contactor, G calls the indoor fan, O/B runs the reversing valve, and W2/Aux plus E handle auxiliary and emergency heat on heat pumps. S terminals read outdoor sensors that drive lockouts. Every miswire has a signature: Y and G swapped gives fan-with-no-cooling mysteries; a landed-but-unconnected C at the air handler (the classic — the wire exists in the wall but nobody stripped it at the board) leaves a smart thermostat starving. Photograph before you disconnect, land one wire at a time, and verify C with a meter at the thermostat (24V R-to-C) rather than believing the wire's color — colors are suggestions; previous installers were creative.</p><p>Power is where smart thermostats earn their callbacks. A Wi-Fi thermostat needs continuous power; without a true C it power-steals — sipping current through the Y or W circuit — which can chatter a contactor, ghost-start a furnace board, or brown-out and reboot mid-call, presenting as 'the AC quits at the hottest hour' (it does: the stat reboots when its battery sags under load). The VA math from the electrical module governs: a 40 VA transformer supplies ~1.67 A at 24V; the stat, contactor, zone panel, and gas valve all draw from it. The correct fixes are a real C wire (often an unused conductor already in the bundle, or a fan wire repurposed with G converted at the board when independent fan control is expendable) or a manufacturer-approved add-a-wire kit — never a jumper from R to C, which shorts the transformer the moment a call closes.</p><p>Configuration is the invisible half of the install, and heat pumps punish guesses. Set the equipment type right (conventional vs heat pump changes everything downstream), the O/B convention for the brand (most energize in cooling; some in heating — Module 7's trap), aux-heat staging and compressor/aux lockouts to the balance-point economics (aux locked out above ~35–40°F where the pump suffices, compressor locked out only at genuinely extreme cold if at all), and adaptive recovery OFF or aux-aware on heat pumps so a 6 a.m. setpoint does not buy a strip-heated recovery at 5 a.m. Cycle-rate/swing settings match the equipment: tight swings short-cycle compressors (minimum run and off times exist to protect them — many boards enforce 5-minute anti-short-cycle delays that look like 'the thermostat is broken' to an impatient observer).</p><p>Smart features deserve a technician's skepticism and a customer's informed choice. Learning thermostats that build schedules from occupancy can fight a workforce household's irregular hours; geofencing depends on every occupant's phone; remote sensors genuinely fix the one-hot-room problem when the cause is a badly placed stat (a thermostat beside a supply register or in a sunbeam is a sensor-placement fault no algorithm cures). Your deliverable on a stat install is a configured, verified system: every terminal landed and labeled, R-to-C measured, each call (cool, heat, aux, fan, emergency) forced and witnessed at the equipment, and the homeowner shown the three screens they will actually use.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "You measure 0V between R and C at a new smart thermostat that keeps rebooting. The likely cause is:",
+        "choices": [
+          "A bad transformer in every case",
+          "The C wire is not actually connected at the equipment end (or missing) — the stat is power-stealing and starving",
+          "Wi-Fi interference",
+          "The thermostat is incompatible with 24V"
+        ],
+        "answerIndex": 1,
+        "rationale": "No R-to-C voltage = no completed power circuit at the stat.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why is jumping R to C at the thermostat forbidden?",
+        "choices": [
+          "It voids the warranty only",
+          "It creates a direct short across the transformer the moment a call energizes the circuit",
+          "It disables Wi-Fi",
+          "It reverses the fan"
+        ],
+        "answerIndex": 1,
+        "rationale": "R-to-C is the transformer's output shorted through the stat's switches.",
+        "type": "recall"
+      },
+      {
+        "prompt": "On a heat pump, adaptive recovery left aux-unaware causes:",
+        "choices": [
+          "Nothing",
+          "Early-morning recoveries heated by auxiliary strips at COP 1.0, quietly inflating bills",
+          "Defrost failures",
+          "Compressor lockout"
+        ],
+        "answerIndex": 1,
+        "rationale": "Recovery timing plus aux logic decides who pays for the warm-up.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A 5-minute delay before the compressor restarts after a call ends is:",
+        "choices": [
+          "A thermostat defect",
+          "Anti-short-cycle protection enforced by the board/stat — normal and protective",
+          "A failing contactor",
+          "A low battery"
+        ],
+        "answerIndex": 1,
+        "rationale": "Minimum off-time protects the compressor from restarting against head pressure.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The FIRST check when a thermostat appears dead is:",
+        "choices": [
+          "Replace the thermostat",
+          "Measure 24V R-to-C at the stat and check the board's 3A/5A fuse and the air-handler power",
+          "Replace the transformer",
+          "Run new thermostat wire"
+        ],
+        "answerIndex": 1,
+        "rationale": "Power evidence first: most 'dead stats' are dead circuits or blown board fuses.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "welding-fab-02-fitup-tolerances-jigs",
+  "moduleSlug": "fabrication-fitup-shop-math",
+  "title": "Fit-Up Tolerances, Tack Strategy, and Simple Jigs",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "objectives": [
+    "Set and verify root openings, root faces, and alignment within WPS tolerances",
+    "Place tacks to resist shrinkage pull and sequence them for distortion control",
+    "Design and use simple jigs, strongbacks, and clamps to hold production tolerances"
+  ],
+  "keyTerms": [
+    {
+      "term": "Strongback",
+      "definition": "A temporary brace welded across a joint to resist distortion during welding, removed afterward."
+    },
+    {
+      "term": "Tack sequence",
+      "definition": "Tacking from the center outward (or alternating ends) so shrinkage accumulates symmetrically instead of walking the joint out of alignment."
+    },
+    {
+      "term": "Preset / pre-camber",
+      "definition": "Deliberately offsetting parts opposite the expected distortion so welding pulls them to true."
+    },
+    {
+      "term": "Fit-up tolerance stack",
+      "definition": "The accumulated variation of all parts in an assembly; worst-case stack, not nominal dimensions, decides whether the last part fits."
+    },
+    {
+      "term": "Bridging a gap",
+      "definition": "Illegally filling an oversize root opening by weaving across it or inserting foreign material (a second electrode core is the classic violation) — gaps beyond WPS tolerance are re-fit, not bridged."
+    },
+    {
+      "term": "Clamping strategy",
+      "definition": "Clamps placed to restrain movement without preventing the thermal expansion that would lock in stress — restraint is balanced, not maximized."
+    }
+  ],
+  "contentHtml": "<p>Fit-up is where fabrication quality is decided, and its governing idea is that <strong>the weld can only be as good as the joint it is given</strong>. This lesson systematizes what the Module 2 lab introduced: tolerances, tacks, and tooling.</p>\n<p><strong>Tolerances are a system.</strong> A WPS might allow a root opening of 1/16–1/8 in.; the fitter's job is the middle of the range, not its edges, because every downstream variable (welder technique, heat, shrinkage) will push it around. Alignment (hi-lo) on plate and pipe is held to the same discipline: a mismatch beyond tolerance is a stress concentrator and a root-fusion trap. When parts arrive out of tolerance, the professional options are rework the part, adjust within the assembly's tolerance budget, or stop and escalate — never 'make it fit' with a hammer and a wide weave.</p>\n<p><strong>Tack strategy.</strong> Tacks are welds (same WPS, same soundness — cracked or undersized tacks fail under welding stress and seed defects), placed with intent:</p>\n<ol>\n<li>Size: typically 1/2–1 in. long, strong enough to hold alignment against welding forces; feather the ends of tacks that will be welded over on roots.</li>\n<li>Sequence: start at the center and work outward, or alternate ends, so the joint closes symmetrically; on long seams, tacks every 6–12 in. depending on thickness and stiffness.</li>\n<li>Check after tacking: re-measure the overall, the diagonals, and the root opening at several stations — tacking moves things, and the time to learn it is now.</li>\n</ol>\n<p><strong>Jigs and restraint.</strong> A jig is a repeatable answer to a repeated fit-up: stops, clamps, and locators that put every assembly in the same place with the same gaps. Strongbacks restrain a joint against its known pull; preset angles the parts against the coming distortion (a T-joint preset 2° open welds to square). But restraint has a price: fully clamped joints cannot expand, so stress locks in and can crack hardenable steel or spring violently on release. The fabricator's balance: restrain <em>distortion</em> (shape change) while accommodating <em>expansion</em> (thermal growth) — clamps near the joint, freedom far from it, and weld sequencing (backstep, skip, alternate sides) doing the rest of the work for free.</p>\n<p><strong>The gap rule, stated once and enforced always:</strong> a root opening beyond the WPS maximum is a fit-up failure. It is re-fit — parts adjusted, re-cut, or the joint re-prepped. It is never bridged with a buried electrode core, a bolt, or heroic weaving: those are falsified joints, and in code work they are firing offenses because they counterfeit the root the inspector cannot see.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Tacks on a long seam are sequenced center-outward (or alternating) to:",
+        "choices": [
+          "Look neat",
+          "Close the joint symmetrically so shrinkage does not walk the assembly out of alignment",
+          "Save electrodes",
+          "Warm the plate"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tack sequence manages the direction shrinkage accumulates.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A root opening measures 3/16 in. against a WPS range of 1/16–1/8 in. The professional action is:",
+        "choices": [
+          "Bridge it with a buried electrode core",
+          "Weave wide and hot",
+          "Re-fit the joint — adjust, re-cut, or re-prep — before welding",
+          "Weld it and note nothing"
+        ],
+        "answerIndex": 2,
+        "rationale": "Out-of-tolerance gaps are re-fit; bridging a gap with foreign material falsifies the root.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Preset (pre-camber) means:",
+        "choices": [
+          "Welding faster",
+          "Offsetting parts opposite the expected distortion so welding pulls them to true",
+          "Skipping tacks",
+          "Using a bigger jig"
+        ],
+        "answerIndex": 1,
+        "rationale": "Preset uses the weld's own shrinkage as the finishing tool.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Maximum restraint (clamping everything rigidly) is avoided because:",
+        "choices": [
+          "Clamps are expensive",
+          "Locked-in expansion stress can crack hardenable steel or spring the part on release",
+          "It slows the crane",
+          "Inspectors dislike clamps"
+        ],
+        "answerIndex": 1,
+        "rationale": "Restrain distortion, accommodate expansion — the balance is the craft.",
+        "type": "recall"
+      },
+      {
+        "prompt": "After tacking, the required step before welding is:",
+        "choices": [
+          "Nothing — tack and go",
+          "Re-measure overall, diagonals, and root opening at several stations",
+          "Remove all tacks",
+          "Paint the joint"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tacking moves parts; verification after tacking catches it while correction is cheap.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "Fabrication, Fit-Up & Shop Math"
+}

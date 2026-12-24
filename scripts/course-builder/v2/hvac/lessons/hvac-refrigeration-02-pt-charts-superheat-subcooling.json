@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-refrigeration-02-pt-charts-superheat-subcooling",
+  "moduleSlug": "hvac-refrigeration-cycle-refrigerants",
+  "title": "PT Charts and Worked Superheat/Subcooling Calculations",
+  "type": "lesson",
+  "durationMinutes": 260,
+  "hourCategory": "Refrigeration Cycle & Refrigerants",
+  "objectives": [
+    "Read saturation temperatures for R-410A, R-22, and R-454B from the PT chart at any working pressure without interpolation errors",
+    "Calculate superheat and subcooling from gauge pressures and line temperatures, showing the PT lookup step every time",
+    "Diagnose undercharge, overcharge, and a liquid-line restriction from superheat/subcooling pairs and defend each verdict"
+  ],
+  "keyTerms": [
+    {
+      "term": "PT chart",
+      "definition": "The pressure-temperature table for a refrigerant: at a given pressure, the exact temperature at which it boils or condenses."
+    },
+    {
+      "term": "Temperature glide",
+      "definition": "Zeotropic blends like R-454B boil across a range of temperatures; superheat uses the DEW point and subcooling the BUBBLE point of the blend."
+    },
+    {
+      "term": "Dew point (PT)",
+      "definition": "The saturation temperature used for superheat calculations with blended refrigerants."
+    },
+    {
+      "term": "Bubble point (PT)",
+      "definition": "The saturation temperature used for subcooling calculations with blended refrigerants."
+    },
+    {
+      "term": "Target superheat",
+      "definition": "For piston systems, the manufacturer-chart value derived from outdoor dry-bulb and indoor wet-bulb temperatures."
+    },
+    {
+      "term": "Diagnostic pair",
+      "definition": "Superheat and subcooling read together: they separate charge problems from airflow and restriction problems."
+    }
+  ],
+  "contentHtml": "<p>Every charging and refrigeration diagnosis starts with one lookup: pressure in, saturation temperature out. From the platform PT chart (lib/courses/hvac-diagnostic-exercises.ts), R-410A at 118 psig saturates at 40°F; at 418 psig it saturates at 115°F. R-22 runs lower: 57 psig is 40°F, and 226 psig is 95°F. R-454B, the A2L blend replacing R-410A in new equipment, reads 101 psig at 40°F on its dew-point column. Commit the anchor points — 40°F evaporating and its pressure for each refrigerant you service — and the rest of the chart becomes interpolation instead of mystery. One warning that matters: never use one refrigerant's chart on another's system; at 40°F the three refrigerants above span 57 to 124 psig, and a wrong-chart reading invents faults that do not exist.</p><p>Worked superheat, step by step. R-410A system, piston metering. Gauges read suction 118 psig. PT lookup: 118 psig → 40°F saturation. Clamp thermometer on the suction line at the evaporator outlet reads 58°F. Superheat = 58 − 40 = 18°F. The manufacturer's target for today's conditions (95°F outdoor, 67°F indoor wet-bulb) is 14°F. Measured 18 > target 14: the evaporator is starved — consistent with undercharge on a piston system, after airflow is verified, because low airflow LOWERS superheat on a piston system by boiling less refrigerant; keep the pairs straight in the next paragraph. Worked subcooling: discharge 418 psig → 115°F saturation; liquid line reads 102°F; subcooling = 115 − 102 = 13°F against a TXV nameplate target of 12°F ± 3 — charge is correct, stop adding refrigerant.</p><p>Now read the PAIRS, which is where diagnosis lives. TXV system: subcooling LOW (4°F vs 12 target) with superheat NORMAL (valve holding 11°F) = undercharge; the valve compensates until it runs out of travel. Subcooling HIGH (22°F) with superheat normal = overcharge; refrigerant is stacked in the condenser. Subcooling HIGH with superheat HIGH (28°F) = a restriction between the condenser outlet and the evaporator — liquid backs up behind a clogged filter-drier (feel for a temperature drop across the drier; more than about 3°F condemns it) while the evaporator starves. Piston system: superheat HIGH = undercharge or restriction; superheat LOW (2–4°F) = overcharge or low airflow, and low superheat is the dangerous one because liquid is nearing the compressor. Verify airflow FIRST in every case: a matted filter can imitate half the chart.</p><p>Blends add one refinement. R-454B has temperature glide: at one pressure it starts boiling at its bubble point and finishes at its dew point, several degrees apart. Use the DEW point column for superheat (vapor side) and the BUBBLE point column for subcooling (liquid side); using the mid-point or the wrong column throws your margins off by the glide and produces phantom undercharges. R-410A is a near-azeotrope with negligible glide, which is why its single column served you until now. The chart in your hand always states which column is which — read the header before the numbers.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "R-410A suction pressure is 145 psig and the suction line reads 68°F. Using the chart (145 psig → 50°F), superheat is:",
+        "choices": [
+          "18°F",
+          "213°F",
+          "50°F",
+          "8°F"
+        ],
+        "answerIndex": 0,
+        "rationale": "Superheat = 68 − 50 = 18°F.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "R-22 discharge pressure is 226 psig (→ 95°F saturation) and the liquid line reads 86°F. Subcooling is:",
+        "choices": [
+          "9°F",
+          "19°F",
+          "95°F",
+          "140°F"
+        ],
+        "answerIndex": 0,
+        "rationale": "Subcooling = 95 − 86 = 9°F.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A TXV system shows subcooling of 4°F (target 12°F) and superheat steady at 11°F. Diagnosis:",
+        "choices": [
+          "Overcharge",
+          "Undercharge — the valve is holding superheat but running out of travel",
+          "A clogged filter-drier",
+          "Low airflow"
+        ],
+        "answerIndex": 1,
+        "rationale": "The TXV defends superheat until charge gets too low; falling subcooling is the early warning.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Superheat is 28°F AND subcooling is 22°F on a TXV system. The pair points to:",
+        "choices": [
+          "Undercharge",
+          "Overcharge",
+          "A liquid-line restriction such as a clogged filter-drier starving the evaporator while liquid backs up",
+          "A failed compressor"
+        ],
+        "answerIndex": 2,
+        "rationale": "High-high is the restriction signature; check for a temperature drop across the filter-drier.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "For R-454B, superheat is calculated from the ______ column and subcooling from the ______ column.",
+        "choices": [
+          "Bubble; dew",
+          "Dew; bubble",
+          "Mid-point; mid-point",
+          "R-410A; R-22"
+        ],
+        "answerIndex": 1,
+        "rationale": "Glide splits the columns: dew point for vapor-side superheat, bubble point for liquid-side subcooling.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "slug": "welding-gmaw-04-supervised-lab-short-circuit",
+  "moduleSlug": "gmaw-mig",
+  "title": "Supervised Shop Lab: GMAW Short-Circuit Plate Series",
+  "type": "lesson",
+  "durationMinutes": 1800,
+  "objectives": [
+    "Set up a GMAW machine from cold: wire, rolls, gas, polarity, chart settings",
+    "Produce short-circuit fillet and groove coupons in flat and horizontal positions",
+    "Break-test fillet coupons and record fusion results in the coupon log"
+  ],
+  "keyTerms": [
+    {
+      "term": "Break test",
+      "definition": "Fracturing a fillet coupon to expose the root and toes for fusion inspection."
+    },
+    {
+      "term": "Machine setup verification",
+      "definition": "Confirming wire type/diameter, roll groove, polarity, gas, and flow before settings are dialed."
+    },
+    {
+      "term": "Silicon islands",
+      "definition": "Glassy deoxidizer residue on GMAW beads; removed between passes."
+    },
+    {
+      "term": "Spatter control",
+      "definition": "Managing spatter via correct voltage trim, stickout, and clean material rather than anti-spatter spray alone."
+    },
+    {
+      "term": "Coupon series",
+      "definition": "A graded set of joints of increasing difficulty completed to one standard."
+    }
+  ],
+  "contentHtml": "<p>This is an <strong>in-person, supervised shop lab</strong> (30 hours across scheduled sessions). You will run the short-circuit GMAW series on 1/8-in. and 1/4-in. steel with 0.035-in. ER70S-6 and C25, from machine setup through break-tested coupons. Instructor sign-off per series; every coupon logged with voltage, WFS, gas flow, and stickout.</p>\n<p><strong>Series to complete:</strong></p>\n<ol>\n<li><strong>Cold setup drill (timed, repeated until fluent):</strong> load wire, set roll type/tension, confirm DCEP, connect and leak-check gas, set 25 CFH, dial chart settings for 1/8-in. steel (18–19V, ~210 ipm), and prove the setup on a test plate. Target: under 15 minutes, unaided, by the end of the lab.</li>\n<li><strong>Bead and fillet plates:</strong> stringers on 1/8 and 1/4 plate; 1F and 2F T-fillets at 1/4-in. leg, single pass; legs gauged.</li>\n<li><strong>Break-test fillets:</strong> two T-fillets welded for destruction — one at your best settings, one at the instructor's assigned off-settings — broken in the press and the fracture faces read together. This is where cold lap stops being a lecture word.</li>\n<li><strong>1G groove:</strong> square-groove butt on 1/4-in. plate with backing, short-arc root-to-cap; and a single-V on 3/8-in. plate to feel where short-arc's fusion limit argues for a process change (note it in the log — Module 5 answers it).</li>\n<li><strong>Thin-sheet exercise:</strong> 18-gauge lap and butt joints with 0.023-in. wire at low settings, stitch technique, burn-through management — the auto-body end of the process.</li>\n</ol>\n<p><strong>Standards:</strong> visual criteria as in the SMAW labs (no cracks, undercut ≤1/32 in., legs −0/+1/16), plus fracture-face criteria on break tests: full fusion at root and toes, no unfused land lines. Porosity traced to its cause (gas, flow, stickout, cleanliness) and the cause written in the log — \"porosity\" alone is not a diagnosis.</p><p><strong>How the sessions run:</strong> each session opens with the cold-setup drill until it is fluent, and closes with log review — the instructor reads the day's entries for diagnosed causes, not just results. Bring your Module 4 settings card to every session; the lab's expectation is that starting points come from your own records, refined by the chart, rather than from asking what the last student used.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The break test in this lab exists to verify:",
+        "choices": [
+          "Bead color",
+          "Fusion at root and toes — the property visual inspection cannot prove in GMAW",
+          "Travel speed",
+          "Gas brand"
+        ],
+        "answerIndex": 1,
+        "rationale": "GMAW's hidden failure is lack of fusion; fracture faces expose it directly.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Porosity appears across a whole coupon. The log entry should record:",
+        "choices": [
+          "'Porosity'",
+          "The diagnosed cause — e.g., flow at 12 CFH, 3/4-in. stickout, or mill scale — and the correction",
+          "Only the date",
+          "The instructor's name"
+        ],
+        "answerIndex": 1,
+        "rationale": "A diagnosis names cause and correction; 'porosity' alone teaches nothing.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Cold setup target by the end of the lab is:",
+        "choices": [
+          "One hour",
+          "Under 15 minutes, unaided, ending with a proven test plate",
+          "Watching the instructor once",
+          "Settings from memory only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fluent, verified setup is a graded lab skill.",
+        "type": "recall"
+      },
+      {
+        "prompt": "On the 3/8-in. V-groove, short-arc begins to argue for a process change because:",
+        "choices": [
+          "It is too fast",
+          "Its small, fast-freezing puddle raises lack-of-fusion risk on thick cold plate — spray or FCAW fits better",
+          "The wire is too thin to buy",
+          "Gas runs out"
+        ],
+        "answerIndex": 1,
+        "rationale": "Short-arc's low heat is a liability as thickness grows; the log note sets up Module 5.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "18-gauge sheet work switches to 0.023-in. wire primarily to:",
+        "choices": [
+          "Save money",
+          "Run a stable arc at the low currents thin sheet requires",
+          "Increase deposition",
+          "Use more gas"
+        ],
+        "answerIndex": 1,
+        "rationale": "Small wire burns off stably at low amperage; 0.035 cannot go low enough without stubbing.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "GMAW (MIG) Theory & Lab"
+}

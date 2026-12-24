@@ -1,0 +1,105 @@
+{
+  "slug": "emt-04-scene-primary",
+  "moduleSlug": "emt-patient-assessment",
+  "title": "Scene Size-Up and the Primary Assessment",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Patient Assessment",
+  "objectives": [
+    "Perform a scene size-up covering safety, mechanism/nature of illness, patient count, and resource needs before touching the patient.",
+    "Execute the primary assessment in order \u2014 general impression, responsiveness, ABCs, and priority decision \u2014 within the first minutes of contact.",
+    "Assign transport priority and destination using the findings of the primary assessment."
+  ],
+  "keyTerms": [
+    {
+      "term": "Scene size-up",
+      "definition": "The continuous process, beginning at dispatch, of evaluating safety, mechanism of injury or nature of illness, patient numbers, and needed resources."
+    },
+    {
+      "term": "Mechanism of injury (MOI)",
+      "definition": "The forces and energy involved in a trauma event, used to predict injury patterns."
+    },
+    {
+      "term": "General impression",
+      "definition": "The immediate overall judgment of severity formed as you approach, from appearance, work of breathing, and circulation signs."
+    },
+    {
+      "term": "AVPU",
+      "definition": "The responsiveness scale: Alert, responds to Verbal, responds to Pain, Unresponsive."
+    },
+    {
+      "term": "Chief complaint",
+      "definition": "The patient's stated reason for calling, in the patient's own words."
+    },
+    {
+      "term": "Transport priority",
+      "definition": "The classification (high or low) that drives how quickly and to what facility the patient is transported."
+    }
+  ],
+  "contentHtml": "<p>Assessment is the EMT's core product \u2014 every treatment in this course is downstream of it. This lesson builds the front end: the size-up that keeps you alive and the primary assessment that finds and fixes life threats in order.</p>\n<p><strong>Scene size-up</strong> begins with the dispatch information and never really ends. As you arrive: (1) <em>Scene safety</em> \u2014 traffic, violence, fire, wires, hazmat, animals, unstable structures. Take standard precautions matched to the call (gloves at minimum; mask and eye protection for airway work and bleeding). (2) <em>Mechanism of injury or nature of illness</em> \u2014 for trauma, estimate the energy: fall height, vehicle damage, intrusion, ejection, rollover, death at the scene, weapon type. For medical calls, form the nature-of-illness picture from the environment and bystanders: medication bottles, drug paraphernalia, a glucose meter on the counter. (3) <em>Number of patients</em> \u2014 look beyond the obvious one; a second patient in the back seat changes everything. (4) <em>Resources</em> \u2014 additional ambulances, ALS, fire, extrication, law enforcement, a helicopter: call early, cancel freely. (5) <em>Spine consideration</em> \u2014 decide whether spinal motion restriction enters the plan. A size-up done from the doorway in 20 seconds prevents the tunnel vision that misses the knife, the second patient, and the needed helicopter.</p>\n<p><strong>Primary assessment.</strong> Form a <em>general impression</em> as you approach: age, sex, position, obvious distress, work of breathing, skin color. A patient sitting bolt upright, tripod-positioned, drooling, and silent has told you the diagnosis class before you touch him. Then, in order: <strong>Responsiveness</strong> \u2014 introduce yourself and grade AVPU (Alert; responds to Verbal; responds to Pain; Unresponsive). Any patient not alert gets a glucose check early in the call \u2014 hypoglycemia imitates everything. <strong>Airway</strong> \u2014 open and clear per Module 3; a patent airway in a talking patient still gets monitored. <strong>Breathing</strong> \u2014 rate, depth, quality, SpO\u2082; oxygen or ventilation per the numbers you learned. <strong>Circulation</strong> \u2014 control major bleeding first (this is the C that jumps the queue in trauma: catastrophic hemorrhage control precedes airway in the XABC/MARCH logic), then pulse rate and quality, skin color/temperature/moisture, and capillary refill (under 2 seconds in children; less reliable in adults). The primary assessment is a treatment loop, not a form: each life threat is fixed as found before moving on.</p>\n<p><strong>The priority decision.</strong> High-priority patients \u2014 poor general impression, unresponsive, airway/breathing/circulation problems, severe bleeding, complicated childbirth, chest pain with poor perfusion, signs of stroke or shock \u2014 get rapid transport with remaining assessment done en route. Stable patients earn a fuller on-scene secondary assessment. Say the decision out loud to your partner and document the findings that drove it. Reassess the primary assessment after every intervention, every move, and every change \u2014 it is a loop you will run in the simulation lab next, until the sequence is automatic.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which is NOT part of scene size-up?",
+        "choices": [
+          "Scene safety",
+          "Determining the patient's insurance status",
+          "Number of patients",
+          "Mechanism of injury or nature of illness"
+        ],
+        "answerIndex": 1,
+        "rationale": "Size-up covers safety, MOI/NOI, patient count, resources, and spinal considerations \u2014 not billing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A patient who responds only when you pinch the trapezius is graded on AVPU as:",
+        "choices": [
+          "A",
+          "V",
+          "P",
+          "U"
+        ],
+        "answerIndex": 2,
+        "rationale": "Responding to painful stimulus only = P on the AVPU scale.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In major trauma with spurting arterial bleeding, the first action is:",
+        "choices": [
+          "Open the airway",
+          "Control the catastrophic bleeding",
+          "Take a full set of vital signs",
+          "Start the secondary assessment"
+        ],
+        "answerIndex": 1,
+        "rationale": "Catastrophic hemorrhage control comes first \u2014 a patient exsanguinates faster than they suffocate.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which patient is the highest transport priority?",
+        "choices": [
+          "Alert patient with an isolated wrist fracture",
+          "Patient with chest pain, pale clammy skin, and a weak rapid pulse",
+          "Patient with a minor laceration and normal vitals",
+          "Alert patient with a headache and normal exam"
+        ],
+        "answerIndex": 1,
+        "rationale": "Chest pain with signs of poor perfusion is a high-priority, rapid-transport patient.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The general impression is formed:",
+        "choices": [
+          "After the full secondary assessment",
+          "As you approach the patient, from appearance, work of breathing, and circulation",
+          "From the dispatch notes alone",
+          "At the hospital"
+        ],
+        "answerIndex": 1,
+        "rationale": "The general impression is your immediate severity judgment on approach \u2014 it frames everything that follows.",
+        "type": "recall"
+      }
+    ]
+  }
+}

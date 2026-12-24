@@ -1,0 +1,101 @@
+{
+  "slug": "cosmetology-business-03-salon-business-practices",
+  "moduleSlug": "cosmetology-business-professional-client-care",
+  "title": "Salon Business Practices: Pricing, Booking, Money and Marketing",
+  "type": "lesson",
+  "durationMinutes": 200,
+  "hourCategory": "Business, Professional Development & Client Care",
+  "objectives": [
+    "Compute a service price from time, product cost and target margin, and a break-even point for a simple salon month",
+    "Run booking and rebooking systems that protect the book: deposits, cancellation windows and waitlists",
+    "Apply money-handling discipline — records, reconciliation and the separation of business and personal funds"
+  ],
+  "keyTerms": [
+    {
+      "term": "Service pricing formula",
+      "definition": "Price must cover product cost + the labor value of the time taken + a share of overhead, plus margin. A $60 service using $8 of product in 1.5 hours in a salon with real overhead is arithmetic before it is a price tag."
+    },
+    {
+      "term": "Break-even point",
+      "definition": "The revenue at which total costs are exactly covered: fixed monthly costs ÷ contribution margin ratio. Below it the salon loses money no matter how busy it feels."
+    },
+    {
+      "term": "Chair economics",
+      "definition": "Revenue per chair per day and retail attachment are the salon's vital signs; an empty chair earns nothing and cannot be stored for tomorrow."
+    },
+    {
+      "term": "Booking discipline",
+      "definition": "Deposits for long services, a stated cancellation window (commonly 24 hours), confirmation messages, and a waitlist that converts cancellations into filled chairs."
+    },
+    {
+      "term": "Reconciliation",
+      "definition": "The daily matching of the appointment book, receipts and payments (cash and electronic) so discrepancies surface the day they happen."
+    }
+  ],
+  "contentHtml": "<h2>Salon Business Practices: Pricing, Booking, Money and Marketing</h2><p>Pricing is arithmetic wearing a price tag. A service price must recover four things: the product it consumes, the value of the time it occupies, its share of the salon's overhead (rent, utilities, insurance, laundry, licenses), and a margin — because a salon that only covers costs is one broken dryer from closing. Work an example honestly: a color service priced at $85 uses $12 of product and occupies 2 hours of chair time. If the stylist's time is valued at $25 an hour, labor is $50; product plus labor is $62; the remaining $23 carries overhead and margin. If overhead allocation for those two hours is $20, the service contributes $3 — which is why salons that 'feel busy' can still lose money, and why timing discipline from Module 5 is also a business skill: a service that drifts 30 minutes long has silently re-priced itself.</p><p>The break-even calculation scales that logic to the month. Add the fixed costs — rent, base utilities, insurance, software, licenses — say $4,800 a month. If each service dollar contributes about 40 cents after product and direct labor (a 40% contribution margin), break-even revenue is $4,800 ÷ 0.40 = $12,000 a month. Below $12,000 the salon loses money; above it, it earns. Every business decision in this lesson is that equation in disguise: a price increase raises the margin; a discount lowers it; an empty chair contributes zero toward the $4,800 that arrives regardless. Retail matters in the same arithmetic — a home-care sale carries product cost but almost no chair time, which is why Module 8's honest retail is business-critical and not a sideline.</p><p>Booking and money systems protect the arithmetic. Long or first-time chemical services take a deposit, credited to the appointment; the cancellation window (commonly 24 hours) is stated at booking, in writing, and applied evenly — a policy enforced only on strangers is not a policy. Confirmations go out the day before; cancellations are offered to the waitlist the hour they happen. Money handling is daily and boring on purpose: the book, the receipts and the payments are reconciled every day; cash and electronic totals are recorded separately; business and personal funds never share an account or a pocket; tips are recorded per the salon's policy and the tax rules that apply to them. Marketing, finally, is the disciplined version of Module 8's client care: a portfolio of your own work (with written consent for photographs), reviews answered professionally — including the unhappy ones, especially the unhappy ones — and claims in advertising held to the same standard as claims in the chair.</p><h3>Procedure — work through it in this order</h3><ol><li>Price a service from its components: product cost + (hours × time value) + overhead share + margin; write the arithmetic before setting the tag.</li><li>Compute the salon's monthly break-even: total fixed costs ÷ contribution margin ratio; compare with last month's actual revenue.</li><li>Set booking rules in writing: deposit services and amounts, cancellation window, confirmation timing, waitlist procedure.</li><li>Reconcile daily: appointment book vs. receipts vs. cash and electronic totals; record discrepancies and their causes the same day.</li><li>Review marketing claims and photo consents monthly against the claim-discipline standard.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Fixed monthly costs are $4,800 and the contribution margin is 40%. Break-even monthly revenue is:",
+        "choices": [
+          "$4,800",
+          "$9,600",
+          "$12,000",
+          "$19,200"
+        ],
+        "answerIndex": 2,
+        "rationale": "Break-even = fixed costs ÷ margin ratio = 4,800 ÷ 0.40 = $12,000.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A color service takes 30 minutes longer than its booked time, at the same price. Economically, what happened?",
+        "choices": [
+          "Nothing — the price is the price",
+          "The service silently re-priced itself: the same revenue now covers more labor and overhead time, shrinking or erasing its margin",
+          "The salon earned more",
+          "The client owes a penalty automatically"
+        ],
+        "answerIndex": 1,
+        "rationale": "Time is a cost input. Overruns consume margin — timing discipline is a business skill.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A cancellation policy is professionally applied when it is:",
+        "choices": [
+          "Invented at the moment of the cancellation",
+          "Stated in writing at booking and applied evenly to all clients",
+          "Applied only to new clients",
+          "Never actually enforced"
+        ],
+        "answerIndex": 1,
+        "rationale": "Written at booking, applied evenly — a policy that bends by familiarity is not a policy.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Daily reconciliation means:",
+        "choices": [
+          "Counting cash weekly",
+          "Matching the appointment book, receipts and payments (cash and electronic recorded separately) every day so discrepancies surface immediately",
+          "Trusting the card processor's monthly report",
+          "Letting each stylist keep their own totals"
+        ],
+        "answerIndex": 1,
+        "rationale": "Daily, three-way matching is the money discipline that finds errors while they are still explainable.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why does retail carry unusual weight in salon economics?",
+        "choices": [
+          "Retail products are free to the salon",
+          "A retail sale carries product cost but almost no chair time, so its contribution margin is high compared with services",
+          "Clients demand it",
+          "It replaces service revenue entirely"
+        ],
+        "answerIndex": 1,
+        "rationale": "Retail contributes margin without consuming the scarcest resource — chair hours.",
+        "type": "recall"
+      }
+    ]
+  }
+}

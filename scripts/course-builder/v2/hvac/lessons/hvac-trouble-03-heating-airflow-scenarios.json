@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-trouble-03-heating-airflow-scenarios",
+  "moduleSlug": "hvac-troubleshooting-diagnostics",
+  "title": "Service Scenarios: Heating and Airflow Calls, End to End",
+  "type": "lesson",
+  "durationMinutes": 260,
+  "hourCategory": "Troubleshooting & Diagnostics",
+  "objectives": [
+    "Work five complete scenario calls — furnace lockout, frozen heat-pump coil, one cold room, oil puffback report, and strip-heat bill shock — from interview to as-left proof",
+    "State the safety gate in each scenario (CO, delayed ignition, exchanger) that outranks the comfort complaint",
+    "Write the customer explanation for each verdict in plain language with the number that proves it"
+  ],
+  "keyTerms": [
+    {
+      "term": "Scenario method",
+      "definition": "For each call: complaint in the customer's words, history, safety gate first, measurement order, convicting number, repair, as-left proof, plain-language explanation."
+    },
+    {
+      "term": "Frozen condensate (condensing furnace)",
+      "definition": "A January no-heat classic: the trap or drain freezes, the pressure switch or condensate safety stops the furnace; thaw, insulate/heat-tape, and re-pitch are the cure."
+    },
+    {
+      "term": "Heat-pump ice block",
+      "definition": "A coil fully entombed in ice signals failed defrost (sensor, board, valve) — distinguished from normal frost by thickness, duration, and whether the fan is also iced."
+    },
+    {
+      "term": "Puffback",
+      "definition": "Delayed oil ignition that has already happened: soot through the home, a fouled chamber, and a burner that must be safety-inspected before it runs again."
+    },
+    {
+      "term": "Bill-shock diagnosis",
+      "definition": "High winter bills traced to aux staging, emergency heat left on, or a welded sequencer — proven with amp readings and control settings, not opinion."
+    },
+    {
+      "term": "One-room-cold rule",
+      "definition": "When the system proves healthy and one room fails, the fault lives in that room's duct path — the equipment is innocent until the branch is measured."
+    }
+  ],
+  "contentHtml": "<p>Scenario 1 — 'The furnace runs the fan but the house is cold,' January, condensing furnace. Safety gate: CO monitor on, reads zero. Interview: started during the cold snap; the furnace 'tries' then stops. Sequence walk: inducer runs, pressure switch never closes. Why? The condensate trap is frozen solid — the secondary exchanger's water cannot drain, the collector box floods, and the pressure switch sees a blocked vent path. As-found evidence: trap ice, drain line run through an unconditioned crawlspace with no insulation. Repair: thaw, re-pitch, insulate and heat-tape the drain, verify a full cycle and condensate flow. As-left: three consecutive full heat cycles, flame signal 3.8 µA, rise 52°F in range. The lesson inside the lesson: the pressure switch was the messenger, and 'replace the switch' would have been a callback by morning.</p><p>Scenario 2 — 'Steam and ice all over the heat pump.' The outdoor coil is a solid block, fan blade grazing ice. This is NOT normal frost (thin, even, defrosts away). Forced defrost at the board: the valve shifts, strips come on, but the coil sensor — found hanging off its tube, reading air instead of coil — never reports warm, and in normal operation it never reported cold correctly either; defrosts had been terminating instantly all winter while frost compounded. Repair: re-seat and insulate the sensor on its specified tube location, clear the ice (warm water, never a torch or an ice pick — fins and coils lose those fights), then watch a complete natural defrost terminate at temperature. As-left: defrost initiated on a frosted coil and terminated at 62°F coil temperature in 6 minutes. Customer line: 'The sensor fell off its pipe, so the unit never knew it was frozen.'</p><p>Scenario 3 — 'The baby's room is always cold,' system otherwise fine. Equipment proves healthy in ten minutes: rise in range, TESP 0.52 — slightly high. Branch evidence: the nursery run is 25 feet of 6-inch flex, compressed to two-thirds extension, kinked at the boot, delivering a measured 62 CFM against a room load needing ~110 CFM; the register is also behind a dresser. Repair: re-run the flex fully extended with a gentle sweep (or hard pipe), relocate the register conflict, re-measure: 108 CFM, room holds within 1°F of the hall. The equipment was never broken — the delivery was. Scenario 4 — the oil 'boom.' Safety gate first and absolute: soot at the boiler door, a reported bang. The burner does NOT get a casual restart: chamber inspected (soot-fouled), electrodes found worn and out of position, nozzle after-dripping, transformer weak. Full service — chamber vacuumed (soot is acidic; protect lungs and the home), nozzle and filter replaced, electrodes set to spec, ignition proven strong, combustion set up with draft, smoke (No. 0), and analyzer numbers recorded. A puffback call is a safety event with a tune-up attached, never the reverse.</p><p>Scenario 5 — 'My heat-pump bill doubled.' No comfort complaint at all; the equipment heats fine. Evidence hunt: thermostat shows the system was left in EMERGENCY HEAT since a repair six weeks ago — strips only, COP 1.0 — plus a welded sequencer stage found drawing 20.8 A with no call. Two faults, one bill. Repair: sequencer replaced (stage now follows the call), thermostat returned to HEAT with aux lockouts set to the balance point and explained, as-left amp draw with no call: 0.0 A. Customer line, in bill language: 'Your heat pump was off for six weeks and a stuck switch was heating against nothing — the meter readings show both.' Five scenarios, one skeleton: safety gate, interview, order, number, repair, proof, plain words.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In Scenario 1, replacing the pressure switch would have failed because:",
+        "choices": [
+          "The switch was expensive",
+          "The switch was correctly reporting a flooded collector box from a frozen condensate trap — the cause was downstream of the messenger",
+          "Pressure switches cannot be replaced",
+          "The furnace needed a board instead"
+        ],
+        "answerIndex": 1,
+        "rationale": "Safeties report conditions; convict the condition, not the reporter.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Normal frost versus a defrost failure is distinguished by:",
+        "choices": [
+          "Any frost at all means failure",
+          "Thickness and persistence: a solid ice block that never clears, often with fan interference, versus thin frost that defrosts away",
+          "The color of the ice",
+          "Outdoor temperature alone"
+        ],
+        "answerIndex": 1,
+        "rationale": "A coil entombed and never clearing is the failure signature.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In the cold-room scenario, the convicting measurement was:",
+        "choices": [
+          "Superheat",
+          "Delivered CFM at the register (62 vs ~110 needed) with the flex found compressed and kinked",
+          "Flame signal",
+          "Manifold pressure"
+        ],
+        "answerIndex": 1,
+        "rationale": "The branch was measured, not guessed.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "After a reported oil puffback, the burner gets:",
+        "choices": [
+          "An immediate restart to test it",
+          "A safety-first inspection and full service — chamber, electrodes, nozzle, ignition — with combustion proven by instruments before it is left running",
+          "A new thermostat",
+          "Nothing; puffbacks are normal"
+        ],
+        "answerIndex": 1,
+        "rationale": "Delayed ignition is a safety event; prove the burner before trusting it.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The bill-shock scenario's two faults were proven by:",
+        "choices": [
+          "The size of the bill",
+          "Thermostat mode found in EMERGENCY HEAT and a clamp meter showing 20.8 A with no heat call (welded sequencer)",
+          "The age of the system",
+          "The customer's memory"
+        ],
+        "answerIndex": 1,
+        "rationale": "Mode plus amps: both faults were measured, not inferred.",
+        "type": "recall"
+      }
+    ]
+  }
+}

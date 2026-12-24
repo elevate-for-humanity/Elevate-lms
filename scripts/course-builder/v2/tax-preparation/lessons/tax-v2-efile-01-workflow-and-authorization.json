@@ -1,0 +1,105 @@
+{
+  "slug": "tax-v2-efile-01-workflow-and-authorization",
+  "moduleSlug": "efile-process-rejects-and-amendments",
+  "title": "The E-File Workflow: Authorization, Form 8879, and What This Program Does and Does Not Promise",
+  "type": "lesson",
+  "durationMinutes": 200,
+  "hourCategory": "E-File Process, Rejects & Amendments",
+  "objectives": [
+    "Execute the e-file sequence: intake, preparation, quality review, signed Form 8879 authorization, transmission, and acknowledgment",
+    "State the preparer's record duties for e-filed returns, including retaining Form 8879 and supporting forms",
+    "Explain honestly what the platform can and cannot promise about e-filing and filing seasons"
+  ],
+  "keyTerms": [
+    {
+      "term": "Form 8879",
+      "definition": "The IRS e-file Signature Authorization: the taxpayer's signed authorization for the ERO to file electronically, using the self-selected PIN or practitioner PIN method."
+    },
+    {
+      "term": "ERO",
+      "definition": "Electronic return originator: the authorized IRS e-file provider that originates the electronic submission of a return."
+    },
+    {
+      "term": "Acknowledgment (ACK)",
+      "definition": "The IRS response accepting or rejecting an electronically filed return; acceptance is the filing confirmation."
+    },
+    {
+      "term": "Perfection period",
+      "definition": "The short window (generally 5 days for individual returns) to correct and retransmit a rejected return so it is still considered timely."
+    },
+    {
+      "term": "Form 8878 / 9325",
+      "definition": "Related e-file forms: 8878 authorizes filing an extension or certain payments; 9325 is the acknowledgment and information notice given to the taxpayer."
+    },
+    {
+      "term": "MeF",
+      "definition": "Modernized e-File, the IRS system through which electronic returns are transmitted and acknowledged."
+    }
+  ],
+  "contentHtml": "<p>Electronic filing is a chain of custody, and every link has a signature or a timestamp. The chain in this program: intake and document collection; preparation; an independent quality review; the taxpayer reviews the complete return; the taxpayer (and spouse, if joint) signs Form 8879 authorizing the electronic filing and the PIN method used; the ERO transmits; the IRS accepts or rejects; and the client receives the acknowledgment status. Form 8879 is not a formality — it is the legal act that turns a prepared return into a filed one, it must be signed before transmission, and the ERO retains it (with the W-2s and other withholding forms) for the required retention period, generally three years from the filing season. A return transmitted without a signed 8879 is a compliance failure even if the IRS accepts it.</p><p>Now the honesty this program requires about its own capabilities. This course teaches the e-file process as it operates at authorized e-file providers; it does not promise that this platform itself holds IRS e-file authorization, an EFIN, or the ability to transmit returns for any particular filing season, and no lesson in this course authorizes a student to tell a client that a return 'has been e-filed' through this platform. Where a live filing capability exists, it will be named with its provider and season in the program's own documentation; where it does not, the preparer's deliverable is a complete, reviewed, client-signed return package handled through whatever authorized channel the practice actually uses. A preparer who overstates the filing channel has committed exactly the kind of misrepresentation Module 7 prohibits — process honesty is an ethics rule, not a marketing preference.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>Complete preparation and quality review before requesting any signature.</li><li>Walk the client through the finished return — refund or balance, bank information for direct deposit or debit, and the authorization itself — before Form 8879 is signed.</li><li>Verify bank routing and account numbers character by character from a check or bank letter, never from memory.</li><li>Transmit only after the signed 8879 is in hand; then monitor for the acknowledgment and give the client the acceptance status (Form 9325 information).</li><li>Retain the 8879 and withholding documents for the required period, retrievable by client and year.</li><li>Describe the filing channel to clients exactly as it is — authorized provider, season, and status — with no promises beyond it.</li></ol><p><strong>Worked example.</strong> Acknowledgment drill: a return transmitted Monday is rejected Tuesday for a name/SSN mismatch. The return is not filed — acceptance is filing. The ERO contacts the client the same day, corrects the data against the Social Security card, and retransmits within the perfection period so the return keeps its original timely status. The client's copy of events is the two timestamps and the acceptance acknowledgment; the preparer's file holds the reject code, the correction, and the second acknowledgment. That paper trail is what 'we filed your return' actually means.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Execute the e-file sequence: intake, preparation, quality review, signed Form 8879 authorization, transmission, and acknowledgment; State the preparer's record duties for e-filed returns, including retaining Form 8879 and supporting forms; Explain honestly what the platform can and cannot promise about e-filing and filing seasons. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Form 8879 — The IRS e-file Signature Authorization: the taxpayer's signed authorization for the ERO to file electronically, using the self-selected PIN or practitioner PIN method.; ERO — Electronic return originator: the authorized IRS e-file provider that originates the electronic submission of a return.; Acknowledgment (ACK) — The IRS response accepting or rejecting an electronically filed return; acceptance is the filing confirmation.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>Professional boundary: when a fact pattern exceeds the material taught here — a complex entity, a multi-state business, a contested examination — the correct professional act is to say so, document the referral, and bring in a credentialed practitioner whose scope covers it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A return may be transmitted only after:",
+        "choices": [
+          "The taxpayer signs Form 8879 authorizing the e-filing",
+          "The refund is calculated",
+          "The client pays the fee",
+          "The IRS opens the season"
+        ],
+        "answerIndex": 0,
+        "rationale": "Form 8879 authorization precedes transmission.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An e-filed return is considered filed when:",
+        "choices": [
+          "The IRS accepts it (acknowledgment)",
+          "The preparer clicks transmit",
+          "The client signs the 8879",
+          "The refund is issued"
+        ],
+        "answerIndex": 0,
+        "rationale": "Acceptance, not transmission, is filing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A rejected return corrected and retransmitted within the perfection period is:",
+        "choices": [
+          "Treated as timely from the original transmission",
+          "Late in all cases",
+          "Required to be paper-filed",
+          "Subject to a new fee by law"
+        ],
+        "answerIndex": 0,
+        "rationale": "The perfection period preserves timeliness.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Bank details for direct deposit should be verified from:",
+        "choices": [
+          "A check or bank document, character by character",
+          "The client's memory",
+          "Last year's return without confirmation",
+          "The preparer's records of another client"
+        ],
+        "answerIndex": 0,
+        "rationale": "Source documents prevent misdirected refunds.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A student tells a client 'this platform will e-file your return this season' without a named authorized provider and season. That statement is:",
+        "choices": [
+          "An unsupported promise this course prohibits — the filing channel must be described exactly as documented",
+          "Good marketing",
+          "Required by Circular 230",
+          "Harmless if the return is accurate"
+        ],
+        "answerIndex": 0,
+        "rationale": "Process claims must match the documented capability.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

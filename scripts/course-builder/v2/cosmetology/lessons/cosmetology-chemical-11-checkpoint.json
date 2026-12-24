@@ -1,0 +1,161 @@
+{
+  "slug": "cosmetology-chemical-11-checkpoint",
+  "moduleSlug": "cosmetology-chemical-services",
+  "title": "Checkpoint: Chemical Services — Color, Perm, Relaxer",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Chemical Services — Color, Perm, Relaxer",
+  "objectives": [
+    "Verify formulation arithmetic — developer, ratios, timing — under exam conditions",
+    "Verify perm and relaxer chemistry, compatibility and finishing sequences across scenarios",
+    "Refuse chemically incompatible service combinations and state the governing compatibility law"
+  ],
+  "keyTerms": [
+    {
+      "term": "High-lift color",
+      "definition": "A permanent color formulated with higher-volume developer (40) and increased pigment load to achieve 3–4 levels of lift with tone in one step, on suitable virgin hair."
+    },
+    {
+      "term": "Virgin hair (chemical sense)",
+      "definition": "Hair that has never had a chemical service — the only hair on which high-lift and full-strength assumptions hold."
+    },
+    {
+      "term": "Compatibility law",
+      "definition": "Thio and hydroxide chemistries never share the same hair; history decides which family a head belongs to."
+    },
+    {
+      "term": "Manufacturer maximum",
+      "definition": "The hard processing-time ceiling for lighteners and relaxers that no target justifies exceeding."
+    },
+    {
+      "term": "Test-curl governance",
+      "definition": "The rule that perm processing ends on test-curl evidence inside the manufacturer's window, not on the window's end."
+    }
+  ],
+  "contentHtml": "<h2>Checkpoint: Chemical Services — Color, Perm, Relaxer</h2><p>Module 5 is the largest module in the course and the one the theory examination weights most heavily after safety, because it is where arithmetic meets chemistry. This checkpoint mixes the families on purpose: a developer calculation beside a compatibility refusal, a neutralizer sequence beside a contributing-pigment prediction. That interleaving is deliberate — in the salon these decisions arrive interleaved, on the same client, in the same hour. Work each question from its governing rule and show the arithmetic where arithmetic is asked; a guessed number is a wrong answer even when it lands close.</p><p>The module's numbers, one final time: developer 10/20/30/40 for deposit, 1–2, 2–3 and 3–4 levels; ratios 1:1, 1:1.5, 1:2 measured; permanent timing 30–45 minutes, demi 20–25, lightener checked every 5–10 and capped by the manufacturer; gray at ≥50% natural series with 20 volume, applied first, full time; alkaline waves pH 9.0–9.5, acid-balanced 7.8–8.2; rods one size smaller than the pictured curl; test curl over clock; rinse five minutes, neutralize five; thio pH ~9–10, hydroxide 12–14 and never the twain on the same hair; relaxer processing 10–20 watched minutes and neutralizing shampoo until the indicator runs clear. Eighty percent passes. Below it, the missed family is restudied before Module 6 — chemical errors compound faster than any other kind.</p><h3>Guided review — work these aloud before you begin</h3><p>Start at the color wheel: give the neutralizer for orange, yellow and red, then the contributing pigment waiting at levels 3, 6, 7 and 9. Climb the developer ladder with a service attached to each rung — deposit, standard coverage, three-level lift, high-lift virgin — and state the rule that no rung can break: color does not lift color. Measure two mixes aloud: 45 grams at 1:1.5 and 30 grams at 1:2. Recite the gray protocol in its four elements and the virgin application's order with its scalp-heat reason. Cross to texture: alkaline and acid-balanced lotions with their pH bands and hair assignments, the rod rule (two and a half wraps, one size smaller), the test curl's verdict in both directions, and the rinse–blot–neutralize sequence with its two five-minute anchors. Finish with relaxers: the two families, their pH, their bond actions, the compatibility law in one sentence, the strength ladder matched to hair, and the indicator evidence that ends a neutralizing shampoo. If any number in this review required a guess, that family — not this whole module — is your restudy, and it happens before you mix anything for a client.</p><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Natural level 4, target level 7, virgin hair. Developer and expected exposed pigment at target:",
+        "choices": [
+          "20 volume; yellow",
+          "30 volume; orange — plan a blue-based formula to neutralize",
+          "10 volume; red",
+          "40 volume; pale yellow"
+        ],
+        "answerIndex": 1,
+        "rationale": "Three levels of lift = 30 volume; level 7 exposes orange, controlled by blue base.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Mixing 1:2 for a lightener with 30 g of powder requires:",
+        "choices": [
+          "30 g developer",
+          "60 g developer",
+          "90 g developer",
+          "15 g developer"
+        ],
+        "answerIndex": 1,
+        "rationale": "1:2 → developer = 2 × 30 = 60 g.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A perm's test curl is firm at 14 minutes but the lotion's range says 10–20. You:",
+        "choices": [
+          "Continue to 20 minutes to use the full range",
+          "Begin the rinse–blot–neutralize sequence now — the test curl has declared processing complete",
+          "Add heat for the remaining minutes",
+          "Re-wrap and check again at 25 minutes"
+        ],
+        "answerIndex": 1,
+        "rationale": "Test curl governs over the clock's range; processing complete means neutralize.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which pairing is chemically compatible on the same hair over time?",
+        "choices": [
+          "Hydroxide relaxer, later a thio perm",
+          "Thio relaxer, later a thio perm — same chemistry family",
+          "Hydroxide relaxer, later a thio relaxer",
+          "Any relaxer, then any perm, if mild"
+        ],
+        "answerIndex": 1,
+        "rationale": "Compatibility follows family: thio hair may be permed with thio; hydroxide hair may receive neither thio service.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Resistant gray, target level 5. The formula core is:",
+        "choices": [
+          "Level 5 fashion shade, 10 volume, 20 minutes",
+          "At least half level 5 natural (N/NN) series, 20 volume, gray areas first, full 35–45 minutes, pre-soften if needed",
+          "Level 7 fashion shade, 30 volume",
+          "Demi-permanent, 25 minutes"
+        ],
+        "answerIndex": 1,
+        "rationale": "Gray coverage = natural series ≥ half, 20 volume, gray first, full time.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Neutralizing shampoo after a hydroxide relaxer shows pink on the third lather. You:",
+        "choices": [
+          "Rinse and condition — two lathers is the rule",
+          "Continue lathering until no pink appears; the indicator is reporting active alkali still present",
+          "Apply more relaxer",
+          "Add vinegar against salon policy"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pink = alkali remains. Lather until the indicator clears.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Hair wrapped on rods one size LARGER than the target curl will finish:",
+        "choices": [
+          "Exactly on target",
+          "Looser than target — the curl relaxes larger than the rod, so selection runs one size smaller",
+          "Tighter than target",
+          "Unaffected by rod size"
+        ],
+        "answerIndex": 1,
+        "rationale": "Finished curl relaxes larger than the rod; choose one size down.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A virgin color application applies roots first. The predictable defect is:",
+        "choices": [
+          "Banding at the ends",
+          "Hot roots — scalp heat accelerates the root zone beyond the lengths",
+          "Gray sparkle",
+          "Fishhooked ends"
+        ],
+        "answerIndex": 1,
+        "rationale": "Virgin color: mid-shaft first because scalp heat speeds roots.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Lightener on a correction case has been processing 45 minutes and is one level short of target; the manufacturer's maximum is 50 minutes. You:",
+        "choices": [
+          "Extend to 60 — one level is close",
+          "Stop at or before 50 minutes regardless; plan the remaining level as a further stage after condition assessment",
+          "Add 40-volume developer to speed it",
+          "Apply heat to push it over"
+        ],
+        "answerIndex": 1,
+        "rationale": "Manufacturer maximums are hard limits; remaining lift is staged, not forced.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Acid-balanced wave lotion at pH 8.0 is chosen over alkaline pH 9.2 when the hair is:",
+        "choices": [
+          "Resistant and virgin",
+          "Fine, fragile or tinted — gentler processing for compromised hair",
+          "Very coarse",
+          "Previously relaxed with hydroxide (and therefore not permed at all)"
+        ],
+        "answerIndex": 1,
+        "rationale": "Acid-balanced = the fragile-hair choice. (Hydroxide-relaxed hair is not a perm candidate in the first place.)",
+        "type": "recall"
+      }
+    ]
+  }
+}

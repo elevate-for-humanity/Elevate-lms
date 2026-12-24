@@ -1,0 +1,113 @@
+{
+  "slug": "nail-v2-08-cleaning-disinfection-implements",
+  "moduleSlug": "nail-v2-m03-sanitation-disinfection-regulations",
+  "title": "Cleaning, Disinfection & Implement Processing: The Full Workflow",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "hourCategory": "Sanitation, Disinfection, & State Board Regulations",
+  "objectives": [
+    "Run the complete implement-processing workflow: pre-clean, wash, dry, disinfect or sterilize, store",
+    "Select and mix EPA-registered disinfectants correctly, including dilution math",
+    "Apply disinfection rules to foot baths, e-file bits, brushes and porous items"
+  ],
+  "keyTerms": [
+    {
+      "term": "Contact time",
+      "definition": "The minutes a disinfectant must remain wet on a surface or item to achieve its label claims; commonly 10 minutes for salon immersion products."
+    },
+    {
+      "term": "Quaternary ammonium compounds (quats)",
+      "definition": "A common salon disinfectant family; effective and implement-safe when mixed and timed per label."
+    },
+    {
+      "term": "Tuberculocidal",
+      "definition": "A disinfectant claim indicating effectiveness against Mycobacterium tuberculosis \u2014 the benchmark used for blood-contact disinfection."
+    },
+    {
+      "term": "Pre-cleaning",
+      "definition": "Removing visible debris (including ultrasonic cleaning) before washing and disinfection."
+    },
+    {
+      "term": "Wet sanitizer / disinfectant jar",
+      "definition": "The covered immersion container at the station holding mixed disinfectant, changed per label (commonly daily)."
+    }
+  ],
+  "contentHtml": "<p>This lesson turns principles into the workflow you will run hundreds of times. <strong>The implement workflow, in order:</strong></p>\n<ol>\n<li><strong>Pre-clean</strong> at the station: brush debris from implements into the used container; never carry loose used implements in your hand across the salon.</li>\n<li><strong>Wash</strong> with soap/detergent and warm water, scrubbing with a nail brush; an ultrasonic cleaner with detergent solution loosens debris from joints and serrations (it cleans \u2014 it does not disinfect).</li>\n<li><strong>Rinse and dry completely.</strong> A wet implement dilutes the disinfectant bath; a dirty one inactivates it.</li>\n<li><strong>Disinfect by full immersion</strong> in an EPA-registered, hospital-grade disinfectant mixed exactly to label, for the full label contact time \u2014 10 minutes is the common salon standard for immersion products. Items must be fully submerged, jar covered.</li>\n<li><strong>Remove with clean tongs or gloved hands, rinse if the label requires, dry, and store</strong> in the closed, labeled clean container. Never reach into the bath with bare fingers, and never top off old solution \u2014 the bath is mixed fresh per label, commonly daily, and sooner if visibly soiled.</li>\n</ol>\n<p><strong>Dilution math you must own.</strong> A common quat concentrate dilutes at 2 oz per gallon of water. One gallon = 128 oz, so the ratio is 2:128 = 1:64. Making a half-gallon for a small jar: 1 oz of concentrate. Making a quart (32 oz): 0.5 oz. More concentrate is <em>not</em> stronger disinfection \u2014 over-concentration damages implements, irritates skin and lungs, and violates the label, which in regulatory terms means the product is being misused.</p>\n<p><strong>Special cases.</strong> Foot baths: after each client, drain, clean all surfaces with detergent, then disinfect per the equipment's written procedure \u2014 whirlpool and pipeless systems circulate water through internal parts a surface wipe never reaches; end-of-day and weekly deeper cycles follow the manufacturer's schedule and state rules, and the log is signed. E-file bits: metal and ceramic bits are cleaned and disinfected like other metal implements; sanding bands are single-use, one client, discarded. Makeup-style brushes and plastic items that cannot tolerate immersion are replaced or processed per their label \u2014 if an item cannot be cleaned and disinfected, it cannot be reused. Porous files, buffers, orangewood sticks, toe separators and pumice: one client, then trash. There are no exceptions earned by spraying.</p><p>Keep a processing log habit from your first week: date, solution mixed, initials. The log takes twenty seconds and does three jobs \u2014 it proves diligence to an inspector, it tells the next shift the bath's age without guessing, and it turns 'I think it was changed' into a fact. Salons that log are salons whose jars are actually fresh. The same habit applies to the autoclave where one is used: cycle records and indicator checks per the manufacturer's schedule. Paper feels slow until the day it answers a question nothing else can.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A quat concentrate dilutes at 2 oz per gallon. How much concentrate makes one quart of solution?",
+        "choices": [
+          "2 oz",
+          "1 oz",
+          "0.5 oz",
+          "0.25 oz"
+        ],
+        "answerIndex": 2,
+        "rationale": "A quart is a quarter of a gallon (128 oz \u00f7 4 = 32 oz), so a quarter of 2 oz = 0.5 oz.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Why must implements be completely dry before immersion in disinfectant?",
+        "choices": [
+          "To save time",
+          "Water on the implement dilutes the bath and weakens it",
+          "Wet metal rusts instantly",
+          "The label requires warm implements"
+        ],
+        "answerIndex": 1,
+        "rationale": "Carried-in water dilutes the solution below its effective concentration.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The disinfectant bath at your station is cloudy with debris mid-day. Correct action:",
+        "choices": [
+          "Add extra concentrate",
+          "Strain it and keep using it",
+          "Discard it and mix a fresh bath",
+          "Use it only for plastic items"
+        ],
+        "answerIndex": 2,
+        "rationale": "A visibly soiled bath is spent; discard and mix fresh per label.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "An ultrasonic cleaner:",
+        "choices": [
+          "Sterilizes implements",
+          "Disinfects implements",
+          "Cleans debris from joints and serrations but does not disinfect",
+          "Replaces hand washing"
+        ],
+        "answerIndex": 2,
+        "rationale": "Ultrasonic units clean; disinfection or sterilization is a separate step.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Sanding bands for the e-file are:",
+        "choices": [
+          "Disinfected between clients",
+          "Single-use \u2014 one client, then discarded",
+          "Reused if they look clean",
+          "Shared if clients are related"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sanding bands are porous single-use items.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A whirlpool foot bath between clients requires:",
+        "choices": [
+          "A quick surface wipe only",
+          "Drain, clean all surfaces, then disinfect following the equipment's written procedure including internal circulation",
+          "Refilling over the old water",
+          "Disinfectant spray on the rim only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Internal parts must be reached by circulating the disinfectant per the written procedure.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

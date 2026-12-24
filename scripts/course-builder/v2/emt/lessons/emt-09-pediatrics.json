@@ -1,0 +1,105 @@
+{
+  "slug": "emt-09-pediatrics",
+  "moduleSlug": "emt-special-populations",
+  "title": "Pediatric Emergencies: Assessment and Care",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Special Populations",
+  "objectives": [
+    "Assess children using the Pediatric Assessment Triangle (appearance, work of breathing, circulation to the skin).",
+    "Apply age-specific vital-sign ranges and weight-based thinking to pediatric patients.",
+    "Manage common pediatric emergencies: respiratory distress, fever and febrile seizure, dehydration, and trauma."
+  ],
+  "keyTerms": [
+    {
+      "term": "Pediatric Assessment Triangle (PAT)",
+      "definition": "The from-the-doorway assessment: Appearance, Work of Breathing, and Circulation to the skin \u2014 forming an impression in seconds without touching the child."
+    },
+    {
+      "term": "TICLS",
+      "definition": "The appearance elements: Tone, Interactiveness, Consolability, Look/gaze, Speech/cry."
+    },
+    {
+      "term": "Bronchiolitis",
+      "definition": "A viral lower-airway disease of infants (usually RSV) causing wheezing, poor feeding, and hypoxia in the under-2 age group."
+    },
+    {
+      "term": "Croup",
+      "definition": "A viral upper-airway swelling (laryngotracheitis) causing the barking cough and stridor of the toddler age group; epinephrine (ALS/nebulized) and calm are the treatments."
+    },
+    {
+      "term": "Epiglottitis",
+      "definition": "A bacterial swelling of the epiglottis \u2014 drooling, tripod, high fever, toxic appearance \u2014 in which the airway must not be instrumented or visualized by the EMT; a hospital/ALS emergency."
+    },
+    {
+      "term": "Dehydration signs in children",
+      "definition": "Sunken fontanelle in infants, absent tears, dry mucous membranes, poor skin turgor, capillary refill over 2 seconds, and decreased urine output."
+    }
+  ],
+  "contentHtml": "<p>Children are not small adults \u2014 anatomically, physiologically, or psychologically. This lesson teaches the pediatric assessment framework and the emergencies that fill a child's chart.</p>\n<p><strong>The Pediatric Assessment Triangle.</strong> From the doorway, before touch: <em>Appearance</em> (TICLS \u2014 tone, interactiveness, consolability, look/gaze, speech or cry) tells you about the brain's oxygenation; <em>Work of breathing</em> (sounds, position, retractions, flaring) grades the respiratory effort; <em>Circulation to the skin</em> (pallor, mottling, cyanosis) grades perfusion. A child with an abnormal appearance arm of the triangle is sick regardless of the monitor; the flat, inconsolable, poorly tonic infant is the most dangerous presentation in pediatrics. Let the child stay with the caregiver, assess from the lap when possible, and let the caregiver hold during procedures you allow \u2014 separation is a physiologic stressor in the young, not a preference.</p>\n<p><strong>Numbers by age</strong> (resting, from Module 4): newborn pulse 100\u2013180, respirations 40\u201360; infant (to 1 year) pulse 100\u2013160, respirations 30\u201360; toddler (1\u20133) pulse 90\u2013150, respirations 24\u201340; preschool (3\u20136) pulse 80\u2013140, respirations 18\u201325; school-age (6\u201312) pulse 70\u2013120, respirations 18\u201330; adolescent pulse 60\u2013100, respirations 12\u201320. Systolic lower limit beyond infancy \u2248 70 + 2 \u00d7 age. Children compensate for volume loss superbly and then crash abruptly \u2014 tachycardia, delayed capillary refill, and cool extremities are your early warnings; hypotension is a pre-arrest finding in a child, not an early one. Weight-based everything: the length-based resuscitation tape estimates weight and equipment sizes, and belongs open on the stretcher for any sick child.</p>\n<p><strong>The common emergencies.</strong> <em>Respiratory</em> dominates pediatric calls. Croup (6 months\u20136 years): barking seal-like cough, stridor, worse at night \u2014 keep the child calm and upright with the caregiver; nebulized epinephrine is ALS/hospital territory in most systems; agitation worsens the obstruction. Epiglottitis: the toxic, drooling, tripod child with high fever who will not swallow \u2014 do not look in the mouth, do not insert anything, minimize all stimulation, position of comfort, oxygen as tolerated (blow-by with the caregiver holding it), and immediate transport to a facility that can secure that airway in an operating room. Bronchiolitis (under 2, winter, RSV): wheezing, crackles, poor feeding \u2014 suction the nose (infants are obligate nose breathers; a bulb suction can be a treatment), oxygen, position. Foreign body (Module 3) peaks at ages 1\u20134. <em>Fever and febrile seizure</em> (6 months\u20135 years): the seizure is usually brief; protect, time, cool passively, glucose if indicated, transport for evaluation \u2014 and assess for the infection behind the fever. <em>Dehydration</em> from gastroenteritis: read the fontanelle, tears, mucous membranes, turgor, and refill; the lethargic, refill-delayed toddler is a shock patient. <em>Trauma</em>: the child's head is proportionally huge, bones bend before breaking (rib fractures imply enormous force), and the assessment triangle plus mechanism (Module 8) rule the call. And the shadow over all pediatric practice: recognize possible abuse \u2014 injuries inconsistent with the story, patterned bruising, delay in seeking care \u2014 document objectively and report as a mandated reporter (Module 1); the EMT's job is observation and reporting, not accusation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The Pediatric Assessment Triangle consists of:",
+        "choices": [
+          "Airway, breathing, circulation",
+          "Appearance, work of breathing, circulation to the skin",
+          "Pulse, respirations, pressure",
+          "Alertness, pupils, glucose"
+        ],
+        "answerIndex": 1,
+        "rationale": "PAT: Appearance, Work of Breathing, Circulation to skin \u2014 a doorway impression before hands-on assessment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A drooling, tripod-positioned 4-year-old with high fever and stridor should be managed by:",
+        "choices": [
+          "Looking in the mouth with a tongue depressor",
+          "Inserting an OPA to secure the airway",
+          "Keeping the child calm with the caregiver, blow-by oxygen as tolerated, no mouth inspection, immediate transport",
+          "Laying the child flat for a full exam"
+        ],
+        "answerIndex": 2,
+        "rationale": "Suspected epiglottitis: instrumenting the airway can close it. Calm, position of comfort, minimal stimulation, rapid transport.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Hypotension in a child with volume loss is:",
+        "choices": [
+          "An early, sensitive sign",
+          "A late, pre-arrest finding \u2014 children compensate with tachycardia and vasoconstriction first",
+          "Impossible in children",
+          "A sign of improvement"
+        ],
+        "answerIndex": 1,
+        "rationale": "Children defend pressure until reserves are exhausted; hypotension marks decompensation and impending arrest.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A normal resting pulse for a 2-month-old infant is about:",
+        "choices": [
+          "70",
+          "90",
+          "140",
+          "55"
+        ],
+        "answerIndex": 2,
+        "rationale": "Infants run 100\u2013160 at rest; 140 is unremarkable at 2 months and alarming in an adult.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which finding in an infant suggests dehydration?",
+        "choices": [
+          "Bulging fontanelle and constant crying",
+          "Sunken fontanelle, absent tears, dry mucous membranes, capillary refill of 3 seconds",
+          "Pulse of 130",
+          "Wet diapers every hour"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sunken fontanelle, dry membranes, no tears, and delayed refill are the dehydration cluster in infants.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

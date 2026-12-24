@@ -1,0 +1,106 @@
+{
+  "slug": "ai-v2-05-numpy-pandas",
+  "moduleSlug": "python-for-ai",
+  "title": "Working with Data in Python: NumPy and pandas",
+  "type": "lesson",
+  "durationMinutes": 450,
+  "hourCategory": "Python for AI Engineering",
+  "objectives": [
+    "Load a CSV into a pandas DataFrame and profile it: shape, dtypes, missing counts, value distributions",
+    "Filter, group, and aggregate evaluation data with groupby to compute per-class metrics",
+    "Use NumPy vectorised operations instead of Python loops for numeric work, and explain the speed difference",
+    "Export a cleaned dataset with a written data-quality note listing every transformation applied"
+  ],
+  "keyTerms": [
+    {
+      "term": "DataFrame",
+      "definition": "pandas' labelled 2-D table: rows are records, columns are fields, each column has a dtype. The standard container for dataset work."
+    },
+    {
+      "term": "Vectorisation",
+      "definition": "Applying an operation to a whole NumPy array at once in compiled code instead of looping in Python \u2014 typically 10\u2013100\u00d7 faster."
+    },
+    {
+      "term": "groupby",
+      "definition": "Split-apply-combine: split rows by a key, compute an aggregate per group, combine into a summary table. The engine of per-class evaluation reports."
+    },
+    {
+      "term": "Missing value (NaN)",
+      "definition": "The marker for absent data. Pipelines must count and decide on missing values explicitly; silently averaging over them corrupts metrics."
+    },
+    {
+      "term": "dtype",
+      "definition": "A column's data type (int64, float64, object\u2026). A numeric column read as object is a common silent bug in CSV work."
+    },
+    {
+      "term": "Normalisation",
+      "definition": "Rescaling numeric features to a common range (e.g. 0\u20131) so no feature dominates a distance or gradient calculation merely by its units."
+    }
+  ],
+  "contentHtml": "<p>Datasets arrive as files; pandas is how you interrogate them. The first five minutes with any new dataset are always the same profiling pass: shape (how many rows and columns), dtypes (is the amount column actually numeric?), missing counts per column, and a describe() summary for ranges and outliers. Skipping the profile is how a column of prices stored as text, or 30% missing labels, survives into training and quietly poisons every metric downstream. Profile first, transform second, and write down what you found \u2014 that note is part of the deliverable.</p><p>NumPy sits underneath: its arrays are typed, contiguous, and operated on in compiled code. Adding two Python lists of a million numbers in a loop takes a noticeable fraction of a second and scales linearly with your patience; the same addition as a NumPy vector operation takes milliseconds. The rule is mechanical: if you are writing a for loop over numbers, there is almost always a vectorised form \u2014 array arithmetic, boolean masks, np.where \u2014 and finding it is a core skill, because evaluation code in Module 3 runs these operations over every prediction a system makes.</p><p>The groupby pattern turns raw predictions into an evaluation report. Given a DataFrame of predictions with columns for the true label, the predicted label, and the source segment, groupby('segment') with an aggregation gives you accuracy per segment \u2014 the view that reveals a model at 91% overall and 63% on one customer group. That per-group view is not a nicety; in Module 7 it becomes a deployment gate. Learn to produce it fluently here, on friendly data.</p><p>Cleaning is a series of decisions, each of which belongs in writing: duplicates dropped (how many, by what key), missing values filled or rows removed (and why), outliers clipped or kept (with the threshold), categories standardised ('NY', 'ny', 'New York' \u2192 one value). The cleaned file without the note is only half a deliverable, because the next engineer cannot tell a deliberate transformation from an accident. Your workbook practice for this lesson produces both halves.</p><ol><li>Profile before transforming: shape, dtypes, missing counts, describe().</li><li>Replace numeric loops with vectorised array operations and boolean masks.</li><li>Aggregate per group with groupby; read the worst group, not only the overall number.</li><li>Write the data-quality note: every transformation, its count, and its reason.</li></ol><pre><code>import numpy as np\nimport pandas as pd\n\ndf = pd.read_csv(&quot;predictions.csv&quot;)\nprint(df.shape)                 # (rows, columns) \u2014 profile first, always\nprint(df.dtypes)                # is &#x27;amount&#x27; numeric, or text in disguise?\nprint(df.isna().sum())          # missing values per column\n\n# Vectorised correctness flag \u2014 no Python loop\ndf[&quot;correct&quot;] = (df[&quot;true_label&quot;] == df[&quot;pred_label&quot;]).astype(int)\n\n# Per-segment accuracy: the view that finds the group your model fails\nreport = df.groupby(&quot;segment&quot;)[&quot;correct&quot;].agg([&quot;mean&quot;, &quot;count&quot;])\nprint(report)\n\n# Vectorised numeric work with NumPy\nscores = np.array([0.92, 0.31, 0.77, 0.05])\nlabels = np.array([1, 0, 1, 0])\nprint(&quot;mean score, positives:&quot;, scores[labels == 1].mean())   # boolean mask</code></pre><p>A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A CSV loads with the 'amount' column as dtype object and sums fail. Most likely cause and fix?",
+        "choices": [
+          "The file is encrypted; reinstall pandas",
+          "Some values are text (e.g. '$1,200' or 'n/a'); clean the strings and convert with pd.to_numeric(errors='coerce'), then count the NaNs you created",
+          "NumPy is missing",
+          "The CSV has too many rows"
+        ],
+        "answerIndex": 1,
+        "rationale": "Object dtype on a numeric column means stray text. Convert explicitly and account for coerced values.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why is a boolean-mask NumPy operation preferred over a Python loop over a million scores?",
+        "choices": [
+          "It uses less disk",
+          "It runs in compiled code over the whole array \u2014 typically 10\u2013100\u00d7 faster \u2014 and is shorter to read",
+          "Loops are not allowed in Python",
+          "Masks guarantee correct labels"
+        ],
+        "answerIndex": 1,
+        "rationale": "Vectorisation is the standard speed and clarity pattern for numeric work.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Overall accuracy is 91%, but groupby shows one segment at 63%. The right response?",
+        "choices": [
+          "Report the 91%; averages are what matter",
+          "Investigate the failing segment before any deployment decision \u2014 the aggregate hides a group the system fails",
+          "Delete that segment from the data",
+          "Raise the decision threshold until the segment disappears"
+        ],
+        "answerIndex": 1,
+        "rationale": "Per-group metrics are a deployment gate, not a nicety (Module 7 makes this a formal check).",
+        "type": "scenario"
+      },
+      {
+        "prompt": "df.isna().sum() tells you\u2026",
+        "choices": [
+          "The sum of each column",
+          "The count of missing values in each column",
+          "Whether the file exists",
+          "The number of duplicate rows"
+        ],
+        "answerIndex": 1,
+        "rationale": "Profiling step two: missing counts per column, before any transformation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A cleaned dataset is delivered with no note. What is missing?",
+        "choices": [
+          "Nothing; clean data speaks for itself",
+          "The record of every transformation \u2014 counts and reasons \u2014 without which deliberate cleaning is indistinguishable from accidents",
+          "A second copy of the file",
+          "The charts"
+        ],
+        "answerIndex": 1,
+        "rationale": "The data-quality note is half the deliverable.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

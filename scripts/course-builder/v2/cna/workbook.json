@@ -1,0 +1,853 @@
+{
+  "title": "Certified Nursing Assistant (CNA) Workbook v2",
+  "slug": "cna-workbook-v2",
+  "sections": [
+    {
+      "sectionNumber": 1,
+      "title": "The CNA's Role, Scope, and the Care Team",
+      "unit": "Role of the CNA, Communication & Resident Rights",
+      "pdfPage": 1,
+      "lessonSlug": "cna-01-role-scope",
+      "teaching": "A Certified Nursing Assistant works under the direction of a licensed nurse and does only the tasks on the resident's care plan that fall inside CNA scope: personal care, vital signs, mobility help, nutrition support, observation, and reporting. The CNA never diagnoses, never gives medication, never takes a physician's telephone order, and never performs sterile procedures. Your value to the team is your eyes and ears: you spend the most time with residents, so the changes you notice first — eating less, new confusion, a reddened heel — are often the changes that prevent a serious decline. The chain of command runs resident → CNA → charge nurse → nurse manager → provider. Report up the chain, in that order, unless it is an emergency. Delegation follows five rights: right task, right circumstance, right person, right direction, and right supervision. If a delegated task is outside your training or the resident's condition has changed — a transfer resident who is suddenly dizzy — stop, keep the resident safe, and ask the nurse before proceeding. Accepting a task you are not trained for puts the resident, the nurse's license, and your own certification at risk.",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how the CNA's scope and the five rights of delegation works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Read the assignment and care plan before entering any resident room.",
+          "Confirm each task is inside CNA scope and your documented training.",
+          "Introduce yourself by name and role to every resident, every time.",
+          "Perform the assigned care in the planned order, observing as you work.",
+          "Report changes, refusals, and completed care to the charge nurse."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for the CNA's scope and the five rights of delegation exactly as taught in 'The CNA's Role, Scope, and the Care Team', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during the CNA's scope and the five rights of delegation, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 2,
+      "title": "Communication, Reporting, and Charting Rules",
+      "unit": "Role of the CNA, Communication & Resident Rights",
+      "pdfPage": 2,
+      "lessonSlug": "cna-02-communication",
+      "teaching": "Communication is a clinical skill. Use the resident's preferred name, face the resident, speak at eye level, and keep sentences short and concrete — especially with hearing loss, where you lower your pitch, reduce background noise, and never shout into a hearing aid. Report in SBAR order: Situation, Background, Assessment (your observations only), Recommendation ('I need you to see her'). Chart facts, not opinions: 'ate 50% of lunch, drank 120 mL' is a fact; 'was lazy at lunch' is a judgment and never belongs in a record. Charting rules are strict because the chart is a legal document. Chart after care, never before. Use black ink on paper charts, correct errors with a single line-through, your initials, and the date — never white-out, never erase. Record times in the facility's format (many use 24-hour time: 2:00 p.m. = 1400). Sign every entry with your name and title. If it was not charted, it was not done; if it was charted and not done, that is falsification, grounds for losing certification. Objective data is what you see, hear, smell, and measure; subjective data is what the resident tells you — quote it.",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how SBAR reporting and legal charting rules works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Gather your observations before you call: vitals, what changed, when it started.",
+          "Report using SBAR, leading with the change that worries you.",
+          "Write the entry immediately after care, in ink, with the correct time.",
+          "State facts and measurements; put resident statements in quotation marks.",
+          "Correct any error with one line, initials, and date — never obscure it."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for SBAR reporting and legal charting rules exactly as taught in 'Communication, Reporting, and Charting Rules', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during SBAR reporting and legal charting rules, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 3,
+      "title": "Resident Rights, Dignity, and Abuse Reporting Duties",
+      "unit": "Role of the CNA, Communication & Resident Rights",
+      "pdfPage": 3,
+      "lessonSlug": "cna-03-resident-rights",
+      "teaching": "Federal law (OBRA) guarantees residents the right to be treated with dignity, to make choices about their schedule and care, to privacy, to manage their own money, to voice grievances without retaliation, and to be free from abuse and restraints used for staff convenience. Knock and wait for an answer. Close the curtain and door during care. Let the resident choose clothing, bath time, and activities whenever the care plan allows. A refusal of care is a right, not a problem behavior: stop, explore why, offer alternatives, and report the refusal to the nurse. You are a mandatory reporter. Abuse (physical, verbal, sexual, mental), neglect (failure to provide needed care), and misappropriation of resident property must be reported to the charge nurse and facility administration immediately — and Indiana law protects reporters acting in good faith. Watch for signs: unexplained bruises in unusual places, fear of a particular caregiver, sudden withdrawal, missing money or belongings, poor hygiene in a resident who receives care. You do not investigate and you do not confront an accused coworker; you report facts to the nurse and the administrator, and the facility reports to the state survey agency within the required window (immediately, and no later than 24 hours for serious allegations; other allegations within 5 working days under federal rules).",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how resident rights and the mandatory-reporting duty works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Knock, announce yourself, and wait for permission before entering.",
+          "Provide privacy: close doors and curtains for all personal care.",
+          "Offer real choices — clothing, timing, food — within the care plan.",
+          "If a resident refuses care, stop, ask why, offer an alternative, report it.",
+          "Report any suspected abuse, neglect, or missing property to the nurse and administrator the same moment you suspect it."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for resident rights and the mandatory-reporting duty exactly as taught in 'Resident Rights, Dignity, and Abuse Reporting Duties', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during resident rights and the mandatory-reporting duty, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 4,
+      "title": "Checkpoint: Role of the CNA, Communication & Resident Rights",
+      "unit": "Role of the CNA, Communication & Resident Rights",
+      "pdfPage": 4,
+      "lessonSlug": "cna-role-rights-checkpoint",
+      "teaching": "This checkpoint section consolidates Role of the CNA, Communication & Resident Rights. Before answering, revisit the module's lessons and list the standards you are least sure of: the definitions, the numeric ranges or frequencies, the correct step order, and the findings that must be reported to the nurse. Checkpoints exist to expose weak spots while there is still time to fix them — a missed checkpoint question is information, not failure, as long as you return to the lesson and close the gap. Write your review notes in this section: for each lesson in the module, one standard you can now state from memory and one question you still have for your instructor. Bring those questions to lab or clinical time; instructors expect them, and asking before you are unsure at a real bedside is a professional habit this program is deliberately building in you from the first module to the last.",
+      "prompts": {
+        "explain": "Explain the single most safety-critical standard from the module 'Role of the CNA, Communication & Resident Rights' — what it requires, the number or sequence involved, and what can happen to a resident when it is skipped.",
+        "checklist": [
+          "Restate the module's key terms for Role of the CNA, Communication & Resident Rights from memory",
+          "Write out one complete procedure sequence without looking",
+          "List the reportable findings named in this module",
+          "Note one question to ask your instructor at the next lab session"
+        ],
+        "practice": "Practice task: without opening the module lessons, write out from memory the full step sequence for one procedure from 'Role of the CNA, Communication & Resident Rights', then compare it against the lesson and correct your list in a different color so the gaps are visible.",
+        "scenario": "Scenario: you are caring for a resident using skills from 'Role of the CNA, Communication & Resident Rights' when you notice a finding this module taught you to report. Write the exact words of your report to the charge nurse — facts, measurements, and time — and the chart entry that follows it."
+      }
+    },
+    {
+      "sectionNumber": 5,
+      "title": "Hand Hygiene, PPE, and the Chain of Infection",
+      "unit": "Infection Control & Safety",
+      "pdfPage": 5,
+      "lessonSlug": "cna-04-hand-hygiene-ppe",
+      "teaching": "Hand hygiene is the single most effective infection-control act you perform. Wash with soap and water for at least 20 seconds — friction, all surfaces, thumbs, fingertips, under nails — whenever hands are visibly soiled, after toileting care, and whenever caring for a resident with C. difficile or norovirus, because alcohol rub does not kill their spores. Alcohol-based rub (at least 60% alcohol) is acceptable for routine care when hands are not visibly soiled: cover all surfaces and rub until dry, about 20 seconds. Perform hand hygiene before and after every resident contact, after glove removal, and after touching surfaces in the resident's environment. The chain of infection has six links: infectious agent, reservoir, portal of exit, transmission, portal of entry, and susceptible host. Every precaution you take breaks a link. Gloves are not a substitute for hand hygiene — hands are washed after every glove removal because gloves have invisible defects and hands contaminate during removal. Don PPE in order: gown, mask or respirator, eye protection, gloves. Doff in the order that keeps contamination away from you: gloves, eye protection, gown, mask — then wash hands. Change gloves between residents, between dirty and clean tasks on the same resident, and whenever torn.",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how hand hygiene technique and PPE donning/doffing order works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Wet hands, apply soap, and scrub all surfaces for at least 20 seconds.",
+          "Rinse under running water, keeping fingertips pointed down.",
+          "Dry with a clean paper towel and use it to turn off the faucet.",
+          "For alcohol rub: apply, cover all surfaces, rub until completely dry.",
+          "Don PPE in order — gown, mask, eye protection, gloves — before entry."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for hand hygiene technique and PPE donning/doffing order exactly as taught in 'Hand Hygiene, PPE, and the Chain of Infection', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during hand hygiene technique and PPE donning/doffing order, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 6,
+      "title": "Standard and Transmission-Based Precautions, Bloodborne Pathogens",
+      "unit": "Infection Control & Safety",
+      "pdfPage": 6,
+      "lessonSlug": "cna-05-precautions",
+      "teaching": "Standard precautions apply to every resident: treat blood, body fluids, secretions, non-intact skin, and mucous membranes as potentially infectious. Transmission-based precautions add barriers for known infections. Contact precautions (gown and gloves on entry) cover MRSA, VRE, and C. difficile. Droplet precautions (surgical mask within 6 feet) cover influenza and pertussis — droplets travel about 3–6 feet. Airborne precautions (fit-tested N95 or higher, negative-pressure room, door closed) cover tuberculosis, measles, and chickenpox. Read the sign on the door before you enter, every time — it tells you exactly what to wear. Bloodborne pathogens — hepatitis B, hepatitis C, and HIV — spread through blood and certain body fluids. Sharps safety prevents most exposures: never recap a used needle, activate the safety device, and drop the whole syringe into the sharps container at the point of use; containers are replaced at the fill line (about three-quarters full), never overfilled. If you are stuck by a needle or splashed in the eyes: wash or flush immediately, report to the nurse and supervisor at once, and complete an exposure report the same shift — post-exposure treatment is time-critical, ideally within hours. Soiled linen is bagged at the bedside, held away from your uniform, and never carried against your body or sorted in resident areas.",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how matching precaution types to infections and sharps safety works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Read the precautions sign on the door before entering any isolation room.",
+          "Put on the listed PPE in the room's anteroom or doorway area.",
+          "Bring everything you need in one trip to limit door openings.",
+          "Perform care, keeping soiled items bagged inside the room.",
+          "Remove PPE before leaving (airborne rooms: mask after the door closes, per facility policy)."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for matching precaution types to infections and sharps safety exactly as taught in 'Standard and Transmission-Based Precautions, Bloodborne Pathogens', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during matching precaution types to infections and sharps safety, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 7,
+      "title": "Resident Safety, Fall Prevention, and Emergency Response",
+      "unit": "Infection Control & Safety",
+      "pdfPage": 7,
+      "lessonSlug": "cna-06-safety-emergencies",
+      "teaching": "Falls are the most common serious incident in long-term care, and most are preventable. Keep the call light within reach and answer it promptly — a resident who waits too long will try alone. Use non-skid footwear, lock wheelchair brakes before every transfer, keep the bed in the lowest position with wheels locked, clear the path to the bathroom, and ensure glasses and hearing aids are in place before ambulation. High-risk residents (new sedating medication, prior fall, unsteady gait, frequent toileting) get more frequent rounds — at least hourly — and are never left alone on the toilet or in the shower. Fire response follows RACE: Rescue anyone in immediate danger, Activate the alarm, Contain the fire (close doors), Extinguish only if small and you are trained — and PASS for the extinguisher: Pull, Aim at the base, Squeeze, Sweep. For a resident who is choking and cannot speak or cough effectively, perform abdominal thrusts until the object clears or the resident becomes unresponsive, then call for help and begin the emergency response you are trained in. If you find a resident on the floor, do NOT move them: stay, call for the nurse, and let the nurse assess for injury first. Every fall, near-fall, burn, or error is reported and documented the same shift — incident reporting is about preventing the next one, not punishment.",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how fall-prevention setup and RACE/PASS emergency response works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Start each shift knowing your high-fall-risk residents and their care-plan interventions.",
+          "Keep call light, water, glasses, and tissues within the resident's reach before you leave the room.",
+          "Lock brakes, use non-skid footwear, and clear the path before any transfer or ambulation.",
+          "Round on high-risk residents at least hourly; answer call lights promptly.",
+          "For fire: RACE — Rescue, Alarm, Contain, Extinguish if safe."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for fall-prevention setup and RACE/PASS emergency response exactly as taught in 'Resident Safety, Fall Prevention, and Emergency Response', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during fall-prevention setup and RACE/PASS emergency response, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 8,
+      "title": "Checkpoint: Infection Control & Safety",
+      "unit": "Infection Control & Safety",
+      "pdfPage": 8,
+      "lessonSlug": "cna-infection-safety-checkpoint",
+      "teaching": "This checkpoint section consolidates Infection Control & Safety. Before answering, revisit the module's lessons and list the standards you are least sure of: the definitions, the numeric ranges or frequencies, the correct step order, and the findings that must be reported to the nurse. Checkpoints exist to expose weak spots while there is still time to fix them — a missed checkpoint question is information, not failure, as long as you return to the lesson and close the gap. Write your review notes in this section: for each lesson in the module, one standard you can now state from memory and one question you still have for your instructor. Bring those questions to lab or clinical time; instructors expect them, and asking before you are unsure at a real bedside is a professional habit this program is deliberately building in you from the first module to the last.",
+      "prompts": {
+        "explain": "Explain the single most safety-critical standard from the module 'Infection Control & Safety' — what it requires, the number or sequence involved, and what can happen to a resident when it is skipped.",
+        "checklist": [
+          "Restate the module's key terms for Infection Control & Safety from memory",
+          "Write out one complete procedure sequence without looking",
+          "List the reportable findings named in this module",
+          "Note one question to ask your instructor at the next lab session"
+        ],
+        "practice": "Practice task: without opening the module lessons, write out from memory the full step sequence for one procedure from 'Infection Control & Safety', then compare it against the lesson and correct your list in a different color so the gaps are visible.",
+        "scenario": "Scenario: you are caring for a resident using skills from 'Infection Control & Safety' when you notice a finding this module taught you to report. Write the exact words of your report to the charge nurse — facts, measurements, and time — and the chart entry that follows it."
+      }
+    },
+    {
+      "sectionNumber": 9,
+      "title": "Musculoskeletal and Integumentary Systems: What to Observe",
+      "unit": "Anatomy, Body Systems & Common Conditions",
+      "pdfPage": 9,
+      "lessonSlug": "cna-07-body-systems-1",
+      "teaching": "The musculoskeletal system — bones, muscles, joints, ligaments — gives the body structure and movement, and it weakens predictably with age: bone density falls, joints stiffen, and muscle mass shrinks, which is why a short walk to the dining room is real exercise for many residents. The integumentary system — skin, hair, nails — is the body's first barrier. Aging skin is thinner, drier, and tears with friction or tape. Your job is observation: report new joint swelling, a limb that suddenly will not bear weight, skin tears, rashes, and any reddened area over a bony prominence that does not fade within 30 minutes of pressure relief. Know the vocabulary of movement so your reports are precise: flexion bends a joint, extension straightens it, abduction moves a limb away from the midline, adduction toward it, and rotation turns it. A fracture's signs are pain, swelling, deformity, bruising, and loss of function — report them and do not move the limb. Osteoporosis (porous, fragile bone) means a fall from standing height can break a hip; arthritis means stiff, painful joints that loosen with gentle movement and worsen in cold, damp weather. Skin observations use plain description: location, size in centimeters, color, drainage, and odor — the nurse stages and treats; you recognize and report.",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how observing skin and joints and reporting changes precisely works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Observe skin at every care opportunity: bath, dressing, repositioning.",
+          "Note reddened areas over heels, sacrum, elbows, and shoulder blades.",
+          "Relieve pressure and recheck a reddened area in 30 minutes; report if it has not faded.",
+          "Report joint swelling, new inability to bear weight, or sudden limb pain before moving the resident.",
+          "Support joints — never pull on an arm or leg — during all movement."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for observing skin and joints and reporting changes precisely exactly as taught in 'Musculoskeletal and Integumentary Systems: What to Observe', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during observing skin and joints and reporting changes precisely, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 10,
+      "title": "Cardiovascular, Respiratory, and Circulatory Changes to Report",
+      "unit": "Anatomy, Body Systems & Common Conditions",
+      "pdfPage": 10,
+      "lessonSlug": "cna-08-body-systems-2",
+      "teaching": "The heart pumps oxygenated blood through arteries to the body and returns it through veins to be re-oxygenated in the lungs. With age and disease this system works harder: heart failure means the pump cannot keep up, so fluid backs up — into the lungs (shortness of breath, worse lying flat) or into the legs (swelling, rapid weight gain). Learn the numbers that trigger a report: a weight gain of 2 pounds in a day or 5 pounds in a week for a heart-failure resident, new ankle swelling, needing extra pillows to breathe at night, or lips and nail beds turning dusky or blue (cyanosis). The respiratory system moves air in and out about 12–20 times a minute in a resting adult. Report breathing that is labored, noisy, or faster than 24 or slower than 10 per minute, a resident who must sit bolt upright to breathe (orthopnea), or a cough producing pink, frothy sputum — a heart-failure warning. COPD residents may chronically breathe faster and use accessory muscles; your baseline knowledge of each resident is what makes a change visible. Chest pain or pressure is always an emergency report: stop activity, sit or lie the resident down, and call the nurse immediately — never 'wait and see' with chest pain.",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how cardiovascular and respiratory warning signs with weight-gain thresholds works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Learn each resident's breathing and color baseline on your first rounds.",
+          "Weigh heart-failure residents at the same time daily, same clothing, same scale, and report gains of 2 lb/day or 5 lb/week.",
+          "Observe ankles and feet for new or increased swelling at every care task.",
+          "Count respirations for a full minute when they look abnormal.",
+          "Stop activity and call the nurse at once for chest pain, severe breathlessness, or blue lips."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for cardiovascular and respiratory warning signs with weight-gain thresholds exactly as taught in 'Cardiovascular, Respiratory, and Circulatory Changes to Report', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during cardiovascular and respiratory warning signs with weight-gain thresholds, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 11,
+      "title": "Digestive, Urinary, Nervous, and Endocrine Systems; Common Conditions",
+      "unit": "Anatomy, Body Systems & Common Conditions",
+      "pdfPage": 11,
+      "lessonSlug": "cna-09-body-systems-3",
+      "teaching": "The digestive system runs from mouth to rectum; in older adults, watch for swallowing difficulty (dysphagia — coughing, pocketing food, a wet-sounding voice), constipation (no bowel movement in 3 days, straining, hard stool), and appetite loss. The urinary system filters blood and stores urine in the bladder; a healthy adult makes roughly 1,200–1,500 mL of urine a day, and fewer than 30 mL per hour in an adult is a report-now finding. The nervous system — brain, cord, nerves — explains why a stroke (brain attack) is timed in minutes: facial droop, arm drift, speech change (FAST) means call for the nurse and note the exact time symptoms started. The endocrine system regulates through hormones; its most common CNA-relevant condition is diabetes, where insulin is absent or ineffective. Low blood sugar (hypoglycemia) develops fast — shakiness, sweating, confusion, irritability — and is treated per care plan and nurse direction, often with 15 grams of fast carbohydrate. High blood sugar develops slowly with thirst, frequent urination, and fatigue. A diabetic resident who is sweaty, shaky, and 'not himself' is reported immediately; never give insulin (outside CNA scope) and never give food or fluid to a resident who cannot swallow safely. Infections in older adults often present without fever — new confusion may be the first sign of a urinary tract infection, so report behavior chang",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how system-by-system observation points, FAST, and diabetic warning signs works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Observe every meal for coughing, pocketing, or a wet voice — signs of dysphagia — and report them.",
+          "Track bowel patterns; report no bowel movement in 3 days, blood in stool, or black tarry stool at once.",
+          "Measure and report urine output under 30 mL/hour in an adult or no void in 6–8 hours.",
+          "Use FAST for stroke signs: Face droop, Arm drift, Speech change, Time to call.",
+          "Report shakiness, sweating, or sudden confusion in a diabetic resident immediately."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for system-by-system observation points, FAST, and diabetic warning signs exactly as taught in 'Digestive, Urinary, Nervous, and Endocrine Systems; Common Conditions', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during system-by-system observation points, FAST, and diabetic warning signs, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 12,
+      "title": "Checkpoint: Anatomy, Body Systems & Common Conditions",
+      "unit": "Anatomy, Body Systems & Common Conditions",
+      "pdfPage": 12,
+      "lessonSlug": "cna-anatomy-checkpoint",
+      "teaching": "This checkpoint section consolidates Anatomy, Body Systems & Common Conditions. Before answering, revisit the module's lessons and list the standards you are least sure of: the definitions, the numeric ranges or frequencies, the correct step order, and the findings that must be reported to the nurse. Checkpoints exist to expose weak spots while there is still time to fix them — a missed checkpoint question is information, not failure, as long as you return to the lesson and close the gap. Write your review notes in this section: for each lesson in the module, one standard you can now state from memory and one question you still have for your instructor. Bring those questions to lab or clinical time; instructors expect them, and asking before you are unsure at a real bedside is a professional habit this program is deliberately building in you from the first module to the last.",
+      "prompts": {
+        "explain": "Explain the single most safety-critical standard from the module 'Anatomy, Body Systems & Common Conditions' — what it requires, the number or sequence involved, and what can happen to a resident when it is skipped.",
+        "checklist": [
+          "Restate the module's key terms for Anatomy, Body Systems & Common Conditions from memory",
+          "Write out one complete procedure sequence without looking",
+          "List the reportable findings named in this module",
+          "Note one question to ask your instructor at the next lab session"
+        ],
+        "practice": "Practice task: without opening the module lessons, write out from memory the full step sequence for one procedure from 'Anatomy, Body Systems & Common Conditions', then compare it against the lesson and correct your list in a different color so the gaps are visible.",
+        "scenario": "Scenario: you are caring for a resident using skills from 'Anatomy, Body Systems & Common Conditions' when you notice a finding this module taught you to report. Write the exact words of your report to the charge nurse — facts, measurements, and time — and the chart entry that follows it."
+      }
+    },
+    {
+      "sectionNumber": 13,
+      "title": "Temperature, Pulse, and Respiration: Technique and Normal Ranges",
+      "unit": "Vital Signs & Measurement",
+      "pdfPage": 13,
+      "lessonSlug": "cna-10-tpr",
+      "teaching": "Vital signs are measurements, not estimates, and each has a normal adult range you must know cold. Temperature: oral 97.6–99.6°F (average 98.6°F); report 100.4°F (38°C) or higher as fever. Pulse: 60–100 beats per minute at rest, counted a full 60 seconds if irregular (30 seconds × 2 only when regular). Respirations: 12–20 per minute, counted for a full minute by watching the chest rise — count immediately after the pulse while your fingers stay on the wrist, so the resident does not change breathing because they know you are counting. Report a pulse under 60 or over 100, respirations under 10 or over 24, and any irregular rhythm you feel. Technique decides accuracy. For an oral temperature, wait 20–30 minutes after the resident eats, drinks, or smokes; place the probe under the tongue in the rear pocket, lips closed. Never take an oral temperature on a resident who is unconscious, confused and biting, or on oxygen by mask — use the route the care plan specifies. The radial pulse is felt with two or three fingertips (never your thumb, which has its own pulse) at the wrist below the thumb. The apical pulse — stethoscope at the apex of the heart, counted a full minute — is used when the radial pulse is weak or irregular. Note rhythm (regular/irregular) and quality (strong/weak/thready) with every pulse; a number alone is half the observation.",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how vital-sign ranges and counting technique for temperature, pulse, respiration works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Wash hands, gather equipment, identify the resident, explain the procedure.",
+          "Take temperature by the care-plan route, respecting the 20–30 minute wait after eating or drinking.",
+          "Palpate the radial pulse; count 30 seconds × 2 if regular, a full 60 seconds if irregular.",
+          "Without announcing it, count respirations for a full minute right after the pulse.",
+          "Record all three values, the route, and any rhythm or quality notes immediately."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for vital-sign ranges and counting technique for temperature, pulse, respiration exactly as taught in 'Temperature, Pulse, and Respiration: Technique and Normal Ranges', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during vital-sign ranges and counting technique for temperature, pulse, respiration, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 14,
+      "title": "Blood Pressure and Pain: Measurement Without Guessing",
+      "unit": "Vital Signs & Measurement",
+      "pdfPage": 14,
+      "lessonSlug": "cna-11-bp-pain",
+      "teaching": "Blood pressure is recorded as systolic over diastolic — the pressure when the heart contracts over the pressure when it relaxes. A normal adult reading is under 120/80 mmHg; 120–129 and under 80 is 'elevated'; 130/80 and above is hypertension range; under 90/60 may be hypotension, especially with dizziness. Cuff size decides accuracy: the bladder should encircle about 80% of the arm's circumference — a cuff too small reads falsely high, too large reads falsely low. Measure on the arm the care plan specifies, never on an arm with an IV, a dialysis fistula, or the side of a mastectomy. Technique: resident seated or lying, arm supported at heart level, feet flat, no talking, after 5 minutes of rest and 30 minutes without caffeine or smoking. Place the cuff on bare skin (never over a sleeve), 1 inch above the elbow crease, inflate 20–30 mmHg above the point where the pulse disappears, and deflate at 2–3 mmHg per second. The first sound (Korotkoff) is systolic; the point sounds disappear is diastolic. Pain is the fifth vital sign: ask location, onset, and intensity on a 0–10 scale (or the faces scale when a resident cannot use numbers), and report new pain, chest pain, or pain rated 7 or higher immediately. You report and document pain — you never medicate it.",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how blood-pressure technique, cuff sizing, and pain reporting works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Rest the resident 5 minutes; arm bare, supported at heart level, feet flat.",
+          "Select the cuff whose bladder covers about 80% of the arm circumference.",
+          "Palpate the brachial pulse, inflate 20–30 mmHg past its disappearance.",
+          "Deflate at 2–3 mmHg per second; note first sound (systolic) and disappearance (diastolic).",
+          "Wait 1–2 minutes before any repeat on the same arm."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for blood-pressure technique, cuff sizing, and pain reporting exactly as taught in 'Blood Pressure and Pain: Measurement Without Guessing', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during blood-pressure technique, cuff sizing, and pain reporting, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 15,
+      "title": "Height, Weight, and Accurate Measurement",
+      "unit": "Vital Signs & Measurement",
+      "pdfPage": 15,
+      "lessonSlug": "cna-12-height-weight",
+      "teaching": "Weight is a clinical measurement, not a guess: it drives medication doses, nutrition decisions, and heart-failure monitoring. Weigh on the same scale, at the same time of day, in the same amount of clothing, after the resident voids. Zero or balance the scale before use, and record to the nearest quarter pound (or tenth of a kilogram) the scale allows. A resident who cannot stand uses a chair or bed scale per the care plan — never estimate. Height is measured standing straight against the stadiometer when possible; for a resident who cannot stand, measure lying flat in segments or use the care-plan method, and record which method you used. Report unplanned weight change: a loss or gain of 5% of body weight in a month (for a 160-lb resident, 8 pounds) is clinically significant and is reported even when the resident 'seems fine.' Know your conversions: 1 kilogram = 2.2 pounds, so a resident who weighs 70 kg weighs 154 lb; 1 inch = 2.54 cm. BMI is weight in kilograms divided by height in meters squared — you may be asked to record the numbers the nurse uses to compute it. Wheelchair weights require subtracting the chair's known weight; write both numbers in your notes so the subtraction is checkable.",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how accurate weighing technique and unit conversions works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Confirm the scale is zeroed/balanced and on a hard, level surface.",
+          "Weigh after voiding, same time and clothing as prior weights.",
+          "Center the resident, shoes off (or the same shoes as always), standing still.",
+          "Read and record the exact value; never round to a 'nice' number.",
+          "Measure height standing straight, heels together, looking forward, when the resident can stand."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for accurate weighing technique and unit conversions exactly as taught in 'Height, Weight, and Accurate Measurement', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during accurate weighing technique and unit conversions, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 16,
+      "title": "Checkpoint: Vital Signs & Measurement",
+      "unit": "Vital Signs & Measurement",
+      "pdfPage": 16,
+      "lessonSlug": "cna-vital-signs-checkpoint",
+      "teaching": "This checkpoint section consolidates Vital Signs & Measurement. Before answering, revisit the module's lessons and list the standards you are least sure of: the definitions, the numeric ranges or frequencies, the correct step order, and the findings that must be reported to the nurse. Checkpoints exist to expose weak spots while there is still time to fix them — a missed checkpoint question is information, not failure, as long as you return to the lesson and close the gap. Write your review notes in this section: for each lesson in the module, one standard you can now state from memory and one question you still have for your instructor. Bring those questions to lab or clinical time; instructors expect them, and asking before you are unsure at a real bedside is a professional habit this program is deliberately building in you from the first module to the last.",
+      "prompts": {
+        "explain": "Explain the single most safety-critical standard from the module 'Vital Signs & Measurement' — what it requires, the number or sequence involved, and what can happen to a resident when it is skipped.",
+        "checklist": [
+          "Restate the module's key terms for Vital Signs & Measurement from memory",
+          "Write out one complete procedure sequence without looking",
+          "List the reportable findings named in this module",
+          "Note one question to ask your instructor at the next lab session"
+        ],
+        "practice": "Practice task: without opening the module lessons, write out from memory the full step sequence for one procedure from 'Vital Signs & Measurement', then compare it against the lesson and correct your list in a different color so the gaps are visible.",
+        "scenario": "Scenario: you are caring for a resident using skills from 'Vital Signs & Measurement' when you notice a finding this module taught you to report. Write the exact words of your report to the charge nurse — facts, measurements, and time — and the chart entry that follows it."
+      }
+    },
+    {
+      "sectionNumber": 17,
+      "title": "Bathing and Skin Care: Complete and Partial Baths",
+      "unit": "Personal Care Skills",
+      "pdfPage": 17,
+      "lessonSlug": "cna-13-bathing",
+      "teaching": "Bathing cleans skin, prevents infection, and gives you your best daily look at the resident's whole body. Water temperature for a bath or shower is 100–105°F (test with a thermometer or your inner wrist — water that feels 'nice and hot' to you can scald thin, insensitive skin; residents with diabetes or poor circulation cannot judge temperature reliably, so you judge it for them). Work from cleanest to dirtiest — face, arms, chest, legs, back, then perineal area last — changing water when it cools or becomes soapy. Wash, rinse, and dry each area before moving on, paying attention to skin folds under breasts, in the groin, and between toes, where moisture breeds breakdown. A complete bed bath follows a set sequence: explain, gather everything first (basin, soap, two washcloths, towels, clean gown, gloves), provide privacy, raise the bed to working height, and keep the resident covered with a bath blanket, exposing only the area being washed. Use one mitt corner per eye, wiping inner to outer canthus without soap on the face unless requested. Perineal care is done with a clean cloth area per stroke, front to back for women. After the bath: lotion on dry intact skin (never between the toes of a diabetic resident), clean gown, position comfortably, bed lowered, call light in reach. Report anything you saw — redness, tears, rashes, bruises — while it is fresh.",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how bed-bath sequence, water temperature, and skin observation works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Gather all supplies before starting; knock, explain, provide privacy.",
+          "Test water at 100–105°F; change it when cool or soapy.",
+          "Wash cleanest to dirtiest, perineal care last, with a bath blanket for warmth and dignity.",
+          "Use separate cloth areas for each eye and each perineal stroke, front to back.",
+          "Dry thoroughly, especially skin folds and between toes."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for bed-bath sequence, water temperature, and skin observation exactly as taught in 'Bathing and Skin Care: Complete and Partial Baths', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during bed-bath sequence, water temperature, and skin observation, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 18,
+      "title": "Oral Care, Dentures, Shaving, Hair and Nail Care",
+      "unit": "Personal Care Skills",
+      "pdfPage": 18,
+      "lessonSlug": "cna-14-oral-grooming",
+      "teaching": "Mouth care is infection prevention: an unclean mouth breeds bacteria that can be aspirated into the lungs. Brush natural teeth twice daily with fluoride toothpaste and a soft brush at a 45-degree angle, floss where the care plan directs, and clean the tongue. For an unconscious or dysphagic resident, use a suction toothbrush or toothette with the resident positioned on their side, head turned, and only small amounts of fluid — never pour water into an unconscious mouth. Dentures are removed at night, cleaned over a towel-lined sink (they shatter on porcelain), stored labeled in water or per care plan, and the gums and mouth are cleaned before reinsertion. Shaving follows the care plan and the resident's anticoagulant status: a resident on blood thinners gets an electric razor, not a blade, because a nick can bleed for a long time. Shave in the direction of hair growth with skin held taut, and never share razors. Hair care respects the resident's style, culture, and preferences — ask, do not assume. Nail care: trim fingernails straight across and file smooth; many facilities prohibit CNAs from trimming toenails, and diabetic residents' feet are nurse or podiatry territory in most care plans — when in doubt, file fingernails only and report toenail problems. Report mouth sores, loose or broken teeth, bleeding gums, ill-fitting dentures, and any resident complaint of mouth pain.",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how oral care for conscious and unconscious residents, dentures, and safe shaving works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Ask the resident's preferences and check the care plan before grooming tasks.",
+          "Brush teeth or clean the mouth twice daily and after meals as planned; position dysphagic residents upright or side-lying.",
+          "Clean dentures over a towel-lined basin; store labeled; clean gums before reinserting.",
+          "Use an electric razor for residents on anticoagulants; shave with the grain, skin taut.",
+          "Trim fingernails straight across; do not trim a diabetic resident's toenails — report problems."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for oral care for conscious and unconscious residents, dentures, and safe shaving exactly as taught in 'Oral Care, Dentures, Shaving, Hair and Nail Care', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during oral care for conscious and unconscious residents, dentures, and safe shaving, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 19,
+      "title": "Dressing, Undressing, and Incontinence Care",
+      "unit": "Personal Care Skills",
+      "pdfPage": 19,
+      "lessonSlug": "cna-15-dressing-perineal",
+      "teaching": "Dressing protects dignity and independence: lay out choices, dress the weak or affected side first when putting clothing ON (the garment goes over the weak limb first so the strong side does the reaching), and undress the weak side LAST (remove from the strong side first). Support every joint, never force a contracted limb through a sleeve, and roll a resident gently for pants when standing is unsafe. Incontinence care is skin care: urine and stool left on skin cause incontinence-associated dermatitis within hours. Clean the perineal area after every episode, pat dry, apply barrier cream per care plan, and put on a dry brief — checking at least every 2 hours for residents who cannot tell you. Never call a brief a 'diaper' — language is dignity. Use the resident's name, explain each step, and keep the resident covered except the area you are cleaning. For a bowel episode, remove the bulk with toilet tissue or wipes, then wash with soap and water or perineal cleanser, front to back, rinse, and dry before barrier cream. Note and report stool character (formed, loose, watery, black, bloody) and any skin redness or open areas. A resident who is newly incontinent — previously continent — gets reported: new incontinence can signal infection, medication effects, or declining mobility, not laziness.",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how dressing the weak side and incontinence skin protection works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Offer clothing choices; dress the weak side first, undress the weak side last.",
+          "Support joints and move slowly with contracted limbs — never force range.",
+          "Change a wet or soiled brief promptly; never leave a resident sitting in urine or stool.",
+          "Clean perineal skin front to back, wash, rinse, and pat completely dry.",
+          "Apply barrier cream per care plan to intact skin at risk."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for dressing the weak side and incontinence skin protection exactly as taught in 'Dressing, Undressing, and Incontinence Care', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during dressing the weak side and incontinence skin protection, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 20,
+      "title": "Bed Making, Occupied Beds, and a Safe Room Environment",
+      "unit": "Personal Care Skills",
+      "pdfPage": 20,
+      "lessonSlug": "cna-16-bedmaking",
+      "teaching": "A well-made bed is skin care: wrinkles under a resident are pressure points, and crumbs or tubing under a sheet cause real injury. Bottom sheets go on tight and wrinkle-free with mitered corners. An occupied bed is made with the resident in it: side rails up on the far side per care plan, roll the resident toward you onto the clean half while a coworker or the rail secures the far side, and never turn your back on a resident rolled to the bed's edge. Keep the bed at its lowest height when you finish, wheels locked, and the room set up the same way every time — call light clipped within reach, water fresh, overbed table placed, floor clear. Room environment is safety engineering. Check that the call light works before you leave — press it and confirm the signal registers. Personal items live within the resident's reach on their strong side. Clean and dirty utility areas stay separate: never place a urinal on the overbed table where food goes. Report frayed cords, broken rails, wobbly wheels, and burned-out lights the day you notice them. In an isolation room, linens are bagged inside the room. When a resident is discharged, the unit is terminally cleaned by the assigned staff before the next admission — your role is to strip and bag per facility procedure and report anything left behind.",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how occupied-bed technique and room safety setup works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Gather clean linen; wash hands; raise the bed to a safe working height.",
+          "For an occupied bed, secure the far side and roll the resident toward you as a unit.",
+          "Remove soiled linen by rolling it inward, bagging it at the bedside.",
+          "Apply the clean bottom sheet wrinkle-free with mitered corners.",
+          "Roll the resident back over the tucked linen and complete the second half."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for occupied-bed technique and room safety setup exactly as taught in 'Bed Making, Occupied Beds, and a Safe Room Environment', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during occupied-bed technique and room safety setup, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 21,
+      "title": "Checkpoint: Personal Care Skills",
+      "unit": "Personal Care Skills",
+      "pdfPage": 21,
+      "lessonSlug": "cna-personal-care-checkpoint",
+      "teaching": "This checkpoint section consolidates Personal Care Skills. Before answering, revisit the module's lessons and list the standards you are least sure of: the definitions, the numeric ranges or frequencies, the correct step order, and the findings that must be reported to the nurse. Checkpoints exist to expose weak spots while there is still time to fix them — a missed checkpoint question is information, not failure, as long as you return to the lesson and close the gap. Write your review notes in this section: for each lesson in the module, one standard you can now state from memory and one question you still have for your instructor. Bring those questions to lab or clinical time; instructors expect them, and asking before you are unsure at a real bedside is a professional habit this program is deliberately building in you from the first module to the last.",
+      "prompts": {
+        "explain": "Explain the single most safety-critical standard from the module 'Personal Care Skills' — what it requires, the number or sequence involved, and what can happen to a resident when it is skipped.",
+        "checklist": [
+          "Restate the module's key terms for Personal Care Skills from memory",
+          "Write out one complete procedure sequence without looking",
+          "List the reportable findings named in this module",
+          "Note one question to ask your instructor at the next lab session"
+        ],
+        "practice": "Practice task: without opening the module lessons, write out from memory the full step sequence for one procedure from 'Personal Care Skills', then compare it against the lesson and correct your list in a different color so the gaps are visible.",
+        "scenario": "Scenario: you are caring for a resident using skills from 'Personal Care Skills' when you notice a finding this module taught you to report. Write the exact words of your report to the charge nurse — facts, measurements, and time — and the chart entry that follows it."
+      }
+    },
+    {
+      "sectionNumber": 22,
+      "title": "Nutrition, Hydration, Diets, and Safe Feeding",
+      "unit": "Nutrition, Hydration & Elimination",
+      "pdfPage": 22,
+      "lessonSlug": "cna-17-nutrition",
+      "teaching": "Food is treatment. Most residents need 1,500–2,000 mL of fluid a day unless restricted, and dehydration in older adults shows up as confusion, dry mouth, dark urine, and dizziness before it shows up as thirst. Know the common therapeutic diets: clear liquid, full liquid, mechanical soft (ground/chopped for chewing problems), puree, low sodium (heart failure), carbohydrate-controlled (diabetes), and renal. Know the NPO order — nothing by mouth, not even water or ice chips — used before surgery or for unsafe swallowing. Thickened liquids (nectar-thick and honey-thick) are prescribed for dysphagia and are never substituted with a regular straw pour. Feeding technique prevents aspiration: sit the resident upright at 90 degrees (or as close as the care plan allows), sit at eye level yourself, offer small bites alternating solids and sips, and allow time — a rushed meal is a choking event. Check that the mouth is empty before the next bite. Dentures in, glasses on, hearing aids in: eating is sensory. Record the percentage eaten (0–100%, in quarters) and fluids taken in milliliters. Report eating less than half of meals for two consecutive meals, coughing or choking, pocketing food, or a resident who suddenly refuses a favorite food — appetite change is data. Snacks and supplements are given as ordered and charted like meals.",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how therapeutic diets, NPO, and aspiration-safe feeding works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Verify the tray against the resident's diet order and name band before serving.",
+          "Position the resident upright at 90 degrees for eating and 30 minutes after.",
+          "Offer fluids through the shift; know each resident's daily goal or restriction.",
+          "Feed slowly: small bites, alternating food and fluid, mouth empty before the next bite.",
+          "Watch for coughing, pocketing, or a wet voice — stop and report if they appear."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for therapeutic diets, NPO, and aspiration-safe feeding exactly as taught in 'Nutrition, Hydration, Diets, and Safe Feeding', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during therapeutic diets, NPO, and aspiration-safe feeding, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 23,
+      "title": "Intake and Output: Measuring in Milliliters, Worked Examples",
+      "unit": "Nutrition, Hydration & Elimination",
+      "pdfPage": 23,
+      "lessonSlug": "cna-18-intake-output",
+      "teaching": "Intake and output (I&O) is arithmetic the care team treats on. Everything is recorded in milliliters. Know the standard conversions cold: 1 ounce = 30 mL; a standard 8-oz cup = 240 mL; a 4-oz juice = 120 mL; a 12-oz can of soda = 360 mL; a soup bowl commonly 180–240 mL per facility chart. Intake includes all fluids taken by mouth, IV fluids (recorded by the nurse), tube feedings, and foods liquid at room temperature (ice chips count as half their volume — a cup of ice chips filled to 120 mL melts to about 60 mL of water). Output includes urine, vomitus, liquid stool, wound drainage, and suction output. Worked example: at lunch a resident drinks a full 8-oz glass of water (240 mL), half of a 4-oz juice (60 mL), and eats a 120 mL cup of gelatin (counts as 120 mL). Lunch intake = 240 + 60 + 120 = 420 mL. If she then voids 350 mL measured in the urinal or hat, output = 350 mL. Measure urine with a graduated cylinder at eye level, wearing gloves, and never estimate a void in a brief — weigh it if the care plan requires (1 gram of weight gain = 1 mL) or record it as incontinent without a volume, per facility practice. Report output under 30 mL per hour sustained, no void in 6–8 hours, intake far below goal by mid-shift, or a sudden output surge. Accuracy matters more than speed: a wrong number treated on is worse than a late right one — but both are your responsibility to avoid.",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how I&O conversions and worked milliliter totals works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Use the facility conversion chart; record everything in milliliters.",
+          "Measure, never estimate: graduate at eye level for urine and drainage.",
+          "Convert ounces to milliliters by multiplying by 30.",
+          "Count ice chips at half their measured volume.",
+          "Add each item and total intake and output separately each shift."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for I&O conversions and worked milliliter totals exactly as taught in 'Intake and Output: Measuring in Milliliters, Worked Examples', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during I&O conversions and worked milliliter totals, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 24,
+      "title": "Elimination: Toileting, Bedpans, Catheter Care, and Specimens",
+      "unit": "Nutrition, Hydration & Elimination",
+      "pdfPage": 24,
+      "lessonSlug": "cna-19-elimination",
+      "teaching": "Toileting preserves dignity, skin, and independence. Offer the toilet or bedside commode on a schedule (on waking, before and after meals, at bedtime, and every 2 hours for residents rebuilding continence) rather than waiting for the call light. A fracture pan is used for residents with hip fractures or limited mobility — it is flatter and placed with the handle toward the foot of the bed. Men use a urinal standing, sitting, or in bed per ability; never leave a urinal balanced on the bed. Provide privacy, toilet paper within reach, and time — but stay nearby for any resident who is a fall risk, and answer the return call promptly. Catheter care is perineal care plus: clean the catheter tubing from the insertion site outward about 4 inches with soap and water (or per facility protocol) at least twice daily and after bowel episodes; keep the drainage bag below bladder level at all times, off the floor, with no kinks and no dependent loops; never disconnect the closed system; and empty the bag into a resident-dedicated graduate, measuring and recording the amount. Report cloudy, foul, or bloody urine, output that stops, leakage around the catheter, or a resident pulling at the tubing. Specimen collection follows the label rule: right resident, right container, labeled at the bedside with name, date, and time — a clean-catch midstream specimen means perineal cleaning first, void a ",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how toileting schedules, catheter care, and specimen labeling works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Offer toileting on schedule — waking, around meals, bedtime, and every 2 hours for retraining.",
+          "Use a fracture pan for hip-fracture or limited-mobility residents.",
+          "Provide privacy and stay near any fall-risk resident; respond promptly when called.",
+          "Give catheter care twice daily and after bowel episodes, cleaning away from the insertion site.",
+          "Keep the drainage bag below the bladder, off the floor, tubing unkinked."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for toileting schedules, catheter care, and specimen labeling exactly as taught in 'Elimination: Toileting, Bedpans, Catheter Care, and Specimens', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during toileting schedules, catheter care, and specimen labeling, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 25,
+      "title": "Checkpoint: Nutrition, Hydration & Elimination",
+      "unit": "Nutrition, Hydration & Elimination",
+      "pdfPage": 25,
+      "lessonSlug": "cna-nutrition-checkpoint",
+      "teaching": "This checkpoint section consolidates Nutrition, Hydration & Elimination. Before answering, revisit the module's lessons and list the standards you are least sure of: the definitions, the numeric ranges or frequencies, the correct step order, and the findings that must be reported to the nurse. Checkpoints exist to expose weak spots while there is still time to fix them — a missed checkpoint question is information, not failure, as long as you return to the lesson and close the gap. Write your review notes in this section: for each lesson in the module, one standard you can now state from memory and one question you still have for your instructor. Bring those questions to lab or clinical time; instructors expect them, and asking before you are unsure at a real bedside is a professional habit this program is deliberately building in you from the first module to the last.",
+      "prompts": {
+        "explain": "Explain the single most safety-critical standard from the module 'Nutrition, Hydration & Elimination' — what it requires, the number or sequence involved, and what can happen to a resident when it is skipped.",
+        "checklist": [
+          "Restate the module's key terms for Nutrition, Hydration & Elimination from memory",
+          "Write out one complete procedure sequence without looking",
+          "List the reportable findings named in this module",
+          "Note one question to ask your instructor at the next lab session"
+        ],
+        "practice": "Practice task: without opening the module lessons, write out from memory the full step sequence for one procedure from 'Nutrition, Hydration & Elimination', then compare it against the lesson and correct your list in a different color so the gaps are visible.",
+        "scenario": "Scenario: you are caring for a resident using skills from 'Nutrition, Hydration & Elimination' when you notice a finding this module taught you to report. Write the exact words of your report to the charge nurse — facts, measurements, and time — and the chart entry that follows it."
+      }
+    },
+    {
+      "sectionNumber": 26,
+      "title": "Body Mechanics, Fall Prevention in Motion, and Assistive Devices",
+      "unit": "Mobility, Transfers & Positioning",
+      "pdfPage": 26,
+      "lessonSlug": "cna-20-body-mechanics",
+      "teaching": "Your back is a career asset: lift with your legs, keep the load close, widen your base of support (feet shoulder-width apart, one foot slightly forward), tighten your core, and never twist while lifting — pivot your feet instead. Raise the bed to waist height for care and lower it fully when done. Before any move, assess the resident: How much can they help? What does the care plan allow — stand-pivot, one assist, two assist, mechanical lift? Devices are matched to the resident: a standard walker is lifted and placed, a rollator rolls and has brakes that must be locked before sitting, a cane is held on the STRONG side and advances with the weak leg. Walkers are fitted so the handgrip sits at the resident's wrist crease when standing straight — too high or low changes balance. Sequence for a walker: walker forward about 6 inches, weak leg forward, then strong leg. For a cane: cane and weak leg advance together, then the strong leg. Wheelchair safety: brakes locked for every transfer, footrests swung away, resident's feet flat before standing. Mechanical lifts require two trained staff, the correct sling size, and a check of every strap and the weight limit before the resident leaves the surface — a lift is never a solo shortcut. Report any device that is broken, wobbling, missing rubber tips, or the wrong height.",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how body mechanics, walker and cane fitting, and lift safety works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Read the care plan's mobility level before touching the resident.",
+          "Set your base: feet shoulder-width, knees bent, load close, no twisting.",
+          "Raise the bed for care; lower it fully before you leave.",
+          "Fit and check the device: walker grip at wrist crease, brakes working, tips intact.",
+          "Lock wheelchair brakes and move footrests before every transfer."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for body mechanics, walker and cane fitting, and lift safety exactly as taught in 'Body Mechanics, Fall Prevention in Motion, and Assistive Devices', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during body mechanics, walker and cane fitting, and lift safety, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 27,
+      "title": "Transfers: Bed to Chair, Gait Belt, and Stand-Pivot Technique",
+      "unit": "Mobility, Transfers & Positioning",
+      "pdfPage": 27,
+      "lessonSlug": "cna-21-transfers",
+      "teaching": "Every transfer is planned before it is started: explain the steps, lock the brakes, position the chair at a 45-degree angle to the bed on the resident's strong side, and place the gait belt snugly at the waist over clothing (never over bare skin, a feeding tube, or a recent abdominal incision — check the care plan). The stand-pivot sequence: resident sits at the bed's edge with feet flat ('dangle' 1–2 minutes to prevent dizziness), scoots to the edge, nose over toes, pushes up as you assist at the belt, stands 10–15 seconds to steady, pivots on the strong foot, and backs up until the chair touches the backs of the legs before sitting. Count the move out loud — 'on three: one, two, three, stand' — so you and the resident move together. Your grip is underhand on the gait belt at the resident's back and side; you never lift by the arms or under the armpits (shoulder injury and skin tears). If a resident starts to fall, do not catch their full weight: ease them down your leg to the floor, protect the head, stay, and call the nurse. A two-person transfer or a lift is used whenever the care plan says so or the resident cannot bear weight reliably that day — a resident who 'did it yesterday' may be weaker today, and reassessing is the skill. After the transfer: resident positioned with feet supported, call light in reach, and the transfer documented with the assist level actually used",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how stand-pivot transfer sequence and gait-belt use works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Explain the plan; chair at 45 degrees on the strong side; brakes locked.",
+          "Apply the gait belt snugly at the waist over clothing; check for tubes and incisions.",
+          "Dangle the resident 1–2 minutes; ask about dizziness before standing.",
+          "Scoot to the edge, feet flat, nose over toes; count and stand together.",
+          "Steady 10–15 seconds standing; pivot on the strong foot toward the chair."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for stand-pivot transfer sequence and gait-belt use exactly as taught in 'Transfers: Bed to Chair, Gait Belt, and Stand-Pivot Technique', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during stand-pivot transfer sequence and gait-belt use, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 28,
+      "title": "Positioning, Turning Schedules, and Ambulation",
+      "unit": "Mobility, Transfers & Positioning",
+      "pdfPage": 28,
+      "lessonSlug": "cna-22-positioning",
+      "teaching": "A resident who cannot move independently is repositioned at least every 2 hours in bed and every hour in a chair (with weight shifts every 15 minutes for residents who can do them). Know the positions and their uses: supine (flat on the back), prone (on the stomach), lateral (side-lying, 30-degree tilt preferred for pressure relief), Sims' (semi-prone, for enema or rectal procedures and unconscious oral drainage), Fowler's (head elevated 45–60 degrees, for breathing and eating), and semi-Fowler's (30–45 degrees). Pillows support alignment: between the knees side-lying, under the calves so heels float free of the mattress, and a trochanter roll to keep the hip from rotating outward. Heels and the sacrum are the highest-risk pressure areas; 'floating the heels' on a pillow under the calves removes heel pressure entirely. A 30-degree lateral tilt off-loads the sacrum better than a full 90-degree side position. Ambulation follows the care plan's distance and assist level: gait belt on, resident rested, walk on the resident's weak side slightly behind, and stop for dizziness, pallor, sweating, or shortness of breath — sit the resident down wherever you are rather than pushing to reach a chair. Record distance walked in feet, assist level, and tolerance. A resident who walked 50 feet yesterday and only 15 today has told you something — report the change.",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how positioning types, turning schedules, and ambulation tolerance works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Reposition bed residents at least every 2 hours; chair residents hourly.",
+          "Use a 30-degree lateral tilt with pillows between knees and under calves to float heels.",
+          "Keep heels and sacrum off-loaded; check skin at every turn.",
+          "Use Fowler's 45–60 degrees for meals and breathing difficulty.",
+          "Ambulate with a gait belt, walking at the weak side, slightly behind."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for positioning types, turning schedules, and ambulation tolerance exactly as taught in 'Positioning, Turning Schedules, and Ambulation', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during positioning types, turning schedules, and ambulation tolerance, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 29,
+      "title": "Checkpoint: Mobility, Transfers & Positioning",
+      "unit": "Mobility, Transfers & Positioning",
+      "pdfPage": 29,
+      "lessonSlug": "cna-mobility-checkpoint",
+      "teaching": "This checkpoint section consolidates Mobility, Transfers & Positioning. Before answering, revisit the module's lessons and list the standards you are least sure of: the definitions, the numeric ranges or frequencies, the correct step order, and the findings that must be reported to the nurse. Checkpoints exist to expose weak spots while there is still time to fix them — a missed checkpoint question is information, not failure, as long as you return to the lesson and close the gap. Write your review notes in this section: for each lesson in the module, one standard you can now state from memory and one question you still have for your instructor. Bring those questions to lab or clinical time; instructors expect them, and asking before you are unsure at a real bedside is a professional habit this program is deliberately building in you from the first module to the last.",
+      "prompts": {
+        "explain": "Explain the single most safety-critical standard from the module 'Mobility, Transfers & Positioning' — what it requires, the number or sequence involved, and what can happen to a resident when it is skipped.",
+        "checklist": [
+          "Restate the module's key terms for Mobility, Transfers & Positioning from memory",
+          "Write out one complete procedure sequence without looking",
+          "List the reportable findings named in this module",
+          "Note one question to ask your instructor at the next lab session"
+        ],
+        "practice": "Practice task: without opening the module lessons, write out from memory the full step sequence for one procedure from 'Mobility, Transfers & Positioning', then compare it against the lesson and correct your list in a different color so the gaps are visible.",
+        "scenario": "Scenario: you are caring for a resident using skills from 'Mobility, Transfers & Positioning' when you notice a finding this module taught you to report. Write the exact words of your report to the charge nurse — facts, measurements, and time — and the chart entry that follows it."
+      }
+    },
+    {
+      "sectionNumber": 30,
+      "title": "Range of Motion: Passive, Active, and Active-Assistive",
+      "unit": "Restorative Care & Range of Motion",
+      "pdfPage": 30,
+      "lessonSlug": "cna-23-rom",
+      "teaching": "Range of motion (ROM) keeps joints mobile, prevents contractures, and maintains circulation. Active ROM is done by the resident alone; active-assistive means the resident does what they can and you help finish the movement; passive ROM means you move the joint for a resident who cannot. Every joint moves through its available range slowly and smoothly, each movement repeated 3–5 times, supporting the limb above and below the joint, and stopping at the point of resistance or pain — never forcing a joint past either. ROM is done at least twice daily for residents who cannot move themselves, often during the bath when muscles are warm. Know each joint's movements so your documentation is accurate: shoulder flexion/extension and abduction/adduction; elbow flexion/extension; wrist flexion/extension and rotation; finger flexion (make a fist) and extension; hip flexion/extension, abduction/adduction, and rotation; knee flexion/extension; ankle dorsiflexion (toes up) and plantar flexion (toes down). Watch the resident's face, not just the joint — grimacing is data. Report new stiffness, swelling, pain with movement, or a joint that suddenly moves less than it did last week. A contracture prevented is worth more than any treatment after it forms: once a joint freezes in flexion, dressing, hygiene, and skin care all become painful and difficult.",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how ROM types, repetitions, and joint movements works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Explain the session; position the resident comfortably in bed or chair.",
+          "Support the limb above and below the joint being moved.",
+          "Move each joint slowly through its full available range, 3–5 repetitions.",
+          "Stop at resistance or pain — never force a joint.",
+          "Work head to toe or in a consistent sequence so no joint is missed."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for ROM types, repetitions, and joint movements exactly as taught in 'Range of Motion: Passive, Active, and Active-Assistive', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during ROM types, repetitions, and joint movements, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 31,
+      "title": "Restorative Care, Bowel and Bladder Retraining, and ADL Independence",
+      "unit": "Restorative Care & Range of Motion",
+      "pdfPage": 31,
+      "lessonSlug": "cna-24-restorative",
+      "teaching": "Restorative care is everything you do to help a resident keep or regain function instead of losing it to helpfulness. The rule: never do for a resident what they can do themselves, even when doing it yourself is faster. Set up the toothbrush, then let the resident brush. Lay out the washcloth, then let the resident wash their face and chest. Bowel and bladder retraining rebuilds continence with a schedule: toilet on waking, after meals (the gastrocolic reflex makes post-meal the most productive time), every 2 hours during the day, and at bedtime, with fluids of 1,500–2,000 mL spread through the day unless restricted. Document what the resident did, not what you did: 'resident washed face, neck, and both arms; CNA assisted with back and legs' tells the team the resident is progressing. Independence is graded in the care plan — supervision, set-up only, partial assist, total assist — and your job is to work at exactly that level, reporting when a resident does more (a gain to celebrate and chart) or less (a decline to catch early). Splints and prostheses are applied as ordered, with skin checks under them at application and removal. Adaptive devices — built-up handles, plate guards, reachers — exist to be used, not stored; put them in the resident's hands at every relevant task.",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how restorative principles and bowel/bladder retraining schedules works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Work to the care plan's assist level — set up and supervise before you take over.",
+          "Toilet on the retraining schedule: waking, after meals, every 2 hours, bedtime.",
+          "Spread fluids through the day toward the resident's goal unless restricted.",
+          "Use adaptive devices at every task they were provided for.",
+          "Apply splints/prostheses as ordered with skin checks under them."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for restorative principles and bowel/bladder retraining schedules exactly as taught in 'Restorative Care, Bowel and Bladder Retraining, and ADL Independence', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during restorative principles and bowel/bladder retraining schedules, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 32,
+      "title": "Checkpoint: Restorative Care & Range of Motion",
+      "unit": "Restorative Care & Range of Motion",
+      "pdfPage": 32,
+      "lessonSlug": "cna-restorative-checkpoint",
+      "teaching": "This checkpoint section consolidates Restorative Care & Range of Motion. Before answering, revisit the module's lessons and list the standards you are least sure of: the definitions, the numeric ranges or frequencies, the correct step order, and the findings that must be reported to the nurse. Checkpoints exist to expose weak spots while there is still time to fix them — a missed checkpoint question is information, not failure, as long as you return to the lesson and close the gap. Write your review notes in this section: for each lesson in the module, one standard you can now state from memory and one question you still have for your instructor. Bring those questions to lab or clinical time; instructors expect them, and asking before you are unsure at a real bedside is a professional habit this program is deliberately building in you from the first module to the last.",
+      "prompts": {
+        "explain": "Explain the single most safety-critical standard from the module 'Restorative Care & Range of Motion' — what it requires, the number or sequence involved, and what can happen to a resident when it is skipped.",
+        "checklist": [
+          "Restate the module's key terms for Restorative Care & Range of Motion from memory",
+          "Write out one complete procedure sequence without looking",
+          "List the reportable findings named in this module",
+          "Note one question to ask your instructor at the next lab session"
+        ],
+        "practice": "Practice task: without opening the module lessons, write out from memory the full step sequence for one procedure from 'Restorative Care & Range of Motion', then compare it against the lesson and correct your list in a different color so the gaps are visible.",
+        "scenario": "Scenario: you are caring for a resident using skills from 'Restorative Care & Range of Motion' when you notice a finding this module taught you to report. Write the exact words of your report to the charge nurse — facts, measurements, and time — and the chart entry that follows it."
+      }
+    },
+    {
+      "sectionNumber": 33,
+      "title": "Dementia and Alzheimer's Care: Communication That Works",
+      "unit": "Dementia & Alzheimer's Care",
+      "pdfPage": 33,
+      "lessonSlug": "cna-25-dementia-communication",
+      "teaching": "Dementia is not forgetfulness — it is progressive brain failure that takes memory, language, judgment, and eventually physical function. Alzheimer's disease is its most common cause. Communicate for the brain the resident has today: approach from the front, get to eye level, use the resident's name, give ONE short instruction at a time ('Here is your toothbrush' — pause — 'Brush your teeth'), allow 10–15 seconds for processing, and use gentle touch and a calm tone. Never argue with a false belief or quiz a resident ('Don't you remember me?') — enter their reality, validate the feeling, and redirect to something comforting or useful. This is validation and redirection, not deception for convenience. Reality orientation (calendars, clocks, reminders) helps early-stage residents but can distress later stages, where arguing facts escalates fear. Sundowning — increased confusion and agitation in late afternoon and evening — is eased by routine, daylight, reduced noise, and meeting basic needs before the difficult hours: toilet, food, fluids, pain relief via the nurse. Keep routines identical: same order, same words, same place for belongings. When a resident repeats a question, answer it the same way each time, as if it were the first — for them, it is. Report changes from the resident's own baseline: a dementia resident who suddenly becomes much worse over hours or a day may have d",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how dementia communication: validation, redirection, and sundowning works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Approach from the front, at eye level, using the resident's name and a calm tone.",
+          "Give one short instruction at a time and wait 10–15 seconds for a response.",
+          "Validate feelings and redirect instead of arguing facts.",
+          "Keep routines, sequences, and placement of belongings identical every day.",
+          "Anticipate needs before sundowning hours: toilet, snack, fluids, comfort."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for dementia communication: validation, redirection, and sundowning exactly as taught in 'Dementia and Alzheimer's Care: Communication That Works', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during dementia communication: validation, redirection, and sundowning, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 34,
+      "title": "Dementia Behaviors, Wandering, and Safety Without Restraints",
+      "unit": "Dementia & Alzheimer's Care",
+      "pdfPage": 34,
+      "lessonSlug": "cna-26-dementia-behaviors",
+      "teaching": "Behavior is communication. Agitation, resistance to care, wandering, hoarding, and calling out almost always have a cause you can find: pain, hunger, thirst, a full bladder, constipation, fear, noise, boredom, or a caregiver rushing. Work the checklist before you label the behavior: offer the toilet, food, fluids, a position change, a quieter space. Catastrophic reactions — sudden overwhelming distress, often during bathing or dressing — mean STOP: back off, lower demands, try again later or with a different approach or caregiver. Safety comes from environment and supervision, never from tying a resident down: secured exits per facility policy, safe walking paths, identification, and frequent observation for exit-seeking residents. Wandering is not always a problem: a resident walking a safe loop is exercising. It becomes a report when the resident is exit-seeking, entering others' rooms, or walking despite exhaustion or injury. Rummaging and hoarding reflect a need for control and occupation — provide a drawer of safe items to sort. During personal care, explain each step before you do it, keep the resident covered, and watch for the escalation ladder: anxiety → verbal agitation → physical resistance. Intervene at anxiety, not at resistance. If a resident strikes out during care, step back, keep everyone safe, and report — never strike back, restrain, or 'teach a lesson' by wi",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how behavior-as-communication and restraint-free dementia safety works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Treat behavior as a message: check pain, toilet, hunger, thirst, constipation, fear, noise.",
+          "Approach calmly, explain each step, and keep demands one at a time.",
+          "At signs of a catastrophic reaction, stop the task and reduce stimulation.",
+          "Provide safe walking routes and occupation (sorting drawer, folding towels).",
+          "Observe exit-seeking residents frequently; know the facility's missing-resident procedure."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for behavior-as-communication and restraint-free dementia safety exactly as taught in 'Dementia Behaviors, Wandering, and Safety Without Restraints', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during behavior-as-communication and restraint-free dementia safety, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 35,
+      "title": "Checkpoint: Dementia & Alzheimer's Care",
+      "unit": "Dementia & Alzheimer's Care",
+      "pdfPage": 35,
+      "lessonSlug": "cna-dementia-checkpoint",
+      "teaching": "This checkpoint section consolidates Dementia & Alzheimer's Care. Before answering, revisit the module's lessons and list the standards you are least sure of: the definitions, the numeric ranges or frequencies, the correct step order, and the findings that must be reported to the nurse. Checkpoints exist to expose weak spots while there is still time to fix them — a missed checkpoint question is information, not failure, as long as you return to the lesson and close the gap. Write your review notes in this section: for each lesson in the module, one standard you can now state from memory and one question you still have for your instructor. Bring those questions to lab or clinical time; instructors expect them, and asking before you are unsure at a real bedside is a professional habit this program is deliberately building in you from the first module to the last.",
+      "prompts": {
+        "explain": "Explain the single most safety-critical standard from the module 'Dementia & Alzheimer's Care' — what it requires, the number or sequence involved, and what can happen to a resident when it is skipped.",
+        "checklist": [
+          "Restate the module's key terms for Dementia & Alzheimer's Care from memory",
+          "Write out one complete procedure sequence without looking",
+          "List the reportable findings named in this module",
+          "Note one question to ask your instructor at the next lab session"
+        ],
+        "practice": "Practice task: without opening the module lessons, write out from memory the full step sequence for one procedure from 'Dementia & Alzheimer's Care', then compare it against the lesson and correct your list in a different color so the gaps are visible.",
+        "scenario": "Scenario: you are caring for a resident using skills from 'Dementia & Alzheimer's Care' when you notice a finding this module taught you to report. Write the exact words of your report to the charge nurse — facts, measurements, and time — and the chart entry that follows it."
+      }
+    },
+    {
+      "sectionNumber": 36,
+      "title": "End-of-Life Care: Comfort, Signs of Approaching Death, and Postmortem Care",
+      "unit": "End-of-Life Care",
+      "pdfPage": 36,
+      "lessonSlug": "cna-27-end-of-life",
+      "teaching": "When cure is no longer the goal, comfort is the whole job. Hospice and palliative care focus on pain control (the nurse's role), symptom relief, and dignity. The CNA's end-of-life work is mouth care every 1–2 hours for a dry mouth, small sips or ice chips if swallowing is safe, repositioning every 2 hours with gentle handling, keeping skin clean and dry, a quiet room with soft light, and presence — a dying resident should not be alone if the family cannot be there and the resident wishes company. Families need honesty within your scope: 'The nurse can explain what to expect; let me get her for you,' plus practical kindness — chairs, water, privacy, and time. Signs of approaching death unfold over days to hours: sleeping most of the time, withdrawing, eating and drinking less and then not at all, cooler mottled hands and feet as circulation retreats, irregular breathing with pauses (Cheyne-Stokes) and periods of apnea, congestion sounds ('death rattle') from pooled secretions, decreased urine output, and restlessness or, conversely, a brief rally of energy. Report changes so the nurse can keep the resident comfortable and the family informed. Hearing is believed to be among the last senses — speak as if the resident hears you, always. After death, care of the body (postmortem care) is done with the same dignity as living care: body straightened, eyes closed, mouth supported clos",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how comfort measures, signs of approaching death, and postmortem care works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Provide mouth care every 1–2 hours; offer sips or chips only if swallowing is safe.",
+          "Reposition gently every 2 hours; keep skin clean, dry, and protected.",
+          "Keep the environment calm: soft light, low noise, unhurried care.",
+          "Support the family with privacy, seating, water, and prompt access to the nurse.",
+          "Report breathing changes, mottling, restlessness, or decreased output to the nurse."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for comfort measures, signs of approaching death, and postmortem care exactly as taught in 'End-of-Life Care: Comfort, Signs of Approaching Death, and Postmortem Care', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during comfort measures, signs of approaching death, and postmortem care, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 37,
+      "title": "Checkpoint: End-of-Life Care",
+      "unit": "End-of-Life Care",
+      "pdfPage": 37,
+      "lessonSlug": "cna-end-of-life-checkpoint",
+      "teaching": "This checkpoint section consolidates End-of-Life Care. Before answering, revisit the module's lessons and list the standards you are least sure of: the definitions, the numeric ranges or frequencies, the correct step order, and the findings that must be reported to the nurse. Checkpoints exist to expose weak spots while there is still time to fix them — a missed checkpoint question is information, not failure, as long as you return to the lesson and close the gap. Write your review notes in this section: for each lesson in the module, one standard you can now state from memory and one question you still have for your instructor. Bring those questions to lab or clinical time; instructors expect them, and asking before you are unsure at a real bedside is a professional habit this program is deliberately building in you from the first module to the last.",
+      "prompts": {
+        "explain": "Explain the single most safety-critical standard from the module 'End-of-Life Care' — what it requires, the number or sequence involved, and what can happen to a resident when it is skipped.",
+        "checklist": [
+          "Restate the module's key terms for End-of-Life Care from memory",
+          "Write out one complete procedure sequence without looking",
+          "List the reportable findings named in this module",
+          "Note one question to ask your instructor at the next lab session"
+        ],
+        "practice": "Practice task: without opening the module lessons, write out from memory the full step sequence for one procedure from 'End-of-Life Care', then compare it against the lesson and correct your list in a different color so the gaps are visible.",
+        "scenario": "Scenario: you are caring for a resident using skills from 'End-of-Life Care' when you notice a finding this module taught you to report. Write the exact words of your report to the charge nurse — facts, measurements, and time — and the chart entry that follows it."
+      }
+    },
+    {
+      "sectionNumber": 38,
+      "title": "Resident Care Judgment Lab: Call Lights, Change Reporting, and Dignity",
+      "unit": "Clinical Practicum (supervised, in-person)",
+      "pdfPage": 38,
+      "lessonSlug": "cna-28-resident-care-lab",
+      "teaching": "This simulation lesson rehearses the judgment calls that define safe CNA practice between the skills: a call light answered in time, a change noticed and reported with facts, a resident's dignity protected when care is awkward. In the lab you will work through resident-care scenarios — a call light from a high-fall-risk resident while you are mid-task elsewhere, a resident who 'just doesn't seem right' without a single dramatic sign, a family member asking you questions only the nurse may answer, a roommate conflict over noise and light. The correct move is rarely heroic: prioritize by risk, communicate what you are doing, keep the resident safe first, and escalate with observations, not guesses. Prioritization follows risk: an airway or breathing problem outranks everything; a fall-risk resident standing unassisted outranks a routine request; a stable resident's comfort need waits, with an honest explanation and a timeframe you keep ('I will be back in ten minutes with your water — if you need the bathroom before then, ring again and someone will come'). Dignity in the lab scenarios is concrete: knock, close the curtain, use the resident's name, explain before touching, and never discuss one resident where another can hear. The lab is a rehearsal space — a wrong choice here teaches; the same choice unexamined at a real bedside harms. Passing this lesson's quiz shows you can re",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how prioritization, escalation, and dignity in resident-care scenarios works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Read each scenario fully before choosing — identify the highest-risk need first.",
+          "Secure immediate safety (airway, fall in progress, choking) before any other task.",
+          "State what you would say to the resident, including an honest timeframe for anything deferred.",
+          "Escalate changes to the nurse with observations and measurements, not conclusions.",
+          "Protect privacy and dignity in every scenario: curtain, name, explanation, no corridor talk."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for prioritization, escalation, and dignity in resident-care scenarios exactly as taught in 'Resident Care Judgment Lab: Call Lights, Change Reporting, and Dignity', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during prioritization, escalation, and dignity in resident-care scenarios, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 39,
+      "title": "Clinical Practicum: Supervised In-Person Skills Performance",
+      "unit": "Clinical Practicum (supervised, in-person)",
+      "pdfPage": 39,
+      "lessonSlug": "cna-29-clinical-practicum",
+      "teaching": "This module's practicum is completed IN PERSON, at a clinical site, under a licensed instructor — it is not completed online, and this lesson's reading does not substitute for it. In the practicum you perform the skills this course taught — hand hygiene, vital signs, bathing, perineal care, catheter care, transfers with a gait belt, positioning, ROM, feeding, intake and output measurement — on real residents, with the instructor observing and signing off each competency. You arrive in uniform with your skills checklist, on time, having reviewed each procedure the night before. A skill is signed off only when performed to standard on a resident, not when described in class. State skills evaluations share a grammar you should practice until it is automatic: knock, introduce yourself, explain the procedure, wash hands at the start and end, provide privacy, keep the resident safe throughout (brakes, rails per plan, call light at the finish), and talk to the resident during the skill. Bold-step errors — skipping hand hygiene, leaving a resident unsafe, violating privacy — fail a skill even when the rest is perfect. In the practicum, ask questions before you are unsure at a bedside, never during a sterile or safety-critical moment; take correction as the training it is; and if you are assigned a task you have not been signed off to do, say so to the instructor immediately — that hone",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how practicum expectations, bold steps, and instructor sign-off works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Arrive in uniform, on time, with your competency checklist and a reviewed procedure in mind.",
+          "Follow the site's assignment and the instructor's direction; take only tasks you are cleared for.",
+          "Perform each skill with the full sequence: introduce, explain, privacy, hand hygiene, safety, call light.",
+          "Accept observation and correction without argument; repeat skills until signed off.",
+          "Report every resident change you observe during practicum to the instructor and nurse."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for practicum expectations, bold steps, and instructor sign-off exactly as taught in 'Clinical Practicum: Supervised In-Person Skills Performance', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during practicum expectations, bold steps, and instructor sign-off, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 40,
+      "title": "Checkpoint: Clinical Practicum (supervised, in-person)",
+      "unit": "Clinical Practicum (supervised, in-person)",
+      "pdfPage": 40,
+      "lessonSlug": "cna-clinical-practicum-checkpoint",
+      "teaching": "This checkpoint section consolidates Clinical Practicum (supervised, in-person). Before answering, revisit the module's lessons and list the standards you are least sure of: the definitions, the numeric ranges or frequencies, the correct step order, and the findings that must be reported to the nurse. Checkpoints exist to expose weak spots while there is still time to fix them — a missed checkpoint question is information, not failure, as long as you return to the lesson and close the gap. Write your review notes in this section: for each lesson in the module, one standard you can now state from memory and one question you still have for your instructor. Bring those questions to lab or clinical time; instructors expect them, and asking before you are unsure at a real bedside is a professional habit this program is deliberately building in you from the first module to the last.",
+      "prompts": {
+        "explain": "Explain the single most safety-critical standard from the module 'Clinical Practicum (supervised, in-person)' — what it requires, the number or sequence involved, and what can happen to a resident when it is skipped.",
+        "checklist": [
+          "Restate the module's key terms for Clinical Practicum (supervised, in-person) from memory",
+          "Write out one complete procedure sequence without looking",
+          "List the reportable findings named in this module",
+          "Note one question to ask your instructor at the next lab session"
+        ],
+        "practice": "Practice task: without opening the module lessons, write out from memory the full step sequence for one procedure from 'Clinical Practicum (supervised, in-person)', then compare it against the lesson and correct your list in a different color so the gaps are visible.",
+        "scenario": "Scenario: you are caring for a resident using skills from 'Clinical Practicum (supervised, in-person)' when you notice a finding this module taught you to report. Write the exact words of your report to the charge nurse — facts, measurements, and time — and the chart entry that follows it."
+      }
+    },
+    {
+      "sectionNumber": 41,
+      "title": "State Exam Preparation: Written Test and Skills Evaluation Strategy",
+      "unit": "State Exam Preparation",
+      "pdfPage": 41,
+      "lessonSlug": "cna-30-exam-prep",
+      "teaching": "The Indiana CNA competency evaluation has two parts: a written (or oral) knowledge test and a hands-on skills evaluation, and you must pass both to be placed on the Indiana Nurse Aide Registry. The written test draws on everything in this course — resident rights, infection control, safety, vital-sign ranges, nutrition, and care of residents with dementia and at end of life. Study by retrieval: close the book and state the normal ranges aloud (temperature 97.6–99.6°F oral, pulse 60–100, respirations 12–20, BP under 120/80), the I&O conversions (1 oz = 30 mL), and the reporting thresholds (output under 30 mL/hour, fever at 100.4°F) until they are automatic. For the skills evaluation, you will perform several randomly drawn skills on a resident actor with an evaluator watching, under a time limit. The evaluators score the same grammar your practicum taught: hand hygiene opens and closes nearly every skill, privacy is provided, the resident is explained to and kept safe, measurements are read accurately (BP within the evaluator's tolerance, pulse and respirations counted for the required time), and the call light is left in reach. Practice measuring on real arms and counting full minutes — estimation habits built in class become failures under observation. Bring required identification on exam day, arrive early, and remember: the exam tests the safe habits of this course, performe",
+      "prompts": {
+        "explain": "Explain, in your own words and with the numbers from the lesson, how exam strategy for the written test and skills evaluation works in daily CNA practice — include one standard or threshold you must act on and what you do when a resident falls outside it.",
+        "checklist": [
+          "Review the normal vital ranges and I&O conversions daily until automatic.",
+          "Practice each skill in its full sequence — hygiene, privacy, explanation, safety, call light.",
+          "Time your measurement skills; count pulses and respirations for the full required period.",
+          "Prepare identification and arrive early on exam day.",
+          "Read written questions for the resident's perspective: choose the answer that protects rights and safety first."
+        ],
+        "practice": "Practice task: with a partner or on a mannequin, perform the step sequence for exam strategy for the written test and skills evaluation exactly as taught in 'State Exam Preparation: Written Test and Skills Evaluation Strategy', narrating each safety check aloud, then have your observer mark any step you skipped.",
+        "scenario": "Scenario: during exam strategy for the written test and skills evaluation, you notice a change from the resident's normal baseline that this lesson taught you to watch for. Write what you observed (facts and measurements only), who you reported it to, and what you documented, with times."
+      }
+    },
+    {
+      "sectionNumber": 42,
+      "title": "Checkpoint: State Exam Preparation",
+      "unit": "State Exam Preparation",
+      "pdfPage": 42,
+      "lessonSlug": "cna-exam-prep-checkpoint",
+      "teaching": "This checkpoint section consolidates State Exam Preparation. Before answering, revisit the module's lessons and list the standards you are least sure of: the definitions, the numeric ranges or frequencies, the correct step order, and the findings that must be reported to the nurse. Checkpoints exist to expose weak spots while there is still time to fix them — a missed checkpoint question is information, not failure, as long as you return to the lesson and close the gap. Write your review notes in this section: for each lesson in the module, one standard you can now state from memory and one question you still have for your instructor. Bring those questions to lab or clinical time; instructors expect them, and asking before you are unsure at a real bedside is a professional habit this program is deliberately building in you from the first module to the last.",
+      "prompts": {
+        "explain": "Explain the single most safety-critical standard from the module 'State Exam Preparation' — what it requires, the number or sequence involved, and what can happen to a resident when it is skipped.",
+        "checklist": [
+          "Restate the module's key terms for State Exam Preparation from memory",
+          "Write out one complete procedure sequence without looking",
+          "List the reportable findings named in this module",
+          "Note one question to ask your instructor at the next lab session"
+        ],
+        "practice": "Practice task: without opening the module lessons, write out from memory the full step sequence for one procedure from 'State Exam Preparation', then compare it against the lesson and correct your list in a different color so the gaps are visible.",
+        "scenario": "Scenario: you are caring for a resident using skills from 'State Exam Preparation' when you notice a finding this module taught you to report. Write the exact words of your report to the charge nurse — facts, measurements, and time — and the chart entry that follows it."
+      }
+    },
+    {
+      "sectionNumber": 43,
+      "title": "Final Examination: Comprehensive CNA Knowledge",
+      "unit": "State Exam Preparation",
+      "pdfPage": 43,
+      "lessonSlug": "cna-final-exam",
+      "teaching": "The final examination pulls together all twelve modules of this program. Review the numeric standards that recur across the course: oral temperature 97.6–99.6°F with fever at 100.4°F; pulse 60–100; respirations 12–20; blood pressure under 120/80; intake and output in milliliters with 1 ounce equal to 30 mL and ice chips counted at half volume; urine output reported below 30 mL per hour; repositioning at least every 2 hours in bed; hand hygiene of at least 20 seconds; bath water at 100–105°F. Alongside the numbers, the examination tests judgment: resident rights outrank convenience, sudden change is reported immediately with facts, and the CNA observes, records, and reports rather than diagnosing or treating. Passing this examination at 80% completes the knowledge portion of the program; hands-on competence is established only through the supervised in-person practicum and the state skills evaluation.",
+      "prompts": {
+        "explain": "Explain how you prepared for the comprehensive final examination: name the three numeric standards you found hardest to keep straight, state each one correctly, and describe the retrieval-practice method you used to make them automatic.",
+        "checklist": [
+          "State the normal ranges for temperature, pulse, respirations, and blood pressure from memory",
+          "Convert 8 oz, 12 oz, and a half-cup of ice chips to milliliters without a chart",
+          "List three changes that must be reported to the nurse immediately",
+          "Confirm your exam-day identification and arrival plan"
+        ],
+        "practice": "Practice task: take a timed, closed-book self-test on the vital-sign ranges and intake/output conversions from this course, score it, and re-study only the items you missed before attempting the final examination.",
+        "scenario": "Scenario: on the written examination you face a question where one answer is faster for staff and another protects a resident's right to refuse care. Explain which answer the examination expects and why that priority governs real practice as well."
+      }
+    }
+  ]
+}

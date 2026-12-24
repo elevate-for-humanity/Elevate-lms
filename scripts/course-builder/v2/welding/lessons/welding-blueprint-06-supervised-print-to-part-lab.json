@@ -1,0 +1,101 @@
+{
+  "slug": "welding-blueprint-06-supervised-print-to-part-lab",
+  "moduleSlug": "blueprint-symbols-metallurgy",
+  "title": "Supervised Shop Lab: Print-to-Part Layout and Fit-Up",
+  "type": "lesson",
+  "durationMinutes": 1080,
+  "objectives": [
+    "Lay out a complete part set from a print, verified by the instructor before cutting",
+    "Fit up a grooved butt joint and a fillet T-joint to print tolerances with correct root opening and face",
+    "Read back weld symbols on the lab print and state the weld each joint requires"
+  ],
+  "keyTerms": [
+    {
+      "term": "Layout",
+      "definition": "Transferring print dimensions to stock with scriber, square, center punch, and soapstone before cutting."
+    },
+    {
+      "term": "Fit-up",
+      "definition": "The assembly and tacking of parts in final position and tolerance, ready for welding."
+    },
+    {
+      "term": "Root opening verification",
+      "definition": "Measuring the gap at the root with feeler/taper gauges or a known-thickness shim before tacking."
+    },
+    {
+      "term": "Tack weld",
+      "definition": "A short weld (typically 1/2–1 in.) holding fit-up; must be sound, since it is often welded over and becomes part of the joint."
+    },
+    {
+      "term": "Dry run / story stick",
+      "definition": "A full-size check — a marked stick or template carrying all layout dimensions for verification before cutting steel."
+    }
+  ],
+  "contentHtml": "<p>This is an <strong>in-person, supervised shop lab</strong>. Working from a real program print (a small weldment: base plate, two gussets, and a grooved splice), you will perform the full print-to-part sequence and have each stage verified before steel is cut or welded. Nothing in this lab is completable online; the instructor's sign-off at each gate is the record.</p>\n<p><strong>Stage gates (in order; do not skip ahead):</strong></p>\n<ol>\n<li><strong>Print study (60 min).</strong> Title block, BOM, tolerances, and every weld symbol read aloud to the instructor in plain language — joint, type, size, length, side, and any tail specification. A misread symbol stops the lab here, by design.</li>\n<li><strong>Cut list and math check (45 min).</strong> Write the cut list with kerf allowances, compute total stock and weight, and close every layout chain against its overall dimension. Instructor initials the cut list.</li>\n<li><strong>Layout (120 min).</strong> Scribe all cut lines, hole centers (center-punched), and bend/fit lines on the stock. Verify with square, tape, and diagonals (equal diagonals = square assembly). Instructor verifies layout against the print before cutting is authorized.</li>\n<li><strong>Cutting and edge prep (180 min).</strong> Cut parts (plasma or oxy-fuel with instructor), grind edges, and bevel the splice joint to the print's groove geometry: angle checked with a bevel gauge, root face and land measured.</li>\n<li><strong>Fit-up (180 min).</strong> Assemble on the table: butt splice set to the specified root opening (verified with a shim of known thickness), T-joints square, overall dimensions and diagonals within ±1/16. Tack with sound 1/2–1 in. tacks, properly placed to resist shrinkage pull.</li>\n<li><strong>Final verification (remaining time).</strong> Full dimensional read-back against the print — every dimension called out and checked off — and a symbol-by-symbol statement of the welds to come. The fitted assembly is tagged with your name and stored for the process labs, where you will weld your own fit-up and live with its quality.</li>\n</ol>\n<p><strong>Standard:</strong> layout errors caught by the instructor cost minutes; the same errors caught after welding cost the part. That asymmetry is the lesson.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The stage-gate order in this lab exists because:",
+        "choices": [
+          "It fills the schedule",
+          "Errors are cheapest at the earliest stage — a misread symbol found before cutting costs minutes, after welding it costs the part",
+          "The instructor prefers paperwork",
+          "OSHA requires gates"
+        ],
+        "answerIndex": 1,
+        "rationale": "Each gate catches the previous stage's errors while they are still cheap to fix.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Equal diagonals on a rectangular frame indicate:",
+        "choices": [
+          "The frame is painted square",
+          "The assembly is square (opposite corners equidistant)",
+          "The material is flat",
+          "Nothing — diagonals are not used"
+        ],
+        "answerIndex": 1,
+        "rationale": "Equal diagonal measurements are the standard squareness check for frames and fit-ups.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Root opening at fit-up is best verified with:",
+        "choices": [
+          "Eyeballing",
+          "A shim or taper/feeler gauge of known thickness",
+          "A tape measure held above the joint",
+          "The electrode wrapper"
+        ],
+        "answerIndex": 1,
+        "rationale": "A known-thickness shim or taper gauge gives a true root-opening measurement.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Tack welds must be sound because:",
+        "choices": [
+          "They are graded separately",
+          "They are typically welded over and become part of the finished joint — a cracked tack is a built-in defect",
+          "They hold the most load in service",
+          "They are removed after welding"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tacks incorporated into the joint must meet the same soundness standard as the weld itself.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your layout chain totals 24 in. against an overall of 23 3/4 in. at the math-check gate. You:",
+        "choices": [
+          "Proceed — 1/4 in. will 'come out in the weld'",
+          "Stop, find the misread dimension, and correct the cut list before layout",
+          "Add the difference to the last part",
+          "Ask to switch prints"
+        ],
+        "answerIndex": 1,
+        "rationale": "Chain discrepancies are resolved at the gate, before steel is cut.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "Blueprint Reading, Weld Symbols & Metallurgy Basics"
+}

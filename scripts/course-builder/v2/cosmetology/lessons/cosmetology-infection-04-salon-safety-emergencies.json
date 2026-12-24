@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-infection-04-salon-safety-emergencies",
+  "moduleSlug": "cosmetology-infection-control-safety",
+  "title": "Salon Safety, Ergonomics and Emergency Response",
+  "type": "lesson",
+  "durationMinutes": 220,
+  "hourCategory": "Infection Control & Safety",
+  "objectives": [
+    "Identify the salon's main physical, chemical and ergonomic hazards and the control for each",
+    "Respond correctly to fainting, an allergic reaction and a chemical eye splash",
+    "Apply safe lifting, posture and repetitive-motion practices that prevent career-shortening injury"
+  ],
+  "keyTerms": [
+    {
+      "term": "Ergonomics",
+      "definition": "Designing posture, station layout and work habits to fit the body; in the salon it prevents the wrist, shoulder and back injuries that end careers early."
+    },
+    {
+      "term": "Anaphylaxis",
+      "definition": "A severe, whole-body allergic reaction — difficulty breathing, swelling, collapse — requiring an immediate 911 call; the salon emergency that cannot wait."
+    },
+    {
+      "term": "Material handling / ventilation",
+      "definition": "Local exhaust and general ventilation that remove chemical vapors (relaxer, acrylic monomer, aerosol) from the breathing zone."
+    },
+    {
+      "term": "Fire extinguisher classes",
+      "definition": "Class A (ordinary combustibles), B (flammable liquids), C (electrical); most salons carry an ABC extinguisher usable on all three."
+    },
+    {
+      "term": "Repetitive strain injury",
+      "definition": "Cumulative damage to tendons and nerves from repeated motions — scissor work, blow-drying — reduced by grip size, tool weight, posture and task rotation."
+    },
+    {
+      "term": "Incident report",
+      "definition": "The factual same-day record of any injury, reaction or emergency in the salon: who, what, when, response, outcome."
+    }
+  ],
+  "contentHtml": "<h2>Salon Safety, Ergonomics and Emergency Response</h2><p>Salon hazards fall into three families. Chemical hazards — fumes, splashes, sensitizers — are controlled by ventilation, closed containers, correct PPE and SDS discipline from the previous lesson. Physical hazards are the everyday ones: wet floors, cords across walkways, hot thermal tools left on counters, overloaded outlets. Biological hazards are Module 1's first three lessons. A safe salon runs a standing routine against all three: floors dried the moment they are wet, cords taped or routed, thermal tools in holsters, outlets never daisy-chained, and a walk-through at open and close that treats hazard-spotting as part of the job, not housekeeping extra.</p><p>Ergonomics is the hazard that arrives slowly. A cosmetologist raises her arms thousands of times a week, grips shears in a pinch grip for hours, and stands on hard floors all day. The controls are specific: keep elbows close to the body and wrists neutral rather than bent; use swivel-thumb shears and the lightest dryer that does the job; raise or lower the client chair so the work sits between hip and chest height instead of reaching up or stooping; wear supportive closed shoes; and rotate tasks — a chemical service after two cuts — so the same tendon group is not loaded all day. Pain that you 'work through' in year one is the repetitive strain injury that ends the career in year ten; reporting early symptoms to your instructor or manager is professional behavior, not complaint.</p><p>Emergencies have scripts too. A client who faints: lower her safely to the floor or recline the chair, loosen tight clothing, elevate the legs if there is no injury, and do not offer food or drink until she is fully recovered; if she does not recover within about a minute, call 911. A chemical splash to the eye: flush at the eyewash with clean water for at least 15 minutes, holding the lids open, then seek medical evaluation — and pull SDS Section 4 for the product's specific instruction. An allergic reaction that involves swelling of lips or tongue, wheezing, or a feeling of collapse is anaphylaxis until proven otherwise: call 911 immediately, note the product and the time, and do not 'watch and wait.' A small fire: an ABC extinguisher handles ordinary, liquid and electrical fires — but any fire larger than a wastebasket, or any fire between you and the exit, means evacuate and call 911 instead.</p><p>Every emergency ends the same way: a factual incident report written the same day — who was involved, what happened, what product or tool was involved, what response was given, and the outcome. The report is not blame paperwork; it is how the salon learns which product sensitized a client, which station layout caused a trip, and what to change before the next client sits down.</p><h3>Procedure — work through it in this order</h3><ol><li>Do an opening walk-through: floors dry, cords routed, thermal tools holstered, exits clear, eyewash accessible and unobstructed.</li><li>Set your station ergonomically before the first client: chair height so work sits between hip and chest, tools within easy reach, dryer holstered on your dominant side.</li><li>For fainting: recline or lower the client, loosen clothing, elevate legs, monitor; call 911 if recovery is not prompt.</li><li>For an eye splash: flush 15 minutes at the eyewash, lids held open; pull SDS Section 4; arrange medical evaluation.</li><li>For breathing difficulty or swelling after a product application: call 911 first, note product and time, remove the product, and write the incident report the same day.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A client becomes pale and slumps in the chair during a service. Your first actions are to:",
+        "choices": [
+          "Offer her water and a snack immediately",
+          "Lower/recline her safely, loosen tight clothing, elevate her legs if uninjured, and monitor recovery — calling 911 if she does not recover promptly",
+          "Finish removing the color so the timing is not ruined",
+          "Move her to the waiting area chairs"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fainting response: safe position, loosen, elevate legs, monitor. Nothing by mouth until fully recovered; 911 if recovery is not prompt.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "How long should a chemical splash to the eye be flushed with clean water?",
+        "choices": [
+          "30 seconds",
+          "2 minutes",
+          "At least 15 minutes, with lids held open, followed by medical evaluation",
+          "Until the stinging stops, then stop"
+        ],
+        "answerIndex": 2,
+        "rationale": "The standard eyewash flush for chemical exposure is at least 15 continuous minutes; SDS Section 4 confirms the product-specific instruction.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which workstation setup best prevents repetitive strain during cutting?",
+        "choices": [
+          "Chair low so you reach up, keeping arms exercised",
+          "Client chair adjusted so the work is between hip and chest height, elbows near the body, wrists neutral, light swivel-thumb shears",
+          "Standing on a hard floor without a mat to build endurance",
+          "Keeping the same grip and task all day to build speed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Neutral wrists, elbows close, work at hip-to-chest height, lighter tools and task rotation are the ergonomic controls.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During a color service a client reports her lips are swelling and she feels wheezy. This is treated as:",
+        "choices": [
+          "A mild sensitivity — rinse and watch for ten minutes",
+          "Possible anaphylaxis — call 911 immediately, note the product and time, remove the product",
+          "A panic attack — reassure and continue",
+          "A reason to switch to a different color brand and continue"
+        ],
+        "answerIndex": 1,
+        "rationale": "Swelling plus breathing difficulty after product exposure is anaphylaxis until proven otherwise. 911 first; never watch-and-wait.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Most salon fires can be attacked with which extinguisher type, provided the fire is small and your exit is clear?",
+        "choices": [
+          "Class A only",
+          "Class K",
+          "An ABC extinguisher, rated for ordinary combustibles, flammable liquids and electrical fires",
+          "Water from the shampoo bowl"
+        ],
+        "answerIndex": 2,
+        "rationale": "ABC extinguishers cover the three fire classes a salon is likely to meet. Larger fires or a blocked exit mean evacuate and call 911.",
+        "type": "recall"
+      }
+    ]
+  }
+}

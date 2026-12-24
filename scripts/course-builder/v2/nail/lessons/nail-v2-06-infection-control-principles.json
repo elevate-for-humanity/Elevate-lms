@@ -1,0 +1,117 @@
+{
+  "slug": "nail-v2-06-infection-control-principles",
+  "moduleSlug": "nail-v2-m03-sanitation-disinfection-regulations",
+  "title": "Infection Control Principles: Pathogens, Transmission & the Chain of Infection",
+  "type": "lesson",
+  "durationMinutes": 420,
+  "hourCategory": "Sanitation, Disinfection, & State Board Regulations",
+  "objectives": [
+    "Classify the microorganisms relevant to nail services: bacteria, viruses, fungi and parasites",
+    "Explain the chain of infection and name the link each salon practice breaks",
+    "Distinguish cleaning, disinfection and sterilization and when each is required"
+  ],
+  "keyTerms": [
+    {
+      "term": "Bacteria",
+      "definition": "Single-celled organisms; most are harmless, but pathogenic types relevant to salons include staphylococci (skin infections) and Pseudomonas (green nail discoloration)."
+    },
+    {
+      "term": "Virus",
+      "definition": "Submicroscopic pathogen that replicates inside host cells; bloodborne examples are hepatitis B, hepatitis C and HIV."
+    },
+    {
+      "term": "Fungi",
+      "definition": "Organisms including yeasts and molds; tinea and onychomycosis (fungal nail infection) are the salon-relevant examples."
+    },
+    {
+      "term": "Chain of infection",
+      "definition": "Pathogen \u2192 reservoir \u2192 exit \u2192 transmission \u2192 entry \u2192 susceptible host; breaking any link prevents infection."
+    },
+    {
+      "term": "Disinfection",
+      "definition": "Chemical destruction of most vegetative pathogens on non-porous surfaces and implements; does not reliably kill bacterial spores."
+    },
+    {
+      "term": "Sterilization",
+      "definition": "Destruction of all microbial life including spores, e.g., by steam autoclave; required for implements that penetrate or may contact blood, per label and rule."
+    }
+  ],
+  "contentHtml": "<p>Infection control is the largest single block of your related instruction \u2014 40 hours \u2014 because it is where a nail technician can actually harm someone. Learn the biology first.</p>\n<p><strong>The organisms.</strong> <em>Bacteria</em> are single-celled and everywhere; the salon-relevant ones are staphylococci (boils, infected hangnails), streptococci, and <em>Pseudomonas aeruginosa</em>, which produces the green discoloration sometimes seen under a lifted enhancement. <em>Viruses</em> need a living host cell; the bloodborne three \u2014 hepatitis B (HBV), hepatitis C (HCV) and HIV \u2014 drive the exposure rules in the next lesson. HBV is the hardiest: it can survive on a dry surface for at least 7 days, which is why a nick that bleeds is never a small event. <em>Fungi</em> cause tinea (skin) and onychomycosis (nail); they spread in warm, wet environments \u2014 exactly a foot bath used wrong. Parasites (scabies mites, lice) are rare at the nail table but are an automatic defer-and-refer.</p>\n<p><strong>The chain of infection</strong> has six links: pathogen, reservoir (where it lives \u2014 a used file, a whirlpool tub, skin), portal of exit, transmission (contact, droplet, or blood), portal of entry (a hangnail, a cut, a micro-abrasion from over-filing), and a susceptible host. Every salon rule breaks a named link: single-use files destroy a reservoir; handwashing blocks transmission; refusing to cut living tissue removes a portal of entry; disinfection at full contact time kills the pathogen in its reservoir.</p>\n<p><strong>The three levels of decontamination</strong> \u2014 never confuse them. <em>Cleaning</em> (soap/detergent, water, friction) removes debris and most surface microbes; it always comes first, because organic debris inactivates disinfectants. <em>Disinfection</em> with an EPA-registered product destroys most vegetative pathogens on non-porous items but not spores. <em>Sterilization</em> \u2014 steam under pressure in an autoclave, typically 121\u00b0C (250\u00b0F) at 15 psi for 15\u201330 minutes depending on load and manufacturer \u2014 destroys everything including spores. In this program: porous items are single-use and discarded; metal implements are cleaned then disinfected (or sterilized where the salon's protocol and rules require); anything that contacts blood follows the blood-exposure procedure in the next lesson. A quiz cannot certify you to judge a contaminated implement \u2014 your mentor watches your actual processing until it is automatic.</p><p>One distinction inside the biology deserves emphasis before you move on: <em>contamination</em> is the presence of microbes; <em>infection</em> is their invasion and multiplication in tissue. Your entire workflow is designed to keep the first from ever becoming the second in a client \u2014 by removing reservoirs (single-use discipline), by killing organisms at the right level (cleaning, disinfection, sterilization), and by never opening the door yourself (no cutting of living tissue, no work over broken or inflamed skin). Hold those three defenses as a checklist in your mind and every specific rule in this module becomes an instance of one of them.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The green discoloration sometimes found under a lifted enhancement is most often associated with:",
+        "choices": [
+          "A virus",
+          "Pseudomonas bacteria",
+          "A fungus",
+          "An allergic reaction"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pseudomonas aeruginosa produces the green pigment; the enhancement is removed, the area assessed, and service decisions follow the refer-out rules.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Hepatitis B is especially important in salon rules because it:",
+        "choices": [
+          "Only spreads through food",
+          "Can survive on a dry surface for at least 7 days",
+          "Is killed by plain water",
+          "Cannot infect through small cuts"
+        ],
+        "answerIndex": 1,
+        "rationale": "HBV's surface survival is why blood contact triggers the full exposure procedure.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which sequence is correct?",
+        "choices": [
+          "Disinfect, then clean, then use",
+          "Clean, then disinfect, then store clean",
+          "Sterilize, then clean",
+          "Clean only \u2014 disinfection is optional for metal"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cleaning always precedes disinfection; debris inactivates disinfectants.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Disinfection differs from sterilization because disinfection:",
+        "choices": [
+          "Kills all spores reliably",
+          "Destroys most vegetative pathogens but not bacterial spores",
+          "Is done with soap and water",
+          "Only works on porous items"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sterilization (e.g., autoclave) destroys all microbial life including spores; disinfection does not.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Refusing to cut living cuticle tissue breaks which link of the chain of infection?",
+        "choices": [
+          "Reservoir",
+          "Portal of entry",
+          "Pathogen",
+          "Susceptible host"
+        ],
+        "answerIndex": 1,
+        "rationale": "Intact skin is the barrier; cutting living tissue opens a portal of entry.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A typical steam autoclave cycle runs at approximately:",
+        "choices": [
+          "60\u00b0C for 5 minutes",
+          "121\u00b0C (250\u00b0F) at 15 psi for 15\u201330 minutes per manufacturer",
+          "200\u00b0C dry for 1 minute",
+          "Room temperature overnight"
+        ],
+        "answerIndex": 1,
+        "rationale": "121\u00b0C at 15 psi for the manufacturer's stated time is the standard steam sterilization reference.",
+        "type": "calculation"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "nail-v2-10-sim-nail-station-lab",
+  "moduleSlug": "nail-v2-m03-sanitation-disinfection-regulations",
+  "title": "Simulation: Nail Station Sanitation Lab",
+  "type": "simulation",
+  "durationMinutes": 360,
+  "hourCategory": "Sanitation, Disinfection, & State Board Regulations",
+  "objectives": [
+    "Apply station setup, clean/dirty separation and disinfection timing inside a simulated service day",
+    "Choose correct responses to contamination, blood and product-safety events in scenario form",
+    "Recognize that simulation performance evidences decision practice, not practical sign-off"
+  ],
+  "keyTerms": [
+    {
+      "term": "Scenario simulation",
+      "definition": "A decision-based exercise presenting salon events; choices are scored against the course's taught procedures."
+    },
+    {
+      "term": "Contamination event",
+      "definition": "Any break in clean/dirty separation that requires reset before service continues."
+    },
+    {
+      "term": "Contact-time discipline",
+      "definition": "Letting disinfectant remain wet for its full label time even under time pressure."
+    },
+    {
+      "term": "Reset",
+      "definition": "Stopping, removing contaminated items, reprocessing or replacing them, and re-establishing the clean station before resuming."
+    },
+    {
+      "term": "Decision audit",
+      "definition": "Reviewing simulation choices afterward against the written procedure to find weak points."
+    }
+  ],
+  "contentHtml": "<p>This simulation puts the whole sanitation module into a working station. You will run a simulated service day at a nail station: setting up before the first client, processing implements between clients, and responding to the events that actually break sanitation in real salons \u2014 a used file left on the towel, a disinfectant bath mixed wrong, a client who arrives while the foot bath is still cycling, a small blood event during cuticle care.</p>\n<p>Work it with the procedures you have been taught, in their taught order:</p>\n<ol>\n<li><strong>Setup:</strong> hands washed 20 seconds; clean container stocked with disinfected implements; single-use items sealed; used-tool container placed; surfaces cleaned then disinfected to full contact time.</li>\n<li><strong>Between clients:</strong> porous items to trash; metal to the used container; wash, dry, immerse for the full label time; surfaces reset; hands washed again.</li>\n<li><strong>When something breaks:</strong> stop, contain, reprocess or replace, document if blood was involved. Speed is never the scored behavior \u2014 the correct sequence is.</li>\n<li><strong>Chemical events:</strong> unlabeled container, wrong dilution, or a prohibited product (MMA) means the item leaves service and your mentor is told.</li>\n</ol>\n<p>Be honest about what this is: the simulation scores decisions against the written procedure. It does not watch your hands. Your mentor's direct observation at the host salon is what evidences competency A performance \u2014 the simulation is where you make your mistakes cheaply, before a client's health is attached to them. After completing it, do a decision audit: note any scenario where your first instinct differed from the taught procedure, and write down which rule corrected you.</p><p>Before you begin, set your intention the way a pilot sets a checklist: this run is for finding your weak points, not for protecting your score. Work each scenario at the speed you would actually work, not the speed that games the exercise \u2014 the value of the simulation is the honest gap between your instinct and the procedure, measured while the cost of the gap is zero. If a scenario's correct answer surprises you, that surprise is the lesson: pause, name the rule from Module 3 that governed it, and write the rule in your workbook audit before moving on. Two passes are recommended: one for completion, and a second, slower pass a few days later, after salon observation has given the scenarios faces and names. Spaced repetition of decisions is how procedures become reflexes, and reflexes are what a busy Saturday actually runs on.</p>\n<p>A last orientation note: the simulation may present several events in one service \u2014 a late client and a soiled jar and a ringing phone. Real stations compound distractions exactly that way. The professional response never changes order: client safety first, contamination contained second, schedule repaired third, feelings last. Practice holding that order here, where holding it is free.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In the simulation, the disinfectant jar was mixed at double concentration 'to be safe.' The correct ruling is:",
+        "choices": [
+          "Acceptable \u2014 stronger works faster",
+          "Label misuse: discard and remix exactly to label",
+          "Acceptable for metal only",
+          "Add water until it looks right"
+        ],
+        "answerIndex": 1,
+        "rationale": "Over-concentration violates the label and damages implements and people; remix to label.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A client arrives 10 minutes early while the foot bath disinfectant cycle has 4 minutes left. You:",
+        "choices": [
+          "Seat her in a different, unprocessed tub",
+          "Let the cycle finish, then seat her",
+          "Drain early \u2014 6 minutes is enough",
+          "Have her soak her feet in a plain bowl at your table instead"
+        ],
+        "answerIndex": 1,
+        "rationale": "Contact time is not negotiable under schedule pressure.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Mid-service you realize the file you are using was already used on the previous client. You:",
+        "choices": [
+          "Finish this client, then discard it",
+          "Stop, discard the file, get a fresh one, wash hands, and reset",
+          "Spray it and continue",
+          "Note it for end of day"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stop and reset immediately; the contaminated item leaves service the moment it is identified.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The simulation's score establishes:",
+        "choices": [
+          "Practical competency A sign-off",
+          "Decision practice against the written procedure; mentor observation still signs the competency",
+          "Licensure readiness",
+          "An exemption from salon sanitation rules"
+        ],
+        "answerIndex": 1,
+        "rationale": "Simulation evidences decision practice only \u2014 honest scope for what it measures.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A blood event occurs during the simulated cuticle work. The sequence begins:",
+        "choices": [
+          "Bandage, then finish the service",
+          "Stop service, glove, wash wound, antiseptic and bandage, decontaminate, document",
+          "Continue with gloves on",
+          "Send the client to wash alone while you take the next client"
+        ],
+        "answerIndex": 1,
+        "rationale": "The exposure procedure order is fixed: stop, glove, wash, treat, decontaminate, document.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "scenario-sim",
+    "simId": "nail-station-lab"
+  }
+}

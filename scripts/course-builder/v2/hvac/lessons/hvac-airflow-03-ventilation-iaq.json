@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-airflow-03-ventilation-iaq",
+  "moduleSlug": "hvac-airflow-duct-systems-ventilation",
+  "title": "Ventilation and Indoor Air Quality",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Airflow, Duct Systems & Ventilation",
+  "objectives": [
+    "Calculate a whole-house ventilation rate using the ASHRAE 62.2 formula (0.03 CFM per ft² plus 7.5 CFM per bedroom-plus-one)",
+    "Distinguish exhaust, supply, and balanced (ERV/HRV) ventilation and state when each fits the climate and house",
+    "Evaluate filtration by MERV rating against static-pressure cost, and state what filtration, UV, and humidity control each can and cannot do"
+  ],
+  "keyTerms": [
+    {
+      "term": "ASHRAE 62.2",
+      "definition": "The residential ventilation standard; its whole-building rate is 0.03 × floor area (CFM) + 7.5 × (bedrooms + 1)."
+    },
+    {
+      "term": "ERV / HRV",
+      "definition": "Energy/heat recovery ventilators: balanced systems that exchange stale indoor air for fresh outdoor air while transferring heat (and, in an ERV, moisture) between the streams."
+    },
+    {
+      "term": "MERV",
+      "definition": "Minimum Efficiency Reporting Value: filter effectiveness rating; MERV 11–13 captures fine particles but costs more static pressure than MERV 8."
+    },
+    {
+      "term": "Relative humidity (indoor target)",
+      "definition": "Comfort and health target of roughly 30–50% RH indoors; sustained humidity above ~60% feeds mold and dust mites."
+    },
+    {
+      "term": "Combustion air / depressurization",
+      "definition": "Exhaust appliances can pull a house negative and backdraft natural-draft water heaters and furnaces — a carbon-monoxide path."
+    },
+    {
+      "term": "Source control",
+      "definition": "Removing or isolating the pollutant source (venting the bath fan outdoors, sealing the garage wall) — the first IAQ strategy, ahead of dilution and filtration."
+    }
+  ],
+  "contentHtml": "<p>Houses got tighter, and the air inside them is now a system you are partly responsible for. ASHRAE 62.2 gives the whole-building ventilation rate as a formula you can run on any house: CFM = 0.03 × floor area in ft² + 7.5 × (number of bedrooms + 1). Worked example: a 1,800 ft², 3-bedroom home needs 0.03 × 1,800 + 7.5 × 4 = 54 + 30 = 84 CFM of continuous-equivalent fresh air. That air has to come from somewhere deliberate — a ventilating fan on a timer, a fresh-air intake ducted to the return with a damper and control, or a balanced ERV — because the alternative is uncontrolled infiltration through the shell, which brings attic dust, garage fumes, and soil gas along for the ride.</p><p>The three strategies differ in pressure and polish. Exhaust-only (a quiet bath fan running long cycles) is cheap and effective in cold climates but pulls the house negative — dangerous where natural-draft combustion appliances live, because depressurization can backdraft a water heater's flue and spill carbon monoxide. Supply-only (a ducted intake to the air handler) pressurizes slightly and lets you filter the incoming air, at the cost of pushing moist indoor air into wall cavities in cold weather. Balanced ERV/HRV systems exchange air through a core that recovers 70–85% of the heat, and an ERV also transfers moisture — in Indianapolis's humid summers an ERV keeps some of the incoming moisture OUT, while in winter it keeps some indoor moisture IN. Match the machine to the climate and the house; 'a fan in the attic' is not a strategy.</p><p>Filtration is a trade, not a trophy. MERV 8 catches the bulk of dust and pollen at low static cost. MERV 11–13 captures fine particles including much bacteria-sized material and smoke — worth it for health-sensitive occupants — but each step up costs static pressure, and on a system already at 0.7 in. w.c. TESP, a MERV 13 filter can be the difference between rated airflow and a frozen coil. The professional answer is AREA: a deep media filter cabinet (4–5 inch) delivers high MERV at low pressure drop because the air crosses more surface more slowly. UV lights keep a coil's surface biologically clean; they do not filter air, do not remove gases, and are not a substitute for either. Humidity is the third leg: hold 30–50% RH indoors — a whole-house dehumidifier or properly sized AC (oversized equipment short-cycles and under-dehumidifies, a sizing error you will meet in the installation module) — because mold, mites, and viruses all have humidity bands they love and bands they hate.</p><p>IAQ honesty matters because the industry sells fear. Source control first (vent the bath and range fans outdoors, seal the garage separation, fix the water leak feeding the mold), ventilation second (62.2 rates, deliberate and controlled), filtration third (highest MERV the static budget affords, with area to afford more), and gadgets last with their limits stated. Measure before and after: particle counts are hard to get honestly, but RH data loggers, static pressure, and a CO alarm's silence are evidence a customer can see.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A 1,600 ft² home with 3 bedrooms needs what 62.2 whole-building ventilation rate?",
+        "choices": [
+          "48 CFM",
+          "78 CFM",
+          "120 CFM",
+          "30 CFM"
+        ],
+        "answerIndex": 1,
+        "rationale": "0.03 × 1,600 = 48; 7.5 × (3+1) = 30; total 78 CFM.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Exhaust-only ventilation is risky in a home with a natural-draft water heater because:",
+        "choices": [
+          "It cools the house",
+          "Depressurization can backdraft the flue and spill carbon monoxide",
+          "It raises humidity",
+          "It overloads the blower"
+        ],
+        "answerIndex": 1,
+        "rationale": "Negative pressure reverses weak natural-draft flues — a CO path.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "In a humid-summer climate, an ERV is preferred over an HRV because the ERV also:",
+        "choices": [
+          "Heats the air",
+          "Transfers moisture, limiting how much incoming humidity enters",
+          "Filters to MERV 13",
+          "Runs without electricity"
+        ],
+        "answerIndex": 1,
+        "rationale": "ERV cores move moisture between streams; HRVs move heat only.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A customer with a 0.7 in. w.c. TESP system wants a MERV 13 filter. The professional answer is:",
+        "choices": [
+          "Refuse — MERV 13 is never residential",
+          "Yes, but address the static cost — ideally with a deep media cabinet that gives area, and re-measure TESP after",
+          "Install two MERV 13 filters in series",
+          "Remove the coil instead"
+        ],
+        "answerIndex": 1,
+        "rationale": "Filtration upgrades must respect the pressure budget; area buys MERV without the penalty.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The FIRST IAQ strategy, ahead of ventilation and filtration, is:",
+        "choices": [
+          "UV lights",
+          "Source control — remove or isolate the pollutant at its source",
+          "Ionizers",
+          "Scented filters"
+        ],
+        "answerIndex": 1,
+        "rationale": "62.2's hierarchy: control the source, then dilute, then clean.",
+        "type": "recall"
+      }
+    ]
+  }
+}

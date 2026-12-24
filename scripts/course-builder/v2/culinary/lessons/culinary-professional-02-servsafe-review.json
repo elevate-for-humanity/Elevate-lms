@@ -1,0 +1,105 @@
+{
+  "slug": "culinary-professional-02-servsafe-review",
+  "moduleSlug": "culinary-professional-development",
+  "title": "ServSafe Manager Review and Certification Preparation",
+  "type": "lesson",
+  "durationMinutes": 420,
+  "hourCategory": "Professional Development & Certification Review",
+  "objectives": [
+    "Consolidate the food-safety standards of the whole program into examination readiness",
+    "Work practice questions under timed conditions and diagnose errors by standard, not by memory of answers",
+    "State the examination logistics and the conduct standards for test day"
+  ],
+  "keyTerms": [
+    {
+      "term": "ServSafe Food Protection Manager",
+      "definition": "The National Restaurant Association certification this program targets — examination proctored, certification valid 5 years."
+    },
+    {
+      "term": "Food Code",
+      "definition": "The FDA's model code on which state and local food regulations — and most ServSafe examination content — are based."
+    },
+    {
+      "term": "HACCP",
+      "definition": "Hazard Analysis and Critical Control Points — the preventive system: identify hazards, set critical limits at control points, monitor, correct, verify, document."
+    },
+    {
+      "term": "Critical limit",
+      "definition": "The measurable boundary at a control point — a temperature, a time, a pH — that separates safe from unsafe."
+    },
+    {
+      "term": "Active managerial control",
+      "definition": "The person in charge's proactive system of policies, training and monitoring that prevents foodborne illness rather than reacting to it."
+    },
+    {
+      "term": "Examination standard",
+      "definition": "The manager examination is proctored and closed-book; a passing score is set by the certifying body — prepare to the standards, not to rumors of the test."
+    }
+  ],
+  "contentHtml": "<p>This review lesson is the program's food-safety knowledge drawn into one place, because the ServSafe Manager examination does not test modules — it tests the whole system at once. The architecture to hold in mind: hazards (biological, chemical, physical) and their controls; the flow of food from purchasing to service with a standard at every step; the person in charge's active managerial control; and HACCP as the organizing logic — analyze hazards, find the critical control points, set critical limits (the numbers), monitor them, correct deviations, verify the system, and keep the records. The numbers are the examination's spine and this program's daily practice: danger zone 41–135°F; cold holding at or below 41°F; hot holding at or above 135°F; poultry 165°F; ground meats 155°F for 17 seconds; seafood and whole cuts 145°F; reheats to 165°F within 2 hours; cooling 135→70°F in 2 hours and 70→41°F in 4 more; handwashing 20 seconds with water at least 100°F; sanitizers at their tested concentrations (chlorine 50–99 ppm, iodine 12.5–25 ppm, quat per label). The illnesses and their sources (norovirus from infected workers, Salmonella from poultry and eggs, E. coli from ground beef, Listeria in ready-to-eat foods, hepatitis A from infected workers and shellfish) and the exclusion symptoms (vomiting, diarrhea, jaundice, sore throat with fever, infected cuts) complete the map. Preparation method matters as much as content: practice questions are diagnostic — every miss is traced to the standard it tests and re-studied there, never memorized as a letter answer.</p><h3>Scope and supervision</h3><p>Nothing in this program certifies you to cook for the public on the strength of an online lesson. Competencies in this course are signed off in person, at the station, by the program chef instructor, after repeated supervised practice. This lesson gives you the language, the numbers, and the sequence so your lab time is spent cooking instead of guessing. Read it before the lab, bring your station log, and expect to be corrected — correction at the bench is how cooks are made, and it is recorded as progress, not failure.</p><h3>Procedure — step by step</h3><ol><li>Rebuild the temperature table from memory on a blank page — every cook, hold, cool and reheat standard — then check it against the food-safety module and correct it in a different color.</li><li>Work the practice set under timed conditions (about a minute per question) without notes, marking every question you guessed, even the ones you got right.</li><li>For every miss and every guess, write the standard it tests and the module where it lives; re-study those standards, not the questions.</li><li>Drill the illness map: pathogen, source foods, prevention — five illnesses, three facts each, until recall is immediate.</li><li>Rehearse the flow of food end to end aloud, naming the hazard and control at purchasing, receiving, storage, preparation, cooking, holding, cooling, reheating and service.</li><li>Confirm test-day logistics in advance: identification, proctor rules, arrival time, and what may not be brought into the room.</li><li>Sleep and arrive fed. The examination measures the system you have practiced for a thousand hours; conduct on the day is part of the professional standard.</li></ol><h3>The numbers that govern this work</h3><p>The consolidated numbers, one final time: danger zone 41–135°F, four-hour cumulative limit; handwash 20 seconds, water ≥100°F; cold hold ≤41°F, hot hold ≥135°F; cook — poultry 165°F, ground meat 155°F (17 sec), seafood/steaks/chops/roasts 145°F (roasts may hold 145°F for 4 minutes as the alternate), plant foods for hot holding 145°F, microwave 165°F with a 2-minute stand; reheat 165°F within 2 hours, once; cool 135→70°F ≤2 hours, 70→41°F ≤4 hours; thaw four ways only (cooler ≤41°F, running water ≤70°F, microwave if cooked immediately, as part of cooking); sanitizers — chlorine 50–99 ppm, iodine 12.5–25 ppm, quat per manufacturer (commonly 200 ppm), hot-water immersion 171°F for 30 seconds; storage order top to bottom — ready-to-eat, seafood, whole cuts, ground meats, poultry. Certification facts: manager certification valid 5 years, examination proctored; the credential is issued by the National Restaurant Association's ServSafe program.</p><h3>Common errors and how a chef corrects them</h3><p>Review errors are study errors. Re-reading notes passively feels like preparation and produces recognition, not recall — the blank-page rebuild and the timed practice set exist because they expose the difference before the examination does. The second error is memorizing answer letters from practice banks; the examination rephrases, and only the standard survives rephrasing. The third is narrowing study to temperatures: the examination weighs worker health, facilities, cleaning, pest management and managerial control alongside the numbers, and this review weights them the same. And the conduct error is treating the credential as the goal: the examination certifies the system you will run on your first shift as a person in charge — the standard you practiced when the gravy sat at 122°F is the credential's real content.</p><h3>Supervised lab assignment</h3><p>In the supervised review lab you will rebuild the temperature table from memory, sit a timed practice examination drawn from the whole program, and complete an error-diagnosis worksheet tracing every miss to its standard — reviewed with the instructor and recorded as preparation evidence in your station log.</p><p>Before you leave the station, complete the workbook section for ServSafe Manager Review and Certification Preparation, record every temperature, weight, and time the assignment asks for, and present the station log to your instructor for sign-off. Work that is not logged did not happen; work that is not signed was not verified.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which set is the complete, correct cooling standard?",
+        "choices": [
+          "135→70°F in 4 hours, then to 41°F in 2 more",
+          "135→70°F within 2 hours, then 70→41°F within the next 4 hours",
+          "Straight to 41°F within 8 hours",
+          "Room temperature to 70°F, then refrigerate"
+        ],
+        "answerIndex": 1,
+        "rationale": "Two stages, six hours total maximum — the standard tested and practiced throughout the program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "HACCP's critical limit at a cooking control point is exemplified by:",
+        "choices": [
+          "'Cook until done'",
+          "165°F internal temperature for poultry — a measurable boundary separating safe from unsafe",
+          "A manager's judgment",
+          "The recipe's stated time"
+        ],
+        "answerIndex": 1,
+        "rationale": "Critical limits are measurable: temperature, time, pH. Monitoring and correction act on them.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A food worker with jaundice must be:",
+        "choices": [
+          "Restricted to non-food duties",
+          "Excluded, and the regulatory authority notified per the Food Code",
+          "Allowed to work with gloves",
+          "Sent home only if a guest complains"
+        ],
+        "answerIndex": 1,
+        "rationale": "Jaundice is an exclusion symptom with a reporting duty — it can indicate hepatitis A.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Listeria is of special concern in ready-to-eat foods because it:",
+        "choices": [
+          "Only grows in hot food",
+          "Can grow at refrigeration temperatures and is especially dangerous to pregnant people and the immunocompromised",
+          "Is destroyed by refrigeration",
+          "Has no food sources"
+        ],
+        "answerIndex": 1,
+        "rationale": "Listeria's cold growth is why ready-to-eat storage lives and date marking are controls, not formalities.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The most effective preparation for a rephrased examination question is:",
+        "choices": [
+          "Memorizing practice answer letters",
+          "Knowing the underlying standard so any phrasing resolves to it",
+          "Reading notes repeatedly",
+          "Studying temperatures only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Standards survive rephrasing; memorized letters do not. Timed practice plus error diagnosis is the method.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

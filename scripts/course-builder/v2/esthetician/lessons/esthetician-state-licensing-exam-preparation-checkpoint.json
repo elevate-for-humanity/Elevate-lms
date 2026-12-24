@@ -1,0 +1,165 @@
+{
+  "slug": "esthetician-state-licensing-exam-preparation-checkpoint",
+  "moduleSlug": "state-licensing-exam-preparation",
+  "title": "Checkpoint: State Licensing Exam Preparation",
+  "type": "checkpoint",
+  "durationMinutes": 60,
+  "hourCategory": "State Licensing Exam Preparation",
+  "objectives": [
+    "Demonstrate recall of the core terms and figures from State Licensing Exam Preparation",
+    "Apply the safety and scope rules of State Licensing Exam Preparation to new situations",
+    "Identify personal weak areas in this module and restudy them before proceeding"
+  ],
+  "keyTerms": [
+    {
+      "term": "Content map",
+      "definition": "The alignment of exam subject areas to the course modules that taught them, used to weight study time."
+    },
+    {
+      "term": "Pacing",
+      "definition": "Time per question: total minutes divided by question count, checked at fixed intervals during the exam."
+    },
+    {
+      "term": "Elimination",
+      "definition": "Removing two implausible options to raise the odds on the remaining pair — the core multiple-choice skill."
+    },
+    {
+      "term": "Weak-area weighting",
+      "definition": "Allocating study time in proportion to both subject weight and personal error rate, not preference."
+    },
+    {
+      "term": "Study plan",
+      "definition": "The weighted schedule of review time across subjects, built from RTI hours and personal checkpoint error rates."
+    },
+    {
+      "term": "High-yield review",
+      "definition": "Focused restudy of the content most weighted on the exam and most consequential in practice."
+    }
+  ],
+  "contentHtml": "<h2>Module Checkpoint: State Licensing Exam Preparation</h2><p>This checkpoint verifies recall and judgment across every lesson in State Licensing Exam Preparation before you move on. Work through the lesson summaries below, then answer at least 10 questions drawn from this module. A checkpoint score does not establish practical competence; your trainer's observation signs off live skills.</p><h3>Licensing Exam Strategy and Content Map</h3><p>Exam preparation is a logistics problem with a knowledge core. Start from the map: this course's nine subjects are your content areas, weighted by their RTI hours — Anatomy, Physiology &amp; Skin Disorders (60), Skin Types &amp; Product Selection (60), and Makeup (60) dominate; Facial Techniques and Methods &amp; Safety carry 40 each; History, Law, Business, and this module carry 10 each. A study plan that spends equal time on all nine misprices the exam. Weight by hours first, then by your checkpoint error rates: the subject where you are weakest gets the next study block, not the subject you enjoy.</p><h3>Guided Review: Science, Safety, and Services</h3><p>This review runs the exam's center of gravity. Science: the five epidermal strata in order, barrier lipids and the acid mantle at pH 4.5–5.5, turnover at roughly 28 days stretching to 45, Fitzpatrick I–VI and the PIH risk that rises with type, acne grades and the rosacea pattern (papules without comedones), ABCDE lesion description. Safety: cleaning before disinfection, contact time commonly 10 minutes, sterilization for what penetrates skin, the bloodborne incident sequence, absolute versus relative contraindications, isotretinoin and retinoid rules for waxing and peels. If any figure in this paragraph is unfamiliar, it is not a review item — it is a restudy assignment, and the gap list routes you to its lesson today.</p><h2>Module Glossary</h2><ul><li><strong>Content map</strong> — The alignment of exam subject areas to the course modules that taught them, used to weight study time.</li><li><strong>Pacing</strong> — Time per question: total minutes divided by question count, checked at fixed intervals during the exam.</li><li><strong>Elimination</strong> — Removing two implausible options to raise the odds on the remaining pair — the core multiple-choice skill.</li><li><strong>Weak-area weighting</strong> — Allocating study time in proportion to both subject weight and personal error rate, not preference.</li><li><strong>Study plan</strong> — The weighted schedule of review time across subjects, built from RTI hours and personal checkpoint error rates.</li><li><strong>High-yield review</strong> — Focused restudy of the content most weighted on the exam and most consequential in practice.</li><li><strong>Contraindication set</strong> — The recurring defer/modify findings across services — the exam's favorite safety material.</li><li><strong>Boundary set</strong> — The scope lines: no diagnosis, superficial peels only, no extraction of inflamed lesions, referral of changing lesions.</li><li><strong>Gap list</strong> — The written record of topics to restudy, each routed to its lesson before the final assessment.</li><li><strong>Active recall</strong> — Retrieving an answer from memory before checking it — the review method this lesson requires, as distinct from recognition while re-reading.</li></ul><p>Review any term or summary you cannot explain in your own words by returning to its lesson before attempting the checkpoint a second time.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Content map\"?",
+        "choices": [
+          "Removing two implausible options to raise the odds on the remaining pair — the core multiple-choice skill.",
+          "Allocating study time in proportion to both subject weight and personal error rate, not preference.",
+          "The alignment of exam subject areas to the course modules that taught them, used to weight study time.",
+          "Time per question: total minutes divided by question count, checked at fixed intervals during the exam."
+        ],
+        "answerIndex": 2,
+        "rationale": "Content map: The alignment of exam subject areas to the course modules that taught them, used to weight study time.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Pacing\"?",
+        "choices": [
+          "Removing two implausible options to raise the odds on the remaining pair — the core multiple-choice skill.",
+          "Allocating study time in proportion to both subject weight and personal error rate, not preference.",
+          "Time per question: total minutes divided by question count, checked at fixed intervals during the exam.",
+          "The alignment of exam subject areas to the course modules that taught them, used to weight study time."
+        ],
+        "answerIndex": 2,
+        "rationale": "Pacing: Time per question: total minutes divided by question count, checked at fixed intervals during the exam.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Elimination\"?",
+        "choices": [
+          "Allocating study time in proportion to both subject weight and personal error rate, not preference.",
+          "Removing two implausible options to raise the odds on the remaining pair — the core multiple-choice skill.",
+          "The alignment of exam subject areas to the course modules that taught them, used to weight study time.",
+          "Time per question: total minutes divided by question count, checked at fixed intervals during the exam."
+        ],
+        "answerIndex": 1,
+        "rationale": "Elimination: Removing two implausible options to raise the odds on the remaining pair — the core multiple-choice skill.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Weak-area weighting\"?",
+        "choices": [
+          "Removing two implausible options to raise the odds on the remaining pair — the core multiple-choice skill.",
+          "Allocating study time in proportion to both subject weight and personal error rate, not preference.",
+          "The alignment of exam subject areas to the course modules that taught them, used to weight study time.",
+          "Time per question: total minutes divided by question count, checked at fixed intervals during the exam."
+        ],
+        "answerIndex": 1,
+        "rationale": "Weak-area weighting: Allocating study time in proportion to both subject weight and personal error rate, not preference.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Study plan\"?",
+        "choices": [
+          "Time per question: total minutes divided by question count, checked at fixed intervals during the exam.",
+          "Removing two implausible options to raise the odds on the remaining pair — the core multiple-choice skill.",
+          "The weighted schedule of review time across subjects, built from RTI hours and personal checkpoint error rates.",
+          "The alignment of exam subject areas to the course modules that taught them, used to weight study time."
+        ],
+        "answerIndex": 2,
+        "rationale": "Study plan: The weighted schedule of review time across subjects, built from RTI hours and personal checkpoint error rates.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"High-yield review\"?",
+        "choices": [
+          "Focused restudy of the content most weighted on the exam and most consequential in practice.",
+          "The alignment of exam subject areas to the course modules that taught them, used to weight study time.",
+          "Time per question: total minutes divided by question count, checked at fixed intervals during the exam.",
+          "Removing two implausible options to raise the odds on the remaining pair — the core multiple-choice skill."
+        ],
+        "answerIndex": 0,
+        "rationale": "High-yield review: Focused restudy of the content most weighted on the exam and most consequential in practice.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Contraindication set\"?",
+        "choices": [
+          "The alignment of exam subject areas to the course modules that taught them, used to weight study time.",
+          "Time per question: total minutes divided by question count, checked at fixed intervals during the exam.",
+          "Removing two implausible options to raise the odds on the remaining pair — the core multiple-choice skill.",
+          "The recurring defer/modify findings across services — the exam's favorite safety material."
+        ],
+        "answerIndex": 3,
+        "rationale": "Contraindication set: The recurring defer/modify findings across services — the exam's favorite safety material.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Boundary set\"?",
+        "choices": [
+          "Time per question: total minutes divided by question count, checked at fixed intervals during the exam.",
+          "Removing two implausible options to raise the odds on the remaining pair — the core multiple-choice skill.",
+          "The scope lines: no diagnosis, superficial peels only, no extraction of inflamed lesions, referral of changing lesions.",
+          "The alignment of exam subject areas to the course modules that taught them, used to weight study time."
+        ],
+        "answerIndex": 2,
+        "rationale": "Boundary set: The scope lines: no diagnosis, superficial peels only, no extraction of inflamed lesions, referral of changing lesions.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Gap list\"?",
+        "choices": [
+          "Time per question: total minutes divided by question count, checked at fixed intervals during the exam.",
+          "Removing two implausible options to raise the odds on the remaining pair — the core multiple-choice skill.",
+          "The written record of topics to restudy, each routed to its lesson before the final assessment.",
+          "The alignment of exam subject areas to the course modules that taught them, used to weight study time."
+        ],
+        "answerIndex": 2,
+        "rationale": "Gap list: The written record of topics to restudy, each routed to its lesson before the final assessment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Active recall\"?",
+        "choices": [
+          "The alignment of exam subject areas to the course modules that taught them, used to weight study time.",
+          "Time per question: total minutes divided by question count, checked at fixed intervals during the exam.",
+          "Removing two implausible options to raise the odds on the remaining pair — the core multiple-choice skill.",
+          "Retrieving an answer from memory before checking it — the review method this lesson requires, as distinct from recognition while re-reading."
+        ],
+        "answerIndex": 3,
+        "rationale": "Active recall: Retrieving an answer from memory before checking it — the review method this lesson requires, as distinct from recognition while re-reading.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-airflow-02-static-pressure-duct-design",
+  "moduleSlug": "hvac-airflow-duct-systems-ventilation",
+  "title": "Static Pressure and Duct System Diagnosis",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Airflow, Duct Systems & Ventilation",
+  "objectives": [
+    "Measure total external static pressure (TESP) and compare it to the blower's rated maximum, typically 0.5 in. w.c. for residential equipment",
+    "Build a static-pressure budget across filter, coil, supply, and return, and identify which component is consuming the budget",
+    "Diagnose undersized returns, crushed flex, and closed registers from pressure evidence and correct them in the right order"
+  ],
+  "keyTerms": [
+    {
+      "term": "Static pressure",
+      "definition": "The resistance the blower works against, measured in inches of water column (in. w.c.) with a manometer."
+    },
+    {
+      "term": "Total external static pressure (TESP)",
+      "definition": "Return-side negative plus supply-side positive static, measured outside the air handler; residential blowers are commonly rated at 0.5 in. w.c. TESP."
+    },
+    {
+      "term": "Pressure budget",
+      "definition": "Allocating the blower's available static across components — a common design target: filter 0.10, coil 0.20, supply ducts 0.10, return ducts 0.10 in. w.c."
+    },
+    {
+      "term": "Manometer",
+      "definition": "The instrument that measures static pressure through probes inserted in ducts and plenums."
+    },
+    {
+      "term": "Flex duct penalty",
+      "definition": "Flexible duct run compressed, sagging, or bent sharply can multiply its resistance several times over the same length of smooth duct."
+    },
+    {
+      "term": "Return-air starvation",
+      "definition": "Insufficient return area raising negative static, cutting airflow, and whistling at the grille — the most common duct defect in existing homes."
+    }
+  ],
+  "contentHtml": "<p>A blower is a pressure machine with a budget. Most residential air handlers are rated to deliver their nameplate CFM at a TOTAL EXTERNAL STATIC PRESSURE of 0.5 inches of water column — the sum of the negative pressure on the return side and the positive pressure on the supply side, measured with a manometer through test ports just outside the cabinet. Measure supply +0.32 and return −0.38 and TESP is 0.70 in. w.c.: the blower is working 40% beyond its rating point, airflow is down (check the blower table: at 0.7 in. w.c. a typical PSC blower may deliver 15–25% less than its 0.5 rating), and every symptom of low airflow from the last lesson is now in play. TESP is the single most informative number in duct diagnosis, and it takes four minutes to take.</p><p>The budget tells you WHERE the pressure went. Design targets many techs use: filter 0.10 in. w.c. (a clean 1-inch pleated; a high-MERV filter or a dirty one can double or triple this), wet evaporator coil 0.20, supply duct system 0.10, return duct system 0.10 — total 0.50. Drill test ports and measure component by component: pressure drop across the filter alone, across the coil alone. A filter dropping 0.28 in. w.c. is not a 'filter problem' to note and leave — it is more than half the system's whole budget being spent before air reaches the coil, and the fix (replace it, or better, enlarge the filter area) is the cheapest CFM in the trade. Pressure drops localize faults the way voltage drops localized bad connections in the electrical module: the method is identical, only the medium changed.</p><p>The usual suspects, in the order the field finds them: undersized or single central returns (a 3-ton system wants roughly 400 in² of return grille area at typical velocities — many homes have half that), flex duct installed like a slinky — compressed to half its extended length, sagging between straps, and kinked at boots, which can triple its resistance — closed or blocked registers the occupants shut 'to push air elsewhere' (it pushes static up and total flow DOWN), crushed duct in a remodel, and a blower speed never set for the installed coil. Corrections follow the budget: restore return area, stretch and strap flex to full extension with gentle bends, open the registers, and only then re-measure TESP and set blower speed to deliver rated CFM at the measured static.</p><p>Duct leakage is the silent half of the diagnosis: supply leaks into an attic dump conditioned air outside the envelope — a 15% leak on a 1,200 CFM system throws away 180 CFM, a full room's worth, and depressurizes or pressurizes the house, dragging humidity and attic air in through the shell. Mastic, not cloth 'duct tape' (which fails in a few seasons), is the sealant of record. When you report a duct system, report numbers: TESP, the component budget, delivered CFM estimate, and the leak locations you found. 'The ducts are bad' is not a diagnosis; 0.72 in. w.c. with 0.3 of it across the filter is.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Supply static reads +0.32 in. w.c. and return reads −0.38 in. w.c. TESP is:",
+        "choices": [
+          "0.06 in. w.c.",
+          "0.70 in. w.c. — above the typical 0.5 rating, so airflow is reduced",
+          "0.38 in. w.c.",
+          "1.40 in. w.c."
+        ],
+        "answerIndex": 1,
+        "rationale": "TESP adds the magnitudes: 0.32 + 0.38 = 0.70 in. w.c.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A filter alone drops 0.28 in. w.c. of a 0.5 budget. The correct interpretation is:",
+        "choices": [
+          "Normal for any filter",
+          "The filter (dirty, too small, or too restrictive) is consuming over half the blower's budget and is the first fix",
+          "The blower is oversized",
+          "Static pressure does not affect airflow"
+        ],
+        "answerIndex": 1,
+        "rationale": "Component drops localize the fault; the filter is the cheapest CFM in the trade.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Closing registers to 'push more air to the hot room' actually:",
+        "choices": [
+          "Works as intended",
+          "Raises static pressure and reduces TOTAL airflow, often making comfort worse",
+          "Lowers static pressure",
+          "Increases total CFM"
+        ],
+        "answerIndex": 1,
+        "rationale": "Blowers move less air against more resistance; the closed-register trick backfires.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Flex duct installed compressed and sagging can multiply its resistance by roughly:",
+        "choices": [
+          "1× — no effect",
+          "Up to several times versus the same duct fully extended",
+          "Exactly 10%",
+          "It lowers resistance"
+        ],
+        "answerIndex": 1,
+        "rationale": "Compressed, sagging, kinked flex is a leading cause of high static in existing homes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The correct sealant of record for duct joints is:",
+        "choices": [
+          "Cloth duct tape",
+          "Mastic",
+          "Foil tape alone on dirty surfaces",
+          "Caulk of any kind"
+        ],
+        "answerIndex": 1,
+        "rationale": "Mastic endures; cloth duct tape dries out and fails within a few seasons.",
+        "type": "recall"
+      }
+    ]
+  }
+}

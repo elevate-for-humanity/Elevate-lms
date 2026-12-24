@@ -1,0 +1,105 @@
+{
+  "slug": "culinary-proteins-02-poultry",
+  "moduleSlug": "culinary-proteins",
+  "title": "Poultry: Fabrication, Safety and Cooking",
+  "type": "lesson",
+  "durationMinutes": 2100,
+  "hourCategory": "Proteins: Meat, Poultry, Seafood",
+  "objectives": [
+    "Fabricate a whole chicken into 8 pieces and into airline and supreme cuts with minimal waste",
+    "Apply the 165°F poultry standard and the storage rules that poultry's risk profile demands",
+    "Roast, grill, sauté and fry poultry to a verified temperature with crisp skin and rested meat"
+  ],
+  "keyTerms": [
+    {
+      "term": "Airline breast",
+      "definition": "A boneless chicken breast with the first wing joint (drumette) attached, skin on — a presentation cut."
+    },
+    {
+      "term": "Trussing",
+      "definition": "Tying a whole bird into a compact shape so it roasts evenly and presents well."
+    },
+    {
+      "term": "Spatchcocking",
+      "definition": "Removing the backbone and flattening the bird so it cooks faster and more evenly, with more skin exposed to heat."
+    },
+    {
+      "term": "165°F standard",
+      "definition": "The minimum internal temperature for all poultry — whole, parts, ground and stuffed — measured in the thickest part of the thigh or breast."
+    },
+    {
+      "term": "Resting poultry",
+      "definition": "Whole birds rest 15–20 minutes tented; the temperature equalizes and juices redistribute before carving."
+    },
+    {
+      "term": "Cross-contamination risk",
+      "definition": "Poultry's high association with Salmonella and Campylobacter, which is why it stores lowest in the cooler and its boards and hands are washed before any other task."
+    }
+  ],
+  "contentHtml": "<p>Poultry is the highest-volume protein in most kitchens and the one with the least forgiveness: its standard is a single number, 165°F, for whole birds, parts, ground poultry and stuffing — measured in the thickest part of the inner thigh for whole birds, away from bone. There is no medium-rare chicken. Around that number, the craft is skin and evenness. Skin crisps only when it is dry and the heat reaches it before the meat overcooks, which is why birds are dried, sometimes salted ahead, roasted at 400–450°F for color then finished, or spatchcocked so the whole skin faces the heat and the bird cooks in roughly two-thirds the time of a trussed one. Fabrication is the economics: a whole chicken broken into two breasts, two thighs, two drumsticks and two wings (the standard 8-cut), plus a carcass that goes to stock, costs substantially less per portion than the same parts bought cut — and the knife work (through the joints, never through bone) is a core competency your instructor will watch joint by joint. Storage discipline is poultry-specific: it lives on the bottom shelf of the cooler, its board is washed before anything else happens at the station, and the cook who breaks down chickens washes hands and sanitizes before touching a ready-to-eat item, every time, without being reminded.</p><h3>Scope and supervision</h3><p>Nothing in this program certifies you to cook for the public on the strength of an online lesson. Competencies in this course are signed off in person, at the station, by the program chef instructor, after repeated supervised practice. This lesson gives you the language, the numbers, and the sequence so your lab time is spent cooking instead of guessing. Read it before the lab, bring your station log, and expect to be corrected — correction at the bench is how cooks are made, and it is recorded as progress, not failure.</p><h3>Procedure — step by step</h3><ol><li>Fabricate through the joints: find the natural seams with your fingers, cut between bones, and let the knife follow cartilage — force means you are in the wrong place.</li><li>For the 8-cut: remove wings, separate leg quarters and split thigh from drumstick at the joint, split the breast and portion each side — carcass and trim to the stock pan, labeled.</li><li>Dry skin thoroughly before any cooking method; season under and over the skin where the recipe allows; truss whole birds or spatchcock for even cooking — choose deliberately, not by habit.</li><li>Roast whole birds starting hot (425–450°F) for skin, or hold 375°F for a gentler finish; verify 165°F in the inner thigh and in the breast&#x27;s thickest part, and check the stuffing separately if the bird is stuffed (also 165°F).</li><li>For parts on the grill or sauté pan, cook skin-side down first and longest, undisturbed, so the skin renders and crisps before the turn.</li><li>Rest whole birds 15–20 minutes tented before carving; carve against the breast&#x27;s structure in even slices so portions are consistent.</li><li>After any raw-poultry task: wash hands 20 seconds, wash-rinse-sanitize board and knife, and only then move to the next product — the sequence is logged, not assumed.</li></ol><h3>The numbers that govern this work</h3><p>Poultry numbers: 165°F everywhere, no exceptions by part or grind. A 3 1/2–4 lb chicken roasts in about 50–70 minutes at 400°F (roughly 20 minutes per pound at 375°F as a planning figure — the probe decides). Spatchcocked, the same bird finishes in about 35–45 minutes at 425°F. Dry-brining: salt at about 1/2 teaspoon per pound, refrigerated uncovered 12–24 hours, dries skin and seasons through. Frying chicken: 350°F oil, pieces 12–15 minutes by size, still to 165°F. Cooler life for raw poultry is 1–2 days — the shortest of the proteins in this module — and frozen storage is planned accordingly.</p><h3>Common errors and how a chef corrects them</h3><p>Undercooked poultry in training kitchens is usually a measurement error, not a cooking error: the probe touches the bone (reads high), sits in a thin edge (reads the pan), or checks the breast while the thigh — the last place to finish — goes unmeasured. The standard fixes all three: thickest part of the inner thigh, probe clear of bone, plus a breast check on whole birds. The second error is wet skin and a timid oven producing pale, rubbery skin on fully cooked meat — safe but unsendable, fixed by drying, salt timing and heat. The third is station amnesia after breakdown: the same hands reaching for the salad. The wash-sanitize sequence after poultry is a logged step in this program precisely because 'I meant to' is not a control.</p><h3>Supervised lab assignment</h3><p>In the supervised lab you will fabricate two whole chickens — one to an 8-cut, one spatchcocked — roast the spatchcocked bird to a verified 165°F thigh and breast, and grill airline breasts skin-crisp; fabrication yield, temperatures and the post-poultry sanitation sequence are all recorded in your station log for sign-off.</p><p>Before you leave the station, complete the workbook section for Poultry: Fabrication, Safety and Cooking, record every temperature, weight, and time the assignment asks for, and present the station log to your instructor for sign-off. Work that is not logged did not happen; work that is not signed was not verified.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The minimum internal temperature for ground turkey patties is:",
+        "choices": [
+          "145°F",
+          "155°F",
+          "165°F",
+          "175°F"
+        ],
+        "answerIndex": 2,
+        "rationale": "All poultry — whole, parts, ground, stuffed — is 165°F. The 155°F figure is ground beef, pork and veal.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Probing a whole roast chicken, the decisive reading comes from:",
+        "choices": [
+          "The breast only",
+          "The thickest part of the inner thigh, clear of bone — plus a breast check",
+          "The cavity",
+          "The skin surface"
+        ],
+        "answerIndex": 1,
+        "rationale": "The thigh finishes last; probe its thickest part without touching bone, and verify the breast as well.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Spatchcocking a chicken changes cooking how?",
+        "choices": [
+          "It removes the need to temp the bird",
+          "Flattening exposes all skin to heat and cuts roasting time by roughly a third, with more even cooking",
+          "It only changes presentation",
+          "It makes the bird cook slower"
+        ],
+        "answerIndex": 1,
+        "rationale": "Backbone out, bird flat: ~35–45 minutes at 425°F versus 50–70 whole — and the probe standard is unchanged.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "After breaking down raw chickens, before portioning cooked vegetables, you must:",
+        "choices": [
+          "Change gloves only",
+          "Wash hands 20 seconds and wash-rinse-sanitize the board and knife, then proceed",
+          "Wipe the board with a dry towel",
+          "Rinse the board under water"
+        ],
+        "answerIndex": 1,
+        "rationale": "Poultry's Salmonella/Campylobacter risk makes the full wash-sanitize sequence a logged step, not an option.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Raw chicken may be kept refrigerated for:",
+        "choices": [
+          "5–6 days",
+          "3–4 days",
+          "1–2 days",
+          "Indefinitely if sealed"
+        ],
+        "answerIndex": 2,
+        "rationale": "Raw poultry has the shortest cooler life of the module's proteins: 1–2 days at 41°F or below.",
+        "type": "recall"
+      }
+    ]
+  }
+}

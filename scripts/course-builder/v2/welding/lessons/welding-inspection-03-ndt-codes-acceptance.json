@@ -1,0 +1,105 @@
+{
+  "slug": "welding-inspection-03-ndt-codes-acceptance",
+  "moduleSlug": "inspection-defects-repair",
+  "title": "NDT Overview and Code Acceptance (AWS D1.1 Awareness)",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "objectives": [
+    "Describe what PT, MT, UT, and RT each detect and their limits",
+    "Explain how AWS D1.1 acceptance criteria differ for statically vs. cyclically loaded structures",
+    "State the welder's role in an inspection system: WPS compliance, traceability, and honest records"
+  ],
+  "keyTerms": [
+    {
+      "term": "Liquid penetrant (PT)",
+      "definition": "Dye drawn into surface-breaking defects by capillary action; cheap, portable, works on any non-porous material — surface defects only."
+    },
+    {
+      "term": "Magnetic particle (MT)",
+      "definition": "Magnetic field + iron particles reveal surface and near-surface cracks in ferromagnetic steel; fast and sensitive for toe cracks."
+    },
+    {
+      "term": "Ultrasonic testing (UT)",
+      "definition": "Sound pulses reflected by internal discontinuities; sizes internal flaws without radiation or film — the modern structural standard."
+    },
+    {
+      "term": "Radiographic testing (RT)",
+      "definition": "X/gamma rays produce a film/digital image of internal structure; excellent records, with radiation safety and cost overhead."
+    },
+    {
+      "term": "Guided bend test",
+      "definition": "A coupon bent around a mandrel (D1.1: typically a 1-1/2-in. diameter plunger for many thicknesses) — the surface must show no single discontinuity over 1/8 in. (with limited sum rules) to pass."
+    },
+    {
+      "term": "Statically vs. cyclically loaded (D1.1)",
+      "definition": "Acceptance limits (especially undercut and porosity) tighten for cyclic (fatigue) loading and transverse tension — the same weld can pass one service and fail another."
+    }
+  ],
+  "contentHtml": "<p>Visual inspection rules the surface; these methods see beneath it. A welder does not need to perform NDT, but must know what each method finds — because that knowledge changes how you weld when no one can see inside.</p>\n<ol>\n<li><strong>PT (penetrant):</strong> finds surface-breaking cracks on any material — the crater-crack and toe-crack hunter, especially on aluminum and stainless where MT cannot work (non-magnetic).</li>\n<li><strong>MT (magnetic particle):</strong> the fastest crack detector for carbon steel; finds surface and shallow subsurface cracks. If a shop owns one NDT kit beyond a flashlight, it is usually this.</li>\n<li><strong>UT (ultrasonic):</strong> the workhorse for internal flaws in structural and pressure work — lack of fusion, slag, internal cracks — sized by sound, no radiation, immediate results, operator-skill-dependent.</li>\n<li><strong>RT (radiography):</strong> the photographic record; superb for porosity and slag, weaker on tight planar cracks oriented wrong; carries radiation safety, exclusion zones, and cost.</li>\n<li><strong>Bend testing (destructive):</strong> the qualification method of Module 10 — it does not image the weld, it <em>interrogates</em> it: bend a root/face coupon and every weak plane opens up and introduces itself.</li>\n</ol>\n<p><strong>Acceptance is service-dependent.</strong> AWS D1.1 judges the same undercut differently on a statically loaded bracket versus a cyclically loaded bridge member in transverse tension, because fatigue cracks grow from stress concentrators. Porosity allowances, reinforcement limits, and profile requirements all shift with the category. Two consequences for welders: first, \"it passed\" is meaningless without the standard and category attached; second, the WPS you weld to and the criteria you are inspected by are a matched pair issued by engineering — a welder improvising either one has left the system that makes the work trustworthy.</p>\n<p><strong>Your part of the system:</strong> weld within the WPS (it is a qualified recipe, not a suggestion), keep the traceability chain (material, consumable lot, your welder ID stamp where required), and never conceal a known defect — every method above exists because concealed defects eventually introduce themselves under load, and the only unforgivable entry in a welder's record is the cover-up. Repair is a normal, honorable part of production (next lesson); concealment is a career-ending one.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Toe cracks on an aluminum weldment would be checked with:",
+        "choices": [
+          "MT",
+          "PT — penetrant works on non-magnetic materials; MT does not",
+          "UT only",
+          "A hammer"
+        ],
+        "answerIndex": 1,
+        "rationale": "Aluminum is non-ferromagnetic, so MT is useless; PT finds surface cracks on it.",
+        "type": "recall"
+      },
+      {
+        "prompt": "UT's main advantage over RT for structural work is:",
+        "choices": [
+          "It photographs the weld",
+          "Immediate internal-flaw results with no radiation hazard or exclusion zone",
+          "It needs no operator skill",
+          "It finds only surface defects"
+        ],
+        "answerIndex": 1,
+        "rationale": "UT is immediate and radiation-free but operator-dependent.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The same 1/16-in. undercut passes on one job and fails on another because:",
+        "choices": [
+          "Inspectors vary",
+          "Acceptance criteria depend on the code category — cyclic loading and transverse tension tighten limits",
+          "Undercut heals",
+          "The standard is secret"
+        ],
+        "answerIndex": 1,
+        "rationale": "D1.1 acceptance is service-dependent; fatigue service punishes stress concentrators.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A guided bend test passes when the bent surface shows:",
+        "choices": [
+          "A mirror finish",
+          "No single discontinuity exceeding 1/8 in. (with limited cumulative rules) after bending",
+          "No discoloration",
+          "Zero marks of any kind"
+        ],
+        "answerIndex": 1,
+        "rationale": "D1.1 bend acceptance centers on the 1/8-in. single-discontinuity limit.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The one unforgivable act in an inspection system is:",
+        "choices": [
+          "Needing a repair",
+          "Concealing a known defect",
+          "Failing a bend test",
+          "Asking the inspector a question"
+        ],
+        "answerIndex": 1,
+        "rationale": "Repairs are normal; concealment destroys the trust the whole system runs on.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "Weld Inspection, Defects & Repair"
+}

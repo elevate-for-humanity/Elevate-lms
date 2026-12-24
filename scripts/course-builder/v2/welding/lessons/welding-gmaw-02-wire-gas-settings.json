@@ -1,0 +1,105 @@
+{
+  "slug": "welding-gmaw-02-wire-gas-settings",
+  "moduleSlug": "gmaw-mig",
+  "title": "GMAW Wire, Gas, and Settings: Voltage and Wire-Feed Worked Examples",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "objectives": [
+    "Select wire classification and diameter (ER70S-6; 0.023–0.045 in.) for the job",
+    "Set voltage and wire-feed speed from charts and convert WFS to approximate amperage",
+    "Set gas type and flow rate, and diagnose flow and drive-roll problems"
+  ],
+  "keyTerms": [
+    {
+      "term": "ER70S-6",
+      "definition": "The standard carbon-steel GMAW wire: 70 ksi, with high silicon/manganese deoxidizers that tolerate light mill scale and rust."
+    },
+    {
+      "term": "Wire-feed speed (WFS)",
+      "definition": "Inches of wire fed per minute; on CV machines WFS sets amperage — always verify starting points against the machine chart."
+    },
+    {
+      "term": "Stickout / contact-tip-to-work distance (CTWD)",
+      "definition": "Wire extension beyond the contact tip, typically 3/8 in. for short-circuit; longer stickout preheats the wire and drops effective current."
+    },
+    {
+      "term": "Burnback",
+      "definition": "The wire melting back into the contact tip — caused by too-slow WFS for the voltage or a worn tip."
+    },
+    {
+      "term": "Bird-nesting",
+      "definition": "Wire tangling at the drive rolls from wrong roll type, tension, or a kinked liner."
+    },
+    {
+      "term": "CFH",
+      "definition": "Cubic feet per hour — shielding gas flow measured at the flowmeter; steel short-circuit typically 20–30 CFH."
+    }
+  ],
+  "contentHtml": "<p>GMAW settings are a system of four numbers — wire diameter, voltage, wire-feed speed, gas flow — and the charts exist so you never guess them. This lesson works the numbers the way the booth will demand them.</p>\n<p><strong>Wire.</strong> ER70S-6 is the program's steel wire (the S-6 deoxidizer package forgives light rust and mill scale; S-3 is for cleaner material). Diameters: 0.023 in. (thin sheet, low heat), 0.030 in. (light fabrication), <strong>0.035 in. (the general-purpose standard)</strong>, 0.045 in. (thicker plate, higher deposition). Bigger wire needs more current to burn off — 0.045 will not run a stable short-arc at sheet-metal amperages.</p>\n<p><strong>Worked example — short-circuit on 1/8-in. steel, 0.035-in. ER70S-6, C25 gas.</strong> Chart starting point: <strong>18–19 volts, WFS 190–230 in./min</strong>, drawing roughly 130–160A, gas at <strong>25 CFH</strong>, stickout 3/8 in. Read the arc: a crisp, steady crackle (the classic \"frying bacon\") is correct. A stubbing, pushing arc (wire spearing the plate) means WFS too high for the voltage — raise voltage or slow the wire. A long, hissing, wandering arc with the wire burning back toward the tip means voltage too high for the WFS — lower voltage or add wire. Adjust one number at a time, 0.5–1 volt or 10–15 in./min at a time.</p>\n<p><strong>Worked example — spray on 3/8-in. plate, 0.035-in. wire, 90/10 gas.</strong> Spray begins above transition (~170A): starting point <strong>26–28 volts, WFS 380–450 in./min</strong> (≈230–280A), gas 30–35 CFH, stickout 1/2–3/4 in. The arc goes quiet and hisses steadily, the cone is visible, spatter nearly vanishes. If it crackles, you are below transition — add WFS (current) until it smooths into spray.</p>\n<p><strong>Feeding reliability</strong> decides whether settings survive contact with reality: knurled rolls for flux-cored and soft wires, V-groove for solid steel, U-groove for aluminum; tension just tight enough to stop the wire with your gloved hand at the gun without bird-nesting; liners matched to wire size and blown out with air weekly; contact tips replaced when the bore goes oval (a worn tip = wandering arc and burnbacks). Polarity for solid wire is <strong>DCEP</strong>; if the machine was left on DCEN from a flux-core job, the arc will be harsh, spattery, and cold-looking at any setting — check polarity before touching the dials, every time.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Starting settings for short-circuit GMAW on 1/8-in. steel with 0.035-in. wire and C25 are about:",
+        "choices": [
+          "24V, 400 in./min, 40 CFH",
+          "18–19V, 190–230 in./min, 25 CFH",
+          "15V, 100 in./min, 10 CFH",
+          "28V, 500 in./min, 20 CFH"
+        ],
+        "answerIndex": 1,
+        "rationale": "Short-arc on 1/8 in.: ~18–19V, WFS ~190–230 ipm, C25 at ~25 CFH, 3/8-in. stickout.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The wire keeps stubbing and pushing into the plate. The correction is:",
+        "choices": [
+          "More WFS",
+          "Raise voltage or reduce WFS — the wire is outrunning the arc",
+          "Longer stickout",
+          "Less gas"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stubbing means wire speed exceeds melt-off rate for the voltage: raise volts or slow the wire.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Gas flow set to 45 CFH 'for extra protection' on a short-arc job most likely causes:",
+        "choices": [
+          "Better shielding",
+          "Turbulence that entrains air and causes porosity",
+          "Spray transfer",
+          "Burnback"
+        ],
+        "answerIndex": 1,
+        "rationale": "Excess flow turbulates at the nozzle and pulls air into the shield; 20–30 CFH is the working range.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Solid-wire GMAW polarity is:",
+        "choices": [
+          "DCEN",
+          "DCEP",
+          "AC",
+          "Either, identically"
+        ],
+        "answerIndex": 1,
+        "rationale": "Solid wire runs electrode-positive (DCEP); DCEN gives a harsh, cold arc with solid wire.",
+        "type": "recall"
+      },
+      {
+        "prompt": "To enter spray transfer from a crackling globular arc at 24V/320 ipm on 90/10 gas, you should:",
+        "choices": [
+          "Lower WFS",
+          "Raise WFS (current) past the transition current until the arc smooths and quiets",
+          "Switch to C25",
+          "Shorten stickout to zero"
+        ],
+        "answerIndex": 1,
+        "rationale": "Spray begins above transition current; more WFS = more current on a CV machine.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "GMAW (MIG) Theory & Lab"
+}

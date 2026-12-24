@@ -1,0 +1,101 @@
+{
+  "slug": "welding-fcaw-04-supervised-lab",
+  "moduleSlug": "fcaw",
+  "title": "Supervised Shop Lab: FCAW Structural Plate Series",
+  "type": "lesson",
+  "durationMinutes": 2340,
+  "objectives": [
+    "Produce dual-shield FCAW fillet and groove coupons in flat, horizontal, and vertical positions",
+    "Run a self-shielded FCAW coupon series including an outdoor/wind-condition exercise",
+    "Demonstrate interpass slag removal to standard across a multi-pass groove coupon"
+  ],
+  "keyTerms": [
+    {
+      "term": "Structural coupon standard",
+      "definition": "Coupons welded to AWS D1.1-aligned visual criteria as preparation for Module 10's certification work."
+    },
+    {
+      "term": "Wind-condition exercise",
+      "definition": "A supervised self-shielded weld performed with fans/outdoor exposure demonstrating FCAW-S's wind tolerance versus a gas-shielded process."
+    },
+    {
+      "term": "Multi-pass groove (FCAW)",
+      "definition": "A V-groove filled with sequenced FCAW passes — the deposition showcase joint of the module."
+    },
+    {
+      "term": "Fillet break (FCAW)",
+      "definition": "A T-joint fractured to verify root fusion and expose interpass inclusions."
+    },
+    {
+      "term": "Productivity log",
+      "definition": "Recording arc time and passes for FCAW joints to compare against SMAW/GMAW equivalents in the student's log."
+    }
+  ],
+  "contentHtml": "<p>This is an <strong>in-person, supervised shop lab</strong> (39 hours across scheduled sessions) — the whole FCAW module at the bench. Dual-shield production work, self-shielded field work, and a wind demonstration that settles the process-selection argument permanently. Instructor-observed and logged throughout; sign-off per series.</p>\n<p><strong>Series to complete:</strong></p>\n<ol>\n<li><strong>Dual-shield fillets (1F/2F/3F):</strong> 0.045-in. E71T-1, C25; single and multi-pass fillets to 3/8 in. on 1/4- and 3/8-in. plate; one fillet break-tested for root fusion and inclusion check.</li>\n<li><strong>Dual-shield groove (1G/2G):</strong> single-V on 3/8-in. plate, root with backing, fill and cap; pass count and arc time logged against your GMAW record for the same joint (the productivity comparison is a required log entry).</li>\n<li><strong>Vertical-up groove (3G):</strong> dual shield at derated settings; candidate coupon for Module 8 bend testing.</li>\n<li><strong>Self-shielded series:</strong> E71T-8 on DCEN — fillets and a groove on 1/4-in. plate; worm-track diagnosis drill at instructor-set off-voltage, corrected by the student.</li>\n<li><strong>Wind exercise:</strong> with fans running (or outdoors, weather permitting), weld matching beads with dual shield and with self-shielded wire; record the gas-shielded bead's porosity against the self-shielded bead's indifference. Log the wind speed estimate and the visual evidence.</li>\n</ol>\n<p><strong>Standards:</strong> D1.1-aligned visual criteria (no cracks, undercut ≤1/32 in. for training, reinforcement limits), fracture checks for inclusions, and a hard rule carried from Lesson 3: any coupon found with bridged slag at sectioning is re-run after a cleaning-procedure review with the instructor — the procedure, not just the coupon, gets fixed.</p><p><strong>Session structure:</strong> dual-shield series run first, while GMAW habits are fresh enough to contrast; self-shielded work follows, deliberately scheduled after the polarity lesson has had time to settle. The wind exercise runs when the full cohort can observe it — its demonstration value is multiplied when every student watches the same two beads form in the same moving air.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The wind exercise is designed to demonstrate:",
+        "choices": [
+          "That fans cool the weld",
+          "Gas shielding fails in wind (porosity) while self-shielded FCAW is unaffected — the core process-selection fact",
+          "That FCAW-S is always better",
+          "Nothing — it is a break"
+        ],
+        "answerIndex": 1,
+        "rationale": "Wind strips external gas shields; flux-generated shielding is immune — that is FCAW-S's reason to exist.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A sectioned FCAW coupon reveals bridged slag at a pass toe. The program response is:",
+        "choices": [
+          "Re-run the coupon only",
+          "Review and fix the cleaning procedure with the instructor, then re-run — the procedure caused it",
+          "Blame the wire lot",
+          "Grind the surface and pass it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Inclusions are procedural; fix the cleaning procedure, then the coupon.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The FCAW-vs-GMAW productivity log entry compares, on the same joint:",
+        "choices": [
+          "Bead color",
+          "Pass count and arc time",
+          "Gas price",
+          "Machine age"
+        ],
+        "answerIndex": 1,
+        "rationale": "Deposition advantage is proven in passes and minutes, recorded in the log.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Vertical-up dual-shield work uses:",
+        "choices": [
+          "Spray settings",
+          "Derated voltage/WFS or smaller wire, with tight stringers/triangular weave",
+          "DCEN polarity",
+          "No cleaning between passes"
+        ],
+        "answerIndex": 1,
+        "rationale": "Position FCAW derates like every other process and keeps passes small.",
+        "type": "recall"
+      },
+      {
+        "prompt": "E71T-8 worm tracks appearing mid-lab are corrected first by:",
+        "choices": [
+          "Adding gas",
+          "Trimming voltage down in small steps (wire verified dry)",
+          "Raising WFS sharply",
+          "Switching to DCEP"
+        ],
+        "answerIndex": 1,
+        "rationale": "Worm tracks = voltage/moisture; with dry wire, trim voltage.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "FCAW Theory & Lab"
+}

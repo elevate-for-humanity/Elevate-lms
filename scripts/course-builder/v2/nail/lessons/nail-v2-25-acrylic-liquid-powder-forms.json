@@ -1,0 +1,117 @@
+{
+  "slug": "nail-v2-25-acrylic-liquid-powder-forms",
+  "moduleSlug": "nail-v2-m07-nail-art-specialty-services",
+  "title": "Acrylic Liquid & Powder: Ratio, Beads, Apex & Sculpting on Forms (Competency F)",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "Nail Art & Specialty Services",
+  "objectives": [
+    "Mix liquid-and-powder at the correct ratio and judge bead consistency by appearance",
+    "Build an enhancement with correct structure: apex placement, stress area, thickness targets",
+    "Sculpt on paper forms and apply tips as length platforms within competency F"
+  ],
+  "keyTerms": [
+    {
+      "term": "Monomer / polymer",
+      "definition": "The liquid and powder of the acrylic system; their reaction (polymerization) hardens the enhancement."
+    },
+    {
+      "term": "Mix ratio",
+      "definition": "The liquid-to-powder proportion of a bead; the training standard is a medium-wet bead \u2014 commonly described as about 1.5 parts liquid to 1 part powder \u2014 that holds a smooth, glossy ball shape without running or dryness."
+    },
+    {
+      "term": "Bead",
+      "definition": "The picked-up ball of mixed product placed and pressed into a zone of the nail."
+    },
+    {
+      "term": "Apex",
+      "definition": "The highest point of the enhancement's arch, placed over the stress area (roughly the junction of the middle and tip thirds) for strength."
+    },
+    {
+      "term": "Paper form",
+      "definition": "A disposable shaped form fitted under the free edge to sculpt length without a tip (competency F's named method)."
+    },
+    {
+      "term": "Pinching / C-curve",
+      "definition": "The transverse arch of the nail; a gentle C-curve (roughly 30\u201340% of a full circle) adds strength and a natural look."
+    }
+  ],
+  "contentHtml": "<p>Competency F names the work directly: <em>extend nails using powder, solvent (liquid monomer), and paper forms</em>. Acrylic is a controlled chemical reaction you conduct with a brush. Master its variables:</p>\n<p><strong>The bead.</strong> Dip the brush in monomer, wipe the excess on the dappen dish rim, touch the brush to the powder surface and let it draw product up for about 2\u20133 seconds. A correct medium-wet bead \u2014 roughly <strong>1.5:1 liquid to powder</strong> \u2014 forms a smooth, glossy ball that holds its shape on the brush without dripping and, when placed, settles slowly without running. A dry bead (too much powder) looks matte/chalky, won't self-level, and traps air \u2014 weak and cloudy. A wet bead (too much liquid) runs into the sidewalls and cuticle, shrinks more, and floods skin contact \u2014 the allergy pathway. You will pick up hundreds of practice beads on a practice sheet before a client's hand; consistency is a ratio you can see.</p>\n<p><strong>Structure \u2014 the numbers that make enhancements survive.</strong> Work in three zones: Zone 1 (free edge/form), Zone 2 (stress area), Zone 3 (cuticle area, thinnest, feathered flush). The <strong>apex</strong> \u2014 the arch's high point \u2014 sits over the stress area, about where the natural nail's middle meets its tip third. Finished thickness at the stress area is about the thickness of a credit card, roughly <strong>1 mm</strong>; at the free edge about <strong>0.5 mm</strong> (a business-card edge); at the cuticle, feathered to near zero so no ledge catches hair. The transverse C-curve of about 30\u201340% adds the strength that lets those thin dimensions survive. Product must never touch skin: leave a hairline margin (about the width of a credit card edge, ~0.5\u20131 mm) around the cuticle and sidewalls \u2014 flooded product lifts, and repeated skin contact sensitizes.</p>\n<p><strong>Forms and tips.</strong> A paper form is fitted snug under the free edge, its center line aligned with the finger's axis, the seam closed, the form angled to the client's natural growth direction (straight or slightly down for most clients \u2014 never tilted up into a 'ski jump'). Sculpt Zone 1 length on the form first, then build back. Tips are the alternative platform: size each tip so its sidewalls exactly meet the nail's sidewalls (a tip that must be forced is too small; a gap means too big), blend the contact area, adhere with a thin film of resin/glue, hold 5\u201310 seconds without rocking. Either platform, the structure rules above do not change.</p>\n<p><strong>Cure and finish.</strong> Acrylic sets by polymerization: workable for roughly 1\u20132 minutes per bead placement, surface-hard in about 3\u20135 minutes, full cure continuing to about 24\u201348 hours (clients should treat new sets gently the first day). Finish by filing shape (100/180 grits), refining (240), checking thickness against light, and sealing with top coat or gel sealer per system. Honest scope note: this lesson teaches the system; your first client sets happen under your mentor's eyes, because bead judgment is a hand skill no text can install.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A bead that looks matte and chalky and will not self-level is:",
+        "choices": [
+          "Too wet",
+          "Too dry \u2014 too much powder for the liquid",
+          "Perfect",
+          "Contaminated"
+        ],
+        "answerIndex": 1,
+        "rationale": "Dry bead = excess powder: weak, cloudy, traps air.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A wet bead's dangers include:",
+        "choices": [
+          "Nothing",
+          "Running into sidewalls/cuticle, greater shrinkage, and skin contact that sensitizes",
+          "Faster curing",
+          "Extra strength"
+        ],
+        "answerIndex": 1,
+        "rationale": "Wet beads flood skin \u2014 the allergy pathway \u2014 and shrink more.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The apex is placed:",
+        "choices": [
+          "At the cuticle",
+          "Over the stress area, roughly where the middle meets the tip third",
+          "At the very tip",
+          "Randomly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Apex over the stress area gives the arch its strength.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Finished thickness targets are approximately:",
+        "choices": [
+          "3 mm everywhere",
+          "About 1 mm at the stress area, 0.5 mm at the free edge, feathered at the cuticle",
+          "0.2 mm everywhere",
+          "As thick as possible"
+        ],
+        "answerIndex": 1,
+        "rationale": "Credit-card thickness at stress, business-card at edge, feathered at cuticle.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Product margin from skin should be about:",
+        "choices": [
+          "Touching the cuticle is fine",
+          "0.5\u20131 mm hairline gap around cuticle and sidewalls",
+          "3 mm",
+          "No margin needed with primer"
+        ],
+        "answerIndex": 1,
+        "rationale": "A hairline margin prevents lifting and skin sensitization.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A paper form tilted upward produces:",
+        "choices": [
+          "A stronger nail",
+          "A 'ski-jump' nail that looks and wears wrong",
+          "A natural curve",
+          "Faster curing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Form angle follows natural growth \u2014 straight or slightly down.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

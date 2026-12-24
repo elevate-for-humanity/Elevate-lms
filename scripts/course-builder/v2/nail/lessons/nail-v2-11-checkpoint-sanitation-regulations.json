@@ -1,0 +1,161 @@
+{
+  "slug": "nail-v2-11-checkpoint-sanitation-regulations",
+  "moduleSlug": "nail-v2-m03-sanitation-disinfection-regulations",
+  "title": "Checkpoint: Sanitation, Disinfection & State Board Regulations",
+  "type": "checkpoint",
+  "durationMinutes": 360,
+  "hourCategory": "Sanitation, Disinfection, & State Board Regulations",
+  "objectives": [
+    "Verify pathogen, decontamination-level and exposure-procedure knowledge",
+    "Verify disinfectant dilution math and special-case rules",
+    "Verify SDS and Indiana rule anchors"
+  ],
+  "keyTerms": [
+    {
+      "term": "Hospital-grade disinfectant",
+      "definition": "An EPA-registered disinfectant effective against the benchmark organisms required for salon implement disinfection."
+    },
+    {
+      "term": "Immersion",
+      "definition": "Full submersion of an implement in disinfectant for the entire contact time, in a covered container."
+    },
+    {
+      "term": "Fill line",
+      "definition": "The marked level (typically about three-quarters) at which a sharps container is closed and replaced."
+    },
+    {
+      "term": "Scope honesty",
+      "definition": "Stating plainly what a check does and does not prove \u2014 a checkpoint proves knowledge, not hand skill."
+    },
+    {
+      "term": "Label law",
+      "definition": "Using a pesticide/disinfectant contrary to its label is a regulatory violation; the label is enforceable."
+    }
+  ],
+  "contentHtml": "<p>Checkpoint for the 40-hour sanitation block. The anchors being verified: organisms (staph, Pseudomonas, HBV/HCV/HIV, fungi); HBV survives at least 7 days on dry surfaces; levels run cleaning \u2192 disinfection \u2192 sterilization (autoclave 121\u00b0C, 15 psi, manufacturer time); the implement workflow is pre-clean, wash, dry, immerse fully for the full contact time, store closed and clean; quat math at 2 oz/gallon = 1:64 (0.5 oz per quart); porous items and sanding bands are single-use; foot baths follow their written circulation procedure; blood events trigger stop \u2192 glove \u2192 wash \u2192 antiseptic/bandage \u2192 decontaminate (sterilize blood-contacted metal) \u2192 document; SDS Sections 2/4/7/8; MMA is prohibited; Indiana rules live in 820 IAC.</p><p><strong>How to use this checkpoint.</strong> This is the heaviest checkpoint in the course because the subject is the heaviest in the outline \u2014 40 of your 210 hours \u2014 and because sanitation errors are the only errors in this trade that can injure a stranger. Work the questions slowly. The dilution questions are arithmetic, and arithmetic is checkable: if your quart answer is not a quarter of your gallon answer, one of them is wrong and the method, not the memory, needs repair. The scenario questions share a hidden pattern worth naming: in every one, the tempting wrong answer is the faster one. Contact time, full immersion, fresh solution, complete documentation \u2014 the correct answer is always the one that refuses to trade the procedure for the schedule.</p>\n<p><strong>What a pass here does and does not mean.</strong> A pass means the knowledge layer of competency A is in place: organisms, levels, workflow, exposure procedure, chemical and regulatory anchors. It does not mean your hands are fast or your jar discipline survives a Saturday rush \u2014 that evidence comes from your mentor's observation, and this program will keep telling you so, because confusing the two kinds of evidence is how undertrained technicians end up overconfident. Take the pass as permission to be watched, not as proof you no longer need watching.</p>\n<p><strong>If you missed questions,</strong> sort them before re-studying: organism facts, workflow order, dilution math, exposure sequence, or regulation anchors. Each family lives in exactly one lesson of this module. Re-read that lesson, re-run only the missed family, and record the repair in your workbook section \u2014 the pattern of your misses is itself training data your mentor can use.</p><p>Remember, finally, what this module is protecting beyond the client in the chair. A salon's sanitation reputation is collective: one technician's shortcut, discovered once, is retold as the salon's standard, and the resulting lost trust costs every chair in the building. The reverse is also true \u2014 the apprentice who visibly dates the jar, times the immersion and logs the foot bath teaches the room without saying a word. You were given the largest block of hours in this outline because the profession knows where its dangers live. Carry the block accordingly: as the part of your training you would defend, in detail, to an inspector, a client, or a new apprentice of your own someday.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which organism causes infected hangnails and boils commonly enough to anchor salon skin-infection teaching?",
+        "choices": [
+          "Staphylococcus",
+          "Influenza",
+          "E. coli O157",
+          "Candida only"
+        ],
+        "answerIndex": 0,
+        "rationale": "Staphylococci are the classic salon skin-infection bacteria.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A disinfectant's contact time is 10 minutes. An implement is immersed for 10 minutes but the jar is uncovered and half the implement sticks out. Result:",
+        "choices": [
+          "Disinfected",
+          "Not disinfected \u2014 full immersion in a covered container is required",
+          "Disinfected if the solution is fresh",
+          "Sterilized"
+        ],
+        "answerIndex": 1,
+        "rationale": "Only the submerged surface for the full wet time is disinfected; the exposed part is not.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Making a half-gallon of a 2 oz-per-gallon quat requires:",
+        "choices": [
+          "2 oz",
+          "1 oz",
+          "0.5 oz",
+          "4 oz"
+        ],
+        "answerIndex": 1,
+        "rationale": "Half of a gallon takes half of 2 oz = 1 oz.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "After a blood event, the work surface is disinfected with a product that must carry which claim?",
+        "choices": [
+          "Fragrance claim",
+          "Effectiveness against HBV/HIV (tuberculocidal benchmark)",
+          "Food-contact claim",
+          "Glass-cleaner claim"
+        ],
+        "answerIndex": 1,
+        "rationale": "Blood-area disinfection uses an EPA-registered product effective against HBV/HIV.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A sharps container should be closed and replaced:",
+        "choices": [
+          "When completely full and overflowing",
+          "At its fill line, typically about three-quarters full",
+          "Once a year",
+          "Only when it smells"
+        ],
+        "answerIndex": 1,
+        "rationale": "Replace at the manufacturer's fill line \u2014 never overfill.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which item pairing is correct?",
+        "choices": [
+          "Orangewood stick \u2014 disinfect and reuse",
+          "Ceramic e-file bit \u2014 clean and disinfect like metal",
+          "Pumice stone \u2014 autoclave and reuse",
+          "Toe separators \u2014 rinse and reuse"
+        ],
+        "answerIndex": 1,
+        "rationale": "Ceramic/metal bits process like metal implements; the others listed are porous single-use.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An unlabeled bottle is found in the chemical cabinet. You:",
+        "choices": [
+          "Smell it to identify it",
+          "Remove it from service and report it; unidentified chemicals are not used",
+          "Label it 'disinfectant' and use it",
+          "Pour it into the disinfectant jar"
+        ],
+        "answerIndex": 1,
+        "rationale": "Unlabeled, unidentified chemicals leave service; guessing is how exposures happen.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The exposure control plan is:",
+        "choices": [
+          "Optional for small salons",
+          "The employer's written plan required by OSHA where occupational blood exposure exists",
+          "Kept by the state board",
+          "The same as the SDS"
+        ],
+        "answerIndex": 1,
+        "rationale": "29 CFR 1910.1030 requires a written exposure control plan.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Indiana's manicurist scope prohibits:",
+        "choices": [
+          "Applying polish",
+          "Cutting living tissue and treating nail disease",
+          "Massage of the hand",
+          "Selling retail products"
+        ],
+        "answerIndex": 1,
+        "rationale": "Scope excludes cutting living tissue and diagnosing/treating disease.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A checkpoint pass proves:",
+        "choices": [
+          "Practical sanitation competence",
+          "Knowledge of the sanitation rules; practical competence is mentor-observed",
+          "Licensure",
+          "Nothing at all"
+        ],
+        "answerIndex": 1,
+        "rationale": "Knowledge checks and observed performance are different evidence \u2014 both are required.",
+        "type": "recall"
+      }
+    ]
+  }
+}

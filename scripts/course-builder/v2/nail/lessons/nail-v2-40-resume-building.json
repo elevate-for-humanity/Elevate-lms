@@ -1,0 +1,101 @@
+{
+  "slug": "nail-v2-40-resume-building",
+  "moduleSlug": "nail-v2-m11-resume-portfolio",
+  "title": "Resume Building for Nail Technicians",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Resume Building & Portfolio Development",
+  "objectives": [
+    "Build a one-page nail-technician resume led by license, competencies and service evidence",
+    "Quantify experience honestly from apprenticeship records",
+    "Tailor the resume to employee, rental and specialist applications"
+  ],
+  "keyTerms": [
+    {
+      "term": "Competency-based resume",
+      "definition": "A resume organized around demonstrated competencies and services, ideal for apprenticeship graduates."
+    },
+    {
+      "term": "Quantified evidence",
+      "definition": "Numbers drawn from real records: services performed, rebooking rates, retail attach, competencies completed."
+    },
+    {
+      "term": "ATS",
+      "definition": "Applicant tracking systems that scan resumes for keywords \u2014 license, systems and service names matter."
+    },
+    {
+      "term": "Professional summary",
+      "definition": "Two to three lines at the top: license status, systems mastered, setting sought."
+    },
+    {
+      "term": "Reference",
+      "definition": "A professional contact \u2014 your mentor first \u2014 who has agreed to speak to your work and been briefed on the role."
+    }
+  ],
+  "contentHtml": "<p>Your resume is the paper form of your apprenticeship. Build it in this order:</p>\n<ol>\n<li><strong>Header:</strong> name, city, phone, professional email, portfolio link. (An email address you would be comfortable seeing on a salon's wall.)</li>\n<li><strong>Professional summary (2\u20133 lines):</strong> 'Licensed Indiana manicurist and registered apprenticeship graduate (RAPIDS 2090CB): 19 competencies completed, 210 hours related instruction. Systems: acrylic sculpting, hard and soft gel, dip, pedicure specialization. Seeking a full-time chair in a full-service salon.'</li>\n<li><strong>Licenses & credentials:</strong> Indiana manicurist license (number and status), apprenticeship completion, any certifications (infection control training, brand certifications) with dates.</li>\n<li><strong>Competencies & services:</strong> the signed list, in service language \u2014 sanitation and infection control, consultation and nail analysis, manicure/pedicure, enhancements (acrylic, gel, dip), nail art and foils, e-file, records and retail. Employers scan for system names; ATS software literally searches for them.</li>\n<li><strong>Experience:</strong> host salon apprenticeship with quantified evidence drawn from your real records: approximate services performed by family, rebooking percentage if you tracked it, retail performance, mentor attestation available on request. Honest numbers only \u2014 a hiring owner will test your claims with a practical, and an inflated resume dies at the practice hand.</li>\n<li><strong>Education & training:</strong> the apprenticeship, RTI hours, and any continuing education.</li>\n</ol>\n<p><strong>Tailoring.</strong> Employee applications lead with reliability, book-building and team service range. Rental applications lead with an existing clientele, retail record and professionalism (the landlord is underwriting your behavior in their building). Specialist roles lead with the portfolio section for that specialty. One page for early career; two only when the record honestly fills them. References: your mentor first \u2014 ask before listing, and tell them what role you are chasing so their answer helps.</p><p>Format discipline closes the lesson. One consistent font, margins that breathe, no tables or graphics that break ATS parsing, and the file sent as a PDF named with your name and the role ('Lastname_Manicurist_Resume.pdf') \u2014 the small courtesies that make a busy owner's screening easier are themselves evidence of professionalism. Proofread aloud once; a resume for a detail trade that contains a spelling error argues against its own contents. Then keep the document alive: every completed competency, certification and hundred services updates it while the numbers are fresh. A resume maintained quarterly takes ten minutes; a resume reconstructed under deadline takes a weekend and loses half its evidence.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The strongest opening evidence on an apprenticeship graduate's resume is:",
+        "choices": [
+          "A list of hobbies",
+          "License status plus the registered standard completed (19 competencies, 210 RTI hours)",
+          "A photo of yourself",
+          "Salary expectations"
+        ],
+        "answerIndex": 1,
+        "rationale": "License + registered completion is the headline credential.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Quantified experience claims must be:",
+        "choices": [
+          "Optimistic estimates",
+          "Drawn from real records \u2014 owners test claims with a practical",
+          "Copied from classmates",
+          "As large as possible"
+        ],
+        "answerIndex": 1,
+        "rationale": "Honest numbers survive the practical test; inflated ones do not.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A booth-rental application should lead with:",
+        "choices": [
+          "Your school grades",
+          "Existing clientele, retail record and professional reliability",
+          "Your tool collection",
+          "Your social media following only"
+        ],
+        "answerIndex": 1,
+        "rationale": "A landlord underwrites behavior and book strength.",
+        "type": "recall"
+      },
+      {
+        "prompt": "ATS keyword scanning means the resume should:",
+        "choices": [
+          "Use images instead of text",
+          "Name the actual systems and services (acrylic, gel, dip, pedicure, e-file)",
+          "Avoid technical terms",
+          "Be handwritten"
+        ],
+        "answerIndex": 1,
+        "rationale": "Systems named in text are what scanners and owners search for.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Before listing your mentor as a reference, you:",
+        "choices": [
+          "Need no permission",
+          "Ask first and tell them the role you are pursuing",
+          "List their home number",
+          "Wait until after the offer"
+        ],
+        "answerIndex": 1,
+        "rationale": "Ask, and brief them so their reference helps.",
+        "type": "recall"
+      }
+    ]
+  }
+}

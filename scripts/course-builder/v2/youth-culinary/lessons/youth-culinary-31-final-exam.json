@@ -1,0 +1,521 @@
+{
+  "slug": "youth-culinary-31-final-exam",
+  "moduleSlug": "youth-culinary-review-practical-demonstration",
+  "title": "Final Exam: Youth Culinary Apprenticeship",
+  "type": "exam",
+  "durationMinutes": 160,
+  "hourCategory": "Review & Practical Demonstration",
+  "objectives": [
+    "Demonstrate recall and judgement across all ten modules of the course to the standard taught in this lesson, with a supervising instructor present.",
+    "Explain, in your own words, the final exam samples every module roughly in proportion to its hours, with new questions written for this exam and why it matters in a real kitchen.",
+    "Complete a completed final exam at 80% or above accurately and record the result for instructor review."
+  ],
+  "keyTerms": [
+    {
+      "term": "Final exam",
+      "definition": "A 40-question assessment sampling every module of the course."
+    },
+    {
+      "term": "Proportional sampling",
+      "definition": "More questions from larger modules, fewer from smaller ones."
+    },
+    {
+      "term": "Passing score",
+      "definition": "80% — at least 32 of 40 questions correct on this exam."
+    },
+    {
+      "term": "Judgement question",
+      "definition": "A scenario question testing the safest professional choice."
+    },
+    {
+      "term": "Portfolio record",
+      "definition": "Filing your exam result with your other course evidence."
+    }
+  ],
+  "contentHtml": "<p><strong>Final Exam: Youth Culinary Apprenticeship.</strong> Welcome to a youth kitchen where every skill is learned with a supervising instructor or trained adult right beside you. In this program you never work alone with knives, hot pans, ovens, fryers, or cleaning chemicals: you ask, you show, and an adult checks before you move on. That supervision is not a lack of trust — professional cooks work in teams too, and calling for a check is a professional habit you are building from day one. This lesson teaches recall and judgement across all ten modules of the course. Read slowly, say the steps back in your own words, and stop and ask whenever a word or a step is unclear.</p><p><strong>Why this matters.</strong> Kitchens feed real people, including classmates, families, and guests who trust that the food is safe and well made. Learning the final exam samples every module roughly in proportion to its hours, with new questions written for this exam protects those people and protects you. A quiz can check what you remember, but a quiz does not establish practical competence: only supervised, repeated practice that an instructor watches and signs off does that. Treat every number in this lesson as a promise you keep, not a suggestion you round off.</p><p><strong>The numbers you must know.</strong> The final exam covers the full course number set listed in the review lesson, sampled across all ten modules in proportion to their hours.</p><p><strong>Procedure — follow these steps in order, with your supervisor.</strong></p><ol><li>Read each question fully; several questions differ only in one number.</li><li>Show calculation working on paper where a question involves weights, temperatures, or scaling.</li><li>Answer scenario questions with the safest professional action, not the fastest.</li><li>Review your answers once if time remains, checking you did not misread a temperature.</li><li>Submit and record your result in your portfolio.</li></ol><p><strong>How professionals check their work.</strong> Before you call a task finished, pause and inspect it the way a lead cook would: Is the station clean and dry? Are temperatures, times, and measurements recorded, not guessed? Did you taste or test only in the approved, safe way your instructor showed you — never by touching food that will be served with bare hands, and never by guessing doneness from colour alone? If anything looks, smells, or measures wrong, you do not serve it and you do not hide it: you tell your supervisor right away. Reporting a mistake early is respected in a kitchen; serving a doubtful plate is not.</p><p><strong>Common mistakes and how to fix them.</strong> Rushing is the most common youth-kitchen mistake: hands move faster than eyes. Slow down, set up completely before you start, and keep your workstation in the same order every time so a missing tool is obvious. A second mistake is working from memory instead of the recipe or checklist — professionals use the written standard every service, even for dishes they have made a hundred times. A third mistake is staying silent when you are unsure. Asking 'Can you check this before I continue?' takes five seconds and prevents burns, cuts, wasted food, and food that could make someone sick.</p><p><strong>Practice and reflection.</strong> Your hands-on task for this lesson is a completed final exam at 80% or above. Work at talking speed, narrate what you are doing as you do it ('Now I am checking the centre temperature'), and let your supervisor correct your grip, stance, or timing in the moment — that correction is the lesson. When you finish, clean as you go and then clean again at the end: wash, rinse, and sanitise surfaces in that order, put every tool back in its marked place, and record what you made, what you measured, and one thing you would do better next time. Kitchens run on that honest record.</p><p><strong>Age-appropriate expectations.</strong> You will not handle, taste, or serve any adult-only drinks or ingredients in this program — recipes here use stock, juice, or vinegar-based alternatives, and any dish that cannot be made that way is demonstrated by an adult or left out. You lift only what you can carry safely with two hands and a clear path, you never run, and you announce yourself around corners and hot pans with a clear 'Behind!' or 'Hot pan!' so the whole team stays safe.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which temperature pair correctly brackets the range where bacteria multiply fastest in food?",
+        "choices": [
+          "0–32°F",
+          "41–135°F",
+          "145–165°F",
+          "180–212°F"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 1: the danger zone is 41–135°F.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A student washes hands after handling raw chicken, before touching bread rolls. How long is the soap scrub?",
+        "choices": [
+          "20 seconds",
+          "3 seconds",
+          "90 seconds",
+          "Until the water runs cold"
+        ],
+        "answerIndex": 0,
+        "rationale": "Module 1: scrub for 20 seconds after raw protein contact; bread is ready-to-eat.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Cooked chicken held for service probes at 125°F. What is the correct response?",
+        "choices": [
+          "Serve it immediately to everyone",
+          "Reheat it to 165°F and then hold it at 135°F or higher",
+          "Cool it and serve it cold",
+          "Leave it — chicken is exempt"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 1: hot holding is 135°F or above; reheat once to 165°F.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which refrigerator arrangement is correct, top to bottom?",
+        "choices": [
+          "Poultry, ground beef, fish, salads",
+          "Salads and ready-to-eat foods, seafood, whole cuts, ground meat, poultry at the bottom",
+          "Ground meat above ready-to-eat foods",
+          "Any order if doors stay shut"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 1 storage order protects ready-to-eat food, poultry lowest.",
+        "type": "recall"
+      },
+      {
+        "prompt": "How many total hours may prepared food spend between 41°F and 135°F before it must be thrown away?",
+        "choices": [
+          "2 hours",
+          "4 hours",
+          "8 hours",
+          "24 hours"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 1: the cumulative limit is 4 hours.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In the food-safety simulation, a sanitiser bucket is used with a cloth that was just used on a raw-chicken spill. The lesson is:",
+        "choices": [
+          "Cloths never matter",
+          "Cross-contamination moves germs between surfaces; correct the process and re-clean properly",
+          "Simulations exaggerate",
+          "Only temperatures matter"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 1 simulation: cross-contamination is a core hazard.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A guide hand protects fingers by:",
+        "choices": [
+          "Pressing food flat with the palm",
+          "Curling fingertips behind the knuckles in a claw",
+          "Pointing fingers toward the blade",
+          "Wearing a metal glove only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 2: the claw grip tucks fingertips behind knuckles.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Cutting sticks that measure 1/4 inch by 1/4 inch by 2 inches produces:",
+        "choices": [
+          "Julienne",
+          "Batonnet",
+          "Brunoise ribbons",
+          "Large dice"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 2: batonnet dimensions.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Why does a recipe for soup ask for all vegetables in a 1/2-inch dice rather than mixed sizes?",
+        "choices": [
+          "Mixed sizes look rustic",
+          "Uniform pieces finish cooking at the same time",
+          "Smaller is always safer",
+          "Dice size changes the temperature needed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 2: even cuts cook evenly.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Before the first cut of a session, a complete setup includes:",
+        "choices": [
+          "Just a knife and board",
+          "Recipe, stable board, knife, bowls, towel, and all ingredients",
+          "Only ingredients",
+          "A lit stove"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 2: mise en place is complete before cutting.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A falling knife should be:",
+        "choices": [
+          "Caught with two hands",
+          "Allowed to fall while you step back",
+          "Kicked toward the wall",
+          "Caught in your apron"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 2 knife safety.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Wet chicken placed in a hot pan produces mostly:",
+        "choices": [
+          "A deep crust",
+          "Steam, which prevents browning",
+          "Faster searing",
+          "No change"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 3: dry surfaces brown; wet surfaces steam.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Most vegetables roast evenly in this programme at:",
+        "choices": [
+          "300°F",
+          "400°F",
+          "500°F",
+          "475°F"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 3: programme roasting runs at 400°F.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Under a broiler, food is positioned:",
+        "choices": [
+          "12 inches away for an hour",
+          "3–6 inches from the element and watched constantly",
+          "Inside a covered pot",
+          "On the oven floor"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 3 broiling.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Searing builds flavour mainly through:",
+        "choices": [
+          "Adding water early",
+          "Browning the surface in a hot, uncrowded pan",
+          "Cooking at 135°F",
+          "Resting the meat raw"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 3: searing is hot-pan browning.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A grilled whole fish is finished when its thickest part reads:",
+        "choices": [
+          "165°F",
+          "155°F",
+          "145°F",
+          "120°F"
+        ],
+        "answerIndex": 2,
+        "rationale": "Module 3/1: seafood cooks to 145°F.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Gentle bubbles and a temperature near 195°F describe:",
+        "choices": [
+          "A rolling boil",
+          "A simmer",
+          "Poaching",
+          "Steaming"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 4: simmering is 185–205°F.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Eggs poached in barely shivering water are cooking at roughly:",
+        "choices": [
+          "212°F",
+          "170°F",
+          "120°F",
+          "250°F"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 4: poaching is 160–180°F.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "In a stew, the liquid should:",
+        "choices": [
+          "Cover the food completely",
+          "Reach only one-third of the food",
+          "Be absent after searing",
+          "Be oil instead of stock"
+        ],
+        "answerIndex": 0,
+        "rationale": "Module 4: stews are fully submerged; braises are partial.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The safest place to drain a pot of pasta is:",
+        "choices": [
+          "Over the stove",
+          "In a colander set in the sink",
+          "While walking to the dish area",
+          "Into a bowl on the floor"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 4 draining safety.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "For mirepoix weighing 20 ounces total in correct ratio, the onion portion is:",
+        "choices": [
+          "5 ounces",
+          "10 ounces",
+          "15 ounces",
+          "20 ounces"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 5: onion is half of a 2:1:1 mix, so 10 of 20 oz.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A sauce of light stock thickened with a blond roux is:",
+        "choices": [
+          "Béchamel",
+          "Velouté",
+          "Espagnole",
+          "Hollandaise"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 5 mother sauces.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Equal weights of flour and melted butter cooked together make:",
+        "choices": [
+          "A stock",
+          "A roux",
+          "A sachet",
+          "An emulsion"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 5: roux is 1:1 by weight.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Fresh chicken stock, refrigerated promptly, should be used within:",
+        "choices": [
+          "3–4 days",
+          "3–4 weeks",
+          "The same hour only",
+          "It keeps indefinitely"
+        ],
+        "answerIndex": 0,
+        "rationale": "Module 5 storage.",
+        "type": "recall"
+      },
+      {
+        "prompt": "If one cup of the programme's flour weighs 4.5 ounces, then 6 cups weigh:",
+        "choices": [
+          "24 ounces",
+          "27 ounces",
+          "30 ounces",
+          "45 ounces"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 6: 6 × 4.5 = 27 oz.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Water at 112°F is used to:",
+        "choices": [
+          "Kill yeast quickly",
+          "Activate yeast for dough",
+          "Scald flour",
+          "Proof a finished loaf in the oven"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 6: yeast activates at 105–115°F.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Muffin batter mixed for five full minutes will most likely bake up:",
+        "choices": [
+          "Extra light",
+          "Tough, with tunnels",
+          "Raw in the middle",
+          "Burnt"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 6: overmixing develops gluten.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Cold fat cut into flour until the pieces look like peas produces:",
+        "choices": [
+          "Creamed batter",
+          "Flaky biscuit or scone texture",
+          "Yeast dough",
+          "Meringue"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 6 biscuit method.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A cookie batch at 350°F is usually baked for:",
+        "choices": [
+          "10–12 minutes",
+          "35–40 minutes",
+          "2–3 minutes",
+          "90 minutes"
+        ],
+        "answerIndex": 0,
+        "rationale": "Module 6 cookie timing.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A recipe serving 5 must serve 15. Every ingredient is multiplied by:",
+        "choices": [
+          "1.5",
+          "2",
+          "3",
+          "5"
+        ],
+        "answerIndex": 2,
+        "rationale": "Module 7: 15 ÷ 5 = 3.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Flour weighs 200 g and sugar weighs 50 g in a dough formula. Sugar's baker's percentage is:",
+        "choices": [
+          "50%",
+          "25%",
+          "200%",
+          "4%"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 7: 50 ÷ 200 = 25%.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A snack label reads 150 calories per serving with 2.5 servings in the bag. Eating the whole bag gives:",
+        "choices": [
+          "150 calories",
+          "300 calories",
+          "375 calories",
+          "600 calories"
+        ],
+        "answerIndex": 2,
+        "rationale": "Module 7: 150 × 2.5 = 375.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "On a balanced plate, grains occupy about:",
+        "choices": [
+          "Half the plate",
+          "One quarter of the plate",
+          "Three quarters",
+          "None"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 7 plate model.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A written menu plan for a class meal must include, before anyone cooks:",
+        "choices": [
+          "Only the dish names",
+          "Portions, allergen notes, and a cost estimate",
+          "The guests' phone numbers",
+          "A review of the restaurant"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 7 menu planning.",
+        "type": "recall"
+      },
+      {
+        "prompt": "At breakdown, the correct sequence begins with:",
+        "choices": [
+          "Sweeping the floor",
+          "Storing and labelling food for the refrigerator",
+          "Mopping",
+          "Turning off the music"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 8: food storage comes first.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Hearing a cook call 'Corner!' you should:",
+        "choices": [
+          "Speed up",
+          "Slow down and be ready for someone coming around the blind corner",
+          "Call 'Heard' and run",
+          "Ignore it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 8 kitchen calls.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A guest says they cannot eat sesame and asks about a dressing. The youth server should:",
+        "choices": [
+          "Assure them it is fine",
+          "Bring an adult and check the written menu plan",
+          "Remove sesame seeds from the top",
+          "Offer a different table"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 8 allergen service.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The first paid role most new cooks in the career map hold is:",
+        "choices": [
+          "Sous chef",
+          "Prep cook",
+          "Executive chef",
+          "Kitchen manager"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 9 career paths.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which résumé statement is both specific and truthful for this course?",
+        "choices": [
+          "'Professional chef, 10 years' experience'",
+          "'Completed 144 hours of related instruction in a youth culinary apprenticeship, with a supervisor-initialled skills log'",
+          "'Certified Food Protection Manager' (not earned)",
+          "'Expert in all stations'"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 9: honest, specific evidence.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "In the final demonstration, narrating your work means:",
+        "choices": [
+          "Talking continuously about unrelated topics",
+          "Stating each step and safety check aloud as you perform it",
+          "Whispering so the supervisor cannot hear",
+          "Reading the recipe word for word only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 10: narration shows the thinking behind the skill.",
+        "type": "recall"
+      }
+    ]
+  }
+}

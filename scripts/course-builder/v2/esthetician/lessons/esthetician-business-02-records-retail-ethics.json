@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-business-02-records-retail-ethics",
+  "moduleSlug": "retailing-client-care-business",
+  "title": "Client Records and Ethical Retail Transactions (Competencies R, S)",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Retailing, Client Care & Business Practices",
+  "objectives": [
+    "Keep client records that separate observation from opinion and protect confidentiality (competency R)",
+    "Conduct retail transactions ethically: honest recommendation, clear pricing, no card data in notes (competency S)",
+    "Handle record corrections, access requests, and transaction disputes from the record"
+  ],
+  "keyTerms": [
+    {
+      "term": "Client record (competency R)",
+      "definition": "The record of client needs, preferences, services, and products — the signed standard's own description of the duty."
+    },
+    {
+      "term": "Observation vs. opinion",
+      "definition": "Records state observable facts ('3 mm brown spot, left cheek') not conclusions ('harmless mole')."
+    },
+    {
+      "term": "Confidentiality",
+      "definition": "Client records are shared only with the client, the care team, and lawful authority — never as anecdotes or marketing."
+    },
+    {
+      "term": "Transaction record",
+      "definition": "The receipt-level documentation of what was sold, at what price, and what was returned or credited."
+    },
+    {
+      "term": "Amendment",
+      "definition": "The strike-through, initial, and date method of correcting records without erasing history."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Competency R is one sentence in the standard — keep records of client needs and preferences and the services provided — and a career of discipline in practice. Write observations, not opinions: 'cluster of open comedones across nose and chin' is a record; 'bad skin' is a judgment. Record the consultation, the plan, products and protocols, reactions and referrals, and the client's own stated preferences (fragrance-free, no steam, prefers morning appointments). Correct by amendment. Store records so other clients cannot see them, discuss them only within the care team, and never photograph or post record content. When a client asks for her record, the facility's policy and current law govern the process — and a complete record makes that request easy to honor.</p><h2>In Depth</h2><p>Retail transactions (competency S) run on the same honesty. Recommend from need, state the total price before the client reaches the register, record purchases against her shade and product history so returns and reorders are simple, and never write full card numbers or payment credentials into service notes — the transaction system keeps payment data; your record keeps service data. Disputes are resolved from records: what was recommended, what was charged, what policy says about returns of opened cosmetics (health rules commonly bar resale of opened items, so the return conversation happens before purchase, not after). A practitioner whose records are clean can be generous in disputes; one whose records are thin can only be defensive.</p><h2>Procedure and Practice Sequence</h2><ol><li>Rewrite three opinion entries as observations ('skin looked terrible' → observable facts).</li><li>Write a complete record for a simulated visit: consultation finding, service, products, reaction check, preference noted, next plan.</li><li>State the pre-purchase return conversation for an opened-cosmetics policy in two sentences.</li><li>List what a transaction record contains and the one data type that never enters service notes.</li></ol><h2>Safety, Scope, and Correction</h2><p>Confidentiality survives the workday: the interesting case at dinner is still a client's record. If a story needs a client's details to be worth telling, it is not yours to tell.</p><h2>Worked Example</h2><p>A client disputes a charge, saying she was quoted less. Your record shows the written quote, her signed acceptance, the products used, and the receipt — the conversation takes two minutes, ends with the documented figure, and she rebooks because the record treated her fairly.</p><h2>Supervised Practice</h2><p>Complete the observation rewrites and the simulated-visit record; deliver the return-policy conversation aloud. Trainer checks for observation-only language.</p><h2>Key Terms Review</h2><ul><li><strong>Client record (competency R)</strong> — The record of client needs, preferences, services, and products — the signed standard's own description of the duty.</li><li><strong>Observation vs. opinion</strong> — Records state observable facts ('3 mm brown spot, left cheek') not conclusions ('harmless mole').</li><li><strong>Confidentiality</strong> — Client records are shared only with the client, the care team, and lawful authority — never as anecdotes or marketing.</li><li><strong>Transaction record</strong> — The receipt-level documentation of what was sold, at what price, and what was returned or credited.</li><li><strong>Amendment</strong> — The strike-through, initial, and date method of correcting records without erasing history.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which entry belongs in a client record?",
+        "choices": [
+          "'Client was difficult today'",
+          "'Card number kept for next time'",
+          "'Cluster of open comedones across nose and chin; client prefers fragrance-free products'",
+          "'Bad skin, probably hormonal'"
+        ],
+        "answerIndex": 2,
+        "rationale": "Records carry observable facts and preferences — not judgments, diagnoses, or card data.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A record error is fixed by:",
+        "choices": [
+          "Deleting the entry",
+          "Rewriting the file",
+          "Ignoring it",
+          "Amendment — strike-through, initial, date"
+        ],
+        "answerIndex": 3,
+        "rationale": "The amendment method from the law module preserves the trail.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client disputes a price. The resolution starts from:",
+        "choices": [
+          "The documented quote and transaction record",
+          "Whoever remembers best",
+          "Splitting the difference automatically",
+          "The practitioner's seniority"
+        ],
+        "answerIndex": 0,
+        "rationale": "Records, not memories, settle disputes fairly.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Client record (competency R)\"?",
+        "choices": [
+          "Records state observable facts ('3 mm brown spot, left cheek') not conclusions ('harmless mole').",
+          "Client records are shared only with the client, the care team, and lawful authority — never as anecdotes or marketing.",
+          "The receipt-level documentation of what was sold, at what price, and what was returned or credited.",
+          "The record of client needs, preferences, services, and products — the signed standard's own description of the duty."
+        ],
+        "answerIndex": 3,
+        "rationale": "Client record (competency R): The record of client needs, preferences, services, and products — the signed standard's own description of the duty.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Observation vs. opinion\"?",
+        "choices": [
+          "Records state observable facts ('3 mm brown spot, left cheek') not conclusions ('harmless mole').",
+          "The record of client needs, preferences, services, and products — the signed standard's own description of the duty.",
+          "Client records are shared only with the client, the care team, and lawful authority — never as anecdotes or marketing.",
+          "The receipt-level documentation of what was sold, at what price, and what was returned or credited."
+        ],
+        "answerIndex": 0,
+        "rationale": "Observation vs. opinion: Records state observable facts ('3 mm brown spot, left cheek') not conclusions ('harmless mole').",
+        "type": "recall"
+      }
+    ]
+  }
+}

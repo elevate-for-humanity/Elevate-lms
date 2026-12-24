@@ -1,0 +1,105 @@
+{
+  "slug": "emt-08-trauma-assessment",
+  "moduleSlug": "emt-trauma",
+  "title": "Trauma Assessment and Transport Decisions",
+  "type": "lesson",
+  "durationMinutes": 260,
+  "hourCategory": "Trauma Emergencies",
+  "objectives": [
+    "Integrate the primary survey, bleeding control, and rapid transport decision for the multisystem trauma patient.",
+    "Perform the rapid trauma assessment and the focused exam for isolated injuries within correct time frames.",
+    "Select destinations using trauma-center criteria and communicate the trauma alert effectively."
+  ],
+  "keyTerms": [
+    {
+      "term": "Rapid trauma assessment",
+      "definition": "The head-to-toe, DCAP-BTLS examination of the critical trauma patient, performed in under about two minutes, usually en route."
+    },
+    {
+      "term": "Load and go",
+      "definition": "The decision to transport immediately with interventions performed during transport, reserved for patients with life threats that only hospital care can fix."
+    },
+    {
+      "term": "Trauma alert",
+      "definition": "The pre-arrival notification giving the trauma center mechanism, injuries found, vitals and trend, treatments, and ETA."
+    },
+    {
+      "term": "Permissive scene time",
+      "definition": "The discipline of the platinum ten minutes: only airway, breathing, and catastrophic-bleeding interventions justify scene delay in critical trauma."
+    },
+    {
+      "term": "Focused trauma exam",
+      "definition": "The examination of an isolated, stable injury \u2014 a single extremity, a minor laceration \u2014 without the full rapid survey."
+    },
+    {
+      "term": "Reassessment in trauma",
+      "definition": "The 5-minute cycle for critical patients: primary survey repeated, interventions checked (tourniquet, seal, splint), vitals trended."
+    }
+  ],
+  "contentHtml": "<p>This lesson assembles Module 8 into the working trauma call: what happens in the first ten minutes, what happens in the moving ambulance, and what the hospital hears before you arrive.</p>\n<p><strong>The first ten minutes.</strong> Size-up (Module 4) with mechanism read at the door (Module 8, first lesson). Then XABC in motion: catastrophic bleeding controlled (tourniquet, packing), airway opened, breathing assessed and oxygenated, circulation read (pulse, skin, pelvis stability, long-bone deformity). The critical trauma patient is packaged \u2014 board or vacuum mattress for movement, SMR when indicated \u2014 and loaded. Interventions that do not fix an immediate life threat wait for the road: IV access is ALS and en route, splinting is en route, the full exam is en route. The stable patient with an isolated injury earns the opposite allocation: a focused exam and splinting on scene, because their clock is not running.</p>\n<p><strong>En route: the rapid trauma assessment.</strong> Head-to-toe with DCAP-BTLS (Module 4): head (scalp, pupils, ears, face), neck (veins, trachea, collar check), chest (symmetry, sounds, seals), abdomen (four quadrants, seat-belt sign), pelvis (already assessed once \u2014 do not re-rock it), extremities (PMS, splints needed), and the back on the roll you did during packaging. Vital signs every 5 minutes with the trend spoken aloud to your partner and charted. Each finding feeds the destination decision and the alert: mechanism, injuries, vitals and trend, interventions, ETA. Reassessment closes every loop \u2014 the tourniquet still occlusive, the chest seal still sealed, the splinted limb still perfused, the airway still open after the transfer to the stretcher.</p>\n<p><strong>Destination and special cases.</strong> Trauma-center levels descend from Level I (full in-house capability, research, the destination for the sickest) through Level IV (stabilize and transfer). Your triage criteria (Module 8, first lesson) pick the highest appropriate level reachable in a sane time; air medical transport enters when it genuinely saves time or brings needed capability \u2014 requested early from the size-up, not as an afterthought. Special populations bend the rules toward caution: the elderly (whose 'normal' pressure may be their hypotension, whose ribs break at low energy, whose anticoagulants turn small bleeds large), children (compensate-then-crash physiology, pediatric centers preferred), pregnant patients (transport to a trauma center with obstetric capability; the best fetal care is maternal care), and burn patients (burn-center criteria from the previous lesson). Document the triage reasoning \u2014 which criterion, which finding \u2014 because the destination decision is a clinical act that gets reviewed like one.</p>\n<p><strong>The handoff.</strong> The trauma alert and the bedside report use the same skeleton: age/sex, mechanism in one sentence, injuries found, vitals with trend, interventions with responses, ETA or arrival. Brevity is a clinical skill in the trauma bay \u2014 the team is moving while you talk, and the sentence that matters most (the tourniquet time, the GCS trend, the pressure that is falling) goes first after the mechanism.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "For the critical trauma patient, which intervention justifies scene delay?",
+        "choices": [
+          "Full secondary assessment",
+          "Splinting a wrist fracture",
+          "Tourniquet application for catastrophic limb bleeding",
+          "Detailed SAMPLE history"
+        ],
+        "answerIndex": 2,
+        "rationale": "Only life-threat interventions \u2014 bleeding control, airway, breathing \u2014 justify minutes on scene in critical trauma.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The rapid trauma assessment of a critical patient is usually performed:",
+        "choices": [
+          "On scene before any transport decision",
+          "En route, in under about two minutes, head-to-toe with DCAP-BTLS",
+          "At the hospital",
+          "Only if the patient deteriorates"
+        ],
+        "answerIndex": 1,
+        "rationale": "The full survey rides with the patient; scene time is spent on life threats and packaging.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A trauma alert should lead with:",
+        "choices": [
+          "The patient's insurance status",
+          "Age/sex, mechanism, injuries found, vitals and trend, interventions, ETA",
+          "The crew's names",
+          "The full SAMPLE history"
+        ],
+        "answerIndex": 1,
+        "rationale": "The alert is a clinical headline: mechanism, injuries, trend, treatment, time.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An elderly patient on anticoagulants with a 'minor' head strike and normal vitals should be:",
+        "choices": [
+          "Released at scene routinely",
+          "Transported with a low threshold \u2014 anticoagulation and age are special triage considerations",
+          "Given aspirin",
+          "Placed in SMR in all cases"
+        ],
+        "answerIndex": 1,
+        "rationale": "Age and anticoagulants lower the triage threshold; occult bleeding risk is high.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "During reassessment of a trauma patient you discover the chest seal has lifted and dyspnea is worsening with falling pressure. You suspect ___ and act by ___:",
+        "choices": [
+          "Flail chest; splinting the ribs",
+          "Tension conversion; reseal/replace the dressing per protocol, oxygen, and expedite ALS/trauma center",
+          "Pneumonia; antibiotics",
+          "A normal course; reassure"
+        ],
+        "answerIndex": 1,
+        "rationale": "A lifted seal plus tension physiology demands immediate resealing (or protocol-directed venting), oxygen, and speed.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

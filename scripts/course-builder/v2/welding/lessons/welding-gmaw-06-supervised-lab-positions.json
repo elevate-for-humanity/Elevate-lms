@@ -1,0 +1,101 @@
+{
+  "slug": "welding-gmaw-06-supervised-lab-positions",
+  "moduleSlug": "gmaw-mig",
+  "title": "Supervised Shop Lab: GMAW Positions, Spray, and Pulsed Coupons",
+  "type": "lesson",
+  "durationMinutes": 2280,
+  "objectives": [
+    "Produce GMAW coupons in vertical and overhead positions using short-circuit and pulsed transfer",
+    "Run spray-transfer groove coupons in flat position and compare against short-arc equivalents",
+    "Complete an aluminum GMAW familiarization coupon on a spool gun"
+  ],
+  "keyTerms": [
+    {
+      "term": "Position qualification (GMAW)",
+      "definition": "Demonstrating fusion and profile control with wire processes against gravity — short-arc and pulsed are the position-capable modes."
+    },
+    {
+      "term": "Weave limit (GMAW position work)",
+      "definition": "Small, tight patterns only; wide weaves with GMAW in position invite lack of fusion and sag."
+    },
+    {
+      "term": "Interpass temperature check",
+      "definition": "Verifying the joint has not overheated between passes (heat input control on multi-pass wire work)."
+    },
+    {
+      "term": "Aluminum familiarization coupon",
+      "definition": "A non-qualification practice joint establishing feeding, cleaning, and travel fundamentals."
+    },
+    {
+      "term": "Deposition comparison",
+      "definition": "Measuring passes/time for the same joint across processes to quantify productivity differences."
+    }
+  ],
+  "contentHtml": "<p>This is an <strong>in-person, supervised shop lab</strong> (38 hours across scheduled sessions) completing the GMAW module: position work, the spray comparison, and aluminum familiarization — all instructor-observed, logged, and held to the program's visual and fracture standards.</p>\n<p><strong>Series to complete:</strong></p>\n<ol>\n<li><strong>3F/3G vertical-up, short-arc and pulsed:</strong> T-fillet and V-groove on 1/4-in. plate. Short-arc at reduced settings (≈17–18V, 160–190 ipm), tight stringers or minimal weave, leading-edge discipline doubled — vertical is where cold lap breeds. Repeat the groove in pulsed mode and compare fracture faces.</li>\n<li><strong>4F overhead fillet:</strong> short-arc, small beads, full overhead PPE; instructor checks toes from beneath with a mirror and gauge.</li>\n<li><strong>Spray groove, flat:</strong> the same 3/8-in. V-groove welded in the short-arc lab, now in spray (90/10, 26–28V, ~400 ipm): log pass count and arc time beside the short-arc record and write the deposition comparison in the log.</li>\n<li><strong>Aluminum familiarization:</strong> spool-gun setup (U-groove rolls, 100% argon at 35 CFH), dedicated-brush cleaning demo, bead plates and one butt coupon on 1/8-in. 6061 with 5356 wire; soot vs. porosity identification with the instructor.</li>\n<li><strong>Remediation block:</strong> any earlier GMAW coupon that failed visual or fracture is re-run here until it passes; the module does not close with an open failure.</li>\n</ol>\n<p><strong>Standards:</strong> visual criteria as before; vertical/overhead coupons additionally sectioned or break-tested at the instructor's selection. Heat management is graded: warped or heat-blued coupons from excessive weave/dwell get diagnosed in the log like any other defect.</p><p><strong>Session structure:</strong> position series run in rotation so no student spends a full day overhead; the spray comparison is scheduled after your vertical work, when the contrast in puddle behavior will mean the most. The aluminum familiarization runs in a dedicated booth with its own tools — brushes, tips, and liners that never touch steel work — and that segregation is itself part of the grade.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Vertical GMAW settings relative to flat short-arc should be:",
+        "choices": [
+          "Higher voltage and WFS",
+          "Reduced (≈17–18V, 160–190 ipm for 0.035) with tight stringers",
+          "Identical",
+          "Spray settings"
+        ],
+        "answerIndex": 1,
+        "rationale": "Position wire work derates like SMAW: smaller, faster-freezing puddles.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The spray-vs-short-arc groove comparison is logged primarily to quantify:",
+        "choices": [
+          "Gas cost only",
+          "Pass count and arc time — the deposition/productivity difference between modes on the same joint",
+          "Bead color",
+          "Machine wear"
+        ],
+        "answerIndex": 1,
+        "rationale": "Same joint, two modes: the numbers make the productivity case concretely.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Aluminum familiarization uses a dedicated stainless brush because:",
+        "choices": [
+          "It is softer",
+          "A brush used on steel embeds iron particles that contaminate aluminum and corrode/porosify the weld",
+          "Steel brushes are banned in the shop",
+          "It cleans faster"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cross-contamination from steel-brushed surfaces is a real aluminum defect source.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A vertical GMAW coupon shows heat bluing and a sagging, washed profile. The log diagnosis should cite:",
+        "choices": [
+          "Wrong gas brand",
+          "Excessive weave width/dwell — too much heat input for the position",
+          "Wire diameter",
+          "The phase of the moon"
+        ],
+        "answerIndex": 1,
+        "rationale": "Position wire work fails by heat excess as often as by fusion shortage; both are technique variables.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The GMAW module closes only when:",
+        "choices": [
+          "The schedule ends",
+          "Every failed coupon has been re-run to a pass in the remediation block",
+          "The checkpoint is passed",
+          "Aluminum is mastered"
+        ],
+        "answerIndex": 1,
+        "rationale": "Open failures block module completion; remediation is built into the lab.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "GMAW (MIG) Theory & Lab"
+}

@@ -1,0 +1,161 @@
+{
+  "slug": "cna-dementia-checkpoint",
+  "moduleSlug": "cna-dementia",
+  "title": "Checkpoint: Dementia & Alzheimer's Care",
+  "type": "checkpoint",
+  "durationMinutes": 60,
+  "hourCategory": "Dementia & Alzheimer's Care",
+  "objectives": [
+    "Demonstrate recall of the core terms and thresholds from Dementia & Alzheimer's Care",
+    "Apply the safety and reporting rules from Dementia & Alzheimer's Care to short scenarios",
+    "Identify any weak area in this module to review before moving on"
+  ],
+  "keyTerms": [
+    {
+      "term": "Dementia",
+      "definition": "Progressive loss of memory, language, and judgment from brain disease; Alzheimer's is the most common cause."
+    },
+    {
+      "term": "Validation",
+      "definition": "Acknowledging the feeling behind a resident's words rather than correcting the facts."
+    },
+    {
+      "term": "Redirection",
+      "definition": "Gently shifting attention to a comforting activity or topic."
+    },
+    {
+      "term": "Sundowning",
+      "definition": "Increased confusion and agitation in the late afternoon and evening."
+    },
+    {
+      "term": "Delirium",
+      "definition": "Sudden, fluctuating confusion from a medical cause — reported immediately because it is often reversible."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint reviews Dementia &amp; Alzheimer&#x27;s Care before you move forward. It draws on every lesson in the module: the vocabulary, the numeric standards, the step sequences, and the reporting duties. Answer from the standards taught in the module — normal ranges, required frequencies, correct sequences, and the rule that the CNA observes, records, and reports. A passing score is 80%. If you miss questions, return to the lesson that taught that material and review it before continuing; the state examination and, more importantly, your residents assume this material is secure. This checkpoint is a knowledge check only: it does not establish practical competence, which is verified in person by your instructor during lab and clinical practicum.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Module checkpoint — Dementia & Alzheimer's Care: which statement best defines 'Dementia'?",
+        "choices": [
+          "Progressive loss of memory, language, and judgment from brain disease; Alzheimer's is the most common cause.",
+          "Increased confusion and agitation in the late afternoon and evening.",
+          "Sudden, overwhelming distress out of proportion to the trigger, common in dementia during care tasks.",
+          "Walking without an apparent destination; safe when the environment is safe."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Dementia' is defined as: Progressive loss of memory, language, and judgment from brain disease; Alzheimer's is the most common cause.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Dementia & Alzheimer's Care: which statement best defines 'Validation'?",
+        "choices": [
+          "Acknowledging the feeling behind a resident's words rather than correcting the facts.",
+          "Sudden, fluctuating confusion from a medical cause — reported immediately because it is often reversible.",
+          "Repeated attempts to leave a secured area — a supervision and reporting priority.",
+          "Collecting or searching through items — a need for occupation and control."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Validation' is defined as: Acknowledging the feeling behind a resident's words rather than correcting the facts.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Dementia & Alzheimer's Care: which statement best defines 'Redirection'?",
+        "choices": [
+          "Gently shifting attention to a comforting activity or topic.",
+          "Sudden, overwhelming distress out of proportion to the trigger, common in dementia during care tasks.",
+          "Walking without an apparent destination; safe when the environment is safe.",
+          "The principle that dementia behaviors express unmet needs or distress."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Redirection' is defined as: Gently shifting attention to a comforting activity or topic.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Dementia & Alzheimer's Care: which statement best defines 'Sundowning'?",
+        "choices": [
+          "Increased confusion and agitation in the late afternoon and evening.",
+          "Repeated attempts to leave a secured area — a supervision and reporting priority.",
+          "Collecting or searching through items — a need for occupation and control.",
+          "Progressive loss of memory, language, and judgment from brain disease; Alzheimer's is the most common cause."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Sundowning' is defined as: Increased confusion and agitation in the late afternoon and evening.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Dementia & Alzheimer's Care: which statement best defines 'Delirium'?",
+        "choices": [
+          "Sudden, fluctuating confusion from a medical cause — reported immediately because it is often reversible.",
+          "Walking without an apparent destination; safe when the environment is safe.",
+          "The principle that dementia behaviors express unmet needs or distress.",
+          "Acknowledging the feeling behind a resident's words rather than correcting the facts."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Delirium' is defined as: Sudden, fluctuating confusion from a medical cause — reported immediately because it is often reversible.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Dementia & Alzheimer's Care: which statement best defines 'Catastrophic reaction'?",
+        "choices": [
+          "Sudden, overwhelming distress out of proportion to the trigger, common in dementia during care tasks.",
+          "Collecting or searching through items — a need for occupation and control.",
+          "Progressive loss of memory, language, and judgment from brain disease; Alzheimer's is the most common cause.",
+          "Gently shifting attention to a comforting activity or topic."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Catastrophic reaction' is defined as: Sudden, overwhelming distress out of proportion to the trigger, common in dementia during care tasks.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Dementia & Alzheimer's Care: which statement best defines 'Exit-seeking'?",
+        "choices": [
+          "Repeated attempts to leave a secured area — a supervision and reporting priority.",
+          "The principle that dementia behaviors express unmet needs or distress.",
+          "Acknowledging the feeling behind a resident's words rather than correcting the facts.",
+          "Increased confusion and agitation in the late afternoon and evening."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Exit-seeking' is defined as: Repeated attempts to leave a secured area — a supervision and reporting priority.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Dementia & Alzheimer's Care: which statement best defines 'Wandering'?",
+        "choices": [
+          "Walking without an apparent destination; safe when the environment is safe.",
+          "Progressive loss of memory, language, and judgment from brain disease; Alzheimer's is the most common cause.",
+          "Gently shifting attention to a comforting activity or topic.",
+          "Sudden, fluctuating confusion from a medical cause — reported immediately because it is often reversible."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Wandering' is defined as: Walking without an apparent destination; safe when the environment is safe.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Dementia & Alzheimer's Care: which statement best defines 'Hoarding / rummaging'?",
+        "choices": [
+          "Collecting or searching through items — a need for occupation and control.",
+          "Acknowledging the feeling behind a resident's words rather than correcting the facts.",
+          "Increased confusion and agitation in the late afternoon and evening.",
+          "Sudden, overwhelming distress out of proportion to the trigger, common in dementia during care tasks."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Hoarding / rummaging' is defined as: Collecting or searching through items — a need for occupation and control.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Dementia & Alzheimer's Care: which statement best defines 'Behavior as communication'?",
+        "choices": [
+          "The principle that dementia behaviors express unmet needs or distress.",
+          "Gently shifting attention to a comforting activity or topic.",
+          "Sudden, fluctuating confusion from a medical cause — reported immediately because it is often reversible.",
+          "Repeated attempts to leave a secured area — a supervision and reporting priority."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Behavior as communication' is defined as: The principle that dementia behaviors express unmet needs or distress.",
+        "type": "recall"
+      }
+    ]
+  }
+}

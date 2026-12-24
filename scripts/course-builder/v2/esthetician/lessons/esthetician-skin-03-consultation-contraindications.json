@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-skin-03-consultation-contraindications",
+  "moduleSlug": "skin-types-conditions-product-selection",
+  "title": "Consultation, Health History, and Contraindication Screening",
+  "type": "lesson",
+  "durationMinutes": 330,
+  "hourCategory": "Skin Types, Conditions & Product Selection",
+  "objectives": [
+    "Conduct a complete esthetic consultation covering history, medications, allergies, and prior reactions",
+    "Classify contraindications as absolute (defer) or relative (modify) for common services",
+    "Update the consultation at every visit and document changes before treatment begins"
+  ],
+  "keyTerms": [
+    {
+      "term": "Contraindication",
+      "definition": "A condition or factor that makes a service unsafe (absolute) or requires modification (relative)."
+    },
+    {
+      "term": "Intake form",
+      "definition": "The written health and skin history the client completes and signs before services, updated at each visit."
+    },
+    {
+      "term": "Isotretinoin",
+      "definition": "A prescription acne medication that thins and sensitizes skin; waxing and aggressive exfoliation are deferred during use and for a period after, per current guidance and facility policy."
+    },
+    {
+      "term": "Photosensitizing medication",
+      "definition": "A drug that increases UV and light sensitivity — a screening item for exfoliation and light-based services."
+    },
+    {
+      "term": "Patch test",
+      "definition": "A small trial application of a product to check for reaction before full use, performed per manufacturer instructions."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>The consultation is the service before the service. A complete intake captures: skin history and concerns, allergies (including latex, nuts, aspirin, and fragrances), medications (prescription acne drugs, blood thinners, photosensitizers, immune suppressants), medical conditions the client volunteers (diabetes, autoimmune conditions, pregnancy), recent procedures (injections, laser, peels, sunburn), current home products (especially retinoids and acids), and prior reactions to products or waxing. Each answer is a planning input: retinoid use thins the surface for waxing, isotretinoin defers waxing and aggressive exfoliation, a new medication can change photosensitivity between one visit and the next — which is why 'any changes since last time?' is asked and documented at every appointment, not just the first.</p><h2>In Depth</h2><p>Sort findings into two working classes. Absolute contraindications stop the service today: active cold sore for a facial or lip wax, sunburn, open wounds, inflamed or infected lesions in the area, undiagnosed changing lesions, recent isotretinoin for waxing. Relative contraindications modify it: retinoid use (skip wax, choose gentle exfoliation), pregnancy (product and positioning adjustments per manufacturer and policy), controlled rosacea (temperature and friction modifications), recent injectable treatments (defer the area per provider guidance, commonly about 2 weeks). When you are unsure which class a finding belongs to, it belongs to absolute until your trainer or the manufacturer says otherwise — that default is the professional habit this course is building.</p><h2>Procedure and Practice Sequence</h2><ol><li>Complete a full intake on a practice client, then circle every answer that changes a plan and write the change beside it.</li><li>Sort eight findings into absolute versus relative for a facial-plus-brow-wax booking (cold sore, isotretinoin use, retinoid cream, sunburn, pregnancy, recent filler, controlled rosacea, open cut).</li><li>A client used a retinoid nightly and wants a brow wax today. State the modification: defer the wax or use the facility's approved alternative method per policy, and document.</li><li>Time the update script: asking and recording 'any changes?' should take under 2 minutes — practice it aloud twice.</li></ol><h2>Safety, Scope, and Correction</h2><p>Never let familiarity skip the screen. Your longest-standing client is the one whose medication changed last month. The update question is asked of everyone, every visit, and a 'yes' is explored before any product is opened.</p><h2>Worked Example</h2><p>A regular client books her usual peel. The update question surfaces a new prescription she started 3 weeks ago. Instead of proceeding on habit, you check the medication against the peel manufacturer's contraindication list, find a photosensitivity caution, defer the peel, substitute a gentle enzyme service, and document the medication, the check, and the substitution.</p><h2>Supervised Practice</h2><p>Complete the practice intake with plan changes annotated, finish the absolute/relative sort, and perform the 2-minute update script for your trainer.</p><h2>Key Terms Review</h2><ul><li><strong>Contraindication</strong> — A condition or factor that makes a service unsafe (absolute) or requires modification (relative).</li><li><strong>Intake form</strong> — The written health and skin history the client completes and signs before services, updated at each visit.</li><li><strong>Isotretinoin</strong> — A prescription acne medication that thins and sensitizes skin; waxing and aggressive exfoliation are deferred during use and for a period after, per current guidance and facility policy.</li><li><strong>Photosensitizing medication</strong> — A drug that increases UV and light sensitivity — a screening item for exfoliation and light-based services.</li><li><strong>Patch test</strong> — A small trial application of a product to check for reaction before full use, performed per manufacturer instructions.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A client began isotretinoin 2 months ago and requests a brow wax. The correct classification is:",
+        "choices": [
+          "No concern if her skin looks calm",
+          "Proceed with a waiver",
+          "Absolute for waxing — defer and document",
+          "Relative — wax gently"
+        ],
+        "answerIndex": 2,
+        "rationale": "Isotretinoin thins skin and makes waxing a tearing risk; it defers the service.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why is 'any changes since last time?' asked at every visit?",
+        "choices": [
+          "Because medications, procedures, and conditions change between visits and alter contraindications",
+          "To fill time during setup",
+          "Only for legal formality",
+          "Because intake forms expire weekly"
+        ],
+        "answerIndex": 0,
+        "rationale": "The screen only works if it is current; change is the risk it catches.",
+        "type": "recall"
+      },
+      {
+        "prompt": "When you cannot classify a finding as absolute or relative, the professional default is:",
+        "choices": [
+          "Treat it as relative and proceed carefully",
+          "Let the client decide",
+          "Ignore it if the client insists",
+          "Treat it as absolute until a trainer or the manufacturer resolves it"
+        ],
+        "answerIndex": 3,
+        "rationale": "Uncertainty resolves toward safety until an authority says otherwise.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Contraindication\"?",
+        "choices": [
+          "A drug that increases UV and light sensitivity — a screening item for exfoliation and light-based services.",
+          "A condition or factor that makes a service unsafe (absolute) or requires modification (relative).",
+          "The written health and skin history the client completes and signs before services, updated at each visit.",
+          "A prescription acne medication that thins and sensitizes skin; waxing and aggressive exfoliation are deferred during use and for a period after, per current guidance and facility policy."
+        ],
+        "answerIndex": 1,
+        "rationale": "Contraindication: A condition or factor that makes a service unsafe (absolute) or requires modification (relative).",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Intake form\"?",
+        "choices": [
+          "A prescription acne medication that thins and sensitizes skin; waxing and aggressive exfoliation are deferred during use and for a period after, per current guidance and facility policy.",
+          "A drug that increases UV and light sensitivity — a screening item for exfoliation and light-based services.",
+          "The written health and skin history the client completes and signs before services, updated at each visit.",
+          "A condition or factor that makes a service unsafe (absolute) or requires modification (relative)."
+        ],
+        "answerIndex": 2,
+        "rationale": "Intake form: The written health and skin history the client completes and signs before services, updated at each visit.",
+        "type": "recall"
+      }
+    ]
+  }
+}

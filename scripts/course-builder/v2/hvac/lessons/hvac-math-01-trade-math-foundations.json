@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-math-01-trade-math-foundations",
+  "moduleSlug": "hvac-safety-tools-trade-math",
+  "title": "Trade Math Foundations: Fractions, Area, and Temperature Scales",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "HVAC Safety, Tools & Trade Math",
+  "objectives": [
+    "Add, subtract, and convert fractions and decimals used in duct sizes, tubing sizes, and charge weights",
+    "Calculate rectangular and round duct areas and room areas in square feet without a formula sheet",
+    "Convert between Fahrenheit and Celsius and compute temperature differences (delta T) correctly"
+  ],
+  "keyTerms": [
+    {
+      "term": "Delta T (ΔT)",
+      "definition": "A temperature DIFFERENCE between two points, such as return air minus supply air; a difference is the same size in °F and in kelvin-style steps of the conversion's offset-free part."
+    },
+    {
+      "term": "Cross-sectional area",
+      "definition": "The open area of a duct in square inches or square feet; airflow capacity depends on it directly."
+    },
+    {
+      "term": "Nominal vs actual size",
+      "definition": "Tubing is named by outside diameter (a '3/4-inch' suction line measures 3/4 inch OD); duct sizes are named by inside dimensions."
+    },
+    {
+      "term": "Weight of charge",
+      "definition": "Refrigerant is charged by weight in pounds and ounces read from a scale; 16 ounces = 1 pound."
+    },
+    {
+      "term": "Temperature conversion",
+      "definition": "°C = (°F − 32) × 5/9 and °F = °C × 9/5 + 32; used for manufacturer specs published in Celsius."
+    },
+    {
+      "term": "Square foot",
+      "definition": "Area unit: a 10 ft × 12 ft room is 120 square feet; used in load estimates and duct sizing."
+    }
+  ],
+  "contentHtml": "<p>Trade math is not school math with the fun removed; it is the arithmetic of not ruining equipment. Fractions first. Tubing, duct dimensions, and drill sizes all live in fractions of an inch, and you must add them in your head on a ladder. The method never changes: convert to a common denominator, add, reduce. 3/8 + 5/16 = 6/16 + 5/16 = 11/16. Decimals are the same numbers in work clothes: 3/8 = 0.375, 5/16 = 0.3125, and their sum is 0.6875 — which is 11/16. Memorize the sixteenths table (1/16 = 0.0625, and count up) and you will never freeze on a measurement again. Charge weights mix the systems: a nameplate calling for 5 lb 6 oz is 5.375 lb, and a scale reading in decimal pounds must be converted before you compare — 6 oz is 6/16 = 0.375 lb.</p><p>Area decides airflow. A rectangular duct's cross-section is width × height in inches, divided by 144 to get square feet: a 10 in × 8 in duct is 80 in² = 0.556 ft². A round duct uses π × r²: a 6-inch round has r = 3, so 3.1416 × 9 = 28.3 in² = 0.196 ft². That is why one 6-inch flex run cannot do the work of a 10×8 trunk — the trunk has nearly three times the area. Room area is length × width: a 12 ft × 15 ft bedroom is 180 ft², and at the rough planning figure of 1 CFM per square foot for a typical residence, that room wants about 180 CFM — a number you will meet again in the airflow module, where you will learn why the rough figure is only a starting point.</p><p>Temperature conversions appear on manufacturer literature and on every EPA exam. °C = (°F − 32) × 5/9: a 95°F day is (95 − 32) × 5/9 = 63 × 5/9 = 35°C. °F = °C × 9/5 + 32: a 40°C condensing limit is 40 × 9/5 + 32 = 72 + 32 = 104°F. Delta T is simpler and more useful: it is a subtraction, not a conversion. Return air at 75°F and supply air at 55°F give a cooling ΔT of 20°F across the coil — the classic healthy range for a properly charged, properly moving residential system is roughly 18–22°F, and a ΔT far outside it is a diagnostic clue you will use in the troubleshooting module. Never average temperatures by converting one reading and not the other; convert first, then subtract.</p><p>Work every problem the same way: write the formula, substitute the numbers, carry the units, and sanity-check the size of the answer. A duct area that comes out larger than the house, a charge weight in negative ounces, a ΔT of 200 degrees — each is arithmetic telling you to stop and recheck. In the field these numbers decide money and equipment life, so the habit of checking the size of an answer is worth more than raw speed.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "3/8 inch + 5/16 inch equals:",
+        "choices": [
+          "8/24 inch",
+          "11/16 inch",
+          "15/16 inch",
+          "1/2 inch"
+        ],
+        "answerIndex": 1,
+        "rationale": "Common denominator 16: 6/16 + 5/16 = 11/16.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A nameplate calls for 5 lb 6 oz of refrigerant. As a decimal weight that is:",
+        "choices": [
+          "5.6 lb",
+          "5.06 lb",
+          "5.375 lb",
+          "6.5 lb"
+        ],
+        "answerIndex": 2,
+        "rationale": "6 oz ÷ 16 oz per pound = 0.375 lb, so 5 lb 6 oz = 5.375 lb.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The cross-sectional area of a 10 in × 8 in rectangular duct is:",
+        "choices": [
+          "18 in²",
+          "80 in² = 0.556 ft²",
+          "160 in²",
+          "0.80 ft²"
+        ],
+        "answerIndex": 1,
+        "rationale": "10 × 8 = 80 in²; 80 ÷ 144 = 0.556 ft².",
+        "type": "recall"
+      },
+      {
+        "prompt": "Return air is 76°F and supply air is 57°F. The cooling ΔT is:",
+        "choices": [
+          "9°F",
+          "19°F — inside the healthy 18–22°F band",
+          "133°F",
+          "Cannot be found by subtraction"
+        ],
+        "answerIndex": 1,
+        "rationale": "76 − 57 = 19°F, squarely in the normal range for a charged system with correct airflow.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Convert a 95°F design day to Celsius:",
+        "choices": [
+          "45°C",
+          "35°C",
+          "63°C",
+          "25°C"
+        ],
+        "answerIndex": 1,
+        "rationale": "(95 − 32) × 5/9 = 63 × 5/9 = 35°C.",
+        "type": "calculation"
+      }
+    ]
+  }
+}

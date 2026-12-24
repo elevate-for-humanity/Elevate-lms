@@ -1,0 +1,105 @@
+{
+  "slug": "bk1-01-the-accounting-equation",
+  "moduleSlug": "bk-m01-fundamentals",
+  "title": "The Accounting Equation and Why Every Entry Must Balance",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "Accounting Fundamentals & the Accounting Equation",
+  "objectives": [
+    "Solve the accounting equation for any one missing element given the other two",
+    "Classify 10 business resources and claims as assets, liabilities, or equity",
+    "Predict the equation effect of a transaction before recording it"
+  ],
+  "keyTerms": [
+    {
+      "term": "Assets",
+      "definition": "Resources the business owns or controls that have future value: cash, receivables, equipment, inventory."
+    },
+    {
+      "term": "Liabilities",
+      "definition": "Amounts the business owes to others: loans, accounts payable, sales tax payable, payroll taxes payable."
+    },
+    {
+      "term": "Equity",
+      "definition": "The owner's residual claim: Assets minus Liabilities. It grows with owner investment and profit, and shrinks with draws and losses."
+    },
+    {
+      "term": "Accounting equation",
+      "definition": "Assets = Liabilities + Equity. Every recorded transaction keeps this equality true."
+    },
+    {
+      "term": "Transaction",
+      "definition": "Any event that changes the financial position of the business and can be measured in dollars."
+    },
+    {
+      "term": "Capital contribution",
+      "definition": "Cash or property the owner puts into the business; it increases assets and increases equity."
+    }
+  ],
+  "contentHtml": "<p>Every set of books you will ever keep rests on one sentence: what the business owns equals what it owes to others plus what it owes to its owner. Assets = Liabilities + Equity. This is not a slogan; it is an arithmetic test you can run after every single entry. If the two sides do not agree, an entry is wrong, incomplete, or posted to the wrong place, and no report built on those books can be trusted. In this lesson you learn to classify accounts, solve for a missing element, and predict the effect of a transaction before you touch a journal, because a bookkeeper who predicts first and records second catches most errors before they happen.</p><h3>How it works</h3><p>Assets are listed in order of liquidity: cash first, then accounts receivable (money customers owe you), then inventory, prepaid expenses, equipment, and vehicles. Liabilities are listed by due date: accounts payable and credit cards first, then payroll and sales tax payable, then loans. Equity holds the owner's contributions, retained earnings (profit kept in the business), and is reduced by owner draws. Watch what a transaction does to the equation: buying a $12,000 van with a $9,000 loan and $3,000 cash changes both sides at once \u2014 assets rise by $12,000 (van) and fall by $3,000 (cash), a net +$9,000, while liabilities rise by $9,000. The equation still balances, which is exactly the check you perform.</p><h3>Worked example \u2014 follow the numbers</h3><p>A cleaning company starts the month with Cash $8,400, Accounts Receivable $2,100, and Equipment $15,000. Total assets = $8,400 + $2,100 + $15,000 = $25,500. It owes a bank loan of $10,000 and accounts payable of $1,300, so liabilities = $11,300. Equity must be $25,500 \u2212 $11,300 = $14,200. Mid-month the owner invests another $5,000 cash: assets become $30,500, liabilities stay $11,300, and equity becomes $30,500 \u2212 $11,300 = $19,200 \u2014 exactly $14,200 + $5,000. Then the business pays $1,300 of accounts payable in cash: assets fall to $29,200 and liabilities fall to $10,000, and equity is unchanged at $19,200, because paying a debt is not an expense and not a loss.</p><h3>Procedure</h3><ol><li>List every resource the business controls and total them as assets.</li><li>List every amount owed to outsiders and total them as liabilities.</li><li>Subtract liabilities from assets to find equity; never guess equity directly.</li><li>For each new transaction, write its effect on both sides before recording it.</li><li>After recording, re-add both sides and confirm they agree to the penny.</li></ol><h3>Common errors and how to catch them</h3><p>The most frequent beginner error is treating an owner draw as a business expense: a $600 draw reduces cash and reduces equity, but it never touches the profit and loss statement, so recording it as an expense understates profit by $600. The second error is recording a loan deposit as income: $10,000 borrowed raises cash and raises liabilities, and equity does not move at all. If you ever see profit jump in the same week a loan funded, check this first.</p><p><strong>Scope and honesty:</strong> this lesson teaches the bookkeeping procedure and the arithmetic behind it. Passing the quiz shows you understand the procedure on paper; it does not by itself establish practical competence on a live set of books. Competence is proven when you complete the workbook drills and the module simulations accurately, with source documents, under the same rules you would follow for a real client or employer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A business has assets of $48,750 and liabilities of $19,250. What is equity?",
+        "choices": [
+          "$68,000",
+          "$29,500",
+          "$19,250",
+          "$48,750"
+        ],
+        "answerIndex": 1,
+        "rationale": "Equity = Assets \u2212 Liabilities = $48,750 \u2212 $19,250 = $29,500.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The owner takes a $750 draw for personal use. What happens to the equation?",
+        "choices": [
+          "Assets fall $750 and expenses rise $750",
+          "Assets fall $750 and equity falls $750",
+          "Liabilities rise $750 and equity falls $750",
+          "Nothing changes"
+        ],
+        "answerIndex": 1,
+        "rationale": "A draw reduces cash (assets) and reduces equity. It is not an expense.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A $15,000 equipment loan is deposited to the checking account. Which statement is correct?",
+        "choices": [
+          "Revenue increases $15,000",
+          "Equity increases $15,000",
+          "Assets and liabilities both increase $15,000",
+          "Only liabilities increase"
+        ],
+        "answerIndex": 2,
+        "rationale": "Cash (asset) rises $15,000 and the loan (liability) rises $15,000; equity is untouched.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which of the following is a liability?",
+        "choices": [
+          "Accounts receivable",
+          "Prepaid insurance",
+          "Sales tax collected and owed to the state",
+          "Owner contributions"
+        ],
+        "answerIndex": 2,
+        "rationale": "Sales tax collected is held for the state; it is owed, so it is a liability until remitted.",
+        "type": "recall"
+      },
+      {
+        "prompt": "After paying a $2,000 vendor bill in full, which pair of changes keeps the equation balanced?",
+        "choices": [
+          "Assets \u2212$2,000, liabilities \u2212$2,000",
+          "Assets \u2212$2,000, equity \u2212$2,000",
+          "Liabilities \u2212$2,000, equity +$2,000",
+          "Assets +$2,000, liabilities \u2212$2,000"
+        ],
+        "answerIndex": 0,
+        "rationale": "Cash falls $2,000 and accounts payable falls $2,000; equity does not change.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

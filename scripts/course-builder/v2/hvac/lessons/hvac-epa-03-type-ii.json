@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-epa-03-type-ii",
+  "moduleSlug": "hvac-epa-608-certification-preparation",
+  "title": "EPA 608 Type II: High-Pressure Appliances and Leak Repair",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "EPA 608 Certification Preparation",
+  "objectives": [
+    "State the required recovery vacuum levels for high-pressure appliances by equipment manufacture date and refrigerant amount",
+    "Apply leak-repair rules to comfort-cooling and commercial systems, including when a system may be topped off and when it may not",
+    "Describe safe high-pressure service: nitrogen pressure testing limits, never using oxygen or compressed air, and relief-valve awareness"
+  ],
+  "keyTerms": [
+    {
+      "term": "High-pressure appliance",
+      "definition": "Equipment using refrigerant with a liquid saturation temperature between 104°F and 220°F at standard conditions — R-22, R-410A, R-407C, R-134a systems including typical split and packaged AC."
+    },
+    {
+      "term": "Required recovery level (Type II)",
+      "definition": "For high-pressure appliances with post-November 15, 1993 recovery equipment: 0 psig for charges under 200 lb, 10 inches Hg vacuum for 200 lb or more; older equipment levels differ (4 inches / 4 inches per the EPA table)."
+    },
+    {
+      "term": "Pressure test with nitrogen",
+      "definition": "Testing for leaks with dry nitrogen regulated to the manufacturer's stated test pressure — never oxygen or shop air, which can explode with oil or add moisture."
+    },
+    {
+      "term": "Major maintenance trigger",
+      "definition": "Opening a system for service (compressor change, coil change) triggers recovery to the required level for the amount of refrigerant that section holds."
+    },
+    {
+      "term": "Follow-up verification test",
+      "definition": "The leak-repair sequence's second test, performed after the system returns to normal operating conditions, confirming the repair held."
+    },
+    {
+      "term": "Relief valve",
+      "definition": "A pressure safety on larger equipment that must never be valved off or plugged; its discharge is a reportable release, not a service method."
+    }
+  ],
+  "contentHtml": "<p>Type II is the residential and commercial heartland: split systems, packaged units, and heat pumps running high-pressure refrigerants — R-22, R-410A, R-407C, R-134a. The exam's Type II core is a table, and you must own it. With recovery equipment manufactured AFTER November 15, 1993, a high-pressure appliance holding LESS than 200 lb of refrigerant must be recovered to 0 psig; at 200 lb or more, to 10 inches of mercury vacuum. With older (pre-1993) equipment the table reads differently — the exam tests the modern row most: 0 psig / 10 inHg. Compare Type I's percentages: Type II speaks in pressure endpoints, not percentages, because on larger systems the endpoint is what the gauge can prove.</p><p>Leak repair under Type II follows the Core thresholds with Type II appliances: comfort-cooling systems at 50 lb and above must be repaired at a 10% annual leak rate, commercial refrigeration at 20%. Below those charge sizes and thresholds, topping off after a documented leak search is lawful service; above them, the sequence is mandatory: repair, initial verification test, follow-up verification test after normal operation resumes, and records kept 3 years — with retrofit or retirement plans if the rate still cannot be brought under the threshold within the rule's timelines. The exam's favorite scenario is the customer who wants 'just a top-off, every spring, forever' on a 60 lb comfort-cooling system leaking at 40%: that is the fact pattern the leak-repair rule exists to stop.</p><p>Pressure testing is the Type II safety set-piece. Dry nitrogen, through a regulator, to the manufacturer's stated test pressure — commonly in the 150–450 psig range depending on equipment, and NEVER above the rating of the weakest component in the section under test (a low-side component on a heat pump may be rated far below condenser test pressures). Oxygen is absolutely prohibited: oxygen plus refrigeration oil under pressure is a bomb, and 'compressed air' from a shop line adds moisture and oxygen both. A trace amount of the system's refrigerant with nitrogen was the traditional leak-test charge (electronic detectors need something to find); where the exam asks, the lawful answers always pair nitrogen with a regulator and a pressure limit, never a direct cylinder connection — an unregulated nitrogen cylinder delivers over 2,000 psig.</p><p>Finally, the relief valve and the recovery cylinder close the safety picture. Larger appliances carry pressure-relief protection that must never be isolated, plugged, or used as a vent path; a lifting relief valve is a system screaming about overpressure — find the cause (overcharge, non-condensables, a failed condenser fan on a 110°F roof) rather than silencing the messenger. Non-condensables themselves are a Type II diagnostic: air in the system raises head pressure and discharge temperature exactly like overcharge, and the recovery-and-evacuation discipline from the refrigeration module is the cure.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "With post-1993 recovery equipment, a high-pressure appliance holding 150 lb must be recovered to:",
+        "choices": [
+          "10 inHg vacuum",
+          "0 psig",
+          "15 inHg vacuum",
+          "90% of charge"
+        ],
+        "answerIndex": 1,
+        "rationale": "Under 200 lb: 0 psig. At 200 lb or more: 10 inHg.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The same appliance holding 250 lb must be recovered to:",
+        "choices": [
+          "0 psig",
+          "4 inHg",
+          "10 inHg vacuum",
+          "25 inHg"
+        ],
+        "answerIndex": 2,
+        "rationale": "200 lb or more, modern equipment: 10 inches Hg vacuum.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 60 lb comfort-cooling system leaks at a calculated 40% annual rate. The lawful path is:",
+        "choices": [
+          "Top it off each spring as the customer requests",
+          "Leak repair with verification tests and records — it exceeds the 10% comfort-cooling threshold",
+          "Vent and recharge fresh",
+          "Add leak sealer and leave"
+        ],
+        "answerIndex": 1,
+        "rationale": "Above threshold and 50 lb, repair is mandatory, not a customer option.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "For a pressure test you reach for:",
+        "choices": [
+          "Oxygen, carefully",
+          "Shop compressed air",
+          "Dry nitrogen through a regulator, to the manufacturer's stated test pressure only",
+          "An unregulated nitrogen cylinder"
+        ],
+        "answerIndex": 2,
+        "rationale": "Nitrogen + regulator + nameplate limit. Oxygen with oil can explode; unregulated nitrogen exceeds 2,000 psig.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Air (non-condensables) trapped in a system produces:",
+        "choices": [
+          "Low head pressure and low discharge temperature",
+          "High head pressure and high discharge temperature, imitating overcharge",
+          "Low superheat only",
+          "No symptoms"
+        ],
+        "answerIndex": 1,
+        "rationale": "Non-condensables occupy condenser space and drive pressures up — cured by recovery and proper evacuation.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

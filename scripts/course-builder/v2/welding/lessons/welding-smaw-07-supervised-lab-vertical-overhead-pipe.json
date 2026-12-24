@@ -1,0 +1,101 @@
+{
+  "slug": "welding-smaw-07-supervised-lab-vertical-overhead-pipe",
+  "moduleSlug": "smaw-stick",
+  "title": "Supervised Shop Lab: SMAW Vertical, Overhead, and Pipe Introduction",
+  "type": "lesson",
+  "durationMinutes": 2400,
+  "objectives": [
+    "Produce vertical-up (3F/3G) and overhead (4F/4G) coupons meeting visual acceptance criteria",
+    "Run an E6010 open-root pass with controlled keyhole on plate and on a fixed pipe coupon (5G awareness)",
+    "Diagnose and correct out-of-position defects under instructor coaching"
+  ],
+  "keyTerms": [
+    {
+      "term": "5G position",
+      "definition": "Pipe fixed with its axis horizontal; the welder works flat, vertical, and overhead around the circumference — all positions in one joint."
+    },
+    {
+      "term": "6G position",
+      "definition": "Pipe fixed at 45°; the qualification position that, when passed, covers all positions for pipe."
+    },
+    {
+      "term": "Root pass",
+      "definition": "The first pass sealing the root of a groove joint; on open-root joints it is the most skill-critical pass."
+    },
+    {
+      "term": "Hot pass",
+      "definition": "The pass immediately following the root, run hot enough to burn out root slag and imperfections without blowing through."
+    },
+    {
+      "term": "Bevel (pipe)",
+      "definition": "The machined or ground end preparation on pipe, typically 30–37.5° per side with a 1/16-in. root face."
+    }
+  ],
+  "contentHtml": "<p>This is an <strong>in-person, supervised shop lab</strong> (40 hours across scheduled sessions) — the heart of the SMAW module. You will weld vertical-up and overhead coupons to the same visual standard as the flat/horizontal lab, then meet pipe: an E6010 open root on plate, and a fixed-position pipe coupon that introduces 5G. All work is instructor-observed and logged; sign-off is per series.</p>\n<p><strong>Series to complete:</strong></p>\n<ol>\n<li><strong>3F vertical-up fillet:</strong> T-joint, stringers then a controlled weave, E7018 1/8 in. at your derated setting; toes filled, no sag, no overlap.</li>\n<li><strong>3G vertical-up groove:</strong> single-V butt, 3/8-in. plate, root with backing or open-root per instructor assignment, fill and cap vertical-up. This coupon is a candidate for guided bend testing in Module 8.</li>\n<li><strong>4F/4G overhead:</strong> fillet and groove coupons from beneath; small stringers; full overhead PPE discipline observed.</li>\n<li><strong>Open-root plate:</strong> E6010 1/8 in. root pass on a V-groove with 1/16–3/32 in. root opening, whipping technique, keyhole control; hot pass with E7018, then fill/cap.</li>\n<li><strong>Pipe introduction (5G awareness):</strong> a fixed horizontal pipe coupon (6-in. schedule 40, wall ≈ 0.280 in.) with 37.5° bevels, 1/16-in. root face, 3/32-in. root opening: E6010 root welded around the full circumference — flat at the top, vertical on the sides, overhead at the bottom — with instructor coaching at each clock position. This is an awareness and fundamentals exercise, <em>not</em> a 6G qualification; Module 10 covers what certification actually requires.</li>\n</ol>\n<p><strong>Standards and coaching:</strong> same visual criteria as the flat/horizontal lab, plus position-specific checks (no sag or icicles at the root, tie-in at every clock-position transition on pipe). Expect the instructor to stop your arc mid-pass to correct angle or arc length — that interruption is the lab working as designed. Every stopped pass gets a log entry: what was corrected and what changed.</p>\n<p><strong>Safety emphasis:</strong> overhead work doubles down on Module 1 — leathers buttoned, bandana on, body out of the drip line, and no grinding above shoulder height without a face shield over glasses.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In 5G, the pipe is:",
+        "choices": [
+          "Rotated under a fixed torch",
+          "Fixed horizontally; the welder moves through flat, vertical, and overhead around it",
+          "Fixed at 45°",
+          "Vertical and rotated"
+        ],
+        "answerIndex": 1,
+        "rationale": "5G = pipe fixed, axis horizontal; all positions occur around the circumference. 6G is the 45° position.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The hot pass follows the root pass to:",
+        "choices": [
+          "Decorate the cap",
+          "Burn out root-pass slag and minor imperfections and add throat before fill passes",
+          "Cool the joint",
+          "Test the machine"
+        ],
+        "answerIndex": 1,
+        "rationale": "The hot pass cleans up the root and builds metal before filling.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Pipe bevel for the lab coupon is specified at 37.5° with a 1/16-in. root face and 3/32-in. opening. The root face (land) exists to:",
+        "choices": [
+          "Look neat",
+          "Support the root pass and prevent the edge from melting away (feather edges burn through)",
+          "Save electrode",
+          "Hold the gap"
+        ],
+        "answerIndex": 1,
+        "rationale": "The root face gives the arc metal to work against; a feather edge melts back and blows through.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "An instructor stops your arc mid-pass in this lab. The correct interpretation is:",
+        "choices": [
+          "You have failed the lab",
+          "Real-time correction is the designed coaching method; log what was corrected",
+          "Restart the whole coupon",
+          "Ignore it and continue the same way"
+        ],
+        "answerIndex": 1,
+        "rationale": "Mid-pass coaching stops are how supervised lab works; the correction goes in the log.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Root reinforcement hanging in icicles inside the pipe indicates:",
+        "choices": [
+          "Excellent penetration",
+          "Excess heat or slow travel at the root — a defect to correct, not a success",
+          "The pipe is too thin",
+          "Correct keyhole size"
+        ],
+        "answerIndex": 1,
+        "rationale": "Icicles/suck-back are root defects from heat and technique errors; a sound root is smooth and slightly crowned.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "SMAW (Stick) Theory & Lab"
+}

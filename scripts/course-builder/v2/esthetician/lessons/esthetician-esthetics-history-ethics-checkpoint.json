@@ -1,0 +1,189 @@
+{
+  "slug": "esthetician-esthetics-history-ethics-checkpoint",
+  "moduleSlug": "esthetics-history-ethics",
+  "title": "Checkpoint: Esthetics History & Professional Ethics",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Esthetics History & Professional Ethics",
+  "objectives": [
+    "Demonstrate recall of the core terms and figures from Esthetics History & Professional Ethics",
+    "Apply the safety and scope rules of Esthetics History & Professional Ethics to new situations",
+    "Identify personal weak areas in this module and restudy them before proceeding"
+  ],
+  "keyTerms": [
+    {
+      "term": "Esthetics",
+      "definition": "The branch of cosmetology devoted to skin health, skin care treatments, makeup, and hair removal."
+    },
+    {
+      "term": "Henna",
+      "definition": "A plant-based dye used since ancient Egypt to color skin, hair, and nails."
+    },
+    {
+      "term": "Kohl",
+      "definition": "A dark mineral pigment used in ancient Egypt to line the eyes, an early form of eye makeup."
+    },
+    {
+      "term": "Humectant",
+      "definition": "An ingredient that attracts water to the skin surface; honey, used since antiquity, is a natural example."
+    },
+    {
+      "term": "Day spa",
+      "definition": "A facility offering skin and body treatments without overnight accommodation, a model that expanded in the late 20th century."
+    },
+    {
+      "term": "Medical spa",
+      "definition": "A facility offering esthetic services under medical supervision; services there may exceed an esthetician's independent scope."
+    }
+  ],
+  "contentHtml": "<h2>Module Checkpoint: Esthetics History &amp; Professional Ethics</h2><p>This checkpoint verifies recall and judgment across every lesson in Esthetics History &amp; Professional Ethics before you move on. Work through the lesson summaries below, then answer at least 10 questions drawn from this module. A checkpoint score does not establish practical competence; your trainer's observation signs off live skills.</p><h3>Origins of Esthetics: From Ancient Practice to the Modern Spa</h3><p>Esthetics is one of the oldest personal-care occupations in the world. Egyptian records from roughly 3000 BCE describe kohl eye lining, henna coloring, and oil-based skin preparations made from castor, sesame, and moringa oils. Greek and Roman bath culture added steaming, exfoliation with sand and pumice, and massage with olive oil — the direct ancestors of the steaming, exfoliation, and massage steps in a modern facial. Understanding this lineage is not decoration: when a client asks why a treatment works, the esthetician who knows where the technique came from can explain what it does, what it does not do, and when it is not appropriate.</p><h3>Professional Ethics: Honesty, Scope, and the Client Relationship</h3><p>Ethics is what you do when no rule names the exact situation. Indiana law sets your scope; your employer's policies set facility rules; ethics governs the space in between — the recommendation you make when a product earns you commission, the finding you notice on a client's skin that is outside your scope to treat, the record you could quietly alter after a mistake. A working process keeps those moments consistent: stop, name the interests at stake, check law and policy, choose the option that protects the client first, and document what you did and why.</p><h3>Professional Image, Communication, and Staying Current (Competency P)</h3><p>Competency P of the signed Appendix A requires the apprentice to stay abreast of the latest industry trends, products, research, and treatments. That is a discipline, not a mood. Social platforms surface a new ingredient or device weekly; your license obliges you to slow that cycle down: identify the claim, find the primary source, check it against your scope and the manufacturer's own protocol, and only then decide. Professional image supports the same trust — clean, restrained presentation, nails and hair managed for treatment work, and communication that is factual, unhurried, and free of promises you cannot keep.</p><h2>Module Glossary</h2><ul><li><strong>Esthetics</strong> — The branch of cosmetology devoted to skin health, skin care treatments, makeup, and hair removal.</li><li><strong>Henna</strong> — A plant-based dye used since ancient Egypt to color skin, hair, and nails.</li><li><strong>Kohl</strong> — A dark mineral pigment used in ancient Egypt to line the eyes, an early form of eye makeup.</li><li><strong>Humectant</strong> — An ingredient that attracts water to the skin surface; honey, used since antiquity, is a natural example.</li><li><strong>Day spa</strong> — A facility offering skin and body treatments without overnight accommodation, a model that expanded in the late 20th century.</li><li><strong>Medical spa</strong> — A facility offering esthetic services under medical supervision; services there may exceed an esthetician's independent scope.</li><li><strong>Ethics</strong> — The principles of good character, proper conduct, and moral judgment that guide professional behavior.</li><li><strong>Scope of practice</strong> — The services a license legally permits the holder to perform; set by state law and rule, not by an employer.</li><li><strong>Confidentiality</strong> — The duty to keep client information, records, and conversations private except as the client authorizes or law requires.</li><li><strong>Informed consent</strong> — The client's agreement to a service after being told what it involves, its risks, and its alternatives.</li><li><strong>Conflict of interest</strong> — A situation where personal gain could improperly influence a professional recommendation.</li><li><strong>Professional boundary</strong> — A limit that keeps the practitioner-client relationship safe and appropriate, such as not treating one's own diagnosis or socializing into dual relationships.</li><li><strong>Professional image</strong> — The appearance, hygiene, and conduct a practitioner presents, which clients read as evidence of the care they will receive.</li><li><strong>Continuing education</strong> — Structured learning after licensure that keeps skills and knowledge current; requirements follow current Indiana rule.</li><li><strong>Evidence-based practice</strong> — Basing service and product decisions on verifiable evidence and manufacturer data rather than trend claims.</li><li><strong>Peer review</strong> — Evaluation of a claim or study by qualified practitioners or researchers in the same field.</li><li><strong>Trend cycle</strong> — The rapid rise and fall of popularity for techniques and ingredients, which is faster than the evidence cycle.</li></ul><p>Review any term or summary you cannot explain in your own words by returning to its lesson before attempting the checkpoint a second time.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Esthetics\"?",
+        "choices": [
+          "An ingredient that attracts water to the skin surface; honey, used since antiquity, is a natural example.",
+          "The branch of cosmetology devoted to skin health, skin care treatments, makeup, and hair removal.",
+          "A plant-based dye used since ancient Egypt to color skin, hair, and nails.",
+          "A dark mineral pigment used in ancient Egypt to line the eyes, an early form of eye makeup."
+        ],
+        "answerIndex": 1,
+        "rationale": "Esthetics: The branch of cosmetology devoted to skin health, skin care treatments, makeup, and hair removal.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Henna\"?",
+        "choices": [
+          "A plant-based dye used since ancient Egypt to color skin, hair, and nails.",
+          "The branch of cosmetology devoted to skin health, skin care treatments, makeup, and hair removal.",
+          "A dark mineral pigment used in ancient Egypt to line the eyes, an early form of eye makeup.",
+          "An ingredient that attracts water to the skin surface; honey, used since antiquity, is a natural example."
+        ],
+        "answerIndex": 0,
+        "rationale": "Henna: A plant-based dye used since ancient Egypt to color skin, hair, and nails.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Kohl\"?",
+        "choices": [
+          "A plant-based dye used since ancient Egypt to color skin, hair, and nails.",
+          "An ingredient that attracts water to the skin surface; honey, used since antiquity, is a natural example.",
+          "A dark mineral pigment used in ancient Egypt to line the eyes, an early form of eye makeup.",
+          "The branch of cosmetology devoted to skin health, skin care treatments, makeup, and hair removal."
+        ],
+        "answerIndex": 2,
+        "rationale": "Kohl: A dark mineral pigment used in ancient Egypt to line the eyes, an early form of eye makeup.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Humectant\"?",
+        "choices": [
+          "The branch of cosmetology devoted to skin health, skin care treatments, makeup, and hair removal.",
+          "A plant-based dye used since ancient Egypt to color skin, hair, and nails.",
+          "A dark mineral pigment used in ancient Egypt to line the eyes, an early form of eye makeup.",
+          "An ingredient that attracts water to the skin surface; honey, used since antiquity, is a natural example."
+        ],
+        "answerIndex": 3,
+        "rationale": "Humectant: An ingredient that attracts water to the skin surface; honey, used since antiquity, is a natural example.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Day spa\"?",
+        "choices": [
+          "A plant-based dye used since ancient Egypt to color skin, hair, and nails.",
+          "A dark mineral pigment used in ancient Egypt to line the eyes, an early form of eye makeup.",
+          "A facility offering skin and body treatments without overnight accommodation, a model that expanded in the late 20th century.",
+          "The branch of cosmetology devoted to skin health, skin care treatments, makeup, and hair removal."
+        ],
+        "answerIndex": 2,
+        "rationale": "Day spa: A facility offering skin and body treatments without overnight accommodation, a model that expanded in the late 20th century.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Medical spa\"?",
+        "choices": [
+          "A dark mineral pigment used in ancient Egypt to line the eyes, an early form of eye makeup.",
+          "A facility offering esthetic services under medical supervision; services there may exceed an esthetician's independent scope.",
+          "The branch of cosmetology devoted to skin health, skin care treatments, makeup, and hair removal.",
+          "A plant-based dye used since ancient Egypt to color skin, hair, and nails."
+        ],
+        "answerIndex": 1,
+        "rationale": "Medical spa: A facility offering esthetic services under medical supervision; services there may exceed an esthetician's independent scope.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Ethics\"?",
+        "choices": [
+          "The principles of good character, proper conduct, and moral judgment that guide professional behavior.",
+          "The branch of cosmetology devoted to skin health, skin care treatments, makeup, and hair removal.",
+          "A plant-based dye used since ancient Egypt to color skin, hair, and nails.",
+          "A dark mineral pigment used in ancient Egypt to line the eyes, an early form of eye makeup."
+        ],
+        "answerIndex": 0,
+        "rationale": "Ethics: The principles of good character, proper conduct, and moral judgment that guide professional behavior.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Scope of practice\"?",
+        "choices": [
+          "The branch of cosmetology devoted to skin health, skin care treatments, makeup, and hair removal.",
+          "A plant-based dye used since ancient Egypt to color skin, hair, and nails.",
+          "A dark mineral pigment used in ancient Egypt to line the eyes, an early form of eye makeup.",
+          "The services a license legally permits the holder to perform; set by state law and rule, not by an employer."
+        ],
+        "answerIndex": 3,
+        "rationale": "Scope of practice: The services a license legally permits the holder to perform; set by state law and rule, not by an employer.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Confidentiality\"?",
+        "choices": [
+          "The branch of cosmetology devoted to skin health, skin care treatments, makeup, and hair removal.",
+          "A plant-based dye used since ancient Egypt to color skin, hair, and nails.",
+          "A dark mineral pigment used in ancient Egypt to line the eyes, an early form of eye makeup.",
+          "The duty to keep client information, records, and conversations private except as the client authorizes or law requires."
+        ],
+        "answerIndex": 3,
+        "rationale": "Confidentiality: The duty to keep client information, records, and conversations private except as the client authorizes or law requires.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Informed consent\"?",
+        "choices": [
+          "A plant-based dye used since ancient Egypt to color skin, hair, and nails.",
+          "A dark mineral pigment used in ancient Egypt to line the eyes, an early form of eye makeup.",
+          "The client's agreement to a service after being told what it involves, its risks, and its alternatives.",
+          "The branch of cosmetology devoted to skin health, skin care treatments, makeup, and hair removal."
+        ],
+        "answerIndex": 2,
+        "rationale": "Informed consent: The client's agreement to a service after being told what it involves, its risks, and its alternatives.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Conflict of interest\"?",
+        "choices": [
+          "A situation where personal gain could improperly influence a professional recommendation.",
+          "The branch of cosmetology devoted to skin health, skin care treatments, makeup, and hair removal.",
+          "A plant-based dye used since ancient Egypt to color skin, hair, and nails.",
+          "A dark mineral pigment used in ancient Egypt to line the eyes, an early form of eye makeup."
+        ],
+        "answerIndex": 0,
+        "rationale": "Conflict of interest: A situation where personal gain could improperly influence a professional recommendation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Checkpoint review — which statement correctly defines \"Professional boundary\"?",
+        "choices": [
+          "A plant-based dye used since ancient Egypt to color skin, hair, and nails.",
+          "A dark mineral pigment used in ancient Egypt to line the eyes, an early form of eye makeup.",
+          "A limit that keeps the practitioner-client relationship safe and appropriate, such as not treating one's own diagnosis or socializing into dual relationships.",
+          "The branch of cosmetology devoted to skin health, skin care treatments, makeup, and hair removal."
+        ],
+        "answerIndex": 2,
+        "rationale": "Professional boundary: A limit that keeps the practitioner-client relationship safe and appropriate, such as not treating one's own diagnosis or socializing into dual relationships.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-chemical-04-color-formulation-simulation",
+  "moduleSlug": "cosmetology-chemical-services",
+  "title": "Simulation: Color Formulation Lab",
+  "type": "simulation",
+  "durationMinutes": 120,
+  "hourCategory": "Chemical Services — Color, Perm, Relaxer",
+  "objectives": [
+    "Formulate for described clients end to end: levels, contributing pigment, developer, ratio and timing",
+    "Catch and correct formulation errors — hot roots, under-coverage, over-lift — before product is mixed",
+    "Write a complete, reproducible formula record for each simulated client"
+  ],
+  "keyTerms": [
+    {
+      "term": "Formula record",
+      "definition": "The complete written recipe: natural level, target, shades and amounts, developer volume, ratio, application order, timing, and result — the document that makes a color repeatable."
+    },
+    {
+      "term": "Virgin application vs. retouch",
+      "definition": "A first-time (virgin) application treats mid-shaft, then roots, then ends (because body heat speeds root processing); a retouch applies to new growth only, refreshing lengths briefly if needed."
+    },
+    {
+      "term": "Fill / filler",
+      "definition": "Replacing missing underlying pigment before coloring hair significantly darker — the step that prevents hollow, greenish or muddy dark results on previously lightened hair."
+    },
+    {
+      "term": "Hot roots",
+      "definition": "The defect in which scalp heat over-processes the root zone brighter than the lengths — prevented by virgin-application order."
+    },
+    {
+      "term": "Zone formulation",
+      "definition": "Mixing different formulas for zones with different starting points (virgin roots vs. colored lengths) within one service."
+    }
+  ],
+  "contentHtml": "<h2>Simulation: Color Formulation Lab</h2><p>This simulation is the color bar without the client risk. You will be handed described heads — a natural level, a target, a gray percentage, a porosity reading, a history — and you will build the full formula the way the last three lessons taught: contributing pigment at target, base family to control or enhance it, developer volume by levels of lift, ratio by the product line, timing by service and hair condition, application order by service type. Then the simulation will show you the result your formula produces, including the failures — and formulation failures are the lesson. A formula that lifts roots two levels brighter than lengths has taught you 'color does not lift color' more permanently than any paragraph.</p><p>Two application patterns recur in the scenarios and are worth fixing in memory now. A virgin application — first color on untreated hair — is applied to the mid-shaft first, away from the scalp, because body heat makes the first half-inch at the root process faster; roots are applied after the mid-shaft has a head start, and porous ends last of all, briefly. A retouch reverses the priority: new growth only, with lengths refreshed for the final minutes only if tone has faded. And when previously lightened hair goes significantly darker, the simulation will make you fill first — replace the missing warm pigment — or watch your rich brown land hollow and green.</p><p>Treat every scenario as a record-keeping exercise as well as a chemistry one. Your answer is not complete until it is a formula record another stylist could execute: natural level, target, shades with amounts, developer and ratio, application order, minutes, checks. In the salon, that record is what makes you a professional instead of a person with a good memory — and in this simulation, it is how your reasoning is graded.</p><h3>Procedure — work through it in this order</h3><ol><li>Read the scenario's analysis data first: natural level, target, gray %, porosity, history — before choosing any product.</li><li>State the contributing pigment at target and the base family decision (neutralize or enhance).</li><li>Choose developer by levels of lift; choose ratio by the product line; compute amounts for the hair quantity described.</li><li>Set application order (virgin mid-shaft-first, retouch new-growth-only, gray areas first) and timing with check points.</li><li>Write the complete formula record, then compare with the simulated result and diagnose any miss to its input.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In a virgin permanent-color application, product is applied to the mid-shaft BEFORE the roots because:",
+        "choices": [
+          "Roots are less important",
+          "Body heat at the scalp accelerates processing, so roots applied first would over-lift and over-brighten — hot roots",
+          "The mid-shaft is always more porous",
+          "It saves product"
+        ],
+        "answerIndex": 1,
+        "rationale": "Scalp heat speeds the root zone; mid-shaft first equalizes the processing across the head.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Previously lightened level 9 hair is to be colored to a rich level 5 brown without a filler. The predictable result is:",
+        "choices": [
+          "A perfect rich brown",
+          "A hollow, muddy or greenish result, because the warm pigment that level 5 needs was removed by lightening and never replaced",
+          "The color will not take at all",
+          "Extra shine"
+        ],
+        "answerIndex": 1,
+        "rationale": "Going significantly darker over lightened hair requires filling — replacing the missing underlying pigment first.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A complete formula record must include all of the following EXCEPT:",
+        "choices": [
+          "Natural level and target level/tone",
+          "Developer volume and mixing ratio",
+          "The client's opinion of the salon's music",
+          "Application order and processing time"
+        ],
+        "answerIndex": 2,
+        "rationale": "A formula record is the reproducible recipe: levels, shades/amounts, developer, ratio, order, timing, result.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Simulation client: natural level 6, 50% gray, target level 6 natural brown, average porosity. The sound formula core is:",
+        "choices": [
+          "Fashion shade only, 10 volume, 20 minutes",
+          "At least half natural (N) series at level 6 with a fashion reflect added, 20-volume developer, gray areas first, full 35–45 minutes",
+          "40 volume, 15 minutes",
+          "Lightener first, then tone"
+        ],
+        "answerIndex": 1,
+        "rationale": "Gray coverage: ≥50% natural series at target, 20 volume, gray first, full timing.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Simulation client: level 7 previously colored lengths, virgin level 5 roots, target an even level 7. The plan must recognize:",
+        "choices": [
+          "One tint formula over everything will even it out",
+          "The lengths' artificial pigment cannot be lifted by tint; the service is planned separately for roots (lift to 7) and lengths (deposit/refresh only)",
+          "40 volume on the lengths will lift the old color out",
+          "Heat will equalize the two zones"
+        ],
+        "answerIndex": 1,
+        "rationale": "Color does not lift color. Zones with different starting points get different formulas by design.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "scenario-sim",
+    "simId": "cosmetology-color-formulation-lab"
+  }
+}

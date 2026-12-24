@@ -1,0 +1,949 @@
+{
+  "title": "Prestige Elevation Nail Technology Apprenticeship Workbook v2",
+  "slug": "nail-technician-workbook-v2",
+  "sections": [
+    {
+      "sectionNumber": 1,
+      "title": "Welcome to Nail Technology: Sanitation From Day One",
+      "unit": "Introduction & Sanitation",
+      "pdfPage": 1,
+      "lessonSlug": "nail-v2-01-welcome-sanitation-first",
+      "teaching": "This opening section sets the terms of your whole apprenticeship, so learn them as facts, not slogans. You are a Manicurist apprentice under RAPIDS 2090CB: 19 competencies (A\u2013S) and 210 hours of related instruction, a 500-hour probationary period, a 1:1 apprentice-to-mentor ratio, and a wage that steps from $7.50 to $15.00 as competencies are signed off. Competency A \u2014 clean and sanitize tools and work environment \u2014 comes first because every other competency is performed at a station a client must be able to trust. The station habit is clean/dirty separation: disinfected implements in a closed clean container, fresh single-use items sealed until use, used items straight into a labeled used-tool container, surfaces cleaned then disinfected for the product's full label contact time, and 20-second handwashing before and after every client. Write these numbers into your notebook; your mentor will check for them from your first shift.",
+      "prompts": {
+        "explain": "Explain, in your own words, how the 19 competencies and the 210 RTI hours fit together in your apprenticeship, and why the standard makes sanitation competency A instead of a later topic.",
+        "checklist": [
+          "Wash hands 20 seconds with soap before the client is seated",
+          "Confirm disinfected implements are in the closed, labeled clean container",
+          "Confirm fresh single-use files, buffers and sticks are still sealed",
+          "Place the labeled used-tool container within reach on the dirty side",
+          "Clean then disinfect the table surface for the product's full label contact time"
+        ],
+        "practice": "Set up a complete nail station from empty, narrating each step aloud, then break it down in the correct order. Have a partner check your clean/dirty separation with this section's checklist.",
+        "scenario": "Your first client of the day arrives early and is already seated while a used buffer from a practice session is still on the towel. Walk through exactly what you do and say before any service begins."
+      }
+    },
+    {
+      "sectionNumber": 2,
+      "title": "Checkpoint: Introduction & Sanitation",
+      "unit": "Introduction & Sanitation",
+      "pdfPage": 2,
+      "lessonSlug": "nail-v2-02-checkpoint-introduction",
+      "teaching": "Use this checkpoint section to lock the numbers of your apprenticeship into memory before technique training begins. Nineteen competencies, 210 RTI hours, wages stepping $7.50 \u2192 $8.00 \u2192 $8.50 \u2192 $9.00 \u2192 $10.00 \u2192 $15.00 at 4, 8, 12, 16 and 19 competencies, a 500-hour probationary period and a 1:1 ratio \u2014 these come from the signed Appendix A, and they are the numbers you quote if anyone asks about your program. The checkpoint also re-tests the station routine because it is the routine you will repeat thousands of times: clean before disinfect, full label contact time, porous items discarded, used tools contained, hands washed 20 seconds. If any checkpoint question surprised you, re-read the first lesson before continuing; everything later assumes this foundation.",
+      "prompts": {
+        "explain": "Explain why the apprenticeship puts exact numbers \u2014 hours, wages, probation, ratio \u2014 in a signed standard instead of leaving them to each salon's preference.",
+        "checklist": [
+          "Recite the wage at 0, 4, 8, 12, 16 and 19 competencies without looking",
+          "State the RTI total and the probationary hours",
+          "List three single-use items at a nail station",
+          "State the two-step order for surfaces: clean, then disinfect",
+          "Name where used implements go immediately after service"
+        ],
+        "practice": "From memory, write the full station setup and breakdown sequence in order, then perform it once at a real station and compare your written sequence against what you actually did.",
+        "scenario": "A fellow apprentice says the wage reaches $15.00 after 12 competencies and that probation is 250 hours. Correct both errors with the signed numbers and say where those numbers live."
+      }
+    },
+    {
+      "sectionNumber": 3,
+      "title": "History & Overview of Nail Technology",
+      "unit": "History & Overview of Nail Technology",
+      "pdfPage": 3,
+      "lessonSlug": "nail-v2-03-history-of-nail-technology",
+      "teaching": "History matters in this trade because every product on your station exists to solve a problem an earlier generation named. Henna and nail guards made nails a status signal; 1920s lacquer, adapted from automotive paint, made color durable and mass-market; dental acrylics gave the industry liquid-and-powder strength in the mid-1900s; light-cured gels in the 1980s and soak-off gel polish after 2010 traded strength for wear time and removal control; dip systems followed the same search. Licensure and registered apprenticeship are the professional half of the same story: as chemistry got stronger, states required training and examination, and the informal guild model became a signed standard with wages, hours and competencies. When you reach Module 7 you will meet acrylic, gel and dip as living systems \u2014 this section is your map of why all three exist.",
+      "prompts": {
+        "explain": "Explain how one material problem \u2014 for example, polish that chipped in two days \u2014 drove a specific development in nail technology history, naming the era and the system it produced.",
+        "checklist": [
+          "Place henna nail staining, lacquer, acrylic, gel and dip in correct chronological order",
+          "Name the field acrylic chemistry was adapted from",
+          "Name the Indiana agency that licenses manicurists",
+          "State what RAPIDS registers versus what the state licenses"
+        ],
+        "practice": "Build a one-page timeline of nail technology with at least eight dated entries from this lesson, and annotate each with the client problem it solved.",
+        "scenario": "A client says, 'Nail salons have only existed for about twenty years, right?' Correct her with three specific milestones from the trade's history, in a friendly, professional way."
+      }
+    },
+    {
+      "sectionNumber": 4,
+      "title": "Professional Image, Ethics & Career Paths in Nail Technology",
+      "unit": "History & Overview of Nail Technology",
+      "pdfPage": 4,
+      "lessonSlug": "nail-v2-04-professional-image-careers",
+      "teaching": "This section covers the professional half of the trade: how you present, how you get paid, and where the ethical lines sit. Image is specific \u2014 hair secured, phone away, no food at the station, your own nails short and clean, station set before the client arrives. Pay models differ in who carries the risk: employees trade a percentage of each service (commonly 40\u201360% commission structures) for supplied clients, products and withheld taxes, while booth renters pay fixed weekly rent and keep their prices and profit \u2014 and their tax and supply obligations. Ethics are where licenses are lost quietly: photographing a client without written consent, repeating client information, or claiming a product 'cures' a condition are all violations of trust and, for medical claims, of scope. Your rule for the whole program: if a claim or a service needs the words 'I think it's fine,' stop and ask your mentor.",
+      "prompts": {
+        "explain": "Explain the practical difference between working as a commissioned employee and renting a booth \u2014 who pays for products, who sets prices, and who carries slow-week risk in each model.",
+        "checklist": [
+          "Hair secured and own nails short, clean and unpolished or neatly kept",
+          "Phone silenced and out of the service area",
+          "No food or drink at the station",
+          "Station fully set before the client is seated",
+          "Consent form available before any client photo"
+        ],
+        "practice": "Write two versions of a social-media caption for a nail photo: one that violates confidentiality/scope rules and one corrected version. Label exactly what you changed and why.",
+        "scenario": "A client offers you $20 extra to post her nails on your page tonight and 'just say the oil cured her peeling nails.' Identify the two separate problems in her request and how you respond to each."
+      }
+    },
+    {
+      "sectionNumber": 5,
+      "title": "Checkpoint: History & Overview",
+      "unit": "History & Overview of Nail Technology",
+      "pdfPage": 5,
+      "lessonSlug": "nail-v2-05-checkpoint-history-overview",
+      "teaching": "This checkpoint section asks you to hold two kinds of knowledge at once: the trade's timeline and its professional rules. Timeline anchors: henna in ancient Egypt; nail guards in Ming China; Mary Cobb's 1878 New York manicure business; 1920s lacquer from automotive paint chemistry; mid-century acrylics from dentistry; 1980s gels; post-2010 soak-off gel polish and 2010s dip systems. Professional anchors: Indiana licensure through the Professional Licensing Agency exists for public protection; employees work for wage or commission with supplies provided, renters pay fixed rent and carry their own taxes, supplies and slow weeks; client photos need written consent; disease claims are never yours to make. If you can explain both sets of anchors without notes, you are ready for the science modules.",
+      "prompts": {
+        "explain": "Explain how the arrival of stronger chemistry (acrylics, then gels) made licensure and formal training more necessary, not less, using two milestones from the timeline.",
+        "checklist": [
+          "Order these correctly: lacquer, henna, gel polish, acrylic, dip",
+          "Name who licenses Indiana manicurists",
+          "State one duty a renter has that an employee does not",
+          "State the consent rule for client photos",
+          "Give one example of an out-of-scope medical claim"
+        ],
+        "practice": "Draft your own one-paragraph professional bio for a salon website: training status (apprentice, RAPIDS 2090CB), services you are learning, and one honest sentence about mentor supervision.",
+        "scenario": "A salon offers you a booth at a weekly rent before you are licensed, saying you can 'practice on paying clients under the table.' Explain, using this module's content, why you must refuse."
+      }
+    },
+    {
+      "sectionNumber": 6,
+      "title": "Infection Control Principles: Pathogens, Transmission & the Chain of Infection",
+      "unit": "Sanitation, Disinfection, & State Board Regulations",
+      "pdfPage": 6,
+      "lessonSlug": "nail-v2-06-infection-control-principles",
+      "teaching": "Everything in this 40-hour subject rests on three ideas from this section. First, know your organisms: staph and Pseudomonas bacteria, the bloodborne viruses HBV/HCV/HIV (HBV survives at least 7 days on a dry surface), and fungi that cause tinea and fungal nails. Second, think in chains: pathogen, reservoir, exit, transmission, entry, host \u2014 and be able to name which link each salon habit breaks. Single-use files destroy reservoirs; handwashing blocks transmission; not cutting living tissue keeps the entry portal closed. Third, keep the levels straight: cleaning removes debris and always comes first, disinfection kills most vegetative pathogens on non-porous items at full label contact time, and sterilization \u2014 steam at 121\u00b0C and 15 psi per manufacturer \u2014 is the only process that kills spores. Technicians who can say which level a task needs, and why, are the ones mentors trust with clients.",
+      "prompts": {
+        "explain": "Explain the chain of infection using a used nail file as the example, and name one salon practice that breaks each of three different links.",
+        "checklist": [
+          "Name the three bloodborne viruses covered by salon exposure rules",
+          "State how long HBV can survive on a dry surface",
+          "Give the autoclave reference: 121\u00b0C, 15 psi, manufacturer time",
+          "State why cleaning must come before disinfection",
+          "Name the organism behind green nail discoloration"
+        ],
+        "practice": "Take five items from a nail station (porous file, metal nipper, plastic brush, glass file, foot-bath surface) and write the correct decontamination level and process for each, with the reason.",
+        "scenario": "A client lifts her enhancement at home, sees a green spot, and asks you to 'just cover it with new product.' Using the organism knowledge from this lesson, explain what the green likely is and what you will and will not do."
+      }
+    },
+    {
+      "sectionNumber": 7,
+      "title": "Bloodborne Pathogens & the Exposure-Incident Procedure",
+      "unit": "Sanitation, Disinfection, & State Board Regulations",
+      "pdfPage": 7,
+      "lessonSlug": "nail-v2-07-bloodborne-pathogens-exposure",
+      "teaching": "Blood events at the nail table are rare and completely procedural \u2014 that is the point of this section. OSHA's Bloodborne Pathogens standard (29 CFR 1910.1030) gives the salon homework: a written exposure control plan, training, and a free HBV vaccination offer within 10 working days of assignment. Your homework is the incident sequence, in order: stop the service, glove up, wash the wound with soap and water, antiseptic and bandage, pull every blood-contacted item out of service (single-use to sharps/biohazard, metal to cleaning and sterilization), disinfect the area with an HBV/HIV-effective product for its full contact time, and document and report the same day. Standard precautions remove the guesswork: all blood is treated as infectious, every time. The two career-level errors are continuing a service over broken skin and hiding an incident \u2014 both convert a manageable event into a health and licensing problem.",
+      "prompts": {
+        "explain": "Explain standard precautions to a new apprentice: what the rule is, why 'I know this client' is not an exception, and which two bloodborne viruses besides HIV it protects against.",
+        "checklist": [
+          "Stop the service and set implements down",
+          "Gloves on before touching the wound area",
+          "Wash wound with soap and water; antiseptic and bandage",
+          "Blood-contacted items removed from service for correct processing",
+          "Area disinfected with an HBV/HIV-effective product, full contact time",
+          "Incident documented and reported to mentor/manager the same day"
+        ],
+        "practice": "Write out the exposure-incident sequence from memory as a numbered list, then role-play it with a partner using a simulated cut (red gel on a practice finger), timed from 'stop' to 'documented.'",
+        "scenario": "You nick your own finger with a nipper while a client's hand is in the soak bowl. Whose blood procedure applies, what do you do first, and what must the salon offer you afterward?"
+      }
+    },
+    {
+      "sectionNumber": 8,
+      "title": "Cleaning, Disinfection & Implement Processing: The Full Workflow",
+      "unit": "Sanitation, Disinfection, & State Board Regulations",
+      "pdfPage": 8,
+      "lessonSlug": "nail-v2-08-cleaning-disinfection-implements",
+      "teaching": "This is the workflow section for competency A, and it is deliberately mechanical: pre-clean, wash with detergent, rinse, dry completely, immerse fully in an EPA-registered disinfectant mixed exactly to label for the full contact time (10 minutes is the common immersion standard), remove with tongs, dry, store in the closed clean container. The math matters as much as the motions: a 2-oz-per-gallon quat is a 1:64 dilution, so a quart takes 0.5 oz \u2014 and doubling the concentrate is label misuse, not extra safety. Special cases follow one logic: if water or debris can hide inside it (whirlpool foot baths), the written circulation procedure rules; if it is porous (files, buffers, sticks, sanding bands), it is one client and out; if it cannot be cleaned and disinfected, it cannot be reused. Spraying a porous item is the classic beginner's error this section exists to kill.",
+      "prompts": {
+        "explain": "Explain why 'stronger is better' is false for disinfectant mixing \u2014 what over-concentration does to implements, to people, and to the product's legal label claims.",
+        "checklist": [
+          "Pre-clean debris from implements before washing",
+          "Wash with detergent, rinse, and dry completely",
+          "Mix disinfectant exactly to label dilution",
+          "Immerse fully, jar covered, for the full contact time",
+          "Remove with tongs or gloved hands; store in closed clean container",
+          "Foot bath drained, cleaned and disinfected per written procedure, log signed"
+        ],
+        "practice": "Mix a quart of quat solution from a 2-oz-per-gallon concentrate, showing your dilution math in writing, then process a set of used practice implements through the full five-step workflow.",
+        "scenario": "Your coworker tops off yesterday's disinfectant jar with fresh concentrate 'to save time' and drops in a wet nipper. Name every rule broken in that one action and the correct process."
+      }
+    },
+    {
+      "sectionNumber": 9,
+      "title": "Chemical Safety, SDS, Ventilation & Indiana Board Regulations",
+      "unit": "Sanitation, Disinfection, & State Board Regulations",
+      "pdfPage": 9,
+      "lessonSlug": "nail-v2-09-chemical-safety-board-regulations",
+      "teaching": "Chemical safety is a system, not a spray bottle: SDS knowledge, labeling, storage, and ventilation, all sitting under Indiana's establishment rules. Learn the SDS as a tool you actually open \u2014 Section 2 hazards, Section 4 first aid (chemical eye exposure means flushing with water, commonly 15 minutes), Section 7 handling and storage, Section 8 exposure controls. Labeling discipline is absolute: original containers, labeled secondary containers, flammables away from heat, nothing chemical near food. Ventilation means capture at the source \u2014 a table vent and dust collector where filing happens, and a properly fitted N95-class mask for heavy removal work. Two Indiana anchors: MMA monomer is prohibited, and 820 IAC is where the sanitation and establishment rules you are learning actually live. When a salon habit and a written rule disagree, the written rule wins and the habit gets reported to your mentor.",
+      "prompts": {
+        "explain": "Explain how you would find, in under a minute, what to do if monomer splashed into a client's eye \u2014 name the document, the section, and the action it directs.",
+        "checklist": [
+          "Locate the SDS file for every product on your station",
+          "Verify every container, including decanted ones, is labeled",
+          "Check flammables are stored away from heat sources",
+          "Confirm the table vent and dust collector run during filing",
+          "Confirm no MMA monomer is present anywhere in the product stock"
+        ],
+        "practice": "Pick three products from the training station and write, for each: its Section 2 hazard summary, its Section 4 eye-exposure first aid, and its storage requirements \u2014 all from the actual SDS.",
+        "scenario": "You find an unlabeled squeeze bottle that smells like monomer in a salon where you are training, next to a jar of liquid a senior tech calls 'the strong stuff \u2014 MMA, works great.' Describe your actions and the rules behind each one."
+      }
+    },
+    {
+      "sectionNumber": 10,
+      "title": "Simulation: Nail Station Sanitation Lab",
+      "unit": "Sanitation, Disinfection, & State Board Regulations",
+      "pdfPage": 10,
+      "lessonSlug": "nail-v2-10-sim-nail-station-lab",
+      "teaching": "Treat this simulation section as a rehearsal log for competency A. The scenarios are the real failure modes of salon sanitation: time pressure against a disinfectant's contact time, a porous item that 'looks clean,' a bath mixed by eye instead of by measure, an early client and an unfinished foot-bath cycle, a blood event in the middle of cuticle work. The scored behavior is never speed \u2014 it is sequence: stop, contain, reprocess or replace, document when blood is involved. After the simulation, the valuable artifact is your decision audit: the places where instinct and procedure disagreed are exactly the places your mentor should watch when you work on real clients. Write those down honestly; a simulation mistake costs nothing, and hiding it wastes the one free lesson it offered.",
+      "prompts": {
+        "explain": "Explain why the simulation scores sequence over speed, using one scenario where going faster would have broken a rule.",
+        "checklist": [
+          "Complete the simulation without skipping scenario text",
+          "Record every scenario where your first instinct differed from the taught procedure",
+          "Name the rule that governed the correct choice in each case",
+          "Bring the audit list to your next mentor check-in"
+        ],
+        "practice": "Re-run your weakest simulation scenario at a real station as a physical drill: set the scene, talk through each step aloud in order, and have a partner verify against the written procedure.",
+        "scenario": "In the simulation you seated a client before the foot-bath cycle finished because she was in a hurry. Write what you would say to that client in a real salon to hold the contact time without losing her booking."
+      }
+    },
+    {
+      "sectionNumber": 11,
+      "title": "Checkpoint: Sanitation, Disinfection & State Board Regulations",
+      "unit": "Sanitation, Disinfection, & State Board Regulations",
+      "pdfPage": 11,
+      "lessonSlug": "nail-v2-11-checkpoint-sanitation-regulations",
+      "teaching": "This checkpoint closes the largest subject in your related instruction, so use the section to consolidate rather than cram. Organize the 40 hours into four drawers: organisms and the chain of infection; the three decontamination levels and the five-step implement workflow; bloodborne-pathogen procedure, from standard precautions to documentation; and chemical/regulatory safety \u2014 SDS sections, dilution math, ventilation, MMA prohibition, and 820 IAC. If you can open any drawer and produce its numbers (7 days, 121\u00b0C, 1:64, 10 minutes, 10 working days, three-quarters full) without hesitation, the knowledge layer of competency A is yours. What remains is what only the salon can give you: a mentor watching the workflow in your hands until it is automatic.",
+      "prompts": {
+        "explain": "Explain the four-drawer organization of this module (organisms, decontamination, bloodborne procedure, chemical/regulatory) and give the key number that anchors each drawer.",
+        "checklist": [
+          "State HBV surface survival and the autoclave reference numbers",
+          "Perform the quat dilution for a quart and a half-gallon from memory",
+          "Recite the blood-event sequence in order",
+          "Name the SDS sections for hazards, first aid, storage and PPE",
+          "State the sharps-container replacement rule"
+        ],
+        "practice": "Run the full implement workflow on a training set while a partner times your immersion and checks each step against the workflow list; swap roles and repeat.",
+        "scenario": "An inspector asks why your disinfectant jar is dated and timed. Explain, citing label law and contact time, what the date and timer prove about your salon's practice."
+      }
+    },
+    {
+      "sectionNumber": 12,
+      "title": "Nail Structure & Growth: Matrix, Plate, Bed and How Nails Grow",
+      "unit": "Nail Anatomy & Disorders",
+      "pdfPage": 12,
+      "lessonSlug": "nail-v2-12-nail-structure-growth",
+      "teaching": "Anatomy is the subject that turns technique into judgment, so learn the nail unit as a working machine. The matrix manufactures the plate \u2014 injure it and the defect grows out for months or permanently. The plate itself is about 100 layers of dead keratin: protective, slightly porous, and the surface every product bonds to. Under it, the bed feeds and feels; at the base, the living eponychium (never cut) sheds the dead cuticle (gently lifted); at the tip, the hyponychium seals the underside. Growth rates are service math: fingernails ~3 mm per month and full replacement in 4\u20136 months, toenails ~1 mm per month and 12\u201318 months. Every later rule \u2014 light pressure over the lunula, no cutting living tissue, realistic timelines for growing out damage \u2014 is this section applied. If you can draw the unit from memory and label all seven parts, you own the foundation of the 25-hour anatomy subject.",
+      "prompts": {
+        "explain": "Explain, using the matrix and growth rate, why a client whose nail was crushed at the base in January may still see a ridge in May \u2014 and why you cannot 'fix' it with product.",
+        "checklist": [
+          "Draw and label: matrix, plate, bed, lunula, eponychium, cuticle, hyponychium, free edge",
+          "State fingernail and toenail monthly growth rates",
+          "State full replacement times for finger and toe",
+          "Name the structure that must never be cut and the one that may be lifted",
+          "Name the seal under the free edge and its function"
+        ],
+        "practice": "On a diagram or a partner's hand, point to each part of the nail unit and state one service rule that part creates (for example: lunula \u2014 lighter pressure). Cover all seven parts.",
+        "scenario": "A client asks you to 'cut the cuticle right back' for a cleaner look, pointing at the living fold. Explain, in anatomy terms she can understand, what that fold is and what you will do instead."
+      }
+    },
+    {
+      "sectionNumber": 13,
+      "title": "Anatomy of the Hand, Arm & Skin Essentials for Nail Technicians",
+      "unit": "Nail Anatomy & Disorders",
+      "pdfPage": 13,
+      "lessonSlug": "nail-v2-13-anatomy-hand-arm-skin",
+      "teaching": "This section gives you the anatomy under the service. The hand runs on 27 bones and on forearm muscles whose tendons cross the wrist \u2014 which is why massage follows muscle direction, why wrists stay neutral (yours for a 30-year career, the client's for comfort and nerve safety), and why the carpal tunnel area gets no deep pressure. Skin is the organ you actually work on: a vessel-free epidermis you may cosmetically touch, and a living dermis beneath that feels, bleeds, reacts and heals. Thin aging skin, slow-healing diabetic skin and arthritic joints are not footnotes \u2014 they change pressure, positioning and service selection, and they return in the pedicure lesson where the stakes are highest. Learn to see the hand as structures with limits, and your technique will automatically become safer.",
+      "prompts": {
+        "explain": "Explain why the muscles that move your fingers being in your forearm matters for how you position and massage a client's hand.",
+        "checklist": [
+          "Count the hand's bones by group: 8 + 5 + 14",
+          "Name the two forearm muscle groups and their actions",
+          "State which skin layer has nerves and vessels",
+          "Describe correct handling for an arthritic hand",
+          "State the wrist position rule for technician and client"
+        ],
+        "practice": "On your own hand, trace the flexor and extensor tendon paths from forearm to fingertips, then practice supporting a partner's hand in neutral wrist position for a mock service.",
+        "scenario": "A client with arthritis asks for 'a really deep hand massage to loosen the joints.' Explain what you can safely offer and what you will not do, using anatomical reasons."
+      }
+    },
+    {
+      "sectionNumber": 14,
+      "title": "Nail Disorders: Recognize, Describe, and Work Within Scope",
+      "unit": "Nail Anatomy & Disorders",
+      "pdfPage": 14,
+      "lessonSlug": "nail-v2-14-nail-disorders",
+      "teaching": "Disorders are the everyday judgment calls of nail work, and this section teaches the line between 'service with modification' and 'stop.' Onycholysis (plate lifting from the bed) means short, dry and not sealed under product; leukonychia (white spots) and Beau's lines (grooves from a growth interruption) are history recorded in keratin \u2014 they grow out at 3 mm a month and are noted, not treated; brittle splitting responds to oil, shorter length and gentler chemistry over months; hangnails are trimmed at the dead strip only. The one discoloration that changes the conversation is a new, single-nail, changing dark band: always referred, promptly, because the rare cause is serious. Underneath every example sits the recording rule \u2014 observations in factual language, never diagnoses. 'White opaque area, distal third' is a professional chart entry; 'client has onycholysis' is practicing medicine without a license.",
+      "prompts": {
+        "explain": "Explain why sealing a full enhancement over an onycholytic nail is the wrong service, tracing the chain from lift to moisture to bacterial growth.",
+        "checklist": [
+          "Define onycholysis, leukonychia and Beau's lines in one line each",
+          "State the service rule for a lifted nail",
+          "State the growth-out timeline for a white spot at the cuticle (about 4\u20136 months)",
+          "Write one observation-only chart entry for a disorder",
+          "Name the discoloration finding that is always referred"
+        ],
+        "practice": "From photo cards or trainer examples, sort eight nail findings into three piles \u2014 service normally, service with modification, refer out \u2014 and defend each placement in one sentence.",
+        "scenario": "A regular client insists her lifted, slightly green-tinged thumbnail is 'just a bruise' and wants a full set over it. Explain what you observe, what you will not do, and the referral you recommend."
+      }
+    },
+    {
+      "sectionNumber": 15,
+      "title": "Nail & Skin Diseases and the Refer-Out Rules",
+      "unit": "Nail Anatomy & Disorders",
+      "pdfPage": 15,
+      "lessonSlug": "nail-v2-15-nail-diseases-refer-out",
+      "teaching": "This section draws the brightest line in the course: diseases are referred, never serviced. Burn in the presentations \u2014 onychomycosis (thick, yellow-brown, crumbly), paronychia (red, swollen, tender fold, sometimes pus), tinea (scaling, itching, cracking), warts (viral, rough, contagious), and the exception that proves the rule, nail psoriasis (pitting and lifting, not contagious, but fragile). The salon dangers are practical: filing a fungal nail aerosolizes and spreads debris, soaking tinea seeds the foot bath, and covering disease with product hides its progression while your name is on the service. The referral conversation is four moves \u2014 describe factually, decline within scope, direct to a physician or podiatrist, leave the door open \u2014 delivered without a diagnosis, a drug recommendation, or embarrassment. In a diabetic client, foot infection signs are not routine referrals; they are urgent.",
+      "prompts": {
+        "explain": "Explain why 'just polish, no filing' is still the wrong answer for a suspected fungal toenail \u2014 name two distinct risks that remain even without filing.",
+        "checklist": [
+          "List the five disease presentations from this lesson with one visual cue each",
+          "State the absolute rule for infected or inflamed tissue",
+          "Recite the four moves of the referral conversation",
+          "State why diabetic foot infection signs are urgent",
+          "State what may never appear in a referral: a diagnosis or a drug recommendation"
+        ],
+        "practice": "Role-play the referral conversation twice: once for a suspected fungal toenail before a pedicure, once for an inflamed finger fold \u2014 partner scores you on describe/decline/direct/door-open.",
+        "scenario": "Your mentor is with another client when a walk-in with a swollen, pus-visible finger fold demands a manicure 'because my wedding is Saturday.' Handle the next five minutes correctly and completely."
+      }
+    },
+    {
+      "sectionNumber": 16,
+      "title": "Checkpoint: Nail Anatomy & Disorders",
+      "unit": "Nail Anatomy & Disorders",
+      "pdfPage": 16,
+      "lessonSlug": "nail-v2-16-checkpoint-anatomy-disorders",
+      "teaching": "Consolidate the anatomy subject into the handful of facts you will use daily. Structure: matrix produces, plate protects (~100 layers), bed nourishes and feels, eponychium lives (never cut), cuticle is dead (lift gently), hyponychium seals. Numbers: 3 mm a month for fingers, 1 mm for toes; 4\u20136 months and 12\u201318 months to replace. Judgment: disorders are recognized and managed inside scope \u2014 lift, spots, grooves, splits, hangnails; diseases are recognized and referred \u2014 fungus, infected folds, tinea, warts; and one finding, the new dark single-nail band, is referred every time without debate. Records stay observational. If this checkpoint exposed a weak spot, it will be in one of those three buckets \u2014 structure, numbers, or the disorder/disease line \u2014 and the fix is to re-read that one lesson, not the whole module.",
+      "prompts": {
+        "explain": "Explain the disorder/disease line to a new student: what makes a condition 'service with modification' versus 'refer out,' with one example of each from this module.",
+        "checklist": [
+          "Label the seven nail-unit parts on a blank diagram",
+          "State both growth rates and both replacement times",
+          "Sort six findings into disorder vs. disease correctly",
+          "Write one observation-only record entry",
+          "State the always-refer discoloration finding"
+        ],
+        "practice": "Create six flashcards \u2014 three disorders, three diseases \u2014 with the visual cue on the front and the correct action (proceed/modify/refer) on the back; drill with a partner until error-free.",
+        "scenario": "A client shows you a thumbnail with a brown band that 'appeared a few months ago and is getting wider.' She wants it covered with dark polish for a photo shoot. Give your complete, correct response."
+      }
+    },
+    {
+      "sectionNumber": 17,
+      "title": "Hand Tools Mastery: Clippers, Nippers, Pushers, Files & Buffers \u2014 With Grit Numbers",
+      "unit": "Proper Use of Tools: Clippers, Buffers & Cuticle Pushers",
+      "pdfPage": 17,
+      "lessonSlug": "nail-v2-17-hand-tools-mastery",
+      "teaching": "The tools subject is only five hours because the content is a ladder and a handful of angles \u2014 but you will use it in every service for your whole career. The grit ladder: 80\u2013100 for enhancement product only, 180 medium refining, 240 the natural-nail standard, 400+ for finishing; softer surface, higher number. Clippers: small bites, toenails straight across with a straight-edge clipper, corners never rounded. Nippers: dead hangnail strip only, tip of the jaw, tiny bites \u2014 bleeding means you left scope. Pushers: low angle, softened nail, small circles; steep force dents the plate over the matrix and the dent testifies for months. Care: metal is cleaned and disinfected; porous files, buffers and sticks are one client and out. Carry this section's ladder in your head and your hands will make fewer apologies.",
+      "prompts": {
+        "explain": "Explain the grit ladder as a rule about surfaces: why does the same hand motion that is correct with a 240-grit file become damage with a 100-grit file on a natural nail?",
+        "checklist": [
+          "Recite the grit ladder with one use per number",
+          "Demonstrate straight-across toenail trimming on a practice model",
+          "Show pusher angle on a softened practice nail",
+          "Sort ten station tools into disinfect vs. single-use",
+          "State the nipper scope limit in one sentence"
+        ],
+        "practice": "Shape five practice tips to the same oval using only a 240-grit file, then inspect under light for shredded edges; repeat one with a 180 and compare the edge quality.",
+        "scenario": "A senior tech tells you to 'just use the 100-grit on natural nails, it's faster, everyone does.' Respond professionally, citing what the coarse grit does to plate layers."
+      }
+    },
+    {
+      "sectionNumber": 18,
+      "title": "Checkpoint: Proper Use of Tools",
+      "unit": "Proper Use of Tools: Clippers, Buffers & Cuticle Pushers",
+      "pdfPage": 18,
+      "lessonSlug": "nail-v2-18-checkpoint-tools",
+      "teaching": "This short checkpoint protects the habits your hands will repeat most. If you remember nothing else: 240 is the natural-nail number, toenails go straight across, pushers stay low and gentle, nippers touch dead skin only, and porous tools die after one client. Each of those rules maps to a named injury when broken \u2014 shredded plate layers, ingrowns, matrix dents that grow out for a season, infections that start at a cut fold. Technique subjects later in the course (enhancements, e-file) reuse the same logic at higher speeds: match the abrasive to the surface, support the work, and stop at smooth. Tools are the cheapest place in the program to be exact, because the numbers are printed right on the file.",
+      "prompts": {
+        "explain": "Explain how one principle \u2014 match abrasive coarseness to surface softness \u2014 generates the grit ladder, the buffing limit, and the rule against coarse files on natural nails.",
+        "checklist": [
+          "Recite the grit ladder without notes",
+          "State the toenail trimming rule and its reason",
+          "State the pusher rule and the injury it prevents",
+          "State the nipper scope limit",
+          "Sort disinfect vs. discard for eight common tools"
+        ],
+        "practice": "Timed drill: shape, refine and finish one enhancement practice tip and one natural practice nail, calling out each grit before you pick it up; partner verifies each call.",
+        "scenario": "A client asks you to buff her natural nails 'extra shiny, like last time and the time before,' and her plates are visibly thinning. Explain the trade-off and offer the alternative you can do."
+      }
+    },
+    {
+      "sectionNumber": 19,
+      "title": "Client Consultation & Nail Analysis: The Service Before the Service",
+      "unit": "Manicure & Pedicure Techniques",
+      "pdfPage": 19,
+      "lessonSlug": "nail-v2-19-consultation-nail-analysis",
+      "teaching": "Consultation is the service before the service, and this section makes it a script you can run under pressure: goal first (what should these nails do for the next month?), health history second (diabetes, circulation, anticoagulants, allergies \u2014 acrylates above all \u2014 immune status, infections), nail and skin analysis third (all ten nails, folds, cuticle, skin, free edge, by sight and touch), and a stated decision fourth \u2014 proceed, modify with the modification named, or defer with the referral named. Three to five minutes buys you the information every technique lesson assumes you have. It also creates the record: factual observations, the agreed service, the agreed price, dated. Apprentices skip consultation because it feels like talk; professionals know it is the cheapest safety device in the salon and the moment the client decides whether to trust you.",
+      "prompts": {
+        "explain": "Explain why the goal question comes before the health history in the consultation order \u2014 what goes wrong when a technician recommends a system before hearing either.",
+        "checklist": [
+          "Ask the goal question before recommending anything",
+          "Ask about diabetes, circulation, blood thinners, allergies and infections",
+          "Inspect all ten nails plus folds and skin under good light",
+          "State the decision \u2014 proceed, modify, or defer \u2014 with its reason",
+          "Record observations, agreed service and price, dated"
+        ],
+        "practice": "Run the full four-part consultation on a partner playing a client with a hidden condition card (diabetes, acrylate allergy, a lifted nail). Score yourself on whether your questions found the condition before your 'service' began.",
+        "scenario": "A new client says 'just a basic manicure, same as everywhere' and resists questions. Explain, kindly and briefly, why you ask every client these questions \u2014 and complete the consultation anyway."
+      }
+    },
+    {
+      "sectionNumber": 20,
+      "title": "The Complete Basic Manicure: Full Procedure, Start to Finish",
+      "unit": "Manicure & Pedicure Techniques",
+      "pdfPage": 20,
+      "lessonSlug": "nail-v2-20-complete-basic-manicure",
+      "teaching": "This is the reference procedure for the basic manicure, and the workbook section exists so you can rehearse it until the sequence is automatic: consult and wash, remove polish by press-and-pull, shape dry at 240 grit, soak 3\u20135 minutes, lift cuticle at a low angle (nippers for dead hangnail strips only), cleanse away residue, massage, strip every trace of oil from the plate, then base, two thin three-stroke color coats with sealed edges, and top. Notice how many competencies ride inside one service \u2014 B, C, G, H, I, K \u2014 and how each step's number protects the next step's result: soak too long and polish loosens; skip plate prep and color peels; cut living tissue and the service becomes an incident. Sequence is not fussiness. In this trade, sequence is the product.",
+      "prompts": {
+        "explain": "Explain how the manicure's step order protects its own results \u2014 pick two pairs of steps where doing them out of order (or skipping the first) ruins the second.",
+        "checklist": [
+          "Consult, inspect, and wash both sets of hands",
+          "Remove polish by press-and-pull, not rubbing",
+          "Shape dry with a 240-grit file before soaking",
+          "Soak 3\u20135 minutes, fingertips only",
+          "Lift cuticle at a low angle; nippers on dead strips only",
+          "Remove all oil from the plate before base coat",
+          "Base, two thin color coats (three-stroke, sealed edges), top coat"
+        ],
+        "practice": "Perform the complete basic manicure on a partner or practice hand against a timer, narrating each step's purpose; target under 60 minutes as a trainee with zero skipped steps.",
+        "scenario": "A client is in a hurry and asks you to skip the soak and 'just push the cuticles back hard and polish.' Explain what you can safely shorten, what you will not skip, and why."
+      }
+    },
+    {
+      "sectionNumber": 21,
+      "title": "Pedicuring: The Complete Procedure, Diabetic Precautions & Contraindications",
+      "unit": "Manicure & Pedicure Techniques",
+      "pdfPage": 21,
+      "lessonSlug": "nail-v2-21-pedicuring-complete",
+      "teaching": "The pedicure section is where consultation, anatomy and disease knowledge all get spent at once. The procedure itself is a sequence \u2014 inspect before soaking, warm (96\u2013101\u00b0F) water for 5\u201310 minutes, straight-across toenails, gentle cuticle work, gradual callus filing on softened skin, exfoliation, massage that avoids varicose veins and tender areas, then polish over toe separators. The judgment layer is thicker here than anywhere else in basic services: diabetic clients get shorter lukewarm soaks, no cutting at all, gentle filing only and a deliberately low referral threshold, because impaired circulation, sensation and healing turn small injuries into ulcers; and the defer list \u2014 tinea, fungal nails, open breaks, infected ingrowns, recent surgery, one hot swollen leg \u2014 is memorized, not consulted. A technician who defers a pedicure correctly has performed the most valuable service of the day.",
+      "prompts": {
+        "explain": "Explain how one condition \u2014 diabetes \u2014 changes four separate pedicure steps, and trace each change back to circulation, sensation or healing.",
+        "checklist": [
+          "Inspect both feet, including between toes, before the soak",
+          "Test water temperature (96\u2013101\u00b0F) before feet enter",
+          "Trim toenails straight across, small bites, corners not rounded",
+          "Reduce callus by gradual filing only \u2014 no blades",
+          "Apply diabetic modifications when disclosed: short lukewarm soak, no cutting, low referral threshold",
+          "Check the defer list before starting: tinea, breaks, ingrown infection, one hot swollen leg"
+        ],
+        "practice": "Perform a full pedicure on a practice model or partner (cosmetic scope only), narrating each step and calling out the two inspection points \u2014 before the soak and before polish.",
+        "scenario": "A diabetic client with a small red, unbroken sore spot on her heel asks for 'the full pedicure, and really scrub that spot smooth.' Give your complete response: what you observe, what you will and will not do, and the referral you make."
+      }
+    },
+    {
+      "sectionNumber": 22,
+      "title": "Hand, Foot & Lower-Leg Massage and Exfoliation Boundaries",
+      "unit": "Manicure & Pedicure Techniques",
+      "pdfPage": 22,
+      "lessonSlug": "nail-v2-22-massage-exfoliation",
+      "teaching": "Massage and exfoliation are the parts of the service clients remember in their bodies, and both are governed by direction, pressure and restraint. Direction: limb strokes run toward the heart. Pressure: tissue-moving but never guarding-provoking, confirmed once with the client and believed. Restraint: no deep pressure behind the knee or over varicose veins, no work over broken or inflamed skin, no forcing arthritic joints, and no therapeutic claims \u2014 this is cosmetic massage inside competencies O and P. Exfoliation obeys the same logic: product and gentle mechanical action remove surface cells; the endpoint is smooth and pink, never raw; and cutting or shaving skin is not the manicurist's version of dead-skin removal under any salon custom. Master the gentle version and you will never need the aggressive one.",
+      "prompts": {
+        "explain": "Explain why 'toward the heart' is the rule for limb massage strokes, in terms a client could understand, and name two places pressure is reduced or avoided entirely.",
+        "checklist": [
+          "Open and close with effleurage toward the heart",
+          "Confirm pressure with the client once and adjust",
+          "Avoid deep pressure behind the knee and over varicose veins",
+          "Support arthritic joints; never force range of motion",
+          "Stop exfoliation at smooth and pink",
+          "Make no therapeutic or medical claims for the massage"
+        ],
+        "practice": "Perform a 5-minute hand-and-forearm massage and a 5-minute foot-and-lower-leg massage on a partner, narrating each movement type (effleurage, petrissage, friction) as you use it.",
+        "scenario": "A pedicure client with visible varicose veins asks for 'deep calf massage, really dig in.' Explain what you will do instead and why, without making her feel refused."
+      }
+    },
+    {
+      "sectionNumber": 23,
+      "title": "Simulation: 3D Nail Station \u2014 Plate, Cuticle, Cleanliness Zones & Used-Tool Container",
+      "unit": "Manicure & Pedicure Techniques",
+      "pdfPage": 23,
+      "lessonSlug": "nail-v2-23-sim-nail-station-3d",
+      "teaching": "Use this workbook section to fix the station map in your mind before your hands are busy. The 3D simulation trains four identifications: the plate and its zones (gentle over the lunula, working surface mid-plate, shaped free edge), the cuticle versus the living eponychium (lift one, never cut the other), the three cleanliness zones (clean, service, dirty \u2014 with one-way traffic), and the used-tool container (dirty side, within reach, used every time). Draw the station from memory after your simulation run and label the zones and the container; then compare your drawing with your actual training station and note any difference in where things live. The goal is a station you could set up in the dark, because on a busy Saturday your attention belongs on the client, not on hunting for the clean container.",
+      "prompts": {
+        "explain": "Explain the one-way traffic rule between cleanliness zones: why items may move clean \u2192 service \u2192 dirty freely but never back without full reprocessing.",
+        "checklist": [
+          "Identify plate, lunula zone and free edge in the simulation without hesitation",
+          "Identify cuticle and eponychium as separate targets",
+          "Place five items into correct cleanliness zones",
+          "Use the used-tool container on every simulated service",
+          "Draw the station map from memory after the run"
+        ],
+        "practice": "After the simulation, physically set up your training station to match the zone map, then have a partner deliberately misplace three items; find and correct each one, stating the zone rule it broke.",
+        "scenario": "Mid-service at a real station, you realize the used-tool container is across the room because another tech moved it. Describe what you do with the implement in your hand right now, and how you fix the station before the next client."
+      }
+    },
+    {
+      "sectionNumber": 24,
+      "title": "Checkpoint: Manicure & Pedicure Techniques",
+      "unit": "Manicure & Pedicure Techniques",
+      "pdfPage": 24,
+      "lessonSlug": "nail-v2-24-checkpoint-manicure-pedicure",
+      "teaching": "This checkpoint covers the two services every client will judge you by, so organize it as three layers. Layer one is sequence: consultation's four parts, the manicure's ten steps, the pedicure's eight \u2014 order is what makes results repeatable. Layer two is numbers: 240 grit, 3\u20135 minute manicure soak, 96\u2013101\u00b0F pedicure water for 5\u201310 minutes, two thin color coats, 4\u20136 week pedicure rebooking. Layer three is judgment: diabetic modifications, the defer list, massage pressure limits, and the one-hot-swollen-leg emergency. Most apprentices master layer one first and layer three last; the checkpoint weights them equally because clients experience them equally. Re-read by layer, not by lesson, when you review your misses.",
+      "prompts": {
+        "explain": "Explain the checkpoint's three layers (sequence, numbers, judgment) and give one example from each layer where an error changes a client outcome.",
+        "checklist": [
+          "Recite the manicure's ten steps in order",
+          "Recite the pedicure's eight steps in order",
+          "State all diabetic pedicure modifications",
+          "List the pedicure defer findings without notes",
+          "State the two no-deep-pressure massage zones"
+        ],
+        "practice": "Perform a manicure and a pedicure back-to-back on practice models while a partner checks steps against this section's lists; log every skipped or reordered step.",
+        "scenario": "A client books 'the works' but your inspection finds tinea between two toes and a healthy-looking set of toenails. Explain exactly which parts of her appointment happen today, which do not, and what you recommend."
+      }
+    },
+    {
+      "sectionNumber": 25,
+      "title": "Acrylic Liquid & Powder: Ratio, Beads, Apex & Sculpting on Forms (Competency F)",
+      "unit": "Nail Art & Specialty Services",
+      "pdfPage": 25,
+      "lessonSlug": "nail-v2-25-acrylic-liquid-powder-forms",
+      "teaching": "Acrylic is the system where this course's promise \u2014 technique with numbers \u2014 is tested hardest. Ratio: a medium-wet bead at roughly 1.5:1 liquid to powder, glossy and shape-holding; matte means dry and weak, runny means wet, shrinking and skin-flooding. Structure: apex over the stress area, about 1 mm thick there, 0.5 mm at the free edge, feathered to nothing at the cuticle, with a 30\u201340% C-curve doing the strength work. Placement: a 0.5\u20131 mm margin from all skin, always, because flooded product both lifts and sensitizes. Platform: forms fitted snug and aligned (competency F's named method) or tips sized exactly to the sidewalls. Time: workable 1\u20132 minutes, surface-hard in 3\u20135, full cure 24\u201348 hours. Practice beads on a sheet until the ratio is in your eyes, not your hopes \u2014 that is what this workbook section is for.",
+      "prompts": {
+        "explain": "Explain how bead ratio, apex placement and C-curve work together to make a thin enhancement strong \u2014 and what fails first when each one is wrong.",
+        "checklist": [
+          "Produce three consecutive medium-wet beads of consistent size on a practice sheet",
+          "State the thickness targets for stress area, free edge and cuticle",
+          "Fit a paper form snug, aligned and correctly angled",
+          "Maintain a 0.5\u20131 mm skin margin on practice placements",
+          "State acrylic's workable, surface-hard and full-cure times"
+        ],
+        "practice": "Pick up 30 beads onto a practice sheet, grading each as dry / correct / wet; then sculpt one full nail on a form on a practice hand and measure its thickness against a credit card and business card.",
+        "scenario": "A client's new set keeps breaking at the same mid-nail point. Using structure language (apex, stress area, thickness), explain your diagnosis of the build and what you will change at her fill appointment."
+      }
+    },
+    {
+      "sectionNumber": 26,
+      "title": "Tips, Wraps & Repairs (Competency E)",
+      "unit": "Nail Art & Specialty Services",
+      "pdfPage": 26,
+      "lessonSlug": "nail-v2-26-tips-wraps-repairs",
+      "teaching": "This section covers the judgment side of enhancement work: platforms, reinforcement and the repair decision. Tips fail at sizing \u2014 forced-small springs and pops, so choose larger and file to an exact sidewall fit, blend to smooth and stop. Wraps (competency E) are tensile strength without bulk: resin, fabric with margin over the crack, resin, gentle refining \u2014 and they file through fast, so a light hand is the technique. The repair decision is the section's core: small, clean, dry, bonded = repair; lifted with moisture or discoloration, broken beyond about a third, multiply lifting, or painful = remove, look underneath, and rebuild or refer. The one forbidden move is gluing down a lift, because it builds Pseudomonas a warm, wet, dark home and signs your name to it. Repairs are real services: charged, recorded, and explained to the client in structure language.",
+      "prompts": {
+        "explain": "Explain why a lifted edge must never be glued down, tracing the biological chain from trapped moisture to bacterial growth to the service decision.",
+        "checklist": [
+          "Size a tip to exact sidewall fit without forcing",
+          "Apply adhesive as a thin film, hold 5\u201310 seconds without rocking",
+          "Blend a seam to smooth with thickness checks",
+          "Apply a wrap with fabric margin over a practice crack",
+          "Sort five damage cases into repair vs. remove-and-rebuild"
+        ],
+        "practice": "On practice tips: size and apply five tips (one deliberately between sizes), blend them, then create and wrap-repair a stress crack on a practice enhancement.",
+        "scenario": "A client begs you to 'just glue it' \u2014 a lifted acrylic corner with a faint green shadow \u2014 because her photos are tomorrow. Give your full response and the service you offer instead."
+      }
+    },
+    {
+      "sectionNumber": 27,
+      "title": "Gel Systems in Full: Types, Cure Times, Lamp Wattage, Application & Removal",
+      "unit": "Nail Art & Specialty Services",
+      "pdfPage": 27,
+      "lessonSlug": "nail-v2-27-gel-systems",
+      "teaching": "Gel is a light-activated chemistry set, and this section holds its operating numbers. Family: hard gel (non-porous, file-off, strongest), soft/soak-off gel and builder-in-a-bottle (acetone-removable structure), gel polish (base, two color coats, top; 2\u20133 weeks of wear), and polygel hybrids. Curing: photoinitiators respond to roughly 365\u2013405 nm; professional lamps run 36\u201348W; gel polish layers cure 30\u201360 seconds in LED (about 2 minutes UV), builder layers about 60 seconds \u2014 always per the product label in a matched lamp, because wattage without wavelength match and healthy diodes cures nothing. Under-cure is the hazard to respect: gummy layers, color on the cleanser pad, wrinkling, early breakdown \u2014 and sensitizer exposure for client and technician. Removal respects the plate: break the seal, 10\u201315 minutes in acetone wraps, gentle push, re-wrap rather than pry. Thin layers, clean skin margins, honest lamp maintenance \u2014 that is gel professionalism.",
+      "prompts": {
+        "explain": "Explain why a 48W lamp can still under-cure a gel \u2014 name the two other variables besides wattage that determine cure, and the visible signs of under-cure.",
+        "checklist": [
+          "Sort hard gel, soft gel, gel polish and polygel by removal method",
+          "State LED cure times for gel polish and builder layers",
+          "Check lamp wavelength range and diode condition before service",
+          "Keep every layer thin and all gel off skin before curing",
+          "Remove soak-off gel with 10\u201315 minute wraps and no prying"
+        ],
+        "practice": "Cure-test your training lamp: apply gel polish layers to practice tips at two thicknesses, cure per label, and inspect for wrinkling, gumminess and color wipe-off; record which thickness cured fully.",
+        "scenario": "A client's gel polish is peeling in sheets at day four and the color stained your cleanser pad during application. Diagnose the most likely cause and describe what you change at her redo appointment."
+      }
+    },
+    {
+      "sectionNumber": 28,
+      "title": "Simulation: Gel System Lab \u2014 Selection, Cure Timing & Safe Removal",
+      "unit": "Nail Art & Specialty Services",
+      "pdfPage": 28,
+      "lessonSlug": "nail-v2-28-sim-gel-system-lab",
+      "teaching": "The gel lab simulation compresses the previous lesson into decisions, and this section is your debrief page. Selection logic never changes: length, wear demands, removal tolerance, plate condition \u2014 nurse at natural length gets gel polish or soft builder; hard wear and length get hard gel; a client who hates filing dust stays in soak-off systems. Timing logic is evidence-based: wrinkling means thick and dark, gumminess means under-cure (check layer thickness, lamp match and diode health before blaming the product), and an uncured thumb is a lamp-geometry problem solved by curing thumbs separately. Removal logic is patience: seal broken, 10\u201315 minutes wrapped, gentle push, re-wrap. Write down which scenario type cost you points \u2014 selection, timing or removal \u2014 because that is the part of the gel lesson to re-read before your first supervised gel client.",
+      "prompts": {
+        "explain": "Explain the four selection variables (length, wear, removal tolerance, plate condition) and how they combine to rule out hard gel for one client and require it for another.",
+        "checklist": [
+          "Complete all selection, timing and removal scenarios",
+          "Record which scenario type cost the most points",
+          "Write the cure-time evidence signs: wrinkle, gummy, color wipe-off",
+          "State the removal rule for a resistant nail (re-wrap, never pry)"
+        ],
+        "practice": "Re-run your weakest scenario type, then demonstrate the matching live skill on practice tips: a full gel-polish application with timed cures, or a complete soak-off removal.",
+        "scenario": "A client demands hard gel 'because it lasts,' but insists on quick acetone removal at home between appointments. Explain the incompatibility and the system you recommend instead."
+      }
+    },
+    {
+      "sectionNumber": 29,
+      "title": "Dip Systems & Powdered Polish (Competency K)",
+      "unit": "Nail Art & Specialty Services",
+      "pdfPage": 29,
+      "lessonSlug": "nail-v2-29-dip-systems-powdered-polish",
+      "teaching": "Dip is competency K in modern dress \u2014 powdered polish, hardened and buffed \u2014 and it carries one sanitation rule that outranks every brand instruction: a client's nail never re-enters a shared powder jar. Pour over a catch cup or portion a single-client dish and discard the rest; a shared jar is a reservoir in the chain of infection. The technique sequence is resin base kept 1 mm from the cuticle, dip or pour, tap and brush, 2\u20133 layers with a small apex built early, activator, a 2\u20133 minute hardening pause, then 180/240 shaping and the system top coat. Wear runs 3\u20134 weeks and removal mirrors soft gel: break the surface, acetone soak 15\u201320 minutes, no prying. The buffing half of K is restraint practice \u2014 descending grits to gloss and stop, because plate thickness is spent every time you buff.",
+      "prompts": {
+        "explain": "Explain, using the chain of infection, why the pour-over method is a sanitation control and not just a salon preference.",
+        "checklist": [
+          "Portion or pour powder \u2014 never dip into the shared jar",
+          "Keep base resin 1 mm from the cuticle",
+          "Build 2\u20133 layers with an early apex",
+          "Wait 2\u20133 minutes after activator before filing",
+          "Shape at 180 then 240; seal with system top coat"
+        ],
+        "practice": "Apply a full dip set on practice tips using the pour-over method, then remove it completely by soak-off, timing both procedures.",
+        "scenario": "You start at a salon where techs dip straight into the communal jar and the owner says, 'We've never had a problem.' Explain your position and the compliant method you will use, professionally and specifically."
+      }
+    },
+    {
+      "sectionNumber": 30,
+      "title": "Electric Filing (Competency D) & Maintenance: Fills and Rebalances",
+      "unit": "Nail Art & Specialty Services",
+      "pdfPage": 30,
+      "lessonSlug": "nail-v2-30-efile-fills-repairs",
+      "teaching": "The e-file rewards discipline and punishes hurry at 20,000 RPM, so this section is mostly prohibitions with reasons. Speeds by task: carbide removal around 15,000\u201325,000 RPM, refining 8,000\u201315,000, diamond cuticle work 3,000\u20138,000 \u2014 with manufacturer guidance governing. Technique: pen grip, braced hand, bit parallel, always moving, pressure as guidance only; a still bit digs and heats in under two seconds, and a tilted bit writes rings of fire that grow out for months. Maintenance is the other half of the lesson: at 2\u20133 weeks the apex has migrated into a lever, lifts must be removed (never sealed, never pried from bonded areas), new growth re-prepped, and structure rebuilt over the stress area. A fill that skips removal and rebalancing is not a shortcut \u2014 it is the first chapter of a green-nail story.",
+      "prompts": {
+        "explain": "Explain why the fill appointment is really a rebalance: what has physically happened to the enhancement's structure in three weeks of growth, and what you rebuild.",
+        "checklist": [
+          "Match bit family to task before switching the machine on",
+          "Set speed within the task's training range",
+          "Keep the bit parallel and constantly moving",
+          "Stop at the first report of warmth",
+          "At fills: remove lift, re-prep growth, rebuild apex over the stress area"
+        ],
+        "practice": "On practice tips mounted on a hand model: remove enhancement product with a carbide bit at controlled speed, then perform a full rebalance sequence on a grown-out practice set.",
+        "scenario": "A client returns at five weeks with lifting on six nails and says, 'Just fill them, I don't want to pay for a new set.' Explain your assessment and the service you will and will not perform."
+      }
+    },
+    {
+      "sectionNumber": 31,
+      "title": "Nail Art & Foils (Competency F-Art)",
+      "unit": "Nail Art & Specialty Services",
+      "pdfPage": 31,
+      "lessonSlug": "nail-v2-31-nail-art-foils",
+      "teaching": "Art is technique plus pricing discipline. Technique rules from this section: reload the dotting tool for every dot; build a French smile from two points and one connecting stroke; flash-cure gel marble 5\u201310 seconds to freeze it; press foil with full firm contact, matte side down, and peel sharply; burnish chrome over a cured no-wipe top and seal it or lose it at the free edge. Every art layer still obeys its system \u2014 gel art cures per label, lacquer art dries between layers, and the system top coat seals the design. Business rules matter just as much: a three-tier design menu (accent, partial, full) with per-nail prices and booked minutes is what separates a signature service from an unpaid half hour. Practice the core five techniques on tips until each is one confident motion, then put them on your menu.",
+      "prompts": {
+        "explain": "Explain why art failures are usually base failures \u2014 how cure state, layer order and sealing decide whether a design wears, using one foil or chrome example.",
+        "checklist": [
+          "Reload the dotting tool for each dot",
+          "Build a French smile in points-then-arc order",
+          "Flash-cure gel marble designs 5\u201310 seconds",
+          "Press foil with full contact and seal with top coat",
+          "Price each design tier with booked minutes before offering it"
+        ],
+        "practice": "Create a tip display of the five core techniques \u2014 dots/petals, stripes, French, marble, foil or chrome \u2014 each labeled with its tier price and minutes for your design menu.",
+        "scenario": "A client shows you a photo of intricate hand-painted art on all ten nails, ten minutes into a basic manicure slot. Use the design-menu approach to respond helpfully without destroying your schedule."
+      }
+    },
+    {
+      "sectionNumber": 32,
+      "title": "Checkpoint: Nail Art & Specialty Services (Enhancements)",
+      "unit": "Nail Art & Specialty Services",
+      "pdfPage": 32,
+      "lessonSlug": "nail-v2-32-checkpoint-nail-art-specialty",
+      "teaching": "The specialty checkpoint compresses four systems into their decision numbers. Acrylic: 1.5:1 bead, apex over stress, 1 mm / 0.5 mm / feathered thicknesses, hairline skin margin. Gel: file-off vs. soak-off families, 30\u201360 second LED polish cures and ~60 second builder cures per label, 36\u201348W lamps at 365\u2013405 nm, and the four under-cure signs. Dip: activator chemistry and the shared-jar prohibition. E-file and maintenance: speed ranges by task, a moving parallel bit, and fills that remove lift and rebuild structure at 2\u20133 weeks. Underneath all four systems sits one principle: product never touches skin, lifts are never sealed, and structure \u2014 not surface \u2014 is what the client is paying for. If a checkpoint question caught you, it will be a number; numbers are re-learned in minutes, so re-read that system's lesson and move on.",
+      "prompts": {
+        "explain": "Explain the single principle that connects the acrylic skin margin, gel skin-wipe rule and dip pour-over rule \u2014 what are all three preventing, in one sentence each?",
+        "checklist": [
+          "State acrylic bead ratio and the three thickness targets",
+          "State gel LED cure times and the four under-cure signs",
+          "State the dip jar rule and activator's role",
+          "State e-file speed ranges for removal and cuticle work",
+          "List the four steps of a proper fill/rebalance"
+        ],
+        "practice": "Build one nail in each system on practice tips (acrylic on a form, hard gel overlay, dip) and audit each against its system's numbers with a written structure audit.",
+        "scenario": "A client arrives with another salon's work: flooded cuticles, lifting on four nails, one green shadow. Walk through your assessment, what you remove, what you will not do, and the system you propose."
+      }
+    },
+    {
+      "sectionNumber": 33,
+      "title": "Career Preparation: Employment Models, Money & Professional Obligations",
+      "unit": "Business & Career Preparation",
+      "pdfPage": 33,
+      "lessonSlug": "nail-v2-33-career-preparation-employment",
+      "teaching": "Career preparation is arithmetic plus obligations. The arithmetic: at $1,000 of weekly services, a 50% commission employee grosses $500 with taxes withheld and supplies provided, while a renter paying $150 rent and $60 products keeps $790 before paying the full 15.3% self-employment tax, insurance and slow-week rent. Neither model is 'better' \u2014 the crossover is your book's fullness, and you should be able to run this math for any offer you receive. The obligations: license renewed and displayed, taxes filed on the model you actually work, records kept, liability insurance carried (your own, if you rent), and skills kept current. Treat the apprenticeship itself as career capital: documented competencies, consented photos, and a $15.00 completion wage are evidence you can show any employer or landlord of a rental station.",
+      "prompts": {
+        "explain": "Explain the crossover between commission employment and booth rental: at what kind of book (full vs. half-empty) does each model win, and which costs move the line?",
+        "checklist": [
+          "Run the weekly math for a commission offer and a rental offer",
+          "State the self-employment tax rate and who pays it",
+          "List a renter's three obligations an employee does not carry",
+          "Confirm license renewal and display duties",
+          "Name the three questions every salon hirer asks"
+        ],
+        "practice": "Take a real or sample salon offer (commission % or weekly rent) and build a one-page comparison of your projected monthly net under both models at 50%, 75% and 100% booked.",
+        "scenario": "A salon offers you 'rental pay' \u2014 no rent, but 40% of everything you earn goes to the house, you buy your own products, and you are called an independent contractor. Identify the classification problem and the questions you ask before accepting."
+      }
+    },
+    {
+      "sectionNumber": 34,
+      "title": "Pricing Services: Cost, Time & the Price on the Menu",
+      "unit": "Business & Career Preparation",
+      "pdfPage": 34,
+      "lessonSlug": "nail-v2-34-pricing-service-economics",
+      "teaching": "Pricing is where your technique turns into a living, so learn the build: product cost + chair-time at a target hourly rate + overhead share. The worked anchors: a 45-minute gel-polish manicure at a $40/hour target prices near $40; a 90-minute acrylic set near $70; a 60-minute fill near $45\u201350 \u2014 because maintenance consumes two-thirds of a set's time and must never be priced as a courtesy. Chair-time math is the diagnostic: dollars per chair hour, compared across your menu, shows which services feed the book and which starve it; the fixes are price, practiced speed (never skipped steps), or retirement of the service. Discounts are planned marketing with budgets and end dates; the improvised chair-side discount is a wage cut you give yourself while training clients to bargain. Price with numbers and your menu becomes a promise you can keep.",
+      "prompts": {
+        "explain": "Explain why 'half a set, half price' fails as fill pricing, using chair-time math, and what happens to a book that prices maintenance that way.",
+        "checklist": [
+          "Price three services from cost + time + overhead, showing the math",
+          "Compute dollars-per-chair-hour for every service on a sample menu",
+          "State the fill-pricing rule",
+          "List two legitimate promotion designs and their limits",
+          "Record how gift certificates appear in the books"
+        ],
+        "practice": "Build a complete sample price menu for six services (basic manicure, gel-polish, pedicure, full set, fill, nail art tier) with the cost/time math shown for each.",
+        "scenario": "Your salon's $25, 60-minute pedicure is the most booked service and the chair still loses money. Present the owner with the chair-time diagnosis and two fixes that do not involve skipping steps."
+      }
+    },
+    {
+      "sectionNumber": 35,
+      "title": "Checkpoint: Business & Career Preparation",
+      "unit": "Business & Career Preparation",
+      "pdfPage": 35,
+      "lessonSlug": "nail-v2-35-checkpoint-business-career",
+      "teaching": "This checkpoint verifies that you can think like the business you are about to join. The pay-model math should now be automatic: gross minus rent and products for the renter ($575 on an $800 week at $175 rent and $50 products), percentage for the employee ($400 at 50%), 15.3% self-employment tax on the renter's net, and quarterly estimated payments. Pricing math likewise: dollars per chair hour exposes weak services ($45 for 90 minutes is $30/hour), fills price on their own time, and prepaid packages sit on the books as liabilities. The judgment layer: misclassification is liability wearing a label, chair-side discounts are self-inflicted wage cuts, and your license obligations are personal and non-delegable. Salons hire technicians who understand these numbers because those technicians make the chair profitable without cutting corners.",
+      "prompts": {
+        "explain": "Explain to a new graduate why two technicians with identical skills can take home very different pay in the same salon \u2014 name the three variables that decide it.",
+        "checklist": [
+          "Compute renter net and commission gross on the same $800 week",
+          "State the self-employment tax rate and payment rhythm",
+          "Compute dollars-per-chair-hour for two services",
+          "Define misclassification in one sentence",
+          "State where prepaid packages sit in the books"
+        ],
+        "practice": "Write a one-page 'offer evaluation' for a sample job posting: pay model, your projected net at two book levels, obligations you would carry, and three questions to ask the owner.",
+        "scenario": "An owner offers you 60% commission 'but no hourly guarantee, you buy all products, and slow weeks you owe a $100 chair fee.' Analyze the offer: which model is it really, and what is your counter-question list?"
+      }
+    },
+    {
+      "sectionNumber": 36,
+      "title": "Salon Operations: Client Records, Inventory, Appointments, Payments & Ethical Retail (L, M, N, R, S)",
+      "unit": "Salon Business Management & Retailing",
+      "pdfPage": 36,
+      "lessonSlug": "nail-v2-36-records-inventory-appointments-retail",
+      "teaching": "This section is the operating system behind competencies L, M, N, R and S, and it runs on same-day discipline. Records: written the day of service, factual, confidential, corrected transparently \u2014 never rewritten. Inventory: every product has a count, an expiry and a reorder point set from usage rate and delivery time (12 a month with weekly delivery means reorder at 4\u20135, not at zero), rotated FIFO and swept monthly for expiries. Appointments: true service times plus a 10-minute reset buffer, confirmed the day before, with the no-show policy stated at booking. Payments: the consulted price is the charged price, receipts itemize, and the drawer reconciles to the book daily. Retail: recommend from the client's actual home-care needs, demonstrate during service, claim only cosmetics, price before the ticket, accept 'no' instantly, and record what was recommended. None of this is glamorous; all of it is what 'salon management' means when an inspector or an owner asks.",
+      "prompts": {
+        "explain": "Explain how one root cause \u2014 fantasy appointment times \u2014 produces failures in three other competencies (sanitation, consultation, records) later the same day.",
+        "checklist": [
+          "Write a complete same-day service record from a sample visit",
+          "Compute a reorder point from usage rate and delivery time",
+          "Build a day's book with true times plus 10-minute buffers",
+          "Reconcile a sample drawer against a sample book",
+          "Script an ethical retail recommendation with an honest claim and up-front price"
+        ],
+        "practice": "Set up a one-week inventory sheet for ten station products with on-hand counts, expiries and reorder points; then run a mock day: book four services, write their records, and reconcile the drawer.",
+        "scenario": "A client disputes a charge: her record shows a service she says she declined, written by a coworker. Walk through how the record system \u2014 consultation agreement, itemized receipt, transparent correction \u2014 resolves this correctly."
+      }
+    },
+    {
+      "sectionNumber": 37,
+      "title": "Checkpoint: Salon Business Management & Retailing",
+      "unit": "Salon Business Management & Retailing",
+      "pdfPage": 37,
+      "lessonSlug": "nail-v2-37-checkpoint-salon-business",
+      "teaching": "Use this checkpoint to verify the operations habits while they are still cheap to fix. The inventory math (usage \u00d7 lead time + safety) and FIFO rotation keep product fresh and available; the 10-minute reset buffer is what makes Module 3's disinfection times physically possible inside a real book; same-day factual records and daily drawer-to-book reconciliation make every charge explainable; and ethical retail \u2014 need-based, honestly claimed, priced up front \u2014 converts home-care advice into both client results and revenue. Notice that every one of these is a small system with a number or a same-day rule attached. That is the pattern of the whole business side of this program: professionalism is mostly calendars, counts and records kept on time.",
+      "prompts": {
+        "explain": "Explain how the 10-minute reset buffer is actually a sanitation policy, not a scheduling preference \u2014 trace what gets skipped when it is removed.",
+        "checklist": [
+          "Compute two reorder points from usage and lead time",
+          "State the FIFO rule and the monthly expiry sweep",
+          "Build a four-service day with buffers and confirmations",
+          "Reconcile a sample drawer to a sample book",
+          "Deliver an ethical retail pitch in under 30 seconds"
+        ],
+        "practice": "Audit a mock salon shelf: ten products with mixed expiries and counts \u2014 produce the pull list, the reorder list with quantities, and the corrected FIFO arrangement.",
+        "scenario": "The drawer is $35 short at close and one appointment in the book has no payment recorded. Describe the reconciliation steps you take tonight and the record practices that prevent a repeat."
+      }
+    },
+    {
+      "sectionNumber": 38,
+      "title": "Client Relations, Home-Care Advice (Q) & Retention",
+      "unit": "Client Relations & Customer Retention",
+      "pdfPage": 38,
+      "lessonSlug": "nail-v2-38-client-relations-retention-homecare",
+      "teaching": "Client relations is the competency set that converts skill into a book of business. Competency Q advice works when it is specific and small: daily cuticle oil with a when and a how-much, gloves for wet work, nails-are-jewels-not-tools, a 240 file for home splits, and color chosen by undertone and maintenance tolerance (dark shows chips and growth; sheers forgive). Recovery is a fixed sequence \u2014 listen, own, fix or refer, follow up \u2014 because clients forgive failures and remember arguments. Retention is mechanical: rebook at the true interval before the client leaves (enhancements and gel polish 2\u20133 weeks, manicures 1\u20132, pedicures 4\u20136), and spend two minutes following up after a first set. Underneath all of it, failure records are quality data: three early-peeling clients in a fortnight is a lamp or a plate-prep problem wearing a customer-service costume.",
+      "prompts": {
+        "explain": "Explain why a pattern of identical client complaints should send you back to your technique modules instead of your customer-service skills \u2014 use an early-peeling pattern as the example.",
+        "checklist": [
+          "Give a complete home-care plan: oil, gloves, tools rule, home file",
+          "Match a color recommendation to undertone and maintenance tolerance",
+          "Recite the four-step recovery sequence",
+          "State rebooking intervals for all four service families",
+          "Record a failure and its fix in a sample client record"
+        ],
+        "practice": "Role-play two recoveries: a day-three chip and a color-regret client. Partner scores the sequence (listen/own/fix/follow-up) and whether any sentence sounded defensive.",
+        "scenario": "A first-time enhancement client texts on day five: two nails lifted. She is polite but cooling. Write your reply \u2014 the recovery sequence in message form \u2014 including the appointment you offer and what you will check on your own work."
+      }
+    },
+    {
+      "sectionNumber": 39,
+      "title": "Checkpoint: Client Relations & Customer Retention",
+      "unit": "Client Relations & Customer Retention",
+      "pdfPage": 39,
+      "lessonSlug": "nail-v2-39-checkpoint-client-relations",
+      "teaching": "This checkpoint protects the skills that decide whether good technique becomes a career. Advice (Q) must be specific enough to follow \u2014 oil daily with a routine, gloves, the tools rule, the home file \u2014 and color must be matched to undertone and to the maintenance the client can honestly sustain. Recovery is sequence discipline under emotional pressure: listen completely, own the salon's part in one sentence, fix within the guarantee or refer, and follow up. Retention is calendar discipline: rebook at true intervals before departure and follow up after first sets. And the analytical habit underneath: failures are recorded because three identical complaints are a technique diagnosis, not a coincidence. A technician who advises well, recovers gracefully and rebooks honestly will be booked solid in any market \u2014 these are learnable behaviors, and this checkpoint is where you prove you have learned them.",
+      "prompts": {
+        "explain": "Explain how expectation-setting at consultation changes the service-recovery conversation three weeks later when something chips.",
+        "checklist": [
+          "Deliver a complete home-care plan in under a minute",
+          "Match colors to cool and warm undertones with reasons",
+          "Perform the recovery sequence without a defensive sentence",
+          "State all four rebooking intervals",
+          "Write a follow-up message for a first-set client"
+        ],
+        "practice": "Handle a scripted complaint call from a partner (peeling set, day six) from greeting to rebooked fix appointment, then swap roles with a color-regret complaint.",
+        "scenario": "Your pedicure client loves her dark red toes but chips them at the gym within a week, every time. Give the competency-Q advice \u2014 color strategy, home care and interval \u2014 that solves her actual problem."
+      }
+    },
+    {
+      "sectionNumber": 40,
+      "title": "Resume Building for Nail Technicians",
+      "unit": "Resume Building & Portfolio Development",
+      "pdfPage": 40,
+      "lessonSlug": "nail-v2-40-resume-building",
+      "teaching": "Your resume converts the apprenticeship into a hiring document, and its spine is evidence: license and registered completion first (19 competencies, 210 RTI hours, RAPIDS 2090CB), then the competency list written in service language with every system named (ATS scanners and owners both search for 'acrylic,' 'gel,' 'dip,' 'e-file'), then experience quantified from your actual records \u2014 services by family, rebooking, retail \u2014 because every claim will meet a practice hand at interview. Tailoring is the second skill: employee applications sell reliability and range, rental applications sell clientele and professionalism, specialist applications sell the portfolio. One page, honest numbers, a mentor reference who has been asked and briefed. Build the resume from your records now, while the records are in front of you, not from memory in six months.",
+      "prompts": {
+        "explain": "Explain why quantified claims on a nail resume are safer than adjectives \u2014 what happens to each at a working interview?",
+        "checklist": [
+          "Write a 2\u20133 line professional summary with license and standard numbers",
+          "List all credentials with dates and status",
+          "Write the competency list in service language with systems named",
+          "Quantify experience from real records only",
+          "Ask and brief your mentor reference"
+        ],
+        "practice": "Draft your complete one-page resume from your apprenticeship records, then produce a second version tailored to a rental application with the sections re-ordered and re-weighted.",
+        "scenario": "A classmate suggests adding '200+ acrylic sets' when the real number is about 60, saying 'everyone rounds up.' Explain, in career terms, why you will not \u2014 and what honest number-plus-evidence you can write instead."
+      }
+    },
+    {
+      "sectionNumber": 41,
+      "title": "Portfolio Development: Photographing & Presenting Your Work",
+      "unit": "Resume Building & Portfolio Development",
+      "pdfPage": 41,
+      "lessonSlug": "nail-v2-41-portfolio-development",
+      "teaching": "A portfolio is evidence with lighting. Photography standard: daylight-balanced light, slight angle to manage shine, one consistent background, and the same three angles every time \u2014 top-down for shape and art, profile for structure (apex and C-curve are what owners of enhancement books are hiring), natural relaxed pose. Organization: by service family, roughly chronological, with honest captions (system, wear checks at fill appointments) and a few before/after pairs \u2014 the grown-out arrival next to the rebalanced result is the industry's most persuasive honest image. The rules mirror the rest of the program: written consent for every client image, light correction only (never color or shape alteration), and truthful labeling of client, model and practice work. Curate hard: twenty excellent images with visible progression will out-interview two hundred mixed ones every time.",
+      "prompts": {
+        "explain": "Explain why a portfolio organized chronologically inside each service family is more persuasive to an owner than a portfolio of only your ten best-ever photos.",
+        "checklist": [
+          "Set a consistent light and background for portfolio shots",
+          "Capture top-down and profile angles for every enhancement set",
+          "Collect written consent for every client image used",
+          "Organize sections by service family with dates",
+          "Label client, model and practice work honestly"
+        ],
+        "practice": "Photograph one enhancement set to full portfolio standard (three angles, three frames each), then curate your existing photos into the six service-family sections, cutting to your best twenty.",
+        "scenario": "An owner interviewing you flips to a beautiful set in your portfolio and asks, 'What did you charge for this one and how long did it take?' The set was a class practice hand. Give the answer that keeps the interview \u2014 and your integrity \u2014 alive."
+      }
+    },
+    {
+      "sectionNumber": 42,
+      "title": "Checkpoint: Resume Building & Portfolio Development",
+      "unit": "Resume Building & Portfolio Development",
+      "pdfPage": 42,
+      "lessonSlug": "nail-v2-42-checkpoint-resume-portfolio",
+      "teaching": "Resume and portfolio are the same instrument in two media: documented evidence, honestly labeled, organized for a reader who will verify it. The resume leads with license and the registered standard, speaks in service language with systems named, quantifies only from records, and re-weights itself for each reader \u2014 reliability for employers, clientele and professionalism for landlords. The portfolio shoots to a standard (light, background, three angles), organizes by family and date so trajectory shows, captions wear evidence, and never crosses the consent or labeling lines. This checkpoint is deliberately the lightest in the course \u2014 the real assessment is the documents themselves, which you will now produce. Bring both to your mentor for review before your first application; a second set of professional eyes is the last step of the build.",
+      "prompts": {
+        "explain": "Explain the claim that a resume, a portfolio and a client record are 'the same instrument' \u2014 what single property do all three lose when one entry is falsified?",
+        "checklist": [
+          "Finalize the one-page resume with evidence-based numbers",
+          "Produce the rental-tailored second version",
+          "Curate the portfolio to the best twenty with sections and dates",
+          "Verify written consent exists for every client image",
+          "Book a mentor review of both documents"
+        ],
+        "practice": "Exchange resumes and portfolios with a classmate and audit each other's against this section's checklist; fix every finding on your own documents before mentor review.",
+        "scenario": "At a working interview, the owner asks you to do a gel set 'like the one in your portfolio, photo four.' Walk through how your honest labeling and records make this moment go well."
+      }
+    },
+    {
+      "sectionNumber": 43,
+      "title": "State Licensing Exam Preparation: Indiana Law, Scope & the Written Examination",
+      "unit": "Final Review & Virtual Practical Demonstration",
+      "pdfPage": 43,
+      "lessonSlug": "nail-v2-43-licensing-exam-preparation",
+      "teaching": "Exam preparation is a system, not a cram. Law anchors first: Indiana manicurists are licensed by the PLA under the State Board of Cosmetology and Barber Examiners; the conventional route is 450 school hours, and your registered apprenticeship \u2014 19 competencies, 210 RTI hours, supervised OJL \u2014 is the approved work-based route to the same written examination; completion and licensure are separate finish lines, and paid practice waits for the license to issue. Content weights follow consequence: sanitation is the study core, then anatomy/disorders, chemistry and systems, procedures, and law/scope \u2014 where every sympathetic exception in an answer choice is a trap, because scope rules (no living-tissue cutting, no disease treatment, no MMA, no infected tissue, no unlicensed practice) do not bend. Method: timed blocks, answer-before-options, eliminate rule-violating choices, log misses by module, and two full timed practice exams in the last two weeks. Verify vendor, ID and passing score from current PLA candidate information before booking.",
+      "prompts": {
+        "explain": "Explain why scope questions on the written exam are considered 'free points' for a well-prepared candidate \u2014 what makes their correct answers unambiguous?",
+        "checklist": [
+          "State the licensing agency, board and the 450-hour school-route comparison",
+          "List the five prohibited acts tested most often",
+          "Log practice misses by module, not just by count",
+          "Schedule two full timed practice exams in the final two weeks",
+          "Verify current vendor, ID requirements and passing score from PLA candidate information"
+        ],
+        "practice": "Sit a 50-question timed practice block drawn from this course's checkpoints; log every miss by module and write the re-study plan the pattern dictates.",
+        "scenario": "A friend who finished the apprenticeship last month is doing paid nails from home 'while the license paperwork processes.' Explain the violation, its risks to her and her clients, and what she should do instead."
+      }
+    },
+    {
+      "sectionNumber": 44,
+      "title": "Comprehensive Final Review: Science, Safety & Systems",
+      "unit": "Final Review & Virtual Practical Demonstration",
+      "pdfPage": 44,
+      "lessonSlug": "nail-v2-44-comprehensive-final-review",
+      "teaching": "This review section is your pre-exam consolidation page, built around the course's number anchors and four cross-module drills. Keep the anchors in families \u2014 growth (3 and 1 mm/month), sanitation (20 seconds, 7 days, 121\u00b0C/15 psi, 1:64, 10 minutes, 10 working days, \u00be full), tools (80/100, 180, 240, 400+), services (3\u20135 minute soak, 96\u2013101\u00b0F, two thin coats), systems (1.5:1, 1 mm/0.5 mm, 0.5\u20131 mm margin, 30\u201360 s cures, 36\u201348W, 10\u201315 minute removal, 15,000\u201325,000 and 3,000\u20138,000 RPM), and business (2\u20133 week fills, 10-minute buffer, 15.3%). The drills test what the anchors are for: one finding (diabetes + lift + green) firing rules from three modules at once. Use your checkpoint history as the study map \u2014 any module under 90% gets its checkpoint lesson re-read and its workbook practice re-run before the final. That is the whole method: anchors, integration, targeted repair.",
+      "prompts": {
+        "explain": "Explain what 'cross-module judgment' means using the diabetic lifted-toenail case: name each module that contributes a rule and the rule it contributes.",
+        "checklist": [
+          "Recite the number anchors by family without notes",
+          "Talk through all four integration drills aloud",
+          "List your sub-90% checkpoint modules",
+          "Complete one re-read and one workbook re-run per weak module",
+          "Confirm your final-exam sitting plan (timed, no interruptions)"
+        ],
+        "practice": "Write the full anchor list from memory on a blank page; grade it against this section, then drill only the families with errors until a second blank-page attempt is complete.",
+        "scenario": "On your last training day, a client asks for 'the usual' and you notice her fold is newly swollen and one nail has lifted with discoloration. narrate your complete integrated response \u2014 consultation, decision, service or referral, record."
+      }
+    },
+    {
+      "sectionNumber": 45,
+      "title": "Virtual Practical Demonstration: Performing the Services to Standard",
+      "unit": "Final Review & Virtual Practical Demonstration",
+      "pdfPage": 45,
+      "lessonSlug": "nail-v2-45-virtual-practical-demonstration",
+      "teaching": "The virtual practical is the course performed rather than described, and this section is its rehearsal plan. The service set: complete manicure, cosmetic-scope pedicure, one enhancement application with a structure audit, one safe removal. The rubric never changes: sanitation as a gate (fail it and the demonstration ends), consultation performed aloud with a stated decision, sequence and numbers honored, scope kept, home-care advice and rebooking offered, and an ordered breakdown with records written. Rehearse with the workbook checklists open until you can perform and narrate at once \u2014 narration is how observers score invisible judgment \u2014 and rehearse to the trainee clocks (60/60/90/30 minutes) with zero skipped steps, because speed bought with omissions is scored as what it is. Hold the boundary clearly in your own mind: this demonstration evidences readiness to your program; the license comes from the state's process, and saying so precisely is part of being a professional.",
+      "prompts": {
+        "explain": "Explain why sanitation is a gate item rather than a scored category in the practical \u2014 what would it mean for the credential if a candidate could fail sanitation and still pass?",
+        "checklist": [
+          "Rehearse all four services against their workbook checklists",
+          "Perform and narrate simultaneously without losing sequence",
+          "Meet trainee time standards with zero skipped steps",
+          "State the demonstration's boundary (readiness vs. licensure) in one sentence",
+          "Prepare station, records and waste handling for observed breakdown"
+        ],
+        "practice": "Run a full mock demonstration day: all four services back-to-back under observation (mentor, instructor or trained peer with the rubric), scored in writing, with a debrief list of every deduction.",
+        "scenario": "Mid-demonstration, your model mentions her fold 'has been sore since yesterday' and you see redness you had missed. Describe how you handle it inside the demonstration \u2014 and why handling it correctly raises rather than lowers your score."
+      }
+    },
+    {
+      "sectionNumber": 46,
+      "title": "Checkpoint: Final Readiness Review",
+      "unit": "Final Review & Virtual Practical Demonstration",
+      "pdfPage": 46,
+      "lessonSlug": "nail-v2-46-checkpoint-final-readiness",
+      "teaching": "This is the last workbook section before the final examination, and its job is confidence with evidence. You have verified each module as you passed it; this checkpoint verifies the joins between modules \u2014 allergy findings that cross systems, sanitation states that gate a whole day, wage and law numbers, digit-level disease judgment inside a routine fill, and water temperature for a client who cannot feel heat. If the checkpoint went cleanly, your remaining preparation is the timed practice the exam-prep lesson prescribed. If it exposed a join that failed, that join names its two parent modules \u2014 re-read those two checkpoint lessons together, because integration weaknesses live between subjects, not inside them. Then sit the final examination the way you will sit the state's: rested, timed, and trusting the numbers you have verified all course long.",
+      "prompts": {
+        "explain": "Explain why integration weaknesses 'live between subjects' \u2014 use the acrylate-allergy question (chemistry + consultation + systems) to show a failure no single module owns.",
+        "checklist": [
+          "Score 80%+ on this readiness checkpoint",
+          "Name any cross-module question missed and its two parent modules",
+          "Re-read those modules' checkpoint lessons together",
+          "Confirm final-exam logistics: time, place, no interruptions",
+          "Lay out ID and materials the night before"
+        ],
+        "practice": "Teach-back drill: explain three cross-module cases from this checkpoint aloud to a partner as if training a new apprentice; partner checks each against the source lessons.",
+        "scenario": "On the morning of your first solo shift, your station has yesterday's jar, a client with a swollen fold is first on the book, and the lamp 'seems dim.' Prioritize your first fifteen minutes and justify the order."
+      }
+    },
+    {
+      "sectionNumber": 47,
+      "title": "Final Examination: Nail Technician Apprenticeship (2090CB)",
+      "unit": "Final Review & Virtual Practical Demonstration",
+      "pdfPage": 47,
+      "lessonSlug": "nail-v2-47-final-examination",
+      "teaching": "The final examination section of your workbook is a record page, not a study page: by the time you sit the exam, the studying is done. Use it afterward to log your result, the modules any missed questions came from, and the re-study or re-test plan your program sets if a second sitting is needed. If you passed cleanly, this page becomes part of your completion evidence alongside your checkpoint history \u2014 the paper trail that shows a licensing board, an employer or a mentor exactly what your 210 hours contained and what you proved in them. Keep the whole workbook: it is the apprentice's own copy of the standard you trained under, and experienced technicians consult theirs for years.",
+      "prompts": {
+        "explain": "After the exam, explain \u2014 in writing, from your miss log \u2014 which module family your misses clustered in and what that pattern says about your remaining study before the state examination.",
+        "checklist": [
+          "Sit the exam in one uninterrupted timed block",
+          "Record your score and date on this page",
+          "Log every missed question's module",
+          "Write the re-study or next-step plan that follows from the pattern",
+          "File this workbook with your apprenticeship completion documents"
+        ],
+        "practice": "Before sitting the exam, complete one final blank-page recall: the number anchors by family (growth, sanitation, tools, services, systems, business) written from memory and self-graded.",
+        "scenario": "You pass the course final but your miss log clusters in sanitation. Explain to your mentor why you are re-studying Module 3 before the state exam anyway, and what you will re-run."
+      }
+    }
+  ]
+}

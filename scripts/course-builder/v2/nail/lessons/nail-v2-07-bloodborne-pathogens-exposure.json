@@ -1,0 +1,113 @@
+{
+  "slug": "nail-v2-07-bloodborne-pathogens-exposure",
+  "moduleSlug": "nail-v2-m03-sanitation-disinfection-regulations",
+  "title": "Bloodborne Pathogens & the Exposure-Incident Procedure",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "Sanitation, Disinfection, & State Board Regulations",
+  "objectives": [
+    "State the requirements of the OSHA Bloodborne Pathogens standard as they apply to a salon",
+    "Execute the exposure-incident procedure step by step for a client blood event",
+    "Explain standard precautions and proper sharps and waste handling"
+  ],
+  "keyTerms": [
+    {
+      "term": "Standard precautions",
+      "definition": "Treating all blood and certain body fluids as infectious, every time, with every client."
+    },
+    {
+      "term": "Exposure incident",
+      "definition": "A specific contact of blood or other potentially infectious material with the eyes, mouth, mucous membrane, non-intact skin, or by puncture."
+    },
+    {
+      "term": "Sharps container",
+      "definition": "A puncture-resistant, labeled, closable container for contaminated sharps such as used nipper blades or broken glass."
+    },
+    {
+      "term": "Exposure control plan",
+      "definition": "The employer's written plan for reducing bloodborne-pathogen exposure; OSHA requires it where occupational exposure exists."
+    },
+    {
+      "term": "HBV vaccination",
+      "definition": "The vaccine series an employer must offer at no cost within 10 working days of assignment to exposed work."
+    }
+  ],
+  "contentHtml": "<p>OSHA's Bloodborne Pathogens standard (29 CFR 1910.1030) is written for any workplace where blood contact is reasonably anticipated \u2014 and a trade that works millimeters from living tissue with nippers qualifies. The salon's duties: a written exposure control plan, training, free HBV vaccination offered within 10 working days of assignment, personal protective equipment at no cost, and a documented procedure for every exposure incident.</p>\n<p><strong>Standard precautions</strong> means you treat every client's blood as infectious \u2014 no exceptions for 'regulars' or anyone's appearance. Gloves go on before any service where blood is possible and immediately when skin is broken; eye protection when filing debris or chemicals can splash.</p>\n<p><strong>The exposure-incident procedure</strong> \u2014 memorize the order:</p>\n<ol>\n<li><strong>Stop the service.</strong> Set implements down; do not finish the nail.</li>\n<li><strong>Glove up</strong> if you are not already wearing gloves.</li>\n<li><strong>Help the client wash the wound</strong> with soap and water; apply antiseptic and a bandage. If your own skin is cut, wash immediately and thoroughly.</li>\n<li><strong>Remove contaminated items:</strong> any implement that contacted blood leaves service; single-use items go to a sharps/biohazard route per salon protocol, metal implements are cleaned and sterilized (autoclave) \u2014 not merely disinfected \u2014 before any reuse, following salon protocol and state rules.</li>\n<li><strong>Clean the area:</strong> surfaces contacted by blood are cleaned then disinfected with an EPA-registered product effective against HBV/HIV (tuberculocidal claim) for its full contact time.</li>\n<li><strong>Document and report:</strong> tell your mentor/manager the same day; an exposure incident involving a worker is recorded and the worker is offered a confidential medical evaluation and follow-up at no cost.</li>\n<li><strong>Never</strong> squeeze a client's cut to 'check,' never continue the service over broken skin, and never hide an incident to avoid paperwork \u2014 an undocumented incident is the one that becomes a licensing and health problem.</li>\n</ol>\n<p>Sharps discipline supports all of this: used blades and broken glass go directly into a puncture-resistant sharps container \u2014 never into the regular trash, never loose in a drawer \u2014 and the container is replaced before it is overfilled (at the manufacturer's fill line, typically about three-quarters full).</p><p>Two documentation habits complete the standard. First, the salon keeps an exposure log for incidents involving contaminated sharps, and your report the same day is what makes the log real. Second, vaccination declination is also documented: a worker who declines the free HBV series signs a declination statement \u2014 the offer, not the acceptance, is the employer's duty, and the paperwork proves the offer happened. Know where both forms live in your salon before you need either. Preparedness in bloodborne safety is mostly knowing the location of things: gloves, sharps container, antiseptic, the exposure control plan, and the incident form.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Standard precautions means:",
+        "choices": [
+          "Gloves only for clients you do not know",
+          "Treating all blood as infectious, every time",
+          "Asking clients about their health before service",
+          "Using gloves only after a cut happens"
+        ],
+        "answerIndex": 1,
+        "rationale": "Every client's blood is treated as infectious, without exception.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client's cuticle bleeds during a service. Your FIRST action is:",
+        "choices": [
+          "Finish the nail quickly",
+          "Stop the service and set implements down",
+          "Apply polish to seal it",
+          "Wipe with a dry cotton pad and continue"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stop the service first; then glove, wash, antiseptic, bandage, decontaminate, document.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A metal implement that contacted blood must, before reuse, be:",
+        "choices": [
+          "Rinsed and returned to the clean container",
+          "Wiped with alcohol",
+          "Cleaned and sterilized per salon protocol and state rules",
+          "Used only on the same client"
+        ],
+        "answerIndex": 2,
+        "rationale": "Blood-contact implements follow the sterilization route, not ordinary disinfection.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The HBV vaccine must be offered to exposed workers:",
+        "choices": [
+          "At the worker's cost after one year",
+          "Free, within 10 working days of assignment",
+          "Only after an exposure incident",
+          "Only to licensed staff"
+        ],
+        "answerIndex": 1,
+        "rationale": "OSHA requires the offer at no cost within 10 working days of assignment to exposed duties.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Used blades and broken glass go into:",
+        "choices": [
+          "The regular trash wrapped in a towel",
+          "A puncture-resistant sharps container",
+          "The used-tool soaking jar",
+          "A drawer until the end of the day"
+        ],
+        "answerIndex": 1,
+        "rationale": "Contaminated sharps go directly into a labeled, puncture-resistant sharps container.",
+        "type": "recall"
+      },
+      {
+        "prompt": "After a worker exposure incident, the worker is offered:",
+        "choices": [
+          "Nothing unless symptoms appear",
+          "A confidential medical evaluation and follow-up at no cost",
+          "A day off without pay",
+          "A different workstation only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Post-exposure evaluation and follow-up are employer-provided and confidential.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

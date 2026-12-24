@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-business-01-customer-communication",
+  "moduleSlug": "hvac-customer-service-codes-business-practices",
+  "title": "Customer Communication: Diagnosis Language, Options, and Trust",
+  "type": "lesson",
+  "durationMinutes": 160,
+  "hourCategory": "Customer Service, Codes & Business Practices",
+  "objectives": [
+    "Present a diagnosis as evidence plus options — the failed part's measurement, the repair, and the honest alternatives — without pressure language",
+    "State prices, warranties, and what is NOT covered in writing before work begins, and document declined recommendations",
+    "Handle the three hard conversations: the expensive verdict, the previous company's mistake, and the unsafe system the customer wants to keep running"
+  ],
+  "keyTerms": [
+    {
+      "term": "Evidence-based options",
+      "definition": "Presenting the measurement, the repair option, and the replacement-or-monitor alternatives with real prices, so the customer decides with facts."
+    },
+    {
+      "term": "Documented decline",
+      "definition": "A recommendation the customer refuses, recorded with the date and the customer's acknowledgment — protection for both parties."
+    },
+    {
+      "term": "Flat-rate transparency",
+      "definition": "Quoting the complete job price before work starts rather than an hourly meter the customer cannot predict."
+    },
+    {
+      "term": "No-surprise rule",
+      "definition": "Any change in scope or price discovered mid-job is communicated and approved BEFORE the additional work, never after."
+    },
+    {
+      "term": "Condemnation conversation",
+      "definition": "Telling a customer a system is unsafe (cracked exchanger, grounded compressor near a pool pump's water, gas leak) plainly, with the evidence and the shut-down documented."
+    },
+    {
+      "term": "Callback ownership",
+      "definition": "When your repair does not hold, the return visit starts with ownership, not defense — the fastest trust-builder in the trade."
+    }
+  ],
+  "contentHtml": "<p>Customers do not buy parts; they buy confidence that the verdict is true. So the professional presentation is a three-beat rhythm you have practiced all course: SHOW the evidence (the capacitor tester reading 39 on a 45 can, the flame signal at 0.6 µA, the photo of the cracked exchanger with the analyzer's CO number), STATE the options with real prices (repair now, repair with the related wear item, replace the system — with the honest math on each, including the age and condition context), and STOP talking while the customer decides. Pressure language — 'this price is only good today,' 'your compressor could go any minute' (when it could also go in five years) — converts one sale into a reputation. The trade's economics run on the opposite fuel: the customer who felt respected at a $300 repair calls you, without shopping, for the $11,000 replacement.</p><p>Paper protects everyone. The approved price is written before work begins; if the job changes mid-repair — the blower wheel that comes apart during the motor swap, the disconnect that is melted inside — the rule is stop, show, price, get approval, then proceed. Warranty terms are stated in the same writing: what the part warranty covers, what the labor warranty covers, and what neither covers (a new capacitor's warranty does not include next year's contactor). Declined recommendations are documented with the same care as completed work: 'Recommended coil cleaning, $X; customer declined, 12/24' is a sentence that ends arguments and, in the case of a declined SAFETY repair, may be a legal record. On safety condemnations — the breached exchanger, the gas leak, the grounded compressor — the conversation is plain and non-negotiable: here is the evidence, here is why it cannot run, it is shut down and tagged, here are the options and the assistance programs that may help. You do not soften a CO verdict to keep a sale, and you do not let a signature on a waiver talk you into running it.</p><p>The three hard conversations have scripts worth rehearsing. THE EXPENSIVE VERDICT (a compressor on a 14-year-old R-22 system): evidence first, then the honest frame — repair cost against replacement cost against the system's remaining expected life and refrigerant economics — and the genuine option to do nothing today except the temporary measure that is safe. THE PREVIOUS COMPANY'S MISTAKE: state what you found and what it proves, without inventing motives — 'this capacitor is the wrong size for this motor, and here is the motor's rating plate' beats 'those guys ripped you off,' because you may be wrong about the history and you are never wrong about the measurement. THE CALLBACK: you open with ownership — 'we were here Tuesday for this, and it's on us to make it right' — diagnose fresh (your own repair is a suspect like any other), and if your part or work failed, the repair is free and the apology is specific. Shops are not remembered for never failing; they are remembered for what the failure cost the customer in money and dignity, which your conduct sets to zero.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The correct order for presenting a diagnosis is:",
+        "choices": [
+          "Price, pressure, deadline",
+          "Evidence (measurement), options with real prices, then silence while the customer decides",
+          "Replacement first, always",
+          "The scariest outcome first"
+        ],
+        "answerIndex": 1,
+        "rationale": "Show, state, stop: evidence and options, no pressure.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Mid-repair you find a melted disconnect beyond the approved scope. The rule is:",
+        "choices": [
+          "Fix it and add it to the bill",
+          "Stop, show the customer, price it, get approval, then proceed",
+          "Ignore it; it was not on the ticket",
+          "Finish and mention it at payment"
+        ],
+        "answerIndex": 1,
+        "rationale": "No-surprise rule: changes are approved before they are performed.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A customer declines a recommended safety repair on a cracked exchanger. You:",
+        "choices": [
+          "Run the furnace anyway with a waiver",
+          "Shut it down and tag it, document the evidence and the decline, and present the safe options and assistance paths",
+          "Clean the burners and leave it running",
+          "Say nothing; it is their house"
+        ],
+        "answerIndex": 1,
+        "rationale": "A waiver does not make CO safe; document and disable.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Discussing the previous company's wrong-size capacitor, the professional statement is:",
+        "choices": [
+          "'Those guys ripped you off'",
+          "'This capacitor does not match this motor's rating — here is the plate and here is the correct value,' stated without inventing motives",
+          "'All our competitors do this'",
+          "'I cannot comment on anything I see'"
+        ],
+        "answerIndex": 1,
+        "rationale": "Measurements, not motives: you may be wrong about history, never about the number.",
+        "type": "recall"
+      },
+      {
+        "prompt": "On a callback where your own repair failed, the opening move is:",
+        "choices": [
+          "Blame the part supplier",
+          "Ownership — the return is on the shop, diagnose fresh with your own work as a suspect, and make the failed repair right at no charge",
+          "Charge a new diagnostic fee",
+          "Send a different tech to avoid the conversation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Ownership first is the trade's fastest trust-builder.",
+        "type": "recall"
+      }
+    ]
+  }
+}

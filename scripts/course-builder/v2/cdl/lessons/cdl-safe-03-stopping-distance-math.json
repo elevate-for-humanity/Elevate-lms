@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-safe-03-stopping-distance-math",
+  "moduleSlug": "cdl-safe-driving-hazard-perception",
+  "title": "Stopping Distance Mathematics",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Safe Driving Practices & Hazard Perception",
+  "objectives": [
+    "Compute total stopping distance from its four components at any speed",
+    "Explain why air brake lag adds distance that hydraulic brakes do not have",
+    "Adjust stopping expectations for grade, surface, and load, and connect the math to following-distance choices"
+  ],
+  "keyTerms": [
+    {
+      "term": "Perception distance",
+      "definition": "Distance traveled while the driver sees and recognizes a hazard: about 1.75 seconds for an alert driver — roughly 142 feet at 55 mph."
+    },
+    {
+      "term": "Reaction distance",
+      "definition": "Distance traveled while the foot moves to the brake: about 0.75 seconds — roughly 61 feet at 55 mph."
+    },
+    {
+      "term": "Brake lag distance",
+      "definition": "Distance traveled while air travels from the pedal valve to the chambers: about 0.5 seconds (roughly 32–40 feet at 55 mph). Hydraulic brakes have almost no lag."
+    },
+    {
+      "term": "Braking distance",
+      "definition": "Distance traveled while brakes convert speed to heat: roughly 184 feet at 55 mph for a loaded combination on dry pavement — and it grows with the square of speed."
+    },
+    {
+      "term": "Total stopping distance at 55 mph",
+      "definition": "Approximately 419 feet for a loaded combination under good conditions — longer than a football field including the end zones."
+    },
+    {
+      "term": "ft/s conversion",
+      "definition": "Speed in feet per second ≈ mph × 1.47. At 55 mph the truck travels about 81 feet per second."
+    }
+  ],
+  "contentHtml": "<p>Every number in this lesson can be computed on the back of a fuel receipt, and every one of them has been the difference between a near miss and a fatal crash. Total stopping distance has four parts, and each part is just speed multiplied by time. The conversion to memorize: <strong>feet per second ≈ mph × 1.47</strong>. At 55 mph you are covering about 81 feet per second; at 65 mph, about 95.</p><p><strong>Worked example — 55 mph, loaded combination, dry pavement, alert driver.</strong> Perception: 1.75 s × 81 ft/s ≈ <strong>142 ft</strong> — the truck travels nearly half a football field before the driver has even identified the hazard as a hazard. Reaction: 0.75 s × 81 ≈ <strong>61 ft</strong> while the foot moves. Brake lag: air needs about 0.5 s to reach the chambers and build force — 0.4–0.5 s × 81 ≈ <strong>32–40 ft</strong> that a car, with hydraulic brakes, does not spend. Braking: the remaining ≈ <strong>184 ft</strong> while the brakes burn off the energy. Total: 142 + 61 + 32 + 184 ≈ <strong>419 feet</strong>. That is the honest price of stopping from 55 mph, and it assumes alertness, dry pavement, good brakes, and level road. Change any assumption and the price rises.</p><p><strong>Now run the square law.</strong> Braking distance scales with speed squared. At 30 mph, braking distance is roughly 184 × (30/55)² ≈ 55 ft, and total stopping distance lands near 160 ft. At 65 mph, braking distance is roughly 184 × (65/55)² ≈ 257 ft, perception and reaction stretch with the faster feet-per-second, and the total reaches roughly 525 ft. Ten extra mph bought you more than a hundred extra feet of stopping distance. <strong>Grade and surface:</strong> a downgrade adds distance (gravity is helping the truck, not the brakes), an upgrade subtracts it; wet pavement can nearly double braking distance, and ice can multiply it tenfold — at which point the correct speed is the one that assumes you essentially cannot stop at all within your sight line. <strong>Load:</strong> a properly braked loaded truck stops about as well as an empty one — the brakes are designed for the gross weight — but an empty or lightly loaded truck on wet pavement can lock and skid sooner, which is its own hazard treated in Module 7.</p><p>Connect the math to Module 4's space rules and the subject closes itself: a 7-second following gap at 55 mph is about 567 feet — comfortably more than the 419-foot stopping distance, which is exactly why the rule works. A 2-second gap is 162 feet: less than half the distance you need, a loan taken against the other driver's brakes. When you catch yourself close, you are no longer driving your truck; you are riding in someone else's stopping distance. Do the arithmetic once, believe it, and the following gap stops being a rule and becomes self-respect.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "At 55 mph, a truck travels about how many feet per second?",
+        "choices": [
+          "55 ft/s",
+          "65 ft/s",
+          "81 ft/s",
+          "110 ft/s"
+        ],
+        "answerIndex": 2,
+        "rationale": "55 × 1.47 ≈ 81 ft/s.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Total stopping distance for a loaded combination at 55 mph in good conditions is approximately what?",
+        "choices": [
+          "200 feet",
+          "300 feet",
+          "419 feet",
+          "600 feet"
+        ],
+        "answerIndex": 2,
+        "rationale": "Perception 142 + reaction 61 + lag ~32 + braking ~184 ≈ 419 ft.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Braking distance at 65 mph, given 184 ft at 55 mph, is approximately what?",
+        "choices": [
+          "200 ft",
+          "217 ft",
+          "257 ft",
+          "368 ft"
+        ],
+        "answerIndex": 2,
+        "rationale": "184 × (65/55)² ≈ 184 × 1.40 ≈ 257 ft.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Brake lag exists in air-brake vehicles because what?",
+        "choices": [
+          "Drivers react slowly",
+          "Air takes about half a second to travel and build pressure at the chambers",
+          "Drums are larger",
+          "It does not exist"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lag is the air system's physics — roughly 0.5 s, worth 32–40 ft at 55 mph.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your following gap is 2 seconds at 55 mph (about 162 feet). The math says what?",
+        "choices": [
+          "You are fine — cars stop in less",
+          "You are inside your own 419-foot stopping distance and depending on the vehicle ahead never braking hard",
+          "You should speed up",
+          "Gaps are measured in feet, not seconds"
+        ],
+        "answerIndex": 1,
+        "rationale": "162 ft is far less than the 419 ft you need; the gap must be rebuilt.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

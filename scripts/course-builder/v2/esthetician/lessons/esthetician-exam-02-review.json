@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-exam-02-review",
+  "moduleSlug": "state-licensing-exam-preparation",
+  "title": "Guided Review: Science, Safety, and Services",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "State Licensing Exam Preparation",
+  "objectives": [
+    "Review the high-weight science and safety content: skin histology, disorders, infection control, contraindications",
+    "Review service knowledge: facial sequence, extraction limits, peel boundaries, hair removal rules",
+    "Identify remaining gaps and route them back to specific lessons before the final assessment"
+  ],
+  "keyTerms": [
+    {
+      "term": "High-yield review",
+      "definition": "Focused restudy of the content most weighted on the exam and most consequential in practice."
+    },
+    {
+      "term": "Contraindication set",
+      "definition": "The recurring defer/modify findings across services — the exam's favorite safety material."
+    },
+    {
+      "term": "Boundary set",
+      "definition": "The scope lines: no diagnosis, superficial peels only, no extraction of inflamed lesions, referral of changing lesions."
+    },
+    {
+      "term": "Gap list",
+      "definition": "The written record of topics to restudy, each routed to its lesson before the final assessment."
+    },
+    {
+      "term": "Active recall",
+      "definition": "Retrieving an answer from memory before checking it — the review method this lesson requires, as distinct from recognition while re-reading."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>This review runs the exam's center of gravity. Science: the five epidermal strata in order, barrier lipids and the acid mantle at pH 4.5–5.5, turnover at roughly 28 days stretching to 45, Fitzpatrick I–VI and the PIH risk that rises with type, acne grades and the rosacea pattern (papules without comedones), ABCDE lesion description. Safety: cleaning before disinfection, contact time commonly 10 minutes, sterilization for what penetrates skin, the bloodborne incident sequence, absolute versus relative contraindications, isotretinoin and retinoid rules for waxing and peels. If any figure in this paragraph is unfamiliar, it is not a review item — it is a restudy assignment, and the gap list routes you to its lesson today.</p><h2>In Depth</h2><p>Services: the six-step facial sequence with the 60-second cleanse passes, steamer at roughly 45–60 cm for 8–12 minutes, the two-attempt extraction rule and the never-extract set, peel discipline (superficial only, product protocol governs timing and ending, medium/deep referred), wax rules (one applicator one dip, temperature per label, removal against growth and parallel), massage movements and their pressure grades, and the makeup system (two-axis matching, correction complements, the ¼-teaspoon sunscreen dose). Work the review actively: say each figure aloud, write each sequence from memory, and check against the lesson — recognition is not recall, and the exam tests recall.</p><h2>Procedure and Practice Sequence</h2><ol><li>Write the five strata, the never-extract set, and the six-step facial sequence from memory; score yourself against the lessons and log every miss on the gap list.</li><li>Recite the figure set: acid mantle pH, turnover days (young/older), steamer distance/time, contact time, sunscreen dose, alginate set time.</li><li>Route each gap-list item to its lesson slug and schedule the restudy before the final assessment.</li><li>Answer your trainer's five oral spot-checks drawn from the boundary set.</li></ol><h2>Safety, Scope, and Correction</h2><p>A gap found today is a gift; the same gap found by the examiner is a result. The review's only failure mode is pretending a miss did not happen — log it, route it, close it.</p><h2>Worked Example</h2><p>A student breezes the service sequences but cannot order the epidermal strata or state the acid-mantle range. Her gap list routes her to the histology lesson for a full restudy before the final assessment, while her service knowledge needs only the light review she planned — the plan follows the evidence, not the ego.</p><h2>Supervised Practice</h2><p>Produce the memory-written sets with self-scoring, the completed gap list with lesson routes, and pass the trainer's oral spot-checks.</p><h2>Key Terms Review</h2><ul><li><strong>High-yield review</strong> — Focused restudy of the content most weighted on the exam and most consequential in practice.</li><li><strong>Contraindication set</strong> — The recurring defer/modify findings across services — the exam's favorite safety material.</li><li><strong>Boundary set</strong> — The scope lines: no diagnosis, superficial peels only, no extraction of inflamed lesions, referral of changing lesions.</li><li><strong>Gap list</strong> — The written record of topics to restudy, each routed to its lesson before the final assessment.</li><li><strong>Active recall</strong> — Retrieving an answer from memory before checking it — the review method this lesson requires, as distinct from recognition while re-reading.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The acid mantle's pH range is:",
+        "choices": [
+          "6.5–7.5",
+          "2.0–3.0",
+          "8.0–9.0",
+          "About 4.5–5.5"
+        ],
+        "answerIndex": 3,
+        "rationale": "The skin surface is mildly acidic at 4.5–5.5.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which set is the never-extract set?",
+        "choices": [
+          "Soft open comedones only",
+          "All blackheads",
+          "Superficial closed comedones",
+          "Inflamed lesions, nodules, cysts, milia, broken skin, unidentified findings"
+        ],
+        "answerIndex": 3,
+        "rationale": "The never-extract set is the extraction lesson's core boundary.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In review, you discover you cannot recall the steamer figures. The correct move is:",
+        "choices": [
+          "Ask a classmate during the exam",
+          "Log it on the gap list and restudy the facial-techniques lesson before the final",
+          "Hope it is not asked",
+          "Skip the topic"
+        ],
+        "answerIndex": 1,
+        "rationale": "Gaps are routed to lessons and closed before assessment.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement correctly defines \"High-yield review\"?",
+        "choices": [
+          "The written record of topics to restudy, each routed to its lesson before the final assessment.",
+          "Focused restudy of the content most weighted on the exam and most consequential in practice.",
+          "The recurring defer/modify findings across services — the exam's favorite safety material.",
+          "The scope lines: no diagnosis, superficial peels only, no extraction of inflamed lesions, referral of changing lesions."
+        ],
+        "answerIndex": 1,
+        "rationale": "High-yield review: Focused restudy of the content most weighted on the exam and most consequential in practice.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Contraindication set\"?",
+        "choices": [
+          "The written record of topics to restudy, each routed to its lesson before the final assessment.",
+          "The recurring defer/modify findings across services — the exam's favorite safety material.",
+          "Focused restudy of the content most weighted on the exam and most consequential in practice.",
+          "The scope lines: no diagnosis, superficial peels only, no extraction of inflamed lesions, referral of changing lesions."
+        ],
+        "answerIndex": 1,
+        "rationale": "Contraindication set: The recurring defer/modify findings across services — the exam's favorite safety material.",
+        "type": "recall"
+      }
+    ]
+  }
+}

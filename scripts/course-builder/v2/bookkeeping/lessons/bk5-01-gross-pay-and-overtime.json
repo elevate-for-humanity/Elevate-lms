@@ -1,0 +1,105 @@
+{
+  "slug": "bk5-01-gross-pay-and-overtime",
+  "moduleSlug": "bk-m05-payroll",
+  "title": "Gross Pay: Hourly Wages, Overtime, Salary, and Piecework",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "Payroll Fundamentals (wages, withholdings, FICA, filings)",
+  "objectives": [
+    "Compute gross pay for hourly employees including overtime at time-and-a-half",
+    "Apply the 40-hour FLSA overtime threshold to a workweek",
+    "Compute gross pay for salaried, commission, and piece-rate workers"
+  ],
+  "keyTerms": [
+    {
+      "term": "Gross pay",
+      "definition": "Total earnings before any deductions: wages, overtime, bonuses, and commissions."
+    },
+    {
+      "term": "Overtime premium",
+      "definition": "The extra half-time paid for hours over 40 in a workweek under the Fair Labor Standards Act: 0.5 \u00d7 regular rate for those hours."
+    },
+    {
+      "term": "Workweek",
+      "definition": "A fixed, recurring 168-hour period (seven consecutive days) used to measure the 40-hour overtime threshold."
+    },
+    {
+      "term": "Regular rate",
+      "definition": "The hourly rate used for overtime math; for a simple hourly worker it is the stated wage."
+    },
+    {
+      "term": "Exempt employee",
+      "definition": "A salaried employee who meets duties and salary tests and is not owed overtime; most rank-and-file workers are non-exempt."
+    },
+    {
+      "term": "Piece rate",
+      "definition": "Pay per unit produced or task completed, still subject to minimum wage and overtime rules."
+    }
+  ],
+  "contentHtml": "<p>Gross pay is the top of every payroll calculation, and an error here multiplies through every tax and deduction below it. The federal rule (FLSA) is precise: a non-exempt employee who works more than 40 hours in a single workweek must be paid at least one and one-half times the regular rate for every hour over 40. Note what the rule is not: it is not hours over 8 in a day (unless a state law or policy adds that), and it is not averaged over a two-week pay period. Forty-four hours this week and 36 next week is 4 hours of overtime, even though the paycheck covers 80 hours total. Always compute overtime workweek by workweek, then add the weeks into the pay period.</p><h3>How it works</h3><p>Compute it exactly. An employee earns $16.50 per hour and works 46 hours in a workweek. Straight-time pay for all 46 hours: 46 \u00d7 $16.50 = $759.00. Overtime premium for the 6 hours over 40: 6 \u00d7 (0.5 \u00d7 $16.50) = 6 \u00d7 $8.25 = $49.50. Gross pay = $759.00 + $49.50 = $808.50. Check it the other way: 40 \u00d7 $16.50 = $660.00, plus 6 \u00d7 $24.75 (time-and-a-half) = $148.50, total $808.50. Both methods must agree; use whichever you like, but verify with the other when training your eye. This two-method check catches the commonest payroll error in small businesses \u2014 paying the premium on all hours, or forgetting it entirely, each of which misstates gross by exactly the premium amount.</p><h3>Worked example \u2014 follow the numbers</h3><p>Now vary the worker types. A salaried non-exempt employee paid $780 per week who works 44 hours: the regular rate is $780 \u00f7 40 = $19.50, and because salary already covers straight time for all hours worked, only the premium is added: 4 \u00d7 (0.5 \u00d7 $19.50) = $39.00, so gross = $780 + $39 = $819. A commission salesperson earns $412 in commissions plus a $500 draw: gross is $912, and the draw is an advance against commission, not extra pay on top of earnings already counted. A piece-rate worker completes 218 units at $2.35: gross = 218 \u00d7 $2.35 = $512.30, and you must still verify the effective hourly rate meets minimum wage: if those units took 34 hours, $512.30 \u00f7 34 = $15.07 per hour, which clears a $7.25 federal floor \u2014 document that check, because piece rate does not exempt anyone from minimum wage.</p><h3>Procedure</h3><ol><li>Fix the workweek start day in writing and never move it to dodge overtime.</li><li>Total hours per workweek first; split each week at 40 before combining weeks.</li><li>Compute gross by one method, verify by the other, and investigate any difference.</li><li>For piece-rate and tipped staff, document the minimum-wage effective-rate check.</li><li>Record bonuses and commissions in gross for the period in which they are paid.</li></ol><h3>Common errors and how to catch them</h3><p>The expensive error is averaging hours across a pay period: 44 + 36 averaged to 40 + 40 erases 4 overtime hours and underpays the employee \u2014 a wage claim, back pay, and penalties follow, and 'the software did it' is not a defense. The second error is treating a salaried label as automatic exemption; exemption depends on duties and salary tests, and a misclassified 'salaried' worker is owed years of unpaid overtime premiums. When classification is doubtful, the bookkeeper's job is to flag it in writing for the owner and counsel \u2014 not to quietly pay it the cheaper way.</p><p><strong>Scope and honesty:</strong> this lesson teaches the bookkeeping procedure and the arithmetic behind it. Passing the quiz shows you understand the procedure on paper; it does not by itself establish practical competence on a live set of books. Competence is proven when you complete the workbook drills and the module simulations accurately, with source documents, under the same rules you would follow for a real client or employer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "An employee at $16.50/hour works 46 hours in one workweek. Gross pay is:",
+        "choices": [
+          "$759.00",
+          "$808.50",
+          "$742.50",
+          "$1,138.50"
+        ],
+        "answerIndex": 1,
+        "rationale": "46 \u00d7 $16.50 = $759.00 plus 6 \u00d7 $8.25 premium = $49.50; total $808.50.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "An employee works 44 hours in week one and 36 in week two of a pay period. Overtime hours owed are:",
+        "choices": [
+          "0 \u2014 the period totals 80",
+          "4",
+          "8",
+          "2"
+        ],
+        "answerIndex": 1,
+        "rationale": "Overtime is measured per workweek, never averaged across the period.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A salaried non-exempt worker paid $780/week works 44 hours. Gross pay is:",
+        "choices": [
+          "$780.00",
+          "$819.00",
+          "$858.00",
+          "$795.50"
+        ],
+        "answerIndex": 1,
+        "rationale": "Regular rate $780 \u00f7 40 = $19.50; premium 4 \u00d7 $9.75 = $39.00; gross $819.00.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A piece-rate worker earns $512.30 for 34 hours of work. The minimum-wage check is:",
+        "choices": [
+          "Not required for piece rate",
+          "$512.30 \u00f7 34 = $15.07/hour, which exceeds the $7.25 federal minimum",
+          "$512.30 \u00f7 40 = $12.81, which fails",
+          "Based on units per hour only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Piece-rate pay must still average at least minimum wage for hours worked.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The overtime premium for one hour at a $19.50 regular rate is:",
+        "choices": [
+          "$19.50",
+          "$29.25",
+          "$9.75",
+          "$39.00"
+        ],
+        "answerIndex": 2,
+        "rationale": "The premium is the extra half: 0.5 \u00d7 $19.50 = $9.75 (the full overtime rate is $29.25).",
+        "type": "calculation"
+      }
+    ]
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "slug": "nail-v2-01-welcome-sanitation-first",
+  "moduleSlug": "nail-v2-m01-introduction-sanitation",
+  "title": "Welcome to Nail Technology: Sanitation From Day One",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Introduction & Sanitation",
+  "objectives": [
+    "Describe the structure of the registered Manicurist apprenticeship (RAPIDS 2090CB): 19 competencies and 210 hours of related instruction",
+    "Explain why sanitation is competency A and the first habit of the trade, before any service skill",
+    "Set up and break down a nail station using the clean/dirty separation used throughout this course"
+  ],
+  "keyTerms": [
+    {
+      "term": "Related instruction (RTI)",
+      "definition": "Classroom and structured learning hours required by the registered standard; this course delivers 210 RTI hours."
+    },
+    {
+      "term": "On-the-job learning (OJL)",
+      "definition": "Supervised work experience at the host salon, separate from RTI hours."
+    },
+    {
+      "term": "Competency",
+      "definition": "A work process the apprentice must demonstrate to standard; the Manicurist standard has 19, lettered A through S."
+    },
+    {
+      "term": "Sanitation",
+      "definition": "Reducing microbes on surfaces and hands to a safe level; the first step before disinfection."
+    },
+    {
+      "term": "Clean/dirty separation",
+      "definition": "Keeping disinfected implements and fresh supplies physically apart from used items so nothing clean is recontaminated."
+    }
+  ],
+  "contentHtml": "<p>Welcome to the Nail Technician Apprenticeship \u2014 the registered Manicurist program, RAPIDS code 2090CB, sponsored under the July 10, 2025 Revised Standards. Your term is competency-based: you complete <strong>19 work-process competencies, lettered A through S</strong>, and a minimum of <strong>210 hours of related instruction</strong> \u2014 this course. Your wage starts at $7.50 per hour against a $15.00 mentor rate and steps up as you complete competencies: $8.00 at 4, $8.50 at 8, $9.00 at 12, $10.00 at 16, and $15.00 at all 19. Your probationary period is 500 hours and your training ratio is one apprentice to one mentor. Those numbers are your contract; this course is built to them exactly.</p>\n<p>It is not an accident that competency A is <em>clean and sanitize tools and work environment</em>. Every service you will ever perform stands on a station a client can trust. Before you touch a file in this program, learn the station discipline:</p>\n<ol>\n<li><strong>Wash your hands</strong> \u2014 20 seconds with soap, including under the free edge of your own nails, before and after every client and after handling used items.</li>\n<li><strong>Set the clean side:</strong> disinfected implements in a closed, labeled clean container; fresh single-use items (files, buffers, orangewood sticks, cotton) in their packaging until the moment of use.</li>\n<li><strong>Set the dirty side:</strong> a labeled used-tool container within reach, so a used implement never goes back on the clean towel.</li>\n<li><strong>Surface first:</strong> clean the table, lamp arm and chair arms, then disinfect with an EPA-registered product for its full label contact time \u2014 commonly 10 minutes for liquid immersion products; the label, not habit, sets the time.</li>\n<li><strong>Break down in order:</strong> single-use items to the trash, reusables to the used container for cleaning and disinfection, surfaces last, hands washed again.</li>\n</ol>\n<p>Two honest rules govern everything in this course. First, a quiz or simulation score does not establish practical competence \u2014 your mentor signs competencies from observed work at the host salon. Second, when a lesson gives you a number \u2014 a grit, a cure time, a ratio \u2014 that number is the teaching standard for training; the product manufacturer's instructions for the specific product in your hand always govern its use.</p>\n<p><strong>Worked example.</strong> A client sits down and you notice yesterday's used file still on the towel. Correct response: stop before the service starts. Remove the file to the trash (porous single-use items are never disinfected and reused), reset the station with fresh items, wash your hands, and only then greet and consult. Thirty seconds of reset protects the client, your license, and the salon.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "How many work-process competencies and RTI hours does the signed Manicurist standard (2090CB) require?",
+        "choices": [
+          "7 competencies and 200 hours",
+          "19 competencies and 210 hours",
+          "14 competencies and 260 hours",
+          "19 competencies and 150 hours"
+        ],
+        "answerIndex": 1,
+        "rationale": "The signed Appendix A term reads: Competency Based (19 Competencies), supplemented by the minimum required 210 hours of related instruction.",
+        "type": "recall"
+      },
+      {
+        "prompt": "What is the apprentice wage at completion of 12 competencies?",
+        "choices": [
+          "$8.00",
+          "$8.50",
+          "$9.00",
+          "$10.00"
+        ],
+        "answerIndex": 2,
+        "rationale": "Signed wage schedule: start $7.50; $8.00 at 4; $8.50 at 8; $9.00 at 12; $10.00 at 16; $15.00 at 19.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A used porous nail file is found on your towel before a client sits down. What do you do?",
+        "choices": [
+          "Spray it with disinfectant and use it",
+          "Put it in the clean container",
+          "Discard it, reset the station with fresh items, and wash your hands",
+          "Set it aside for the next client"
+        ],
+        "answerIndex": 2,
+        "rationale": "Single-use porous items cannot be disinfected; they are discarded after one client. The station is reset before service.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "What does clean/dirty separation mean at the nail station?",
+        "choices": [
+          "Cleaning the station twice a day",
+          "Keeping disinfected implements and fresh supplies physically apart from used items",
+          "Using separate towels for hands and feet",
+          "Labeling products by brand"
+        ],
+        "answerIndex": 1,
+        "rationale": "Clean items live in a closed clean container; used items go straight to the labeled used-tool container and never return to the clean towel.",
+        "type": "recall"
+      },
+      {
+        "prompt": "How long should handwashing with soap last in the station routine taught here?",
+        "choices": [
+          "5 seconds",
+          "20 seconds",
+          "2 minutes",
+          "Only until hands look clean"
+        ],
+        "answerIndex": 1,
+        "rationale": "The course standard is 20 seconds with soap, including under your own free edges, before and after every client.",
+        "type": "recall"
+      }
+    ]
+  }
+}

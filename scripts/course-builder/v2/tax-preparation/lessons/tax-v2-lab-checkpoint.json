@@ -1,0 +1,161 @@
+{
+  "slug": "tax-v2-lab-checkpoint",
+  "moduleSlug": "supervised-practice-lab",
+  "title": "Checkpoint: Supervised Practice Lab",
+  "type": "checkpoint",
+  "durationMinutes": 240,
+  "hourCategory": "Supervised Practice Lab: Complete Returns End to End",
+  "objectives": [
+    "Execute intake, preparation oversight, due diligence, and review on one continuous household case",
+    "Make and document defensible claim / no-claim decisions under refund pressure",
+    "Close an engagement with correct authorizations, copies, and client instructions"
+  ],
+  "keyTerms": [
+    {
+      "term": "Permanent file",
+      "definition": "The multi-year client record holding carryforwards, basis records, and prior determinations."
+    },
+    {
+      "term": "Second-preparer review",
+      "definition": "Review by someone other than the preparer; where staffing prevents it, a delayed self-review against the same checklist."
+    },
+    {
+      "term": "Scope limitation",
+      "definition": "A fact the client could not or would not substantiate, recorded with its effect on the return."
+    },
+    {
+      "term": "Withdrawal from engagement",
+      "definition": "Ending the engagement when a client insists on an unsupported position, documented in writing."
+    },
+    {
+      "term": "Acknowledgment file",
+      "definition": "The retained record of transmission, acceptance or rejection, and correction history for each filed return."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint is one continuous case, worked the way the lab scores it: intake facts arrive with gaps, a due-diligence flag appears mid-preparation, a document contradicts an answer, the client presses for the larger number, and the return still has to close correctly — signed authorization, tie-out, explanation, and a file that would survive an IRS due-diligence visit. Every decision must carry its reason; an unexplained right answer scores like a guess.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>Run intake in order and record facts contemporaneously.</li><li>Flag covered credits at first sight and open their workpapers.</li><li>Resolve contradictions with documents or record the scope limitation and its consequence.</li><li>Close with tie-out, signed 8879, client explanation, and a retrievable file.</li></ol><p><strong>Worked example.</strong> Continuous case: a head-of-household claimant with two children, wages plus app-driving income, and Marketplace coverage. Intake flags: the older child's school record shows the father's address; the app income has a 1099-NEC but no expense records; the 1095-A has not arrived. The correct file at checkpoint's end: residency resolved by document or the status/credit adjusted, business income reported with expenses limited to records the client can produce, the return held for the 1095-A, and every step written down. Speed is not scored; defensibility is.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Execute intake, preparation oversight, due diligence, and review on one continuous household case; Make and document defensible claim / no-claim decisions under refund pressure; Close an engagement with correct authorizations, copies, and client instructions. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Permanent file — The multi-year client record holding carryforwards, basis records, and prior determinations.; Second-preparer review — Review by someone other than the preparer; where staffing prevents it, a delayed self-review against the same checklist.; Scope limitation — A fact the client could not or would not substantiate, recorded with its effect on the return.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>Scope reminder: this course teaches preparation knowledge for individual and small-business returns of the kinds covered in this module. It does not authorize the learner to promise any client a refund amount, a filing outcome, or an e-filing capability the practice has not documented for the current season.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Practice lab checkpoint 1: Intake begins with:",
+        "choices": [
+          "Identity verification from government ID and Social Security cards",
+          "Income data entry",
+          "Fee collection",
+          "Software setup"
+        ],
+        "answerIndex": 0,
+        "rationale": "Identity anchors the file.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Practice lab checkpoint 2: A document the client received is missing from the draft return. This is caught by:",
+        "choices": [
+          "Folder-to-return tie-out in quality review",
+          "Reading the return summary",
+          "The client's memory",
+          "The acknowledgment"
+        ],
+        "answerIndex": 0,
+        "rationale": "Tie-out direction catches dropped documents.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Practice lab checkpoint 3: A client refuses to provide any record for a claimed credit's key fact. The preparer:",
+        "choices": [
+          "Records the scope limitation and files without the unsupported claim (or withdraws if the client insists)",
+          "Claims it with a disclaimer",
+          "Asks the client to sign a waiver transferring responsibility",
+          "Estimates the fact"
+        ],
+        "answerIndex": 0,
+        "rationale": "Unsupported claims are not filed; waivers do not transfer preparer duties.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Practice lab checkpoint 4: The signed Form 8879 is obtained:",
+        "choices": [
+          "After the client reviews the complete return and before transmission",
+          "Before preparation begins",
+          "After acceptance",
+          "Only for refunds"
+        ],
+        "answerIndex": 0,
+        "rationale": "Authorization follows review and precedes transmission.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Practice lab checkpoint 5: A 1095-A has not arrived for a client with Marketplace coverage. The return should:",
+        "choices": [
+          "Wait for the 1095-A — Form 8962 cannot be completed without it",
+          "Be filed without the PTC reconciliation",
+          "Use estimated marketplace figures",
+          "Skip the coverage question"
+        ],
+        "answerIndex": 0,
+        "rationale": "The reconciliation requires the form.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Practice lab checkpoint 6: Business income is documented but expenses have no records. The defensible treatment is:",
+        "choices": [
+          "Report the income; claim only expenses the client can substantiate, and document the inquiry",
+          "Net the income to zero",
+          "Refuse to report the income",
+          "Invent standard expenses"
+        ],
+        "answerIndex": 0,
+        "rationale": "Income is reported; unsubstantiated expenses are not claimed.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Practice lab checkpoint 7: The client explanation must never include:",
+        "choices": [
+          "A promised refund date or a guarantee of no examination",
+          "The result and its cause",
+          "Retention instructions",
+          "Notice instructions"
+        ],
+        "answerIndex": 0,
+        "rationale": "Outcomes and dates are never guaranteed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Practice lab checkpoint 8: Contemporaneous notes matter most when:",
+        "choices": [
+          "The IRS later examines the preparer's due diligence",
+          "The client changes preparers",
+          "Software updates",
+          "The season ends"
+        ],
+        "answerIndex": 0,
+        "rationale": "They are the due-diligence evidence.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Practice lab checkpoint 9: A second set of eyes in review primarily protects against:",
+        "choices": [
+          "The preparer's own blind spots and dropped items",
+          "Slow preparation",
+          "Fee disputes",
+          "Client questions"
+        ],
+        "answerIndex": 0,
+        "rationale": "Independent review catches what familiarity hides.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Practice lab checkpoint 10: Closeout is complete when:",
+        "choices": [
+          "Workpapers, copies, signed authorizations, and acknowledgments are filed retrievably by client and year",
+          "The refund arrives",
+          "The client leaves the office",
+          "The software file is saved"
+        ],
+        "answerIndex": 0,
+        "rationale": "Retrievable records define closeout.",
+        "type": "recall"
+      }
+    ]
+  }
+}

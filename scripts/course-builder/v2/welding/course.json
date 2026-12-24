@@ -1,0 +1,143 @@
+{
+  "key": "welding",
+  "newSlug": "welding-v2-20261224",
+  "title": "Welding Foundations",
+  "programSlug": "welding",
+  "oldCourseSlugs": [
+    "welding-foundations"
+  ],
+  "requiredHours": 576,
+  "hoursBasis": "Program total 576h (platform programs table)",
+  "modules": [
+    {
+      "slug": "welding-safety-ppe",
+      "title": "Welding Safety & PPE (OSHA, Fumes, Electrical)",
+      "subjectHours": 40,
+      "lessonSlugs": [
+        "welding-safety-01-osha-shop-fundamentals",
+        "welding-safety-02-ppe-eye-face-protection",
+        "welding-safety-03-fumes-ventilation-respiratory",
+        "welding-safety-04-electrical-fire",
+        "welding-safety-05-osha-hazard-inspection-sim",
+        "welding-safety-06-supervised-shop-safety-practicum",
+        "welding-safety-checkpoint"
+      ]
+    },
+    {
+      "slug": "blueprint-symbols-metallurgy",
+      "title": "Blueprint Reading, Weld Symbols & Metallurgy Basics",
+      "subjectHours": 56,
+      "lessonSlugs": [
+        "welding-blueprint-01-print-reading",
+        "welding-blueprint-02-weld-symbols",
+        "welding-blueprint-03-joint-designs",
+        "welding-blueprint-04-metallurgy-basics",
+        "welding-blueprint-05-shop-math-prints",
+        "welding-blueprint-06-supervised-print-to-part-lab",
+        "welding-blueprint-checkpoint"
+      ]
+    },
+    {
+      "slug": "smaw-stick",
+      "title": "SMAW (Stick) Theory & Lab",
+      "subjectHours": 110,
+      "lessonSlugs": [
+        "welding-smaw-01-principles-machines-polarity",
+        "welding-smaw-02-electrodes-selection-storage",
+        "welding-smaw-03-amperage-settings-worked",
+        "welding-smaw-04-technique-flat-horizontal",
+        "welding-smaw-05-supervised-lab-flat-horizontal",
+        "welding-smaw-06-technique-vertical-overhead",
+        "welding-smaw-07-supervised-lab-vertical-overhead-pipe",
+        "welding-smaw-08-weld-booth-sim",
+        "welding-smaw-checkpoint"
+      ]
+    },
+    {
+      "slug": "gmaw-mig",
+      "title": "GMAW (MIG) Theory & Lab",
+      "subjectHours": 100,
+      "lessonSlugs": [
+        "welding-gmaw-01-principles-transfer-modes",
+        "welding-gmaw-02-wire-gas-settings",
+        "welding-gmaw-03-technique",
+        "welding-gmaw-04-supervised-lab-short-circuit",
+        "welding-gmaw-05-spray-pulsed-aluminum-intro",
+        "welding-gmaw-06-supervised-lab-positions",
+        "welding-gmaw-checkpoint"
+      ]
+    },
+    {
+      "slug": "fcaw",
+      "title": "FCAW Theory & Lab",
+      "subjectHours": 60,
+      "lessonSlugs": [
+        "welding-fcaw-01-principles-self-vs-dual-shield",
+        "welding-fcaw-02-wire-settings",
+        "welding-fcaw-03-technique-slag",
+        "welding-fcaw-04-supervised-lab",
+        "welding-fcaw-checkpoint"
+      ]
+    },
+    {
+      "slug": "gtaw-tig",
+      "title": "GTAW (TIG) Theory & Lab",
+      "subjectHours": 90,
+      "lessonSlugs": [
+        "welding-gtaw-01-principles-tungsten",
+        "welding-gtaw-02-gas-filler-settings",
+        "welding-gtaw-03-technique-steel",
+        "welding-gtaw-04-supervised-lab-steel",
+        "welding-gtaw-05-aluminum-stainless",
+        "welding-gtaw-06-supervised-lab-aluminum-stainless",
+        "welding-gtaw-checkpoint"
+      ]
+    },
+    {
+      "slug": "cutting",
+      "title": "Oxy-Fuel & Plasma Cutting",
+      "subjectHours": 40,
+      "lessonSlugs": [
+        "welding-cutting-01-oxyfuel-setup-safety",
+        "welding-cutting-02-tips-pressures-technique",
+        "welding-cutting-03-plasma",
+        "welding-cutting-04-supervised-lab",
+        "welding-cutting-checkpoint"
+      ]
+    },
+    {
+      "slug": "inspection-defects-repair",
+      "title": "Weld Inspection, Defects & Repair",
+      "subjectHours": 40,
+      "lessonSlugs": [
+        "welding-inspection-01-visual-gauges",
+        "welding-inspection-02-defects-causes-corrections",
+        "welding-inspection-03-ndt-codes-acceptance",
+        "welding-inspection-04-supervised-lab-bend-repair",
+        "welding-inspection-checkpoint"
+      ]
+    },
+    {
+      "slug": "fabrication-fitup-shop-math",
+      "title": "Fabrication, Fit-Up & Shop Math",
+      "subjectHours": 24,
+      "lessonSlugs": [
+        "welding-fab-01-measurement-layout",
+        "welding-fab-02-fitup-tolerances-jigs",
+        "welding-fab-03-supervised-fabrication-project",
+        "welding-fab-checkpoint"
+      ]
+    },
+    {
+      "slug": "aws-cert-prep",
+      "title": "AWS Certification Preparation (D1.1 Awareness + Test Coupons)",
+      "subjectHours": 16,
+      "lessonSlugs": [
+        "welding-aws-01-d11-wps-qualification",
+        "welding-aws-02-supervised-test-coupons",
+        "welding-aws-checkpoint",
+        "welding-final-exam"
+      ]
+    }
+  ]
+}

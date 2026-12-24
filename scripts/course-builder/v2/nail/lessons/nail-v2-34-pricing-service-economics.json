@@ -1,0 +1,101 @@
+{
+  "slug": "nail-v2-34-pricing-service-economics",
+  "moduleSlug": "nail-v2-m08-business-career-preparation",
+  "title": "Pricing Services: Cost, Time & the Price on the Menu",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Business & Career Preparation",
+  "objectives": [
+    "Build a service price from product cost, time and target labor value",
+    "Explain why enhancement maintenance pricing (fills vs. full sets) protects the book",
+    "Apply discount discipline: what promotions may and may not do to price integrity"
+  ],
+  "keyTerms": [
+    {
+      "term": "Product cost per service",
+      "definition": "The materials consumed by one service \u2014 for a gel-polish service often only a few dollars; labor and time dominate price."
+    },
+    {
+      "term": "Chair time",
+      "definition": "The booked minutes a service occupies; price per hour of chair time is the real comparison across services."
+    },
+    {
+      "term": "Target rate",
+      "definition": "The hourly revenue the chair must produce to cover costs and pay the technician's target wage."
+    },
+    {
+      "term": "Maintenance pricing",
+      "definition": "Charging fills/rebalances as real services priced below a full set but reflecting their true time (often 60\u201375% of set time)."
+    },
+    {
+      "term": "Price integrity",
+      "definition": "Holding published prices; discounting by exception with a reason, not by habit."
+    }
+  ],
+  "contentHtml": "<p>A price is a small business plan. Build one the way this program prices everything \u2014 from numbers:</p>\n<p><strong>The formula.</strong> Price = product cost + (chair minutes \u00f7 60 \u00d7 target hourly rate) + overhead share. Worked example, gel-polish manicure: product cost about $3 (base, color, top, files, cotton, remover share). Chair time 45 minutes. If the chair's target rate is $40/hour, labor value is $30. Overhead share (rent, utilities, booking, laundry) at, say, $5 per service. Floor price \u2248 $38 \u2192 menu price $40. A full acrylic set at 90 minutes: product ~$6, labor $60, overhead $5 \u2192 about $70. A fill at 60 minutes with $4 product prices near $45\u201350 \u2014 which is why a fill is not 'half a set, half price': it is two-thirds of the time and must be priced like it, or the book fills with underpriced maintenance and starves.</p>\n<p><strong>Chair-time thinking exposes bad prices.</strong> A $25 pedicure that takes 60 minutes earns the chair $25/hour before costs; a $45 pedicure at 50 minutes earns $54/hour. Same chair, same tech \u2014 the menu decides the living. When a service underperforms, the fixes are price, time (technique speed from practice, never skipped steps), or retiring the service.</p>\n<p><strong>Discount discipline.</strong> Promotions are marketing with a budget: a first-visit offer, a slow-day special, a package that prepays maintenance. What they may not be is permanent, unlimited, or invented at the chair ('I can do it for $20 today') \u2014 chair-side discounting trains clients to negotiate, destroys the menu's credibility, and quietly converts your wage steps into wage cuts. Gift certificates and packages are liabilities on the books until redeemed; record them as such (Module 9). Your price is a promise about what the service is worth; keep it like the other promises in this course.</p><p>Review your menu against two more numbers each quarter. First, the product-cost drift: suppliers raise prices quietly, and a service priced on last year's $3 product cost may be running on $4.50 now \u2014 small per service, decisive across a month. Second, your own speed: a service that took you 90 minutes as an apprentice may take 60 as a practiced technician, which raises its chair-hour value without any price change \u2014 that gain is the legitimate reward of skill, and it is why practiced speed, never skipped steps, is the only honest way to 'make a service cheaper to deliver.' Pricing is not a one-time decision at menu printing; it is a quarterly habit of the same kind as the inventory sweep.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A 45-minute service with $3 product cost, a $40/hour target rate and $5 overhead prices at about:",
+        "choices": [
+          "$20",
+          "$38",
+          "$48",
+          "$65"
+        ],
+        "answerIndex": 1,
+        "rationale": "$3 + (45/60 \u00d7 $40 = $30) + $5 = $38 \u2192 menu $40.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A fill takes 60 minutes versus a 90-minute set. Correct pricing logic:",
+        "choices": [
+          "Half the set price",
+          "Priced by its own time and cost \u2014 often near two-thirds of the set price",
+          "Free with a set purchase",
+          "Whatever the client offers"
+        ],
+        "answerIndex": 1,
+        "rationale": "Maintenance is priced on its real chair time, not as a fraction of the set's price.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Chair-time comparison shows a 60-minute $25 pedicure earns:",
+        "choices": [
+          "$25/hour before costs \u2014 likely underpriced or too slow",
+          "$50/hour",
+          "The same as a $45/50-minute pedicure",
+          "Nothing can be concluded"
+        ],
+        "answerIndex": 0,
+        "rationale": "$25 in 60 minutes = $25/hour of chair time before costs.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Chair-side improvised discounting is harmful because it:",
+        "choices": [
+          "Is generous",
+          "Trains negotiation, destroys menu credibility and cuts your own wage",
+          "Is illegal everywhere",
+          "Confuses the computer"
+        ],
+        "answerIndex": 1,
+        "rationale": "Promotions are planned marketing; improvised discounts erode price integrity.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Gift certificates sold but not yet redeemed are, in the books:",
+        "choices": [
+          "Pure profit",
+          "A liability until redeemed",
+          "Ignored until used",
+          "The technician's bonus"
+        ],
+        "answerIndex": 1,
+        "rationale": "Unredeemed certificates/packages are obligations the business owes.",
+        "type": "recall"
+      }
+    ]
+  }
+}

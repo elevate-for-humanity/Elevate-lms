@@ -1,0 +1,105 @@
+{
+  "slug": "culinary-knife-skills-01-grips-safety-handling",
+  "moduleSlug": "culinary-knife-skills-fundamentals",
+  "title": "Knife Grips, Safety and Handling",
+  "type": "lesson",
+  "durationMinutes": 1500,
+  "hourCategory": "Knife Skills & Kitchen Fundamentals",
+  "objectives": [
+    "Hold a chef's knife in a pinch grip and guide food with a claw grip through a supervised cutting session",
+    "Carry, pass, store and wash knives by the professional safety rules without exception",
+    "Select the correct knife — chef's, paring, serrated, boning — for the task in front of you"
+  ],
+  "keyTerms": [
+    {
+      "term": "Pinch grip",
+      "definition": "Gripping the blade just in front of the handle, thumb and forefinger pinching the blade sides — the control grip for a chef's knife."
+    },
+    {
+      "term": "Claw grip (guide hand)",
+      "definition": "Fingertips curled under, knuckles forward, so the flat of the blade rides the knuckles and the fingertips stay behind the edge."
+    },
+    {
+      "term": "Honing",
+      "definition": "Realigning a bent edge on a steel between sharpenings; it does not remove metal or restore a truly dull blade."
+    },
+    {
+      "term": "Sharpening",
+      "definition": "Grinding a new edge on a whetstone or sharpener, removing metal; done when honing no longer restores the edge."
+    },
+    {
+      "term": "Bolster",
+      "definition": "The thick collar where blade meets handle on a forged knife; the pinch grip sits just ahead of it."
+    },
+    {
+      "term": "Mise en place",
+      "definition": "'Everything in its place' — all ingredients and tools measured, cut and arranged before cooking begins."
+    }
+  ],
+  "contentHtml": "<p>A knife is the cook's primary tool, and the first month of injuries in most kitchens comes from treating it casually. Control starts with the pinch grip: thumb and forefinger pinch the flat of the blade just in front of the bolster, and the remaining fingers wrap the handle. Gripping the handle alone, fist-style, puts the blade at the end of a lever and lets it wander; pinching the blade makes the knife an extension of the hand. The guide hand does the protecting: fingertips curled under in a claw, thumb and pinky behind the fingertips, knuckles forward. The flat of the blade rests lightly against the knuckles and slides along them as the guide hand walks backward — the edge can touch knuckle, which is flat and safe, but it cannot reach the tucked fingertips. Cutting is a rocking or gliding motion from the shoulder, not a downward chop from the wrist; the tip stays on the board for a rocking cut, and the food, not the knife, sets the thickness. Everything else in this lesson is behavior: a knife is announced when carried, never hidden under a towel, never left in a sink, never caught when dropped, and never used as a can opener, a screwdriver or a pointer.</p><h3>Scope and supervision</h3><p>Work in this lesson is performed in a supervised kitchen lab with an instructor present. Treat every time, temperature, and dimension in this lesson as a working standard you will be measured against with a thermometer, a ruler, a scale, and a clock — not as trivia. A passing quiz score shows you know the standard; the signed station log shows you met it with your hands. Both are required, and neither substitutes for the other. When you are unsure whether a product is safe or a cut is to size, the professional move is to ask before service, never after.</p><h3>Procedure — step by step</h3><ol><li>Set the board first: damp towel or non-slip mat under it, board flat and stable, handle of the knife dry and your hand dry.</li><li>Take the pinch grip and check it in a mirror or with the instructor before the first cut: thumb and forefinger on the blade, not the handle.</li><li>Form the claw with the guide hand and practice the knuckle walk on a halved onion — flat side down, always giving the food a stable face before cutting it further.</li><li>Cut with a smooth glide, letting the knife&#x27;s weight and edge do the work; if you are forcing it, the blade is dull or the grip is wrong — stop and correct.</li><li>Carry a knife point-down at your side, flat of the blade against your leg, announcing &#x27;knife behind&#x27; when passing anyone; pass a knife to another person handle-first, set down, never hand-to-blade.</li><li>Wash knives separately, by hand, blade away from your fingers, dry immediately and store in a rack, magnetic strip or sheath — never loose in a drawer or a bus tub.</li><li>When a knife falls, step back and let it fall. Pick it up only once it is still. A falling knife has no handle.</li></ol><h3>The numbers that govern this work</h3><p>The working kit and its measures: an 8- or 10-inch chef's knife does 90 percent of board work; a 3- to 4-inch paring knife works in the hand; a serrated knife of 8–10 inches is for crusts, tomatoes and melons, used with a sawing motion and light pressure; a flexible boning knife follows joints and silverskin. Edge geometry you can feel: most Western chef's knives are ground near 15–20 degrees per side. A honing steel is used at that same angle, 6–8 alternating strokes per side, before or during each session; whetstone work progresses through grits — roughly 1,000 grit to repair, 3,000–6,000 to refine and polish. Board standard: end-grain wood or high-density plastic, sanitized between products, large enough that the knife never leaves it mid-cut.</p><h3>Common errors and how a chef corrects them</h3><p>Most knife injuries in training kitchens are not cutting errors at all: they are the knife hidden in a sink of soapy water, the knife carried silently behind a coworker, the knife left edge-out at the board's edge where a forearm finds it. The cutting errors are just as predictable — a fingertip left extended in front of the knuckles, a round product cut without first making a flat side, and the palm-heel push on a dull blade that slips sideways. Corrections are mechanical: rebuild the claw every time you reposition, halve round items first, and hone the blade the moment it starts to skate on a tomato skin instead of biting. Speed is never the goal of this module; a slow, identical, safe cut repeated a hundred times is what speed is eventually made of.</p><h3>Supervised lab assignment</h3><p>In the supervised lab you will be fitted for grip and board height, practice the claw walk on onions and carrots at instructor-checked intervals, and run the carry, pass, wash and store sequence until it is automatic. Your instructor signs the station log only after a full session with zero safety violations — the standard is behavioral, not just culinary.</p><p>Before you leave the station, complete the workbook section for Knife Grips, Safety and Handling, record every temperature, weight, and time the assignment asks for, and present the station log to your instructor for sign-off. Work that is not logged did not happen; work that is not signed was not verified.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In a correct pinch grip, the thumb and forefinger hold:",
+        "choices": [
+          "The handle, behind the bolster",
+          "The flat of the blade, just in front of the bolster",
+          "The spine of the blade near the tip",
+          "The bolster itself"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pinch the blade just ahead of the bolster; the remaining fingers wrap the handle. This puts control at the balance point.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your knife slips off the board and is falling toward the floor. You should:",
+        "choices": [
+          "Grab it quickly by the handle",
+          "Pin it against the counter",
+          "Step back and let it fall, then pick it up when still",
+          "Catch it against your apron"
+        ],
+        "answerIndex": 2,
+        "rationale": "A falling knife has no handle. Step clear and retrieve it once it stops moving.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The purpose of the claw grip is to:",
+        "choices": [
+          "Hold food tighter so it cannot roll",
+          "Keep fingertips tucked behind the knuckles the blade rides against",
+          "Make the guide hand faster",
+          "Keep the food from bruising"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fingertips curl under; the blade's flat rides the knuckles, so the edge cannot reach the fingertips.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Honing a knife on a steel:",
+        "choices": [
+          "Grinds a new edge by removing metal",
+          "Realigns the existing edge between sharpenings",
+          "Is done once a year",
+          "Replaces the need for a whetstone forever"
+        ],
+        "answerIndex": 1,
+        "rationale": "Honing straightens a folded edge; sharpening on a stone removes metal to create a new edge.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which knife and motion are correct for a crusty loaf?",
+        "choices": [
+          "Chef's knife, firm downward chop",
+          "Paring knife, rocking cut",
+          "Serrated knife, sawing motion with light pressure",
+          "Boning knife, gliding draw cut"
+        ],
+        "answerIndex": 2,
+        "rationale": "Teeth bite the crust, then a sawing motion with light pressure slices without crushing the crumb.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

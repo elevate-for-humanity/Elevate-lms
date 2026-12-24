@@ -1,0 +1,117 @@
+{
+  "slug": "barber-cutting-06-station-3d-fade-lab",
+  "moduleSlug": "barber-hair-cutting-techniques",
+  "title": "Simulation Lab (3D Station): Fade and Clipper Work on the Mannequin Head",
+  "type": "simulation",
+  "durationMinutes": 480,
+  "hourCategory": "Hair Cutting Theory, Tool Safety & Techniques",
+  "objectives": [
+    "Work the 3D barber station: select guards and tools at the station and execute a fade on the mannequin head using anatomical targets",
+    "Hit the named targets: blend through the crown without disturbing the whorl's needed length, ride the parietal ridge as the blend ceiling, clean the nape to its natural line, and set sideburns level with the ear's mid-point reference agreed with the client",
+    "Diagnose line, shelf and hole defects in the 3D view and apply the matching correction from Lesson 3"
+  ],
+  "keyTerms": [
+    {
+      "term": "crown / whorl target",
+      "definition": "The crown's spiral growth centre: in the lab you leave the whorl the length it needs to lie flat and blend around it — cutting into it short creates a standing tuft."
+    },
+    {
+      "term": "parietal ridge target",
+      "definition": "The ridge is the fade's ceiling reference: the blend finishes at or below the ridge for low/mid fades, and the top plane begins above it."
+    },
+    {
+      "term": "nape target",
+      "definition": "The nape's natural hairline: cleaned and shaped to its natural curve (or tapered), without pushing the line upward into growth."
+    },
+    {
+      "term": "sideburn target",
+      "definition": "Sideburn length is set by an anatomical reference agreed with the client — commonly the middle of the ear — and both sides are matched by sighting across the face, not by measuring one side alone."
+    },
+    {
+      "term": "station workflow (3D)",
+      "definition": "The lab mirrors a real station: consult → plan (guards written) → guideline → blend zones → over-comb → detail → mirror check, with tools disinfected between 'clients.'"
+    }
+  ],
+  "contentHtml": "<p>The 3D station lab puts your hands — by mouse, touch or controller — on a mannequin head at a full barber station, and it scores the same targets a mentor watches for. Before you begin, this lesson fixes the targets in words. The crown: find the whorl first. Its spiral decides where hair parts and how it lies; your blend approaches the crown but leaves the whorl itself the length it needs to lie flat. Cut into a whorl at fade length and it stands up like a flag for a month — the lab will show you exactly that consequence, safely, on a mannequin. The parietal ridge: your blend's ceiling. For the lab's mid fade, the gradient must be complete at the ridge — no line crossing it, no weight sitting on it — and the top plane above the ridge is married in with clipper-over-comb, not with a longer guard pushed upward.</p><p>The nape and sideburns are the detail targets. The nape is cleaned to its natural hairline: the line you create follows the growth's own edge, shaped (tapered in the lab exercise) without being pushed up into the hair — a nape line drawn above the natural edge grows out into a visible second line within a week. Sideburns are set by reference and symmetry: the lab's client asks for sideburns ending at the middle of the ear, and you match the second side by sighting straight across the face at eye level — measuring each side independently against the ear is how one ends up longer, because ears themselves sit unevenly on many heads. The lab's defect rounds then test Lesson 3 under your hands: a planted hard line, a shelf over the occipital prominence, and a hole — each to be named before it is corrected, because the wrong correction is scored as a second error.</p><p>Work the lab in service order, exactly as at a real station: read the client brief, write the guard plan (the lab asks for it), place the guideline, blend zone by zone with half-steps, marry the ridge with over-comb, detail nape and sideburns, then do the mirror check at distance and rotate the head through a full 360° inspection — back and sides lie to you from the front, and the lab's camera will teach you to look from the angles a mentor uses. Between lab clients, the station reset runs the Module 4 routine: tools disinfected, station cleaned — the signed competencies D and F, scored like everything else.</p><h3>The procedure</h3><ol><li>Read the lab brief; locate the whorl, parietal ridge, nape line and ear mid-point on the mannequin before touching a tool.</li><li>Enter the written guard plan for the mid fade, with lever positions per zone.</li><li>Place the guideline; blend each zone with half-steps, completing the gradient at the parietal ridge.</li><li>Marry the top with clipper-over-comb, leaving the crown whorl its needed length.</li><li>Detail: taper the nape to its natural line; set both sideburns to the ear's mid-point and verify by sighting across the face.</li><li>Run the defect rounds: name each planted defect (line / shelf / hole) aloud before applying its correction.</li><li>Finish with the 360° inspection and the station reset (disinfection and cleaning) to complete the lab.</li></ol><h3>Worked example</h3><p>Worked example — the uneven sideburns. In the lab's symmetry round, the apprentice measures each sideburn against its own ear and finishes with the left visibly longer. The ears sit at slightly different heights — as they do on many real heads — so ear-referenced measuring copied the asymmetry into the sideburns. The correction method: set the first sideburn to the brief (mid-ear), then sight straight across the face and bring the second sideburn level with the first by eye across the face's horizontal, using the ear only as a rough start. Faces are judged as faces — level to the eyes, not to the ears.</p><h3>Safety and scope</h3><p>The lab's mannequin forgives; the habits transfer. Keep the clipper moving over prominences, never dwell (the hole round exists because dwelling is the natural beginner's error), test trimmer alignment before detail work, and run the station reset between clients — in the lab and in the shop, the reset is part of the service, not an interruption of it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The crown whorl in a fade should be:",
+        "choices": [
+          "Cut to the fade's base length for cleanliness",
+          "Left the length it needs to lie flat, with the blend worked around it",
+          "Shaved",
+          "Ignored — it blends itself"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cutting into a whorl short makes it stand; leave it its lying length.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Sideburns are matched correctly by:",
+        "choices": [
+          "Measuring each side against its own ear only",
+          "Setting one to the brief, then sighting across the face to level the second with the first",
+          "Cutting both as short as possible",
+          "Using a ruler on the left side only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Ears sit unevenly on many heads; level is judged across the face.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The nape line in the lab exercise is:",
+        "choices": [
+          "Pushed ½ inch above the natural edge for sharpness",
+          "Shaped to the natural hairline (tapered), never pushed up into growth",
+          "Left completely untouched",
+          "Drawn straight across regardless of growth"
+        ],
+        "answerIndex": 1,
+        "rationale": "Nape work follows the natural edge; pushed lines grow out as a visible second line.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In the mid fade, the gradient must be complete:",
+        "choices": [
+          "Halfway up the side",
+          "At the parietal ridge, with the top married by over-comb",
+          "Above the crown",
+          "At the nape only"
+        ],
+        "answerIndex": 1,
+        "rationale": "The ridge is the blend ceiling for low/mid fades.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: The lab plants a dark shelf over the occipital prominence. Your first action is:",
+        "choices": [
+          "Cut its base with the next guard down",
+          "Name it as a shelf (weight), then soften its top edge with clipper-over-comb",
+          "Restart the fade",
+          "Add a longer guard over the whole back"
+        ],
+        "answerIndex": 1,
+        "rationale": "Diagnosis before correction: shelf = weight, cured from its top edge with over-comb.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Between lab clients, the station reset requires:",
+        "choices": [
+          "Nothing — it is a simulation",
+          "Tool disinfection and station cleaning, as scored steps (signed competencies D and F)",
+          "Only a new cape",
+          "A new mannequin"
+        ],
+        "answerIndex": 1,
+        "rationale": "The reset is part of the service and is scored in the lab.",
+        "type": "recall"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "beauty-station-3d",
+    "simId": "barber-station-3d"
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "slug": "cdl-cargo-checkpoint",
+  "moduleSlug": "cdl-cargo-weight-securement",
+  "title": "Checkpoint: Cargo, Weight & Securement",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Cargo Handling, Weight & Securement",
+  "objectives": [
+    "Confirm weight, securement, and hazmat computations",
+    "Read a scale ticket and prescribe the legal fix for any overweight axle",
+    "Compute aggregate WLL and tie-down counts for any article described"
+  ],
+  "keyTerms": [
+    {
+      "term": "Aggregate WLL",
+      "definition": "Sum of tie-down WLLs (by counting convention) ≥ 50% of cargo weight."
+    },
+    {
+      "term": "Independent limits",
+      "definition": "Gross, single-axle, and tandem limits each apply on their own."
+    },
+    {
+      "term": "Re-inspection rhythm",
+      "definition": "50 miles first, then 150 miles or 3 hours."
+    },
+    {
+      "term": "Re-weigh rule",
+      "definition": "Every slide or reload ends with a new scale ticket; predicted weights are never trusted."
+    },
+    {
+      "term": "Counting convention",
+      "definition": "The rules by which direct and indirect tie-downs contribute WLL to the aggregate."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers Module 6: the 80,000 / 20,000 / 34,000 weight framework and the bridge formula's purpose, sliding tandems and fifth wheels with their per-hole values and re-weigh discipline, the aggregate WLL rule at 50% of cargo weight with direct-versus-indirect counting, tie-down counts by length, the 0.8g/0.5g performance criteria, loading balance and en-route inspection intervals, and hazmat thresholds, papers, and placards. Computations are the checkpoint: show the arithmetic in your workbook as you answer. Score at least 80%.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Steers 12,000, drives 33,900, tandems 34,100, gross 80,000. Legal?",
+        "choices": [
+          "Yes",
+          "No — tandems exceed 34,000 by 100 lbs",
+          "Yes, if fuel is low",
+          "Only gross matters"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tandem limit is independent and absolute.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Cargo 36,000 lbs needs aggregate WLL of at least what?",
+        "choices": [
+          "9,000 lbs",
+          "18,000 lbs",
+          "36,000 lbs",
+          "72,000 lbs"
+        ],
+        "answerIndex": 1,
+        "rationale": "50% of 36,000 = 18,000 lbs.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Four direct tie-downs rated 5,000 lbs WLL each secure a 30,000-lb load. Aggregate check?",
+        "choices": [
+          "Fails — need 30,000",
+          "Passes strength: 4 × 5,000 = 20,000 ≥ 15,000 required (count rules still apply)",
+          "WLL is not summed",
+          "Only chains count"
+        ],
+        "answerIndex": 1,
+        "rationale": "Aggregate 20,000 ≥ 50% of 30,000.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A 22-foot article needs at minimum how many tie-downs?",
+        "choices": [
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "answerIndex": 2,
+        "rationale": "2 for the first 10 feet, plus 1 per additional 10 feet or fraction: the extra 12 feet count as two fractions, so 2 + 2 = 4.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Forward securement performance criterion is what?",
+        "choices": [
+          "0.5g",
+          "0.8g",
+          "1.2g",
+          "2g"
+        ],
+        "answerIndex": 1,
+        "rationale": "0.8g forward.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Sliding tandems rearward does what?",
+        "choices": [
+          "Moves weight onto the tandems",
+          "Moves weight onto the drives",
+          "Reduces gross",
+          "Raises the steers only"
+        ],
+        "answerIndex": 0,
+        "rationale": "Tandems back = tandems carry more.",
+        "type": "recall"
+      },
+      {
+        "prompt": "First cargo re-inspection is due within how many miles?",
+        "choices": [
+          "25",
+          "50",
+          "100",
+          "200"
+        ],
+        "answerIndex": 1,
+        "rationale": "Within the first 50 miles.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Table 1 materials require placards when?",
+        "choices": [
+          "At 1,001 lbs",
+          "At any quantity",
+          "Over 5,000 lbs",
+          "Never"
+        ],
+        "answerIndex": 1,
+        "rationale": "Table 1: any quantity.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Shipping papers for hazmat, when the driver leaves the cab, go where?",
+        "choices": [
+          "With the driver to the office",
+          "On the driver's seat or in the door pocket where responders look",
+          "In the trailer",
+          "Under the seat"
+        ],
+        "answerIndex": 1,
+        "rationale": "Visible for responders.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A load shifts forward en route, overloading the drives. The driver's failure was most likely what?",
+        "choices": [
+          "Speeding",
+          "Skipping the scheduled cargo re-inspections that catch shift early",
+          "Fueling too often",
+          "Using too many straps"
+        ],
+        "answerIndex": 1,
+        "rationale": "Re-inspection rhythm exists to catch shift.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

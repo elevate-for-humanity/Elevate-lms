@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-trip-02-paperwork-bol-shipping",
+  "moduleSlug": "cdl-trip-planning-documentation",
+  "title": "Documentation: Bills of Lading, Shipping Papers, and Permits",
+  "type": "lesson",
+  "durationMinutes": 150,
+  "hourCategory": "Trip Planning, Maps & Documentation",
+  "objectives": [
+    "Complete and verify a bill of lading: shipper, consignee, pieces, weight, descriptions, and exception notations",
+    "Handle hazmat shipping papers to the standard of Module 6 and keep all documents organized and reachable",
+    "Manage permits, registration, insurance, and inspection documents the vehicle must carry"
+  ],
+  "keyTerms": [
+    {
+      "term": "Bill of lading (BOL)",
+      "definition": "The contract of carriage and receipt for the freight: parties, description, piece count, weight, and terms. The driver's signature acknowledges receipt as described — exceptions must be noted before signing."
+    },
+    {
+      "term": "Exception notation",
+      "definition": "A written note on the BOL at pickup recording shortage, damage, or packaging problems. An unnoted exception becomes the carrier's (and driver's) problem at delivery."
+    },
+    {
+      "term": "Freight claim",
+      "definition": "A claim for loss or damage. The dock documentation — counts, photos, notations — is the evidence that decides it."
+    },
+    {
+      "term": "Proof of delivery (POD)",
+      "definition": "The signed delivery record: who received, when, and in what condition, with exceptions noted at delivery too."
+    },
+    {
+      "term": "Vehicle documents",
+      "definition": "Registration (cab card), insurance (MCS-90 where applicable), IFTA license and decals, annual inspection record, and any oversize/weight permits for the load and route."
+    },
+    {
+      "term": "Shipping papers (non-hazmat)",
+      "definition": "Even general freight travels with documentation identifying contents and weight; hazmat papers follow the Module 6 format and reach rules."
+    }
+  ],
+  "contentHtml": "<p>Freight moves twice: once on paper, once on pavement — and the paper version is the one that gets litigated. The <strong>bill of lading</strong> is simultaneously a receipt, a contract, and your testimony. Before signing at pickup, verify the five things: shipper and consignee names and addresses; the piece count <em>you</em> counted or the shipper's-load-and-count notation when you could not; the weight (against your scale plan from Module 6); the commodity description; and any special instructions. What you see wrong, you write on the bill at the dock — '3 pallets, one with crushed corner, contents unknown' — because an exception discovered at the receiver with a clean-signed bill belongs, legally and practically, to the carrier, and the carrier will ask its driver why.</p><p><strong>At delivery</strong> the discipline mirrors: the receiver counts and inspects, exceptions are noted on the delivery receipt before you sign the POD, and any refusal or damage is reported to dispatch from the dock, not from the highway afterward. Photographs taken at both ends, time-stamped, are the modern driver's quiet superpower in freight claims. Keep the paper trail in the trip envelope in order — BOL, shipping papers, scale tickets, permits, receipts — because the envelope is what a safety audit, a claim, or a roadside inspection will ask you to produce.</p><p><strong>Hazmat papers</strong> follow Module 6 exactly: prescribed entry order, within reach while driving, on the seat or door pocket when you step out. <strong>Vehicle documents</strong> ride in the cab as a set: registration cab card, proof of insurance, IFTA license, the annual inspection record for tractor and trailer, and trip permits where the load requires them — an oversize permit is route- and time-specific, and traveling outside its terms is traveling without it. Know where each document lives in your cab; 'somewhere in the truck' is not an answer an inspector accepts twice.</p><p>A closing principle ties the module together: <strong>documents are written for the reader who was not there</strong>. The notation that seems fussy at the dock is the sentence that saves the claim; the trip envelope that seems bureaucratic is the record that clears the driver. Professionals write it down, at the time, every time — the same habit Module 2 demanded for the DVIR and Module 8 for your rights. Paper is not the opposite of driving; it is driving's memory.</p><p>One more document habit deserves emphasis before you leave this lesson: <strong>retain your copies</strong>. Your trip envelope copies — bills, delivery receipts, scale tickets, and notations — are retained per carrier policy (commonly at least the period during which freight claims may be filed, which under the Carmack Amendment framework can run years for the claim itself). When a claim surfaces months later, the driver who kept legible copies answers it in an afternoon; the driver who did not owns a mystery. Scan or photograph your envelope at the end of each trip and file it by date and load number. It is five minutes of clerical work standing guard over thousands of dollars of liability.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Before signing a bill of lading at pickup, the driver must verify what?",
+        "choices": [
+          "Only the consignee's phone number",
+          "Parties, piece count (or SL&C), weight, description, and note any exceptions on the bill",
+          "The shipper's safety rating",
+          "Nothing — signing is a formality"
+        ],
+        "answerIndex": 1,
+        "rationale": "Verify and note exceptions at the dock; a clean signature adopts the freight as described.",
+        "type": "recall"
+      },
+      {
+        "prompt": "You count 18 pallets; the bill says 20, and the dock insists you sign as-is. Correct action?",
+        "choices": [
+          "Sign — the shipper knows best",
+          "Note the shortage on the bill before signing ('received 18 pallets, bill states 20') and notify dispatch",
+          "Refuse the entire load in all cases",
+          "Fix the bill yourself with a pen later"
+        ],
+        "answerIndex": 1,
+        "rationale": "Exceptions are written at pickup, before signature.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "At delivery, damage is discovered that was not visible at pickup. Your protection is strongest if what?",
+        "choices": [
+          "You argue loudly",
+          "Pickup documentation, photos, and any packaging notations support that it was not apparent; report from the dock immediately",
+          "You signed nothing",
+          "The receiver likes you"
+        ],
+        "answerIndex": 1,
+        "rationale": "Contemporaneous documentation and immediate reporting decide claims.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "An oversize permit is valid how?",
+        "choices": [
+          "For any route that week",
+          "Only for its specified load, route, and times",
+          "Nationwide for a year",
+          "Whenever the driver carries it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Permits bind to load, route, and schedule; outside the terms is without a permit.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Where do hazmat shipping papers ride while you are driving?",
+        "choices": [
+          "In the trip envelope in the sleeper",
+          "Within your immediate reach while belted",
+          "With the freight",
+          "Anywhere in the cab"
+        ],
+        "answerIndex": 1,
+        "rationale": "Within reach; on the seat or door pocket when you step out.",
+        "type": "recall"
+      }
+    ]
+  }
+}

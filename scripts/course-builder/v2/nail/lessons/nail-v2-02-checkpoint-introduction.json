@@ -1,0 +1,161 @@
+{
+  "slug": "nail-v2-02-checkpoint-introduction",
+  "moduleSlug": "nail-v2-m01-introduction-sanitation",
+  "title": "Checkpoint: Introduction & Sanitation",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Introduction & Sanitation",
+  "objectives": [
+    "Verify the apprenticeship terms: competencies, hours, wages, probation, ratio",
+    "Verify station setup and breakdown order",
+    "Verify hand hygiene and single-use rules"
+  ],
+  "keyTerms": [
+    {
+      "term": "Probationary period",
+      "definition": "The first 500 hours of the apprenticeship, during which either party may end the agreement under the standards."
+    },
+    {
+      "term": "Mentor rate",
+      "definition": "$15.00 per hour in the signed Manicurist standard; apprentice wages step toward it."
+    },
+    {
+      "term": "Single-use item",
+      "definition": "A porous or disposable item used on one client and then discarded \u2014 never disinfected and reused."
+    },
+    {
+      "term": "EPA-registered disinfectant",
+      "definition": "A product registered with the EPA for the organisms and surfaces on its label, used for its full label contact time."
+    },
+    {
+      "term": "RAPIDS 2090CB",
+      "definition": "The registered occupation code for Manicurist in this apprenticeship."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint verifies the foundation module before you move on. Review the terms one more time: <strong>19 competencies, 210 RTI hours, wages $7.50 \u2192 $8.00 (4) \u2192 $8.50 (8) \u2192 $9.00 (12) \u2192 $10.00 (16) \u2192 $15.00 (19), 500-hour probation, 1:1 ratio</strong>. Then confirm the station routine: wash hands 20 seconds; clean side holds disinfected implements in a closed container and sealed single-use items; dirty side holds the labeled used-tool container; surfaces are cleaned first and disinfected second, for the disinfectant's full label contact time; breakdown sends porous items to the trash and reusables to be cleaned and disinfected. A checkpoint score shows you know the rules \u2014 your mentor's observation at the host salon is what signs the competency.</p><p><strong>How to use this checkpoint.</strong> Answer from memory first; the checkpoint is a measuring instrument, not a study sheet. If a question exposes a gap \u2014 a wage step you cannot place, a step of the station routine you ordered wrong \u2014 the fix is specific: return to the first lesson's matching paragraph, re-read it, and re-run this checkpoint's missed questions only. Foundational facts are the cheapest to repair and the most expensive to carry forward wrong, because every later module assumes them: Module 3 will assume you can already separate clean from dirty, Module 6 will assume you know your wage steps are tied to signed competencies, and your mentor will assume both from your first shift.</p>\n<p><strong>Why the program front-loads these facts.</strong> An apprenticeship is a contract before it is a course. The hours define what the sponsor owes you in instruction; the competencies define what you owe in demonstrated skill; the wage schedule defines what completion is worth at each step; probation and ratio define the conditions of the training itself. Technicians who know their standard can recognize when their training is on track \u2014 and can say, with the document open, exactly where it is not. That is not bureaucracy. That is the difference between being trained and being used, and it is why this checkpoint exists before any technique is taught.</p><p>One final framing before you proceed: every number in this checkpoint came from a signed document that also governs your sponsor, your mentor and your host salon \u2014 not from this course's preference. When later lessons teach a number that differs from a salon's habit (a contact time, a soak length, a margin), you will know how to weigh the difference, because you started here: the standard and the written rule outrank custom, and the professional's job is to practice to the document while raising discrepancies through the mentor, not around them. That posture \u2014 document first, escalation second, improvisation never \u2014 is the quiet theme of the entire program, and it begins with knowing the terms of your own apprenticeship cold.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "At what competency count does the apprentice wage reach $10.00?",
+        "choices": [
+          "8",
+          "12",
+          "16",
+          "19"
+        ],
+        "answerIndex": 2,
+        "rationale": "Signed schedule: $10.00 at completion of 16 competencies.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The probationary period in the signed Manicurist standard is:",
+        "choices": [
+          "100 hours",
+          "250 hours",
+          "500 hours",
+          "1,000 hours"
+        ],
+        "answerIndex": 2,
+        "rationale": "Probation is 500 hours.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The apprentice-to-mentor ratio is:",
+        "choices": [
+          "3:1",
+          "2:1",
+          "1:1",
+          "5:1"
+        ],
+        "answerIndex": 2,
+        "rationale": "The signed standard sets 1 apprentice to 1 mentor.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Correct order for a work surface between clients:",
+        "choices": [
+          "Disinfect, then clean",
+          "Clean, then disinfect for the full label contact time",
+          "Wipe with a dry towel only",
+          "Spray and immediately wipe dry"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cleaning removes debris so the disinfectant can work; it must stay wet for its label contact time.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which item may be disinfected and reused on the next client?",
+        "choices": [
+          "Porous nail file",
+          "Orangewood stick",
+          "Metal cuticle nipper",
+          "Wooden cuticle pusher"
+        ],
+        "answerIndex": 2,
+        "rationale": "Metal implements are non-porous and can be cleaned and disinfected; porous wood and file items are single-use.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Where do used metal implements go immediately after a service?",
+        "choices": [
+          "Back on the clean towel",
+          "Into the labeled used-tool container",
+          "Into the client's bag",
+          "On top of the disinfectant jar"
+        ],
+        "answerIndex": 1,
+        "rationale": "Used items go straight to the used-tool container to protect clean/dirty separation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A disinfectant label states a 10-minute contact time. The surface dries after 4 minutes. What is correct?",
+        "choices": [
+          "It is disinfected; 4 minutes is close enough",
+          "Re-wet and keep it wet for the full 10 minutes",
+          "Wipe it and move on",
+          "Add water to the product to stretch it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Disinfection only happens at the full label contact time; the surface must remain wet for all of it.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement about this course is honest and correct?",
+        "choices": [
+          "Passing the quizzes signs off my competencies",
+          "My mentor signs competencies from observed work; quizzes show knowledge only",
+          "Simulation scores replace salon practice",
+          "RTI hours and OJL hours are the same thing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Knowledge checks evidence learning; practical competence is signed from observed performance.",
+        "type": "recall"
+      },
+      {
+        "prompt": "How many RTI hours must the related instruction outline total?",
+        "choices": [
+          "200",
+          "210",
+          "144",
+          "260"
+        ],
+        "answerIndex": 1,
+        "rationale": "The signed outline totals 210 hours.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Competency A in the signed standard is:",
+        "choices": [
+          "Nail art",
+          "Clean and sanitize tools and work environment",
+          "Schedule appointments",
+          "Promote products"
+        ],
+        "answerIndex": 1,
+        "rationale": "A is clean and sanitize tools and work environment.",
+        "type": "recall"
+      }
+    ]
+  }
+}

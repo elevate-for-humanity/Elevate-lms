@@ -1,0 +1,105 @@
+{
+  "slug": "culinary-stocks-soups-sauces-01-stocks",
+  "moduleSlug": "culinary-stocks-soups-sauces",
+  "title": "Stocks: White, Brown, Vegetable and Fish",
+  "type": "lesson",
+  "durationMinutes": 1800,
+  "hourCategory": "Stocks, Soups & Sauces",
+  "objectives": [
+    "Build white, brown, vegetable and fish stocks with correct ratios of bones, mirepoix and water",
+    "Manage a simmer — never a boil — and skim, strain and cool a stock safely",
+    "Judge a finished stock by body, clarity and flavor and correct a weak or cloudy batch"
+  ],
+  "keyTerms": [
+    {
+      "term": "Stock",
+      "definition": "A flavorful liquid produced by simmering bones, meat, vegetables and aromatics in water; the foundation of soups and sauces."
+    },
+    {
+      "term": "Mirepoix",
+      "definition": "The aromatic base of onion, carrot and celery in a 2:1:1 ratio by weight — 50 percent onion, 25 percent carrot, 25 percent celery."
+    },
+    {
+      "term": "Sachet d'épices",
+      "definition": "A cheesecloth bundle of herbs and spices — bay, thyme, parsley stems, peppercorn — tied to the pot handle for easy removal."
+    },
+    {
+      "term": "Remouillage",
+      "definition": "A second, weaker stock made by re-simmering bones once more with fresh water and mirepoix; used in place of water, never sold as full stock."
+    },
+    {
+      "term": "Depouillage",
+      "definition": "Skimming the surface of a simmering stock to remove fat and impurities as they rise."
+    },
+    {
+      "term": "Fumet",
+      "definition": "A concentrated fish stock, simmered only 30–45 minutes so the delicate bones do not turn it bitter or cloudy."
+    }
+  ],
+  "contentHtml": "<p>A stock is an extraction, and every decision in this lesson is about extracting flavor and gelatin without extracting trouble. The formula is consistent: bones for body (gelatin from connective tissue), mirepoix at 2:1:1 for aromatic balance, a sachet for seasoning depth, and cold water to cover — always starting cold, because a cold start dissolves proteins gradually so they coagulate and rise as skimmable scum, while a hot start emulsifies them into permanent cloudiness. White stock uses raw or blanched bones and no caramelization; brown stock roasts bones and mirepoix first, and that Maillard color is its entire point; vegetable stock sweats its vegetables for sweetness and never includes crucifers or strong greens that turn it bitter; fish fumet simmers a brief 30–45 minutes because fish bones give everything they have quickly and punish longer cooking. The simmer itself is the discipline: a true simmer is 185–205°F, an occasional bubble breaking the surface. A rolling boil emulsifies fat into the liquid, clouds the stock, and cannot be strained back to clarity. Time is the last ingredient — chicken stock needs 3–4 hours, veal and beef 6–8, and no amount of boiling compresses those hours into one.</p><h3>Scope and supervision</h3><p>Work in this lesson is performed in a supervised kitchen lab with an instructor present. Treat every time, temperature, and dimension in this lesson as a working standard you will be measured against with a thermometer, a ruler, a scale, and a clock — not as trivia. A passing quiz score shows you know the standard; the signed station log shows you met it with your hands. Both are required, and neither substitutes for the other. When you are unsure whether a product is safe or a cut is to size, the professional move is to ask before service, never after.</p><h3>Procedure — step by step</h3><ol><li>Start every stock in cold water, bones covered by 1–2 inches; bring it up slowly and skim the first scum before it reaches a simmer.</li><li>Hold a bare simmer — 185–205°F, occasional bubbles — and skim (depouillage) whenever fat and foam collect, without stirring the pot.</li><li>Add mirepoix and the sachet at the correct point: mirepoix in the last hour or two for white stocks so its flavor stays fresh, sachet tied to the handle for removal.</li><li>For brown stock, roast bones at 425°F until deeply browned, roast the mirepoix in the rendered fat, and deglaze the roasting pan into the pot — the fond is the flavor.</li><li>For fish fumet, sweat the bones and mirepoix without color, add white wine if the recipe calls for it, and set the timer: 30–45 minutes, no more.</li><li>Strain through a chinois without pressing the solids — pressing forces impurities through and clouds the stock — then cool by the two-stage standard in shallow containers or an ice bath.</li><li>Chill overnight, lift the solidified fat cap cleanly, and label with product, date and quantity before storage.</li></ol><h3>The numbers that govern this work</h3><p>Working ratios: roughly 8–10 pounds of bones and 1 pound of mirepoix per 5–6 quarts of finished stock; water to cover by 1–2 inches. Mirepoix 2:1:1 by weight — for 1 pound: 8 ounces onion, 4 ounces carrot, 4 ounces celery. Simmer temperatures 185–205°F; cooling follows food-safety law — 135°F to 70°F within 2 hours, then to 41°F within 4. Shelf life: stocks hold 3–4 days refrigerated at 41°F or below, and freeze well for up to several months. A properly made stock gels when cold from extracted gelatin; a stock that never sets was either too dilute or too short on connective tissue, and the correction is ratio and time, not added gelatin in this program.</p><h3>Common errors and how a chef corrects them</h3><p>Cloudiness is the signature error and it has three causes: a hot start, a boil instead of a simmer, and pressing the solids during straining — all three are process failures, not ingredient failures, and none can be repaired after the fact. The second error is seasoning a stock like a soup: stock is a foundation, salted lightly or not at all, because reductions concentrate whatever salt is present. The third is the overnight pot on the stove 'to cool' — a direct food-safety violation that discards the whole batch. Corrections in this module are mostly preventive: cold start, bare simmer, hands off the strainer, and the cooling clock started the moment the stock leaves the pot.</p><h3>Supervised lab assignment</h3><p>In the supervised lab you will produce a white chicken stock and a brown stock in parallel, log simmer temperatures hourly, strain and two-stage cool both, and evaluate them the next session for gel, clarity and flavor against the standard. Your fumet is timed and tasted at 30, 45 and — as a deliberate demonstration — 75 minutes so you can taste what over-extraction does. All batches, times and evaluations go in the station log for sign-off.</p><p>Before you leave the station, complete the workbook section for Stocks: White, Brown, Vegetable and Fish, record every temperature, weight, and time the assignment asks for, and present the station log to your instructor for sign-off. Work that is not logged did not happen; work that is not signed was not verified.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Why must a stock start in cold water?",
+        "choices": [
+          "Cold water seasons the bones",
+          "A cold start lets proteins coagulate gradually and rise as skimmable scum; a hot start emulsifies them into cloudiness",
+          "It saves energy",
+          "Bones crack in hot water"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cold start + bare simmer + no pressing when straining = clear stock. A hot start clouds it permanently.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Mirepoix for 2 pounds total should be weighed as:",
+        "choices": [
+          "1 lb onion, 1 lb carrot, no celery",
+          "1 lb onion, 8 oz carrot, 8 oz celery",
+          "Equal thirds of each",
+          "Mostly celery for color"
+        ],
+        "answerIndex": 1,
+        "rationale": "Mirepoix is 2:1:1 by weight — 50% onion, 25% carrot, 25% celery. Two pounds = 16 oz onion, 8 oz carrot, 8 oz celery.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Fish fumet simmering for 90 minutes will most likely be:",
+        "choices": [
+          "Richer and clearer",
+          "Bitter and cloudy — fish bones over-extract after 30–45 minutes",
+          "Identical to a 40-minute fumet",
+          "Unsafe to serve"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fumet standard is 30–45 minutes; beyond that, fish bones give bitterness and cloudiness.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Your stock is boiling hard while you were on break. The damage is:",
+        "choices": [
+          "None — boiling speeds extraction",
+          "Fat and impurities have emulsified into the stock; clarity cannot be restored by straining",
+          "Fixed by adding cold water",
+          "Fixed by skimming once"
+        ],
+        "answerIndex": 1,
+        "rationale": "A rolling boil emulsifies fat and protein into the liquid permanently. Simmer at 185–205°F.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A finished chicken stock does not gel when chilled. The most likely causes are:",
+        "choices": [
+          "Too many bones and too little water",
+          "Too much water for the bones, or bones short on connective tissue — a ratio problem",
+          "It was skimmed too often",
+          "It needs salt"
+        ],
+        "answerIndex": 1,
+        "rationale": "Gel comes from gelatin extracted from connective tissue; a watery stock that never sets is a ratio/time problem, not a seasoning one.",
+        "type": "recall"
+      }
+    ]
+  }
+}

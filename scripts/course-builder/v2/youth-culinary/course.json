@@ -1,0 +1,114 @@
+{
+  "key": "youth-culinary",
+  "newSlug": "youth-culinary-v2-20261224",
+  "title": "Youth Culinary Apprenticeship",
+  "programSlug": "youth-culinary-apprenticeship",
+  "oldCourseSlugs": [
+    "youth-culinary-apprenticeship"
+  ],
+  "requiredHours": 144,
+  "hoursBasis": "RAPIDS RTI provider assignment, occupation 3010CB (144h)",
+  "modules": [
+    {
+      "slug": "youth-culinary-safety-food-safety",
+      "title": "Kitchen Safety & Food Safety Foundations",
+      "subjectHours": 20,
+      "lessonSlugs": [
+        "youth-culinary-01-handwashing-hygiene",
+        "youth-culinary-02-danger-zone-temperatures",
+        "youth-culinary-03-food-safety-lab-simulation",
+        "youth-culinary-04-module-1-checkpoint"
+      ]
+    },
+    {
+      "slug": "youth-culinary-knife-skills-mise-en-place",
+      "title": "Knife Skills & Mise en Place (supervised)",
+      "subjectHours": 18,
+      "lessonSlugs": [
+        "youth-culinary-05-knife-grip-safety",
+        "youth-culinary-06-classic-cuts-mise",
+        "youth-culinary-07-module-2-checkpoint"
+      ]
+    },
+    {
+      "slug": "youth-culinary-cooking-methods-dry-heat",
+      "title": "Cooking Methods I: Dry Heat",
+      "subjectHours": 18,
+      "lessonSlugs": [
+        "youth-culinary-08-saute-sear",
+        "youth-culinary-09-roast-grill-broil",
+        "youth-culinary-10-module-3-checkpoint"
+      ]
+    },
+    {
+      "slug": "youth-culinary-cooking-methods-moist-heat",
+      "title": "Cooking Methods II: Moist Heat & Combination",
+      "subjectHours": 16,
+      "lessonSlugs": [
+        "youth-culinary-11-simmer-boil-steam",
+        "youth-culinary-12-braise-stew-combination",
+        "youth-culinary-13-module-4-checkpoint"
+      ]
+    },
+    {
+      "slug": "youth-culinary-stocks-soups-sauces",
+      "title": "Stocks, Soups & Sauces",
+      "subjectHours": 14,
+      "lessonSlugs": [
+        "youth-culinary-14-stocks-mirepoix",
+        "youth-culinary-15-soups-mother-sauces-roux",
+        "youth-culinary-16-module-5-checkpoint"
+      ]
+    },
+    {
+      "slug": "youth-culinary-baking-basics",
+      "title": "Baking Basics",
+      "subjectHours": 16,
+      "lessonSlugs": [
+        "youth-culinary-17-baking-measuring-mixing",
+        "youth-culinary-18-yeast-breads-quick-breads",
+        "youth-culinary-19-module-6-checkpoint"
+      ]
+    },
+    {
+      "slug": "youth-culinary-nutrition-menus-kitchen-math",
+      "title": "Nutrition, Menus & Kitchen Math",
+      "subjectHours": 14,
+      "lessonSlugs": [
+        "youth-culinary-20-recipe-scaling-math",
+        "youth-culinary-21-nutrition-menus",
+        "youth-culinary-22-module-7-checkpoint"
+      ]
+    },
+    {
+      "slug": "youth-culinary-teamwork-service-station",
+      "title": "Teamwork, Service & Running a Station",
+      "subjectHours": 12,
+      "lessonSlugs": [
+        "youth-culinary-23-running-a-station",
+        "youth-culinary-24-teamwork-service-guests",
+        "youth-culinary-25-module-8-checkpoint"
+      ]
+    },
+    {
+      "slug": "youth-culinary-career-exploration-portfolio",
+      "title": "Career Exploration & Portfolio",
+      "subjectHours": 8,
+      "lessonSlugs": [
+        "youth-culinary-26-career-paths-credentials",
+        "youth-culinary-27-portfolio-resume",
+        "youth-culinary-28-module-9-checkpoint"
+      ]
+    },
+    {
+      "slug": "youth-culinary-review-practical-demonstration",
+      "title": "Review & Practical Demonstration",
+      "subjectHours": 8,
+      "lessonSlugs": [
+        "youth-culinary-29-full-course-review",
+        "youth-culinary-30-module-10-checkpoint",
+        "youth-culinary-31-final-exam"
+      ]
+    }
+  ]
+}

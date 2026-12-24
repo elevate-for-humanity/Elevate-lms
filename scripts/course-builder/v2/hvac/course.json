@@ -1,0 +1,156 @@
+{
+  "key": "hvac",
+  "newSlug": "hvac-v2-20261224",
+  "title": "HVAC Technician",
+  "programSlug": "hvac-technician",
+  "oldCourseSlugs": [
+    "hvac-technician-complete-20261013",
+    "hvac-technician"
+  ],
+  "requiredHours": 230,
+  "hoursBasis": "Program total 230h (platform programs table)",
+  "modules": [
+    {
+      "slug": "hvac-safety-tools-trade-math",
+      "title": "HVAC Safety, Tools & Trade Math",
+      "subjectHours": 16,
+      "lessonSlugs": [
+        "hvac-safety-01-foundations-ppe-loto",
+        "hvac-safety-02-osha-hazard-inspection-sim",
+        "hvac-tools-01-hand-tools-gauges-meters",
+        "hvac-math-01-trade-math-foundations",
+        "hvac-safety-checkpoint"
+      ]
+    },
+    {
+      "slug": "hvac-electricity-for-hvac",
+      "title": "Electricity for HVAC",
+      "subjectHours": 24,
+      "lessonSlugs": [
+        "hvac-electricity-01-ohms-law-worked",
+        "hvac-electricity-02-circuits-components",
+        "hvac-electricity-03-motors-capacitors-diagrams",
+        "hvac-electricity-04-live-testing-safety",
+        "hvac-electricity-checkpoint",
+        "hvac-electricity-05-control-wiring-field-practice"
+      ]
+    },
+    {
+      "slug": "hvac-refrigeration-cycle-refrigerants",
+      "title": "Refrigeration Cycle & Refrigerants",
+      "subjectHours": 26,
+      "lessonSlugs": [
+        "hvac-refrigeration-01-cycle-components",
+        "hvac-refrigeration-02-pt-charts-superheat-subcooling",
+        "hvac-refrigeration-03-refrigerants-recovery",
+        "hvac-refrigeration-04-manifold-charging-sim",
+        "hvac-refrigeration-checkpoint",
+        "hvac-refrigeration-05-compressors-accessories-oil"
+      ]
+    },
+    {
+      "slug": "hvac-epa-608-certification-preparation",
+      "title": "EPA 608 Certification Preparation",
+      "subjectHours": 20,
+      "lessonSlugs": [
+        "hvac-epa-01-core",
+        "hvac-epa-02-type-i",
+        "hvac-epa-03-type-ii",
+        "hvac-epa-04-type-iii-universal-review",
+        "hvac-epa-checkpoint"
+      ]
+    },
+    {
+      "slug": "hvac-airflow-duct-systems-ventilation",
+      "title": "Airflow, Duct Systems & Ventilation",
+      "subjectHours": 18,
+      "lessonSlugs": [
+        "hvac-airflow-01-cfm-math-worked",
+        "hvac-airflow-02-static-pressure-duct-design",
+        "hvac-airflow-03-ventilation-iaq",
+        "hvac-airflow-checkpoint",
+        "hvac-airflow-04-duct-installation-balancing"
+      ]
+    },
+    {
+      "slug": "hvac-heating-systems-gas-oil-electric",
+      "title": "Heating Systems: Gas, Oil & Electric",
+      "subjectHours": 28,
+      "lessonSlugs": [
+        "hvac-heating-01-gas-furnaces-sequence",
+        "hvac-heating-02-combustion-co-safety",
+        "hvac-heating-03-oil-heating",
+        "hvac-heating-04-electric-heat-troubleshooting-heating",
+        "hvac-heating-checkpoint",
+        "hvac-heating-05-furnace-installation-venting"
+      ]
+    },
+    {
+      "slug": "hvac-heat-pumps-defrost-systems",
+      "title": "Heat Pumps & Defrost Systems",
+      "subjectHours": 18,
+      "lessonSlugs": [
+        "hvac-heatpumps-01-cycle-reversing-valve",
+        "hvac-heatpumps-02-defrost-aux-heat",
+        "hvac-heatpumps-checkpoint",
+        "hvac-heatpumps-03-inverter-mini-splits"
+      ]
+    },
+    {
+      "slug": "hvac-controls-thermostats-smart-systems",
+      "title": "Controls, Thermostats & Smart Systems",
+      "subjectHours": 14,
+      "lessonSlugs": [
+        "hvac-controls-01-thermostats-smart-systems",
+        "hvac-controls-02-zoning-sensors-iaq-controls",
+        "hvac-controls-checkpoint",
+        "hvac-controls-03-boards-sensors-error-codes"
+      ]
+    },
+    {
+      "slug": "hvac-system-installation-start-up",
+      "title": "System Installation & Start-Up",
+      "subjectHours": 20,
+      "lessonSlugs": [
+        "hvac-install-01-load-sizing-manual-j",
+        "hvac-install-02-setting-lineset-brazing",
+        "hvac-install-03-evacuation-charging-startup",
+        "hvac-install-checkpoint",
+        "hvac-install-04-replacement-changeouts"
+      ]
+    },
+    {
+      "slug": "hvac-troubleshooting-diagnostics",
+      "title": "Troubleshooting & Diagnostics",
+      "subjectHours": 26,
+      "lessonSlugs": [
+        "hvac-trouble-01-systematic-method",
+        "hvac-trouble-02-electrical-refrigeration-faults",
+        "hvac-trouble-03-heating-airflow-scenarios",
+        "hvac-trouble-04-osha-safety-sim-review",
+        "hvac-troubleshooting-checkpoint",
+        "hvac-trouble-05-cooling-scenarios"
+      ]
+    },
+    {
+      "slug": "hvac-customer-service-codes-business-practices",
+      "title": "Customer Service, Codes & Business Practices",
+      "subjectHours": 8,
+      "lessonSlugs": [
+        "hvac-business-01-customer-communication",
+        "hvac-business-02-codes-permits-records",
+        "hvac-business-checkpoint"
+      ]
+    },
+    {
+      "slug": "hvac-certification-review-final-assessment",
+      "title": "Certification Review & Final Assessment",
+      "subjectHours": 12,
+      "lessonSlugs": [
+        "hvac-review-01-cooling-heating-comprehensive",
+        "hvac-review-02-epa-final-review",
+        "hvac-final-exam"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-cargo-01-weight-limits-axles-bridge",
+  "moduleSlug": "cdl-cargo-weight-securement",
+  "title": "Weight Limits, Axle Rules, and the Bridge Formula",
+  "type": "lesson",
+  "durationMinutes": 150,
+  "hourCategory": "Cargo Handling, Weight & Securement",
+  "objectives": [
+    "State the federal weight limits: 80,000 lbs gross, 20,000 single axle, 34,000 tandem — and how steer axles are treated",
+    "Use the bridge formula concept to explain why axle spacing matters, and slide tandems and fifth wheels to distribute weight legally",
+    "Weigh the vehicle, read a scale ticket, and respond correctly to an overweight axle"
+  ],
+  "keyTerms": [
+    {
+      "term": "Gross weight limit",
+      "definition": "80,000 lbs maximum on the Interstate system for a standard five-axle combination without permits."
+    },
+    {
+      "term": "Single-axle limit",
+      "definition": "20,000 lbs on any single axle."
+    },
+    {
+      "term": "Tandem-axle limit",
+      "definition": "34,000 lbs on any tandem pair (two axles spaced 40–96 inches apart)."
+    },
+    {
+      "term": "Bridge formula",
+      "definition": "The federal formula limiting weight by axle count and spacing: W = 500 × [(LN ÷ (N − 1)) + 12N + 36], preventing concentrated loads from overstressing bridges."
+    },
+    {
+      "term": "Sliding fifth wheel / tandems",
+      "definition": "Adjustments that move weight between axles: sliding the fifth wheel forward puts weight on the steers; sliding tandems forward shifts weight from tandems to drives."
+    },
+    {
+      "term": "Scale ticket",
+      "definition": "The certified record of steer, drive, tandem, and gross weights. An overweight axle is illegal even when gross weight is legal."
+    }
+  ],
+  "contentHtml": "<p>Weight law is three numbers and a formula. On the Interstate system a standard combination may gross at most <strong>80,000 lbs</strong>, with no more than <strong>20,000 lbs on a single axle</strong> and <strong>34,000 lbs on a tandem</strong>. Steer axles are single axles (20,000 lb federal ceiling), but tire ratings and axle ratings usually cap real steer weight near 12,000–12,350 lbs — the practical limit is the lowest of the law, the axle rating, and the tires' capacity. Crucially, these limits are independent: a truck at 79,000 lbs gross with 35,200 on the trailer tandem is illegal, full stop. Gross compliance does not rescue an axle.</p><p><strong>The bridge formula</strong> explains the tandems' existence: bridges fail from concentrated load, so federal law ties allowed weight to how many axles carry it and how far apart they are spread — W = 500 × [(L×N ÷ (N − 1)) + 12N + 36], where L is the spacing in feet between the outer axles of a group and N is the number of axles in the group. You will not compute it at the scale house, but you must understand its consequence: the same 80,000 lbs is legal spread over a long wheelbase and illegal compressed onto short spacing, which is why spread-axle trailers exist and why sliding equipment changes legality, not just ride.</p><p><strong>Distribution is a driver skill.</strong> Weight moves by sliding. Slide the trailer tandems <em>forward</em> (toward the tractor) and weight transfers off the tandems onto the drives; slide them back and the tandems take more. Slide the fifth wheel <em>forward</em> and the steers gain; back, and they shed to the drives. Each hole on a tandem slide is worth roughly 250–400 lbs. <strong>Worked example:</strong> your ticket reads steers 11,800, drives 33,400, tandems 35,000, gross 80,200. Two violations: gross is 200 over (freight must come off — sliding cannot fix gross), and tandems are 1,000 over. After 200 lbs is removed from the nose of the trailer, slide the tandems forward about three holes (≈900–1,200 lbs) to bring them to ≈33,900 and the drives to ≈34,500 — now the drives are over. The real fix combines: remove more weight, reload it centered over the drives, and re-weigh. The lesson inside the arithmetic: sliding redistributes a fixed total between axles; it never creates capacity, and every adjustment ends with a re-weigh, not a hope.</p><p><strong>At the scale:</strong> weigh before you are far from the shipper, read all four numbers, and act while returning is cheap. An overweight citation can name the driver, the fine is the small part, and being ordered to offload at a weigh station is a day destroyed. States may also enforce lower limits on non-Interstate roads and seasonal frost-law reductions; permits for divisible loads essentially do not exist — if the load can be divided, it must be, down to legal weight.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A combination grosses 78,500 lbs but its trailer tandem weighs 34,900. Legal?",
+        "choices": [
+          "Yes — gross is under 80,000",
+          "No — the tandem exceeds its 34,000 limit regardless of gross",
+          "Yes, with a permit obtained later",
+          "Only the steers matter"
+        ],
+        "answerIndex": 1,
+        "rationale": "Axle limits are independent of gross weight.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Sliding the trailer tandems forward moves weight how?",
+        "choices": [
+          "From drives to tandems",
+          "From tandems onto the drives",
+          "Off the steers only",
+          "It reduces gross weight"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tandems forward = tandems carry less, drives carry more. Sliding never changes gross.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The federal tandem-axle limit is what?",
+        "choices": [
+          "32,000 lbs",
+          "34,000 lbs",
+          "36,000 lbs",
+          "40,000 lbs"
+        ],
+        "answerIndex": 1,
+        "rationale": "34,000 lbs per tandem.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your ticket: steers 12,100, drives 34,600, tandems 33,300, gross 80,000. The problem and first fix?",
+        "choices": [
+          "Gross is fine, so legal",
+          "Drives are 600 over; slide the fifth wheel back / shift weight toward the tandems, then re-weigh",
+          "Steers are over the 20,000 limit",
+          "Add fuel to balance"
+        ],
+        "answerIndex": 1,
+        "rationale": "Drives exceed 34,000. Move weight rearward (fifth wheel back or tandems back) and re-weigh.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The bridge formula limits weight based on what?",
+        "choices": [
+          "Truck color and length",
+          "Axle count and the spacing between axles",
+          "Engine size",
+          "Tire brand"
+        ],
+        "answerIndex": 1,
+        "rationale": "Weight is tied to how the load is spread across axles and distance.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,966 @@
+{
+  "title": "Culinary Apprenticeship Workbook v2",
+  "slug": "culinary-apprenticeship-workbook-v2",
+  "sections": [
+    {
+      "sectionNumber": 1,
+      "title": "Pathogens, Contamination and the Flow of Food",
+      "unit": "Food Safety & Sanitation (ServSafe)",
+      "pdfPage": 1,
+      "lessonSlug": "culinary-food-safety-01-pathogens-contamination",
+      "teaching": "Most foodborne illness is not caused by bad ingredients; it is caused by good ingredients handled badly. In this lesson you learn what actually makes people sick — bacteria, viruses, parasites and fungi — and the route food travels through a kitchen, because contamination can enter at every single step of that route: purchasing, receiving, storing, preparing, cooking, holding, cooling, reheating and serving. ServSafe calls this the flow of food, and a professional cook can walk it in both directions, naming the hazard at each step and the control that stops it. Bacteria are the working enemy: given food, mild acidity, time, the temperature danger zone, oxygen and moisture — FAT TOM — a single bacterium can multiply into millions in a few hours, doubling roughly every 20 minutes in ideal conditions. Viruses such as norovirus need almost no dose to infect and travel on hands, which is why handwashing and the no-bare-hand rule for ready-to-eat food are non-negotiable. Parasites arrive inside fish and game and are controlled by correct freezing and cooking. Fungi — yeasts and molds — mostly spoil food, but some molds produce toxins that cooking cannot destroy, so moldy food is discarded, never trimmed and served, with the narrow exception of hard cheeses and firm vegetables where a one-inch margin is the ServSafe standard. Key standards from this lesson: The temperature danger zone is 41°F to 135°F: bacteria grow fastest between 70°F and 125°F inside it. TCS food may spend no more than four cumulative hours in the zone before it must be discarded — not re-chilled, not cooked off, discarded. Cold TCS food is received and held at 41°F or lower; hot food is held at 135°F or higher. Sanitizer concentrations you will mix and test daily: chlorine 50–99 ppm in water between 75°F and 100°F, quaternary ammonium (quat) at the manufacturer's stated ppm — commonly 200 ppm — and iodine 12.5–25 ppm. A three-compartment sink runs wash, rinse, sanitize, air-dry; never towel-dry a sanitized surface, because the towel recontaminates it.",
+      "prompts": {
+        "explain": "Explain, using FAT TOM, why a pan of cooked rice left on the counter overnight became unsafe even though it was fully cooked, and name the control that would have prevented it.",
+        "checklist": [
+          "Hands washed 20 seconds before prep and after raw protein",
+          "Boards separated by task; board washed, rinsed, sanitized between raw and ready-to-eat",
+          "Cooler storage order checked top-to-bottom before service",
+          "All containers labeled with name and use-by date; chemicals stored below food",
+          "Receiving temperatures taken and logged; out-of-standard items rejected"
+        ],
+        "practice": "Receive the mixed practice delivery, log each TCS item's temperature, reject anything above 41°F or damaged, and store the accepted items in correct cooler order; then prep the raw and ready-to-eat items at one station with a full board change between them.",
+        "scenario": "During prep, a coworker reaches across your board with the raw-chicken tongs to grab a tasting spoon for the finished salad. What do you do with the salad, the tongs, and the conversation — in that order?"
+      }
+    },
+    {
+      "sectionNumber": 2,
+      "title": "Temperature Control and the Danger Zone — Food Safety Judgment Lab (Simulation)",
+      "unit": "Food Safety & Sanitation (ServSafe)",
+      "pdfPage": 2,
+      "lessonSlug": "culinary-food-safety-02-temperature-control-lab",
+      "teaching": "Temperature is the single control that decides most food-safety outcomes, and it is measured, never guessed. This lesson teaches the judgment the accompanying simulation lab rehearses: given a product, a temperature and a clock, is this food served, held, cooled, reheated or thrown away? The frame is the danger zone — 41°F to 135°F — and the working rule that time in the zone is cumulative and capped at four hours. Inside the kitchen you will live by a short list of numbers. Poultry, stuffed meats and reheated food: 165°F. Ground meats: 155°F for 17 seconds. Seafood, steaks, chops and roasts: 145°F, with roasts holding 145°F for four minutes as an alternative standard. Plant foods for hot holding: 145°F. Microwave cooking: 165°F with a two-minute stand. Those numbers only protect anyone if the thermometer is honest, so calibration is a daily ritual: an ice-water slurry must read 32°F, and a thermometer that cannot be adjusted to it is removed from service. Placement matters as much as the number — probe the thickest part, away from bone and pan, and for thin foods like patties and fish fillets, insert the probe sideways so the sensing tip sits in the center of the food, not through it. Key standards from this lesson: Danger zone: 41–135°F, fastest growth 70–125°F, four-hour cumulative limit. Cold holding ≤41°F; hot holding ≥135°F. Cook temperatures: poultry and reheats 165°F; ground meat 155°F (17 seconds); seafood, steaks, chops 145°F (15 seconds); roasts 145°F for 4 minutes as the alternate standard; plant foods for hot holding 145°F; microwave 165°F plus 2-minute stand. Cooling: 135→70°F in ≤2 hours, 70→41°F in ≤4 more hours (6 hours total). Thawing only four ways: in the cooler at ≤41°F, under running water at ≤70°F, in the microwave if cooked immediately, or as part of cooking. A bimetallic stemmed thermometer reads 0–220°F and must be accurate within ±2°F; a thermocouple is the faster, more precise professional choice.",
+      "prompts": {
+        "explain": "Explain why the four-hour danger-zone clock is cumulative across cooking, holding and cooling rather than restarting at each step, using one menu item's whole day as your example.",
+        "checklist": [
+          "Probes calibrated at ice point (32°F) and logged before shift",
+          "Cold line verified ≤41°F and hot line ≥135°F by probe, not display",
+          "Each protein probed in thickest part, away from bone and pan",
+          "Holding checks logged with times at least every four hours",
+          "Cooling staged 135→70°F ≤2h, then 70→41°F ≤4h, in shallow pans or ice bath"
+        ],
+        "practice": "Run the temperature drill: calibrate your probe, cook the chicken, ground-meat and seafood samples to their three standards, log each reading, then two-stage cool the practice soup and log it at both stage deadlines.",
+        "scenario": "At 7:40 p.m. you find the gravy on the line at 122°F; the log shows it verified at 140°F at 4:00 p.m. and nothing since. Walk through your next three actions and the standard behind each."
+      }
+    },
+    {
+      "sectionNumber": 3,
+      "title": "Personal Hygiene, Cleaning and Sanitizing",
+      "unit": "Food Safety & Sanitation (ServSafe)",
+      "pdfPage": 3,
+      "lessonSlug": "culinary-food-safety-03-hygiene-cleaning-sanitizing",
+      "teaching": "Clean is a process, not an appearance. This lesson covers the two systems that keep a kitchen safe between cooks: the hygiene of the people and the sanitation of the surfaces. Personal hygiene starts with the handwash sink — a dedicated sink that is never used for dumping, rinsing or prep — and a 20-second procedure: wet under warm water, apply soap, scrub vigorously for 10–15 seconds including under the nails and between fingers, rinse, and dry with a single-use towel or air dryer. Hands are washed on arrival, before starting work, after the restroom, after touching the face, hair or body, after handling raw meat, seafood or poultry, after touching garbage, after handling money, and at least every four hours during continuous tasks. Fingernails are kept short and clean, polish and artificial nails are out unless covered by gloves, and the only jewelry on hands and arms is a plain wedding band. On the surface side, cleaning removes soil; sanitizing reduces pathogens on the already-clean surface. Confusing the two — spraying sanitizer on a dirty board — is the most common sanitation failure in working kitchens, because soil neutralizes sanitizer before it can act. Key standards from this lesson: Sanitizer standards you will mix and test: chlorine 50–99 ppm (commonly 100 ppm) in water 75–100°F, pH 10 or less, contact at least 7 seconds; iodine 12.5–25 ppm, water at least 68°F, contact 30 seconds; quat per the manufacturer's label, commonly 200 ppm, water typically 75°F, contact 30 seconds. Hot-water sanitizing in a three-compartment sink means immersion at 171°F for 30 seconds. Handwashing water runs at least 100°F. A high-temperature dish machine sanitizes at 180°F final rinse (165°F for stationary-rack machines). Test strips are matched to the chemical — a chlorine strip cannot verify a quat bucket, and an untested bucket is an assumption, not a control.",
+      "prompts": {
+        "explain": "Explain the difference between cleaning and sanitizing to a new hire, including why spraying sanitizer on a dirty cutting board fails, and name the test that proves a bucket is at concentration.",
+        "checklist": [
+          "Hand sink accessible, stocked, used only for handwashing",
+          "Hands washed 20 seconds at every trigger point",
+          "Sanitizer mixed to label concentration and verified with matching test strip",
+          "Three-compartment sink in wash–rinse–sanitize order; items air-dried",
+          "Symptoms reported to person in charge before touching food"
+        ],
+        "practice": "Mix chlorine and quat buckets to standard, verify each with its own strip and record ppm; then run the full three-compartment procedure on the session's smallwares and air-dry them correctly.",
+        "scenario": "You arrive and find the hand sink full of soaking sheet pans and a coworker already portioning chicken with a bandaged, ungloved cut. List everything you correct before any food moves, and in what order."
+      }
+    },
+    {
+      "sectionNumber": 4,
+      "title": "Food Safety & Sanitation (ServSafe) — Module Checkpoint",
+      "unit": "Food Safety & Sanitation (ServSafe)",
+      "pdfPage": 4,
+      "lessonSlug": "culinary-food-safety-sanitation-checkpoint",
+      "teaching": "This checkpoint section consolidates Food Safety & Sanitation (ServSafe). Pathogens, Contamination and the Flow of Food: Most foodborne illness is not caused by bad ingredients; it is caused by good ingredients handled badly. In this lesson you learn what actually makes people sick — bacteria, viruses, parasites and fungi — and the route f. Temperature Control and the Danger Zone — Food Safety Judgment Lab (Simulation): Temperature is the single control that decides most food-safety outcomes, and it is measured, never guessed. This lesson teaches the judgment the accompanying simulation lab rehearses: given a product, a temperature and . Personal Hygiene, Cleaning and Sanitizing: Clean is a process, not an appearance. This lesson covers the two systems that keep a kitchen safe between cooks: the hygiene of the people and the sanitation of the surfaces. Personal hygiene starts with the handwash si. Use it to rebuild the module's standards from memory before you attempt the checkpoint questions, and to record your correction plan afterward: every missed standard is named, re-studied from its lesson, and re-checked with the instructor. The workbook evidence for this module — station logs, temperature records, yield figures and costing worksheets — should be complete and in order before you move on, because later modules build directly on these numbers.",
+      "prompts": {
+        "explain": "Explain how FAT TOM, the danger zone and storage order work together as one system across a full day in a kitchen, using a chicken entrée as your thread.",
+        "checklist": [
+          "Review standard: Pathogen — A microorganism that causes illness; in food service the four types are bacteria, viruses, parasites and fungi",
+          "Review standard: Cross-contamination — The transfer of pathogens from one surface or food to another — for example, using the same board for raw chic",
+          "Review standard: FAT TOM — The six conditions bacteria need to grow: Food, Acidity, Time, Temperature, Oxygen and Moisture.",
+          "Review standard: Ready-to-eat food — Food that can be eaten without further preparation or cooking, such as salads, fruit and cooked items; it must",
+          "Review standard: TCS food — Food requiring Time/Temperature Control for Safety — milk, eggs, meat, poultry, seafood, cooked rice and cut m"
+        ],
+        "practice": "Run a full-station safety audit: cooler order, labels, sanitizer concentrations tested, hand sink stocked — and file the audit sheet.",
+        "scenario": "You find three violations in one photograph of a working station (described by your instructor). Rank them by risk and give the correction sequence."
+      }
+    },
+    {
+      "sectionNumber": 5,
+      "title": "Knife Grips, Safety and Handling",
+      "unit": "Knife Skills & Kitchen Fundamentals",
+      "pdfPage": 5,
+      "lessonSlug": "culinary-knife-skills-01-grips-safety-handling",
+      "teaching": "A knife is the cook's primary tool, and the first month of injuries in most kitchens comes from treating it casually. Control starts with the pinch grip: thumb and forefinger pinch the flat of the blade just in front of the bolster, and the remaining fingers wrap the handle. Gripping the handle alone, fist-style, puts the blade at the end of a lever and lets it wander; pinching the blade makes the knife an extension of the hand. The guide hand does the protecting: fingertips curled under in a claw, thumb and pinky behind the fingertips, knuckles forward. The flat of the blade rests lightly against the knuckles and slides along them as the guide hand walks backward — the edge can touch knuckle, which is flat and safe, but it cannot reach the tucked fingertips. Cutting is a rocking or gliding motion from the shoulder, not a downward chop from the wrist; the tip stays on the board for a rocking cut, and the food, not the knife, sets the thickness. Everything else in this lesson is behavior: a knife is announced when carried, never hidden under a towel, never left in a sink, never caught when dropped, and never used as a can opener, a screwdriver or a pointer. Key standards from this lesson: The working kit and its measures: an 8- or 10-inch chef's knife does 90 percent of board work; a 3- to 4-inch paring knife works in the hand; a serrated knife of 8–10 inches is for crusts, tomatoes and melons, used with a sawing motion and light pressure; a flexible boning knife follows joints and silverskin. Edge geometry you can feel: most Western chef's knives are ground near 15–20 degrees per side. A honing steel is used at that same angle, 6–8 alternating strokes per side, before or during each session; whetstone work progresses through grits — roughly 1,000 grit to repair, 3,000–6,000 to refine and polish. Board standard: end-grain wood or high-density plastic, sanitized between products, large enough that the knife never leaves it mid-cut.",
+      "prompts": {
+        "explain": "Explain why the pinch grip controls a chef's knife better than a handle-only fist grip, and why the claw grip's knuckles — not fingertips — are what the blade touches.",
+        "checklist": [
+          "Board stabilized on damp towel or mat before cutting",
+          "Pinch grip checked by instructor before first cut",
+          "Claw grip maintained through every reposition",
+          "Knife announced when carried; passed handle-first or set down",
+          "Knives washed separately, dried, stored in rack or sheath — never in a sink"
+        ],
+        "practice": "Complete the grip circuit: instructor-checked pinch and claw on onion halves and carrot coins for the full practice set, then demonstrate carry, pass, wash and store with zero violations.",
+        "scenario": "A coworker is carrying a chef's knife flat in a bus tub of dirty pans toward the dish pit. Name every rule being broken and what you say and do in the moment."
+      }
+    },
+    {
+      "sectionNumber": 6,
+      "title": "Classic Cuts to Dimension",
+      "unit": "Knife Skills & Kitchen Fundamentals",
+      "pdfPage": 6,
+      "lessonSlug": "culinary-knife-skills-02-classic-cuts-dimensions",
+      "teaching": "Uniform cuts are not decoration. Pieces of the same size cook at the same rate, season evenly, and present as professional work; a board of mixed sizes is a pan of mixed doneness. Every classic cut follows the same construction: stabilize, square, slab, stick, cube. You first give the product flat faces — trimming a carrot or potato into a rectangular block — then slice the block into slabs of the target thickness, the slabs into sticks of the target width and length, and the sticks, gathered and aligned, into cubes of the target size. The dimensions are the recipe: julienne is 1/8 × 1/8 × 2 inches; bâtonnet is 1/4 × 1/4 × 2 to 2 1/2 inches; small dice is a 1/4-inch cube cut from bâtonnet; medium dice a 1/2-inch cube; large dice 3/4 inch. Brunoise, the 1/8-inch cube, is simply julienne cross-cut, which is why the sequence matters — you cannot cube what you have not first sticked accurately. Trim is not waste by definition: squared-off trimmings go to stock, soup or purée, and a cook who throws away 30 percent of every product to get perfect cubes has misunderstood the economics. The standard is accuracy with the whole product accounted for. Key standards from this lesson: The dimension table you are held to: fine julienne 1/16 × 1/16 × 2 in; julienne 1/8 × 1/8 × 2 in; bâtonnet 1/4 × 1/4 × 2–2 1/2 in; brunoise 1/8-in cube; fine brunoise 1/16-in cube; small dice 1/4 in; medium dice 1/2 in; large dice 3/4 in; paysanne 1/2 × 1/2 × 1/8 in. Tolerance in this program is one grade: a brunoise batch whose cubes run to 3/16 inch is julienne-cut-to-cube at the wrong size and will be reclassified, not passed. Yield reality: squaring a #1 russet typically costs 15–25 percent to trim, which is recovered in stock; a cook producing over 30 percent trim is cutting the block too small to begin with.",
+      "prompts": {
+        "explain": "Explain the slab → stick → cube construction and why a 1/4-inch cube (small dice) must begin as bâtonnet rather than being cut freehand from a whole potato.",
+        "checklist": [
+          "Product squared with flat faces before any finished cut",
+          "First three sticks of each batch measured with ruler",
+          "Bundles tapped square and aligned before cross-cutting",
+          "Trim weighed, labeled and routed to stock or soup",
+          "Sample row of each cut presented for instructor measurement"
+        ],
+        "practice": "Cut the weighed carrot and potato set into julienne, bâtonnet, brunoise, small and medium dice; present measured sample rows, then weigh and log trim and where it went.",
+        "scenario": "Your brunoise keeps coming out wedge-shaped instead of cubed. Diagnose the two most likely mechanical causes and describe the correction for each before you cut the next batch."
+      }
+    },
+    {
+      "sectionNumber": 7,
+      "title": "Sharpening, Honing and Mise en Place",
+      "unit": "Knife Skills & Kitchen Fundamentals",
+      "pdfPage": 7,
+      "lessonSlug": "culinary-knife-skills-03-sharpening-mise-en-place",
+      "teaching": "Two disciplines decide whether a cook's service is calm or chaotic: a sharp knife and a complete mise en place. Sharpening is geometry. A whetstone is soaked until bubbles stop rising, kept wet throughout, and the blade is drawn across it at a consistent 15–20 degrees — about the height of two stacked coins under the spine — with even pressure, heel to tip, until a burr rises along the entire opposite edge. That burr is information: it proves the stone has actually reached the edge along its full length. You then repeat on the second side, move to the finer grit to refine, and finish with a few light strokes to remove the burr. Honing is the daily maintenance between sharpenings: the steel realigns an edge that has folded in use, at the same angle, six to eight alternating strokes, light pressure — the steel is a straightening tool, not a grinding tool, and leaning on it bends edges instead of aligning them. Mise en place is the same discipline applied to time: read the recipe twice, pull every ingredient, weigh and cut everything, arrange it in order of use, and only then apply heat. A cook who starts a pan and then goes looking for the garlic is not cooking; they are apologizing in advance. Key standards from this lesson: Numbers for the bench: stone grits ~1,000 for repair, 3,000–6,000 for refining; edge angle 15–20° per side; honing 6–8 alternating strokes, light pressure, same angle; a dull-edge diagnosis you can measure — a knife that needs more than its own weight plus a gentle draw to start a tomato cut is a knife that goes to the stone today. On the mise side, scaling in grams removes volume error: a 'cup of flour' varies by 20 percent with scooping technique; 120–125 grams is the standard weight of a cup of all-purpose flour, every time. Mise timing rule for this program: prep is complete and verified before any burner is lit, and the full mise for a lab recipe should be in place within the time the recipe's first cooking step would take — if cooking would wait on your board, the mise failed.",
+      "prompts": {
+        "explain": "Explain the difference between honing and sharpening in terms of what each does to the metal, and how the burr and the tomato test each give you objective evidence about the edge.",
+        "checklist": [
+          "Stone soaked, stabilized, kept wet through the session",
+          "Angle held at 15–20° with a locked wrist, heel-to-tip strokes",
+          "Burr checked on both sides before moving to finer grit",
+          "Edge verified by paper and tomato tests, not by thumb",
+          "Mise arranged in order of use and inspected before any heat"
+        ],
+        "practice": "Restore the dulled training knife to passing paper and tomato tests, then build and hold the full mise en place for the assigned soup recipe for instructor inspection before a burner is lit.",
+        "scenario": "Mid-service your knife starts crushing onion instead of slicing it, and your mise for the next ticket is half-built. Sequence your recovery: what happens to the knife, the ticket, and your station, in order?"
+      }
+    },
+    {
+      "sectionNumber": 8,
+      "title": "Knife Skills & Kitchen Fundamentals — Module Checkpoint",
+      "unit": "Knife Skills & Kitchen Fundamentals",
+      "pdfPage": 8,
+      "lessonSlug": "culinary-knife-skills-fundamentals-checkpoint",
+      "teaching": "This checkpoint section consolidates Knife Skills & Kitchen Fundamentals. Knife Grips, Safety and Handling: A knife is the cook's primary tool, and the first month of injuries in most kitchens comes from treating it casually. Control starts with the pinch grip: thumb and forefinger pinch the flat of the blade just in front of . Classic Cuts to Dimension: Uniform cuts are not decoration. Pieces of the same size cook at the same rate, season evenly, and present as professional work; a board of mixed sizes is a pan of mixed doneness. Every classic cut follows the same const. Sharpening, Honing and Mise en Place: Two disciplines decide whether a cook's service is calm or chaotic: a sharp knife and a complete mise en place. Sharpening is geometry. A whetstone is soaked until bubbles stop rising, kept wet throughout, and the blade . Use it to rebuild the module's standards from memory before you attempt the checkpoint questions, and to record your correction plan afterward: every missed standard is named, re-studied from its lesson, and re-checked with the instructor. The workbook evidence for this module — station logs, temperature records, yield figures and costing worksheets — should be complete and in order before you move on, because later modules build directly on these numbers.",
+      "prompts": {
+        "explain": "Explain how grip, edge condition and mise en place interact — why a dull knife and a rushed mise produce the same injury pattern.",
+        "checklist": [
+          "Review standard: Pinch grip — Gripping the blade just in front of the handle, thumb and forefinger pinching the blade sides — the control gr",
+          "Review standard: Claw grip (guide hand) — Fingertips curled under, knuckles forward, so the flat of the blade rides the knuckles and the fingertips stay",
+          "Review standard: Honing — Realigning a bent edge on a steel between sharpenings; it does not remove metal or restore a truly dull blade.",
+          "Review standard: Sharpening — Grinding a new edge on a whetstone or sharpener, removing metal; done when honing no longer restores the edge.",
+          "Review standard: Bolster — The thick collar where blade meets handle on a forged knife; the pinch grip sits just ahead of it."
+        ],
+        "practice": "Complete the timed skills circuit: honing to standard, the full classic-cuts set measured, and a complete mise for the next module's recipe.",
+        "scenario": "Your cuts are accurate but slow, and service is in 20 minutes. Describe what you prep first, what you ask for help with, and what you never compromise to gain speed."
+      }
+    },
+    {
+      "sectionNumber": 9,
+      "title": "Stocks: White, Brown, Vegetable and Fish",
+      "unit": "Stocks, Soups & Sauces",
+      "pdfPage": 9,
+      "lessonSlug": "culinary-stocks-soups-sauces-01-stocks",
+      "teaching": "A stock is an extraction, and every decision in this lesson is about extracting flavor and gelatin without extracting trouble. The formula is consistent: bones for body (gelatin from connective tissue), mirepoix at 2:1:1 for aromatic balance, a sachet for seasoning depth, and cold water to cover — always starting cold, because a cold start dissolves proteins gradually so they coagulate and rise as skimmable scum, while a hot start emulsifies them into permanent cloudiness. White stock uses raw or blanched bones and no caramelization; brown stock roasts bones and mirepoix first, and that Maillard color is its entire point; vegetable stock sweats its vegetables for sweetness and never includes crucifers or strong greens that turn it bitter; fish fumet simmers a brief 30–45 minutes because fish bones give everything they have quickly and punish longer cooking. The simmer itself is the discipline: a true simmer is 185–205°F, an occasional bubble breaking the surface. A rolling boil emulsifies fat into the liquid, clouds the stock, and cannot be strained back to clarity. Time is the last ingredient — chicken stock needs 3–4 hours, veal and beef 6–8, and no amount of boiling compresses those hours into one. Key standards from this lesson: Working ratios: roughly 8–10 pounds of bones and 1 pound of mirepoix per 5–6 quarts of finished stock; water to cover by 1–2 inches. Mirepoix 2:1:1 by weight — for 1 pound: 8 ounces onion, 4 ounces carrot, 4 ounces celery. Simmer temperatures 185–205°F; cooling follows food-safety law — 135°F to 70°F within 2 hours, then to 41°F within 4. Shelf life: stocks hold 3–4 days refrigerated at 41°F or below, and freeze well for up to several months. A properly made stock gels when cold from extracted gelatin; a stock that never sets was either too dilute or too short on connective tissue, and the correction is ratio and time, not added gelatin in this program.",
+      "prompts": {
+        "explain": "Explain the three process causes of cloudy stock and why none of them can be repaired by straining, then state the correct simmer range and cooling schedule for a finished batch.",
+        "checklist": [
+          "Bones covered 1–2 inches with cold water; slow rise to simmer",
+          "Simmer held 185–205°F; skimmed without stirring",
+          "Sachet tied to handle; mirepoix timed for freshness",
+          "Strained through chinois without pressing solids",
+          "Two-stage cooling started and logged when stock leaves the pot"
+        ],
+        "practice": "Produce white and brown stocks in parallel with hourly temperature logs, strain and cool both to standard, and evaluate next session for gel, clarity and flavor against the rubric.",
+        "scenario": "A trainee proudly presents a rich brown stock that is completely opaque and greasy. Walk the process questions you ask to find where clarity was lost, in the order you ask them."
+      }
+    },
+    {
+      "sectionNumber": 10,
+      "title": "Soups: Clear, Thickened and Cream",
+      "unit": "Stocks, Soups & Sauces",
+      "pdfPage": 10,
+      "lessonSlug": "culinary-stocks-soups-sauces-02-soups",
+      "teaching": "Soup is where stock becomes a dish, and the families are defined by how they are built and thickened. Clear soups — broths and consommés — depend on the stock itself; a consommé is clarified stock, and its raft of ground lean meat, egg whites, mirepoix and tomato (the acid helps the raft form) rises as the liquid simmers, trapping particles, and is drawn up through a hole in the raft so the liquid stays still and clear. Thickened soups take their body from a roux, from a puréed main ingredient — split pea, lentil, squash — or from a starch. Cream soups are built on a velouté or béchamel base with the main ingredient's purée, finished with cream, and held below a simmer because dairy breaks under hard heat. Bisques extract flavor from shells; chowders stay chunky and rustic. Across all families the finishing discipline is identical: adjust consistency first, then salt, then acid — a squeeze of lemon or a dash of vinegar wakes up a soup that salt alone cannot fix — and taste with a clean spoon, every time, because a used tasting spoon is a contamination route, not a shortcut. Key standards from this lesson: Consommé clarification runs about 1 pound of lean ground meat and 3–4 egg whites per gallon of stock, simmered 60–90 minutes. A roux thickens by ratio: as a working guide, 1 1/2–2 ounces of roux (equal parts fat and flour by weight) per quart gives a medium body for soups and sauces. Cream soups finish at roughly 10–20 percent cream by volume and are held at 135–180°F — hot enough for safety, below the simmer that breaks them. Purée soups made from legumes continue to thicken as they stand; the service adjustment is hot stock, added by the ladle, never cold water, which dulls flavor. Cooling and storage follow the same two-stage law as stocks, in shallow pans, because a deep pot of pea soup is a danger-zone incubator.",
+      "prompts": {
+        "explain": "Explain how a raft clarifies a consommé and why a single boil ruins the clarification, and contrast the thickening mechanism of a purée soup with that of a cream soup.",
+        "checklist": [
+          "Clarification mixture combined with cold stock; stirring stopped when raft forms",
+          "Consommé simmered gently, never boiled; strained through cheesecloth unpressed",
+          "Cream finished off hard simmer; soup held 135–180°F",
+          "Adjustments made in order: consistency, salt, acid",
+          "Clean tasting spoon used once per taste"
+        ],
+        "practice": "Clarify a gallon of stock into consommé and build one purée and one cream soup; finish all three to service standard and present them for instructor tasting with holding temperatures logged.",
+        "scenario": "Service is in 20 minutes and your consommé has gone cloudy after a coworker 'helpfully' stirred the pot. What do you serve, what do you call it, and what changes in your process tomorrow?"
+      }
+    },
+    {
+      "sectionNumber": 11,
+      "title": "The Mother Sauces and Their Derivatives",
+      "unit": "Stocks, Soups & Sauces",
+      "pdfPage": 11,
+      "lessonSlug": "culinary-stocks-soups-sauces-03-mother-sauces",
+      "teaching": "The five mother sauces are a filing system for nearly every sauce in the classical kitchen, and each is defined by its liquid and its thickening method. Béchamel: milk plus white roux. Velouté: white stock plus blond roux. Espagnole: brown stock plus brown roux, simmered with mirepoix and tomato, and reduced toward demi-glace. Tomato: tomato plus stock, classically with a roux or — in the modern kitchen — by reduction and purée alone. Hollandaise stands apart: no roux, no stock — an emulsion of yolks and clarified butter held warm, fragile, and made close to service. Derivatives are made by disciplined addition to a finished mother: Mornay is béchamel plus Gruyère and Parmesan; suprême is chicken velouté finished with cream; allemande is velouté with a yolk-and-cream liaison and lemon; béarnaise is hollandaise built on a shallot-tarragon-vinegar reduction. The roux stages are controlled by time and heat: white roux is cooked just until it loses its raw smell without color, blond until it turns pale gold and nutty, brown until it is the color of hazelnut — and a brown roux thickens measurably less than a white one, roughly a third less, because the starch degrades as it browns. Key standards from this lesson: Roux ratios for a medium sauce: about 2 ounces of roux per quart of liquid (roughly 8 ounces per gallon) — béchamel commonly runs 2–3 ounces per quart for a coating consistency. Hollandaise proportions: 3 yolks take about 4–6 ounces of clarified butter and finish with lemon to taste; the emulsion holds at approximately 145°F and breaks above about 165–180°F or if the butter goes in too fast. Brown roux needs roughly 1 1/2 times the quantity of white roux for equal thickening. Demi-glace is equal parts espagnole and brown stock reduced by half. Sauce holding for service: roux-based sauces at 135°F or above; hollandaise-family sauces are made in small batches, held warm — not on the hot line — and discarded after service, never reheated and re-served.",
+      "prompts": {
+        "explain": "Explain the mother-sauce system as a filing system: for each of the five mothers give liquid, thickener and one derivative, and explain why hollandaise cannot be held and reheated like the roux sauces.",
+        "checklist": [
+          "Roux weighed equal parts fat and flour; stage cooked to order",
+          "Hot-into-cold (or cold-into-hot) combination to prevent lumps",
+          "Roux sauces simmered fully — no raw flour taste — and skimmed",
+          "Hollandaise built at bain-marie temperature; butter drizzled, never flooded",
+          "Derivatives built only from finished mothers and labeled with mother and date"
+        ],
+        "practice": "Produce all five mothers in one session and derive Mornay, suprême and béarnaise; present the family for the spoon-coat test and instructor tasting with weights and times logged.",
+        "scenario": "A banquet order needs 3 gallons of Mornay in two hours and a junior cook suggests making hollandaise now and reheating it at service. Correct both halves of the plan with quantities and reasons."
+      }
+    },
+    {
+      "sectionNumber": 12,
+      "title": "Stocks, Soups & Sauces — Module Checkpoint",
+      "unit": "Stocks, Soups & Sauces",
+      "pdfPage": 12,
+      "lessonSlug": "culinary-stocks-soups-sauces-checkpoint",
+      "teaching": "This checkpoint section consolidates Stocks, Soups & Sauces. Stocks: White, Brown, Vegetable and Fish: A stock is an extraction, and every decision in this lesson is about extracting flavor and gelatin without extracting trouble. The formula is consistent: bones for body (gelatin from connective tissue), mirepoix at 2:1:1. Soups: Clear, Thickened and Cream: Soup is where stock becomes a dish, and the families are defined by how they are built and thickened. Clear soups — broths and consommés — depend on the stock itself; a consommé is clarified stock, and its raft of ground. The Mother Sauces and Their Derivatives: The five mother sauces are a filing system for nearly every sauce in the classical kitchen, and each is defined by its liquid and its thickening method. Béchamel: milk plus white roux. Velouté: white stock plus blond rou. Use it to rebuild the module's standards from memory before you attempt the checkpoint questions, and to record your correction plan afterward: every missed standard is named, re-studied from its lesson, and re-checked with the instructor. The workbook evidence for this module — station logs, temperature records, yield figures and costing worksheets — should be complete and in order before you move on, because later modules build directly on these numbers.",
+      "prompts": {
+        "explain": "Explain the relationship between a stock, a soup and a sauce as one production system, and where a weak stock propagates through all three.",
+        "checklist": [
+          "Review standard: Stock — A flavorful liquid produced by simmering bones, meat, vegetables and aromatics in water; the foundation of sou",
+          "Review standard: Mirepoix — The aromatic base of onion, carrot and celery in a 2:1:1 ratio by weight — 50 percent onion, 25 percent carrot",
+          "Review standard: Sachet d'épices — A cheesecloth bundle of herbs and spices — bay, thyme, parsley stems, peppercorn — tied to the pot handle for ",
+          "Review standard: Remouillage — A second, weaker stock made by re-simmering bones once more with fresh water and mirepoix; used in place of wa",
+          "Review standard: Depouillage — Skimming the surface of a simmering stock to remove fat and impurities as they rise."
+        ],
+        "practice": "Produce a consommé and a derivative sauce service for four, from one stock, with all timings logged.",
+        "scenario": "Your espagnole tastes muddy and your consommé is cloudy on the same day. Find the shared process habits behind both failures."
+      }
+    },
+    {
+      "sectionNumber": 13,
+      "title": "Dry-Heat Methods: Sauté, Grill, Roast, Broil",
+      "unit": "Cooking Methods: Dry Heat, Moist Heat, Combination",
+      "pdfPage": 13,
+      "lessonSlug": "culinary-cooking-methods-01-dry-heat",
+      "teaching": "Dry-heat cooking is the management of one reaction: Maillard browning, which needs a dry surface and serious heat. Water is the enemy at the start — a wet chicken breast steams in its own moisture at 212°F until the water boils off, and only then can the surface climb past 285°F and brown. That is why the sequence never changes: pat dry, season, hot pan, fat at temperature, product in with space around it, and then — discipline — leave it alone until the crust releases. Crowding is the most common service error: each piece of product drops the pan temperature and releases moisture, so a crowded pan steams gray meat no matter how hot the burner started. Sautéing is quick cooking in little fat for small or thin items; grilling and broiling cook by radiant heat from one side, which is why grill marks are a matter of a hot, clean, oiled grate and a quarter-turn, not of pressing the product down (pressing squeezes out juice and creates flare-ups, not marks). Roasting cooks larger items in surrounding hot air, and its two numbers are oven temperature and internal temperature — the second one decides, with carryover adding 5–10°F during the rest. Every dry-heat method ends the same way: the fond in the pan is an asset. Deglaze it, reduce it, mount it, and the pan sauce is the difference between a cooked protein and a finished plate. Key standards from this lesson: Working temperatures: sauté pans run surface temperatures of 350–450°F; grills 400–550°F at the grate; roasting commonly 325–450°F depending on the product (delicate items lower, skin-crisping finishes higher); broilers 500–550°F+ with the product 3–6 inches from the element, timed in minutes. Resting math: a steak rests about 5–10 minutes; a whole chicken 15–20; a large roast 20–30, gaining 5–10°F. Pan-sauce reduction standard: deglazing liquid reduced by roughly half concentrates flavor without turning salty; butter mounting uses about 1 ounce of cold butter per cup of sauce, whisked in off the boil so the emulsion holds.",
+      "prompts": {
+        "explain": "Explain the full chain from wet product and crowded pan to gray meat, using temperatures, and then describe how the same pan becomes a sauce through deglazing and reduction.",
+        "checklist": [
+          "Product dried and seasoned immediately before cooking",
+          "Pan or grill fully preheated before product contact",
+          "Single layer with space; batches instead of crowding",
+          "Turned once, on release; crosshatch by quarter-turn",
+          "Doneness probe-verified; rest timed with carryover accounted"
+        ],
+        "practice": "Sauté chicken to a pan sauce, grill steaks to order with crosshatch, and roast a chicken to a verified 165°F thigh reading with a timed rest; log all temperatures and times.",
+        "scenario": "Two tickets fire at once: six chicken breasts for the sauté pan that comfortably holds three. Describe your batching and holding plan so all six plates leave browned, hot and safe."
+      }
+    },
+    {
+      "sectionNumber": 14,
+      "title": "Moist-Heat Methods: Poach, Simmer, Steam, Boil",
+      "unit": "Cooking Methods: Dry Heat, Moist Heat, Combination",
+      "pdfPage": 14,
+      "lessonSlug": "culinary-cooking-methods-02-moist-heat",
+      "teaching": "Moist-heat methods are distinguished by temperature, and each temperature exists for a reason. Poaching at 160–180°F is the gentlest cooking in the kitchen: the liquid shimmers but does not bubble, and delicate proteins — fish, eggs, chicken breast, fruit — set without contracting, because violent heat squeezes protein fibers and wrings out moisture and tenderness. Simmering at 185–205°F is the workhorse range of stocks, soups and sauces. Boiling at 212°F (at sea level) is reserved for what benefits from agitation and speed: pasta, blanching, grains that need movement. Steaming surrounds food with 212°F vapor without immersion — vegetables keep color and nutrients that boiling water would leach, and the product never waterlogs. The method choice is a product choice: a salmon fillet poached in court bouillon stays silken; the same fillet boiled is chalk. Blanching and shocking is the two-step that makes banquet vegetables possible — 30 seconds to 2 minutes in well-salted boiling water sets chlorophyll bright green, and the ice bath stops the carryover that would turn it olive and soft; the vegetable is then reheated gently at service in butter or oil, seasoned, and served tasting freshly cooked. Key standards from this lesson: Temperature map to memorize: poach 160–180°F; simmer 185–205°F; steam and boil 212°F at sea level (boiling point drops about 1°F per 500 feet of elevation — relevant to timing, not to standards). Court bouillon proportions: per quart of water, about 1/2 cup wine or 2–3 tablespoons vinegar or lemon, a small mirepoix, and a sachet. Fish poaching time runs about 8–10 minutes per inch of thickness measured at the thickest point. Blanching salt: roughly 1 tablespoon per quart of water — the water should taste seasoned, because the vegetable's seasoning happens in those 60 seconds. Steaming benchmarks: green beans 4–5 minutes, broccoli florets 3–4, dense root vegetables 15–25 by cut size.",
+      "prompts": {
+        "explain": "Explain why poaching, simmering and boiling are three different methods rather than one 'wet cooking' with the heat turned up, using the effect of each temperature range on a fish fillet.",
+        "checklist": [
+          "Method chosen by product before any heat is applied",
+          "Poaching liquid verified 160–180°F by probe",
+          "Court bouillon built and strained before fish enters",
+          "Blanch water large-volume, salted ~1 tbsp per quart; shock ready before blanching",
+          "Steam loads in single layers with timers set at earliest expected minute"
+        ],
+        "practice": "Poach salmon and eggs at verified temperatures, steam the staggered vegetable set, and blanch-shock-reheat green beans to service standard; log temperatures and times for sign-off.",
+        "scenario": "Your poached eggs keep coming out with wispy, ragged whites. Give three adjustments — liquid, temperature, technique — that tighten the whites, with the reason for each."
+      }
+    },
+    {
+      "sectionNumber": 15,
+      "title": "Combination Methods and Frying: Braise, Stew, Deep-Fry, Pan-Fry",
+      "unit": "Cooking Methods: Dry Heat, Moist Heat, Combination",
+      "pdfPage": 15,
+      "lessonSlug": "culinary-cooking-methods-03-combination-frying",
+      "teaching": "Combination cooking exists for the cuts dry heat alone would ruin. A chuck roast seared and served like a steak is shoe leather; braised — seared hard for Maillard flavor, then simmered half-submerged in stock in a low, covered oven for hours — its collagen converts to gelatin and the meat becomes fork-tender in a sauce built from its own braising liquid. The sequence is the recipe: dry and season the meat, sear in batches without crowding, remove, build aromatics in the fond, deglaze, return the meat with liquid to one-half to two-thirds its height, cover, and hold a bare simmer in a 300–325°F oven until a fork slides in with no resistance — 2 1/2 to 4 hours for large cuts, judged by tenderness, never by the clock alone. Stewing is the same logic with small, uniform pieces fully submerged, which is why stew meat is cut evenly: uneven pieces finish at different times in the same pot. Frying is dry heat delivered by oil: pan-frying uses moderate oil (covering the product by one-third to one-half) at about 350°F; deep-frying submerges at 350–375°F. The breading procedure — seasoned flour, egg wash, crumbs, dry hand and wet hand — is what keeps the coating on the product and off the fryer floor. Fried food is greasy for one main reason: oil temperature fell, the crust set slowly, and the product drank oil while it waited; batch size and recovery time are quality controls, not patience tests. Key standards from this lesson: Frying numbers: refined oils with smoke points above 400°F (peanut ~450°F, canola ~400°F) are the frying standard; oil is discarded when it foams, smokes at frying temperature, or turns dark and viscous — not by calendar. Braising liquid levels: 1/2–2/3 height for braises, full submersion for stews. Egg wash: 1 egg plus about 1 tablespoon liquid. Internal temperatures do not change with method: a braised chicken still passes through 165°F; a fried ground-meat item still owes 155°F. Fryer safety absolutes: fill only to the line (oil expands and foams up with product), never add water or wet product carelessly — ice and water in 375°F oil erupt — and a grease fire is smothered or hit with a Class K extinguisher, never water.",
+      "prompts": {
+        "explain": "Explain how braising converts a tough cut into a tender one — naming collagen, gelatin, liquid level and the fork test — and why the same 'low and slow' logic does not apply to a steak.",
+        "checklist": [
+          "Braise meat dried, seasoned, seared in uncrowded batches",
+          "Liquid level set to spec: 1/2–2/3 braise, full for stew",
+          "Oven 300–325°F; doneness judged by fork, not clock",
+          "Breading in flour–wash–crumbs order; rested before frying",
+          "Oil temperature verified per batch; recovery allowed before reloading"
+        ],
+        "practice": "Braise the chuck to the fork test and finish its sauce, run the uniform stew, and fry the breaded rotation at verified temperatures; log batch oil temperatures and braise times for sign-off.",
+        "scenario": "Your fryer oil is dark, foams when product is added, and smokes at 350°F. State your decision about the oil, the standard you are applying, and what happens to the ticket in the window."
+      }
+    },
+    {
+      "sectionNumber": 16,
+      "title": "Cooking Methods: Dry Heat, Moist Heat, Combination — Module Checkpoint",
+      "unit": "Cooking Methods: Dry Heat, Moist Heat, Combination",
+      "pdfPage": 16,
+      "lessonSlug": "culinary-cooking-methods-checkpoint",
+      "teaching": "This checkpoint section consolidates Cooking Methods: Dry Heat, Moist Heat, Combination. Dry-Heat Methods: Sauté, Grill, Roast, Broil: Dry-heat cooking is the management of one reaction: Maillard browning, which needs a dry surface and serious heat. Water is the enemy at the start — a wet chicken breast steams in its own moisture at 212°F until the wate. Moist-Heat Methods: Poach, Simmer, Steam, Boil: Moist-heat methods are distinguished by temperature, and each temperature exists for a reason. Poaching at 160–180°F is the gentlest cooking in the kitchen: the liquid shimmers but does not bubble, and delicate proteins . Combination Methods and Frying: Braise, Stew, Deep-Fry, Pan-Fry: Combination cooking exists for the cuts dry heat alone would ruin. A chuck roast seared and served like a steak is shoe leather; braised — seared hard for Maillard flavor, then simmered half-submerged in stock in a low, . Use it to rebuild the module's standards from memory before you attempt the checkpoint questions, and to record your correction plan afterward: every missed standard is named, re-studied from its lesson, and re-checked with the instructor. The workbook evidence for this module — station logs, temperature records, yield figures and costing worksheets — should be complete and in order before you move on, because later modules build directly on these numbers.",
+      "prompts": {
+        "explain": "Explain how the three method families divide the whole animal: which cuts go where, and the temperature or tenderness evidence that governs each.",
+        "checklist": [
+          "Review standard: Maillard reaction — The browning reaction between proteins and sugars at high surface temperatures (from about 285°F at the surfac",
+          "Review standard: Sauté — Cooking quickly in a small amount of hot fat in a shallow pan over high heat; the product is usually small or ",
+          "Review standard: Deglazing — Adding liquid — wine, stock — to a hot pan to dissolve the fond, the browned bits stuck to the pan, into a sau",
+          "Review standard: Fond — The caramelized, browned residue left in a pan after searing; the flavor foundation of pan sauces.",
+          "Review standard: Carryover cooking — The rise in internal temperature — typically 5–10°F in a roast — after a product leaves the heat, during resti"
+        ],
+        "practice": "Cook one protein three ways — dry, moist, combination — and present a comparison of texture, yield and best use.",
+        "scenario": "A banquet menu puts a braise, a grill item and a fried item on one station for one cook. Sequence the work across the day so all three land at standard."
+      }
+    },
+    {
+      "sectionNumber": 17,
+      "title": "Meat: Beef, Pork, Lamb — Cuts, Grades and Cooking",
+      "unit": "Proteins: Meat, Poultry, Seafood",
+      "pdfPage": 17,
+      "lessonSlug": "culinary-proteins-01-meat",
+      "teaching": "Meat cookery is applied anatomy. Muscles that worked hard in life — the chuck, shoulder, shank, round — are rich in collagen and belong to the braising pot and the grinder; muscles that barely moved — the loin and rib — are tender and belong to the grill and the roast, cooked fast and served at temperature. Every cut decision in this lesson follows that one map: locate the muscle, ask what it did for a living, and the method chooses itself. Quality grading sits on top of the map. USDA Prime, Choice and Select describe marbling in the ribeye of young beef, and marbling predicts juiciness and flavor in dry-heat cuts — it says nothing about a chuck roast's destiny, which is written in collagen, not fat flecks. Doneness is temperature, stated in numbers and verified by probe: rare 120–125°F, medium-rare 130–135°F, medium 135–145°F, medium-well 145–155°F, with the food-safety floor for whole cuts at 145°F plus a 3-minute rest, and ground meat — where surface bacteria are mixed through — at 155°F. Pork's modern standard is 145°F with a 3-minute rest, blush-pink and juicy; lamb follows the beef scale for those who order it so. The cook's craft is hitting those numbers through searing, oven finishing and resting — carryover adds 5–10°F, so the pull temperature is always below the target. Key standards from this lesson: Temperature standards (final, after rest): beef steaks and roasts and pork — 145°F minimum with a 3-minute rest per USDA/Food Code; ground meats 155°F for 17 seconds. Doneness scale for whole beef and lamb: rare 120–125°F, medium-rare 130–135°F, medium 135–145°F, medium-well 145–155°F, well 155°F+. Aging facts: wet-aged beef is the industry norm (vacuum-packaged); dry aging runs 21–45 days typically at 34–38°F with controlled humidity and costs 15–30 percent moisture and trim loss — which is why it costs what it costs. Yield grades run 1 (leanest, highest yield) to 5. A #2 ribeye's marbling is graded at the 12th rib — the same window used across the carcass.",
+      "prompts": {
+        "explain": "Explain the anatomy rule that assigns cuts to methods, using chuck and ribeye as your examples, and explain why quality grade (marbling) does not change the chuck's assignment.",
+        "checklist": [
+          "Cut identified by primal and workload before method chosen",
+          "Steaks probed in thickest part; pull temps below target for carryover",
+          "Ground meat verified at 155°F — never judged by color",
+          "Roasts rested 15–30 minutes, tented loosely, on a rack",
+          "Fabrication trim and portions weighed and logged"
+        ],
+        "practice": "Fabricate the subprimal into weighed portions with trim logged, grill steaks to three ordered temperatures probe-verified, and slice the flank against the grain for instructor review.",
+        "scenario": "A new cook wants to grill a bottom-round steak to medium-rare for a special, arguing 'it's beef, it will be fine.' Make the anatomy case against the special and propose the cut's best use instead."
+      }
+    },
+    {
+      "sectionNumber": 18,
+      "title": "Poultry: Fabrication, Safety and Cooking",
+      "unit": "Proteins: Meat, Poultry, Seafood",
+      "pdfPage": 18,
+      "lessonSlug": "culinary-proteins-02-poultry",
+      "teaching": "Poultry is the highest-volume protein in most kitchens and the one with the least forgiveness: its standard is a single number, 165°F, for whole birds, parts, ground poultry and stuffing — measured in the thickest part of the inner thigh for whole birds, away from bone. There is no medium-rare chicken. Around that number, the craft is skin and evenness. Skin crisps only when it is dry and the heat reaches it before the meat overcooks, which is why birds are dried, sometimes salted ahead, roasted at 400–450°F for color then finished, or spatchcocked so the whole skin faces the heat and the bird cooks in roughly two-thirds the time of a trussed one. Fabrication is the economics: a whole chicken broken into two breasts, two thighs, two drumsticks and two wings (the standard 8-cut), plus a carcass that goes to stock, costs substantially less per portion than the same parts bought cut — and the knife work (through the joints, never through bone) is a core competency your instructor will watch joint by joint. Storage discipline is poultry-specific: it lives on the bottom shelf of the cooler, its board is washed before anything else happens at the station, and the cook who breaks down chickens washes hands and sanitizes before touching a ready-to-eat item, every time, without being reminded. Key standards from this lesson: Poultry numbers: 165°F everywhere, no exceptions by part or grind. A 3 1/2–4 lb chicken roasts in about 50–70 minutes at 400°F (roughly 20 minutes per pound at 375°F as a planning figure — the probe decides). Spatchcocked, the same bird finishes in about 35–45 minutes at 425°F. Dry-brining: salt at about 1/2 teaspoon per pound, refrigerated uncovered 12–24 hours, dries skin and seasons through. Frying chicken: 350°F oil, pieces 12–15 minutes by size, still to 165°F. Cooler life for raw poultry is 1–2 days — the shortest of the proteins in this module — and frozen storage is planned accordingly.",
+      "prompts": {
+        "explain": "Explain why poultry carries a single 165°F standard for every form — whole, parts, ground, stuffed — and why the thigh, not the breast, is the decisive probe location on a whole bird.",
+        "checklist": [
+          "Fabrication through joints, never through bone; carcass to stock, labeled",
+          "Skin dried before cooking; truss or spatchcock chosen deliberately",
+          "165°F verified in inner thigh and breast on whole birds",
+          "Whole birds rested 15–20 minutes before carving",
+          "Post-poultry handwash and board sanitation completed and logged"
+        ],
+        "practice": "Fabricate one chicken to an 8-cut and spatchcock the second; roast to verified temperatures, grill airline breasts, and log yields, readings and the sanitation sequence for sign-off.",
+        "scenario": "The probe reads 168°F in the breast of your roast chicken but 158°F in the thigh. The bird goes back — explain to a skeptical coworker exactly why the breast reading does not settle it."
+      }
+    },
+    {
+      "sectionNumber": 19,
+      "title": "Seafood: Selection, Storage and Cooking",
+      "unit": "Proteins: Meat, Poultry, Seafood",
+      "pdfPage": 19,
+      "lessonSlug": "culinary-proteins-03-seafood",
+      "teaching": "Seafood punishes approximation. Fish is the most perishable protein in the kitchen — it is stored on ice at 32–41°F, used first, and judged at receiving with three senses: eyes bright and convex, gills red, flesh firm and springing back, and a smell of the sea rather than of fish. A 'fishy' smell is already a rejection; fresh fish barely smells at all. Cooking is a narrow window: fish proteins set early and dry fast, so the standard pairs a temperature (145°F for 15 seconds) with a timing rule (8–10 minutes per inch of thickness) and a visual cue — flesh that has just turned opaque and flakes under gentle pressure. Thirty seconds past that window is the difference between moist and chalky, which is why fish is the last protein fired on a mixed ticket. Shellfish runs on life signs: clams, mussels and oysters are cooked alive or not at all — a gaping shell that does not close when tapped is a dead animal and is discarded — and their shellstock tags stay on file for 90 days because a shellfish outbreak is traced by tag, not by memory. Raw service is governed by freezing law, not by confidence: fish for raw or undercooked service must have been frozen for parasite destruction (−4°F for 7 days or −31°F for 15 hours) with documentation, and some species are exempt — the list is in the Food Code, and 'the supplier said it is sushi-grade' is not documentation. Key standards from this lesson: Seafood numbers: 145°F for 15 seconds; storage 32–41°F on ice, the coldest product in the kitchen; raw fish cooler life 1–2 days. Freezing for parasite destruction: −4°F (−20°C) for 7 days, −31°F (−35°C) for 15 hours, or blast-freeze to −31°F and hold at −4°F for 24 hours — records retained. Shellfish cooking cues: clams and mussels are done when shells open (discard any that do not), oysters when edges curl; shrimp turn pink and curl to a C — an O means overcooked. Scallops sear 1 1/2–2 minutes per side for a crust with a translucent center at medium, still reaching safe temperature in service contexts per the recipe standard. Thawing seafood happens in the cooler, never on the counter, and thawed product is cooked the same day.",
+      "prompts": {
+        "explain": "Explain the three receiving tests for fresh fish and why a 'fishy' smell alone justifies rejection, then state the freezing standard that governs any fish served raw.",
+        "checklist": [
+          "Fish inspected at receiving — eyes, gills, firmness, smell — rejections logged",
+          "Shellfish tap-tested; dead discarded; tags filed for 90-day retention",
+          "Fish timed by thickness rule and verified at 145°F",
+          "Skin-on fillets started dry in a hot pan, pressed flat, flipped once",
+          "Raw-service lots verified against freezing records before cutting"
+        ],
+        "practice": "Inspect the mixed delivery and log accept/reject decisions, sear scallops and fillets, poach by the thickness rule, and steam the tap-tested shellfish set with tags filed; log all readings for sign-off.",
+        "scenario": "A supplier offers 'sushi-grade salmon, trust me' with no freezing documentation for tonight's crudo special. State your decision and the exact standard you cite to the chef who wants it."
+      }
+    },
+    {
+      "sectionNumber": 20,
+      "title": "Proteins: Meat, Poultry, Seafood — Module Checkpoint",
+      "unit": "Proteins: Meat, Poultry, Seafood",
+      "pdfPage": 20,
+      "lessonSlug": "culinary-proteins-checkpoint",
+      "teaching": "This checkpoint section consolidates Proteins: Meat, Poultry, Seafood. Meat: Beef, Pork, Lamb — Cuts, Grades and Cooking: Meat cookery is applied anatomy. Muscles that worked hard in life — the chuck, shoulder, shank, round — are rich in collagen and belong to the braising pot and the grinder; muscles that barely moved — the loin and rib — . Poultry: Fabrication, Safety and Cooking: Poultry is the highest-volume protein in most kitchens and the one with the least forgiveness: its standard is a single number, 165°F, for whole birds, parts, ground poultry and stuffing — measured in the thickest part o. Seafood: Selection, Storage and Cooking: Seafood punishes approximation. Fish is the most perishable protein in the kitchen — it is stored on ice at 32–41°F, used first, and judged at receiving with three senses: eyes bright and convex, gills red, flesh firm an. Use it to rebuild the module's standards from memory before you attempt the checkpoint questions, and to record your correction plan afterward: every missed standard is named, re-studied from its lesson, and re-checked with the instructor. The workbook evidence for this module — station logs, temperature records, yield figures and costing worksheets — should be complete and in order before you move on, because later modules build directly on these numbers.",
+      "prompts": {
+        "explain": "Explain the single rule that assigns every protein its method and its temperature, from chuck to scallop, with the number for each.",
+        "checklist": [
+          "Review standard: Primal cut — A primary division of the carcass — beef chuck, loin, rib, round — from which subprimal and retail cuts are fa",
+          "Review standard: Marbling — Intramuscular fat flecked within the muscle; the main visual driver of USDA quality grade and of juiciness in ",
+          "Review standard: USDA quality grades — For beef: Prime, Choice, Select (descending marbling) predict eating quality; yield grades (1–5) predict cutab",
+          "Review standard: Connective tissue (collagen) — The structural protein that makes hard-worked muscles tough under quick cooking and tender under long, moist c",
+          "Review standard: Dry aging — Holding beef under controlled temperature, humidity and airflow for weeks to concentrate flavor and tenderize;"
+        ],
+        "practice": "Fabricate, cook and present one dish from each protein family to its verified standard in one service.",
+        "scenario": "Two proteins fail inspection on the same delivery — one fish, one chicken. Write the rejection notes and the menu recovery for tonight."
+      }
+    },
+    {
+      "sectionNumber": 21,
+      "title": "Vegetables: Selection, Cuts and Cooking",
+      "unit": "Vegetables, Grains, Pasta & Legumes",
+      "pdfPage": 21,
+      "lessonSlug": "culinary-veg-grains-01-vegetables",
+      "teaching": "Vegetables are cooked by chemistry, and the chemistry is organized by color. Green vegetables carry chlorophyll, which long heat and acid destroy: they cook briefly, in a large volume of boiling salted water, uncovered so volatile acids escape, and they are shocked if they must wait. Orange vegetables carry carotenoids, nearly indestructible by heat or acid, and they actually benefit from fat, which carries their flavor and their nutrients. Red vegetables carry anthocyanins that blush brighter with a touch of acid and go slate-blue in alkaline water — a pinch of baking soda in the pot is a color crime against red cabbage. White vegetables stay white with a little acid and yellow in alkaline or overcooked conditions. Selection precedes all of it: vegetables should be heavy for their size, firm, bright, and in season when the menu allows, because no technique rescues a woody, dried-out product. Storage splits by family: most vegetables refrigerate, but tomatoes lose flavor below about 55°F, potatoes convert starch to sugar in the cold and belong in a cool dark place (and never beside onions, which speed each other's spoilage), and cut vegetables are TCS-adjacent in discipline — labeled, dated, and used in order. Key standards from this lesson: Cooking benchmarks: green beans blanch 3–4 minutes; asparagus 2–4 by thickness; broccoli florets 3–4; carrots (1/4-inch coins) simmer 8–10; roasted root vegetables at 425°F run 25–40 minutes by size. Potato standards you will use again in the breakfast module: baked russets 45–60 minutes at 400°F to an internal 205–212°F; mashed potatoes hold their quality about 1 hour on the line. Vegetable yield reality: as-purchased to edible-portion losses run 10–30 percent by item (corn and artichokes far higher), and those percentages feed directly into the costing module. Salt for vegetable cooking water: about 1 tablespoon per quart — the vegetable is seasoned in the pot, not rescued at the pass.",
+      "prompts": {
+        "explain": "Explain the four pigment families and the cooking rule each one dictates, then diagnose why two batches of green beans — one bright, one olive — diverged, naming at least three process variables.",
+        "checklist": [
+          "Vegetables selected by weight, firmness, color; rejections logged",
+          "Method chosen by pigment family before cooking",
+          "Greens in abundant uncovered boiling water; shocked if held",
+          "Roasting pans in single uncrowded layers",
+          "One piece of every batch tasted before the batch leaves the station"
+        ],
+        "practice": "Run the four-way green vegetable comparison, roast the root set to uniform caramelization, and glaze the carrots; log times, temperatures and tasting results for sign-off.",
+        "scenario": "Your red cabbage side for tonight's special has gone slate-blue in a pot where a trainee added 'a little soda to keep it tender.' Explain the chemistry to the trainee and give the recovery plan for service."
+      }
+    },
+    {
+      "sectionNumber": 22,
+      "title": "Grains, Rice and Pasta",
+      "unit": "Vegetables, Grains, Pasta & Legumes",
+      "pdfPage": 22,
+      "lessonSlug": "culinary-veg-grains-02-grains-pasta",
+      "teaching": "Grains cook by ratio, and each grain has its own. Long-grain white rice absorbs about 1 1/2 times its volume in water; brown rice needs about 2 parts water and 40–45 minutes; jasmine runs slightly drier at about 1 1/4; basmati is soaked and cooked near 1 1/2. The absorption method is a sealed system — measured water, brief simmer, lid on, heat off, rest 10–15 minutes untouched, then fluff — and every peek releases the steam the ratio counted on. Pilaf toasts the grain in fat with aromatics first, which coats each kernel so the finished grains stay separate, and takes slightly more liquid (about 1 3/4 parts). Pasta is the opposite philosophy: abundant water — about a gallon per pound — salted at roughly 1–2 tablespoons per gallon, at a full rolling boil, stirred early so strands do not weld, and pulled at al dente because it finishes in the sauce with a splash of its own starchy cooking water, which is the sauce's best thickener and binder. Cooked rice carries a food-safety signature: Bacillus cereus spores survive cooking and germinate in warm held rice, producing a toxin reheating cannot destroy — cooked rice is cooled fast, refrigerated, and never held lukewarm through a long service. Key standards from this lesson: Ratio table (by volume, grain to water): long-grain white 1:1 1/2; jasmine 1:1 1/4; brown 1:2 (40–45 min); basmati 1:1 1/2 after a 30-minute soak; rice pilaf 1:1 3/4; quinoa 1:1 3/4, rinsed, 15 minutes; farro 1:3 in abundant water, 25–40 minutes by type; polenta 1:4 to 1:5 meal to water, 30–45 minutes coarse. Pasta water: about 4 quarts per pound of pasta, salt 1–2 tablespoons per gallon. Polenta and risotto both punish absence: grains scorch on the bottom of an unwatched pot in minutes. Cooked-rice rule restated: spores survive the boil; the control is time and temperature after cooking, and fried-rice service starts from cold, day-old refrigerated rice — which is also why it fries best.",
+      "prompts": {
+        "explain": "Explain why rice and pasta demand opposite water philosophies — measured absorption versus abundant boiling — and connect the cooked-rice holding rule to the organism that makes it necessary.",
+        "checklist": [
+          "Ratios measured by variety before water is heated",
+          "Absorption rice undisturbed: no stirring, full rest, fluffed",
+          "Pasta water abundant, salted, at a rolling boil; cup reserved",
+          "Pasta finished in sauce with pasta water; served immediately",
+          "Cooked rice cooled by two-stage rule and logged as TCS"
+        ],
+        "practice": "Cook absorption and pilaf rice side by side, run the risotto to all'onda, and finish pasta in sauce; log ratios, times and the rice cooling record for sign-off.",
+        "scenario": "A banquet wants fried rice for 80 at 6 p.m. using rice cooked at noon and held in the warmer. Rewrite the production plan so the fried rice is both safe and properly textured."
+      }
+    },
+    {
+      "sectionNumber": 23,
+      "title": "Legumes and Plant Proteins",
+      "unit": "Vegetables, Grains, Pasta & Legumes",
+      "pdfPage": 23,
+      "lessonSlug": "culinary-veg-grains-03-legumes-plant-proteins",
+      "teaching": "Legumes are the kitchen's protein economics: the cheapest complete cooking in the program, and the most schedule-sensitive. Dried beans need sorting (stones and shriveled beans out), rinsing, and soaking — 8–12 hours cold, or the quick soak: boil 2 minutes, rest covered 1 hour. Soaking shortens cooking, evens it, and improves digestibility; the soak water is discarded and the beans start in fresh water. Cooking times after soaking run 45–90 minutes by variety — black beans about 60, chickpeas 60–90, pintos 60–75 — while lentils and split peas skip the soak entirely and finish in 20–40. Two seasoning rules govern the pot: salt timing is debated, but in this program beans are salted when nearly tender so seasoning penetrates without any risk of toughening; acid is not debated — tomatoes, vinegar or wine added early keep skins stubbornly firm, so acid waits until the beans are tender. Plant proteins beyond the bean pot follow texture logic: tofu must be pressed (15–30 minutes under weight) and dried before it can sear, because a wet surface steams instead of browning — the dry-heat module's rule again — and tempeh takes a marinade, a steam to open its texture, and a hard fry. A menu built on legumes and grains together is nutritionally complete: the amino acids legumes lack, grains supply, and vice versa. Key standards from this lesson: Yield and time numbers: 1 cup dried beans cooks to about 2 1/2–3 cups; 1 pound dried beans is about 2 cups dry, 5–6 cups cooked. Canned equivalence: a 15-ounce can, drained, gives about 1 1/2 cups — so a recipe needing 6 cups of beans means about 2 1/2 cups dry or 4 cans. Protein content for menu claims: cooked lentils about 18 grams of protein per cup, black beans about 15, chickpeas about 14–15, tofu about 10 grams per 1/2 cup (varies by firmness), tempeh about 15–16 per 1/2 cup. Cooked beans hold 3–4 days refrigerated and freeze well in their liquid — the cheapest insurance a kitchen carries.",
+      "prompts": {
+        "explain": "Explain the acid rule and the soak decision for dried beans versus lentils, and work the dried-versus-canned comparison for 6 cups of cooked chickpeas using the yields in this lesson.",
+        "checklist": [
+          "Beans sorted, rinsed, soaked; soak water discarded",
+          "Simmer held gentle; tenderness tested on three beans",
+          "Salt near tender; acid only after tenderness",
+          "Tofu pressed and dried before searing",
+          "Yields weighed and recorded for costing"
+        ],
+        "practice": "Cook the black bean and lentil batches to finish, sear pressed tofu to a crust, and produce the weighed dried-versus-canned cost comparison for instructor review.",
+        "scenario": "Your bean soup is at hour two and the beans are still firm; a coworker added the tomatoes at minute ten 'to save a step.' Explain what happened and give the honest options for tonight's service."
+      }
+    },
+    {
+      "sectionNumber": 24,
+      "title": "Vegetables, Grains, Pasta & Legumes — Module Checkpoint",
+      "unit": "Vegetables, Grains, Pasta & Legumes",
+      "pdfPage": 24,
+      "lessonSlug": "culinary-vegetables-grains-pasta-legumes-checkpoint",
+      "teaching": "This checkpoint section consolidates Vegetables, Grains, Pasta & Legumes. Vegetables: Selection, Cuts and Cooking: Vegetables are cooked by chemistry, and the chemistry is organized by color. Green vegetables carry chlorophyll, which long heat and acid destroy: they cook briefly, in a large volume of boiling salted water, uncovered s. Grains, Rice and Pasta: Grains cook by ratio, and each grain has its own. Long-grain white rice absorbs about 1 1/2 times its volume in water; brown rice needs about 2 parts water and 40–45 minutes; jasmine runs slightly drier at about 1 1/4; b. Legumes and Plant Proteins: Legumes are the kitchen's protein economics: the cheapest complete cooking in the program, and the most schedule-sensitive. Dried beans need sorting (stones and shriveled beans out), rinsing, and soaking — 8–12 hours col. Use it to rebuild the module's standards from memory before you attempt the checkpoint questions, and to record your correction plan afterward: every missed standard is named, re-studied from its lesson, and re-checked with the instructor. The workbook evidence for this module — station logs, temperature records, yield figures and costing worksheets — should be complete and in order before you move on, because later modules build directly on these numbers.",
+      "prompts": {
+        "explain": "Explain how pigment chemistry, grain ratios and legume timing together plan a produce station's whole day.",
+        "checklist": [
+          "Review standard: Chlorophyll — The green pigment in vegetables; protected by brief cooking in abundant boiling water, uncovered, and degraded",
+          "Review standard: Carotenoids — Orange and yellow pigments (carrots, squash, sweet potato) that are stable to heat and acid and dissolve in fa",
+          "Review standard: Anthocyanins — Red and purple pigments (red cabbage, beets) that shift with pH: acid brightens them toward red, alkaline turn",
+          "Review standard: Flavones — White pigments in cauliflower, onions and potatoes; acid keeps them white, alkaline water yellows them.",
+          "Review standard: Glazing — Finishing vegetables in a small amount of water, butter, sugar and salt that reduces to a shiny coating."
+        ],
+        "practice": "Produce a composed plate — one vegetable by pigment rule, one grain by ratio, one legume — seasoned and timed to land together.",
+        "scenario": "Your green vegetables keep dulling and your rice keeps gumming on banquet service. Diagnose both as systems, not accidents."
+      }
+    },
+    {
+      "sectionNumber": 25,
+      "title": "Eggs and Breakfast Cookery",
+      "unit": "Breakfast & Garde Manger",
+      "pdfPage": 25,
+      "lessonSlug": "culinary-breakfast-garde-01-eggs-breakfast",
+      "teaching": "Breakfast is the fastest service in the kitchen and eggs are its least forgiving product: the distance between a perfect scrambled egg and a rubbery one is about ninety seconds and ten degrees. The principles are few and absolute. Eggs cook low and gentle for scrambled — pulled while still glossy and slightly under-set, because carryover on the plate finishes them — and hot and fast for fried, where the standard is set whites with the ordered yolk: sunny-side up (unflipped, yolk runny, whites fully set — basted with fat or a lid and a spoon of water if the tops lag), over easy (flipped once, runny yolk), over medium (jammy), over hard (cooked through). The omelet splits by tradition: French — stirred continuously in the pan, no color, rolled to a smooth torpedo with a creamy center; American — set, filled, folded, a little color welcome. Egg safety has its own numbers: eggs for immediate service cook to 145°F; eggs cooked to be held (a buffet pan of scrambled) go to 155°F; and raw or undercooked egg preparations — Caesar dressing, hollandaise variations, eggnog — for highly susceptible populations require pasteurized eggs, full stop. Breakfast potatoes obey the dry-surface rule: par-cooked, dried, uncrowded on a hot griddle or pan, left alone to crust. Key standards from this lesson: Egg numbers: a large egg is about 50 grams, roughly 1 3/4 ounces; a flat of 30 for the station. Yolk sets near 149–158°F, white at 144–149°F — which is why gentle heat gives tender whites and runny yolks their window. Boiling times above assume large eggs straight from refrigeration into boiling water or steam. Griddle: 350–375°F, tested by water droplets that skitter. Pancake standard: about 1/4 cup batter per cake, flip once when bubbles cover the surface and edges look set (about 2–3 minutes), 1 minute more — flipping repeatedly toughens. French toast: custard of about 1 egg per 1/4–1/3 cup milk, brief soak (30–60 seconds per side for sturdy bread), griddled to set and golden.",
+      "prompts": {
+        "explain": "Explain why scrambled eggs are pulled under-set and why held eggs carry a higher temperature standard than eggs cooked to order, and describe the French omelet standard in full.",
+        "checklist": [
+          "Station set before tickets; griddle verified 350–375°F",
+          "Scrambled eggs pulled glossy at ~90 percent set",
+          "Yolk standards named on ticket and matched at the pass",
+          "Held eggs cooked to 155°F, held ≥135°F, small batches",
+          "Tickets timed backward: potatoes, griddle, eggs last"
+        ],
+        "practice": "Run the full breakfast rotation — scrambled, three fried standards, French omelet, three in-shell doneness levels, and the sequenced full ticket — with times and temperatures logged for sign-off.",
+        "scenario": "A buffet client wants a big pan of scrambled eggs made at 7 a.m. to serve until 10. Give the compliant alternative and the standards behind it."
+      }
+    },
+    {
+      "sectionNumber": 26,
+      "title": "Salads, Dressings and Sandwiches — Garde Manger I",
+      "unit": "Breakfast & Garde Manger",
+      "pdfPage": 26,
+      "lessonSlug": "culinary-breakfast-garde-02-salads-dressings-sandwiches",
+      "teaching": "The garde manger station is the cold kitchen, and its discipline is temperature and timing: everything is held at 41°F or below, dressed at the last defensible moment, and built so components keep their identities. The vinaigrette is a ratio before it is a recipe — 3 parts oil to 1 part acid — whisked so the acid's droplets disperse through the oil; it is a temporary emulsion and separates in the bowl, which is normal and fixed by a whisk, while mayonnaise is the stable emulsion, built by adding oil drop by drop to a yolk base until the emulsion takes hold, then in a thin stream, at about 1 cup of oil per yolk. Greens are washed, dried thoroughly — a spinner is not optional equipment, because dressing slides off wet leaves and pools — and dressed at service, never ahead: acid wilts dressed greens within minutes. Bound salads (potato, egg, tuna, chicken) are TCS foods: the components are cooked, cooled by the two-stage rule, combined cold, seasoned, and held at 41°F or below, with the dressing folded in while the potatoes are still slightly warm only in the specific case of a German-style or a deliberately absorbent build — the standard American bound salad is combined cold. Sandwiches are architecture: a barrier spread (butter, mayonnaise) protects bread from wet components, hot components are cooked to their protein standards and rested briefly, and the sandwich is cut to show the build — diagonal for triangles, straight for club quarters on picks. Key standards from this lesson: Ratio and quantity standards: vinaigrette 3:1 oil to acid (a mild vinegar may go to 2:1 for delicate greens; lemon varies by fruit — taste governs). Mayonnaise capacity: about 1 cup oil per large yolk, added in drops then a stream; a broken emulsion is a technique report, not an ingredient failure. Bound-salad dressing absorption: potatoes for salad are cooked whole in skins or peeled and cut, simmered until just tender (15–20 minutes for 1 1/2-inch pieces), and dressed to coat at roughly 1/2–3/4 cup dressing per 2 pounds of potatoes. Cold holding is 41°F or below for every bound salad and cut melon and cut leafy green — all TCS. Greens yield: a 5-ounce clamshell of spring mix dresses at about 1–1 1/2 tablespoons of vinaigrette per 2 cups of greens — overdressing is the station's most common fault.",
+      "prompts": {
+        "explain": "Explain the difference between a temporary emulsion (vinaigrette) and a stable emulsion (mayonnaise) in technique terms, and why bound salads are combined cold even though warm potatoes absorb dressing well.",
+        "checklist": [
+          "Greens washed, spun dry, stored cold; dressed at service only",
+          "Vinaigrette whisked to 3:1 and tasted on a leaf",
+          "Mayonnaise built drops-then-stream; broken batch rescued on a fresh yolk",
+          "Bound salad components two-stage cooled, combined cold, held ≤41°F",
+          "Sandwich order: barrier, protein, wet against protein, greens; cut face presented"
+        ],
+        "practice": "Produce the vinaigrette set, the mayonnaise (plus a rescued break), the bound potato salad through its full sequence, and the composed salad and sandwiches to order; log temperatures for sign-off.",
+        "scenario": "Your potato salad was combined while the potatoes were still steaming 'because warm potatoes absorb dressing better' and has sat out through a 3-hour event setup. Apply the standards: what is its status and what do you serve instead?"
+      }
+    },
+    {
+      "sectionNumber": 27,
+      "title": "Charcuterie and Cold Appetizers — Garde Manger II",
+      "unit": "Breakfast & Garde Manger",
+      "pdfPage": 27,
+      "lessonSlug": "culinary-breakfast-garde-03-charcuterie-cold-appetizers",
+      "teaching": "Garde manger's second half is preservation craft: charcuterie began as the technology for keeping meat safe before refrigeration, and its techniques — salting, curing, confit in fat, emulsified forcemeats — still run on precision. A terrine is built cold and cooked gently in a water bath to about 155°F internal for pork and veal forcemeats (poultry forcemeats to 165°F), then pressed and chilled overnight before it slices cleanly; temperature discipline during grinding is the whole game, because a forcemeat that warms past about 40°F during grinding smears its fat and the emulsion breaks into a greasy, crumbly slice. Rillettes take the opposite road: pork shoulder cooked in its own fat at a bare simmer for 3–4 hours until it shreds, seasoned, packed and capped with fat. The board is the station's public face: a working formula is 3–5 meats and cheeses for a group board, about 2–3 ounces of meat and 1–2 ounces of cheese per person as an appetizer (double as a meal), with acidity (pickles, mustard), sweetness (jam, honey), crunch (nuts, crostini) and at least one fresh element. Honesty about scope matters here: this program teaches board assembly, terrines, rillettes and mousses in a supervised lab. Commercial curing of whole muscles and fermented sausages is licensed production with validated processes — you will learn its principles and its numbers, and you will not freelance it, because botulism is the hazard that curing salts and validated acidity exist to control. Key standards from this lesson: Quantities and standards: board planning — appetizer portions 2–3 oz meat plus 1–2 oz cheese per person; a board for 10 as an appetizer therefore carries about 1 1/2–2 pounds of meat and 1–1 1/4 pounds of cheese, plus accompaniments. Terrine water baths run with water halfway up the mold; internal standards as above. Curing salt literacy (principles only in this program): Prague powder #1 is 6.25 percent sodium nitrite, dosed by precise weight percentage of the meat — an example of a number that is never estimated, and one reason production curing is licensed and validated. Cold holding for all board components is 41°F or below; tempering cheese is a timed exception tracked against the four-hour cumulative rule, after which leftovers that entered the zone are discarded, not re-chilled for tomorrow's board.",
+      "prompts": {
+        "explain": "Explain why forcemeat temperature during grinding decides a terrine's texture, and work the board quantities for 10 guests as an appetizer from the per-person formula.",
+        "checklist": [
+          "Grinder parts and meat held 32–40°F through grinding and mixing",
+          "Seasoning verified by fried quenelle test before filling",
+          "Terrine cooked in water bath to protein standard; pressed and chilled overnight",
+          "Rillettes cooked in fat to shredding; packed and capped",
+          "Board built to quantity formula with allergen labels; cold held ≤41°F"
+        ],
+        "practice": "Build the poultry terrine with quenelle test, pack the rillette, and compose the board for ten to formula with labels; log forcemeat, internal and tempering temperatures and times for sign-off.",
+        "scenario": "A client asks your kitchen to produce dry-cured salami for their shop based on your lab training. Write the honest answer: what you can offer, what you cannot, and the hazard that draws the line."
+      }
+    },
+    {
+      "sectionNumber": 28,
+      "title": "Breakfast & Garde Manger — Module Checkpoint",
+      "unit": "Breakfast & Garde Manger",
+      "pdfPage": 28,
+      "lessonSlug": "culinary-breakfast-garde-manger-checkpoint",
+      "teaching": "This checkpoint section consolidates Breakfast & Garde Manger. Eggs and Breakfast Cookery: Breakfast is the fastest service in the kitchen and eggs are its least forgiving product: the distance between a perfect scrambled egg and a rubbery one is about ninety seconds and ten degrees. The principles are few and. Salads, Dressings and Sandwiches — Garde Manger I: The garde manger station is the cold kitchen, and its discipline is temperature and timing: everything is held at 41°F or below, dressed at the last defensible moment, and built so components keep their identities. The v. Charcuterie and Cold Appetizers — Garde Manger II: Garde manger's second half is preservation craft: charcuterie began as the technology for keeping meat safe before refrigeration, and its techniques — salting, curing, confit in fat, emulsified forcemeats — still run on . Use it to rebuild the module's standards from memory before you attempt the checkpoint questions, and to record your correction plan afterward: every missed standard is named, re-studied from its lesson, and re-checked with the instructor. The workbook evidence for this module — station logs, temperature records, yield figures and costing worksheets — should be complete and in order before you move on, because later modules build directly on these numbers.",
+      "prompts": {
+        "explain": "Explain the temperature logic that links egg cookery, cold holding and emulsion stability across the breakfast and garde manger stations.",
+        "checklist": [
+          "Review standard: Omelet (French vs American) — The French omelet is rolled, pale, and creamy-centered (baveuse); the American is folded in half, lightly brow",
+          "Review standard: Soft-, medium-, hard-boiled (in shell) — Timed from a boil or steam start: about 6 minutes soft, 8–9 medium, 11–12 hard for large eggs, then shocked or",
+          "Review standard: Egg safety standards — Eggs cooked to 145°F for immediate service; 155°F when cooked and held for service (buffet eggs); pooled eggs ",
+          "Review standard: Emulsion (egg-based) — Egg yolks stabilize hollandaise and mayonnaise; the yolk's lecithin is the emulsifier — the science behind two",
+          "Review standard: Griddle standard — Pancakes and French toast cooked on a 350–375°F griddle; bubbles set at the edges signal the flip for pancakes"
+        ],
+        "practice": "Run a combined service: two breakfast tickets and a composed salad order, fired in correct sequence with cold items held to standard.",
+        "scenario": "The buffet's bound salad and the line's scrambled eggs both fail at hour two. Give the shared root discipline and the corrected production plan."
+      }
+    },
+    {
+      "sectionNumber": 29,
+      "title": "Baker's Percentages and Breads",
+      "unit": "Baking & Pastry Fundamentals",
+      "pdfPage": 29,
+      "lessonSlug": "culinary-baking-01-bakers-percentages-breads",
+      "teaching": "Baking is the most mathematical cooking in the program, and baker's percentage is its language. Flour is always 100 percent; every other ingredient is weighed against it. A formula reading flour 100, water 65, salt 2, yeast 1.5 is not a recipe for one batch — it is the recipe for every batch, because scaling becomes arithmetic: decide the total dough weight, divide by the sum of the percentages (168.5 in this example), and each ingredient falls out. Hydration is the personality of a dough: 58–62 percent handles firm and tight for sandwich loaves, 65–70 is the versatile middle, 75–85 makes open-crumb ciabatta and focaccia that must be folded, not kneaded in the usual way. Salt at 2 percent is not seasoning trivia — it regulates fermentation and tightens gluten; leave it out and the dough ferments wild and tastes flat. Process is a chain of judged states: mix to development (the windowpane test for lean doughs), bulk ferment with folds, divide and preshape, rest (bench rest 15–30 minutes so the gluten relaxes), shape with surface tension, proof to the poke test, score so expansion has a planned direction, and bake — lean loaves to an internal 200–210°F, enriched doughs to 185–195°F, judged by temperature and crust color together. Steam in the first minutes keeps the crust supple so oven spring can happen; a dry oven sets the crust early and tears the loaf. Key standards from this lesson: Worked baker's percentage example (you will reproduce this in the workbook): a formula at flour 100%, water 65%, salt 2%, instant yeast 1% sums to 168%. For 1,680 g of dough, the factor is 1,680 ÷ 168 = 10 g per percentage point: flour 1,000 g, water 650 g, salt 20 g, yeast 10 g. Scale to 840 g of dough and every number halves. Hydration guide: sandwich bread 58–62%, standard lean loaves 65–70%, focaccia 70–75%, ciabatta 75–85%. Yeast conversions: instant dry yeast is the baseline; active dry is used at about 1.25× the instant weight, fresh (cake) yeast at about 3×. Salt is 1.8–2.2 percent in virtually every bread formula in this program — outside that band, something specific is being done and should be named. Internal doneness: lean 200–210°F, enriched and soft doughs 185–195°F, and a hollow thump on the bottom as the supporting cue, never the only one.",
+      "prompts": {
+        "explain": "Explain baker's percentage as a scaling system — why flour is always 100 — and work the full ingredient list for 2,592 g of dough from a formula of flour 100, water 66, salt 2, yeast 2 (total 170).",
+        "checklist": [
+          "Formula scaled from percentages and written before mixing",
+          "Water temperature calculated to hit 75–78°F dough",
+          "Mix verified by windowpane (lean doughs)",
+          "Portions divided by scale weight, never eyeballed",
+          "Proof judged by poke test; internal temperature probed before unloading"
+        ],
+        "practice": "Scale and bake the lean dough at two batch sizes from one percentage formula, then the enriched dough to its standard; log water temperature, fold times, poke results and internal temperatures for sign-off.",
+        "scenario": "Your ciabatta dough (80% hydration) is too wet to shape by the method you used for the 62% sandwich dough. Explain what changes in handling — and what does not change — as hydration climbs."
+      }
+    },
+    {
+      "sectionNumber": 30,
+      "title": "Cakes, Cookies and Pastry Doughs",
+      "unit": "Baking & Pastry Fundamentals",
+      "pdfPage": 30,
+      "lessonSlug": "culinary-baking-02-cakes-cookies-pastry-doughs",
+      "teaching": "Cakes are three structures wearing one name. The creaming method builds a butter cake on beaten-in air: butter and sugar whipped pale and fluffy, eggs added gradually so the emulsion holds, flour and liquid alternated so the batter never toughens from over-mixing once flour meets liquid — gluten development is the enemy from that moment, and the standard is to mix only until combined. Foam cakes have no chemical leavener to hide behind: angel food is whipped whites, sugar and cake flour folded with a light hand in an ungreased tube pan (the batter must climb the pan walls), while génoise warms eggs and sugar over heat to about 100°F so they whip to the ribbon stage and hold a folded-in flour and butter. Cookies are spread engineering: melted butter spreads more than creamed, creamed more than cold; more sugar spreads more; a chilled, portioned dough holds its shape — the same formula gives three cookies depending on those choices, which is why the lab bakes them side by side. Pastry doughs run on cold, distinct fat: pie dough at 3-2-1 by weight, cut in until the fat is pea-to-almond sized, hydrated just until it holds, rested cold — those visible fat pieces are the future flakes, and overworking or warm hands erase them. Puff pastry multiplies the idea: a butter block enclosed in dough and folded through six single turns produces 729 layers (3 to the sixth power), each turn rested and chilled so the layers never merge. Key standards from this lesson: Numbers to hold: cake flour is about 100 g per cup sifted versus all-purpose at 120–125 g — substitution by volume without weight is a formula error. Baking powder is double-acting and dosed at roughly 1–1 1/4 teaspoons per cup of flour in standard butter cakes; baking soda needs an acid partner and runs about 1/4 teaspoon per cup of flour. Cookie spread variables in one line: butter melted > butter creamed > butter cold, in spread; each 25°F of dough temperature difference is visible in the finished cookie. Puff pastry: six single turns = 3^6 = 729 layers; rough puff's 4–5 turns give fewer, hardier layers — correct for palmiers and pot-pie lids. Pie dough hydration from the ratio: 3-2-1 means water is one-third the flour weight (about 33 percent), just enough to hold. Oven standards: butter cakes 325–350°F, cookies 325–375°F by size and spread target, pie shells 375–400°F to set structure before the base sogs.",
+      "prompts": {
+        "explain": "Explain the three cake structures — creaming, two-stage/foam — and why mixing discipline changes completely once flour meets liquid, then work a 3-2-1 dough for 450 g of flour.",
+        "checklist": [
+          "Butter for creaming at 65–70°F; eggs added one at a time",
+          "Dry and liquid alternated, mixed only to combine",
+          "Cookies portioned by scale; test cookie baked before a full tray",
+          "Pie dough fat pea-to-almond size; dough rested cold before rolling",
+          "Turns counted with fingertip marks; chills observed between turns"
+        ],
+        "practice": "Bake the creaming and foam cakes, run the three-way spread comparison, blind-bake the pie shell and complete the rough-puff turns; log weights, temperatures and turn counts for sign-off.",
+        "scenario": "Your pie crust shrank down the sides of the pan and the base is soggy. Separate the two defects, give the cause of each, and rewrite your shell procedure so neither recurs."
+      }
+    },
+    {
+      "sectionNumber": 31,
+      "title": "Custards, Creams and Plated Desserts",
+      "unit": "Baking & Pastry Fundamentals",
+      "pdfPage": 31,
+      "lessonSlug": "culinary-baking-03-custards-creams-plated-desserts",
+      "teaching": "Custards are eggs plus heat management, and the margin is ten degrees. A stirred custard like crème anglaise thickens as yolks approach 180–185°F and curdles — scrambles — if it boils; the craft is constant stirring in a figure pattern, a thermometer in the pot, and an ice bath ready so the sauce can be arrested the second it reaches nappe. Pastry cream plays by opposite rules: it contains cornstarch, which protects the eggs, and it must reach a full boil for a minute or two — an unboiled pastry cream tastes of raw starch and sets weakly, because the starch granules never fully gelatinized and an enzyme in yolk (alpha-amylase) thins it as it sits. Caramel is sugar and nerve: wet caramel (sugar with water) is more forgiving to start, dry caramel is faster and deeper; color is the clock — pale gold is sweet and mild, amber at roughly 340–360°F is full caramel, and past that it smokes and turns bitter in seconds. Cream or butter added to hot caramel erupts by design — the water in them flashes — so it goes in warm, off the boil's peak, with a long spoon and respect. Ganache is ratio work: equal parts chocolate and cream for a glaze that pours and sets soft, two parts chocolate to one of cream for truffle centers, always rested so the emulsion sets glossy rather than split. Key standards from this lesson: Custard numbers: crème anglaise ratio — about 1 quart milk, 8 yolks (roughly 160 g), 2/3–3/4 cup sugar (130–150 g), to 180–185°F, never boiled. Pastry cream per quart of milk: about 6 yolks, 3/4 cup sugar, 1/4 cup cornstarch (about 30 g) — boiled 1–2 minutes. Caramel: amber at 340–360°F; cream for caramel sauce goes in warm at roughly equal volume to the sugar for a pourable sauce. Ganache: 1:1 glaze, 2:1 truffles (by weight), and white chocolate needs about 1.5–2× the chocolate for the same firmness because of its cocoa-butter and sugar profile. Crème brûlée: heavy cream base, baked to a trembling center at 170–175°F internal, chilled at least 4 hours, torched with a thin, even sugar layer (about 1–2 teaspoons per ramekin) at the moment of service — a torched brûlée waits for no one either.",
+      "prompts": {
+        "explain": "Explain why crème anglaise must never boil while pastry cream must — naming the starch and the enzyme — and give both ganache ratios with a use for each.",
+        "checklist": [
+          "Eggs tempered in two additions before combining",
+          "Anglaise stirred constantly, probed, arrested on ice at nappe",
+          "Pastry cream boiled a full 1–2 minutes; film pressed on surface",
+          "Caramel taken to amber by color and temperature; cream added warm, off peak",
+          "Ganache stirred center-out to gloss; ratios by weight"
+        ],
+        "practice": "Produce anglaise, pastry cream, caramel sauce and both ganaches, then plate the composed dessert with three components; log temperatures and ratios for instructor tasting and sign-off.",
+        "scenario": "Your pastry cream was glossy and firm at 4 p.m. but pours like sauce at service the next day. Name the mechanism, the step that prevents it, and why adding more cornstarch now is not the fix."
+      }
+    },
+    {
+      "sectionNumber": 32,
+      "title": "Baking & Pastry Fundamentals — Module Checkpoint",
+      "unit": "Baking & Pastry Fundamentals",
+      "pdfPage": 32,
+      "lessonSlug": "culinary-baking-pastry-checkpoint",
+      "teaching": "This checkpoint section consolidates Baking & Pastry Fundamentals. Baker's Percentages and Breads: Baking is the most mathematical cooking in the program, and baker's percentage is its language. Flour is always 100 percent; every other ingredient is weighed against it. A formula reading flour 100, water 65, salt 2, ye. Cakes, Cookies and Pastry Doughs: Cakes are three structures wearing one name. The creaming method builds a butter cake on beaten-in air: butter and sugar whipped pale and fluffy, eggs added gradually so the emulsion holds, flour and liquid alternated so. Custards, Creams and Plated Desserts: Custards are eggs plus heat management, and the margin is ten degrees. A stirred custard like crème anglaise thickens as yolks approach 180–185°F and curdles — scrambles — if it boils; the craft is constant stirring in a. Use it to rebuild the module's standards from memory before you attempt the checkpoint questions, and to record your correction plan afterward: every missed standard is named, re-studied from its lesson, and re-checked with the instructor. The workbook evidence for this module — station logs, temperature records, yield figures and costing worksheets — should be complete and in order before you move on, because later modules build directly on these numbers.",
+      "prompts": {
+        "explain": "Explain how baker's percentage, emulsion discipline and custard temperatures make pastry the most mathematical station in the kitchen.",
+        "checklist": [
+          "Review standard: Baker's percentage — Expressing every ingredient as a percentage of the flour weight, which is always 100 percent; hydration is the",
+          "Review standard: Hydration — The water weight divided by flour weight, as a percentage — a lean dough at 60–65 percent, ciabatta at 75–85 p",
+          "Review standard: Bulk fermentation — The dough's first rise after mixing, during which yeast produces gas and flavor and the dough is folded to bui",
+          "Review standard: Proofing — The final rise of shaped dough before baking; judged by the poke test — a dent that springs back slowly and in",
+          "Review standard: Desired dough temperature (DDT) — The target temperature of a finished dough, typically 75–78°F for lean breads, achieved by adjusting water tem"
+        ],
+        "practice": "Produce a plated dessert service combining a baked element, a custard and a sauce, all to standard, for six covers.",
+        "scenario": "Your cake sank, your caramel crystallized and your anglaise curdled in one practical. Write the three cause-and-correction entries for your log."
+      }
+    },
+    {
+      "sectionNumber": 33,
+      "title": "Yield, AP vs EP and Food Cost",
+      "unit": "Menu Planning, Costing & Kitchen Math",
+      "pdfPage": 33,
+      "lessonSlug": "culinary-costing-01-yield-ap-ep",
+      "teaching": "Nobody serves an as-purchased pound. A pound of whole carrots becomes about 12–13 ounces of peeled, trimmed carrot; a pound of bone-in chicken becomes meat, bones for stock, and trim; and the menu price must be built on what reaches the plate, not what arrived at the dock. The yield test is the measurement that makes costing honest: weigh the product as purchased, process it exactly as the kitchen does, weigh the edible portion, and divide. Yield percentage = EP ÷ AP × 100. True cost follows immediately: EP cost = AP price ÷ yield percentage as a decimal. Carrots at $1.20 per pound AP with a 78 percent yield cost 1.20 ÷ 0.78 = $1.54 per usable pound — a 28 percent cost increase hiding inside a peel. Plate cost is the sum of every component's EP cost at its portion weight; food-cost percentage is plate cost ÷ menu price × 100; and pricing runs the equation backward: menu price = plate cost ÷ target percentage. A plate costing $4.60 at a 30 percent target prices at $15.33 — rounded to a menu-sensible $15.50 or $15.95, with the understanding that rounding down below the computed price is a decision to subsidize, made knowingly. By-products earn credit only when genuinely used: bones that become a stock the kitchen actually serves reduce the protein's effective cost; trim thrown away is a cost, whatever the spreadsheet wishes. Key standards from this lesson: Worked example one — yield: 10.00 lb of bone-in chicken thighs AP at $0.98/lb costs $9.80. After boning and trimming, EP meat is 6.40 lb. Yield = 6.40 ÷ 10.00 = 64 percent. EP cost = 0.98 ÷ 0.64 = $1.53 per pound of usable meat. A 6-ounce portion (0.375 lb) costs 0.375 × 1.53 = $0.57. Worked example two — plate cost and price: protein $0.57 (chicken portion, above) is unrealistically the whole story, so take a fuller plate: salmon portion EP $3.85, vegetables $0.62, rice $0.28, sauce $0.41, garnish and oil $0.19 — plate cost $5.35. At a 32 percent target: price = 5.35 ÷ 0.32 = $16.72, menu-priced at $16.95. At $16.95 the realized percentage is 5.35 ÷ 16.95 = 31.6 percent. Common yields to verify against your own tests: peeled carrots about 78–82 percent, whole chicken to boneless meat about 50–55 percent (with carcass value to stock), onions peeled about 88–90 percent, russet potatoes peeled about 80 percent.",
+      "prompts": {
+        "explain": "Explain AP versus EP and why a menu priced from invoice prices alone loses money on every plate, working the carrot example: $1.20/lb AP at a 78 percent yield.",
+        "checklist": [
+          "Yield tests run in triplicate and averaged; cutter and date recorded",
+          "AP and EP weighed on a calibrated scale, processed to kitchen standard",
+          "Plate cost built line by line including sauce, oil and garnish",
+          "Price computed from plate cost ÷ target percentage",
+          "Yield book updated when supplier, season or spec changes"
+        ],
+        "practice": "Run the chicken and vegetable yield tests, compute EP costs from invoice prices, build the full plate cost for the assigned dish and price it to the stated target; show every calculation for sign-off.",
+        "scenario": "Your salmon plate costs $5.35 but the owner insists on a $14.95 menu price. Compute the realized food-cost percentage and lay out the levers — portion, spec, garnish, price — with the trade-off of each."
+      }
+    },
+    {
+      "sectionNumber": 34,
+      "title": "Recipe Conversion and Scaling",
+      "unit": "Menu Planning, Costing & Kitchen Math",
+      "pdfPage": 34,
+      "lessonSlug": "culinary-costing-02-recipe-conversion",
+      "teaching": "A recipe that works for 8 portions and fails for 80 was not scaled; it was multiplied carelessly. The mechanical heart of conversion is one division: conversion factor = desired yield ÷ original yield. A recipe yielding 24 portions that must yield 96 has a CF of 4.0; every ingredient multiplies by 4. A recipe for 50 that must serve 30 has a CF of 0.6; every ingredient multiplies by 0.6. The mechanics are trivial — the professionalism is in everything around them. First, convert to weight: a 'cup of flour' cannot be multiplied reliably because it was never a fixed quantity; 120 grams can. Second, respect the pan: doubling a cake recipe into the same pan doubles its depth, and depth changes baking geometry — the center stays raw while the edges burn; the correct move is two pans, or a pan with double the volume, with time adjusted by evidence, not arithmetic. Third, season with judgment: salt and potent spices are scaled by the factor and then corrected by tasting, because perception does not scale perfectly linearly and a banquet batch cannot be un-salted. Fourth, write the converted recipe as a new standardized recipe — weights, yield, portion count, pan, time, temperature — because the next cook should inherit the conversion, not redo it. Evaporation and reduction also refuse to scale naively: a sauce reduced by half for 8 portions needs less proportional reduction time in a wide shallow batch of 80, and braising liquid levels are set by the vessel and the meat's height, not by multiplying the original liquid by four and flooding the pot. Key standards from this lesson: Worked example: a soup recipe yields 2 gallons (about 32 cups) and service needs 5 gallons. CF = 5 ÷ 2 = 2.5. An ingredient at 3 lb becomes 7.5 lb; 2 cups of cream (about 480 g) becomes 1,200 g; 1 tablespoon of salt becomes 2.5 tablespoons — scaled, then corrected by taste at finishing. Worked example two — portions: a standardized recipe yields 24 portions at 6 ounces. For 90 covers with a 10 percent buffer, plan 99 portions: CF = 99 ÷ 24 = 4.125; ingredients multiply by 4.125 and round to weighable amounts. Baker's percentages (from the baking module) are the limiting case of conversion done right: the formula is already in weights relative to flour, so scaling to any total weight is one division. Pan math: a 9×13-inch pan holds about 15 cups; a half sheet pan (13×18) about 28–30 cups of batter at safe depth — depth, not area alone, is the scaling variable that protects the center.",
+      "prompts": {
+        "explain": "Explain the conversion factor and work a full conversion: a 2-gallon soup to 5 gallons, converting the cream and salt lines to weights, and state what happens to cooking time and why.",
+        "checklist": [
+          "Yields stated in the same unit before arithmetic",
+          "CF computed and written on the worksheet",
+          "Dry ingredients converted to weights before multiplying",
+          "Pan plan scaled to hold depth constant",
+          "Converted recipe filed as a new standardized recipe"
+        ],
+        "practice": "Convert the soup, the banquet entrée and the cake pan plan on worksheets, have each checked by a second student, and taste the scaled soup against the original at service for sign-off.",
+        "scenario": "A cook scaled a braise from 6 portions to 40 by multiplying everything — including the braising liquid and the 3-hour cook time — by 6.7. Identify every error in that conversion and give the corrected approach for each."
+      }
+    },
+    {
+      "sectionNumber": 35,
+      "title": "Menu Planning and Pricing Psychology",
+      "unit": "Menu Planning, Costing & Kitchen Math",
+      "pdfPage": 35,
+      "lessonSlug": "culinary-costing-03-menu-planning-pricing",
+      "teaching": "A menu is a production plan disguised as a poem. Every item on it loads a station, consumes a yield-tested ingredient, and returns a contribution margin, and the planning discipline is to see all three at once. Balance is the first test: proteins spread across price points, cooking methods spread across stations (six sauté items and one oven item means the sauté cook drowns while the oven idles), colors and textures varied across the plate and the page, and at least one genuinely satisfying plant-based entrée — built from the legume and grain work of this program, not a salad with the chicken removed. Menu engineering then reads the sales data: stars (popular, high margin) are protected and featured; plowhorses (popular, low margin) are re-costed — portion, spec or price — because their volume makes small fixes large; puzzles (high margin, few sales) are re-described, repositioned or re-plated before they are cut; dogs (unpopular, low margin) are removed unless they serve a strategic purpose someone can name. Pricing psychology is the honest half of persuasion: prices without dollar signs reduce friction in some formats, a premium anchor item makes the middle of the menu legible, and descriptions sell with specific, sensory, origin-true language — 'Idaho russet' only if it is one. Truth-in-menu is not a style preference: species substitution, false origin claims and 'fresh' applied to frozen product are violations, and allergen information is a safety system, with the nine major allergens declared and cross-contact answered honestly. Key standards from this lesson: Menu-engineering arithmetic: an item selling 120 portions a week at a $6.10 contribution margin contributes $732 weekly; a puzzle selling 12 at $9.40 contributes $112.80 — the puzzle needs salesmanship or a re-plate, the plowhorse at 200 portions and $2.90 margin contributes $580 and needs a cost fix worth more than any puzzle rescue: raising its margin by $0.50 through portion or spec work is worth $100 a week. Food-cost percentage alone misleads here — a 40-percent item with a $9 margin can out-earn a 25-percent item with a $3 margin; both numbers are reported, and margin in dollars pays the rent. Price-point architecture for a training menu: entrées clustered in a legible band with one anchor above and value items below, spaced so the middle — where the kitchen's best margin usually sits — is where a guest's eye lands second.",
+      "prompts": {
+        "explain": "Explain menu engineering's four categories with the action each demands, and show with numbers why a high food-cost percentage item can be worth more to the house than a low-percentage one.",
+        "checklist": [
+          "Menu grid completed: protein, method, station, cost, price, margin per item",
+          "Station load checked at forecast volume",
+          "Items classified from sales data with a named action each",
+          "Descriptions verified against invoices and recipes",
+          "Allergen matrix built from recipes and labels, kept at the pass"
+        ],
+        "practice": "Build the 10-item menu grid, classify the provided sales dataset with actions, write descriptions and the allergen matrix, and present the menu review with calculations shown for sign-off.",
+        "scenario": "Your best-selling entrée is a plowhorse losing ground as chicken prices rise. Give three re-costing moves that do not change what the guest loves about the plate, and the math you would check after a month."
+      }
+    },
+    {
+      "sectionNumber": 36,
+      "title": "Menu Planning, Costing & Kitchen Math — Module Checkpoint",
+      "unit": "Menu Planning, Costing & Kitchen Math",
+      "pdfPage": 36,
+      "lessonSlug": "culinary-menu-costing-math-checkpoint",
+      "teaching": "This checkpoint section consolidates Menu Planning, Costing & Kitchen Math. Yield, AP vs EP and Food Cost: Nobody serves an as-purchased pound. A pound of whole carrots becomes about 12–13 ounces of peeled, trimmed carrot; a pound of bone-in chicken becomes meat, bones for stock, and trim; and the menu price must be built on . Recipe Conversion and Scaling: A recipe that works for 8 portions and fails for 80 was not scaled; it was multiplied carelessly. The mechanical heart of conversion is one division: conversion factor = desired yield ÷ original yield. A recipe yielding . Menu Planning and Pricing Psychology: A menu is a production plan disguised as a poem. Every item on it loads a station, consumes a yield-tested ingredient, and returns a contribution margin, and the planning discipline is to see all three at once. Balance i. Use it to rebuild the module's standards from memory before you attempt the checkpoint questions, and to record your correction plan afterward: every missed standard is named, re-studied from its lesson, and re-checked with the instructor. The workbook evidence for this module — station logs, temperature records, yield figures and costing worksheets — should be complete and in order before you move on, because later modules build directly on these numbers.",
+      "prompts": {
+        "explain": "Explain how a yield test taken in Module 5 becomes a menu price in Module 9, tracing one ingredient through every equation.",
+        "checklist": [
+          "Review standard: AP (as purchased) — The product as it arrives — whole, untrimmed — and its price per pound or unit as invoiced.",
+          "Review standard: EP (edible portion) — The usable product after trimming, peeling, boning or cooking loss — the portion that can actually be served.",
+          "Review standard: Yield percentage — EP weight divided by AP weight, times 100 — the single number that converts AP price into true cost.",
+          "Review standard: EP cost — AP price divided by yield percentage (as a decimal): what a usable pound actually costs.",
+          "Review standard: Food-cost percentage — Plate cost divided by menu price, times 100 — the industry's central ratio, commonly targeted at 28–35 percent"
+        ],
+        "practice": "Cost and price a complete three-item menu from your own yield book, showing every calculation.",
+        "scenario": "Sales data shows your star item's protein cost rose 20 percent. Model the three responses — price, portion, spec — and recommend one with numbers."
+      }
+    },
+    {
+      "sectionNumber": 37,
+      "title": "The Kitchen Brigade and Station Setup",
+      "unit": "Kitchen Operations, Stations & Service",
+      "pdfPage": 37,
+      "lessonSlug": "culinary-operations-01-brigade-stations",
+      "teaching": "A kitchen is a system for turning tickets into plates under time pressure, and the brigade is its operating system. Escoffier's structure survives because the problem survives: someone must own the sauces (saucier), the fish (poissonnier), the roasts (rôtisseur), the cold kitchen (garde manger) and the pastry (pâtissier), someone must run the whole (sous chef, under the executive chef), and someone must stand at the pass where it all converges — the expediter, who fires courses, checks every plate against its ticket and is the only voice the dining room hears from the kitchen. Modern kitchens compress the titles — a line cook may run two classic stations — but the ownership principle is unchanged: every item on every ticket has a named owner, and every station is set to a standard before service, not improvised during it. Station setup is a checklist discipline: equipment in place and working, ingredients prepped to par levels set from the forecast, backups within the station (not across the kitchen), sanitizer bucket at tested concentration, towels placed, labels on everything, and the station's lowboy or reach-in organized so the first item needed is the first item touched. The shift hand-off is where stations succeed or fail silently: pars, 86s, VIP notes, equipment faults and prep in progress are spoken and written, never assumed — the incoming cook reads the station, not the outgoing cook's memory. Key standards from this lesson: Station arithmetic: par = forecast covers × usage per cover + buffer − on hand. Example: sauté station, forecast 90 covers, chicken entrée forecast at 35 percent of covers ≈ 32 orders, portion 6 ounces — par is 32 portions (12 pounds EP) plus a buffer of 4 portions, minus portions already prepped. Ticket-time standards the expo manages: appetizers 8–12 minutes, entrées 15–20 in a training kitchen's service, desserts 5–8 — a ticket aging past standard is called out by name, not discovered at the pass. Communication numbers: an 86 is called the moment the count reaches zero — not when a ticket arrives for it — and a station falling more than two tickets behind calls for help early; the brigade's rule is that a drowning station that calls is professional, and one that hides is a service failure. Sanitizer at the station is tested at setup and changed at least every four hours or when the strip says so, whichever comes first.",
+      "prompts": {
+        "explain": "Explain the brigade's ownership principle in a compressed modern kitchen, and work a par calculation: 120 forecast covers, a salmon entrée forecast at 30 percent, 5-ounce portions, 6 portions already prepped, buffer of 4 portions.",
+        "checklist": [
+          "Station set by checklist: equipment, smallwares, sanitizer tested",
+          "Mise en place built to written par arithmetic",
+          "Storage by use order; proteins below ready-to-eat in the lowboy",
+          "Pre-service expo check completed: pars, 86s, allergens, specials",
+          "Hand-off written and spoken; incoming crew verifies by reading the station"
+        ],
+        "practice": "Set both stations to the forecast, run the expo check and the simulated service with injected problems, and produce the hand-off the next crew executes unaided; log checklists and outcomes for sign-off.",
+        "scenario": "Mid-service your station's backup chicken is across the kitchen in another station's lowboy and you are two tickets down. Name the setup rule that was broken at 4 p.m. and your in-service recovery, in order."
+      }
+    },
+    {
+      "sectionNumber": 38,
+      "title": "Service Execution: Tickets, Timing and the Pass",
+      "unit": "Kitchen Operations, Stations & Service",
+      "pdfPage": 38,
+      "lessonSlug": "culinary-operations-02-service-execution",
+      "teaching": "Service is arithmetic performed aloud. A ticket is read in full before anything is fired — proteins, temperatures, modifications, allergens — because the ticket's longest item sets the course's clock: on a table ordering a well-done steak (18 minutes), a medium-rare steak (10) and a salmon (8), the well-done fires first, the medium-rare at minute 8, the salmon at minute 10, and all three meet at the pass at minute 18. Fire everything at once and the salmon dies in the window; fire in ticket order without math and the steaks never meet. Communication is the mechanism: the expo calls the order, stations call back what they heard — closed-loop, every time — and times are called as warnings ('five minutes on table 12') rather than discovered as failures. Plating is the last quality gate and it is standardized: hot food on hot plates, protein placed to the house position, sauce under or over per the dish's spec — never drowning — rim wiped, garnish as a component, and the expo's final check against the ticket, including the allergen flag, before the plate is sold. Errors in service are handled by a hierarchy: an allergen remake outranks everything and is fired on the fly with fresh pans and utensils; a dropped plate is re-fired immediately and announced; a wrong temperature is re-cooked honestly rather than disguised — a steak flashed to fake a temperature it does not have is a lie served on a plate. Key standards from this lesson: Timing standards used in training service: appetizers out in 8–12 minutes, entrées 15–20, desserts 5–8; a course's items land within 2 minutes of each other. Protein clocks for the fire calculation (from the proteins module): salmon about 8–10 minutes by thickness, chicken breast sauté 10–12, medium-rare steak 8–10 plus rest, well-done steak 16–20, pork chop 12–14 to 145°F plus rest. Resting is inside the calculation: a steak ordered with a 6-minute rest is fired 6 minutes earlier than its plate time, not rested at the pass while the table waits. Window discipline: a completed plate's quality window is about 2–3 minutes before fried items soften, sauces skin and greens wilt — which is why 'selling' a table is a call for immediate running, and why servers are part of the timing system, not an audience for it.",
+      "prompts": {
+        "explain": "Explain the backward firing calculation using the three-protein ticket in this lesson, including where resting time sits in the math, and describe the full allergen-remake protocol.",
+        "checklist": [
+          "Whole ticket read before any pan is touched",
+          "Fire order computed from the longest item backward",
+          "Every order called back verbatim; times announced",
+          "Plates to spec: hot plates, sauce placed, rims wiped, garnish fresh",
+          "Errors announced immediately; allergen remakes reset tools and pans"
+        ],
+        "practice": "Run the simulated multi-course service under expo direction with mixed temperatures and an allergen ticket; log ticket times per course and debrief the timing plate by plate for sign-off.",
+        "scenario": "Your salmon for table 9 is plated and perfect while its course-mate steak needs six more minutes. State your options, who decides, and what you never do with the salmon."
+      }
+    },
+    {
+      "sectionNumber": 39,
+      "title": "Receiving, Storage and Inventory Control",
+      "unit": "Kitchen Operations, Stations & Service",
+      "pdfPage": 39,
+      "lessonSlug": "culinary-operations-03-receiving-storage-inventory",
+      "teaching": "Money leaks at the back door before it ever reaches the stove. Receiving is a verification act: the delivery is checked against the purchase order and invoice for quantity, price and specification; temperatures are probed (cold TCS at 41°F or below, frozen solid, hot food at 135°F or above); quality is inspected — the fish standards from the seafood module, produce by condition, cans undented on seams, packaging intact — and anything failing is rejected on the spot and credited on the invoice, because a rejection argued after the driver leaves is usually a loss. Storage converts a good delivery into a durable one: everything labeled with name and use-by date, raw proteins in the cooler order (ready-to-eat top, then seafood, whole cuts, ground meats, poultry at the bottom), chemicals never with food, and FIFO enforced physically — new stock behind or below the old, so the hand meets the oldest first. Inventory is the period's truth-telling: two people count everything, value it at current invoice prices, and the COGS equation — beginning inventory plus purchases minus ending inventory — states what the kitchen actually used. Compared against theoretical usage (sales mix × standardized recipe costs), the variance is the diagnostic: a protein variance beyond a couple of points has a cause — portion drift, waste, unrecorded transfers, theft, or a costing error — and the manager's job is to find which one, with evidence, before adjusting anything. Key standards from this lesson: The working equations: COGS = beginning inventory + purchases − ending inventory. Example: beginning $4,200, purchases $9,600, ending $3,800 — COGS is $10,000. Against food sales of $32,000, the period food-cost is 31.25 percent. Theoretical usage comes from the sales mix: if 400 salmon portions sold at a standardized EP cost of $3.85, theoretical salmon usage is $1,540; an actual usage of $1,710 is a $170 (about 11 percent) variance on that item — a number that demands the portion scale and the waste log, not an accusation. Storage numbers: dry goods at least 6 inches off the floor; cooler 41°F or below (many kitchens run 34–38°F for margin); freezer 0°F or below; cooked and ready-to-eat food above all raw proteins, always. Shelf lives used in this program: raw ground meats 1–2 days, whole cuts 3–5, poultry 1–2, seafood 1–2, cooked foods and leftovers 3–4 days (the Food Code allows up to 7 days for properly cooled cooked TCS held at 41°F — this program trains to the tighter, safer house standard and labels accordingly).",
+      "prompts": {
+        "explain": "Explain the COGS equation with the worked numbers from this lesson, and describe how a variance investigation proceeds by evidence rather than by suspicion.",
+        "checklist": [
+          "Deliveries checked against PO and invoice before signing",
+          "TCS temperatures probed; failures rejected and credited at the door",
+          "Product stored immediately: labeled, dated, cooler order, FIFO placement",
+          "Inventory counted in pairs at current prices",
+          "Order written from par sheet arithmetic, never from memory"
+        ],
+        "practice": "Receive the staged delivery and catch its planted defects, store it to standard, count the paired inventory, compute COGS and variance, and write the par-based order; record all findings for sign-off.",
+        "scenario": "Your period food cost jumped 3 points with no menu or price changes. List the five most likely causes a variance investigation checks, and the evidence you would pull for each."
+      }
+    },
+    {
+      "sectionNumber": 40,
+      "title": "Kitchen Operations, Stations & Service — Module Checkpoint",
+      "unit": "Kitchen Operations, Stations & Service",
+      "pdfPage": 40,
+      "lessonSlug": "culinary-kitchen-operations-checkpoint",
+      "teaching": "This checkpoint section consolidates Kitchen Operations, Stations & Service. The Kitchen Brigade and Station Setup: A kitchen is a system for turning tickets into plates under time pressure, and the brigade is its operating system. Escoffier's structure survives because the problem survives: someone must own the sauces (saucier), the . Service Execution: Tickets, Timing and the Pass: Service is arithmetic performed aloud. A ticket is read in full before anything is fired — proteins, temperatures, modifications, allergens — because the ticket's longest item sets the course's clock: on a table ordering. Receiving, Storage and Inventory Control: Money leaks at the back door before it ever reaches the stove. Receiving is a verification act: the delivery is checked against the purchase order and invoice for quantity, price and specification; temperatures are probe. Use it to rebuild the module's standards from memory before you attempt the checkpoint questions, and to record your correction plan afterward: every missed standard is named, re-studied from its lesson, and re-checked with the instructor. The workbook evidence for this module — station logs, temperature records, yield figures and costing worksheets — should be complete and in order before you move on, because later modules build directly on these numbers.",
+      "prompts": {
+        "explain": "Explain how brigade ownership, par arithmetic and the expo's timing system interlock to make service predictable.",
+        "checklist": [
+          "Review standard: Brigade de cuisine — Escoffier's hierarchy — executive chef, sous chef, chef de partie (station chef), commis, apprentice — organiz",
+          "Review standard: Chef de partie — The cook responsible for one station (saucier, garde manger, pâtissier, poissonnier, rôtisseur in the classic ",
+          "Review standard: Expediter (expo) — The role at the pass that coordinates firing, checks plates against tickets and controls the flow to the dinin",
+          "Review standard: Station mise en place — The complete, station-specific setup: tools, ingredients prepped to par, backups within reach, towels, sanitiz",
+          "Review standard: Par level — The quantity of a prepped item that must be on hand at service start, set from forecast covers and the item's "
+        ],
+        "practice": "Run a full simulated service as expo: firing calls, 86 management and hand-off, graded by the crews you directed.",
+        "scenario": "A station goes silent mid-service while its tickets age. Reconstruct what the brigade system should have caught, and at which earlier moment."
+      }
+    },
+    {
+      "sectionNumber": 41,
+      "title": "World Cuisines I: Europe and Asia",
+      "unit": "World Cuisines & Dietary Practice",
+      "pdfPage": 41,
+      "lessonSlug": "culinary-world-01-europe-asia",
+      "teaching": "World cuisines are not a costume box; each is a system of ingredients, techniques and balances that developed together, and the respectful way to cook one is to learn its system rather than borrow its garnish. France gives this program its structure — the brigade, the mother sauces, the stock discipline you have already learned. Italy teaches ingredient restraint: a pasta sauce of four ingredients, each excellent, seasoned at the finish with the pasta's own water — the aglio e olio standard is garlic gently golden in olive oil, chile, pasta water and parsley, and nothing else auditioning. China teaches heat management: the wok at smoking point, oil, aromatics for seconds, protein seared and removed, vegetables by density, sauce (soy, Shaoxing wine, a pinch of sugar, cornstarch slurry at about 1 teaspoon per half cup of liquid) bringing it together in under two minutes of total cooking — which is why Chinese mise en place is the most total in the world: once the wok is hot there is no time to cut anything. Japan teaches precision and restraint: dashi steeped at about 140–150°F for the kombu and finished with bonito, never boiled hard, seasoning that supports rather than covers, and knife work as a flavor technique — the sashimi cut draws the knife so the surface is smooth and the texture reads clean. Thailand teaches balance as a verb: salty, sweet, sour and hot adjusted against each other at the finish, tasting until none dominates. Key standards from this lesson: Reference numbers: wok cooking happens with the wok surface well above 500°F at the sear zone; stir-fry sauce slurry at about 1 teaspoon cornstarch per 1/2 cup liquid gives a light glaze, doubled for a heavier coating sauce. Dashi proportions: about 10 g kombu and 20–30 g bonito flakes per quart of water. Italian pasta repeats the grains module: 4 quarts water and 1–2 tablespoons salt per pound. Thai balance starting point for a curry or stir-fry sauce per cup: roughly 1 tablespoon fish sauce, 1–2 teaspoons palm sugar, 1 tablespoon lime juice, chile to heat — a starting point for tasting, not a formula to serve untested. French structure you already own: the mother sauces and brigade of earlier modules are this lesson's French content, applied.",
+      "prompts": {
+        "explain": "Explain the flavor architecture of two of the traditions in this lesson — fats, acids, aromatics, heat — and why a stir-fry's mise en place must be total before the wok is lit.",
+        "checklist": [
+          "Mise staged by cuisine: stir-fry in cooking order, dashi measured, pasta water ready",
+          "Wok heated to smoking; batches small and product dry",
+          "Dashi steeped at temperature, never boiled; strained unpressed",
+          "Thai balance adjusted at the finish by tasting",
+          "Dishes named and described accurately on the menu"
+        ],
+        "practice": "Produce the stir-fry to time, the pasta finished in sauce, the dashi soup and the balanced Thai dish; log times, temperatures and seasoning adjustments for instructor tasting and sign-off.",
+        "scenario": "A cook proposes 'Thai carbonara' — spaghetti, bacon, cream, fish sauce and basil — under that name for the menu. Apply this lesson and the truth-in-menu standard: what questions do you ask and what do you require before it prints?"
+      }
+    },
+    {
+      "sectionNumber": 42,
+      "title": "World Cuisines II: The Americas, Africa and the Middle East",
+      "unit": "World Cuisines & Dietary Practice",
+      "pdfPage": 42,
+      "lessonSlug": "culinary-world-02-americas-africa-middle-east",
+      "teaching": "The Americas, Africa and the Middle East contribute techniques this program has not yet touched: alkaline corn chemistry, chile literacy, smoke at its longest timescale, and spice systems ground fresh. Nixtamalization is the Americas' great food technology — dried corn simmered in an alkaline cal solution becomes masa, more nutritious (the alkali frees niacin) and workable into tortillas pressed thin and cooked on a dry comal at high heat, puffing when they are right. Chile literacy is flavor first and heat second: dried chiles are toasted, soaked and blended into sauces where ancho brings raisin sweetness at about 1,000–2,000 Scoville units, guajillo a bright tang at 2,500–5,000, chipotle smoke at 2,500–8,000 — the cook chooses chiles the way the French module chose herbs, for aroma with heat as one dimension. Southern barbecue is the braise's logic stretched over smoke: brisket and pork shoulder at 225–275°F for 8–14 hours, judged by tenderness and internal temperature near 195–203°F for pulled textures, rested wrapped — the stall, where evaporation holds the temperature near 160°F for hours, is physics, not a malfunction. West African cooking teaches groundnut (peanut) stews and jollof rice — a one-pot rice cooked in a seasoned tomato-pepper base where the rice absorbs the sauce exactly as pilaf absorbs stock — and Ethiopian berbere-spiced wots served with injera. Middle Eastern technique gives hummus its standard: chickpeas cooked very soft (a pinch of baking soda in the cooking water is the tradition's own trick), blended with tahini at a generous ratio — about 1/2 cup tahini per 1 1/2 cups chickpeas — lemon, garlic and ice water whipped in for lightness. Key standards from this lesson: Numbers for the bench: chile heat — ancho 1,000–2,000 SHU, guajillo 2,500–5,000, jalapeño 2,500–8,000, serrano 10,000–23,000, habanero 100,000–350,000; capsaicin is fat- and alcohol-soluble, which is why dairy calms a burn and water spreads it. Barbecue: smoker 225–275°F, brisket roughly 1–1 1/4 hours per pound at 250°F as a planning figure, finished by tenderness at 195–203°F internal, rested at least 1 hour; the stall near 160°F is expected and is ridden out or wrapped through (the 'Texas crutch' of foil or butcher paper). Masa hydration: fresh masa should feel like soft play dough; dry masa harina rehydrates at about 1 cup flour to 2/3–3/4 cup warm water plus salt, rested 30 minutes. Hummus ratio: about 1 part tahini to 3 parts chickpea by volume, lemon to brightness. Jollof liquid follows the pilaf discipline: total liquid (base plus stock) measured to the rice, about 1 1/2 parts for long-grain, undisturbed under a tight lid.",
+      "prompts": {
+        "explain": "Explain nixtamalization and the barbecue stall as food science, and describe the chile preparation sequence that turns dried pods into a finished sauce.",
+        "checklist": [
+          "Chiles toasted, soaked, blended and strained for sauces",
+          "Comal dry and hot; tortillas flipped to the puff",
+          "Smoker held 225–275°F; finish judged by tenderness, rested wrapped",
+          "Jollof cooked by pilaf discipline: base fried, liquid measured, undisturbed",
+          "Hummus chickpeas cooked fully soft; tahini ratio and lemon verified by taste"
+        ],
+        "practice": "Build the chile sauce, press tortillas to the puff, whip the hummus, cook the jollof and evaluate the barbecue through its stall; log temperatures, times and ratios for sign-off.",
+        "scenario": "A menu lists 'Nigerian jollof' but the kitchen's version is plain tomato rice cooked by boiling in excess water. Name the technique gaps between the claim and the dish, and what must change — in the pot or on the menu."
+      }
+    },
+    {
+      "sectionNumber": 43,
+      "title": "Dietary Practice: Allergens, Vegetarian, Vegan, Gluten-Free and Religious Requirements",
+      "unit": "World Cuisines & Dietary Practice",
+      "pdfPage": 43,
+      "lessonSlug": "culinary-world-03-dietary-allergen",
+      "teaching": "Dietary practice is where the kitchen's promises meet other people's bodies, and the standard is exactness without resentment. Allergen work runs on the nine major allergens and one mechanism — cross-contact — controlled by the protocol you met in the operations module: the order is flagged and confirmed, hands washed, gloves fresh, surfaces and tools cleaned, pans new or washed, and the finished plate carried separately. The fryer is a cross-contact machine: oil that fried breaded shrimp carries wheat and shellfish protein to the next batch, so allergen fries are cooked in a pan, not the shared fryer, unless the house runs a dedicated one. Gluten-free cooking is a flour discipline: wheat hides in soy sauce (tamari is the usual substitute, verified by label), in roux, in breading and in the air of a bakery during production — a celiac order during active flour work is handled at a cleaned, separated station with stored, covered ingredients. Vegetarian and vegan cooking at this program's standard is built, not subtracted: the legume-and-grain complementing from Module 6, the tofu and tempeh techniques, vegetables cooked as dishes — a vegan entrée is a plate that a meat-eater would order twice. Religious requirements are described with precision and humility: halal and kosher are systems with certification behind them, and a kitchen that is not certified says so plainly and offers what it can verify — ingredient-level honesty — rather than borrowing the words. Fasting seasons and traditions (Lent, Ramadan) are menu-planning facts the professional knows without being asked. Key standards from this lesson: Reference numbers: nine major allergens as listed — sesame added by the FALCPA/FALCPA-successor (FALCPA as amended by the FASTER Act, effective 2023). Protein planning for vegan dishes uses the legume module's figures — cooked lentils about 18 g protein per cup, black beans about 15, tempeh about 15–16 per half cup — so a composed vegan entrée can honestly deliver 20–30 g of protein. Gluten-free thickening conversions: a cornstarch slurry at about 1 tablespoon starch per cup of liquid replaces a medium roux's body (added at the end, boiled 1–2 minutes); rice flour builds a workable gluten-free roux at the same weight as wheat flour. Allergen cleaning standard: wash, rinse, sanitize — a wiped surface is not a cleaned surface for allergen purposes, because the protein itself must be removed, not just sanitized. Label-reading rule: any composite ingredient is assumed to contain its classic hidden allergens until the label in hand proves otherwise.",
+      "prompts": {
+        "explain": "Explain cross-contact and the full allergen-order protocol, then design a vegan entrée delivering roughly 25 grams of protein using the legume module's figures, naming each component's contribution.",
+        "checklist": [
+          "Dietary orders flagged, read back and owned before cooking",
+          "Allergen protocol complete: hands, gloves, cleaned station, fresh tools and pans",
+          "Shared fryer never used for allergen orders",
+          "Composite labels read for hidden allergens; substitutions verified",
+          "Dietary near-misses logged like temperature violations"
+        ],
+        "practice": "Execute the flagged allergen ticket under observation, convert the entrée to a verified gluten-free version with labels recorded, and build the vegan entrée to its protein target; present documentation for sign-off.",
+        "scenario": "A server asks you to 'just pick the croutons off' a salad for a celiac guest and re-serve it. Explain why that fails the standard and give the correct remake procedure step by step."
+      }
+    },
+    {
+      "sectionNumber": 44,
+      "title": "World Cuisines & Dietary Practice — Module Checkpoint",
+      "unit": "World Cuisines & Dietary Practice",
+      "pdfPage": 44,
+      "lessonSlug": "culinary-world-cuisines-dietary-checkpoint",
+      "teaching": "This checkpoint section consolidates World Cuisines & Dietary Practice. World Cuisines I: Europe and Asia: World cuisines are not a costume box; each is a system of ingredients, techniques and balances that developed together, and the respectful way to cook one is to learn its system rather than borrow its garnish. France giv. World Cuisines II: The Americas, Africa and the Middle East: The Americas, Africa and the Middle East contribute techniques this program has not yet touched: alkaline corn chemistry, chile literacy, smoke at its longest timescale, and spice systems ground fresh. Nixtamalization is. Dietary Practice: Allergens, Vegetarian, Vegan, Gluten-Free and Religious Requirements: Dietary practice is where the kitchen's promises meet other people's bodies, and the standard is exactness without resentment. Allergen work runs on the nine major allergens and one mechanism — cross-contact — controlled. Use it to rebuild the module's standards from memory before you attempt the checkpoint questions, and to record your correction plan afterward: every missed standard is named, re-studied from its lesson, and re-checked with the instructor. The workbook evidence for this module — station logs, temperature records, yield figures and costing worksheets — should be complete and in order before you move on, because later modules build directly on these numbers.",
+      "prompts": {
+        "explain": "Explain what 'cooking a cuisine's system' means, using two traditions and one dietary practice as your evidence.",
+        "checklist": [
+          "Review standard: Wok hei — The 'breath of the wok' — the smoky, seared flavor produced by very high heat, a seasoned wok and ingredients ",
+          "Review standard: Mirepoix / soffritto / sofrito — The aromatic bases of French, Italian and Spanish cooking respectively — the same structural idea in three acc",
+          "Review standard: Umami — The savory fifth taste, concentrated in stocks, aged cheeses, cured meats, mushrooms, tomatoes, soy and fermen",
+          "Review standard: Mise by cuisine — Each tradition's preparation logic — Chinese stir-fry mise is total and staged by cooking seconds; French serv",
+          "Review standard: Seasoning balance (Thai) — The deliberate balance of salty (fish sauce), sweet (palm sugar), sour (lime, tamarind) and hot (chile) adjust"
+        ],
+        "practice": "Produce one dish from the Americas/Africa/Middle East set and execute one flagged allergen ticket in the same session, both to standard.",
+        "scenario": "A guest's religious requirement, a celiac order and a vegan entrée land on one ticket. Choreograph the station work so all three are honored exactly."
+      }
+    },
+    {
+      "sectionNumber": 45,
+      "title": "Professionalism, Career Portfolio and the Working Kitchen",
+      "unit": "Professional Development & Certification Review",
+      "pdfPage": 45,
+      "lessonSlug": "culinary-professional-01-career-portfolio",
+      "teaching": "Professionalism in a kitchen is visible in the first ninety seconds: the uniform complete and clean, the knife roll stocked with sharp, maintained tools, the thermometer in the pocket, the station read before the first ticket. This lesson converts your training into a career asset. The portfolio is built from evidence you already generated in this program: signed station logs across twelve modules, yield tests with your name on them, costing worksheets, photographs of plated work taken at the pass (with the house's permission), and your certifications — ServSafe Food Handler and, on passing the manager examination, ServSafe Food Protection Manager, valid five years. The résumé translates the same evidence into the industry's language: stations run, covers served, techniques and cuisines, costing and inventory experience — verbs and numbers, not adjectives. The stage — the working interview — is how kitchens actually hire: you will be watched for exactly what this program trained: mise en place, knife work, cleanliness in cycles, communication, and how you take a correction. References come from instructors and supervisors who watched you work; the program chef instructor who signed your logs is the first of them, and the time to conduct yourself accordingly is every lab, not the last week. Key standards from this lesson: Career numbers from the program's published pathway: prep and line cook roles in the Indianapolis market commonly post in the range this program's materials cite (line cook roughly $26,000–$40,000 by experience, sous chef $40,000–$55,000, executive chef $55,000–$80,000) — ranges, not promises, and your interview questions should test them against the actual house. ServSafe Manager certification is valid 5 years; Food Handler 3 years; CPR/AED 2 years — renewal dates belong on the portfolio's first page. A stage typically runs one shift; its terms (duration, pay if any, what you will be asked to do) are agreed before you arrive, and a stage that stretches into a week of unpaid full shifts is a fact about that kitchen worth weighing. Portfolio standard: no claim without evidence in the file — the same rule as every costing and menu claim in this program.",
+      "prompts": {
+        "explain": "Explain how the portfolio converts station logs into career evidence, and draft the three strongest résumé lines your own logs support, with the evidence for each named.",
+        "checklist": [
+          "Uniform, tools and thermometer to standard before the shift",
+          "Knife roll maintained: edges, calibration, cleanliness",
+          "Portfolio complete: certifications, résumé, logs, samples, references",
+          "Résumé claims traceable to evidence in the file",
+          "Stage preparation: research, early arrival, standards questions, thank-you"
+        ],
+        "practice": "Present the portfolio and knife roll for inspection, deliver the evidence-based two-minute introduction, and complete the mock stage on a live station for instructor grading and sign-off.",
+        "scenario": "An interviewer asks, 'Why should I hire a new graduate over an experienced cook?' Build the honest answer from your portfolio evidence — without claiming experience you do not have."
+      }
+    },
+    {
+      "sectionNumber": 46,
+      "title": "ServSafe Manager Review and Certification Preparation",
+      "unit": "Professional Development & Certification Review",
+      "pdfPage": 46,
+      "lessonSlug": "culinary-professional-02-servsafe-review",
+      "teaching": "This review lesson is the program's food-safety knowledge drawn into one place, because the ServSafe Manager examination does not test modules — it tests the whole system at once. The architecture to hold in mind: hazards (biological, chemical, physical) and their controls; the flow of food from purchasing to service with a standard at every step; the person in charge's active managerial control; and HACCP as the organizing logic — analyze hazards, find the critical control points, set critical limits (the numbers), monitor them, correct deviations, verify the system, and keep the records. The numbers are the examination's spine and this program's daily practice: danger zone 41–135°F; cold holding at or below 41°F; hot holding at or above 135°F; poultry 165°F; ground meats 155°F for 17 seconds; seafood and whole cuts 145°F; reheats to 165°F within 2 hours; cooling 135→70°F in 2 hours and 70→41°F in 4 more; handwashing 20 seconds with water at least 100°F; sanitizers at their tested concentrations (chlorine 50–99 ppm, iodine 12.5–25 ppm, quat per label). The illnesses and their sources (norovirus from infected workers, Salmonella from poultry and eggs, E. coli from ground beef, Listeria in ready-to-eat foods, hepatitis A from infected workers and shellfish) and the exclusion symptoms (vomiting, diarrhea, jaundice, sore throat with fever, infected cuts) complete the map. Preparation method matters as much as content: practice questions are diagnostic — every miss is traced to the standard it tests and re-studied there, never memorized as a letter answer. Key standards from this lesson: The consolidated numbers, one final time: danger zone 41–135°F, four-hour cumulative limit; handwash 20 seconds, water ≥100°F; cold hold ≤41°F, hot hold ≥135°F; cook — poultry 165°F, ground meat 155°F (17 sec), seafood/steaks/chops/roasts 145°F (roasts may hold 145°F for 4 minutes as the alternate), plant foods for hot holding 145°F, microwave 165°F with a 2-minute stand; reheat 165°F within 2 hours, once; cool 135→70°F ≤2 hours, 70→41°F ≤4 hours; thaw four ways only (cooler ≤41°F, running water ≤70°F, microwave if cooked immediately, as part of cooking); sanitizers — chlorine 50–99 ppm, iodine 12.5–25 ppm, quat per manufacturer (commonly 200 ppm), hot-water immersion 171°F for 30 seconds; storage order top to bottom — ready-to-eat, seafood, whole cuts, ground meats, poultry. Certification facts: manager certification valid 5 years, examination proctored; the credential is issued by the National Restaurant Association's ServSafe program.",
+      "prompts": {
+        "explain": "Rebuild the complete temperature table — cook, hold, cool, reheat, thaw — from memory, then explain HACCP's seven-step logic using the poultry cooking step as the worked example.",
+        "checklist": [
+          "Temperature table rebuilt from memory and corrected against the standard",
+          "Timed practice set completed; guesses marked honestly",
+          "Every miss traced to its standard and module on the worksheet",
+          "Illness map drilled: five illnesses, source and prevention each",
+          "Test-day logistics confirmed in advance"
+        ],
+        "practice": "Complete the blank-page temperature rebuild, the timed practice examination and the error-diagnosis worksheet with the instructor, and record the results as preparation evidence in your log.",
+        "scenario": "A classmate says the exam is 'mostly temperatures, so I am just drilling the chart.' Give the respectful correction: what else the examination weighs, and the study method this lesson prescribes."
+      }
+    },
+    {
+      "sectionNumber": 47,
+      "title": "Professional Development & Certification Review — Module Checkpoint",
+      "unit": "Professional Development & Certification Review",
+      "pdfPage": 47,
+      "lessonSlug": "culinary-professional-development-checkpoint",
+      "teaching": "This checkpoint section consolidates Professional Development & Certification Review. Professionalism, Career Portfolio and the Working Kitchen: Professionalism in a kitchen is visible in the first ninety seconds: the uniform complete and clean, the knife roll stocked with sharp, maintained tools, the thermometer in the pocket, the station read before the first t. ServSafe Manager Review and Certification Preparation: This review lesson is the program's food-safety knowledge drawn into one place, because the ServSafe Manager examination does not test modules — it tests the whole system at once. The architecture to hold in mind: hazard. Use it to rebuild the module's standards from memory before you attempt the checkpoint questions, and to record your correction plan afterward: every missed standard is named, re-studied from its lesson, and re-checked with the instructor. The workbook evidence for this module — station logs, temperature records, yield figures and costing worksheets — should be complete and in order before you move on, because later modules build directly on these numbers.",
+      "prompts": {
+        "explain": "Explain how your station logs function simultaneously as training records, portfolio evidence and examination preparation.",
+        "checklist": [
+          "Review standard: Stage (stahj) — A working trial or short unpaid/low-paid trial shift by which kitchens evaluate a cook and a cook evaluates a ",
+          "Review standard: Knife roll standard — The professional's kit: chef's knife, paring, serrated, boning, steel, peeler, thermometer, tweezers and spoon",
+          "Review standard: Professional communication — Call-backs, called 86s, early help requests and written hand-offs — the brigade's communication system treated",
+          "Review standard: Portfolio evidence — Station logs, yield records, photographs of plated work and certifications — documented proof of competence as",
+          "Review standard: Career ladder — Prep cook → line cook → station chef (chef de partie) → sous chef → executive chef, with pastry and garde mang"
+        ],
+        "practice": "Present your complete portfolio and pass a timed mock certification set, with every miss diagnosed to its standard.",
+        "scenario": "You are offered a stage at a house whose standards conflict with your training on one food-safety point. Write how you handle the moment and the decision that follows."
+      }
+    },
+    {
+      "sectionNumber": 48,
+      "title": "Culinary Apprenticeship — Final Examination",
+      "unit": "Professional Development & Certification Review",
+      "pdfPage": 48,
+      "lessonSlug": "culinary-final-examination",
+      "teaching": "The final examination samples the whole program in proportion to module hours: the ServSafe temperature system, knife dimensions, stock and sauce construction, the three cooking-method families, protein standards, pigment and grain rules, egg and garde manger discipline, baker's percentages and custard temperatures, yield and conversion math, brigade and service timing, world-cuisine systems and dietary protocol. Preparation is the program's own method: rebuild the numbers from memory, sit timed practice, and diagnose every miss back to its standard. The examination verifies written command; your signed station logs verify your hands; the ServSafe Manager examination, taken separately, certifies the food-safety system. All three together are the program's completion evidence.",
+      "prompts": {
+        "explain": "Explain, in one page, how the program's evidence habit — probe, scale, ruler, log — connects food safety, technique, costing and service into a single professional standard.",
+        "checklist": [
+          "Temperature table rebuilt from memory without notes",
+          "Timed practice examination completed and scored",
+          "Every miss traced to its standard on the diagnosis worksheet",
+          "Portfolio and certifications assembled and current",
+          "Test-day logistics confirmed: ID, proctor rules, arrival time"
+        ],
+        "practice": "Sit the timed final review set under examination conditions, then complete the error-diagnosis worksheet for every missed or guessed question before reviewing any answers.",
+        "scenario": "On your first shift as person in charge, a cook questions why the gravy at 122°F cannot simply be reheated and served. Give your decision, your standard, and how you document it — as you would on the job and on the examination."
+      }
+    }
+  ]
+}

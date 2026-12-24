@@ -1,0 +1,101 @@
+{
+  "slug": "cosmetology-nails-03-pedicure-procedure",
+  "moduleSlug": "cosmetology-nail-care-basics",
+  "title": "Pedicure Services: Procedure, Foot Care Scope and Safety",
+  "type": "lesson",
+  "durationMinutes": 100,
+  "hourCategory": "Nail Care Basics",
+  "objectives": [
+    "Execute the pedicure procedure with correct basin disinfection and water standards",
+    "Apply the scope rules for feet: callus care limits, the diabetic-client protocol and referral triggers",
+    "State why razors and credo blades are prohibited in this service"
+  ],
+  "keyTerms": [
+    {
+      "term": "Pedicure basin rule",
+      "definition": "Foot spas and basins are cleaned and disinfected between every client per the manufacturer's and state procedure — including the full disinfection cycle for piped systems — and the cleaning is logged."
+    },
+    {
+      "term": "Callus care scope",
+      "definition": "Cosmetologists soften and smooth callus with files and buffers; they never cut callus or use razor-type (credo) blades — cutting living or callused tissue is outside scope and prohibited."
+    },
+    {
+      "term": "Diabetic-client protocol",
+      "definition": "Clients with diabetes or circulatory impairment receive extra-gentle service: lukewarm (never hot) water, no cutting of any tissue, no aggressive filing, careful drying — and any sore, ulcer or non-healing area means no service on that foot and a medical referral."
+    },
+    {
+      "term": "Soak standard",
+      "definition": "Warm water soak of about 5–10 minutes to soften nails and skin; hot water is prohibited by comfort, circulation and diabetic-safety logic alike."
+    },
+    {
+      "term": "Ingrown toenail line",
+      "definition": "Toenails are trimmed straight across and filed smooth; an ingrown, inflamed or painful nail is referred — cosmetologists do not dig out or cut into the nail groove."
+    }
+  ],
+  "contentHtml": "<h2>Pedicure Services: Procedure, Foot Care Scope and Safety</h2><p>The pedicure repeats the manicure's structure on feet that carry the body's weight, and its safety rules are correspondingly stricter. It begins before the client: the basin or foot spa is cleaned and disinfected between clients with the full procedure for its type — piped whirlpool systems have internal plumbing that must be disinfected, not just wiped — and the cleaning is logged with time and initials, because 'we always clean it' is a claim and a log is evidence. The soak is warm, five to ten minutes; nails are trimmed straight across (the shape that does not invite ingrowing) and filed smooth; cuticle care follows the manicure's restraint; callus is softened and smoothed with files and buffers only.</p><p>The scope rules for feet are absolute and examination-tested. No razors, no credo blades, no cutting of callus or living tissue — ever, on any client, regardless of request. An ingrown or inflamed toenail is not dug out or cut into the groove; it is referred. And the diabetic protocol governs a large share of real pedicure clientele: diabetes and circulatory impairment mean reduced sensation and slow healing, so the service adapts — lukewarm water tested carefully (a foot that cannot feel heat cannot report a burn), no cutting of any tissue, gentle filing only, thorough drying especially between the toes, and a low threshold for referral: any sore, ulcer, redness that does not fade, or a non-healing nick ends service on that foot and goes to medical care. The same caution extends to clients on blood thinners and with known circulation problems, screened at consultation.</p><p>Massage and polish close the service as in the manicure, with toe separators single-use and discarded, and implements disinfected to the Module 1 standard — feet carry fungal risk (Module 3's tinea pedis) that makes pedicure disinfection the least skippable in the salon. The record notes basin cleaning, findings by foot, and any referral made. A pedicure done to this standard is a health-adjacent service delivered inside a beauty license — which is exactly why its scope lines are drawn where they are.</p><h3>Procedure — work through it in this order</h3><ol><li>Verify and log basin disinfection before the client is seated; screen the consultation for diabetes, circulation problems, blood thinners and foot findings.</li><li>Soak in warm water 5–10 minutes (lukewarm for diabetic/circulatory clients); analyze both feet bare before tool work.</li><li>Trim toenails straight across, file smooth; gentle cuticle care as in the manicure; smooth callus with files/buffers only — no blades, no cutting.</li><li>Massage lower legs and feet (avoiding any sore or broken area), cleanse plates, polish with single-use separators.</li><li>Dry thoroughly including between the toes; record cleaning log, findings and any referral.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A client asks you to use a credo blade on her heel callus 'like the place across town.' You should:",
+        "choices": [
+          "Comply — the client requested it",
+          "Decline: razors and credo blades are prohibited; callus is softened and smoothed with files and buffers only",
+          "Use it only on thick callus",
+          "Use it if she signs a waiver"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cutting callus or living tissue is outside cosmetology scope and prohibited — regardless of request or waiver.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "For a diabetic client, the pedicure adaptations include all EXCEPT:",
+        "choices": [
+          "Lukewarm water, carefully tested",
+          "No cutting of any tissue",
+          "Hotter water to improve circulation",
+          "Referral of any sore or non-healing area, with no service on that foot"
+        ],
+        "answerIndex": 2,
+        "rationale": "Hot water is the danger, not the therapy: reduced sensation means the client cannot report a burn.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Toenails are trimmed straight across primarily to:",
+        "choices": [
+          "Make polish application easier",
+          "Avoid encouraging ingrown nails at the corners",
+          "Match the fingernail shapes",
+          "Speed the service"
+        ],
+        "answerIndex": 1,
+        "rationale": "Straight-across trimming keeps corners from digging into the groove as the nail grows.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A piped whirlpool foot spa between clients requires:",
+        "choices": [
+          "A quick wipe of the basin",
+          "The full cleaning and disinfection cycle for piped systems, including internal plumbing, logged with time and initials",
+          "Draining only",
+          "Disinfection once each morning"
+        ],
+        "answerIndex": 1,
+        "rationale": "Piped systems harbor biofilm internally; the full cycle plus a log is the standard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An inflamed, painful ingrown toenail is handled by:",
+        "choices": [
+          "Cutting a V notch in the center of the nail",
+          "Digging the corner out with a file",
+          "Referral — no cutting into the groove or treating the inflammation in the salon",
+          "Soaking it in hot water until it softens"
+        ],
+        "answerIndex": 2,
+        "rationale": "Ingrown and inflamed nails are referred. The salon trims straight and smooths; it does not excavate.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

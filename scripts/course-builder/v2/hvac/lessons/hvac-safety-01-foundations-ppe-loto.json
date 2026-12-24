@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-safety-01-foundations-ppe-loto",
+  "moduleSlug": "hvac-safety-tools-trade-math",
+  "title": "Safety Foundations: PPE, Lockout/Tagout, and Electrical Safety",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "HVAC Safety, Tools & Trade Math",
+  "objectives": [
+    "Select the correct PPE for refrigerant, electrical, and sheet-metal tasks and state why each item is required",
+    "Perform a complete lockout/tagout sequence on a split-system disconnect and verify zero energy before touching conductors",
+    "State the shock and arc-flash boundaries that apply to 240V residential equipment and the rule that a meter is proven before and after use"
+  ],
+  "keyTerms": [
+    {
+      "term": "Lockout/tagout (LOTO)",
+      "definition": "OSHA 1910.147 procedure that locks an energy source in the off position and tags it so no one re-energizes equipment while it is being serviced."
+    },
+    {
+      "term": "Zero-energy verification",
+      "definition": "Testing with a meter, after proving the meter on a known live source, to confirm no voltage is present before work begins."
+    },
+    {
+      "term": "PPE",
+      "definition": "Personal protective equipment: safety glasses, gloves, hearing protection, and task-specific gear matched to the hazard."
+    },
+    {
+      "term": "Arc flash",
+      "definition": "An explosive release of energy from an electrical fault; even 240V residential panels can produce a dangerous arc when a tool shorts conductors."
+    },
+    {
+      "term": "Refrigerant burn",
+      "definition": "A frostbite injury caused by liquid refrigerant flashing to gas on skin; R-410A boils at about -51°F at atmospheric pressure."
+    },
+    {
+      "term": "Safety data sheet (SDS)",
+      "definition": "The manufacturer's hazard document for a chemical such as refrigerant, oil, or coil cleaner; it states first aid, PPE, and spill response."
+    }
+  ],
+  "contentHtml": "<p>HVAC kills and injures technicians in predictable ways: electric shock from equipment someone else re-energized, frostbite and eye injuries from liquid refrigerant, falls from ladders and roofs, cuts from sheet metal, and asphyxiation when refrigerant displaces oxygen in a low space. None of these requires exotic equipment to prevent. They require a routine you follow every time, including the tenth call of a hot day when you are tired and the customer is watching. This lesson builds that routine: hazard first, PPE matched to the hazard, energy isolated and proven dead, then work.</p><p>Lockout/tagout is a numbered sequence, and the order matters. 1) Notify anyone affected that the equipment will be down. 2) Open the disconnect or breaker that feeds the unit. 3) Apply your lock through the hasp and keep the only key on your person; if a lock cannot be applied, use a tag plus a second physical barrier and treat the job as higher risk. 4) Release stored energy: bleed refrigerant pressure only through a recovery machine, discharge capacitors through a 20,000-ohm, 5-watt resistor (never a screwdriver), and let hot surfaces cool. 5) Prove your meter on a known live source, test the equipment terminals line-to-line and line-to-ground, then prove the meter again on the live source. Only after that live-dead-live check reads 0 volts do you touch a conductor. A 240V split system also hides a second source: the thermostat's 24V control transformer is fed from the indoor unit, so killing the outdoor disconnect alone does not make the air handler safe.</p><p>PPE is matched to the task, not worn as a costume. Safety glasses with side shields go on before a manifold hose is cracked loose, because liquid R-410A at -51°F causes instant frostbite and can permanently damage an eye. Insulated gloves rated for the voltage are for electrical testing; leather work gloves are for sheet metal, whose cut edges are razor sharp and cause more lost-time injuries in this trade than almost anything else. Hearing protection is required around vacuum pumps and recovery machines running in enclosed mechanical rooms. Knee pads, a hard hat where overhead work is happening, and a fall-arrest harness any time you work within 6 feet of an unguarded roof edge above 6 feet complete the kit. Check the SDS before you open any chemical — coil cleaners range from mild detergents to caustic solutions that demand chemical goggles and nitrile gloves.</p><p>Know the limits of this training honestly. Completing this lesson and its quiz teaches the sequence and the reasoning; it does not by itself establish practical competence, and it does not authorize you to work energized. Elevate's rule is simple: residential HVAC work is done de-energized, verified at zero energy, every time. If a diagnosis truly requires live testing — measuring voltage or amperage on a running system — it is done with insulated gloves, one hand, a CAT III or CAT IV rated meter, and a second person aware of what you are doing. When in doubt, stop, lock it out, and ask. No repair is worth a funeral, and no customer deadline changes the physics of 240 volts.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "What is the correct order of the live-dead-live meter check?",
+        "choices": [
+          "Test the equipment, then prove the meter once at the end",
+          "Prove the meter on a known live source, test the equipment for 0 volts, then prove the meter again on the live source",
+          "Prove the meter only if it reads an unexpected value",
+          "Tap the terminals together to confirm they spark"
+        ],
+        "answerIndex": 1,
+        "rationale": "Live-dead-live proves the meter worked before AND after the dead reading, so a failed meter cannot fake a safe 0 volts.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "You open the outdoor disconnect on a split system. Why may the indoor air handler still be energized?",
+        "choices": [
+          "It cannot be; one disconnect kills the whole system",
+          "The air handler is fed from its own breaker and powers the 24V control transformer",
+          "Capacitors hold a full 240V charge for days",
+          "The thermostat batteries back-feed the blower"
+        ],
+        "answerIndex": 1,
+        "rationale": "The air handler has a separate feed; its transformer also supplies control voltage. Isolate and verify each unit separately.",
+        "type": "recall"
+      },
+      {
+        "prompt": "How should a run capacitor be discharged before handling?",
+        "choices": [
+          "Short it with a screwdriver across the terminals",
+          "Wait 10 seconds; capacitors self-discharge instantly",
+          "Through a 20,000-ohm, 5-watt resistor placed across the terminals",
+          "It never needs discharging"
+        ],
+        "answerIndex": 2,
+        "rationale": "A resistor bleeds the charge in a controlled way. A screwdriver short can pit terminals, damage the capacitor, and produce a dangerous arc.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why do safety glasses go on BEFORE a manifold hose is loosened?",
+        "choices": [
+          "Company policy only",
+          "Liquid R-410A boils at about -51°F and causes instant frostbite and eye injury on contact",
+          "Refrigerant vapor is bright and hard to see through",
+          "Glasses keep sweat out of the eyes"
+        ],
+        "answerIndex": 1,
+        "rationale": "Liquid refrigerant flashing off skin or eyes causes frostbite burns; the glasses must already be on when the hose is cracked.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A quiz pass in this lesson means you are authorized to work on energized 240V equipment alone. True or false — and why?",
+        "choices": [
+          "True; the quiz certifies competence",
+          "False; the lesson teaches the sequence, but Elevate's rule is de-energized, verified work, and live testing needs rated gear and a second person aware",
+          "True, if you wear leather gloves",
+          "False, because 240V cannot hurt you"
+        ],
+        "answerIndex": 1,
+        "rationale": "A quiz does not establish practical competence. Residential work is done de-energized and verified; live diagnostics follow the rated-gear, two-person rule.",
+        "type": "recall"
+      }
+    ]
+  }
+}

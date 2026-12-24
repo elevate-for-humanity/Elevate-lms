@@ -1,0 +1,105 @@
+{
+  "slug": "welding-blueprint-01-print-reading",
+  "moduleSlug": "blueprint-symbols-metallurgy",
+  "title": "Print Reading: Lines, Views, Dimensions, and Tolerances",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "objectives": [
+    "Read object, hidden, center, and dimension lines and identify the view that shows a feature",
+    "Convert between fractional and decimal dimensions and apply tolerances to a fit-up",
+    "Extract weld-relevant information from a title block, bill of materials, and revision table"
+  ],
+  "keyTerms": [
+    {
+      "term": "Orthographic projection",
+      "definition": "Representing a 3D part in 2D views (front, top, side) aligned so features transfer between views."
+    },
+    {
+      "term": "Hidden line",
+      "definition": "A dashed line showing an edge or feature that is not visible in that view."
+    },
+    {
+      "term": "Title block",
+      "definition": "The print's data panel: part name, drawing number, scale, material, tolerances, and approvals."
+    },
+    {
+      "term": "Tolerance",
+      "definition": "The permitted variation in a dimension, e.g., ±1/16 in. or ±0.03 in.; parts outside tolerance are rejected or reworked."
+    },
+    {
+      "term": "Scale",
+      "definition": "The ratio between print size and part size, e.g., 1/4 in. = 1 in. (quarter scale) on structural drawings."
+    },
+    {
+      "term": "Bill of materials (BOM)",
+      "definition": "The list of parts, sizes, quantities, and materials required by the drawing."
+    }
+  ],
+  "contentHtml": "<p>A welding print is a contract: it tells you what to build, from what, to what accuracy — and inspection will hold you to it exactly. Welders who cannot read prints are limited to work someone else lays out for them. This lesson builds the base skill.</p>\n<p><strong>The line alphabet.</strong> Object lines (thick, solid) show visible edges. Hidden lines (medium dashes) show edges behind the surface. Center lines (long-short dashes) mark centers of holes and cylinders and lines of symmetry. Dimension and extension lines (thin) carry measurements; section lines (thick with arrowheads) show where a cutting plane slices the part for a section view; break lines show that a long part is shortened on paper. Phantom lines (long-double-short dashes) show alternate positions or adjacent parts.</p>\n<p><strong>Views.</strong> Front, top, and right-side views are standard; features line up between them — a hole's diameter appears in the view where it is a circle and its depth in the adjacent view. When a feature cannot be shown clearly, the print adds a section view (labeled A-A, B-B) or a detail view at larger scale. Your first job on any print is orientation: find the title block (bottom right), read the part name, scale, material, general tolerance note, and revision letter, then check the BOM for piece counts and stock sizes before you study a single weld.</p>\n<p><strong>Dimensions and shop arithmetic.</strong> Structural prints dimension in feet-inches-fractions; machining-style prints in decimals. You must be fluent in both and in converting: 1/16 = 0.0625, 1/8 = 0.125, 3/16 = 0.1875, 1/4 = 0.25, 5/16 = 0.3125, 3/8 = 0.375, 1/2 = 0.5. A dimension of 2'-7 3/8\" is 31.375 inches. Worked example: a base plate is 18 1/2 in. long with a hole pattern starting 2 1/4 in. from one end and holes spaced 4 3/4 in. apart across 3 spaces — the last hole sits at 2.25 + (3 × 4.75) = 16.5 in. from the end, leaving 2 in. of edge distance. Check that arithmetic before cutting: prints occasionally carry errors, and the welder who catches one saves the part.</p>\n<p><strong>Tolerances.</strong> A general note such as \"unless otherwise specified, fractions ±1/16, decimals ±0.03, angles ±1°\" governs every dimension without its own tolerance. Tolerance is not a suggestion: a gusset 1/8 in. long against a ±1/16 tolerance is scrap or rework, and fit-up gaps beyond tolerance change the weld itself — an oversize root opening demands more metal, more heat, and invites burn-through. Measure with the right tool: tape for layout (±1/32 typical care), square and calipers for fit-up checks.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A dashed line on a print represents:",
+        "choices": [
+          "A visible edge",
+          "A hidden edge or feature",
+          "A center line",
+          "A cutting plane"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hidden lines are dashed and show features not visible in that view.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Convert 2'-7 3/8\" to decimal inches:",
+        "choices": [
+          "29.375 in.",
+          "31.375 in.",
+          "31.75 in.",
+          "30.375 in."
+        ],
+        "answerIndex": 1,
+        "rationale": "2 ft = 24 in.; 24 + 7 + 0.375 = 31.375 in.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Holes start 2 1/4 in. from the end, spaced 4 3/4 in., 3 spaces. The last hole is at:",
+        "choices": [
+          "14.25 in.",
+          "16.5 in.",
+          "18.75 in.",
+          "11.5 in."
+        ],
+        "answerIndex": 1,
+        "rationale": "2.25 + 3 × 4.75 = 16.5 in.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A part measures 1/8 in. over nominal against a ±1/16 general tolerance. Disposition:",
+        "choices": [
+          "Accept — close enough",
+          "Reject or rework — it is outside tolerance",
+          "Average it with the next part",
+          "File a note and ship it"
+        ],
+        "answerIndex": 1,
+        "rationale": "1/8 exceeds the ±1/16 allowance; out-of-tolerance work is rejected or reworked.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The first block you read on any new print is:",
+        "choices": [
+          "The weld symbols",
+          "The title block — part, scale, material, tolerances, revision",
+          "The BOM quantities only",
+          "The section views"
+        ],
+        "answerIndex": 1,
+        "rationale": "Title block first: it defines scale, material, tolerances, and revision status for everything else on the sheet.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "Blueprint Reading, Weld Symbols & Metallurgy Basics"
+}

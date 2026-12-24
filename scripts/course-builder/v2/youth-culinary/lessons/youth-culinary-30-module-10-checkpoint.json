@@ -1,0 +1,161 @@
+{
+  "slug": "youth-culinary-30-module-10-checkpoint",
+  "moduleSlug": "youth-culinary-review-practical-demonstration",
+  "title": "Module 10 Checkpoint: Ready for the Demonstration",
+  "type": "checkpoint",
+  "durationMinutes": 160,
+  "hourCategory": "Review & Practical Demonstration",
+  "objectives": [
+    "Demonstrate final readiness across safety, skills, and service to the standard taught in this lesson, with a supervising instructor present.",
+    "Explain, in your own words, this checkpoint confirms you can recall the whole course before the practical demonstration and final exam and why it matters in a real kitchen.",
+    "Complete a completed checkpoint quiz at 80% or above and a supervisor readiness sign-off accurately and record the result for instructor review."
+  ],
+  "keyTerms": [
+    {
+      "term": "Readiness",
+      "definition": "Being able to recall and perform the standard without prompts."
+    },
+    {
+      "term": "Sign-off",
+      "definition": "A supervisor's confirmation that a requirement is met."
+    },
+    {
+      "term": "Practical",
+      "definition": "Hands-on, performed skill, as opposed to written knowledge."
+    },
+    {
+      "term": "Spread",
+      "definition": "Questions drawn from every module, in proportion to module size."
+    },
+    {
+      "term": "Portfolio file",
+      "definition": "Keeping assessment results with your other evidence."
+    }
+  ],
+  "contentHtml": "<p><strong>Module 10 Checkpoint: Ready for the Demonstration.</strong> Welcome to a youth kitchen where every skill is learned with a supervising instructor or trained adult right beside you. In this program you never work alone with knives, hot pans, ovens, fryers, or cleaning chemicals: you ask, you show, and an adult checks before you move on. That supervision is not a lack of trust — professional cooks work in teams too, and calling for a check is a professional habit you are building from day one. This lesson teaches final readiness across safety, skills, and service. Read slowly, say the steps back in your own words, and stop and ask whenever a word or a step is unclear.</p><p><strong>Why this matters.</strong> Kitchens feed real people, including classmates, families, and guests who trust that the food is safe and well made. Learning this checkpoint confirms you can recall the whole course before the practical demonstration and final exam protects those people and protects you. A quiz can check what you remember, but a quiz does not establish practical competence: only supervised, repeated practice that an instructor watches and signs off does that. Treat every number in this lesson as a promise you keep, not a suggestion you round off.</p><p><strong>The numbers you must know.</strong> Readiness numbers are the full-course set from the review lesson: temperatures, times, dimensions, ratios, and conversions across all ten modules.</p><p><strong>Procedure — follow these steps in order, with your supervisor.</strong></p><ol><li>Answer from memory — this checkpoint mirrors the final exam's spread.</li><li>For calculations, show working on paper.</li><li>Re-read every missed rationale today, not later.</li><li>Confirm your demonstration station list with your supervisor.</li><li>File this checkpoint result in your portfolio.</li></ol><p><strong>How professionals check their work.</strong> Before you call a task finished, pause and inspect it the way a lead cook would: Is the station clean and dry? Are temperatures, times, and measurements recorded, not guessed? Did you taste or test only in the approved, safe way your instructor showed you — never by touching food that will be served with bare hands, and never by guessing doneness from colour alone? If anything looks, smells, or measures wrong, you do not serve it and you do not hide it: you tell your supervisor right away. Reporting a mistake early is respected in a kitchen; serving a doubtful plate is not.</p><p><strong>Common mistakes and how to fix them.</strong> Rushing is the most common youth-kitchen mistake: hands move faster than eyes. Slow down, set up completely before you start, and keep your workstation in the same order every time so a missing tool is obvious. A second mistake is working from memory instead of the recipe or checklist — professionals use the written standard every service, even for dishes they have made a hundred times. A third mistake is staying silent when you are unsure. Asking 'Can you check this before I continue?' takes five seconds and prevents burns, cuts, wasted food, and food that could make someone sick.</p><p><strong>Practice and reflection.</strong> Your hands-on task for this lesson is a completed checkpoint quiz at 80% or above and a supervisor readiness sign-off. Work at talking speed, narrate what you are doing as you do it ('Now I am checking the centre temperature'), and let your supervisor correct your grip, stance, or timing in the moment — that correction is the lesson. When you finish, clean as you go and then clean again at the end: wash, rinse, and sanitise surfaces in that order, put every tool back in its marked place, and record what you made, what you measured, and one thing you would do better next time. Kitchens run on that honest record.</p><p><strong>Age-appropriate expectations.</strong> You will not handle, taste, or serve any adult-only drinks or ingredients in this program — recipes here use stock, juice, or vinegar-based alternatives, and any dish that cannot be made that way is demonstrated by an adult or left out. You lift only what you can carry safely with two hands and a clear path, you never run, and you announce yourself around corners and hot pans with a clear 'Behind!' or 'Hot pan!' so the whole team stays safe.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Cold holding and hot holding are:",
+        "choices": [
+          "≤41°F and ≥135°F",
+          "≤45°F and ≥120°F",
+          "Both room temperature",
+          "≤32°F and ≥165°F"
+        ],
+        "answerIndex": 0,
+        "rationale": "Cold at or below 41°F; hot at or above 135°F.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A medium dice and a batonnet are:",
+        "choices": [
+          "1/2 in cubes; 1/4×1/4×2 in sticks",
+          "3/4 in cubes; 1/8 in sticks",
+          "Both 1/4 in",
+          "Both ribbons"
+        ],
+        "answerIndex": 0,
+        "rationale": "Medium dice 1/2 in; batonnet 1/4×1/4×2 in.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Yeast water and its danger point are:",
+        "choices": [
+          "80°F; dies at 100°F",
+          "105–115°F; dies above about 130°F",
+          "Cold; dies at 60°F",
+          "Boiling; never dies"
+        ],
+        "answerIndex": 1,
+        "rationale": "Activate at 105–115°F; heat above about 130°F kills yeast.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During the demonstration, an allergen question from a 'guest' is answered:",
+        "choices": [
+          "From memory and confidence",
+          "From the written menu plan, with the supervisor",
+          "By guessing politely",
+          "After service"
+        ],
+        "answerIndex": 1,
+        "rationale": "Allergen answers always come from the written plan.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Handwashing before the demonstration is:",
+        "choices": [
+          "20 seconds, with hygiene check",
+          "A quick rinse",
+          "Gloves only",
+          "Optional"
+        ],
+        "answerIndex": 0,
+        "rationale": "Full 20-second wash and hygiene check.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A balanced plate is:",
+        "choices": [
+          "Half protein",
+          "Half vegetables and fruit, quarter protein, quarter grains",
+          "All grains",
+          "Thirds of everything including sweets"
+        ],
+        "answerIndex": 1,
+        "rationale": "The plate model from Module 7.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Braising liquid covers food:",
+        "choices": [
+          "Fully",
+          "One-third to one-half",
+          "Not at all",
+          "Only after cooking"
+        ],
+        "answerIndex": 1,
+        "rationale": "Braises are partly submerged.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Flour per cup and roux per pint are:",
+        "choices": [
+          "8 oz; no standard",
+          "4.5 oz; about 1 oz fat + 1 oz flour per pint",
+          "2 oz; 4 oz per pint",
+          "4.5 oz; 1 lb per pint"
+        ],
+        "answerIndex": 1,
+        "rationale": "Program baking and roux standards.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A station breakdown ends with:",
+        "choices": [
+          "Lights out",
+          "A supervisor walk-through",
+          "Sweeping first",
+          "Leaving food out to cool overnight"
+        ],
+        "answerIndex": 1,
+        "rationale": "Breakdown ends with a supervisor check.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The practical demonstration is supervised because:",
+        "choices": [
+          "It is a formality",
+          "Youth knife and heat work in this programme is always supervised",
+          "Supervisors enjoy watching",
+          "It is shorter that way"
+        ],
+        "answerIndex": 1,
+        "rationale": "Supervision is a standing rule for youth heat and knife work.",
+        "type": "recall"
+      }
+    ]
+  }
+}

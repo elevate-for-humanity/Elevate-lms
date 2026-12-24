@@ -1,0 +1,161 @@
+{
+  "slug": "cna-mobility-checkpoint",
+  "moduleSlug": "cna-mobility",
+  "title": "Checkpoint: Mobility, Transfers & Positioning",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Mobility, Transfers & Positioning",
+  "objectives": [
+    "Demonstrate recall of the core terms and thresholds from Mobility, Transfers & Positioning",
+    "Apply the safety and reporting rules from Mobility, Transfers & Positioning to short scenarios",
+    "Identify any weak area in this module to review before moving on"
+  ],
+  "keyTerms": [
+    {
+      "term": "Base of support",
+      "definition": "The area under your feet; wider and staggered means more stable."
+    },
+    {
+      "term": "Body mechanics",
+      "definition": "Using posture, leg strength, and leverage to move loads without injuring your back."
+    },
+    {
+      "term": "Gait",
+      "definition": "A resident's pattern of walking — described as steady, unsteady, shuffling, and so on."
+    },
+    {
+      "term": "Mechanical lift",
+      "definition": "A device (e.g., Hoyer-type) that lifts a non-weight-bearing resident, requiring two staff."
+    },
+    {
+      "term": "Rollator",
+      "definition": "A four-wheeled walker with a seat and hand brakes that must be locked before sitting."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint reviews Mobility, Transfers &amp; Positioning before you move forward. It draws on every lesson in the module: the vocabulary, the numeric standards, the step sequences, and the reporting duties. Answer from the standards taught in the module — normal ranges, required frequencies, correct sequences, and the rule that the CNA observes, records, and reports. A passing score is 80%. If you miss questions, return to the lesson that taught that material and review it before continuing; the state examination and, more importantly, your residents assume this material is secure. This checkpoint is a knowledge check only: it does not establish practical competence, which is verified in person by your instructor during lab and clinical practicum.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Module checkpoint — Mobility, Transfers & Positioning: which statement best defines 'Base of support'?",
+        "choices": [
+          "The area under your feet; wider and staggered means more stable.",
+          "A device (e.g., Hoyer-type) that lifts a non-weight-bearing resident, requiring two staff.",
+          "A snug waist belt giving the CNA a secure grip during transfers and walking.",
+          "Sitting at the bed's edge with feet supported before standing, to stabilize blood pressure."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Base of support' is defined as: The area under your feet; wider and staggered means more stable.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Mobility, Transfers & Positioning: which statement best defines 'Body mechanics'?",
+        "choices": [
+          "Using posture, leg strength, and leverage to move loads without injuring your back.",
+          "A four-wheeled walker with a seat and hand brakes that must be locked before sitting.",
+          "A transfer for a resident who can bear weight and stand, pivoting between surfaces.",
+          "Blood-pressure drop on standing causing dizziness — the reason for dangling and steadying."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Body mechanics' is defined as: Using posture, leg strength, and leverage to move loads without injuring your back.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Mobility, Transfers & Positioning: which statement best defines 'Gait'?",
+        "choices": [
+          "A resident's pattern of walking — described as steady, unsteady, shuffling, and so on.",
+          "A snug waist belt giving the CNA a secure grip during transfers and walking.",
+          "Sitting at the bed's edge with feet supported before standing, to stabilize blood pressure.",
+          "The amount of help used — supervision, one assist, two assist, lift — documented after each transfer."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Gait' is defined as: A resident's pattern of walking — described as steady, unsteady, shuffling, and so on.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Mobility, Transfers & Positioning: which statement best defines 'Mechanical lift'?",
+        "choices": [
+          "A device (e.g., Hoyer-type) that lifts a non-weight-bearing resident, requiring two staff.",
+          "A transfer for a resident who can bear weight and stand, pivoting between surfaces.",
+          "Blood-pressure drop on standing causing dizziness — the reason for dangling and steadying.",
+          "Head of bed elevated 45–60 degrees (semi-Fowler's is 30–45)."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Mechanical lift' is defined as: A device (e.g., Hoyer-type) that lifts a non-weight-bearing resident, requiring two staff.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Mobility, Transfers & Positioning: which statement best defines 'Rollator'?",
+        "choices": [
+          "A four-wheeled walker with a seat and hand brakes that must be locked before sitting.",
+          "Sitting at the bed's edge with feet supported before standing, to stabilize blood pressure.",
+          "The amount of help used — supervision, one assist, two assist, lift — documented after each transfer.",
+          "Side-lying propped at about 30 degrees to off-load the sacrum."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Rollator' is defined as: A four-wheeled walker with a seat and hand brakes that must be locked before sitting.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Mobility, Transfers & Positioning: which statement best defines 'Gait belt'?",
+        "choices": [
+          "A snug waist belt giving the CNA a secure grip during transfers and walking.",
+          "Blood-pressure drop on standing causing dizziness — the reason for dangling and steadying.",
+          "Head of bed elevated 45–60 degrees (semi-Fowler's is 30–45).",
+          "Skin layers sliding against each other when a resident is dragged, damaging deep tissue."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Gait belt' is defined as: A snug waist belt giving the CNA a secure grip during transfers and walking.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Mobility, Transfers & Positioning: which statement best defines 'Stand-pivot transfer'?",
+        "choices": [
+          "A transfer for a resident who can bear weight and stand, pivoting between surfaces.",
+          "The amount of help used — supervision, one assist, two assist, lift — documented after each transfer.",
+          "Side-lying propped at about 30 degrees to off-load the sacrum.",
+          "A rolled towel along the hip/thigh preventing outward leg rotation."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Stand-pivot transfer' is defined as: A transfer for a resident who can bear weight and stand, pivoting between surfaces.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Mobility, Transfers & Positioning: which statement best defines 'Dangling'?",
+        "choices": [
+          "Sitting at the bed's edge with feet supported before standing, to stabilize blood pressure.",
+          "Head of bed elevated 45–60 degrees (semi-Fowler's is 30–45).",
+          "Skin layers sliding against each other when a resident is dragged, damaging deep tissue.",
+          "Walking as therapy and care, with distance and tolerance documented."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Dangling' is defined as: Sitting at the bed's edge with feet supported before standing, to stabilize blood pressure.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Mobility, Transfers & Positioning: which statement best defines 'Orthostatic hypotension'?",
+        "choices": [
+          "Blood-pressure drop on standing causing dizziness — the reason for dangling and steadying.",
+          "Side-lying propped at about 30 degrees to off-load the sacrum.",
+          "A rolled towel along the hip/thigh preventing outward leg rotation.",
+          "The area under your feet; wider and staggered means more stable."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Orthostatic hypotension' is defined as: Blood-pressure drop on standing causing dizziness — the reason for dangling and steadying.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Mobility, Transfers & Positioning: which statement best defines 'Assist level'?",
+        "choices": [
+          "The amount of help used — supervision, one assist, two assist, lift — documented after each transfer.",
+          "Skin layers sliding against each other when a resident is dragged, damaging deep tissue.",
+          "Walking as therapy and care, with distance and tolerance documented.",
+          "Using posture, leg strength, and leverage to move loads without injuring your back."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Assist level' is defined as: The amount of help used — supervision, one assist, two assist, lift — documented after each transfer.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-tools-01-hand-tools-gauges-meters",
+  "moduleSlug": "hvac-safety-tools-trade-math",
+  "title": "Tools of the Trade: Hand Tools, Manifold Gauges, and Meters",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "HVAC Safety, Tools & Trade Math",
+  "objectives": [
+    "Identify the core hand tools of HVAC service and state the job each one is sized for",
+    "Connect a manifold gauge set correctly — blue to suction, red to discharge, yellow to cylinder or pump — and purge hoses without venting refrigerant",
+    "Select the correct meter function and category rating for voltage, resistance, capacitance, and amperage tests on 240V equipment"
+  ],
+  "keyTerms": [
+    {
+      "term": "Manifold gauge set",
+      "definition": "Two gauges (low/blue and high/red) with hoses and a center port used to read system pressures and move refrigerant through recovery, evacuation, and charging."
+    },
+    {
+      "term": "Micron gauge",
+      "definition": "An instrument that measures deep vacuum in microns; a proper evacuation pulls below 500 microns and holds."
+    },
+    {
+      "term": "Clamp meter",
+      "definition": "A meter that measures amperage by clamping around a single conductor without breaking the circuit."
+    },
+    {
+      "term": "CAT III / CAT IV rating",
+      "definition": "The safety category of a meter; CAT III is the minimum for testing at distribution equipment such as HVAC disconnects and panels."
+    },
+    {
+      "term": "Schrader core",
+      "definition": "The spring-loaded valve inside a service port that seals refrigerant in when hoses are disconnected."
+    },
+    {
+      "term": "Flaring and swaging",
+      "definition": "Forming a flare on copper tubing for a flare fitting, or expanding one tube to slip over another for a brazed joint."
+    }
+  ],
+  "contentHtml": "<p>A good technician's tool bag is not large, but every tool in it earns its place. The hand-tool core: a 6-in-1 screwdriver, nut drivers in 1/4-inch and 5/16-inch (the two hex sizes that hold nearly every HVAC panel and fan motor in place), adjustable wrenches in 6-inch and 10-inch, tongue-and-groove pliers, a tubing cutter sized 1/8 to 1-1/8 inch, a reamer, Allen keys, a torpedo level, and a service wrench for Schrader-access fittings. Add a crimper, wire strippers, and needle-nose pliers for electrical work, a folding hex set, and a inspection mirror and magnet for the screws you will drop into blower housings — everyone does. Buy quality once; a rounded nut driver turns a ten-minute blower swap into an hour of drilling.</p><p>The manifold gauge set is the instrument you will use more than any other. Blue is always the low side: its hose connects to the suction (larger) service port and its gauge reads compound pressure — psig above zero and inches of mercury below. Red is the high side: it connects to the liquid/discharge port and reads head pressure. The yellow center hose goes to the recovery machine, vacuum pump, or refrigerant cylinder depending on the operation. Connection is a procedure: 1) verify the gauges read zero at rest, 2) connect with the system off and valves closed, 3) purge air from each hose by cracking it briefly at the manifold into a recovery path — never vent refrigerant to atmosphere to purge, 4) open the valves and let pressures stabilize 10 to 15 minutes before trusting readings for charging decisions. Low-loss fittings and short hoses reduce both refrigerant loss and air introduction.</p><p>Your meter must be rated for the work: CAT III minimum for HVAC distribution equipment, with fused leads. Voltage testing follows the live-dead-live method from the safety lesson. Resistance is measured only on de-energized circuits with the component isolated — a winding read through parallel paths lies to you. Capacitance mode reads microfarads (µF) directly on most modern meters; compare to the capacitor's printed rating and replace at more than about 10% low, or at any visible bulge or leak. The clamp meter reads amperage around ONE conductor only — clamp around both legs of a 240V circuit and the fields cancel to zero. A micron gauge, not the manifold's inches-of-mercury scale, is the only honest way to verify an evacuation: pull below 500 microns, isolate the pump, and confirm the reading holds with no steady rise.</p><p>Care is part of competence. Gauges get their hoses capped and hung, not thrown in a bag where the lens cracks. Meters get leads inspected for nicks before every use, because a nicked lead at 240V is a shock path. Refrigerant scales get zeroed with the cylinder on them before charging by weight. These habits sound small until the day a cracked gauge glass or a drifting scale turns a routine charge into a comeback — or an injury.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "On a manifold set, the blue hose and gauge connect to:",
+        "choices": [
+          "The liquid line port",
+          "The suction (low-side) service port",
+          "The refrigerant cylinder",
+          "The vacuum pump"
+        ],
+        "answerIndex": 1,
+        "rationale": "Blue is always low side — the suction service port. Red is high side; yellow is the center utility hose.",
+        "type": "recall"
+      },
+      {
+        "prompt": "You clamp your ammeter around BOTH conductors of a 240V circuit and read 0 amps while the motor runs. Why?",
+        "choices": [
+          "The motor is not drawing current",
+          "The meter is broken",
+          "The magnetic fields of the two conductors cancel; clamp around ONE conductor only",
+          "Clamp meters cannot read 240V"
+        ],
+        "answerIndex": 2,
+        "rationale": "Opposite currents in the two legs produce canceling fields. A clamp meter must surround a single conductor.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "What verifies a proper evacuation?",
+        "choices": [
+          "The manifold gauge reads 30 inHg",
+          "A micron gauge pulls below 500 microns, is isolated from the pump, and holds without a steady rise",
+          "The pump runs for 15 minutes",
+          "The system holds 150 psi of nitrogen"
+        ],
+        "answerIndex": 1,
+        "rationale": "Only a micron gauge measures deep vacuum honestly; below 500 microns with a stable hold is the standard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A dual-run capacitor is rated 45/5 µF and measures 39 µF on the 45 µF side. The correct call is:",
+        "choices": [
+          "It is fine; capacitors vary",
+          "Replace it — it is more than 10% below rating and will overheat and starve the compressor motor",
+          "Add a hard-start kit instead",
+          "Test it again next season"
+        ],
+        "answerIndex": 1,
+        "rationale": "39 µF is about 13% under the 45 µF rating — beyond the roughly 10% replacement threshold.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The minimum meter safety category for testing at an HVAC disconnect is:",
+        "choices": [
+          "CAT I",
+          "CAT II",
+          "CAT III",
+          "Any category if the leads look new"
+        ],
+        "answerIndex": 2,
+        "rationale": "CAT III is the minimum for distribution-level equipment such as disconnects and panels; leads must also be fused and inspected.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-hos-02-logs-eld-worked-examples",
+  "moduleSlug": "cdl-hours-of-service",
+  "title": "Logs, ELDs, and Worked Examples",
+  "type": "lesson",
+  "durationMinutes": 150,
+  "hourCategory": "Hours of Service & Fatigue Management",
+  "objectives": [
+    "Record duty status accurately on an ELD or paper log and state the four duty categories",
+    "Apply the sleeper-berth split (7/3 and 8/2) and compute how a valid split pauses the 14-hour window",
+    "Recognize log falsification and the driver's duties for ELD malfunctions and edits"
+  ],
+  "keyTerms": [
+    {
+      "term": "Electronic Logging Device (ELD)",
+      "definition": "The registered device that automatically records driving time from the engine. Drivers certify their logs daily; edits are annotated and the original record is preserved."
+    },
+    {
+      "term": "Duty statuses",
+      "definition": "Off Duty, Sleeper Berth, Driving, and On Duty (Not Driving). Every minute of a driver's day is in exactly one status."
+    },
+    {
+      "term": "Sleeper-berth split",
+      "definition": "Two qualifying rest periods — one of at least 7 consecutive hours in the sleeper (or 8 as the longer split period) and one of at least 2 hours off duty or in the sleeper — that pair to equal 10 hours, exclude their time from the 14-hour window, and together restore hours."
+    },
+    {
+      "term": "Log falsification",
+      "definition": "Recording false duty information — the most common serious HOS violation and grounds for out-of-service placement and prosecution."
+    },
+    {
+      "term": "ELD malfunction rule",
+      "definition": "If an ELD fails, the driver notifies the carrier within 24 hours, reconstructs paper logs for the current day and previous 7 days, and may use paper logs for no more than 8 days unless the carrier obtains an extension."
+    },
+    {
+      "term": "Personal conveyance",
+      "definition": "Off-duty movement of the vehicle for personal reasons when relieved of duty — not advancing the load or repositioning for the carrier's benefit."
+    }
+  ],
+  "contentHtml": "<p>The log is the proof of the previous lesson's arithmetic. Most drivers now record it on an <strong>ELD</strong>, which captures driving time automatically from the engine and leaves the driver responsible for the other three statuses and for certifying accuracy daily. Paper logs (the grid of four lines: off duty, sleeper berth, driving, on duty not driving) remain legal only in limited cases — short-haul operations and ELD malfunctions — but you must know the grid, because the malfunction rule requires you to reconstruct paper records on demand. Either way, the standard is the same: every duty change, recorded when it happens, with location, and certified true.</p><p><strong>The sleeper split, worked.</strong> The split lets two rest periods do the work of ten consecutive hours. Pairings must total at least 10 hours: at least 7 consecutive hours in the sleeper plus at least 2 hours off duty or in the sleeper (the 7/3 split), or 8 in the sleeper plus 2 (the 8/2). Neither period counts against your 14-hour window. Example: you come on duty at 04:00. You drive and work until 12:00 (8 hours consumed), then take <strong>7 hours in the sleeper</strong> (12:00–19:00). That period is excluded from the window: at 19:00 your window still has 6 hours left (14 − 8), and because the split is not yet paired, your available driving is limited until you complete the second period. You drive 3 hours (19:00–22:00), then take <strong>3 hours off duty</strong> (22:00–01:00). The pair (7 + 3 = 10) is now complete: the clock resets to the end of the first period — effectively you calculate fresh 11/14 from 12:00 minus what you used after it (3 driving hours, 3 window hours consumed after the first break: you have 8 driving hours and 8 window hours from 01:00). Splits reward drivers who compute carefully and punish those who guess; when in doubt, the ELD's split indicator and a call to safety beat a violation.</p><p><strong>Edits, malfunctions, and honesty.</strong> ELD edits never erase: the original entry persists, edits require annotation, and a carrier may not edit your driving time away — a carrier suggesting it is asking you to falsify, which Module 8 covers as coercion. If the ELD malfunctions: notify the carrier within 24 hours, reconstruct paper logs for today plus the prior 7 days, and run on paper no more than 8 days while it is repaired or replaced. Keep the instruction manual, malfunction reporting instructions, and a supply of blank logs in the cab — their absence is itself a violation at roadside.</p><p>Personal conveyance deserves one careful paragraph. When you are relieved of all duty, you may move the truck for personal reasons — to lodging or food — logged as off duty. The moment the move benefits the carrier — repositioning toward tomorrow's load, driving to a maintenance facility at dispatch's direction — it is driving time. The line is who the move serves, and inspectors apply it skeptically. Use personal conveyance rarely, briefly, and with a clear annotation, and it will never be the entry that costs you your record.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A valid sleeper split requires the two periods to total at least what, with the longer period at least how long in the sleeper?",
+        "choices": [
+          "8 hours total, 5 in sleeper",
+          "10 hours total, at least 7 consecutive in the sleeper",
+          "12 hours total, 10 in sleeper",
+          "Any two periods"
+        ],
+        "answerIndex": 1,
+        "rationale": "7/3 or 8/2 pairings: total ≥10, with ≥7 (or 8) consecutive hours in the berth.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Neither split period counts against which limit?",
+        "choices": [
+          "The 11-hour driving limit",
+          "The 14-hour window",
+          "The weekly limit",
+          "The break requirement"
+        ],
+        "answerIndex": 1,
+        "rationale": "Qualifying split periods are excluded from the 14-hour calculation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your ELD fails at noon. Your duties include which set?",
+        "choices": [
+          "Keep driving; ELDs are optional",
+          "Notify the carrier within 24 hours, reconstruct paper logs for today and the prior 7 days, use paper no more than 8 days",
+          "Stop driving permanently",
+          "Edit yesterday's log to compensate"
+        ],
+        "answerIndex": 1,
+        "rationale": "The malfunction rule: notify within 24 hours, reconstruct, paper up to 8 days.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Dispatch directs you to drive the empty truck 40 miles to tomorrow's pickup and log it as personal conveyance. That is what?",
+        "choices": [
+          "Correct use of PC",
+          "Driving time — the move serves the carrier, so PC does not apply",
+          "Off duty if under 50 miles",
+          "Sleeper time"
+        ],
+        "answerIndex": 1,
+        "rationale": "Repositioning for the carrier's benefit is driving, never PC.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "ELD edits are handled how?",
+        "choices": [
+          "They overwrite the original",
+          "The original is preserved; edits require annotation and driver certification",
+          "Only the carrier may view them",
+          "Edits are prohibited entirely"
+        ],
+        "answerIndex": 1,
+        "rationale": "ELD records are append-only with annotated edits.",
+        "type": "recall"
+      }
+    ]
+  }
+}

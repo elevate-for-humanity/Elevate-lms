@@ -1,0 +1,161 @@
+{
+  "slug": "cna-vital-signs-checkpoint",
+  "moduleSlug": "cna-vital-signs",
+  "title": "Checkpoint: Vital Signs & Measurement",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Vital Signs & Measurement",
+  "objectives": [
+    "Demonstrate recall of the core terms and thresholds from Vital Signs & Measurement",
+    "Apply the safety and reporting rules from Vital Signs & Measurement to short scenarios",
+    "Identify any weak area in this module to review before moving on"
+  ],
+  "keyTerms": [
+    {
+      "term": "Febrile",
+      "definition": "Having a fever — temperature of 100.4°F (38°C) or higher."
+    },
+    {
+      "term": "Bradycardia / tachycardia",
+      "definition": "Pulse below 60 / above 100 beats per minute in a resting adult."
+    },
+    {
+      "term": "Apical pulse",
+      "definition": "Pulse counted with a stethoscope over the heart's apex for a full minute."
+    },
+    {
+      "term": "Radial pulse",
+      "definition": "Pulse felt at the wrist on the thumb side, the standard CNA site."
+    },
+    {
+      "term": "Tachypnea",
+      "definition": "Respiratory rate above the normal range, over about 20–24 per minute at rest."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint reviews Vital Signs &amp; Measurement before you move forward. It draws on every lesson in the module: the vocabulary, the numeric standards, the step sequences, and the reporting duties. Answer from the standards taught in the module — normal ranges, required frequencies, correct sequences, and the rule that the CNA observes, records, and reports. A passing score is 80%. If you miss questions, return to the lesson that taught that material and review it before continuing; the state examination and, more importantly, your residents assume this material is secure. This checkpoint is a knowledge check only: it does not establish practical competence, which is verified in person by your instructor during lab and clinical practicum.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Module checkpoint — Vital Signs & Measurement: which statement best defines 'Febrile'?",
+        "choices": [
+          "Having a fever — temperature of 100.4°F (38°C) or higher.",
+          "Pulse felt at the wrist on the thumb side, the standard CNA site.",
+          "Pressure in the arteries when the heart contracts — the top number.",
+          "The sounds heard through the stethoscope that mark systolic and diastolic pressures."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Febrile' is defined as: Having a fever — temperature of 100.4°F (38°C) or higher.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Vital Signs & Measurement: which statement best defines 'Bradycardia / tachycardia'?",
+        "choices": [
+          "Pulse below 60 / above 100 beats per minute in a resting adult.",
+          "Respiratory rate above the normal range, over about 20–24 per minute at rest.",
+          "Pressure when the heart relaxes between beats — the bottom number.",
+          "Persistently high blood pressure (≥130/80) / abnormally low pressure (often <90/60 with symptoms)."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Bradycardia / tachycardia' is defined as: Pulse below 60 / above 100 beats per minute in a resting adult.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Vital Signs & Measurement: which statement best defines 'Apical pulse'?",
+        "choices": [
+          "Pulse counted with a stethoscope over the heart's apex for a full minute.",
+          "Pressure in the arteries when the heart contracts — the top number.",
+          "The sounds heard through the stethoscope that mark systolic and diastolic pressures.",
+          "A drop in blood pressure on standing that causes dizziness and fall risk."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Apical pulse' is defined as: Pulse counted with a stethoscope over the heart's apex for a full minute.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Vital Signs & Measurement: which statement best defines 'Radial pulse'?",
+        "choices": [
+          "Pulse felt at the wrist on the thumb side, the standard CNA site.",
+          "Pressure when the heart relaxes between beats — the bottom number.",
+          "Persistently high blood pressure (≥130/80) / abnormally low pressure (often <90/60 with symptoms).",
+          "Setting a scale to zero (accounting for a chair or pad) before weighing."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Radial pulse' is defined as: Pulse felt at the wrist on the thumb side, the standard CNA site.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Vital Signs & Measurement: which statement best defines 'Tachypnea'?",
+        "choices": [
+          "Respiratory rate above the normal range, over about 20–24 per minute at rest.",
+          "The sounds heard through the stethoscope that mark systolic and diastolic pressures.",
+          "A drop in blood pressure on standing that causes dizziness and fall risk.",
+          "The height-measuring device attached to an upright scale."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Tachypnea' is defined as: Respiratory rate above the normal range, over about 20–24 per minute at rest.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Vital Signs & Measurement: which statement best defines 'Systolic pressure'?",
+        "choices": [
+          "Pressure in the arteries when the heart contracts — the top number.",
+          "Persistently high blood pressure (≥130/80) / abnormally low pressure (often <90/60 with symptoms).",
+          "Setting a scale to zero (accounting for a chair or pad) before weighing.",
+          "An unplanned gain or loss of about 5% of body weight in one month."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Systolic pressure' is defined as: Pressure in the arteries when the heart contracts — the top number.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Vital Signs & Measurement: which statement best defines 'Diastolic pressure'?",
+        "choices": [
+          "Pressure when the heart relaxes between beats — the bottom number.",
+          "A drop in blood pressure on standing that causes dizziness and fall risk.",
+          "The height-measuring device attached to an upright scale.",
+          "1 kg = 2.2 lb; pounds ÷ 2.2 gives kilograms."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Diastolic pressure' is defined as: Pressure when the heart relaxes between beats — the bottom number.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Vital Signs & Measurement: which statement best defines 'Korotkoff sounds'?",
+        "choices": [
+          "The sounds heard through the stethoscope that mark systolic and diastolic pressures.",
+          "Setting a scale to zero (accounting for a chair or pad) before weighing.",
+          "An unplanned gain or loss of about 5% of body weight in one month.",
+          "Body mass index: kilograms divided by height in meters squared."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Korotkoff sounds' is defined as: The sounds heard through the stethoscope that mark systolic and diastolic pressures.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Vital Signs & Measurement: which statement best defines 'Hypertension / hypotension'?",
+        "choices": [
+          "Persistently high blood pressure (≥130/80) / abnormally low pressure (often <90/60 with symptoms).",
+          "The height-measuring device attached to an upright scale.",
+          "1 kg = 2.2 lb; pounds ÷ 2.2 gives kilograms.",
+          "Having a fever — temperature of 100.4°F (38°C) or higher."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Hypertension / hypotension' is defined as: Persistently high blood pressure (≥130/80) / abnormally low pressure (often <90/60 with symptoms).",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Vital Signs & Measurement: which statement best defines 'Orthostatic hypotension'?",
+        "choices": [
+          "A drop in blood pressure on standing that causes dizziness and fall risk.",
+          "An unplanned gain or loss of about 5% of body weight in one month.",
+          "Body mass index: kilograms divided by height in meters squared.",
+          "Pulse below 60 / above 100 beats per minute in a resting adult."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Orthostatic hypotension' is defined as: A drop in blood pressure on standing that causes dizziness and fall risk.",
+        "type": "recall"
+      }
+    ]
+  }
+}

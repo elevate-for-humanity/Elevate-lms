@@ -1,0 +1,105 @@
+{
+  "slug": "esthetician-history-01-origins-of-esthetics",
+  "moduleSlug": "esthetics-history-ethics",
+  "title": "Origins of Esthetics: From Ancient Practice to the Modern Spa",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Esthetics History & Professional Ethics",
+  "objectives": [
+    "Trace esthetics practice from ancient Egypt, Greece, and Rome to the modern licensed profession",
+    "Explain how industrialization and the 20th-century salon changed skin care as an occupation",
+    "Connect historical practices to at least three techniques still used in treatment rooms today"
+  ],
+  "keyTerms": [
+    {
+      "term": "Esthetics",
+      "definition": "The branch of cosmetology devoted to skin health, skin care treatments, makeup, and hair removal."
+    },
+    {
+      "term": "Henna",
+      "definition": "A plant-based dye used since ancient Egypt to color skin, hair, and nails."
+    },
+    {
+      "term": "Kohl",
+      "definition": "A dark mineral pigment used in ancient Egypt to line the eyes, an early form of eye makeup."
+    },
+    {
+      "term": "Humectant",
+      "definition": "An ingredient that attracts water to the skin surface; honey, used since antiquity, is a natural example."
+    },
+    {
+      "term": "Day spa",
+      "definition": "A facility offering skin and body treatments without overnight accommodation, a model that expanded in the late 20th century."
+    },
+    {
+      "term": "Medical spa",
+      "definition": "A facility offering esthetic services under medical supervision; services there may exceed an esthetician's independent scope."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Esthetics is one of the oldest personal-care occupations in the world. Egyptian records from roughly 3000 BCE describe kohl eye lining, henna coloring, and oil-based skin preparations made from castor, sesame, and moringa oils. Greek and Roman bath culture added steaming, exfoliation with sand and pumice, and massage with olive oil — the direct ancestors of the steaming, exfoliation, and massage steps in a modern facial. Understanding this lineage is not decoration: when a client asks why a treatment works, the esthetician who knows where the technique came from can explain what it does, what it does not do, and when it is not appropriate.</p><h2>In Depth</h2><p>The modern profession formed in stages. In the early 1900s, figures such as Helena Rubinstein and Elizabeth Arden built salon businesses around skin analysis and product regimens rather than single treatments. Electrolysis and galvanic current entered treatment rooms in the same era. After World War II, European esthetics formalized into licensed training — the term 'esthetician' itself comes from the French esthéticienne — and American states progressively added esthetician licensing separate from cosmetology. Indiana licenses estheticians through the Professional Licensing Agency under the State Board of Cosmetology and Barber Examiners. The late 20th century added day spas, chemical exfoliation systems, microdermabrasion, and LED devices, each expanding what a license holder may do only as far as state scope allows.</p><h2>Procedure and Practice Sequence</h2><ol><li>Read the timeline in this lesson and place these in order: Roman bath steaming, the first American salon businesses, state esthetician licensing, LED devices.</li><li>For each of three modern steps — steaming, exfoliation, massage — name its ancient counterpart and one thing that has changed about how it is performed.</li><li>List two services advertised in medical spas that fall outside an independent esthetician's scope in Indiana, and note where you verified that boundary.</li><li>Write one sentence you would say to a client explaining the origin of the facial steaming step without overstating its benefits.</li></ol><h2>Safety, Scope, and Correction</h2><p>History never overrides current rules. A technique being centuries old does not make it safe for a particular client, and a device being new does not put it inside your scope. Scope is set by current Indiana law and the manufacturer's instructions for the specific system in your hands — not by tradition, marketing, or what another facility offers.</p><h2>Worked Example</h2><p>A client tells you her grandmother 'used lemon juice and sun as a peel' and asks you to do the same. You explain that historical home practices are not professional protocols: unbuffered citrus plus UV exposure can cause phytophotodermatitis and burns. You offer a consultation for a manufacturer-protocol superficial exfoliation service instead, after screening for contraindications.</p><h2>Supervised Practice</h2><p>Build a one-page timeline with at least eight dated entries from this lesson, then annotate three entries with the modern treatment-room step each one produced. Your trainer checks dates and the annotations for accuracy.</p><h2>Key Terms Review</h2><ul><li><strong>Esthetics</strong> — The branch of cosmetology devoted to skin health, skin care treatments, makeup, and hair removal.</li><li><strong>Henna</strong> — A plant-based dye used since ancient Egypt to color skin, hair, and nails.</li><li><strong>Kohl</strong> — A dark mineral pigment used in ancient Egypt to line the eyes, an early form of eye makeup.</li><li><strong>Humectant</strong> — An ingredient that attracts water to the skin surface; honey, used since antiquity, is a natural example.</li><li><strong>Day spa</strong> — A facility offering skin and body treatments without overnight accommodation, a model that expanded in the late 20th century.</li><li><strong>Medical spa</strong> — A facility offering esthetic services under medical supervision; services there may exceed an esthetician's independent scope.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which pairing of ancient practice and modern facial step is correct?",
+        "choices": [
+          "Kohl → galvanic current",
+          "Pumice massage → lash tinting",
+          "Roman bath steaming → facial steamer use",
+          "Henna → chemical peel timing"
+        ],
+        "answerIndex": 2,
+        "rationale": "Roman steaming is the direct ancestor of the steamer step; the other pairings mix unrelated practices.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client asks you to reproduce a historical lemon-and-sun treatment. What is the professional response?",
+        "choices": [
+          "Decline that treatment, explain the burn and phytophotodermatitis risk, and offer a screened, protocol-based exfoliation service instead",
+          "Perform it because historical use proves safety",
+          "Perform it at half strength to compromise",
+          "Perform it if the client signs a waiver"
+        ],
+        "answerIndex": 0,
+        "rationale": "Consent and tradition do not make an unsafe, non-protocol treatment appropriate.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which development most directly created the modern licensed esthetician occupation?",
+        "choices": [
+          "States adding esthetician licensing separate from general cosmetology",
+          "The invention of the day spa",
+          "The first use of henna",
+          "Roman bath culture"
+        ],
+        "answerIndex": 0,
+        "rationale": "Licensing created the legal occupation; the others shaped practice or settings.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Esthetics\"?",
+        "choices": [
+          "An ingredient that attracts water to the skin surface; honey, used since antiquity, is a natural example.",
+          "The branch of cosmetology devoted to skin health, skin care treatments, makeup, and hair removal.",
+          "A plant-based dye used since ancient Egypt to color skin, hair, and nails.",
+          "A dark mineral pigment used in ancient Egypt to line the eyes, an early form of eye makeup."
+        ],
+        "answerIndex": 1,
+        "rationale": "Esthetics: The branch of cosmetology devoted to skin health, skin care treatments, makeup, and hair removal.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Henna\"?",
+        "choices": [
+          "The branch of cosmetology devoted to skin health, skin care treatments, makeup, and hair removal.",
+          "A dark mineral pigment used in ancient Egypt to line the eyes, an early form of eye makeup.",
+          "An ingredient that attracts water to the skin surface; honey, used since antiquity, is a natural example.",
+          "A plant-based dye used since ancient Egypt to color skin, hair, and nails."
+        ],
+        "answerIndex": 3,
+        "rationale": "Henna: A plant-based dye used since ancient Egypt to color skin, hair, and nails.",
+        "type": "recall"
+      }
+    ]
+  }
+}

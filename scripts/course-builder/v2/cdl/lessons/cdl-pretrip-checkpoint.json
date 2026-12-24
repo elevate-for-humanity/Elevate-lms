@@ -1,0 +1,161 @@
+{
+  "slug": "cdl-pretrip-checkpoint",
+  "moduleSlug": "cdl-vehicle-systems-pretrip",
+  "title": "Checkpoint: Vehicle Systems & Pre-Trip Inspection",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Vehicle Systems & Pre-Trip Inspection",
+  "objectives": [
+    "Confirm the full inspection sequence and the air brake test numbers before beginning vehicle control",
+    "Recite the full inspection sequence for every vehicle zone without prompts",
+    "State every air brake test limit and pass/fail threshold from memory"
+  ],
+  "keyTerms": [
+    {
+      "term": "Applied test limit (combination)",
+      "definition": "3 psi loss per minute maximum after the initial drop."
+    },
+    {
+      "term": "Static test limit (single)",
+      "definition": "2 psi loss per minute maximum."
+    },
+    {
+      "term": "Out-of-service",
+      "definition": "A condition under CVSA criteria requiring the vehicle to stop operating until repaired."
+    },
+    {
+      "term": "Sequence discipline",
+      "definition": "Performing the inspection in a fixed order so no item depends on memory of what was already done."
+    },
+    {
+      "term": "Pass/fail threshold",
+      "definition": "The numeric limit (psi, inches, tread depth) at which an inspection item becomes a defect."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers Module 2: the systems map and inspection law (392.7, 396.13, DVIR), the engine-compartment and front sequence, the in-cab gauge sweep and safety equipment, the walk-around pattern at every wheel position, the six-step air brake test with its numbers — 2 psi per minute single, 3 psi per minute combination, warning before 60 psi, pop-out between 45 and 20 psi, cut-out at 120–125 psi — and the coupling proofs and post-trip duties. Score at least 80%. The numbers in this module are pass/fail on the state skills test; do not move on until they are automatic.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Oil, coolant, steering fluid, belts, hoses, wiring, leaks — this is the sequence for what?",
+        "choices": [
+          "The in-cab check",
+          "The engine compartment",
+          "The trailer walk",
+          "The rear inspection"
+        ],
+        "answerIndex": 1,
+        "rationale": "Engine-compartment order.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A combination vehicle loses 2 psi in the static test and 4 psi in the applied test. Verdict?",
+        "choices": [
+          "Passes both",
+          "Fails the applied test — limit is 3 psi per minute",
+          "Fails static only",
+          "Passes if the pedal feels firm"
+        ],
+        "answerIndex": 1,
+        "rationale": "Applied limit for a combination is 3 psi/min; 4 psi fails.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Required cab safety equipment includes what?",
+        "choices": [
+          "Triangles, charged extinguisher, spare fuses or breakers",
+          "Tow strap and jack",
+          "Spare tire",
+          "Flares and a fuel can"
+        ],
+        "answerIndex": 0,
+        "rationale": "The required trio.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Steer tire tread minimum and other-position minimum are what?",
+        "choices": [
+          "2/32 and 2/32",
+          "4/32 steer, 2/32 others",
+          "6/32 and 4/32",
+          "No minimums apply"
+        ],
+        "answerIndex": 1,
+        "rationale": "4/32 steer; 2/32 elsewhere.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The low-air warning must activate before pressure falls below what?",
+        "choices": [
+          "100 psi",
+          "80 psi",
+          "60 psi",
+          "30 psi"
+        ],
+        "answerIndex": 2,
+        "rationale": "Before 60 psi.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Spring brakes pop out between roughly what pressures?",
+        "choices": [
+          "120–100 psi",
+          "90–60 psi",
+          "45–20 psi",
+          "10–0 psi"
+        ],
+        "answerIndex": 2,
+        "rationale": "45 to 20 psi.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A high hook is identified by what?",
+        "choices": [
+          "A loud bang",
+          "A visible gap between apron and fifth wheel and jaws over the kingpin head",
+          "The trailer leaning",
+          "A dragging glad hand"
+        ],
+        "answerIndex": 1,
+        "rationale": "Gap plus jaws mis-seated = false coupling.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Rust trails at lug nuts indicate what?",
+        "choices": [
+          "Recent rain",
+          "Loose lug nuts",
+          "New wheels",
+          "Over-torque"
+        ],
+        "answerIndex": 1,
+        "rationale": "Looseness evidence.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The DVIR is completed when?",
+        "choices": [
+          "Weekly",
+          "At the end of each day's work, reporting defects found",
+          "Only when the truck breaks",
+          "By the mechanic only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Post-trip, daily, by the driver.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Governor cut-out should occur at about what?",
+        "choices": [
+          "100 psi",
+          "110 psi",
+          "120–125 psi",
+          "150 psi"
+        ],
+        "answerIndex": 2,
+        "rationale": "Cut-out 120–125 psi; cut-in near 100 psi.",
+        "type": "recall"
+      }
+    ]
+  }
+}

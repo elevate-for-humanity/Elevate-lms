@@ -1,0 +1,109 @@
+{
+  "slug": "culinary-food-safety-02-temperature-control-lab",
+  "moduleSlug": "culinary-food-safety-sanitation",
+  "title": "Temperature Control and the Danger Zone — Food Safety Judgment Lab (Simulation)",
+  "type": "simulation",
+  "durationMinutes": 1500,
+  "hourCategory": "Food Safety & Sanitation (ServSafe)",
+  "objectives": [
+    "Use a calibrated probe thermometer correctly — placement, thin-food technique and ice-point calibration at 32°F",
+    "State and apply the danger zone (41–135°F) and minimum internal cooking temperatures by protein",
+    "Judge hold, cool, reheat and discard decisions in realistic service scenarios and defend each with the standard"
+  ],
+  "keyTerms": [
+    {
+      "term": "Temperature danger zone",
+      "definition": "The range 41°F to 135°F in which pathogens grow rapidly in TCS food; time inside it is cumulative and capped at four hours."
+    },
+    {
+      "term": "Minimum internal cooking temperature",
+      "definition": "The lowest internal temperature a food must reach — and for some items hold — to reduce pathogens to safe levels, verified with a probe thermometer."
+    },
+    {
+      "term": "Ice-point calibration",
+      "definition": "Adjusting a thermometer in a slurry of ice and water so it reads 32°F, the reference check done before service."
+    },
+    {
+      "term": "Two-stage cooling",
+      "definition": "Cooling hot TCS food from 135°F to 70°F within 2 hours, then from 70°F to 41°F within the next 4 hours."
+    },
+    {
+      "term": "Reheating standard",
+      "definition": "Reheating previously cooked TCS food for hot holding to 165°F within 2 hours, one time only."
+    },
+    {
+      "term": "Cold holding",
+      "definition": "Keeping TCS food at 41°F or lower during service, checked with a thermometer at least every four hours."
+    }
+  ],
+  "contentHtml": "<p>Temperature is the single control that decides most food-safety outcomes, and it is measured, never guessed. This lesson teaches the judgment the accompanying simulation lab rehearses: given a product, a temperature and a clock, is this food served, held, cooled, reheated or thrown away? The frame is the danger zone — 41°F to 135°F — and the working rule that time in the zone is cumulative and capped at four hours. Inside the kitchen you will live by a short list of numbers. Poultry, stuffed meats and reheated food: 165°F. Ground meats: 155°F for 17 seconds. Seafood, steaks, chops and roasts: 145°F, with roasts holding 145°F for four minutes as an alternative standard. Plant foods for hot holding: 145°F. Microwave cooking: 165°F with a two-minute stand. Those numbers only protect anyone if the thermometer is honest, so calibration is a daily ritual: an ice-water slurry must read 32°F, and a thermometer that cannot be adjusted to it is removed from service. Placement matters as much as the number — probe the thickest part, away from bone and pan, and for thin foods like patties and fish fillets, insert the probe sideways so the sensing tip sits in the center of the food, not through it.</p><h3>Scope and supervision</h3><p>Nothing in this program certifies you to cook for the public on the strength of an online lesson. Competencies in this course are signed off in person, at the station, by the program chef instructor, after repeated supervised practice. This lesson gives you the language, the numbers, and the sequence so your lab time is spent cooking instead of guessing. Read it before the lab, bring your station log, and expect to be corrected — correction at the bench is how cooks are made, and it is recorded as progress, not failure.</p><h3>Procedure — step by step</h3><ol><li>Calibrate every probe at the ice point (32°F) before the shift; log the result and tag out any thermometer that will not adjust.</li><li>Set the cold line to hold at 41°F or lower and the hot line at 135°F or higher; verify with your probe, not the unit&#x27;s display.</li><li>Cook to the protein&#x27;s minimum internal temperature — poultry 165°F, ground meats 155°F, seafood and whole cuts 145°F — and verify in the thickest part before the pan leaves the station.</li><li>During holding, check and log temperatures at least every four hours; any TCS item found in the zone starts its four-hour clock and is discarded when the clock expires.</li><li>Cool in two stages — 135°F to 70°F within 2 hours, then to 41°F within 4 more — using shallow pans, an ice bath or a blast chiller; never park a deep hot pot straight into the cooler.</li><li>Reheat once, fast, to 165°F within 2 hours, for hot holding; food reheated for immediate service to a different standard still never gets a second reheat.</li><li>When a reading and a rule disagree with what service wants, the rule wins: discard and document. Cost is recoverable; an outbreak is not.</li></ol><h3>The numbers that govern this work</h3><p>Danger zone: 41–135°F, fastest growth 70–125°F, four-hour cumulative limit. Cold holding ≤41°F; hot holding ≥135°F. Cook temperatures: poultry and reheats 165°F; ground meat 155°F (17 seconds); seafood, steaks, chops 145°F (15 seconds); roasts 145°F for 4 minutes as the alternate standard; plant foods for hot holding 145°F; microwave 165°F plus 2-minute stand. Cooling: 135→70°F in ≤2 hours, 70→41°F in ≤4 more hours (6 hours total). Thawing only four ways: in the cooler at ≤41°F, under running water at ≤70°F, in the microwave if cooked immediately, or as part of cooking. A bimetallic stemmed thermometer reads 0–220°F and must be accurate within ±2°F; a thermocouple is the faster, more precise professional choice.</p><h3>Common errors and how a chef corrects them</h3><p>Guessing doneness by color is the most common temperature error: ground meat can brown before it reaches 155°F, and poultry can stay pink near the bone at a safe 165°F — the probe, not the eye, decides. The second error is probing wrong: tip against the pan, in a fat pocket, or through a thin fillet into the sheet tray, all read the wrong food. The third is the warm-up tray left 'just for service' in the zone for five hours because nobody started a clock; the correction is procedural — every holding check is logged with a time, and the log, not memory, owns the four-hour limit. When you find a violation, you do not quietly fix the temperature and move on: food that spent its four hours is discarded in front of the instructor and the discard is logged, because the log is what protects the next shift from repeating it.</p><h3>Supervised lab assignment</h3><p>In the simulation lab you will work a series of service scenarios — a holding pan reading 128°F at hour three, chicken breasts probed at 158°F, a soup cooling on the counter, a delivery of milk at 46°F — and commit to serve, hold, cool, reheat or discard for each, with the standard cited. In the kitchen lab that follows, you will calibrate probes, cook three proteins to their three different standards, and run a two-stage cooling of the day's soup, logging every reading for instructor sign-off.</p><p>Before you leave the station, complete the workbook section for Temperature Control and the Danger Zone — Food Safety Judgment Lab (Simulation), record every temperature, weight, and time the assignment asks for, and present the station log to your instructor for sign-off. Work that is not logged did not happen; work that is not signed was not verified.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Chicken breasts probe at 158°F in the thickest part. Correct action?",
+        "choices": [
+          "Serve — poultry is done when juices run clear",
+          "Return to heat until the probe reads 165°F",
+          "Rest 10 minutes; carryover will finish it",
+          "Serve if the surface is well browned"
+        ],
+        "answerIndex": 1,
+        "rationale": "Poultry's minimum internal temperature is 165°F; color and juice are not measures. Keep cooking and re-probe.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A hotel pan of chili held at 128°F was last verified at 135°F three hours ago. It has been in the danger zone for three cumulative hours. You should:",
+        "choices": [
+          "Reheat it to 165°F within 2 hours and return it to hot holding before the 4-hour limit, logging the event",
+          "Discard it immediately at three hours",
+          "Add ice to chill it for tomorrow",
+          "Serve it quickly before hour four"
+        ],
+        "answerIndex": 0,
+        "rationale": "Inside the four-hour window, reheating to 165°F within 2 hours restores hot holding; past four hours the food would be discarded.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Cooling a stock: which schedule meets the two-stage standard?",
+        "choices": [
+          "135°F to 70°F in 3 hours, then to 41°F in 3 more",
+          "135°F to 70°F within 2 hours, then 70°F to 41°F within the next 4 hours",
+          "Straight into the cooler in a deep pot; total time does not matter",
+          "Leave at room temperature until 70°F, then refrigerate"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stage one: 135→70°F in ≤2 hours. Stage two: 70→41°F in ≤4 hours. Six hours total, maximum.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Ground beef patties must reach what minimum internal temperature, held how long?",
+        "choices": [
+          "145°F for 15 seconds",
+          "155°F for 17 seconds",
+          "165°F instantly",
+          "135°F for 10 minutes"
+        ],
+        "answerIndex": 1,
+        "rationale": "Ground meats: 155°F for 17 seconds — grinding distributes surface bacteria through the product, so the standard is higher than for whole cuts.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your probe reads 36°F in a properly made ice-water slurry and cannot be adjusted. You:",
+        "choices": [
+          "Subtract 4°F from every reading mentally",
+          "Use it only for cold foods",
+          "Remove it from service and use a calibrated probe",
+          "Boil it to reset it"
+        ],
+        "answerIndex": 2,
+        "rationale": "A thermometer that cannot be calibrated to 32°F at the ice point is tagged out; mental correction factors fail under service pressure.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "scenario-sim",
+    "simId": "culinary-food-safety-lab"
+  }
+}

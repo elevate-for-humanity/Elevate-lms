@@ -1,0 +1,161 @@
+{
+  "slug": "cosmetology-business-05-checkpoint",
+  "moduleSlug": "cosmetology-business-professional-client-care",
+  "title": "Checkpoint: Business, Professional Development & Client Care",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Business, Professional Development & Client Care",
+  "objectives": [
+    "Verify consultation structure, record discipline and claim discipline",
+    "Verify pricing and break-even arithmetic and booking/money systems",
+    "Defend a written policy's even application in a scenario where familiarity argues for an exception"
+  ],
+  "keyTerms": [
+    {
+      "term": "Contribution margin",
+      "definition": "The share of each revenue dollar remaining after product and direct labor costs, used to cover fixed costs and then profit — the ratio inside the break-even formula."
+    },
+    {
+      "term": "Professional development record",
+      "definition": "The stylist's own log of training, competencies signed off and goals — the business counterpart of the client record."
+    },
+    {
+      "term": "Even application",
+      "definition": "Policies bind regulars and strangers alike; an exception culture dissolves the policy and the book it protects."
+    },
+    {
+      "term": "Systems over memory",
+      "definition": "The module's principle that records, logs and written policies — not recollection or goodwill — carry a practice's consistency."
+    },
+    {
+      "term": "Staged recommendation",
+      "definition": "Selling a home-care routine in priority order across visits when the client's budget cannot carry it at once."
+    }
+  ],
+  "contentHtml": "<h2>Checkpoint: Business, Professional Development & Client Care</h2><p>Module 8's checkpoint tests the salon as a practice: clients consulted and recorded properly, claims kept honest, chairs priced and filled by systems rather than by hope. The arithmetic questions are deliberately plain — break-even and margin are not accounting trivia but the difference between a salon that survives its second year and one that does not — and the scenario questions test whether the systems hold when a person is standing in front of you asking for the exception. Policies, like scope lines, are tested exactly at the moment someone requests a waiver.</p><p>Hold the structures: six consultation territories ending in teach-back; records factual, confidential, free of payment data and diagnoses; cosmetic claims only; price = product + time + overhead + margin; break-even = fixed costs ÷ contribution margin; deposits, a written cancellation window, confirmations and a waitlist; daily three-way reconciliation. Eighty percent passes. A missed arithmetic question is restudied with a pencil, not a shrug — the salon you work in, or own, will run these numbers whether you can or not.</p><h3>Guided review — work these aloud before you begin</h3><p>Open a consultation in words: the six territories in order, ending with the agreement and the teach-back that verifies it — then state what the record of that consultation contains and the two things it must never contain. Make a retail recommendation the module's way: pick a service, name the product that protects it, and deliver the benefit-and-use sentence with amount and frequency, checking your own words for any claim a cosmetic cannot make. Then the money: build a price from its four components for a service you choose, and compute a break-even from fixed costs and a margin you state — showing the division, not estimating it. Describe the booking system as a client experiences it: the deposit named at booking, the window stated in writing, the confirmation the day before, the waitlist that inherits a cancellation. Close with reconciliation: the three records matched daily, and why the matching happens daily rather than monthly. This module's claim is that professionalism is a set of systems that survive a bad day; the review asks whether you can operate the systems from memory, which is the only form in which they will be available on the bad day itself.</p><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Fixed costs are $6,300/month and the contribution margin is 45%. Break-even revenue is:",
+        "choices": [
+          "$6,300",
+          "$11,000",
+          "$14,000",
+          "$2,835"
+        ],
+        "answerIndex": 2,
+        "rationale": "6,300 ÷ 0.45 = $14,000.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A client's full card number is found written on her service record 'for convenience.' This is:",
+        "choices": [
+          "Good customer service",
+          "A record-keeping violation — payment credentials never belong in service records",
+          "Acceptable if the record is locked",
+          "Required for rebooking"
+        ],
+        "answerIndex": 1,
+        "rationale": "Service records hold service information only.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Teach-back at the end of a consultation confirms:",
+        "choices": [
+          "The client is happy",
+          "The client can restate the plan and aftercare in her own words — understanding verified, gaps retaught",
+          "The price was paid",
+          "The stylist explained quickly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Teach-back verifies understanding, not satisfaction.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A retail serum is described to a client as 'clinically regrowing thinning hair.' The problem is:",
+        "choices": [
+          "None — enthusiasm sells",
+          "Claim discipline: regrowth is a medical claim no cosmetic product may be sold with",
+          "The word 'clinically' is too long",
+          "Serums are never retailed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cosmetic claims only: cleanse, condition, protect, style.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A service priced at $70 uses $10 of product and 1 hour of time valued at $30. Before overhead and margin, its contribution is:",
+        "choices": [
+          "$70",
+          "$30",
+          "$60",
+          "$40"
+        ],
+        "answerIndex": 1,
+        "rationale": "70 − 10 − 30 = $30 before overhead allocation and margin.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The cancellation window protects the book because:",
+        "choices": [
+          "It punishes clients",
+          "Stated at booking and applied evenly, it gives the salon time to offer the slot to the waitlist — converting a loss into a filled chair",
+          "It guarantees no one cancels",
+          "It is a state requirement"
+        ],
+        "answerIndex": 1,
+        "rationale": "Notice + waitlist = recovered chair time.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which belongs in a client record?",
+        "choices": [
+          "Your opinion of the client's personality",
+          "The formula used, timing, result as it actually came out, and home-care advice given",
+          "Her payment card details",
+          "A diagnosis of her scalp condition"
+        ],
+        "answerIndex": 1,
+        "rationale": "Records: factual service content — formulas, timing, honest results, advice.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A reference photo is best treated in consultation as:",
+        "choices": [
+          "A promise to be matched exactly",
+          "A starting point to translate — level, tone, history, maintenance — into a plan for the hair actually present",
+          "Irrelevant",
+          "A contract"
+        ],
+        "answerIndex": 1,
+        "rationale": "Photos open translation; they never sign promises.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Daily reconciliation compares:",
+        "choices": [
+          "Stylists' opinions of the day",
+          "The appointment book, the receipts, and the payments (cash and electronic separately)",
+          "Retail shelves to a photo",
+          "This month to last year"
+        ],
+        "answerIndex": 1,
+        "rationale": "Three-way daily matching finds discrepancies while they are explainable.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A long-time client asks to skip the deposit 'because you know me.' The system answer is:",
+        "choices": [
+          "Skip it — relationships outrank policy",
+          "Apply the written policy evenly; a policy that bends by familiarity stops protecting the book and breeds resentment",
+          "Charge her double next time",
+          "Cancel her booking"
+        ],
+        "answerIndex": 1,
+        "rationale": "Even application is what makes a policy a policy.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

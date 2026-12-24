@@ -1,0 +1,161 @@
+{
+  "slug": "nail-v2-05-checkpoint-history-overview",
+  "moduleSlug": "nail-v2-m02-history-overview",
+  "title": "Checkpoint: History & Overview",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "History & Overview of Nail Technology",
+  "objectives": [
+    "Verify the historical development of nail systems",
+    "Verify career-model and ethics knowledge",
+    "Verify licensure purpose and the registered-apprenticeship model"
+  ],
+  "keyTerms": [
+    {
+      "term": "Orangewood stick",
+      "definition": "A soft wood implement used for cuticle care, popularized in the 1800s and still a standard single-use tool."
+    },
+    {
+      "term": "Soak-off gel polish",
+      "definition": "Gel color removed by solvent soaking rather than filing off; spread widely after about 2010."
+    },
+    {
+      "term": "Employee vs. renter",
+      "definition": "The two main salon work models: wage/commission with supplies provided, versus fixed rent with self-employment obligations."
+    },
+    {
+      "term": "Written consent",
+      "definition": "Signed permission required before using a client's image."
+    },
+    {
+      "term": "Public protection",
+      "definition": "The purpose of licensure: protecting clients from infection and chemical injury."
+    }
+  ],
+  "contentHtml": "<p>Checkpoint for History & Overview. Key facts to hold: nail adornment is ancient (henna in Egypt, nail guards in China); modern lacquer adapted automotive paint chemistry in the 1920s; acrylics adapted dental materials mid-century; gels arrived in the 1980s and soak-off gel polish after 2010; Indiana licenses manicurists through the Professional Licensing Agency to protect the public. Professionally: image is concrete (hair secured, phone away, short clean nails, station pre-set), pay models are employee wage/commission versus booth rent with self-employment duties, and ethics require written consent for photos and prohibit medical claims.</p><p><strong>How to use this checkpoint.</strong> The history questions test anchors, not trivia: if you can place the systems in order and name the field each came from, you understand why your station holds acrylic, gel and dip side by side. The ethics questions test rules you will apply weekly \u2014 consent, claims, scope \u2014 and they are deliberately phrased as situations, because that is the form in which you will meet them. Misses here split into two kinds: timeline misses (re-read the history lesson's middle paragraphs) and judgment misses (re-read the ethics paragraphs of the professional-image lesson, and notice that every correct answer was the option that protected the client or the license).</p>\n<p><strong>The thread to carry forward.</strong> Stronger chemistry created stronger rules. Keep that sentence and the module is yours: it explains licensure in Module 12, the SDS discipline in Module 3, and the sensitization rules in Module 7 before you ever meet them. History in a trade course is not decoration; it is the reason the present is shaped the way it is, taught early so the rest of the course reads as logic rather than as a list of commands.</p><p>Keep one artifact from this module for your portfolio's first page: the timeline you built in the workbook. It seems like a school exercise; it is actually the skeleton of your product knowledge. When a client asks why her mother's acrylics 'lasted forever but wrecked her nails' or why gel 'didn't exist' at her first salon job, the technician who can place systems in their decades \u2014 and name what each era traded for what \u2014 answers like a professional historian of her own trade. Clients trust that fluency, employers hire it, and it costs nothing but the attention you have already paid. File the timeline; you will add to it for as long as products keep changing, which is to say, for your whole career.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Long decorative nail guards were worn as a status symbol in:",
+        "choices": [
+          "Victorian England",
+          "Ming-dynasty China",
+          "Ancient Rome",
+          "1920s America"
+        ],
+        "answerIndex": 1,
+        "rationale": "Gold and silver nail guards signaled leisure-class status in Ming China.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Mary Cobb is remembered for:",
+        "choices": [
+          "Inventing gel polish",
+          "An early American manicure business in New York in 1878",
+          "Founding the first nail school in Indiana",
+          "Creating dip powder"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cobb opened an early U.S. manicure business in 1878 and sold her own implements.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Licensure exists primarily to:",
+        "choices": [
+          "Raise salon prices",
+          "Protect the public from infection and chemical injury",
+          "Limit competition",
+          "Standardize nail fashion"
+        ],
+        "answerIndex": 1,
+        "rationale": "Public protection is the stated purpose of state licensure.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A suite renter who has a slow week:",
+        "choices": [
+          "Is paid a guaranteed wage by the salon",
+          "Still owes the fixed rent and covers own supplies",
+          "Can skip rent that week",
+          "Is covered by the salon's payroll"
+        ],
+        "answerIndex": 1,
+        "rationale": "Rent is fixed; the renter carries slow-week risk along with the profit.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement may a nail technician honestly make?",
+        "choices": [
+          "'This service will cure your brittle-nail disease'",
+          "'This hard gel will protect your natural nail while it grows'",
+          "'This pedicure treats poor circulation'",
+          "'This polish prevents infection'"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cosmetic benefit claims are fine; disease treatment and prevention claims are medical and out of scope.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The French manicure style was popularized in:",
+        "choices": [
+          "1900s",
+          "1930s",
+          "1970s",
+          "2000s"
+        ],
+        "answerIndex": 2,
+        "rationale": "The French style rose to popularity in the 1970s.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Dip-powder systems spread widely in:",
+        "choices": [
+          "1960s",
+          "1980s",
+          "2010s",
+          "1990s"
+        ],
+        "answerIndex": 2,
+        "rationale": "Dip systems became widespread in the 2010s.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your client asks you to keep her service photos private but the salon owner wants content. You:",
+        "choices": [
+          "Post them; the owner outranks the client",
+          "Honor the client's refusal \u2014 no consent, no post",
+          "Post with her name removed only",
+          "Post after she leaves the salon"
+        ],
+        "answerIndex": 1,
+        "rationale": "No written consent means no publication, regardless of who asks.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Gel systems first became commercially available in roughly the:",
+        "choices": [
+          "1950s",
+          "1970s",
+          "1980s",
+          "2000s"
+        ],
+        "answerIndex": 2,
+        "rationale": "Light-cured gels were commercialized in the 1980s.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Registered apprenticeship differs from informal salon training because it has:",
+        "choices": [
+          "No paperwork",
+          "A signed standard, mentor ratio, wage schedule and structured RTI",
+          "Only online lessons",
+          "No state involvement"
+        ],
+        "answerIndex": 1,
+        "rationale": "The signed standard is what makes the training a registered apprenticeship.",
+        "type": "recall"
+      }
+    ]
+  }
+}

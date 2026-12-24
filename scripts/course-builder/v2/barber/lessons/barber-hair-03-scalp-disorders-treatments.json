@@ -1,0 +1,117 @@
+{
+  "slug": "barber-hair-03-scalp-disorders-treatments",
+  "moduleSlug": "barber-hair-scalp-theory",
+  "title": "Hair and Scalp Disorders and Treatments Within a Barber's Scope",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "hourCategory": "Hair & Scalp Theory, Disorders & Treatments",
+  "objectives": [
+    "Distinguish common scalp conditions: dandruff (pityriasis), seborrheic dermatitis, dry vs oily scalp, and the alopecias (androgenetic, areata, traction)",
+    "State which scalp conditions barbers may serve with adapted care, which require deferral, and which require referral",
+    "Describe in-scope scalp treatments: exfoliating and clarifying protocols, scalp massage parameters, and product selection by condition"
+  ],
+  "keyTerms": [
+    {
+      "term": "pityriasis (dandruff)",
+      "definition": "Flaking of the scalp from accelerated cell turnover, appearing as white/yellow scales; the simple dry form (pityriasis simplex) is a cosmetic concern, while inflamed, oily, crusted forms suggest seborrheic dermatitis."
+    },
+    {
+      "term": "seborrheic dermatitis",
+      "definition": "An inflammatory condition with yellowish, oily scales and redness in sebum-rich areas (scalp, hairline, behind ears); moderate–severe cases are referred, not treated by barbers."
+    },
+    {
+      "term": "androgenetic alopecia",
+      "definition": "Pattern hair loss driven by genetics and hormones — receding hairline and crown thinning in men; the barber's role is styling adaptation, never treatment claims."
+    },
+    {
+      "term": "alopecia areata",
+      "definition": "An autoimmune condition causing smooth, round patches of complete hair loss; refer for medical care, style around patches with sensitivity."
+    },
+    {
+      "term": "traction alopecia",
+      "definition": "Hair loss from sustained pulling (tight styles); early cases can recover when tension stops — a consultation and styling conversation, not a treatment."
+    },
+    {
+      "term": "scalp treatment (in scope)",
+      "definition": "Cosmetic care of the scalp surface: cleansing, gentle exfoliation, conditioning and massage for comfort and appearance — never a cure claim for any condition."
+    }
+  ],
+  "contentHtml": "<p>Module 2 taught you to recognise disorders; this lesson teaches the working boundary inside hair and scalp care itself. Start with the commonest: flaking. Simple dandruff (pityriasis simplex) shows as loose white flakes on a non-inflamed scalp — a cosmetic condition a barber may serve with clarifying shampoo technique and scalp care. Step up in severity and the picture changes: greasy yellow scales with redness at the hairline, eyebrows and behind the ears is seborrheic dermatitis, an inflammatory condition. Mild presentations get gentle handling and a suggestion to see a pharmacist or doctor; anything weeping, crusted, spreading or clearly infected leaves your scope entirely — defer chemical services, adapt or defer the cut, and refer.</p><p>Hair loss needs the same calm sorting. Androgenetic alopecia — the receding hairline and thinning crown — is the normal pattern most of your male clients will show; your professional contribution is honest styling (length and weight choices that flatter thinning areas) and an absolute ban on regrowth claims for any product you sell. Alopecia areata's smooth round patches are autoimmune: refer, and style with discretion. Traction alopecia comes from tension — tight braids, ponytails, glued styles — and early on it can recover if the tension stops, which makes your consultation the intervention. Sudden shedding, patchy loss with scaling, or loss with inflammation is never 'just stress' from your chair: it is a referral.</p><p>What you CAN do is a real service, done properly. An in-scope scalp treatment runs: analysis first (Module 3, Lesson 2), then a clarifying or condition-matched shampoo with the technique of Lesson 4, gentle exfoliation of loose scale with a soft brush before washing (never scratching or picking at attached scale or lesions), conditioning matched to the scalp rather than the hair alone, and a 5-to-10-minute scalp massage following Module 2's muscle and lymph rules. Product selection is condition-led: anti-flake cosmetic shampoos for simple dandruff, lighter non-comedogenic products for oily scalps, richer conditioning for dry. Frequencies are honest: a treatment improves comfort and appearance today; it does not cure a medical condition, and the client hears exactly that.</p><h3>The procedure</h3><ol><li>Sort six case descriptions into: serve with adapted care / defer chemicals only / defer service and refer — and defend each sort.</li><li>Perform a scalp analysis on a practice head and write the treatment plan: shampoo type, exfoliation decision, massage duration, product choice.</li><li>Practise the pre-wash soft-brush exfoliation on a mannequin: loose scale only, no pressure on attached scale, 2 minutes maximum.</li><li>Write the exact sentences for: (a) recommending medical review for suspected seborrheic dermatitis, (b) declining to claim a product regrows hair.</li><li>Record a full treatment on a client card: condition observed (factual words), products used, service adaptations, referral given if any.</li></ol><h3>Worked example</h3><p>Worked example — two flakes, two answers. Client A: loose white flakes, scalp calm and pink — pityriasis simplex. Service: clarifying shampoo with thorough fingertip (not nail) work, conditioning, anti-flake cosmetic shampoo recommended for home, recheck next visit. Client B: greasy yellow scale, redness behind both ears, itching he describes as 'driving me mad,' scale crusted at the hairline — a seborrheic-dermatitis picture beyond cosmetic care. Service: cut proceeds carefully without chemical services and without working over the crusted areas; the referral conversation happens privately; the card records observations and the referral. Same chair, same week — the analysis, not the flake, decided.</p><h3>Safety and scope</h3><p>Barbers treat the scalp cosmetically; medicine treats scalp disease. No cure claims, no regrowth claims, no working over inflamed, crusted, weeping or infected areas, and no chemical service on a compromised scalp. When the picture is beyond cosmetic, the treatment is a referral delivered with tact.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Loose white flakes on a calm, non-inflamed scalp most likely indicate:",
+        "choices": [
+          "Tinea capitis",
+          "Pityriasis simplex (simple dandruff) — cosmetic care is in scope",
+          "Seborrheic dermatitis, severe",
+          "Scabies"
+        ],
+        "answerIndex": 1,
+        "rationale": "Simple dandruff on a calm scalp is cosmetic; inflammation changes the category.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Greasy yellow scales with redness behind the ears and at the hairline suggest seborrheic dermatitis. Moderate–severe presentations are:",
+        "choices": [
+          "Treated with a stronger shampoo in the shop",
+          "Referred for medical/pharmacy care; chemical services deferred",
+          "Ignored if the client insists",
+          "Scrubbed off before the cut"
+        ],
+        "answerIndex": 1,
+        "rationale": "Inflammatory scalp disease is referred; chemicals are deferred on a compromised scalp.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement about androgenetic alopecia is professionally correct?",
+        "choices": [
+          "A tonic you sell can reverse it",
+          "It is a genetic/hormonal pattern; your role is honest styling adaptation and never regrowth claims",
+          "It is caused by poor hygiene",
+          "It is contagious"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pattern loss is genetic/hormonal — styling help yes, treatment claims never.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Smooth, round patches of complete hair loss describe:",
+        "choices": [
+          "Traction alopecia",
+          "Alopecia areata — autoimmune; refer and style discreetly",
+          "Normal shedding",
+          "Dandruff"
+        ],
+        "answerIndex": 1,
+        "rationale": "Alopecia areata presents as smooth round patches and is a medical referral.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During an in-scope scalp treatment, attached crusts and lesions should be:",
+        "choices": [
+          "Scratched off with a comb",
+          "Softened with nails",
+          "Never picked or scratched off; work around them and refer if the condition is beyond cosmetic",
+          "Covered with product"
+        ],
+        "answerIndex": 1,
+        "rationale": "Only loose scale is gently brushed; attached scale/lesions are left alone and may require referral.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "SCENARIO: A client asks whether your scalp treatment will 'cure' his diagnosed scalp condition. The correct answer:",
+        "choices": [
+          "Yes, with weekly treatments",
+          "No — the treatment improves comfort and appearance cosmetically; his condition's treatment stays with his doctor, and you will coordinate your care around it",
+          "Only if he buys the home product too",
+          "It depends on the tip"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cosmetic care is honest about its limits; cure claims are outside scope.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

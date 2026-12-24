@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-pretrip-01-vehicle-systems-overview",
+  "moduleSlug": "cdl-vehicle-systems-pretrip",
+  "title": "Vehicle Systems Overview: What You Are Inspecting and Why",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Vehicle Systems & Pre-Trip Inspection",
+  "objectives": [
+    "Identify the major vehicle systems — engine, drivetrain, air brakes, suspension, steering, electrical — and the failure each inspection item prevents",
+    "Explain how the air brake system stores, delivers, and releases braking energy",
+    "State the legal duty to inspect before, during, and after a trip and to report defects in a DVIR"
+  ],
+  "keyTerms": [
+    {
+      "term": "Driver Vehicle Inspection Report (DVIR)",
+      "definition": "The written report a driver completes after each day's work listing defects found. The next driver must review it and sign that required repairs were made or were not needed for safe operation."
+    },
+    {
+      "term": "Air brake system",
+      "definition": "The braking system that uses compressed air — stored in tanks, supplied by an engine-driven compressor, controlled by the governor — to apply service, parking, and emergency brakes."
+    },
+    {
+      "term": "Slack adjuster",
+      "definition": "The lever on the brake chamber pushrod that converts pushrod travel into brake-shoe force. Pushrod stroke beyond the legal limit means the brake is out of adjustment."
+    },
+    {
+      "term": "Fifth wheel",
+      "definition": "The coupling plate on a tractor that locks onto the trailer's kingpin. Its jaws, locking pins, and mounting are inspected before every coupling."
+    },
+    {
+      "term": "Preventive inspection",
+      "definition": "A systematic check performed before a defect becomes a roadside failure or a crash. The pre-trip inspection is a legal duty under 49 CFR 392.7 and 396.13, not a courtesy."
+    },
+    {
+      "term": "Out-of-service criteria",
+      "definition": "The CVSA standards under which an inspector places a vehicle or driver out of service on the spot — for example, 20% or more of brakes defective, or a cracked wheel."
+    }
+  ],
+  "contentHtml": "<p>Every item on the pre-trip inspection exists because that part has failed before, on the road, with consequences. This lesson gives you the systems map the inspection walks through, so that when you recite the inspection you understand what you are looking at instead of performing a memorized poem. Examiners can hear the difference, and so can employers.</p><p><strong>The engine and its support systems</strong> turn fuel into motion and keep themselves alive doing it: oil for lubrication, coolant for heat, belts and hoses driving the alternator, water pump, air compressor, and power steering pump. Low oil or a frayed belt is not a small thing at highway speed — it is an engine seizure or a loss of steering assist waiting for a mile marker. <strong>The drivetrain</strong> — clutch, transmission, driveshaft, differentials — carries torque to the drive axles; you inspect mounts, U-joints, and for leaks that announce a coming failure. <strong>The suspension</strong> — leaf springs or air bags, shocks, U-bolts, torque rods — keeps the axle located and the tire planted; a broken leaf or a leaking air bag changes how the truck handles a curve or a panic stop. <strong>Steering</strong> — gearbox, pitman arm, drag link, tie rod, and free play at the wheel (no more than about 2 inches of play on a 20-inch wheel) — is the system you can least afford to lose.</p><p><strong>The air brake system</strong> deserves its own paragraph because it dominates both the inspection and the knowledge test. The compressor, governed to cut in around 100 psi and cut out at 120–125 psi, fills the air tanks. The treadle valve meters air to the service brakes; spring brakes — held off by air pressure and applied by powerful springs when pressure falls — serve as parking and emergency brakes. That design is fail-safe: lose air, and the springs stop the truck. It is also why air management is a driving skill, not just a gauge: every brake application spends the air the compressor must replace.</p><p><strong>The legal frame.</strong> Under 49 CFR 392.7, no driver may operate a vehicle they have not satisfied themselves is in safe operating condition; 396.13 requires the pre-trip review of the last DVIR and a post-trip report of defects. Roadside inspectors apply CVSA out-of-service criteria: one in five brakes defective, a tire below tread minimums (4/32 inch on steer tires, 2/32 elsewhere), inoperative required lights, or a fuel leak can park the truck where it sits — and the violation history attaches to the carrier's safety record and, increasingly, to yours. The inspection you learn in this module is the cheapest insurance in trucking: thirty disciplined minutes against a roadside shutdown, a failed skills test, or a crash.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "What makes spring brakes a fail-safe design?",
+        "choices": [
+          "They are electric",
+          "They are applied by springs when air pressure is lost, so an air failure stops the truck",
+          "They never wear out",
+          "They only work when the engine runs"
+        ],
+        "answerIndex": 1,
+        "rationale": "Spring brakes are held off by air; losing air lets the springs apply them — parking and emergency braking by default.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Under 49 CFR 392.7, before driving a driver must be satisfied that the vehicle is what?",
+        "choices": [
+          "Washed",
+          "In safe operating condition",
+          "Fully fueled",
+          "Less than five years old"
+        ],
+        "answerIndex": 1,
+        "rationale": "392.7 prohibits operating a vehicle unless the driver is satisfied it is in safe operating condition.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Minimum tread depth on steer-axle tires is what?",
+        "choices": [
+          "2/32 inch",
+          "3/32 inch",
+          "4/32 inch",
+          "6/32 inch"
+        ],
+        "answerIndex": 2,
+        "rationale": "Steer tires require 4/32 inch; other positions require 2/32 inch.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The air compressor governor typically cuts out at about what pressure?",
+        "choices": [
+          "60 psi",
+          "90 psi",
+          "100 psi",
+          "120–125 psi"
+        ],
+        "answerIndex": 3,
+        "rationale": "Cut-in is around 100 psi; cut-out is 120–125 psi.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An inspector finds 4 of a combination's 18 brakes out of adjustment beyond limits. Why is this an out-of-service finding?",
+        "choices": [
+          "It is not — brakes are minor",
+          "Defective brakes at or above 20% of the total meet CVSA out-of-service criteria",
+          "Only steer brakes count",
+          "Adjustment is the shop's problem, not the driver's"
+        ],
+        "answerIndex": 1,
+        "rationale": "20% or more defective brakes is an out-of-service condition; 4 of 18 is 22%.",
+        "type": "calculation"
+      }
+    ]
+  }
+}

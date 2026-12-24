@@ -1,0 +1,105 @@
+{
+  "slug": "welding-aws-01-d11-wps-qualification",
+  "moduleSlug": "aws-cert-prep",
+  "title": "AWS D1.1 Awareness: Codes, WPS, and Welder Qualification",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "objectives": [
+    "Explain the roles of the code (D1.1), the WPS, the PQR, and the WPQR in the qualification system",
+    "State what a D1.1 welder performance qualification test consists of and what it qualifies",
+    "Describe prequalified joints/procedures versus qualification by testing, at awareness level"
+  ],
+  "keyTerms": [
+    {
+      "term": "AWS D1.1",
+      "definition": "The Structural Welding Code — Steel: the governing document for structural steel welding quality, qualification, and inspection in most US fabrication."
+    },
+    {
+      "term": "WPS (Welding Procedure Specification)",
+      "definition": "The written, qualified recipe for a production weld: process, joint, positions, consumables, parameters, preheat — the document the welder welds to."
+    },
+    {
+      "term": "PQR (Procedure Qualification Record)",
+      "definition": "The test record proving a WPS works: coupons welded to it and mechanically tested (tensile, bend) with passing results."
+    },
+    {
+      "term": "WPQR / welder qualification",
+      "definition": "The welder's own performance test: welding a coupon to a WPS in a given position/process and passing visual + bend (or RT) — qualifies the person, within limits."
+    },
+    {
+      "term": "Prequalified WPS (D1.1 Clause 3)",
+      "definition": "Procedures AWS deems proven in advance when all their conditions (joint details, processes, parameters) are followed exactly — no PQR testing needed."
+    },
+    {
+      "term": "Qualification limits / continuity",
+      "definition": "A passed test qualifies a defined range (thickness, positions, processes); qualification lapses if the welder does not use the process for over 6 months (continuity)."
+    }
+  ],
+  "contentHtml": "<p>This module is <strong>awareness and preparation</strong>, stated plainly at the start: completing this course prepares you to attempt AWS welder qualification testing; it does not itself confer AWS certification, which is granted only by passing an actual qualification test under an accredited testing arrangement with the required documentation. Anyone who tells you a course certificate and an AWS qualification are the same thing is selling something.</p>\n<p><strong>The document system.</strong> AWS D1.1 (Structural Welding Code — Steel) organizes quality into three linked documents:</p>\n<ol>\n<li><strong>The WPS</strong> states how a weld is to be made — joint design, process, electrodes/wires, parameter ranges, preheat/interpass, position. Production welders weld <em>to</em> it; deviation is not craftsmanship, it is nonconformance.</li>\n<li><strong>The PQR</strong> is the evidence the WPS works: test coupons welded exactly to it and destroyed in testing (tensile pulls, guided bends) with recorded passing results. A WPS without a PQR (or prequalified status) is an opinion.</li>\n<li><strong>Prequalification (Clause 3):</strong> D1.1 pre-approves certain joints, processes, and parameter envelopes from decades of proven practice. A WPS written entirely within Clause 3's limits needs no PQR — step outside any limit and testing is required.</li>\n</ol>\n<p><strong>Welder performance qualification (Clause 4)</strong> tests the person: weld a prescribed coupon (for the common 3G/4G plate tests: groove welds in vertical and overhead positions on 3/8-in. or 1-in. plate, depending on the thickness range sought), pass visual inspection, then pass guided bend tests (face/root or side bends) or RT. Passing 3G+4G on 1-in. plate qualifies flat, horizontal, vertical, and overhead groove welding over a broad thickness range — which is why training in this program concentrated on exactly those positions and on bend-test standards. Qualification is <strong>bounded</strong> (process, position, thickness, joint type each have ranges — a SMAW qualification does not cover FCAW) and <strong>perishable</strong>: if you do not weld with a process for more than 6 months, that qualification lapses until renewed (continuity records are the employer's log that you kept welding).</p>\n<p><strong>What employers actually ask:</strong> \"Are you certifiable, and can you pass a 3G/4G bend test on day one?\" Your coupon record from this program — logged, inspected, bend-tested in Module 8 — is the honest preview of that day. The next lessons run the final preparation: coupon discipline under test conditions and the written knowledge that accompanies it.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The PQR's role in the qualification system is:",
+        "choices": [
+          "To certify the welder",
+          "To prove by destructive testing that a WPS produces sound welds",
+          "To replace the WPS",
+          "To inspect production welds"
+        ],
+        "answerIndex": 1,
+        "rationale": "The PQR is the tested evidence behind a WPS.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A prequalified WPS under D1.1 Clause 3:",
+        "choices": [
+          "Needs no testing as long as every condition stays within Clause 3 limits",
+          "Is a welder's certificate",
+          "Covers any joint the welder designs",
+          "Eliminates inspection"
+        ],
+        "answerIndex": 0,
+        "rationale": "Prequalification is conditional: inside the envelope, no PQR; outside it, testing is required.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Passing a 3G/4G plate qualification test qualifies the welder:",
+        "choices": [
+          "For all processes and positions forever",
+          "Within defined limits of process, position, and thickness — and it lapses without continuity (process unused >6 months)",
+          "Only for the exact plate welded",
+          "For pipe automatically in all cases"
+        ],
+        "answerIndex": 1,
+        "rationale": "Qualification is bounded and perishable; ranges and continuity rules govern it.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Completing this course confers:",
+        "choices": [
+          "AWS certification",
+          "Preparation to attempt qualification testing — certification comes only from passing an actual administered qualification test",
+          "A CWI credential",
+          "Nothing at all"
+        ],
+        "answerIndex": 1,
+        "rationale": "The course is preparation; the qualification test is the credential event. Stated honestly, always.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A welder's SMAW qualification covers FCAW production welding:",
+        "choices": [
+          "Yes — wire is wire",
+          "No — qualification is process-specific",
+          "Yes, if the employer agrees verbally",
+          "Only on Tuesdays"
+        ],
+        "answerIndex": 1,
+        "rationale": "Each process requires its own performance qualification.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "AWS Certification Preparation (D1.1 Awareness + Test Coupons)"
+}

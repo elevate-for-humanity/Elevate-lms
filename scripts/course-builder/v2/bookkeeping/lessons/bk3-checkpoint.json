@@ -1,0 +1,165 @@
+{
+  "slug": "bk3-checkpoint",
+  "moduleSlug": "bk-m03-receivables",
+  "title": "Checkpoint: Accounts Receivable & Revenue",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Accounts Receivable & Revenue",
+  "objectives": [
+    "Demonstrate mastery of the core procedures in Accounts Receivable & Revenue",
+    "Apply the module's calculations accurately to restated figures",
+    "Identify the module's characteristic errors and their corrections"
+  ],
+  "keyTerms": [
+    {
+      "term": "Invoice",
+      "definition": "The bill sent to a customer stating what was sold, the amount, and the payment terms."
+    },
+    {
+      "term": "Terms (Net 30)",
+      "definition": "Payment is due 30 days from the invoice date; '2/10 Net 30' offers a 2% discount if paid within 10 days."
+    },
+    {
+      "term": "Accounts receivable aging",
+      "definition": "A report sorting unpaid invoices into current, 1\u201330, 31\u201360, 61\u201390, and 90+ days past due."
+    },
+    {
+      "term": "Credit memo",
+      "definition": "A document reducing what a customer owes, issued for returns, damage, or billing corrections."
+    },
+    {
+      "term": "Sales discount",
+      "definition": "A reduction granted for early payment under stated terms, recorded separately from revenue."
+    },
+    {
+      "term": "Open invoice",
+      "definition": "An invoice issued but not yet fully paid."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers <strong>Accounts Receivable & Revenue</strong>. It draws ten questions from the module's lessons \u2014 the worked examples, the procedures, and the error patterns \u2014 and it is the gate you pass before the next module builds on this material. Answer from the arithmetic and the rules, not from recognition: several questions restate the module's numbers in new combinations, so a memorized answer pattern will not carry you. If you miss a question, the rationale names the lesson concept to revisit; rework that concept's worked example with different numbers before retaking the checkpoint, because the next module assumes this material is settled \u2014 journals assume the equation, payroll assumes debits and credits, and the close assumes reconciliations. A checkpoint score shows readiness to proceed with the course. It does not by itself establish practical competence on live books; that evidence comes from the workbook drills, the simulations, and reviewed real-world practice.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "An invoice of $2,850 with terms 2/10 Net 30 is paid on day 8. Cash received is:",
+        "choices": [
+          "$2,850",
+          "$2,793",
+          "$2,907",
+          "$2,565"
+        ],
+        "answerIndex": 1,
+        "rationale": "Discount = 2% \u00d7 $2,850 = $57; $2,850 \u2212 $57 = $2,793.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A $160 billing error is found on an open invoice. The proper correction is:",
+        "choices": [
+          "Edit the invoice down by $160",
+          "Delete the invoice and reissue it",
+          "Issue a credit memo for $160",
+          "Short-pay it at collection"
+        ],
+        "answerIndex": 2,
+        "rationale": "Credit memos correct receivables while preserving the audit trail.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why is a payment never recorded as debit Cash, credit Revenue when an invoice exists?",
+        "choices": [
+          "It understates cash",
+          "It double-counts revenue and leaves the invoice open",
+          "It violates the terms",
+          "It changes the due date"
+        ],
+        "answerIndex": 1,
+        "rationale": "Revenue was recorded at invoicing; crediting it again duplicates income and strands the receivable.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Invoice #311 is $1,940; a $1,200 payment is applied to it. The open balance is:",
+        "choices": [
+          "$1,940",
+          "$1,200",
+          "$740",
+          "$0"
+        ],
+        "answerIndex": 2,
+        "rationale": "$1,940 \u2212 $1,200 = $740 remains open on invoice #311.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The aging report's most urgent column to work first is:",
+        "choices": [
+          "Current",
+          "1\u201330 days",
+          "31\u201360 days",
+          "90+ days past due"
+        ],
+        "answerIndex": 3,
+        "rationale": "The oldest balances are the least collectible and need immediate attention.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Aging columns total $29,170 with the allowance computed at $1,322. Net realizable value of receivables is:",
+        "choices": [
+          "$29,170",
+          "$30,492",
+          "$27,848",
+          "$1,322"
+        ],
+        "answerIndex": 2,
+        "rationale": "$29,170 \u2212 $1,322 = $27,848.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Under the allowance method, writing off a specific $640 dead account is:",
+        "choices": [
+          "Debit Bad Debt Expense $640; Credit Receivables $640",
+          "Debit Allowance $640; Credit Accounts Receivable $640",
+          "Debit Cash $640; Credit Allowance $640",
+          "No entry is needed"
+        ],
+        "answerIndex": 1,
+        "rationale": "The expense was estimated earlier; the write-off consumes the allowance.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Receivables $29,170, 90-day revenue $131,400. DSO is approximately:",
+        "choices": [
+          "45 days",
+          "20 days",
+          "90 days",
+          "4.5 days"
+        ],
+        "answerIndex": 1,
+        "rationale": "($29,170 \u00f7 $131,400) \u00d7 90 \u2248 20.0 days.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A customer whose $300 account was written off pays in full. The first recovery entry is:",
+        "choices": [
+          "Debit Cash $300; Credit Revenue $300",
+          "Debit Accounts Receivable $300; Credit Allowance $300",
+          "Debit Allowance $300; Credit Cash $300",
+          "Debit Bad Debt Expense $300; Credit Cash $300"
+        ],
+        "answerIndex": 1,
+        "rationale": "Reinstate the receivable against the allowance first, then record the cash receipt.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Collection effort should be prioritized by:",
+        "choices": [
+          "Largest customer first",
+          "Alphabetical order",
+          "Oldest aging column first",
+          "Newest invoices first"
+        ],
+        "answerIndex": 2,
+        "rationale": "Collectibility falls with age, so the oldest column gets worked first.",
+        "type": "recall"
+      }
+    ]
+  }
+}

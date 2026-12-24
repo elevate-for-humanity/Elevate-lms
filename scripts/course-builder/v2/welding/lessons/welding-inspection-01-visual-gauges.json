@@ -1,0 +1,105 @@
+{
+  "slug": "welding-inspection-01-visual-gauges",
+  "moduleSlug": "inspection-defects-repair",
+  "title": "Visual Inspection: Procedure, Gauges, and Acceptance Thinking",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "objectives": [
+    "Perform a structured visual inspection: before, during, and after welding",
+    "Use fillet gauges, undercut gauges, and hi-lo gauges and record measurements",
+    "Distinguish a discontinuity from a defect using an acceptance standard"
+  ],
+  "keyTerms": [
+    {
+      "term": "Discontinuity vs. defect",
+      "definition": "A discontinuity is any interruption in the weld's structure; it becomes a defect only when it exceeds the acceptance standard for the application."
+    },
+    {
+      "term": "Visual testing (VT)",
+      "definition": "The first and most informative NDT method — most weld defects are surface-breaking and most are preventable by in-process VT."
+    },
+    {
+      "term": "Fillet weld gauge set",
+      "definition": "Leaf gauges measuring leg size and throat (convex/concave) for fillets from 1/8 to 1 in."
+    },
+    {
+      "term": "Bridge cam / undercut gauge",
+      "definition": "A gauge measuring undercut depth, reinforcement height, and misalignment against a sliding scale."
+    },
+    {
+      "term": "Hi-lo gauge",
+      "definition": "Measures internal misalignment (hi-lo) of pipe walls at fit-up and root penetration/suck-back from inside."
+    },
+    {
+      "term": "WPS / acceptance standard",
+      "definition": "The documents defining how a weld is made (WPS) and how good it must be (the code's acceptance criteria) — inspection without a standard is opinion."
+    }
+  ],
+  "contentHtml": "<p>Visual inspection finds more defects, earlier and cheaper, than every other method combined — because most defects are born visible: wrong fit-up, wrong settings, poor technique, skipped cleaning. Professional VT is not \"looking at the weld\"; it is a three-phase procedure with instruments and a standard.</p>\n<p><strong>Phase 1 — before welding.</strong> Verify the material and joint against the print/WPS: groove angle, root face, root opening (taper gauge or shim), cleanliness to bright metal in the joint zone, fit-up alignment (hi-lo on pipe: internal misalignment beyond the WPS limit — commonly 1/16 in. for training work — is corrected now, not welded over), tack quality, preheat if specified (temp stick: the crayon rated for the target temperature melts when the steel reaches it). <strong>Phase 2 — during welding.</strong> Watch the variables that make defects: amperage/voltage against the WPS range, pass sequence, interpass cleaning (the slag check from Modules 3/5), interpass temperature on stainless, and root-pass behavior — the root is inspected (from the back side where accessible) before it is buried, because after the fill passes it can only be found by cutting or radiography. <strong>Phase 3 — after welding.</strong> The finished weld, cleaned, under good light (a flashlight at a raking angle reveals what overhead light hides), measured:</p>\n<ol>\n<li><strong>Profile and size:</strong> fillet legs with the gauge set (spec size, training tolerance −0/+1/16 in.); groove reinforcement height with the bridge cam gauge (D1.1 caps butt reinforcement at 1/8 in. for most thicknesses).</li>\n<li><strong>Undercut:</strong> depth measured at the toe with the undercut gauge — this program's training limit is 1/32 in.; D1.1's limits vary by application and loading (tighter for cyclic/transverse tension).</li>\n<li><strong>Surface defects:</strong> cracks (any crack, any size — reject; check with a magnifier and, for critical work, penetrant), porosity (count and size against the standard), overlap, crater condition, arc strikes outside the joint (each one a potential crack starter on hardenable steel — they are defects, not cosmetics).</li>\n<li><strong>Root condition</strong> where visible: penetration, suck-back, icicles, root undercut.</li>\n</ol>\n<p><strong>The mindset:</strong> a discontinuity is a fact; a defect is a judgment against a named standard. Inspectors say \"undercut measured 0.040 in. at the left toe, station 6 — exceeds the 1/32-in. training limit; disposition: repair,\" never \"looks a bit undercut.\" Measure, cite the standard, record the disposition. That sentence structure is the whole profession in miniature, and it is how your lab coupons have been graded all along.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A discontinuity becomes a defect when:",
+        "choices": [
+          "It looks ugly",
+          "It exceeds the acceptance standard for the application",
+          "The welder dislikes it",
+          "It is internal"
+        ],
+        "answerIndex": 1,
+        "rationale": "Defect = discontinuity beyond the named acceptance criteria; the standard decides, not taste.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The root pass should be visually inspected:",
+        "choices": [
+          "After the cap is on",
+          "Before it is buried by fill passes, from the back side where accessible",
+          "Only if the cap looks bad",
+          "Never — roots cannot be seen"
+        ],
+        "answerIndex": 1,
+        "rationale": "In-process VT of the root is the cheapest defect prevention in welding.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An arc strike outside the joint on hardenable steel is:",
+        "choices": [
+          "Cosmetic",
+          "A potential crack initiation site — a rejectable defect",
+          "Extra reinforcement",
+          "A cleaning mark"
+        ],
+        "answerIndex": 1,
+        "rationale": "Arc strikes locally harden and can crack high-CE steel; codes treat them as defects.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Training undercut limit in this program, measured with the undercut gauge, is:",
+        "choices": [
+          "1/8 in.",
+          "1/32 in.",
+          "No limit",
+          "1/2 in."
+        ],
+        "answerIndex": 1,
+        "rationale": "Program training standard: undercut ≤1/32 in. (0.031).",
+        "type": "recall"
+      },
+      {
+        "prompt": "A temp stick rated 300°F is used to verify:",
+        "choices": [
+          "Amperage",
+          "Preheat temperature — it melts when the steel reaches its rating",
+          "Interpass gas flow",
+          "Tungsten condition"
+        ],
+        "answerIndex": 1,
+        "rationale": "Temp sticks are the standard preheat/interpass verification tool.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "Weld Inspection, Defects & Repair"
+}

@@ -1,0 +1,117 @@
+{
+  "slug": "barber-infection-03-bloodborne-pathogens-exposure-control",
+  "moduleSlug": "barber-infection-control-osha",
+  "title": "Bloodborne Pathogens and the OSHA Exposure Control Plan",
+  "type": "lesson",
+  "durationMinutes": 540,
+  "hourCategory": "Infection Control & Bloodborne Pathogens (OSHA)",
+  "objectives": [
+    "State the requirements of OSHA's Bloodborne Pathogens standard (29 CFR 1910.1030) as they apply to a barbershop: exposure control plan, training, hepatitis B vaccination offer, PPE, sharps and housekeeping",
+    "Execute the exposure-incident procedure: immediate washing/flushing, reporting, documentation and post-exposure evaluation",
+    "Handle sharps and contaminated laundry/waste correctly (sharps container, biohazard bags, labelled laundry)"
+  ],
+  "keyTerms": [
+    {
+      "term": "exposure control plan",
+      "definition": "The shop's written plan identifying who has occupational exposure, how exposure is prevented, and what happens after an incident; reviewed and updated at least annually."
+    },
+    {
+      "term": "exposure incident",
+      "definition": "A specific eye, mouth, mucous-membrane, non-intact-skin or puncture contact with blood or other potentially infectious material during work — e.g., a razor nick that bleeds onto your broken skin, or a cut from a used blade."
+    },
+    {
+      "term": "hepatitis B vaccination",
+      "definition": "A 3-dose vaccine series the employer must offer free, within 10 working days of assignment, to employees with occupational exposure; an employee may decline in writing and accept later."
+    },
+    {
+      "term": "sharps container",
+      "definition": "The rigid, puncture-resistant, labelled container for used blades and other sharps — filled to no more than its fill line (about ¾ full) and never reopened."
+    },
+    {
+      "term": "regulated waste / contaminated laundry",
+      "definition": "Blood-soaked items go into labelled biohazard bags; contaminated laundry is bagged at the point of use, handled with gloves, and never sorted or rinsed at the shop."
+    },
+    {
+      "term": "post-exposure evaluation",
+      "definition": "The free, confidential medical evaluation and follow-up an employer must provide after an exposure incident, with the incident documented in the sharps injury log and medical records kept for employment + 30 years."
+    }
+  ],
+  "contentHtml": "<p>OSHA's Bloodborne Pathogens standard, 29 CFR 1910.1030, is the federal rule that turns Module 4's microbiology into an employer's legal duties, and a barbershop with employees who shave is squarely inside it. Its centrepiece is the written exposure control plan: which jobs involve exposure (anyone shaving, handling used blades, or cleaning blood), the controls used (single-use blades, sharps containers, gloves, disinfection), and the incident procedure — reviewed at least annually and available to employees. Training on the standard is required at assignment and annually, in working hours, in language the employee understands. None of this is optional paperwork: in an inspection, the plan and the training records are the first things asked for.</p><p>The standard's human protections are specific. The hepatitis B vaccine — a 3-dose series — must be offered free within 10 working days of an employee starting exposure work; an employee may decline only by signing the standard's declination statement, and may change their mind and receive it free later. PPE (gloves at minimum) is provided free, in the right sizes, and replaced when torn. Sharps go directly into a puncture-resistant, labelled sharps container — a used razor blade is never carried loose, never recapped or bent, and never fished out. Housekeeping follows a written schedule: surfaces disinfected after each client and immediately after any blood contact, with the 1:10 bleach or labelled product from Lesson 2.</p><p>When an exposure incident happens, the sequence is fixed. Immediately: wash the exposed skin with soap and water (flush eyes/mucous membranes with clean water for 15 minutes), and give first aid for any cut. Report it to the designated person the same shift — the plan names who. The incident is documented (date, task, device, route of exposure) in the sharps injury log and the employee's confidential medical record. The employer then provides a free, confidential post-exposure medical evaluation and follow-up, including testing of the source individual where consent and law allow, and the employee's own baseline testing with results given to the employee. The apprentice's part is the first three steps, done fast and without embarrassment: wash, report, document. A shop culture that treats reporting as trouble guarantees unreported exposures; a professional culture treats it as the system working.</p><h3>The procedure</h3><ol><li>Locate your shop's exposure control plan and read it: name the designated reporting person and the plan's review date.</li><li>Walk the sharps route: from razor to sharps container, count the steps and state the three nevers (never loose, never recap/bend, never retrieve).</li><li>Rehearse the exposure sequence on a drill card: wash/flush (15 minutes for eyes), report same shift, document, evaluation — in order, from memory.</li><li>Check the PPE station: glove sizes available, sharps container below its fill line, biohazard bags present, bleach mixing supplies in date.</li><li>Write the hepatitis B facts: 3 doses, offered free within 10 working days, written declination required, reversible decision.</li></ol><h3>Worked example</h3><p>Worked example — the apprentice's nick. While cleaning a razor station, an apprentice picks up a used blade left on a counter — itself a plan violation — and cuts a finger that has a healing hangnail. This is an exposure incident (blood-contact risk through non-intact skin via a contaminated sharp). The response runs by the book: the finger is washed immediately with soap and water and first-aided; the incident is reported the same shift and logged with the device and task; the apprentice is offered the free post-exposure evaluation; and the root cause — a blade outside the sharps container — is corrected in the shop's practice that day, with the plan's housekeeping section re-briefed. Four outcomes: the apprentice protected, the record complete, the system fixed, and nobody punished for reporting.</p><h3>Safety and scope</h3><p>Blood procedure is choreography, not improvisation: wash or flush immediately, report the same shift, document exactly, and accept the evaluation. Used blades travel only from razor to sharps container. If your shop has no plan, no container or no gloves, that is a stop-and-escalate finding for the sponsor — not a condition to work around quietly.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Under OSHA 29 CFR 1910.1030, the hepatitis B vaccine must be offered:",
+        "choices": [
+          "Only after an exposure incident",
+          "Free, within 10 working days of assignment to exposure work; declination must be in writing and can be reversed",
+          "At the employee's cost",
+          "Only to licensed barbers, not apprentices"
+        ],
+        "answerIndex": 1,
+        "rationale": "Free offer within 10 working days, 3-dose series, written declination, reversible.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An exposure incident includes:",
+        "choices": [
+          "Seeing blood across the room",
+          "A cut from a used blade, or blood contacting non-intact skin, eyes or mouth during work",
+          "A client mentioning illness",
+          "Touching a disinfected tool"
+        ],
+        "answerIndex": 1,
+        "rationale": "Exposure = specific contact of blood/OPIM with eyes, mouth, mucous membrane, non-intact skin, or a puncture.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Immediately after blood contacts your broken skin, you:",
+        "choices": [
+          "Finish the client first",
+          "Wash immediately with soap and water (flush eyes/mucous membranes 15 minutes), then report the same shift",
+          "Apply disinfectant solution to your skin",
+          "Wait to see if symptoms develop"
+        ],
+        "answerIndex": 1,
+        "rationale": "Wash/flush first, report same shift, document, evaluation follows.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A sharps container should be replaced when it is:",
+        "choices": [
+          "Half full",
+          "About ¾ full (at its fill line)",
+          "Completely full and blades are sticking out",
+          "A year old regardless of fill"
+        ],
+        "answerIndex": 1,
+        "rationale": "Close and replace at the fill line, about ¾ full — never overfilled, never reopened.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Contaminated laundry is handled by:",
+        "choices": [
+          "Shaking it out and sorting at the shop",
+          "Bagging at the point of use, gloved handling, no sorting or rinsing at the shop",
+          "Taking it home to wash",
+          "Rinsing it in the shampoo bowl"
+        ],
+        "answerIndex": 1,
+        "rationale": "Contaminated laundry is bagged where used and never sorted/rinsed on site.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: You find a used blade on the counter and cut yourself picking it up. Beyond first aid and reporting, the shop-level correct outcome is:",
+        "choices": [
+          "Nothing — accidents happen",
+          "The root cause is corrected (blades go directly to the sharps container) and the practice is re-briefed; reporting is treated as the system working",
+          "The apprentice is written up for carelessness",
+          "The blade is disinfected and reused"
+        ],
+        "answerIndex": 1,
+        "rationale": "Incidents drive system correction, not blame — and blades are never reused.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

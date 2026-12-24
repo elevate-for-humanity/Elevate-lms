@@ -1,0 +1,117 @@
+{
+  "slug": "barber-cutting-04-over-comb-and-classic-cuts",
+  "moduleSlug": "barber-hair-cutting-techniques",
+  "title": "Clipper-Over-Comb, Scissor-Over-Comb and the Classic Cuts",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "hourCategory": "Hair Cutting Theory, Tool Safety & Techniques",
+  "objectives": [
+    "Execute clipper-over-comb and scissor-over-comb with comb angle controlling length, using the comb as a travelling guide",
+    "Perform the classic taper and a flat top step-by-step, including flat-top comb and level checks",
+    "Detail a cut: line-up/edging geometry, neckline shapes (blocked, rounded, tapered) and around-ear arcs"
+  ],
+  "keyTerms": [
+    {
+      "term": "clipper-over-comb",
+      "definition": "Cutting hair held in a comb at a chosen angle with clippers run over the comb's teeth; the comb's distance from the head sets length — the blending technique for zones guards cannot grade."
+    },
+    {
+      "term": "scissor-over-comb",
+      "definition": "The same architecture with shears: comb lifts and holds, shears cut at the comb — slower, softer, and the classic barber finish for sides and tapers."
+    },
+    {
+      "term": "classic taper",
+      "definition": "The traditional cut: sides and back tapered smoothly from skin/short at the edges to longer at the ridge, top left longer and scissor-cut — executed mostly with over-comb work."
+    },
+    {
+      "term": "flat top",
+      "definition": "The level-topped cut: hair on top cut to a horizontal plane using a flat-top comb and clipper-over-comb, verified with a level sight-line from front and side."
+    },
+    {
+      "term": "line-up / edging",
+      "definition": "The sharpening of the hairline's geometry — front hairline, temples, around ears, neckline — with outliners/razor; lines follow and refine the natural hairline rather than redrawing it."
+    },
+    {
+      "term": "neckline shapes",
+      "definition": "Blocked (straight across, sharp corners), rounded (curved), or tapered (faded into the skin) — chosen with the client, considering growth-out: tapered grows out softest."
+    }
+  ],
+  "contentHtml": "<p>Over-comb work is where barbering stops being settings and becomes craft. In clipper-over-comb, the comb is the guard: it lifts a panel of hair and holds it at a distance from the head, and that distance — set by the comb's angle — is the length left. Roll the comb outward and you leave more; press it toward the head and you cut closer. The clipper runs upward over the comb's teeth in short, even passes while the comb travels slowly, so each pass takes a consistent bite. Scissor-over-comb runs the same architecture at a craftsman's pace: comb lifts and rolls, shears open-close at the comb's surface, point-first for softness. Both techniques blend the zones guards cannot grade — over the ridge, around prominences, into long tops — which is why the classic cuts are built from them.</p><p>The classic taper assembles everything: consultation and analysis; the top scissor-cut first (so its length governs the sides), worked in sections at the elevations of Lesson 2; sides and back tapered with scissor-over-comb or clipper-over-comb from the neckline upward, each pass leaving fractionally more than the one below; the ridge married by over-comb work at the horseshoe line; then detail. The flat top is the taper's geometric cousin: the top is cut to a true horizontal plane — flat-top comb held level, clipper-over-comb across it, checked by sighting from the front (both sides level) and the side (front-to-back plane true), with the corners squared or softened to the client's face. A flat top that is ⅛ inch high on one side reads as a mistake from across the street; the level checks are the service.</p><p>Detailing finishes what cutting started. The line-up refines the natural hairline — it does not redraw it: pushing a hairline back to manufacture straightness creates a line that fights regrowth within days and looks drawn-on by week two. Work with outliners using the corner of the blade for the front line and temple points, small arcs around the ears that follow the ear's curve without nicking the mastoid fold, and a neckline chosen with the client: blocked for a sharp, structured finish (and the most maintenance), rounded as the compromise, tapered for the softest grow-out. Finish with a razor pass on the neckline edges where appropriate — fresh blade, lather, with-grain — and the mirror check with the client, front and back, before the cape comes off.</p><h3>The procedure</h3><ol><li>Clipper-over-comb drill: on a mannequin side panel, hold the comb at three angles (close, medium, rolled out) and cut three zones; measure the three lengths left.</li><li>Scissor-over-comb drill: repeat one zone with shears, matching the clipper zone's length within 1/16 inch.</li><li>Cut a complete classic taper on a mannequin in service order: top first, sides/back over-comb, ridge blend, detail.</li><li>Cut a flat top: establish the plane with the flat-top comb, then verify level from front and side sight-lines and correct any ⅛-inch error.</li><li>Detail drill: line up a front hairline following its natural shape, arc both ears, and finish three neckline shapes (blocked, rounded, tapered) on practice panels.</li></ol><h3>Worked example</h3><p>Worked example — rescuing a pushed-back hairline. A client arrives with a hairline another barber squared aggressively, now growing out into a fuzzy second line below the drawn one. The repair is restraint: no new line is cut this visit; the edges are cleaned exactly at the natural hairline, the grow-out zone is blended with a short taper so the double line reads as texture, and the client is told plainly that the natural line returns in about 4–6 weeks of growth. The professional product here is patience, sold honestly — the alternative (re-drawing the line) restarts the same trap.</p><h3>Safety and scope</h3><p>Over-comb work puts blades at comb distance from skin and ears: keep the comb as the barrier it is designed to be, slow down around the ear and mastoid, and treat every razor finish under sharps and blood procedure. Never chase a hairline into the client's natural growth to satisfy a photo — geometry serves the head in the chair.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In clipper-over-comb, the length left is set primarily by:",
+        "choices": [
+          "The clipper's guard",
+          "The comb's distance/angle from the head as it holds the hair",
+          "Motor speed",
+          "How fast you move"
+        ],
+        "answerIndex": 1,
+        "rationale": "The comb is the guard — its angle and distance set the length.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A flat top is verified by:",
+        "choices": [
+          "The client's hat fit",
+          "Sighting the plane level from the front and the side with a flat-top comb",
+          "Measuring one spot in the middle",
+          "Using the longest guard"
+        ],
+        "answerIndex": 1,
+        "rationale": "Level is checked from two sight-lines; a ⅛-inch tilt reads from across the room.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The correct approach to a line-up is to:",
+        "choices": [
+          "Redraw the hairline straighter than nature made it",
+          "Refine and sharpen the natural hairline without pushing it back",
+          "Shave the hairline back ½ inch for crispness",
+          "Use the razor for the whole front line freehand"
+        ],
+        "answerIndex": 1,
+        "rationale": "Line-ups refine the natural line; pushed-back lines fight regrowth within days.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Of the three neckline shapes, the one that grows out softest is:",
+        "choices": [
+          "Blocked",
+          "Rounded",
+          "Tapered",
+          "Squared"
+        ],
+        "answerIndex": 2,
+        "rationale": "Tapered necklines fade into skin and grow out softest; blocked needs the most upkeep.",
+        "type": "recall"
+      },
+      {
+        "prompt": "CALCULATION: Your scissor-over-comb zone must match a clipper zone that left ⅜ inch. Your first scissor pass leaves 7/16 inch. You are off by:",
+        "choices": [
+          "1/16 inch — one more light pass at a slightly closer comb angle",
+          "1/8 inch",
+          "1/4 inch",
+          "Nothing — they match"
+        ],
+        "answerIndex": 0,
+        "rationale": "7/16 − 6/16 (⅜) = 1/16 inch — correct with a closer comb angle on the next pass.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "SCENARIO: A client demands a hairline pushed back to match a celebrity photo, against his natural line. You:",
+        "choices": [
+          "Do it — the client is always right",
+          "Explain the grow-out trap (a fuzzy double line within days, full return in 4–6 weeks), offer the sharpest version of his natural line, and let him decide with the facts",
+          "Refuse the whole haircut",
+          "Do it but charge more"
+        ],
+        "answerIndex": 1,
+        "rationale": "Advise honestly with the regrowth facts, offer the best natural-line version, then respect the informed decision.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

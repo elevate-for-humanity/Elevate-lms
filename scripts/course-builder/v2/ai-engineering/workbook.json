@@ -1,0 +1,576 @@
+{
+  "title": "AI Engineering Workbook v2",
+  "slug": "ai-engineering-workbook-v2",
+  "sections": [
+    {
+      "sectionNumber": 1,
+      "title": "What AI Systems Are: Models, Data, and Inference",
+      "unit": "AI & Machine Learning Foundations",
+      "pdfPage": 1,
+      "lessonSlug": "ai-v2-01-what-ai-systems-are",
+      "teaching": "Every AI product you will ever debug is four systems wearing one coat: data, a trained model, an inference runtime, and your own surrounding software. This section fixes the vocabulary \u2014 model, training, inference, parameter, token \u2014 and the habit that separates engineers from prompt-tinkerers: run the cost arithmetic before you build. A feature that costs $0.001 per call and one that costs $0.10 per call are different businesses, and the difference is visible in a five-line Python function before a single API key exists. Keep the failure-surface map beside you all course: when output is wrong, your first job is to name the stage that produced the wrongness, because each stage has a different fix and a different owner.",
+      "prompts": {
+        "explain": "Explain, with one concrete example each, why a correction a user types into a chatbot does not change the model's weights, and name the three application-layer places (prompt, stored examples, retrieval index) where that correction can actually be persisted.",
+        "checklist": [
+          "I can define model, training, inference, parameter, and token without notes",
+          "I ran the cost estimator for a 100,000-call workload and recorded both per-call and total cost",
+          "I classified three real systems (spam filter, ticket classifier, chat assistant) as rule-based, classical ML, or LLM, with a reason for each",
+          "I listed one failure per system stage and the log evidence that would identify it"
+        ],
+        "practice": "Write and run the inference cost estimator from the lesson, then re-run it with your prompt doubled in length. Record which price lever (input vs output tokens) dominates your scenario and one design change that reduces it.",
+        "scenario": "A manager asks you to 'just use the biggest AI model' to sort expense receipts into 8 fixed categories, with an audit trail for finance. Write the reply you would send: what you recommend instead, and the two measurable reasons (score calibration and per-call cost) behind it."
+      }
+    },
+    {
+      "sectionNumber": 2,
+      "title": "How Large Language Models Work: Tokens, Training, and Prediction",
+      "unit": "AI & Machine Learning Foundations",
+      "pdfPage": 2,
+      "lessonSlug": "ai-v2-02-how-llms-work",
+      "teaching": "One sentence carries this whole lesson: a large language model predicts the next token. Fluency, versatility, and hallucination are all the same fact viewed from different sides. This section makes the machinery usable \u2014 embeddings as meaning-geometry you will build retrieval on in Module 5, attention as the reason long prompts quietly degrade, the context window as a hard budget you must engineer inside, and temperature as a variety dial that never touches truthfulness. Engineers who internalise the prediction objective stop asking 'why did the AI lie?' and start asking the productive question: 'what grounding and verification did I fail to build around a prediction engine?' That question is the spine of Modules 3 and 7.",
+      "prompts": {
+        "explain": "Explain to a non-technical manager why the same system that writes an excellent product description can also invent a nonexistent court case, using only the idea of next-token prediction \u2014 no jargon beyond token and predict.",
+        "checklist": [
+          "I can state the LLM training objective in one sentence",
+          "I tokenised a real document and compared its size with a stated context window",
+          "I chose a temperature for an extraction task and for a brainstorming task and justified each by who consumes the output",
+          "I rewrote a long prompt so the critical instruction sits at the start or end, not the middle"
+        ],
+        "practice": "Take a prompt you have used before, count its tokens, then produce two versions: one at effective temperature 0 settings for machine-parsed output and one configured for human-judged brainstorming. Note in writing what changed and what deliberately did not.",
+        "scenario": "A client wants one chatbot setting that is 'both maximally creative and perfectly consistent for legal summaries'. Explain why no such setting exists, which of the two properties a legal summary actually needs, and what you will configure."
+      }
+    },
+    {
+      "sectionNumber": 3,
+      "title": "Learning Paradigms: Supervised, Unsupervised, and Reinforcement Learning",
+      "unit": "AI & Machine Learning Foundations",
+      "pdfPage": 3,
+      "lessonSlug": "ai-v2-03-ml-learning-paradigms",
+      "teaching": "Paradigms are just a sorting question: what feedback does the learner get? Labels mean supervised learning, no labels mean unsupervised structure-finding, and rewards over sequences of actions mean reinforcement learning. This section adds the two disciplines that keep supervised work honest \u2014 matching the metric family to the output type (categories versus numbers) and detecting overfitting with a held-out test set the model never sees during training. It closes with the decision you will make most often in practice: train a narrow model, or adapt a foundation model by prompting first and measuring. Prompt-first is not laziness; it is how you get a baseline in an afternoon that every heavier, costlier approach must beat to justify itself.",
+      "prompts": {
+        "explain": "Explain overfitting to a colleague using the homework metaphor from the lesson, then state the two standard controls (simplify/regularise; more or cleaner data) and why neither can be verified without a held-out test set.",
+        "checklist": [
+          "I classified five example problems by paradigm from their feedback structure alone",
+          "I stated classification vs regression for each supervised example before naming a metric",
+          "I explained the 0.99 train / 0.71 held-out gap as overfitting without notes",
+          "I wrote a prompt-first baseline plan for one real task and named the score a trained model would have to beat"
+        ],
+        "practice": "Using the lesson's scikit-learn skeleton, describe (in code comments and a short paragraph) exactly where the held-out set is created, where it is used, and one change you would make if the train/held-out gap exceeded 15 points.",
+        "scenario": "A vendor pitches a custom-trained model for $40,000 to draft routine appointment reminders, a task a prompted foundation model already handles at 94% acceptance in your pilot. Write your recommendation and the evidence standard the vendor's model must meet."
+      }
+    },
+    {
+      "sectionNumber": 4,
+      "title": "Checkpoint: AI & Machine Learning Foundations",
+      "unit": "AI & Machine Learning Foundations",
+      "pdfPage": 4,
+      "lessonSlug": "ai-v2-m1-checkpoint",
+      "teaching": "The Module 1 checkpoint is a retrieval exercise, not a formality: system anatomy, LLM mechanics, and learning paradigms are the vocabulary every later module spends. Before you attempt it, close the lessons and write out \u2014 from memory \u2014 the four parts of an AI system, the one-sentence training objective of an LLM, and the three paradigms with one example each. Where your from-memory version is thin is exactly where the checkpoint will find you. After scoring, use each missed question's rationale as a pointer back to its lesson and re-study that section before retaking; a checkpoint passed by guessing teaches nothing and the capstone will collect the debt.",
+      "prompts": {
+        "explain": "Explain the difference between training and inference to a new hire, and why confusing them leads to a wrong promise to a client about a chatbot 'learning from our corrections'.",
+        "checklist": [
+          "I wrote the four system parts from memory before opening the checkpoint",
+          "I stated the LLM training objective in one sentence from memory",
+          "I gave one example per learning paradigm from memory",
+          "After scoring, I re-studied the lesson behind every missed question"
+        ],
+        "practice": "Run one inference-cost estimate and one paradigm classification for a system of your choosing, and file both workings in your workbook evidence folder for the capstone portfolio.",
+        "scenario": "Your checkpoint score is 70% with misses concentrated in cost arithmetic and overfitting. Write your remediation plan: which lessons you will redo, in what order, and what evidence will show the gap is closed before you retake."
+      }
+    },
+    {
+      "sectionNumber": 5,
+      "title": "Python Core for AI Work: Data Structures, Functions, and Environments",
+      "unit": "Python for AI Engineering",
+      "pdfPage": 5,
+      "lessonSlug": "ai-v2-04-python-core-for-ai",
+      "teaching": "Python fluency for AI work is not algorithmic cleverness; it is calm, defensive data plumbing. This section drills the four structures that carry API-shaped data, the small-function discipline (type hints, docstrings, deliberate exceptions), traceback reading from the bottom up, and the environment habit \u2014 venv plus pinned requirements.txt \u2014 that makes your work reproducible on any machine. The clean() pattern in the lesson, which validates each record, keeps the good, and counts the dropped, will reappear in data pipelines, evaluation harnesses, and the capstone. Master it here where the data is small and the mistakes are cheap.",
+      "prompts": {
+        "explain": "Explain why record.get('score') with validation is safer than record['score'] in a pipeline over model output, and what your code should do with the records that fail validation (and why silently ignoring them is also wrong).",
+        "checklist": [
+          "I created a venv and installed from a pinned requirements.txt",
+          "I can write clean() from memory, including the drop counter",
+          "I read a real traceback bottom-up and named the exception, line, and offending value",
+          "I wrote a list comprehension that transforms and filters in one expression"
+        ],
+        "practice": "Extend the lesson's clean() function: also reject records whose text is empty after stripping whitespace, and add a dropped_reasons dict counting each rejection cause separately. Run it on the lesson data plus two malformed records you invent.",
+        "scenario": "A teammate says 'it works on my machine' after their script fails on yours with a pandas version error. Write the two commands and the one file that end this class of problem permanently, and explain why each is needed."
+      }
+    },
+    {
+      "sectionNumber": 6,
+      "title": "Working with Data in Python: NumPy and pandas",
+      "unit": "Python for AI Engineering",
+      "pdfPage": 6,
+      "lessonSlug": "ai-v2-05-numpy-pandas",
+      "teaching": "pandas and NumPy are the workbench on which every later evaluation in this course is built. This section fixes the profiling ritual \u2014 shape, dtypes, missing counts, describe() \u2014 that must precede any transformation, the vectorisation habit that replaces numeric loops with compiled array operations, and the groupby pattern that turns raw predictions into per-group reports. That last skill matters beyond convenience: an aggregate metric can hide a segment your system fails, and finding that segment is a professional obligation you will formalise as a deployment gate in Module 7. Every cleaning decision you make here gets written down; undocumented cleaning is indistinguishable from data tampering.",
+      "prompts": {
+        "explain": "Explain split-apply-combine (groupby) using the per-segment accuracy report: what is split, what is applied, what is combined \u2014 and why the resulting table can change a deployment decision that the overall accuracy would have waved through.",
+        "checklist": [
+          "I profiled a CSV: shape, dtypes, missing counts, describe()",
+          "I replaced a numeric Python loop with a vectorised NumPy operation",
+          "I produced a per-group accuracy table with groupby",
+          "I wrote a data-quality note listing every transformation with counts and reasons"
+        ],
+        "practice": "Load a CSV of your choosing, run the full profiling pass, fix one dtype problem and one missing-value problem, and export the cleaned file together with its data-quality note.",
+        "scenario": "Your model's overall accuracy is 91% and launch is Friday, but one region sits at 63% on 1,800 records. Write the message you send the launch owner: the finding, the risk, and your recommendation."
+      }
+    },
+    {
+      "sectionNumber": 7,
+      "title": "Calling APIs and Writing Structured, Tested Python",
+      "unit": "Python for AI Engineering",
+      "pdfPage": 7,
+      "lessonSlug": "ai-v2-06-apis-and-structured-code",
+      "teaching": "This section covers the unglamorous skills that decide whether AI features survive contact with production: authenticated HTTP calls with timeouts, status-code discipline, exponential backoff with jitter for transient failures, fast failure for fatal ones, unit tests with pytest \u2014 and above all, key hygiene. An API key in source code is the single most common self-inflicted AI security incident, and the rule admits no exceptions: environment variables only, .env in .gitignore, any exposed key rotated immediately. The retry skeleton in the lesson is the same one your LLM clients in Module 4 will use, so build it properly now.",
+      "prompts": {
+        "explain": "Explain the difference between a fatal and a transient API failure, give one status code for each, and justify the different handling (fail fast vs backoff) in terms of what retrying can and cannot change.",
+        "checklist": [
+          "My API key loads from an environment variable and .env is gitignored",
+          "Every request in my code has an explicit timeout",
+          "My retry loop backs off with jitter on 429/5xx/timeout and fails fast on 400/401/404",
+          "My pytest file covers happy path, boundary, and malformed input"
+        ],
+        "practice": "Implement the lesson's call_api against a public test endpoint (or a local stub), then write pytest cases for a transformation function of your choice covering the three required case types. Show the test run output.",
+        "scenario": "You inherit a repo and find a live provider key hard-coded in a committed file from three months ago. Write the incident steps in order: what you do in the first hour, and what repo changes prevent a repeat."
+      }
+    },
+    {
+      "sectionNumber": 8,
+      "title": "Checkpoint: Python for AI Engineering",
+      "unit": "Python for AI Engineering",
+      "pdfPage": 8,
+      "lessonSlug": "ai-v2-m2-checkpoint",
+      "teaching": "The Module 2 checkpoint checks the working habits, not just the syntax: defensive transformation, profiling, per-group reporting, key hygiene, status-code discipline, backoff, and tests that include boundaries and malformed input. Rehearse by re-running your Lesson 4\u20136 code cold: rebuild the environment from requirements.txt in a fresh shell, run the pytest suite, and reproduce the per-segment report. Any step you cannot reproduce from your own files is a gap the checkpoint \u2014 or worse, the capstone \u2014 will expose. Fix gaps at the lesson level using the rationales as your map. Keep the three artefacts from this section together \u2014 the split script, the hand-worked confusion matrix, and the threshold decision with its cost reasoning \u2014 because the capstone evidence pack will ask for exactly this chain, and reconstructing it later from memory produces numbers nobody can verify.",
+      "prompts": {
+        "explain": "Explain how the three Module 2 skills chain together in one real pipeline: pandas profiling finds the data problem, defensive Python contains it, and the API discipline delivers the result \u2014 name the exact step where each skill fires.",
+        "checklist": [
+          "I rebuilt my environment from requirements.txt in a fresh shell",
+          "My pytest suite passes, including boundary and malformed cases",
+          "I reproduced the per-segment groupby report from my own code",
+          "No key exists anywhere in my code files \u2014 I grepped to prove it"
+        ],
+        "practice": "Grep your project for your API key's variable name and for the string 'sk-' or 'Bearer ' followed by a literal; record the (empty) results, then run your full test suite and file the output as checkpoint evidence.",
+        "scenario": "Before a checkpoint retake you discover your dropped-row count doubled after a provider update changed its response shape. Write what you check first, and why the drop counter \u2014 not a crash \u2014 was the thing that saved this pipeline."
+      }
+    },
+    {
+      "sectionNumber": 9,
+      "title": "Data Pipelines and Data Quality: Garbage In, Measured",
+      "unit": "Data Handling & Evaluation",
+      "pdfPage": 9,
+      "lessonSlug": "ai-v2-07-data-pipelines-quality",
+      "teaching": "Data quality is measured, not vibed. This section builds your scorecard habit \u2014 completeness, validity, duplication, label agreement \u2014 and names the two counterfeits of success: leakage, where the answer hides inside the input, and train/serve skew, where training and live data quietly differ in form. The label-agreement ceiling deserves special attention: when trained humans agree 85% of the time, the labels contain noise no model can honestly beat, and the correct engineering move is fixing the labelling guide, not buying a bigger model. Validation gates live at the ingest boundary, violators go to quarantine as evidence, and a rising quarantine rate is your earliest drift alarm.",
+      "prompts": {
+        "explain": "Explain data leakage using the escalation-note example, then describe the feature-availability audit question that catches leakage before training: the exact question, asked of every feature, in one sentence.",
+        "checklist": [
+          "I computed a four-part scorecard with the arithmetic shown",
+          "I ran a feature-availability audit and flagged any field that cannot exist at prediction time",
+          "My validation function returns violations and quarantines rather than deleting",
+          "I stated the label-agreement ceiling for a dataset and what accuracy demand it makes honest"
+        ],
+        "practice": "Write validate functions for a dataset of your choice covering at least four rules including one leakage guard, run the scorecard, and report the rates with one corrective action per failing rate.",
+        "scenario": "Your model's test accuracy is 99% and the demo dazzles, but you spot a feature that is only populated after the outcome is known. Write the message to your lead: the finding, why the 99% is fiction, and the re-test you propose."
+      }
+    },
+    {
+      "sectionNumber": 10,
+      "title": "Train/Test Splits and Classification Metrics: Precision, Recall, F1",
+      "unit": "Data Handling & Evaluation",
+      "pdfPage": 10,
+      "lessonSlug": "ai-v2-08-splits-metrics",
+      "teaching": "This is the arithmetic heart of the course, and it is deliberately worked by hand: a confusion matrix of TP 30, FP 20, FN 10, TN 940 yields accuracy 97%, precision 0.60, recall 0.75, F1 0.667 \u2014 four numbers, four stories, and the right one to govern is chosen by the cost of each error type, not by which number looks best. The section also shows the fraud accuracy hides: a classifier that flags nothing scores 96% on imbalanced data while catching zero fraud. Splits come first and stay stratified, validation tunes, and the test set testifies exactly once. Your capstone evaluation will be graded against this procedure, step for step.",
+      "prompts": {
+        "explain": "Explain why the flag-nothing classifier's 96% accuracy is a true number and a false claim at the same time, and which two metrics expose it instantly.",
+        "checklist": [
+          "I computed accuracy, precision, recall, and F1 from raw counts by hand and matched the code output",
+          "I can state the distinct job of train, validation, and test sets in one sentence each",
+          "I chose a governing metric for a scenario from stated error costs, in writing",
+          "I explained what moving a decision threshold trades against what"
+        ],
+        "practice": "Invent a confusion matrix for a content-moderation classifier where a missed violation costs 20\u00d7 a false alarm. Compute all four metrics, state the governing metric, and say which direction you would move the threshold and what it will cost the other metric.",
+        "scenario": "A vendor reports '97% accurate' for a fraud tool but will not share a confusion matrix. Write the three questions you ask before the pilot proceeds, and what each answer would tell you."
+      }
+    },
+    {
+      "sectionNumber": 11,
+      "title": "Evaluating LLM Output: Test Sets, Rubrics, and Error Analysis",
+      "unit": "Data Handling & Evaluation",
+      "pdfPage": 11,
+      "lessonSlug": "ai-v2-09-evaluating-llm-output",
+      "teaching": "LLM output has no single correct string, so evaluation becomes a layered discipline: a fixed golden set re-run whole after every change, programmatic checks on 100% of outputs, rubric scoring for judgement calls, human sampling as ground truth, and an LLM-as-judge only after it proves at least 90% agreement with humans on a validation sample. The engine of improvement is error analysis \u2014 reading every failure, clustering it, and fixing the largest cluster at its owner layer instead of re-rolling the prompt dice. And every reported rate carries its denominator: 19/20 and 190/200 are both '95%' and are not the same evidence. This is the evaluation method your capstone will be graded with.",
+      "prompts": {
+        "explain": "Explain why a golden set must be re-run in full after every prompt change, using the word regression precisely, and why testing only the cases you just fixed guarantees you will ship breakage you cannot see.",
+        "checklist": [
+          "My golden set has at least 50 cases with expected properties written per case",
+          "Programmatic checks run on 100% of outputs in my harness",
+          "I validated any judge against human scores and recorded the agreement rate",
+          "I clustered a real failure set and ranked fixes by frequency \u00d7 severity"
+        ],
+        "practice": "Build a 12-case mini golden set for a summarisation feature with must-contain, must-not-contain, and max-words properties; run the lesson's exact_checks against outputs you generate, and write the cluster table for the failures.",
+        "scenario": "Your acceptance rate rose from 88% to 96% after a prompt rewrite, but a customer complaint shows a previously-passing refund case now fails. Explain what process step was skipped and the rule you will follow for every future change."
+      }
+    },
+    {
+      "sectionNumber": 12,
+      "title": "Checkpoint: Data Handling & Evaluation",
+      "unit": "Data Handling & Evaluation",
+      "pdfPage": 12,
+      "lessonSlug": "ai-v2-m3-checkpoint",
+      "teaching": "Module 3's checkpoint certifies the evaluation discipline the rest of the course \u2014 and your capstone grade \u2014 depends on: scorecards before models, splits with separate jobs, confusion-matrix arithmetic done by hand, and golden-set evaluation with clustered error analysis. Rehearse the arithmetic until it is boring: given any four counts you should produce accuracy, precision, recall, and F1 without hesitation, and given any scenario you should name the governing metric from its error costs. If a rationale surprises you, that is the lesson to reopen before retaking. Treat this section's reliability one-pager as a living document: every incident, near-miss, and fallback descent updates it, and the version you submit with the capstone should show at least one revision driven by something the system actually did in testing.",
+      "prompts": {
+        "explain": "Explain the full evaluation procedure for a new classifier end to end \u2014 split, train, tune, testify \u2014 naming which dataset each decision is allowed to touch and what contamination means at each step.",
+        "checklist": [
+          "I can produce all four metrics from any confusion matrix by hand",
+          "I can state the label-agreement ceiling argument in one breath",
+          "I can name the owner layer (prompt, retrieval, rubric, policy) for a given failure cluster",
+          "I always report acceptance rates with their denominators"
+        ],
+        "practice": "Take any published confusion matrix (or invent one with imbalanced classes), compute the four metrics, then write the one-paragraph evaluation report \u2014 rate, denominator, governing metric, top failure cluster \u2014 as you would send it to a launch owner.",
+        "scenario": "A launch review shows 97% accuracy, no confusion matrix, and a test set the team 'also used for prompt tuning'. Write your objection in three sentences: what is unproven, why, and what you require before launch."
+      }
+    },
+    {
+      "sectionNumber": 13,
+      "title": "Prompt Patterns: Instructions, Few-Shot Examples, and Structured Output",
+      "unit": "Prompt Engineering & LLM Application Development",
+      "pdfPage": 13,
+      "lessonSlug": "ai-v2-10-prompt-patterns",
+      "teaching": "Prompts in production are structured documents, not paragraphs of wishes: role, task, context, constraints, output contract, examples \u2014 each part with one job, so a failure can be isolated to the part that owns it. This section teaches few-shot selection from your error analysis (including the one edge case that carries the real lesson), the token tuition examples charge on every call, and the contract discipline that makes LLM output a component instead of a hope: a JSON schema your code validates, one repair retry, and a dead-letter path for the residue. Debug by changing one part and re-running the golden set; wholesale rewrites destroy the evidence of what worked.",
+      "prompts": {
+        "explain": "Explain the six named parts of a production prompt and, for a format failure, a factual failure, and a tone failure, name the part you would operate on first for each \u2014 and why the other parts are innocent until proven otherwise.",
+        "checklist": [
+          "My prompts are written in named parts with no decorative text",
+          "My few-shot set includes one edge case drawn from real failures",
+          "Every structured output is schema-validated in code with one repair retry",
+          "I can state the per-call token cost of my examples at production volume"
+        ],
+        "practice": "Take the invoice extractor from the lesson and break it deliberately: remove the null constraint and run it on an invoice with no due date. Record the failure, restore the constraint, and show the before/after outputs as evidence.",
+        "scenario": "A colleague's fix for every prompt problem is adding 'IMPORTANT: be very careful and accurate' in capitals. Explain, using attention and the parts anatomy, why this does nothing measurable, and what you would change instead for a format failure."
+      }
+    },
+    {
+      "sectionNumber": 14,
+      "title": "Building LLM Features: API Integration, Streaming, and Cost Control",
+      "unit": "Prompt Engineering & LLM Application Development",
+      "pdfPage": 14,
+      "lessonSlug": "ai-v2-11-llm-api-integration",
+      "teaching": "Integration is where earlier disciplines compose: one function boundary hiding the provider, Module 2's timeout/backoff/key hygiene inside it, Module 4's prompt anatomy feeding it, and validation gating everything that leaves it. This section adds streaming judgement (human eyes yes, irreversible actions never), the cost ledger that produces the only honest unit number \u2014 cost per successful task, failures included \u2014 and the three levers in order of return: trim, route, cache. Model routing deserves emphasis: measuring a small model on your golden set and routing the easy majority to it is routinely worth more than every other optimisation combined.",
+      "prompts": {
+        "explain": "Explain cost per successful task to a finance colleague: why cost per call understates the truth, what two hidden spends it folds back in (retries and validation failures), and how the ledger produces the honest number.",
+        "checklist": [
+          "Provider SDK calls exist in exactly one function per feature in my code",
+          "My ledger logs feature, model, tokens in/out, and success for every call",
+          "I measured a smaller model on the golden set before deciding routing",
+          "Budget alerts are set at 50%, 80%, and 100% of the feature budget"
+        ],
+        "practice": "Add a ledger and exact-match cache to a working LLM function, run 20 calls with 5 deliberate repeats, and report: cache hit rate, total spend, and cost per successful task with the arithmetic shown.",
+        "scenario": "Traffic triples after a launch and the monthly budget will exhaust on day 19. Write the plan you send your lead, ordered by the three levers, with the measurement you will run before each lever ships."
+      }
+    },
+    {
+      "sectionNumber": 15,
+      "title": "Reliability in LLM Applications: Validation, Retries, and Fallbacks",
+      "unit": "Prompt Engineering & LLM Application Development",
+      "pdfPage": 15,
+      "lessonSlug": "ai-v2-12-reliability-guardrails",
+      "teaching": "Reliability is what your feature does on the model's bad days, and this section builds the machinery: the five-stage output chain (parse, schema, semantics, one repair, dead-letter), three distinct retry policies for three distinct failure classes, a fallback ladder designed before launch with a pre-scored alternate model and an honest human rung, apportioned timeout budgets, circuit breakers, and idempotency for any action a retry could repeat. The distinction that does the most work is semantic validation: output can be perfectly well-formed and wrong, and only checking it against the source \u2014 totals against line items, citations against documents \u2014 catches that class.",
+      "prompts": {
+        "explain": "Explain why a semantic failure must not be retried with the identical prompt, and describe the fallback ladder you would design for an invoice-extraction feature, rung by rung, with the entry condition for each.",
+        "checklist": [
+          "My output chain includes a semantic validation stage, not just schema",
+          "Transport, malformed-output, and semantic failures have three different written policies",
+          "My fallback model was scored on the golden set before it entered the ladder",
+          "Every action a retry could repeat carries a deduplication key"
+        ],
+        "practice": "Extend the lesson's handle_output with a circuit breaker: count failures in a rolling window of 20 calls and open the breaker for 60 seconds at 10 failures, returning a sentinel that routes callers to the fallback rung. Test it with a stub that always fails.",
+        "scenario": "During a provider outage your feature's retries tripled the load and your own service fell over, though the provider recovered in 20 minutes. Write the post-incident paragraph: the mechanism, and the two design changes (breaker, budget) that prevent a repeat."
+      }
+    },
+    {
+      "sectionNumber": 16,
+      "title": "Checkpoint: Prompt Engineering & LLM Application Development",
+      "unit": "Prompt Engineering & LLM Application Development",
+      "pdfPage": 16,
+      "lessonSlug": "ai-v2-m4-checkpoint",
+      "teaching": "Module 4's checkpoint verifies that prompt craft and production discipline have fused: anatomy-driven debugging, contracts enforced in code, honest unit costs, routing measured on the golden set, and reliability machinery designed before the incident. Rehearse by tracing one feature end to end on paper \u2014 prompt parts, validation chain, retry policies, fallback ladder, timeout budget, ledger fields \u2014 and check each element exists in your lab code, not only in your notes. The capstone grades exactly this trace on a system you build yourself. Your debrief is also rehearsal for the capstone design review, where reviewers will press the same decisions in person; the clearer the written reasoning is here, the less any later defence depends on memory or confidence.",
+      "prompts": {
+        "explain": "Explain the trim/route/cache levers in order of usual return, and for one feature you know, estimate which lever returns most and what measurement would prove it before you ship the change.",
+        "checklist": [
+          "I can trace one feature through prompt, validation chain, retries, ladder, and ledger without notes",
+          "My fallback model has a recorded golden-set score",
+          "My cost reporting uses cost per successful task",
+          "My timeout budget is written down and apportioned across rungs"
+        ],
+        "practice": "Write the reliability one-pager for your lab feature: output chain stages, three retry policies, fallback ladder with entry conditions, timeout budget, breaker threshold. File it as capstone evidence.",
+        "scenario": "A prompt rewrite improves tone scores but JSON validity falls from 99% to 93%. Using the parts anatomy and the golden set, write your diagnosis path: which part you suspect, which run proves it, and what you will not do (rewrite everything)."
+      }
+    },
+    {
+      "sectionNumber": 17,
+      "title": "Embeddings and Vector Search: Meaning as Geometry",
+      "unit": "Retrieval Systems & Vector Data",
+      "pdfPage": 17,
+      "lessonSlug": "ai-v2-13-embeddings-vector-search",
+      "teaching": "Retrieval quality is a ceiling on everything downstream: the generator cannot use a chunk it never saw. This section makes embeddings operational \u2014 cosine similarity computed by hand once so the geometry is never magic again \u2014 and turns chunking from a guess into a measured decision (300\u2013800 tokens, 10\u201320% overlap, structure first, metadata always). recall@k on a labelled query set is the governing metric, evaluated separately from generation so a retrieval miss is never misdiagnosed as a prompting failure. The failure trio \u2014 embedding-version mismatch, exact-string blindness cured by hybrid search, and the stale index \u2014 accounts for most real-world RAG disappointments.",
+      "prompts": {
+        "explain": "Explain why recall@k is a ceiling on answer quality, using the 34-of-40 example, and why that fact forces retrieval and generation to be evaluated separately with different fix owners.",
+        "checklist": [
+          "I computed a cosine similarity by hand and matched the code",
+          "My chunks carry title, section, date, and source ID metadata",
+          "I measured recall@10 on a labelled query set of at least 30 questions",
+          "My design states how index updates retire superseded document versions"
+        ],
+        "practice": "Chunk a real multi-section document two ways (200-token and 600-token chunks, both with 15% overlap), run five questions against each, and report which chunking wins on recall@5 and on answer completeness \u2014 with one question where the loser fails visibly.",
+        "scenario": "After a policy update, the assistant quotes both the old and new refund windows in one answer. Name the failure class, the metadata that should have prevented it, and the indexing change you will make."
+      }
+    },
+    {
+      "sectionNumber": 18,
+      "title": "RAG Architecture: Chunking, Retrieval, and Grounded Generation",
+      "unit": "Retrieval Systems & Vector Data",
+      "pdfPage": 18,
+      "lessonSlug": "ai-v2-14-rag-architecture",
+      "teaching": "RAG assembles Lesson 13's parts into the architecture you will build in the capstone: ingest, chunk, embed, index, retrieve, rerank, generate under a grounded contract, cite, and log. The diagnostic habit is mechanical \u2014 print the retrieved chunks beside any wrong answer and ask whether the right chunk was present \u2014 because retrieval failures and generation failures have different owners and different fixes. The grounded prompt's three clauses (sources only, honest abstention, conflict rule) are what make an assistant deployable, and groundedness, audited claim by claim against a bar set before launch, is its governing metric. Choose RAG for fresh, citable knowledge; fine-tuning shapes behaviour, not facts.",
+      "prompts": {
+        "explain": "Explain the abstention clause to a product manager who calls it 'the bot refusing to help': what the alternative behaviour is, what one invented refund policy costs, and what path the abstaining user is routed to instead.",
+        "checklist": [
+          "My RAG logs retrieved chunk IDs with every answer",
+          "My grounded prompt contains all three clauses verbatim in effect",
+          "I audited groundedness on a 50-answer sample, claim by claim",
+          "My design note justifies RAG vs fine-tuning vs stuffing from stated requirements"
+        ],
+        "practice": "Run the abstention path deliberately: ask your RAG system three questions its corpus does not cover and three it does. Record abstention behaviour on the first set and citation completeness on the second.",
+        "scenario": "Groundedness is 92.5% against a 95% bar, and unsupported claims cluster on comparison questions blending two products' attributes. Write your fix plan: the two candidate causes, the test that distinguishes them, and the re-audit that proves the fix."
+      }
+    },
+    {
+      "sectionNumber": 19,
+      "title": "Checkpoint: Retrieval Systems & Vector Data",
+      "unit": "Retrieval Systems & Vector Data",
+      "pdfPage": 19,
+      "lessonSlug": "ai-v2-m5-checkpoint",
+      "teaching": "Module 5's checkpoint certifies the retrieval discipline: geometry you can compute, chunking you can justify, recall you can measure, and grounded generation with citations, abstention, and claim-level audits. Rehearse the diagnostic split until it is automatic \u2014 chunk absent means retrieval, chunk present but contradicted means generation \u2014 because the capstone's debugging, and its grading, follow that split exactly. Recompute one cosine and one recall@k by hand before you begin. The red-team record from this section belongs in the evidence pack unedited \u2014 probes that got through, and the controls added afterwards, are stronger evidence of engineering maturity than a clean sheet that suggests the probes were never really adversarial.",
+      "prompts": {
+        "explain": "Explain the full RAG pipeline in stage order, naming each stage's characteristic failure mode and the log or metric that exposes it.",
+        "checklist": [
+          "I can compute cosine similarity and recall@k by hand",
+          "I can state the three grounded-prompt clauses from memory",
+          "I know my system's groundedness number and its bar",
+          "I can justify RAG vs fine-tuning vs stuffing for a stated requirement"
+        ],
+        "practice": "Produce a one-page architecture note for a RAG system over a document set you know: chunking parameters, metadata, k values, rerank decision, abstention threshold, groundedness bar \u2014 each with a one-line justification.",
+        "scenario": "Your RAG assistant's answers are fluent, cited, and 8% wrong \u2014 and every wrong answer's citation points to a chunk that does not support the claim. Name the metric that catches this, why ordinary accuracy checks missed it, and your audit procedure."
+      }
+    },
+    {
+      "sectionNumber": 20,
+      "title": "Simulation Lab: AI Engineering Workflow Decisions",
+      "unit": "Agents, Tooling & Workflow Automation",
+      "pdfPage": 20,
+      "lessonSlug": "ai-v2-15-workflow-lab-simulation",
+      "teaching": "The workflow lab converts five modules of procedure into judgement under story pressure. Its scenarios are assembled from the course's own defect catalogue \u2014 leakage, tuned test sets, absent abstention, unvalidated irreversible actions, numbers without denominators \u2014 dressed in workplace clothing. Approach each decision by naming the owning stage first, following the irreversibility gradient for checkpoint placement, and interrogating every number's construction. Your workbook debrief of two decisions, one sound and one corrected, is the portfolio artefact: it demonstrates the reasoning, which is the actual professional product.",
+      "prompts": {
+        "explain": "Explain the irreversibility gradient as a checkpoint-placement rule: order the steps of an appointment-booking workflow (draft message, check calendar, send invitation, charge card, delete old booking) and place checkpoints with a reason per placement.",
+        "checklist": [
+          "I completed every scenario branch in the workflow lab, not just the first ending",
+          "I named the owning stage before each decision",
+          "I noted my two debrief decisions while they were fresh",
+          "I can state why a prompt sentence is not a guardrail"
+        ],
+        "practice": "Write the workbook debrief now: one decision you made correctly with your reasoning, and one the feedback corrected \u2014 quoting the feedback and naming the lesson whose standard decided it.",
+        "scenario": "In the lab, a manager character pressures you to ship because 'the demo went great'. Write the reply you practised: the two pieces of evidence you require, and the course standard each comes from."
+      }
+    },
+    {
+      "sectionNumber": 21,
+      "title": "Agents and Tool Use: Planning, Function Calling, and Control Loops",
+      "unit": "Agents, Tooling & Workflow Automation",
+      "pdfPage": 21,
+      "lessonSlug": "ai-v2-16-agents-tool-use",
+      "teaching": "Agents multiply everything \u2014 capability, cost, and failure \u2014 by the number of loop turns, and this section teaches the arithmetic and the constraints that keep them professional: compounding success (0.95^10 \u2248 60%) forcing short plans and milestone verification; tools as contracts with schemas, validated arguments, and least-privilege permissions; destructive tools behind human gates; step and spend budgets with stop-and-report behaviour; and a complete step log as both debugger and audit trail. The governing sentence is the one to carry into the capstone: the model proposes, your code disposes.",
+      "prompts": {
+        "explain": "Explain compounding error to a manager who wants a 20-step fully autonomous research-and-publish agent, using the 0.95 arithmetic, and describe the two design changes (milestone verification, human gate before publish) that make a version of it defensible.",
+        "checklist": [
+          "Every tool in my design has a schema, permission scope, and destructive flag",
+          "I computed my plan's end-to-end success estimate from per-step reliability",
+          "Step and spend budgets are enforced in code, not described in the prompt",
+          "My step log captures plan, validated arguments, result, and running cost"
+        ],
+        "practice": "Implement run_agent with two harmless tools (a calculator and a text statistics function) and a stub planner; run it to the step budget deliberately and show the stop-and-report state it returns.",
+        "scenario": "An agent with a 'send_email' tool and no gate sent a draft containing an invented price to a real customer. Write the incident review: the three missing controls, in the order you would add them."
+      }
+    },
+    {
+      "sectionNumber": 22,
+      "title": "Workflow Automation Design: Autonomy Levels and Human Checkpoints",
+      "unit": "Agents, Tooling & Workflow Automation",
+      "pdfPage": 22,
+      "lessonSlug": "ai-v2-17-automation-design",
+      "teaching": "Automation design is the allocation of authority per step, earned by evidence: autonomy levels assigned from reversibility and error cost, shadow mode to gather agreement and exception rates before any authority is granted, review-load arithmetic at the measured exception rate, and go-live criteria plus a rollback trigger written as numbers before results arrive. The forbidden move \u2014 quietly lowering a confidence threshold when the exception queue backs up \u2014 deserves its place in your reflexes: it converts a staffing problem into a quality incident. An automation whose review load approaches the original workload is theatre, and this section gives you the arithmetic to say so in numbers.",
+      "prompts": {
+        "explain": "Explain why 'can we automate this process?' is the wrong question, and restate a document-intake workflow as four steps with four different autonomy levels, each justified by reversibility and error cost.",
+        "checklist": [
+          "Each step of my workflow design carries its own autonomy level with a reason",
+          "My go-live criteria and rollback trigger are numbers written before results",
+          "I computed review load at a measured (not hoped) exception rate",
+          "My exception queue has an owner and an SLA in the design"
+        ],
+        "practice": "Run the review_load function for your capstone workflow at three exception rates (10%, 30%, 60%) and write the staffing implication of each in one sentence.",
+        "scenario": "A director proposes skipping shadow mode 'because the vendor demo was flawless'. Write your reply: what evidence shadow mode produces that a demo cannot, and the launch risk it retires."
+      }
+    },
+    {
+      "sectionNumber": 23,
+      "title": "Checkpoint: Agents, Tooling & Workflow Automation",
+      "unit": "Agents, Tooling & Workflow Automation",
+      "pdfPage": 23,
+      "lessonSlug": "ai-v2-m6-checkpoint",
+      "teaching": "Module 6's checkpoint certifies automation judgement: compounding arithmetic, propose/dispose tool discipline, budgets, per-step autonomy, shadow evidence, review-load honesty, and pre-written go-live and rollback criteria. Rehearse the two calculations (compounding success, review load) and the checkpoint-placement rule (gates follow irreversibility) \u2014 the capstone's automation design is graded against the same standards, and the workflow lab scenarios you completed are the rehearsal for its design review. File the monitoring table beside the system card, not in a separate folder: a reviewer reading the card's claims should meet, on the next page, the scheduled measurements that will catch the system if those claims stop being true.",
+      "prompts": {
+        "explain": "Explain propose/dispose in one paragraph: what the model contributes, what code contributes, and the three code-side controls (schema validation, permissions, gates) that make tool use safe enough to deploy.",
+        "checklist": [
+          "I can compute compounding success and review load without notes",
+          "My tools all have schemas and least-privilege scopes",
+          "My go-live criteria and rollback trigger exist as numbers",
+          "I completed the workflow lab and the debrief before this checkpoint"
+        ],
+        "practice": "Draft the autonomy table for your capstone workflow: every step, its level, its evidence requirement, and its checkpoint (or the reason none is needed).",
+        "scenario": "Leadership wants the exception queue's SLA dropped because 'the AI handles almost everything', while the measured exception rate is 34%. Write the two-sentence reply using review-load arithmetic."
+      }
+    },
+    {
+      "sectionNumber": 24,
+      "title": "Verification and Hallucination Control: Trust Nothing the Model Says",
+      "unit": "AI Safety, Verification & Responsible Deployment",
+      "pdfPage": 24,
+      "lessonSlug": "ai-v2-18-verification-hallucination",
+      "teaching": "Verification is the professional stance toward a prediction engine: every output is a claim, routed through checks proportional to the cost of its being wrong \u2014 programmatic validation, source cross-reference, independent recomputation, human review. This section taxonomises hallucination (fabricated citations, wrong attributes, stale facts, blended sources) and pairs each type with a mechanism that works on it, noting pointedly that exhortation appears nowhere on the list. Prompt injection gets the structural treatment \u2014 separation, least privilege, output filtering, minimisation \u2014 and the interface itself is framed as a control: citations that resolve, dates that show, uncertainty language that matches the evidence.",
+      "prompts": {
+        "explain": "Explain the verification ladder to a colleague, assigning these four outputs to rungs with reasons: a brainstormed tagline, an extracted invoice total, a cited policy statement, and a refund commitment letter to a named customer.",
+        "checklist": [
+          "Every citation in my system resolves against a real source before display",
+          "My red-team set includes injection, exfiltration, and fabrication probes with recorded results",
+          "Data sent to the model is minimised to what the task needs \u2014 I can list what I removed",
+          "My interface distinguishes grounded claims from unverified drafts visibly"
+        ],
+        "practice": "Run the four-probe red-team starter set against a feature you have built (or the capstone draft), record pass/fail per probe with the output, and write the control you added for any probe that got through.",
+        "scenario": "A stakeholder asks you to remove the 'unverified' labels because 'they make the product look weak'. Write your reply: what the labels protect, the incident they prevent, and the alternative you offer (ground more claims so fewer need the label)."
+      }
+    },
+    {
+      "sectionNumber": 25,
+      "title": "Risk Management and Responsible Deployment: NIST AI RMF in Practice",
+      "unit": "AI Safety, Verification & Responsible Deployment",
+      "pdfPage": 25,
+      "lessonSlug": "ai-v2-19-risk-deployment",
+      "teaching": "Deployment is a management system, and the NIST AI RMF supplies its skeleton: Govern (owner, policy, system card), Map (contexts and harms), Measure (the course's evaluation evidence), Manage (monitoring, thresholds, incident response, rollback authority). This section insists on the artefacts \u2014 a system card written before launch, scheduled production measurement with floors and owners (because quality decay throws no exceptions), per-group gates that bind in production as at launch, a tested kill switch, and incidents that end as permanent golden-set regression cases. Governance that exists only as intentions fails exactly when it is needed; governance as documents, numbers, and tested switches holds.",
+      "prompts": {
+        "explain": "Explain the four AI RMF functions using one feature you know: for each function, name the concrete artefact or action it produces for that feature \u2014 no abstractions allowed.",
+        "checklist": [
+          "My system has a named owner and a written system card",
+          "My launch evidence includes per-group metrics against stated floors",
+          "Production monitors are scheduled, each with a floor, an owner, and an action",
+          "My kill switch and rollback trigger have actually been tested"
+        ],
+        "practice": "Draft the system card for your capstone system: intended use, out-of-scope uses, data sources and freshness, evaluation results with denominators, known limits, escalation path, owner.",
+        "scenario": "Three months post-launch, the weekly sample shows acceptance slid from 94% to 86% with no code changes. Walk the Manage function: the two most likely causes (drift in inputs, stale index), the measurement that distinguishes them, and the interim action the pre-written rule prescribes."
+      }
+    },
+    {
+      "sectionNumber": 26,
+      "title": "Checkpoint: AI Safety, Verification & Responsible Deployment",
+      "unit": "AI Safety, Verification & Responsible Deployment",
+      "pdfPage": 26,
+      "lessonSlug": "ai-v2-m7-checkpoint",
+      "teaching": "Module 7's checkpoint certifies the deployment stance: claims verified by stakes, hallucinations controlled by mechanisms, injection resisted structurally, governance as documents and numbers under the AI RMF, and production treated as a measured system with floors, owners, and tested containment. If any question's rationale names a practice your capstone design lacks \u2014 a system card, a per-group floor, a tested kill switch \u2014 treat that as a build task for Module 8, not a study note. The readiness drill matters because grading and hiring both happen live: an evidence pack you cannot navigate under mild time pressure will read as unfamiliar, and a system you built should never feel unfamiliar in your own hands.",
+      "prompts": {
+        "explain": "Explain Govern/Map/Measure/Manage as a launch review agenda: the document or number each function puts on the table, and the question the review cannot adjourn without answering for each.",
+        "checklist": [
+          "My capstone design includes a system card draft",
+          "I have a written per-group floor and the action it triggers",
+          "My red-team results are recorded with fixes, not just scores",
+          "My incident path names detection, containment, remedy, and the regression-case step"
+        ],
+        "practice": "Write the monitoring table for your capstone system in the lesson's format: at least four signals, each with a floor, an owner, and a prescribed action.",
+        "scenario": "A senior leader proposes launching without the system card 'to save a week, paperwork later'. Write your reply: what the card would have caught in past incidents from this course, and why 'later' documentation never describes the system that actually launched."
+      }
+    },
+    {
+      "sectionNumber": 27,
+      "title": "Capstone Practical: Build and Document an AI Workflow End to End",
+      "unit": "Capstone Project & Portfolio",
+      "pdfPage": 27,
+      "lessonSlug": "ai-v2-20-capstone-practical",
+      "teaching": "The capstone brief is deliberately exact: a real workflow on real data, four course disciplines visibly applied (five for the top band), an evidence pack that proves each one, a published rubric, and a live demonstration that includes an abstention probe. This section is your project charter \u2014 scope statement and design note before code, golden set before tuning, at least two evaluate-fix-remeasure cycles with both rounds kept, and a self-score against the rubric before submission. The cap exists for a reason: a beautiful demo with no evaluation evidence scores at most 55, because the credential certifies engineering judgement, and judgement lives in the evidence.",
+      "prompts": {
+        "explain": "Explain the capstone's evidence philosophy to a peer who plans to 'build it first and write the evaluation at the end': what the golden set's timing changes about the build, and why the rubric caps an unevaluated demo at 55.",
+        "checklist": [
+          "My scope statement is one paragraph and posted where I work",
+          "My golden set exists (\u226550 cases) before tuning begins",
+          "My build plan names the four disciplines and where each appears",
+          "I have scheduled two full evaluate-fix-remeasure cycles"
+        ],
+        "practice": "Write your scope statement and one-page design note now: task, users, data sources, the four disciplines and their locations, autonomy table sketch, and the two risks you most expect \u2014 filed as the first artefact of your evidence pack.",
+        "scenario": "Your capstone works on your golden set at 93% but a friend, testing casually, gets a confident wrong answer on an uncovered question type. Using the brief, write what you do: the golden-set addition, the cycle you re-run, and the documentation you update."
+      }
+    },
+    {
+      "sectionNumber": 28,
+      "title": "Portfolio and Evidence: Presenting Engineering Work",
+      "unit": "Capstone Project & Portfolio",
+      "pdfPage": 28,
+      "lessonSlug": "ai-v2-21-portfolio-evidence",
+      "teaching": "The portfolio converts course artefacts into career evidence, and the discipline is the course's own: results first with denominators, methods second, tools last; a failure narrative quantified like an error analysis; a walkthrough rehearsed against the three reviewer questions with an artefact on screen for every answer; and the willingness to cut any claim that cannot be defended live. Employers are applying the same scepticism to your portfolio that Module 3 taught you to apply to a vendor's accuracy claim \u2014 build the portfolio that survives your own evaluation standard. Keep both rounds of evaluation evidence, not only the better second round \u2014 the improvement between rounds, with the clusters that drove it, is the single most persuasive artefact in the entire evidence pack.",
+      "prompts": {
+        "explain": "Explain why the failure narrative is the most credible paragraph in the portfolio, and what property of it (quantified cluster, named fix, re-measured result) makes it un-fakeable by someone who did not run the system.",
+        "checklist": [
+          "Every project summary opens with a measured result and its denominator",
+          "Each project has a written failure narrative with a re-measured fix",
+          "I can answer the three reviewer questions with an artefact on screen",
+          "I cut every claim I could not defend live"
+        ],
+        "practice": "Rewrite your capstone summary in results-first form (maximum 120 words), then write its failure narrative in maximum 100 words with both measurements included.",
+        "scenario": "An interviewer says 'your acceptance rate is 95.5% \u2014 on what, exactly?' Write the 20-second answer: set size, provenance, governing metric, and where the report lives."
+      }
+    },
+    {
+      "sectionNumber": 29,
+      "title": "Checkpoint: Capstone Readiness Review",
+      "unit": "Capstone Project & Portfolio",
+      "pdfPage": 29,
+      "lessonSlug": "ai-v2-m8-checkpoint",
+      "teaching": "The capstone readiness checkpoint is a navigation test over your own evidence pack: if you cannot locate the golden set results, the system card, the autonomy table, and the failure narrative quickly, the pack is not organised enough to grade or to present. Use any hesitation as a filing task before submission. The standards being checked \u2014 denominators on every rate, no zero rubric criterion, scope defended, documentation matching the built system \u2014 are the same standards the live demonstration will apply with fresh inputs. Write the teaching of this section into your own preparation routine literally: the rehearsal cycle it describes \u2014 checkpoints as a golden set, scores as error analysis, weakest module first \u2014 is the same loop you have applied to every system in this course, now applied to yourself.",
+      "prompts": {
+        "explain": "Explain the two passing conditions of the capstone rubric (70/100 and no criterion at zero) and why the second condition exists: which disaster it prevents that a points total alone would allow.",
+        "checklist": [
+          "I can open every evidence-pack artefact within 30 seconds",
+          "My self-score is written, per criterion, with justifications",
+          "My weakest criterion has a completed remediation, not a plan",
+          "My walkthrough answers all three reviewer questions with artefacts"
+        ],
+        "practice": "Do a timed evidence-pack drill: a partner names artefacts at random (error analysis, monitoring table, red-team results) and you open each within 30 seconds, stating its headline number from memory first.",
+        "scenario": "The night before submission you find your system card describes the planned retrieval k=8 while the built system uses k=5 after tuning. Write what you change, and why 'close enough' documentation fails the brief."
+      }
+    },
+    {
+      "sectionNumber": 30,
+      "title": "Final Exam: AI Engineering (Comprehensive)",
+      "unit": "Capstone Project & Portfolio",
+      "pdfPage": 30,
+      "lessonSlug": "ai-v2-22-final-exam",
+      "teaching": "The final exam samples all eight modules at five questions each: the same standards, in fresh wording, with the arithmetic intact. Preparation is retrieval practice across the whole course \u2014 recompute the key numbers (inference cost, precision/recall/F1, cosine, recall@k, compounding, review load), restate the governing rules (test testifies once; propose/dispose; gates follow irreversibility; bars set before launch bind after it), and re-run one golden-set cycle end to end. If a module's checkpoint gave you trouble, its five exam questions will find the same gap; close it at the lesson, not at the answer key.",
+      "prompts": {
+        "explain": "Explain your exam preparation method as an evaluation problem: what is your golden set (the checkpoints), what does error analysis on your checkpoint results tell you, and which two modules does it rank first for re-study \u2014 with the evidence.",
+        "checklist": [
+          "I recomputed all six signature calculations by hand this week",
+          "I can state the eight governing rules (one per module) from memory",
+          "I re-took any checkpoint I previously scored under 90% on",
+          "I scheduled the exam rested, with the full time budget protected"
+        ],
+        "practice": "Sit a timed rehearsal: all eight module checkpoints back to back, then log your per-module scores as an error-analysis table and complete one fix-and-remeasure cycle on the weakest module before the real exam.",
+        "scenario": "You score 78% with misses concentrated in Modules 3 and 5. Write the remediation plan the course standard prescribes: the lessons revisited, the arithmetic rehearsed, and the evidence that will show readiness for the retake."
+      }
+    }
+  ]
+}

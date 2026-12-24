@@ -1,0 +1,123 @@
+{
+  "key": "bookkeeping",
+  "newSlug": "bookkeeping-v2-20261224",
+  "title": "Bookkeeping (Intuit Certified Bookkeeping Professional + QuickBooks Certified User)",
+  "programSlug": "bookkeeping",
+  "oldCourseSlugs": [
+    "intuit-bookkeeping-professional",
+    "bookkeeping-quickbooks"
+  ],
+  "requiredHours": 160,
+  "hoursBasis": "Program total 160h (platform programs table)",
+  "modules": [
+    {
+      "slug": "bk-m01-fundamentals",
+      "title": "Accounting Fundamentals & the Accounting Equation",
+      "subjectHours": 18,
+      "lessonSlugs": [
+        "bk1-01-the-accounting-equation",
+        "bk1-02-chart-of-accounts",
+        "bk1-03-cash-vs-accrual",
+        "bk1-checkpoint"
+      ]
+    },
+    {
+      "slug": "bk-m02-recording",
+      "title": "Recording Transactions: Journals, Ledgers & the Trial Balance",
+      "subjectHours": 22,
+      "lessonSlugs": [
+        "bk2-01-debit-credit-rules",
+        "bk2-02-journal-entries-worked",
+        "bk2-03-posting-and-trial-balance",
+        "bk2-checkpoint"
+      ]
+    },
+    {
+      "slug": "bk-m03-receivables",
+      "title": "Accounts Receivable & Revenue",
+      "subjectHours": 14,
+      "lessonSlugs": [
+        "bk3-01-invoicing-and-receivables",
+        "bk3-02-aging-collections-bad-debt",
+        "bk3-03-sales-receipts-and-unearned-revenue",
+        "bk3-checkpoint"
+      ]
+    },
+    {
+      "slug": "bk-m04-payables",
+      "title": "Accounts Payable & Expenses",
+      "subjectHours": 14,
+      "lessonSlugs": [
+        "bk4-01-bills-and-vendor-credits",
+        "bk4-02-expense-coding-and-accruals",
+        "bk4-03-paying-bills-and-cash-out",
+        "bk4-checkpoint"
+      ]
+    },
+    {
+      "slug": "bk-m05-payroll",
+      "title": "Payroll Fundamentals (wages, withholdings, FICA, filings)",
+      "subjectHours": 20,
+      "lessonSlugs": [
+        "bk5-01-gross-pay-and-overtime",
+        "bk5-02-fica-and-gross-to-net",
+        "bk5-03-payroll-taxes-and-filings",
+        "bk5-checkpoint"
+      ]
+    },
+    {
+      "slug": "bk-m06-bank-rec",
+      "title": "Bank Reconciliation & Cash Controls",
+      "subjectHours": 12,
+      "lessonSlugs": [
+        "bk6-01-bank-reconciliation-worked",
+        "bk6-02-cash-controls-and-fraud",
+        "bk6-03-credit-card-rec-and-error-correction",
+        "bk6-checkpoint"
+      ]
+    },
+    {
+      "slug": "bk-m07-statements",
+      "title": "Financial Statements (P&L, Balance Sheet, Cash Flow)",
+      "subjectHours": 18,
+      "lessonSlugs": [
+        "bk7-01-adjustments-and-depreciation",
+        "bk7-02-income-statement-and-balance-sheet",
+        "bk7-03-cash-flow-and-ratios",
+        "bk7-checkpoint"
+      ]
+    },
+    {
+      "slug": "bk-m08-quickbooks",
+      "title": "QuickBooks Online Workflow (setup, banking feeds, month-end close)",
+      "subjectHours": 24,
+      "lessonSlugs": [
+        "bk8-01-qbo-setup-and-chart",
+        "bk8-02-banking-feeds-and-rules",
+        "bk8-03-qbo-sales-expenses-and-reports",
+        "bk8-04-month-end-close-sim",
+        "bk8-checkpoint"
+      ]
+    },
+    {
+      "slug": "bk-m09-compliance",
+      "title": "Sales Tax, 1099s & Compliance Basics",
+      "subjectHours": 8,
+      "lessonSlugs": [
+        "bk9-01-sales-tax",
+        "bk9-02-1099s-and-records",
+        "bk9-checkpoint"
+      ]
+    },
+    {
+      "slug": "bk-m10-cert-prep",
+      "title": "Certification Exam Preparation (ICBP + QBCU)",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "bk10-01-exam-blueprint-and-strategy",
+        "bk10-02-business-operations-sim",
+        "bk10-final-exam"
+      ]
+    }
+  ]
+}

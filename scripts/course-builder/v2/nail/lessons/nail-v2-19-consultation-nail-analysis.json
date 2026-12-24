@@ -1,0 +1,101 @@
+{
+  "slug": "nail-v2-19-consultation-nail-analysis",
+  "moduleSlug": "nail-v2-m06-manicure-pedicure-techniques",
+  "title": "Client Consultation & Nail Analysis: The Service Before the Service",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "Manicure & Pedicure Techniques",
+  "objectives": [
+    "Run a structured consultation: health history, contraindications, lifestyle, goals",
+    "Perform and record a nail analysis before choosing products or procedures",
+    "Apply the proceed / modify / defer decision to real intake findings"
+  ],
+  "keyTerms": [
+    {
+      "term": "Consultation",
+      "definition": "The structured conversation and inspection before service that determines what may safely be done."
+    },
+    {
+      "term": "Contraindication",
+      "definition": "A finding \u2014 health condition, medication, skin/nail state \u2014 that requires modifying or deferring service."
+    },
+    {
+      "term": "Nail analysis",
+      "definition": "Systematic inspection of plate, folds, cuticle, skin and free edge, recorded before service."
+    },
+    {
+      "term": "Proceed / modify / defer",
+      "definition": "The three consultation outcomes: full service, adjusted service, or no service with referral."
+    },
+    {
+      "term": "Health history",
+      "definition": "Client-reported conditions and medications relevant to service: diabetes, circulation, anticoagulants, allergies, immune status."
+    }
+  ],
+  "contentHtml": "<p>Every defect review of weak nail courses finds the same sequencing error: technique taught before the inspection that governs it. In this course, consultation comes first in the service module because it comes first at the table. The consultation has four parts, in order, every time:</p>\n<ol>\n<li><strong>Greet and ask the goal.</strong> 'What would you like your nails to do for you over the next month?' \u2014 length, durability, occasion, maintenance tolerance. The answer chooses the system later; never recommend before you hear it.</li>\n<li><strong>Health history.</strong> Ask directly and record answers: diabetes or circulation problems? Blood thinners or immune suppression? Allergies \u2014 especially to acrylates, latex, fragrances? Current infections, recent surgery, pregnancy (relevant to some product/positioning choices)? A client who discloses diabetes changes your pedicure plan in the next lessons \u2014 but only if you asked.</li>\n<li><strong>Nail and skin analysis.</strong> Look at all ten nails and the surrounding skin under good light: plate condition (lift, discoloration, thickness), folds (redness, swelling), cuticle state, skin (breaks, scaling, warts), free edge (splits). Touch: temperature, moisture, tenderness. This is Module 4 applied \u2014 disorders get modifications, diseases get referrals.</li>\n<li><strong>Decide and state it.</strong> Proceed, modify (name the modification: shorter length, no soak, gentle pressure, skip a digit), or defer (name the referral). The client hears the decision and the reason before any product opens.</li>\n</ol>\n<p>Time cost: three to five minutes. Value: it is the difference between a technician and a pair of hands. The consultation is also a record \u2014 date it, write observations factually, note the agreed service and price before work begins. In the workbook section you will run a full consultation script; in the salon, your mentor will watch your first consultations the way they watch your first sets \u2014 because a consultation done well prevents the incidents every other module teaches you to handle.</p><p>Two consultation refinements separate experienced technicians. First, the lifestyle audit: ask what the client's hands actually do \u2014 keyboard, warehouse, nursing hand-hygiene cycles, gardening, guitar, childcare \u2014 because a service plan that ignores the client's week will fail inside it, and the failure will be blamed on your work. Second, the maintenance confession: ask what upkeep the client honestly enjoyed or hated about their last set of nails. A client who hated fills every two weeks is telling you her system before you recommend one. Write both answers in the record; they are the difference between a service that fits a life and a service that fights one. Consultation is the highest-paid minutes of the appointment \u2014 they decide everything the expensive minutes then execute.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The correct consultation order is:",
+        "choices": [
+          "Recommend product, then ask goals",
+          "Goal, health history, nail/skin analysis, decision",
+          "Analysis, then price negotiation only",
+          "Service first, questions if problems arise"
+        ],
+        "answerIndex": 1,
+        "rationale": "Goal \u2192 history \u2192 analysis \u2192 stated decision, before any product opens.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which intake answer most changes a pedicure plan?",
+        "choices": [
+          "Client prefers pink polish",
+          "Client has diabetes",
+          "Client is left-handed",
+          "Client wears sandals often"
+        ],
+        "answerIndex": 1,
+        "rationale": "Diabetes changes soaking, cutting, exfoliation and referral thresholds in pedicure.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A client reports a new acrylate allergy. Consultation outcome for enhancement services:",
+        "choices": [
+          "Proceed \u2014 allergies fade",
+          "Modify/defer enhancements; acrylate systems are contraindicated and the finding is recorded",
+          "Use extra primer",
+          "Test one nail and see"
+        ],
+        "answerIndex": 1,
+        "rationale": "A known acrylate allergy removes acrylate systems from that client's menu and is recorded.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The consultation record should contain:",
+        "choices": [
+          "Your diagnosis of any nail condition",
+          "Factual observations, client-reported history, agreed service and price",
+          "Only the polish color",
+          "Nothing \u2014 records are for checkout"
+        ],
+        "answerIndex": 1,
+        "rationale": "Observations and agreements, recorded factually before service.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Nail analysis includes:",
+        "choices": [
+          "Plate, folds, cuticle, skin and free edge, by sight and touch",
+          "Only the free edge",
+          "Only last visit's notes",
+          "The client's shoes"
+        ],
+        "answerIndex": 0,
+        "rationale": "All ten nails and surrounding skin, inspected under light, plus temperature/tenderness by touch.",
+        "type": "recall"
+      }
+    ]
+  }
+}

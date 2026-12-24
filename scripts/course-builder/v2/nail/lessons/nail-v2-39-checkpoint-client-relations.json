@@ -1,0 +1,161 @@
+{
+  "slug": "nail-v2-39-checkpoint-client-relations",
+  "moduleSlug": "nail-v2-m10-client-relations-retention",
+  "title": "Checkpoint: Client Relations & Customer Retention",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Client Relations & Customer Retention",
+  "objectives": [
+    "Verify home-care advice, recovery sequence and retention mechanics",
+    "Verify color-advice variables: undertone, occasion, maintenance tolerance",
+    "Verify failure-recording as quality practice"
+  ],
+  "keyTerms": [
+    {
+      "term": "Guarantee window",
+      "definition": "The defined period in which service defects (not misuse) are repaired without charge \u2014 stated at booking, honored without argument."
+    },
+    {
+      "term": "Maintenance tolerance",
+      "definition": "How much upkeep a client's lifestyle and preferences can honestly support \u2014 a color and system selection input."
+    },
+    {
+      "term": "Undertone matching",
+      "definition": "Choosing color families that harmonize with skin undertone: cool \u2192 blue-based, warm \u2192 orange-based."
+    },
+    {
+      "term": "Follow-up",
+      "definition": "The brief post-service contact that checks wear and manufactures loyalty."
+    },
+    {
+      "term": "Client lifetime value",
+      "definition": "The revenue a retained client represents across years of maintenance visits \u2014 the economic case for recovery done well."
+    }
+  ],
+  "contentHtml": "<p>Checkpoint anchors: home care is oil daily, gloves for wet work, nails are not tools, 240 file for splits; color advice weighs undertone, occasion and maintenance tolerance; recovery runs listen \u2192 own \u2192 fix/refer \u2192 follow up; rebooking intervals are 2\u20133 weeks (enhancements, gel polish), 1\u20132 weeks (manicure), 4\u20136 weeks (pedicure); failure patterns are quality data.</p><p><strong>How to use this checkpoint.</strong> Relationship skills are tested here in words, but they are performed in tone \u2014 so for any question you missed, say the correct response aloud, in the voice you would use with the client actually in front of you. If it sounds like a policy being read, it will fail in life even though it passed on paper; rephrase until the same content sounds like care. The recovery sequence in particular must survive emotion: yours (embarrassment, defensiveness) and the client's (disappointment, suspicion). Rehearsing it calmly, in advance, is the entire technique \u2014 nobody improvises grace under pressure, they retrieve it.</p>\n<p><strong>What this checkpoint protects.</strong> Retention is the economics of trust. A book built on recovery done well and advice that works compounds for years; a book built on arguments about chips has to be re-bought with discounts every month. This module's five hours are the smallest block in the outline and, over a career, possibly the most valuable \u2014 the checkpoint is short because the behaviors are few, and it is mandatory because they are decisive.</p><p>One last relationship skill completes the module: the graceful ending. Every service closes with the same four beats \u2014 result checked with the client in good light, home-care point repeated once (the single most important one, not the whole list), next appointment offered at the true interval, and a genuine thank-you that names something specific about the visit. Endings are what clients remember in the parking lot, and the parking lot is where rebooking decisions are actually made or unmade. The checkpoint's questions tested the components; the closing ritual is where you assemble them, every client, every time, including the tired last appointment of a long day \u2014 especially that one.</p>\n<p>If this checkpoint felt less 'technical' than the others, measure it differently: it is the only module whose failures are measured in clients who never return and never say why. Technique failures announce themselves and can be repaired in the chair. Relationship failures are silent and permanent. Five hours is a small premium for insurance against the silent kind.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A warm-undertone client wants a red. The harmonizing family is:",
+        "choices": [
+          "Blue-based reds",
+          "Orange-based reds and corals",
+          "Purple-based reds",
+          "Any red \u2014 undertone is a myth"
+        ],
+        "answerIndex": 1,
+        "rationale": "Warm skin harmonizes with orange-based color.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client uses her long enhancements to open cans and her breaks are frequent. Competency Q advice is:",
+        "choices": [
+          "Build them thicker forever",
+          "Honest expectation-setting: length and habits must match; shorten or change system, and restate the tools rule",
+          "Charge double",
+          "Say nothing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Advice aligns system and length with the client's real habits.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The guarantee window covers:",
+        "choices": [
+          "All damage including misuse",
+          "Service defects within the stated window \u2014 not misuse",
+          "Nothing, ever",
+          "Only first visits"
+        ],
+        "answerIndex": 1,
+        "rationale": "Defects are repaired in-window; misuse is a paid repair \u2014 both stated up front.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A natural-nail manicure client rebooks at:",
+        "choices": [
+          "2\u20133 weeks",
+          "1\u20132 weeks",
+          "6 weeks",
+          "Monthly exactly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Natural manicures maintain at 1\u20132 weeks.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The follow-up message after a first enhancement set primarily:",
+        "choices": [
+          "Sells product",
+          "Checks wear early, when a small fix prevents a lost client",
+          "Asks for a review only",
+          "Reminds about tips"
+        ],
+        "answerIndex": 1,
+        "rationale": "Early wear checks catch defects inside the recovery window.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "When a client reports a problem, the first thing she should hear is:",
+        "choices": [
+          "Your explanation",
+          "Your full attention \u2014 listen completely before responding",
+          "The policy",
+          "A question about her home care"
+        ],
+        "answerIndex": 1,
+        "rationale": "Listening is step one; defense is the retention killer.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Home soaking in water nightly is advised:",
+        "choices": [
+          "For all clients",
+          "For no one as a standing instruction \u2014 water is the natural nail's enemy in excess",
+          "Only for enhancement clients",
+          "With bleach added"
+        ],
+        "answerIndex": 1,
+        "rationale": "Excess water swells and weakens plate; gloves and oil are the advice.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A pedicure client rebooks at:",
+        "choices": [
+          "2 weeks",
+          "4\u20136 weeks",
+          "3 months",
+          "Weekly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pedicures maintain at 4\u20136 weeks for most clients.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Recording a service failure in the client record is:",
+        "choices": [
+          "An admission to hide",
+          "Quality data that reveals systemic causes across clients",
+          "Only for insurance",
+          "Discouraged"
+        ],
+        "answerIndex": 1,
+        "rationale": "Patterns in recorded failures point to technique causes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Expectation-setting happens:",
+        "choices": [
+          "After a complaint",
+          "At consultation, before service \u2014 wear, limits and care duties stated honestly",
+          "At checkout",
+          "Never \u2014 it scares clients"
+        ],
+        "answerIndex": 1,
+        "rationale": "Honest expectations set early are what make satisfaction possible.",
+        "type": "recall"
+      }
+    ]
+  }
+}

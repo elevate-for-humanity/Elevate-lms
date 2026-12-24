@@ -1,0 +1,185 @@
+{
+  "slug": "emt-05-checkpoint",
+  "moduleSlug": "emt-pharmacology",
+  "title": "Module 5 Checkpoint: Pharmacology",
+  "type": "checkpoint",
+  "durationMinutes": 200,
+  "hourCategory": "Pharmacology & Medication Administration",
+  "objectives": [
+    "Demonstrate mastery of the EMT medication list, doses, routes, contraindications, and administration sequence from Module 5.",
+    "State the dose, route, and key contraindication of each core EMT medication from memory.",
+    "Sequence the universal administration steps, including the contraindication check, reassessment, and documentation."
+  ],
+  "keyTerms": [
+    {
+      "term": "Trade name / generic name",
+      "definition": "The manufacturer's brand name versus the standard drug name; charting and protocols use generic names."
+    },
+    {
+      "term": "Side effect",
+      "definition": "An unintended but predictable drug effect, such as headache after nitroglycerin or tremor after albuterol."
+    },
+    {
+      "term": "Absorption",
+      "definition": "The process by which a drug moves from its administration site into the bloodstream; chewing and sublingual routes speed it."
+    },
+    {
+      "term": "Weight-based dosing",
+      "definition": "Dosing by patient weight (mg/kg or g/kg), the rule for pediatric medications such as activated charcoal at 1 g/kg."
+    },
+    {
+      "term": "Medical direction authorization",
+      "definition": "The standing order or live order that legally permits the EMT to administer a medication."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint verifies Module 5: the short EMT formulary, known cold. Expect dose-and-route recall, contraindication traps \u2014 the nitro patient who took sildenafil, the glucose patient who cannot swallow, the oximeter-perfect CO patient from Module 3 \u2014 and the sequencing of administration and reassessment. Medication errors are rarely knowledge failures alone; they are verification failures. The questions here reward the EMT who pauses, checks, and states the contraindication screen out loud before the drug ever leaves the pouch.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Aspirin dose for suspected MI is:",
+        "choices": [
+          "81 mg swallowed",
+          "162\u2013324 mg chewed",
+          "650 mg IV",
+          "325 mg rectally"
+        ],
+        "answerIndex": 1,
+        "rationale": "Chewed aspirin 162\u2013324 mg (commonly 4 \u00d7 81 mg).",
+        "type": "recall"
+      },
+      {
+        "prompt": "Nitroglycerin is withheld when:",
+        "choices": [
+          "The patient has a headache",
+          "Systolic BP is 88 mmHg",
+          "The pain is 8/10",
+          "The patient is over 65"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hypotension (systolic below ~90\u2013100 per protocol) contraindicates nitro.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Pediatric epinephrine auto-injector dose is:",
+        "choices": [
+          "0.3 mg",
+          "0.15 mg",
+          "1 mg",
+          "0.01 mg"
+        ],
+        "answerIndex": 1,
+        "rationale": "Child auto-injector: 0.15 mg IM. Adult: 0.3 mg IM.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Naloxone is indicated for:",
+        "choices": [
+          "Any unresponsive patient",
+          "Opioid overdose with respiratory depression",
+          "Hypoglycemia",
+          "Anaphylaxis"
+        ],
+        "answerIndex": 1,
+        "rationale": "Naloxone reverses opioid-induced respiratory depression; it does nothing for other causes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Oral glucose dose is:",
+        "choices": [
+          "5 g",
+          "15 g",
+          "50 g IV",
+          "1 g/kg"
+        ],
+        "answerIndex": 1,
+        "rationale": "Oral glucose is typically one 15-g tube/dose for the conscious hypoglycemic patient.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Albuterol treats bronchospasm by:",
+        "choices": [
+          "Blocking beta-2 receptors",
+          "Stimulating beta-2 receptors to relax bronchial smooth muscle",
+          "Thinning secretions chemically",
+          "Suppressing the cough reflex"
+        ],
+        "answerIndex": 1,
+        "rationale": "Albuterol is a beta-2 agonist bronchodilator.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A patient took tadalafil 30 hours ago and now has crushing chest pain with BP 128/84. Nitroglycerin is:",
+        "choices": [
+          "Safe; the window is 24 hours",
+          "Contraindicated; tadalafil's interaction window extends to 48 hours",
+          "Given at half dose",
+          "Replaced with aspirin only if pain persists"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tadalafil interacts with nitrates for up to 48 hours (sildenafil/vardenafil about 24). Withholding nitro and contacting medical direction is correct.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The 'right time' check in the medication rights includes:",
+        "choices": [
+          "The crew's shift schedule",
+          "Expiration date and the correct dosing interval",
+          "The hospital's visiting hours",
+          "The patient's mealtime"
+        ],
+        "answerIndex": 1,
+        "rationale": "Right time covers expiration and interval \u2014 e.g., reassessing 3\u20135 minutes between nitro doses.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Activated charcoal dosing, where still carried, is:",
+        "choices": [
+          "1 g/kg orally, only on medical-direction order",
+          "A fixed 100 g for everyone",
+          "Given to every poisoning",
+          "Given with ipecac"
+        ],
+        "answerIndex": 0,
+        "rationale": "Charcoal is 1 g/kg, increasingly rare in EMS, and requires medical-direction authorization.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Five minutes after epinephrine for anaphylaxis, the patient is improving but still wheezing with a swollen tongue. You should:",
+        "choices": [
+          "Declare success and cancel ALS",
+          "Reassess and repeat epinephrine per protocol while transporting rapidly",
+          "Give oral glucose",
+          "Withhold further treatment until the hospital"
+        ],
+        "answerIndex": 1,
+        "rationale": "Anaphylaxis may need repeat epinephrine every 5\u201315 minutes per protocol; rapid transport and ALS continue.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which route is parenteral?",
+        "choices": [
+          "Oral",
+          "Sublingual",
+          "Intramuscular",
+          "Buccal"
+        ],
+        "answerIndex": 2,
+        "rationale": "Parenteral routes bypass the GI tract: IM, IV, IN, inhaled. Oral, sublingual, and buccal are enteral.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Charting a medication requires recording:",
+        "choices": [
+          "Drug and dose only",
+          "Drug, dose, route, time, and patient response",
+          "Drug and the manufacturer's lot number only",
+          "Nothing if the drug is the patient's own"
+        ],
+        "answerIndex": 1,
+        "rationale": "Every administration \u2014 including assists \u2014 is charted with drug, dose, route, time, and response.",
+        "type": "recall"
+      }
+    ]
+  }
+}

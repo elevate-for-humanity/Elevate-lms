@@ -1,0 +1,105 @@
+{
+  "slug": "welding-gtaw-01-principles-tungsten",
+  "moduleSlug": "gtaw-tig",
+  "title": "GTAW Principles, Equipment, and Tungsten Selection",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "objectives": [
+    "Explain the GTAW arc: non-consumable tungsten, external gas, separate filler, foot/hand current control",
+    "Select tungsten type and diameter and prepare the tip geometry for DC and AC work",
+    "Describe AC balance and frequency effects when welding aluminum"
+  ],
+  "keyTerms": [
+    {
+      "term": "GTAW",
+      "definition": "Gas Tungsten Arc Welding — a non-consumable tungsten electrode carries the arc; filler is added separately; shielded by inert gas (argon or argon/helium)."
+    },
+    {
+      "term": "2% ceriated / lanthanated tungsten",
+      "definition": "The modern all-purpose electrodes (ceriated = gray band, lanthanated = blue/gold bands) replacing thoriated for DC and much AC work; good arc starts, low burn-off."
+    },
+    {
+      "term": "Thoriated tungsten (EWTh-2)",
+      "definition": "2% thoria (red band): excellent DC electrode, being phased out due to low-level radioactivity in grinding dust."
+    },
+    {
+      "term": "Tungsten preparation",
+      "definition": "Ground lengthwise on a dedicated wheel: a tapered point for DC; a rounded tip forms for AC aluminum work."
+    },
+    {
+      "term": "AC balance",
+      "definition": "The share of the AC cycle spent electrode-negative (penetration) vs. electrode-positive (cleaning action); more EN (65–75%) is typical for aluminum."
+    },
+    {
+      "term": "HF start / lift start",
+      "definition": "High-frequency arc initiation without touching the work (avoids tungsten contamination); lift start is the touch alternative on simpler machines."
+    }
+  ],
+  "contentHtml": "<p>Gas Tungsten Arc Welding is the precision process: the arc comes from a tungsten electrode that does <em>not</em> melt into the joint, filler rod is fed by the welder's other hand, current is often controlled by a foot pedal in real time, and the shield is pure inert gas. Nothing is hidden by slag — there is none — and nothing is forgiven: every error shows in the bead immediately. GTAW is slow (deposition a fraction of FCAW's) and correspondingly exact, which is why it owns aerospace, food-grade stainless, pipe roots, and aluminum work where appearance and integrity are both specified.</p>\n<p><strong>Current types.</strong> Steel and stainless run <strong>DCEN</strong> (electrode negative — heat into the work, tungsten cool and pointed). Aluminum and magnesium run <strong>AC</strong>: the electrode-positive half-cycle blasts the oxide off the surface (cleaning action, visible as a frosted etch zone beside the bead), and the electrode-negative half-cycle penetrates. Modern inverters let you set <strong>AC balance</strong> — typically 65–75% EN for aluminum (enough cleaning, more penetration, narrower etch zone, cooler tungsten) — and <strong>AC frequency</strong> (raising from 60 Hz toward 120–200 Hz narrows and stiffens the arc cone for tighter work).</p>\n<p><strong>Tungsten selection and prep</strong> decide whether the arc behaves:</p>\n<ol>\n<li><strong>Type:</strong> 2% lanthanated or ceriated for general DC and inverter AC work; pure tungsten (green) only for old transformer AC aluminum; thoriated is legacy — effective but being retired for its grinding-dust hazard.</li>\n<li><strong>Diameter by current:</strong> 1/16 in. up to ~120A DC; 3/32 in. ~120–250A (the program standard); 1/8 in. for 250A+. An undersized tungsten overheats, balls, and spits into the weld (tungsten inclusion).</li>\n<li><strong>Prep:</strong> grind <em>lengthwise</em> (grind marks running along the electrode, so the arc leaves the tip straight instead of wandering around cross-grind ridges) on a <strong>dedicated wheel</strong> — a wheel used on steel embeds contaminants in the tungsten. DC tip: taper about 2× the diameter long with a small flat. Contaminated tungsten (dipped in the puddle or touched with filler) gets cut back and reground — welding on with a fouled tip produces a wandering arc and inclusions.</li>\n</ol>\n<p><strong>Setup essentials:</strong> gas lens collet bodies for smooth shielding, cup size matched to the joint (next lesson), HF start to avoid touch contamination, and post-flow set so the tungsten and bead cool under gas (a gray, sugary tungsten tip after welding means post-flow or flow was short).</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "GTAW differs from SMAW/GMAW fundamentally in that:",
+        "choices": [
+          "It uses no gas",
+          "The tungsten electrode is non-consumable and filler is added separately",
+          "It is always automatic",
+          "It produces heavy slag"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tungsten carries the arc only; filler is a separate hand-fed rod.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Aluminum GTAW uses AC primarily because the EP half-cycle:",
+        "choices": [
+          "Melts the filler",
+          "Provides cleaning action that strips the aluminum oxide",
+          "Cools the tungsten",
+          "Increases deposition"
+        ],
+        "answerIndex": 1,
+        "rationale": "Electrode-positive time blasts oxide off the surface ahead of the puddle.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Tungsten is ground lengthwise on a dedicated wheel because:",
+        "choices": [
+          "It looks better",
+          "Lengthwise grind marks keep the arc issuing straight from the tip, and a dedicated wheel prevents embedded contamination",
+          "Cross-grinding is stronger",
+          "Any wheel works the same"
+        ],
+        "answerIndex": 1,
+        "rationale": "Grind direction steers the arc; shared wheels contaminate the electrode.",
+        "type": "recall"
+      },
+      {
+        "prompt": "AC balance at 70% EN on aluminum gives:",
+        "choices": [
+          "70% cleaning time",
+          "More penetration and a narrower etch zone than 50/50, with cleaning retained",
+          "No cleaning at all",
+          "A balled tungsten always"
+        ],
+        "answerIndex": 1,
+        "rationale": "Higher EN share = penetration-weighted with adequate cleaning on modern inverters.",
+        "type": "recall"
+      },
+      {
+        "prompt": "You dip the tungsten in the puddle. The correct response is:",
+        "choices": [
+          "Keep welding — it burns off",
+          "Stop, cut back and regrind the tungsten (and check the bead for inclusion)",
+          "Raise the gas flow",
+          "Switch to AC"
+        ],
+        "answerIndex": 1,
+        "rationale": "A dipped tungsten is contaminated; continuing spreads tungsten inclusions and a wandering arc.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "GTAW (TIG) Theory & Lab"
+}

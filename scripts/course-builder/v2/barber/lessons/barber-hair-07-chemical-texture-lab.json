@@ -1,0 +1,121 @@
+{
+  "slug": "barber-hair-07-chemical-texture-lab",
+  "moduleSlug": "barber-hair-scalp-theory",
+  "title": "Simulation Lab: The Chemical Texture Service, End to End",
+  "type": "simulation",
+  "durationMinutes": 480,
+  "hourCategory": "Hair & Scalp Theory, Disorders & Treatments",
+  "objectives": [
+    "Perform the full relaxer/texturiser procedure in sequence: consultation and tests, basing, sectioning, application (virgin vs retouch), smoothing, timing, rinsing and neutralising",
+    "Apply product to ½-inch subsections, ¼–½ inch from the scalp on a virgin application, processing the most resistant areas first and the hairline last",
+    "Execute the neutralising protocol: rinse to clear, neutralising shampoo until the lather is white (typically 2–3 shampoos), condition and style"
+  ],
+  "keyTerms": [
+    {
+      "term": "virgin application",
+      "definition": "First-time relaxer application: product applied first to the mid-shaft, then to the ends, and to the scalp area last, because body heat speeds processing near the scalp."
+    },
+    {
+      "term": "retouch application",
+      "definition": "Relaxer applied only to new growth (typically ½–1 inch, at 4–8 weeks), never overlapped onto previously relaxed hair."
+    },
+    {
+      "term": "basing",
+      "definition": "Applying protective base cream to the scalp, hairline and ears before a relaxer to shield skin from the alkaline product."
+    },
+    {
+      "term": "smoothing",
+      "definition": "The comb/finger work during processing that physically aligns the hair in its new straighter pattern while the bonds are broken."
+    },
+    {
+      "term": "neutralising shampoo",
+      "definition": "The acid-balanced (pH ~4.5–5.5), often colour-indicating shampoo that stops relaxer action and returns hair toward its normal pH; lather must rinse white, not pink, on indicator formulas."
+    },
+    {
+      "term": "overlap",
+      "definition": "Applying relaxer onto previously relaxed hair — the classic cause of breakage at the line of demarcation; prevented by retouch discipline and protective cream on the processed lengths."
+    }
+  ],
+  "contentHtml": "<p>This simulation rehearses the complete chemical texture service, and this lesson teaches the procedure it will score you on. Preparation decides the outcome: the consultation, patch and strand tests from Lesson 6 are complete and recorded; the client is draped with a chemical cape and towel; you inspect the scalp one final time for abrasions (any break in the skin postpones the service); base cream is applied to the hairline, ears and — for sensitive scalps and per the manufacturer — the scalp itself in partings; and the previously processed lengths on a retouch are protected with cream or conditioner. Timer, neutralising shampoo, gloves and records are staged before the product is opened.</p><p>Application follows the chemistry's logic. Section the hair into four quadrants and work in ½-inch subsections. On a virgin application, apply product first to the mid-shaft — starting ¼ to ½ inch away from the scalp — then through the ends, and only last to the scalp zone, because the scalp's body heat accelerates processing near the root; reversing the order over-processes the roots. Begin where hair is most resistant (usually the back), finish at the delicate hairline. On a retouch, product goes only onto the new growth — overlapping onto relaxed lengths is how hair breaks at the demarcation line. Smooth each subsection with the back of the comb or gloved fingers as you go: the smoothing is not cosmetic, it is the physical half of the straightening, aligning the hair while its disulfide bonds are open.</p><p>Timing and neutralising close the service, and both are unforgiving. Total processing time comes from the strand test and the manufacturer's chart for the strength in use — typical working ranges run about 10–20 minutes depending on family, strength and texture — checked by a smoothing/strand check, never extended because the client 'wants it straighter': over-processing dissolves bonds past repair. At time, rinse thoroughly with warm water until the water runs clear and no product feel remains, then neutralise: shampoo with neutralising (often colour-indicating) shampoo, working the lather through all zones, rinse, and repeat until the lather stays white rather than pink on indicator formulas — typically 2–3 shampoos — because any relaxer left active keeps working. Follow with conditioner (5 minutes), a gentle detangle from the ends, and styling at the lowest effective temperatures (Lesson 5). Record everything: product, strength, application start/finish, processing minutes, neutralising shampoos count, result and hair condition. In the simulation you will run this sequence against branching client events — a tingling report mid-process, a strand that over-softens, a retouch client with hidden overlap — and the correct responses are the ones in this lesson.</p><h3>The procedure</h3><ol><li>Verify the file: consultation recorded, patch test negative at 24–48 hours, strand test result and processing time recorded.</li><li>Drape with chemical cape and towel; final scalp inspection; base the hairline, ears and scalp as directed; protect previously relaxed lengths on a retouch.</li><li>Section into four quadrants; stage timer, gloves, neutralising shampoo and the client card at the station.</li><li>Apply in ½-inch subsections: virgin — mid-shaft (¼–½ inch from scalp) → ends → scalp zone last; retouch — new growth only. Most resistant areas first, hairline last.</li><li>Smooth each subsection with comb back or gloved fingers as bonds open; monitor against the strand-test time and check a strand for the endpoint.</li><li>At time: rinse warm until water runs clear and no slick product feel remains.</li><li>Neutralise: shampoo, rinse, repeat until indicator lather stays white (typically 2–3 shampoos); condition 5 minutes; detangle from the ends.</li><li>Style at low heat, inspect the result and scalp, and complete the full card record before the client leaves.</li></ol><h3>Worked example</h3><p>Worked example — the retouch that stayed a retouch. A client returns at 6 weeks with ¾ inch of new growth and relaxed lengths in good condition. The plan protects the service from its commonest failure: lengths are coated with protective cream before application begins, product is placed only on the ¾-inch growth in ½-inch subsections, total processing runs to the strand-test figure of 14 minutes for her regular-strength product, and neutralising takes three shampoos before the lather stays white. Result: uniform texture from root to tip and no breakage line — because the chemistry only ever touched the hair that needed it.</p><h3>Safety and scope</h3><p>Tingling that escalates to burning, a strand that goes gummy or breaks on the check, or any scalp abrasion found at inspection — each one stops the service: rinse immediately and fully, neutralise, and record. Never extend processing past the chart maximum to chase straightness, never overlap a retouch, and never let un-neutralised product leave the bowl. This simulation grades those stops as correct answers, because in the shop they are.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "On a virgin relaxer application, product is applied in which order?",
+        "choices": [
+          "Scalp first, then ends, then mid-shaft",
+          "Mid-shaft first (¼–½ inch from the scalp), then ends, then the scalp zone last",
+          "Ends only",
+          "All at once with a brush over the whole head"
+        ],
+        "answerIndex": 1,
+        "rationale": "Body heat speeds processing at the scalp, so the scalp zone is applied last on a virgin application.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A retouch application places product:",
+        "choices": [
+          "Over the whole head for evenness",
+          "Only on the new growth; overlapping previously relaxed hair causes breakage at the demarcation line",
+          "Only on the ends",
+          "On the scalp skin itself"
+        ],
+        "answerIndex": 1,
+        "rationale": "Retouch = new growth only; overlap is the classic breakage cause.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Neutralising is complete when:",
+        "choices": [
+          "One shampoo has been done",
+          "The indicator shampoo's lather stays white rather than pink — typically after 2–3 shampoos — following a rinse to clear",
+          "The client says it feels fine",
+          "The timer reaches 5 minutes"
+        ],
+        "answerIndex": 1,
+        "rationale": "Indicator lather must stay white; residual relaxer keeps working until fully neutralised.",
+        "type": "recall"
+      },
+      {
+        "prompt": "CALCULATION: A client returns 7 weeks after her relaxer. At ½ inch of growth per month (~0.115 inch/week), expected new growth is about:",
+        "choices": [
+          "¼ inch",
+          "½ inch",
+          "¾–1 inch — a standard retouch zone",
+          "2 inches"
+        ],
+        "answerIndex": 2,
+        "rationale": "7 × ~0.115 ≈ 0.8 inch — inside the typical ½–1 inch retouch window.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "SCENARIO: Mid-processing the client reports burning that is getting stronger. You:",
+        "choices": [
+          "Reassure her — tingling is normal — and finish the timing",
+          "Rinse immediately and fully, neutralise, inspect the scalp, and record the event",
+          "Apply base cream over the relaxer",
+          "Speed up smoothing to finish sooner"
+        ],
+        "answerIndex": 1,
+        "rationale": "Escalating burning stops the service: rinse, neutralise, inspect, record.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Application subsections for a relaxer are worked at about:",
+        "choices": [
+          "2 inches thick",
+          "1 inch thick",
+          "½ inch thick",
+          "Whatever the comb holds"
+        ],
+        "answerIndex": 2,
+        "rationale": "½-inch subsections give even saturation and controlled smoothing.",
+        "type": "recall"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "scenario-sim",
+    "simId": "barber-chemical-texture-lab"
+  }
+}

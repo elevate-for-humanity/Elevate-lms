@@ -1,0 +1,106 @@
+{
+  "slug": "ai-v2-17-automation-design",
+  "moduleSlug": "agents-automation",
+  "title": "Workflow Automation Design: Autonomy Levels and Human Checkpoints",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "Agents, Tooling & Workflow Automation",
+  "objectives": [
+    "Assign an autonomy level (suggest, draft, act-with-audit, act-autonomously) to each step of a workflow from risk and reversibility",
+    "Compute the human-review load an automation creates and confirm it is smaller than the work it removes",
+    "Design the exception path: what the workflow does with the cases outside its competence, and how a human finds them",
+    "Write the go-live criteria for an automation: golden-set bar, shadow-mode results, rollback trigger"
+  ],
+  "keyTerms": [
+    {
+      "term": "Autonomy level",
+      "definition": "The degree of independence granted to a workflow step. Granted per step, earned by measured performance, and revoked by incidents \u2014 never granted to a workflow as a whole."
+    },
+    {
+      "term": "Shadow mode",
+      "definition": "Running the automation in parallel with the existing process, comparing outputs without acting on them. The evidence-gathering stage before any real authority is granted."
+    },
+    {
+      "term": "Exception path",
+      "definition": "The designed route for cases the automation cannot or should not handle: low confidence, missing data, policy edges. Exceptions go to a staffed queue with an SLA, not to a log nobody reads."
+    },
+    {
+      "term": "Review load",
+      "definition": "The human time an automation consumes in approvals and exception handling. If review load approaches the original workload, the automation is theatre."
+    },
+    {
+      "term": "Rollback trigger",
+      "definition": "A pre-written condition \u2014 error rate, complaint count, groundedness below bar \u2014 that returns the workflow to the previous process without a meeting being required."
+    },
+    {
+      "term": "Confidence routing",
+      "definition": "Sending high-confidence cases through automatically and low-confidence cases to humans, using a threshold set on validation data."
+    }
+  ],
+  "contentHtml": "<p>Automation design is the allocation of authority, step by step. Take a document-intake workflow: classify the document (reversible, low cost of error \u2014 automate fully once measured), extract its fields (reversible, checkable \u2014 automate with validation and sampled human audit), draft the customer reply (visible but unsent \u2014 automate as draft for approval), send the reply (visible, hard to retract \u2014 human checkpoint until the draft-approval rate proves the drafts need no edits), post the payment (irreversible, money \u2014 human checkpoint, permanently, in most organisations). One workflow, four autonomy levels. The amateur question 'can we automate this process?' has no answer; the professional question 'which steps earn which autonomy, on what evidence?' always does.</p><p>Evidence is gathered in shadow mode: the automation runs alongside the existing process, its outputs compared against what humans actually did, for long enough to cover the case mix \u2014 including the month-end spike and the weird cases, not just a quiet week. Shadow results feed the go-live criteria you write before anyone sees them: golden-set acceptance at or above the bar, shadow agreement with human handling at or above a stated rate, exception rate low enough that the queue is staffable, and a rollback trigger stated as a number. Criteria written after results arrive are not criteria; they are rationalisations with letterhead.</p><p>Now the arithmetic of review load, the number that kills naive automations. A workflow processes 500 cases a day. Automation handles 82% end-to-end; 18% (90 cases) route to the exception queue at 6 minutes each = 9 staff-hours a day, plus sampled audit of 5% of auto-handled cases (about 21 cases \u00d7 3 minutes \u2248 1 hour). Total human load \u2248 10 hours against the original manual load of 500 \u00d7 6 minutes = 50 hours. That automation earns its keep. Re-run the same design at a 55% exception rate and the load is 27.5 + audit hours \u2014 still a saving, but half the promise; at 85% exceptions the 'automation' is a sorting hat on a manual process. Compute the load at the measured exception rate, not the hoped one, and staff the queue before launch, because an unstaffed exception queue is a black hole with a ticket number.</p><p>Confidence routing is how the exception rate gets managed honestly: the system scores its own certainty (validation results, retrieval scores, classifier confidence), high-confidence cases flow through, low-confidence cases route to humans \u2014 with the threshold set on validation data and the routed fraction reported, never hidden. What you must not do is lower the threshold quietly when the queue backs up; that converts a staffing problem into a quality incident with the paperwork already falsified. Raise the staffing, narrow the scope, or pause the automation \u2014 the threshold is a quality control, and quality controls are not pressure valves.</p><ol><li>List the workflow's steps and assign each an autonomy level from reversibility and error cost \u2014 never one level for the whole workflow.</li><li>Run shadow mode across the real case mix and record agreement, acceptance, and exception rate.</li><li>Compute review load at the measured exception rate and staff the queue before launch.</li><li>Write go-live criteria and the rollback trigger as numbers, before results arrive.</li></ol><pre><code>def review_load(cases_per_day, exception_rate, minutes_per_exception,\n                audit_rate, minutes_per_audit):\n    exceptions = cases_per_day * exception_rate\n    audits = cases_per_day * (1 - exception_rate) * audit_rate\n    hours = (exceptions * minutes_per_exception + audits * minutes_per_audit) / 60\n    return {&quot;exception_cases&quot;: exceptions, &quot;audit_cases&quot;: round(audits, 1),\n            &quot;human_hours_per_day&quot;: round(hours, 2)}\n\nprint(review_load(500, 0.18, 6, 0.05, 3))\n# {&#x27;exception_cases&#x27;: 90.0, &#x27;audit_cases&#x27;: 20.5, &#x27;human_hours_per_day&#x27;: 10.03}\n# vs 50 hours fully manual -&gt; the automation earns its keep.\nprint(review_load(500, 0.85, 6, 0.05, 3))\n# exception-heavy: ~42.7 hours -&gt; a sorting hat on a manual process.</code></pre><p>A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which step keeps a human checkpoint longest in a payment workflow?",
+        "choices": [
+          "Classifying the invoice",
+          "Extracting fields with validation",
+          "Posting the payment \u2014 irreversible and money-moving",
+          "Drafting the remittance note"
+        ],
+        "answerIndex": 2,
+        "rationale": "Autonomy is allocated per step by reversibility and cost; payment posting sits at the top of the gradient.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "500 cases/day, 30% exceptions at 5 min each, no audit. Review load?",
+        "choices": [
+          "2.5 hours",
+          "12.5 hours",
+          "25 hours",
+          "150 hours"
+        ],
+        "answerIndex": 1,
+        "rationale": "500 \u00d7 0.30 = 150 exceptions \u00d7 5 min = 750 min = 12.5 hours.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Shadow mode's purpose is\u2026",
+        "choices": [
+          "To hide the automation from staff",
+          "To gather evidence \u2014 agreement with human handling, exception rate \u2014 before the automation is granted any real authority",
+          "To slow the launch for caution's sake",
+          "To train the model on staff behaviour secretly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Shadow first, authority second, criteria written before results.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The exception queue backs up badly in week two. The forbidden response?",
+        "choices": [
+          "Add staffing",
+          "Narrow the automation's scope",
+          "Quietly lower the confidence threshold so fewer cases route to humans",
+          "Pause the automation"
+        ],
+        "answerIndex": 2,
+        "rationale": "The threshold is a quality control, not a pressure valve. Lowering it converts a staffing problem into a quality incident.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Go-live criteria are written after the shadow results are reviewed. The flaw?",
+        "choices": [
+          "None \u2014 criteria should reflect reality",
+          "Criteria written after results are rationalisations; they must be fixed in advance so the evidence can actually fail the launch",
+          "Criteria must be written by finance",
+          "Shadow mode becomes unnecessary"
+        ],
+        "answerIndex": 1,
+        "rationale": "A test that cannot fail is not a test \u2014 the same principle as the held-out set.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

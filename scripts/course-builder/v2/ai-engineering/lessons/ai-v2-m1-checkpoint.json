@@ -1,0 +1,165 @@
+{
+  "slug": "ai-v2-m1-checkpoint",
+  "moduleSlug": "ai-foundations",
+  "title": "Checkpoint: AI & Machine Learning Foundations",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "AI & Machine Learning Foundations",
+  "objectives": [
+    "Demonstrate retained understanding of every lesson in this module",
+    "Apply module concepts to new scenarios, not only recall definitions",
+    "Identify personal gaps to revisit before continuing"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A scored review covering one full module; the passing score is 80%."
+    },
+    {
+      "term": "Mastery",
+      "definition": "Demonstrated ability to apply a concept to a new case, not merely recognise a definition."
+    },
+    {
+      "term": "Remediation",
+      "definition": "Re-studying the specific lesson tied to each missed question before retaking."
+    },
+    {
+      "term": "Golden set",
+      "definition": "The fixed evaluation set used across this course to judge changes honestly."
+    },
+    {
+      "term": "Governing metric",
+      "definition": "The metric chosen from error costs that decides whether a system passes."
+    },
+    {
+      "term": "Evidence",
+      "definition": "Artefacts \u2014 runs, counts, logs \u2014 that support a claim; assertions without artefacts are not evidence."
+    }
+  ],
+  "contentHtml": "<p><p>This checkpoint covers all three lessons of Module 1: the anatomy of an AI system (data, model, inference, surrounding software), how large language models work (next-token prediction, embeddings, attention, context windows, temperature), and the learning paradigms (supervised, unsupervised, reinforcement; classification versus regression; overfitting and the held-out test set).</p></p><p><p>Every question is drawn from those lessons. A score below 80% means re-study the lesson named in the rationale of each missed question and retake the checkpoint \u2014 the rationales are the study guide. A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which part of an AI system changes when a user sends a prompt?",
+        "choices": [
+          "The model's weights",
+          "Nothing \u2014 inference runs the fixed model on new input",
+          "The training dataset",
+          "The parameter count"
+        ],
+        "answerIndex": 1,
+        "rationale": "Inference executes the trained model; weights change only in training.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A call uses 800 input tokens at $0.60/M and 200 output tokens at $1.80/M. Cost per call?",
+        "choices": [
+          "$0.00048",
+          "$0.00084",
+          "$0.00840",
+          "$0.84"
+        ],
+        "answerIndex": 1,
+        "rationale": "800\u00d70.60/1e6=$0.00048; 200\u00d71.80/1e6=$0.00036; total $0.00084.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Embeddings are used in an AI system primarily to\u2026",
+        "choices": [
+          "Store user passwords",
+          "Represent meaning as vectors so similar meanings sit near each other",
+          "Compress model weights",
+          "Set the temperature"
+        ],
+        "answerIndex": 1,
+        "rationale": "Embeddings encode meaning geometrically and power search and retrieval.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A classifier must flag rare fraud cases where a missed case costs 100\u00d7 a false alarm. Which property matters most?",
+        "choices": [
+          "Overall accuracy alone",
+          "Recall on the fraud class, watched alongside precision",
+          "Training accuracy",
+          "Parameter count"
+        ],
+        "answerIndex": 1,
+        "rationale": "Costly misses mean recall on the positive class is the governing metric (worked fully in Module 3).",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Attention in a transformer primarily\u2026",
+        "choices": [
+          "Stores long-term memory between calls",
+          "Lets each position weigh earlier tokens when predicting the next one",
+          "Encrypts the prompt",
+          "Counts tokens for billing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Attention weights earlier context; it is also why mid-prompt instructions dilute in very long inputs.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which is an unsupervised task?",
+        "choices": [
+          "Predicting churn from labelled accounts",
+          "Clustering unlabelled purchase histories into segments",
+          "Translating labelled sentence pairs",
+          "Scoring essays against a rubric dataset"
+        ],
+        "answerIndex": 1,
+        "rationale": "No labels, structure-finding: unsupervised.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The context window limits\u2026",
+        "choices": [
+          "How many users can call per minute",
+          "Total tokens (input plus output) considered in one call",
+          "The model's vocabulary size",
+          "Training dataset size"
+        ],
+        "answerIndex": 1,
+        "rationale": "Anything outside the window does not exist for that call.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A team tunes prompts against its test set for a month, then reports the test score as expected field performance. The problem?",
+        "choices": [
+          "None \u2014 more tuning is always better",
+          "The test set leaked into design decisions, so the score no longer estimates unseen-data performance",
+          "The test set became too small",
+          "Temperature drift"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tuning on the test set destroys its purpose; hold out a fresh set for the final estimate.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Temperature near 0 is the right default when\u2026",
+        "choices": [
+          "Brainstorming slogans",
+          "Software must parse the output, e.g. JSON extraction",
+          "The user wants surprises",
+          "The model is an embedding model"
+        ],
+        "answerIndex": 1,
+        "rationale": "Low temperature minimises variety for machine-consumed output; validation still applies.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Reinforcement learning differs from supervised learning because it learns from\u2026",
+        "choices": [
+          "Labelled input-output pairs",
+          "Rewards over sequences of actions",
+          "Unlabelled clusters",
+          "Human-written rules"
+        ],
+        "answerIndex": 1,
+        "rationale": "RL optimises a policy from reward signals, not from correct-answer pairs.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "slug": "welding-aws-checkpoint",
+  "moduleSlug": "aws-cert-prep",
+  "title": "Checkpoint: AWS Certification Preparation",
+  "type": "checkpoint",
+  "durationMinutes": 240,
+  "objectives": [
+    "Demonstrate mastery of the D1.1 qualification system and test-coupon discipline",
+    "State qualification limits, ranges, and the six-month continuity rule",
+    "Represent course completion versus AWS certification accurately"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A module mastery assessment; 80% or better is required to proceed."
+    },
+    {
+      "term": "Mastery",
+      "definition": "Demonstrated command of the module's rules and numbers."
+    },
+    {
+      "term": "Remediation",
+      "definition": "Targeted re-study of missed topics, then a re-attempt."
+    },
+    {
+      "term": "Continuity",
+      "definition": "The documented ongoing use of a process that keeps a qualification alive."
+    },
+    {
+      "term": "Proctor",
+      "definition": "The test administrator who enforces conditions and records dispositions."
+    }
+  ],
+  "contentHtml": "<p>Checkpoint for Module 10's knowledge portion: the WPS/PQR/prequalification structure, welder qualification scope and limits, continuity, test-coupon protocol, and the honest boundary between course completion and certification. Ten questions, 80% to pass. The final exam follows and samples the entire course.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A WPS supported by a PQR is:",
+        "choices": [
+          "A welder certificate",
+          "A procedure proven by destructive coupon testing",
+          "An inspection report",
+          "A purchase order"
+        ],
+        "answerIndex": 1,
+        "rationale": "PQR = tested proof behind the procedure.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Welder continuity lapses when:",
+        "choices": [
+          "The welder changes jobs",
+          "The process goes unused for more than 6 months",
+          "A year passes",
+          "The WPS is revised"
+        ],
+        "answerIndex": 1,
+        "rationale": "D1.1 continuity: >6 months without using the process ends the qualification until renewed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "3G designates:",
+        "choices": [
+          "Overhead groove",
+          "Vertical groove",
+          "Flat fillet",
+          "Pipe at 45°"
+        ],
+        "answerIndex": 1,
+        "rationale": "3 = vertical, G = groove.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Qualification on 1-in. plate versus 3/8-in. plate generally qualifies:",
+        "choices": [
+          "Less thickness",
+          "A broader thickness range (up to unlimited for 1-in. plate tests in D1.1's table)",
+          "Pipe only",
+          "Nothing different"
+        ],
+        "answerIndex": 1,
+        "rationale": "Thicker test plate qualifies a wider production thickness range.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During a qualification test, a gross WPS violation results in:",
+        "choices": [
+          "A warning only",
+          "The attempt ending — as in this program's rehearsal protocol",
+          "Extra time",
+          "A different coupon"
+        ],
+        "answerIndex": 1,
+        "rationale": "Test conditions enforce the WPS absolutely.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The employer's continuity log proves:",
+        "choices": [
+          "Attendance",
+          "That the welder kept using each qualified process within the 6-month window",
+          "Pay rates",
+          "Tool ownership"
+        ],
+        "answerIndex": 1,
+        "rationale": "Continuity records keep qualifications alive between tests.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A course completion certificate should be presented to employers as:",
+        "choices": [
+          "AWS certification",
+          "Evidence of training and readiness to test, with qualification testing identified as the credential event",
+          "A CWI credential",
+          "A state license"
+        ],
+        "answerIndex": 1,
+        "rationale": "Honest representation is part of professional standing.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Bend specimens are extracted from a test coupon:",
+        "choices": [
+          "Before visual inspection",
+          "After the coupon passes visual inspection",
+          "Only if it fails visual",
+          "Never — RT replaces them always"
+        ],
+        "answerIndex": 1,
+        "rationale": "Visual acceptance gates specimen extraction.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Prequalified joint details come from:",
+        "choices": [
+          "The welder's preference",
+          "D1.1 Clause 3's published envelope of proven joints and parameters",
+          "The steel supplier",
+          "The inspector's notebook"
+        ],
+        "answerIndex": 1,
+        "rationale": "Clause 3 defines the prequalified envelope.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The strongest honest claim a program completer can make is:",
+        "choices": [
+          "'I am AWS certified'",
+          "'I completed 576 hours of training, hold a logged coupon record including bend-tested 3G/4G work, and am prepared to test for AWS qualification'",
+          "'I can weld anything'",
+          "'Certification is just paperwork'"
+        ],
+        "answerIndex": 1,
+        "rationale": "Specific, documented, and bounded — the claim matches the evidence.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "AWS Certification Preparation (D1.1 Awareness + Test Coupons)"
+}

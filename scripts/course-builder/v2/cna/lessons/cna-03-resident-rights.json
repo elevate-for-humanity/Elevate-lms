@@ -1,0 +1,102 @@
+{
+  "slug": "cna-03-resident-rights",
+  "moduleSlug": "cna-role-rights",
+  "title": "Resident Rights, Dignity, and Abuse Reporting Duties",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "Role of the CNA, Communication & Resident Rights",
+  "objectives": [
+    "Explain the key principles of resident rights, dignity, and abuse reporting duties in your own words",
+    "Perform the step sequence for resident rights and the mandatory-reporting duty in the correct order without omitting a safety step",
+    "State the numeric standards, ranges, or thresholds that govern resident rights and the mandatory-reporting duty and act on values outside them",
+    "Identify changes in this topic area that must be reported to the charge nurse, and report them with facts and times"
+  ],
+  "keyTerms": [
+    {
+      "term": "OBRA",
+      "definition": "The 1987 federal law setting resident rights and CNA training/competency standards for nursing facilities."
+    },
+    {
+      "term": "Mandatory reporter",
+      "definition": "A person legally required to report suspected abuse, neglect, or exploitation of a vulnerable person."
+    },
+    {
+      "term": "Neglect",
+      "definition": "Failure to provide the care, food, fluids, or supervision a resident needs."
+    },
+    {
+      "term": "Misappropriation",
+      "definition": "Taking or using a resident's money or property without permission."
+    },
+    {
+      "term": "Informed refusal",
+      "definition": "A resident's right to decline care after being told the risks; it is reported and documented, not overridden."
+    }
+  ],
+  "contentHtml": "<h2>Resident Rights, Dignity, and Abuse Reporting Duties</h2><p>Federal law (OBRA) guarantees residents the right to be treated with dignity, to make choices about their schedule and care, to privacy, to manage their own money, to voice grievances without retaliation, and to be free from abuse and restraints used for staff convenience. Knock and wait for an answer. Close the curtain and door during care. Let the resident choose clothing, bath time, and activities whenever the care plan allows. A refusal of care is a right, not a problem behavior: stop, explore why, offer alternatives, and report the refusal to the nurse.</p><h3>Procedure — step by step</h3><ol><li>Knock, announce yourself, and wait for permission before entering.</li><li>Provide privacy: close doors and curtains for all personal care.</li><li>Offer real choices — clothing, timing, food — within the care plan.</li><li>If a resident refuses care, stop, ask why, offer an alternative, report it.</li><li>Report any suspected abuse, neglect, or missing property to the nurse and administrator the same moment you suspect it.</li><li>Document facts only: what you saw and heard, with times and exact quotes.</li></ol><p>You are a mandatory reporter. Abuse (physical, verbal, sexual, mental), neglect (failure to provide needed care), and misappropriation of resident property must be reported to the charge nurse and facility administration immediately — and Indiana law protects reporters acting in good faith. Watch for signs: unexplained bruises in unusual places, fear of a particular caregiver, sudden withdrawal, missing money or belongings, poor hygiene in a resident who receives care. You do not investigate and you do not confront an accused coworker; you report facts to the nurse and the administrator, and the facility reports to the state survey agency within the required window (immediately, and no later than 24 hours for serious allegations; other allegations within 5 working days under federal rules).</p><h3>Scope and reporting</h3><p>Work only inside CNA scope on the tasks in this lesson: observe carefully, record exactly what you saw and measured, and report changes to the charge nurse promptly. A quiz score in this lesson shows knowledge of the material; it does not by itself establish hands-on competence. Practical skills in this program are verified in person, under a licensed instructor, in lab and clinical practicum. When a situation in this lesson's topic falls outside your training — a value far outside range, a resident whose condition has suddenly changed, a task you have not been signed off to perform — stop, keep the resident safe, and get the nurse. That judgment, repeated every shift, is what safe CNA practice is built on.</p><h3>Common errors to avoid</h3><ul><li>Using a restraint or locked door for staff convenience — that is false imprisonment and abuse.</li><li>Investigating a suspicion yourself instead of reporting it immediately.</li><li>Promising a resident secrecy about abuse — you must report, so never promise that.</li></ul><p>Document your work on the same shift, in the resident's record, using facts and measurements rather than opinions: what you did, what you observed, the amounts and values involved, and who you reported to, with times. If it was not charted, it was not done — and charting care you did not give is falsification. Close every encounter the same way: resident safe and comfortable, belongings and call light within reach, bed in its lowest position, and your hands washed before the next resident.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A resident tells you a coworker 'took twenty dollars from my drawer.' Your first action is to…",
+        "choices": [
+          "Report it to the charge nurse and administrator immediately as suspected misappropriation",
+          "Ask the coworker if it is true",
+          "Wait to see if it happens again",
+          "Tell the resident you will keep it between you two"
+        ],
+        "answerIndex": 0,
+        "rationale": "Misappropriation is reported immediately; the CNA does not investigate or confront.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A resident refuses her morning bath. The CNA should…",
+        "choices": [
+          "Respect the refusal, offer a later time or partial wash, and report and document the refusal",
+          "Insist, because hygiene is on the care plan",
+          "Ask two coworkers to help hold her still",
+          "Skip reporting it so she is not in trouble"
+        ],
+        "answerIndex": 0,
+        "rationale": "Residents may refuse care. Explore, offer alternatives, report, and document.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which is an example of a restraint used for convenience, which is prohibited?",
+        "choices": [
+          "Raising all four bed rails so a restless resident cannot get up and call staff less",
+          "A gait belt during a transfer",
+          "A wheelchair seat belt the resident can release, requested by the resident",
+          "A lap tray used during a meal and removed after"
+        ],
+        "answerIndex": 0,
+        "rationale": "Devices that restrict freedom for staff convenience are prohibited restraints; the others are safety aids in proper use.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Bruises on a resident's inner arms, a flinch when one aide approaches, and sudden withdrawal are signs you should…",
+        "choices": [
+          "Report to the nurse immediately as possible abuse, documenting facts only",
+          "Chart your opinion that the aide is abusive",
+          "Discuss it with other residents' families",
+          "Monitor for a week to be sure"
+        ],
+        "answerIndex": 0,
+        "rationale": "Signs of possible abuse trigger immediate reporting; conclusions belong to investigators.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Under federal rules, an allegation involving serious bodily injury must be reported to the state agency…",
+        "choices": [
+          "Immediately, and no later than 24 hours after the allegation",
+          "Within 30 days",
+          "Only at the annual survey",
+          "Never, if handled in-house"
+        ],
+        "answerIndex": 0,
+        "rationale": "Serious allegations have a 24-hour outer limit; the CNA's own duty is to report internally at once.",
+        "type": "recall"
+      }
+    ]
+  }
+}

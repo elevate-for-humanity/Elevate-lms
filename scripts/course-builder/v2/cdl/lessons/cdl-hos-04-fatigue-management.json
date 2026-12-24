@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-hos-04-fatigue-management",
+  "moduleSlug": "cdl-hours-of-service",
+  "title": "Fatigue: The Condition the Rules Exist to Prevent",
+  "type": "lesson",
+  "durationMinutes": 90,
+  "hourCategory": "Hours of Service & Fatigue Management",
+  "objectives": [
+    "Describe how fatigue degrades perception, reaction, and judgment in the same terms as the stopping-distance math",
+    "Recognize personal fatigue signs and the countermeasures that work — and those that do not",
+    "Explain circadian rhythm, sleep debt, and the professional duty to refuse driving while impaired by fatigue"
+  ],
+  "keyTerms": [
+    {
+      "term": "Sleep debt",
+      "definition": "The accumulated deficit from nights of short or poor sleep. It is repaid only by sleep; caffeine and willpower mask it briefly at best."
+    },
+    {
+      "term": "Circadian low",
+      "definition": "The body's daily alertness trough, roughly 2 a.m.–6 a.m. (and a lesser dip mid-afternoon), when crash risk peaks regardless of hours slept."
+    },
+    {
+      "term": "Microsleep",
+      "definition": "Involuntary sleep episodes of a few seconds. At 55 mph, a 4-second microsleep is about 325 feet traveled with no driver at all."
+    },
+    {
+      "term": "Fatigue countermeasures that work",
+      "definition": "Sleep, and a 20–40 minute nap as a bridge to it. Caffeine can raise alertness temporarily; fresh air, radio volume, and cold do not restore function."
+    },
+    {
+      "term": "Drowsy-driving equivalence",
+      "definition": "Research comparisons: 18–20 hours awake degrades performance comparably to a blood-alcohol level around 0.05; a full day awake approaches 0.10 equivalence."
+    },
+    {
+      "term": "Fatigue as impairment",
+      "definition": "Driving while too fatigued to drive safely violates the general duty of 49 CFR 392.3 — no ill or fatigued driver shall operate, and no carrier shall require it."
+    }
+  ],
+  "contentHtml": "<p>Every number in Module 4 assumed an alert driver: perception at 1.75 seconds, reaction at 0.75. Fatigue rewrites those numbers. A driver at the end of a long, broken week perceives later, reacts slower, and — most dangerously — judges his own impairment optimistically, because the faculty fatigue destroys first is self-assessment. The research comparison is sobering: performance after roughly 18–20 hours awake resembles a blood-alcohol concentration near 0.05, and after a full day awake, near 0.10 — over the per-se limit for the CDL in your own bloodstream, achieved with nothing but wakefulness. The law recognizes the equivalence: <strong>49 CFR 392.3</strong> prohibits operating while your ability is impaired by fatigue, and prohibits a carrier from requiring it — a protection Module 8 develops.</p><p><strong>The biology you are managing.</strong> Alertness rides a circadian wave with a deep trough between about 2 and 6 a.m. and a shallower dip in mid-afternoon; night driving fights the trough at exactly the hours the road is emptiest and speeds are highest. Sleep debt accumulates silently — five nights of six hours builds a deficit no single long sleep fully repays — and it presents not as sleepiness alone but as irritability, missed exits, drifting within the lane, forgotten miles, and the chilling one: no memory of the last several minutes of driving. Those signs are not a character test you pass by pushing through; they are instrumentation, and the reading is 'stop.'</p><p><strong>Countermeasures, honestly graded.</strong> Sleep works. A 20–40 minute nap works as a bridge — set an alarm, because sleeping past about 45 minutes drops you into deep sleep and you wake worse. Caffeine buys alertness for a while and pairs well with a nap (drink it, then nap while it absorbs). Everything else is folklore: cold air, loud music, slapping, and conversation may make you <em>feel</em> alert while your perception distance quietly doubles. The professional protocol when the signs appear: exit to a safe, legal parking place, nap, reassess honestly, and notify dispatch early — a late load is a business problem, while a fatigue crash is a coroner's problem, and no dispatcher who matters confuses the two.</p><p>Finally, build the life that makes alertness possible: protect your off-duty hours as sleep infrastructure, treat the sleeper berth as a bedroom (dark, cool, quiet, phone off), get screened for sleep apnea if you snore heavily or wake unrefreshed — apnea is common in this industry, diagnosable, treatable, and a medical-certification issue your examiner will pursue. Fatigue management is not a lesson you pass; it is the daily practice that lets every other lesson in this program matter.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A 4-second microsleep at 55 mph covers about how far with no driver in control?",
+        "choices": [
+          "80 feet",
+          "160 feet",
+          "About 325 feet",
+          "500 feet"
+        ],
+        "answerIndex": 2,
+        "rationale": "81 ft/s × 4 s ≈ 325 feet.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Which countermeasure actually restores alertness?",
+        "choices": [
+          "Cold air on the face",
+          "Loud music",
+          "Sleep — including a 20–40 minute nap as a bridge",
+          "Energy drinks alone"
+        ],
+        "answerIndex": 2,
+        "rationale": "Only sleep repays sleep debt; caffeine masks briefly, the rest is folklore.",
+        "type": "recall"
+      },
+      {
+        "prompt": "49 CFR 392.3 provides what?",
+        "choices": [
+          "A carrier may require a fatigued driver to finish a short run",
+          "No driver shall operate, and no carrier shall require operation, while fatigue impairs ability",
+          "Fatigue rules apply only at night",
+          "A nap resets the 14-hour window"
+        ],
+        "answerIndex": 1,
+        "rationale": "392.3 is the fatigue prohibition protecting both the public and the driver.",
+        "type": "recall"
+      },
+      {
+        "prompt": "You notice you cannot remember the last several miles. This sign means what?",
+        "choices": [
+          "You are in the flow state",
+          "You are already in a danger state — get off the road at the first safe place and rest",
+          "You need coffee and louder music",
+          "It is normal after midnight"
+        ],
+        "answerIndex": 1,
+        "rationale": "Memory gaps while driving are a late-stage fatigue sign: stop and sleep.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The circadian trough of greatest crash risk falls roughly when?",
+        "choices": [
+          "6–9 a.m.",
+          "Noon–2 p.m.",
+          "2–6 a.m.",
+          "6–9 p.m."
+        ],
+        "answerIndex": 2,
+        "rationale": "The deepest alertness trough is roughly 2–6 a.m.",
+        "type": "recall"
+      }
+    ]
+  }
+}

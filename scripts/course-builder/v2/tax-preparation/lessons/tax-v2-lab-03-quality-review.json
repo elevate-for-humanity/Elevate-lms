@@ -1,0 +1,105 @@
+{
+  "slug": "tax-v2-lab-03-quality-review",
+  "moduleSlug": "supervised-practice-lab",
+  "title": "Quality Review and the Client Explanation: The Second Set of Eyes",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Supervised Practice Lab: Complete Returns End to End",
+  "objectives": [
+    "Perform a structured quality review: identity data, income completeness against documents, credit eligibility evidence, and arithmetic chain",
+    "Verify bank information, withholding totals, and estimated-payment credits against source records",
+    "Deliver a plain-language client explanation of the result, the documents retained, and next steps (including amendment and notice procedures)"
+  ],
+  "keyTerms": [
+    {
+      "term": "Quality review",
+      "definition": "An independent, checklist-driven check of a prepared return before signature, ideally by a second preparer or by the preparer after a break."
+    },
+    {
+      "term": "Source-document tie-out",
+      "definition": "Matching every material number on the return to the document it came from."
+    },
+    {
+      "term": "Diagnostic review",
+      "definition": "Reading software diagnostics and warnings and resolving each one on its merits rather than clearing them mechanically."
+    },
+    {
+      "term": "Client explanation",
+      "definition": "The plain-language walkthrough of the finished return: what was claimed, the result, what was kept on file, and what happens next."
+    },
+    {
+      "term": "Notice readiness",
+      "definition": "Preparing the client for possible IRS or state correspondence: keep the return copy, respond by the notice's deadline, and contact the preparer."
+    },
+    {
+      "term": "Engagement closeout",
+      "definition": "Filing the workpapers, copies, authorizations, and acknowledgments in the client's retrievable record."
+    }
+  ],
+  "contentHtml": "<p>Quality review is a procedure, not a feeling of confidence, and it runs on a checklist in a fixed order so that fatigue cannot reorder it. Pass one is identity: names and numbers against the Social Security cards, address, filing status against the interview facts, dependents against the eligibility notes. Pass two is completeness: every document in the folder appears on the return (the folder is ticked against the return, not the return against the folder — direction matters, because the question is whether anything received was dropped), withholding totals foot to the W-2s and 1099s, estimated payments match the client's confirmations and any IRS account data available, and carryforwards from last year (capital losses, suspended passive losses, credit carryforwards) have arrived. Pass three is eligibility: every covered credit and status has its worksheet, its 8867, and its documented facts. Pass four is the arithmetic chain and the diagnostics list, each warning resolved on its merits — a diagnostic cleared without a reason is an error postponed.</p><p>The client explanation closes the engagement and prevents next year's problems. The client hears, in plain language: the result and why it is what it is (withholding versus liability, in one sentence each), what was claimed and on what evidence, what the client must keep and for how long (the return copy and supporting documents — generally at least three years from filing, longer for property basis records), what happens next (acknowledgment, refund mechanics through the IRS's own tracking, the possibility of notices and the instruction to bring any notice to the preparer promptly and unopened-deadline intact), and what life changes should trigger a call during the year (a new child, a job change, Marketplace coverage changes, a business starting). A client who understands the return is a client whose next intake takes half the time — the explanation is an investment, and this program treats it as billable-quality work, not a courtesy.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>Review identity and status against the cards and interview notes before looking at any numbers.</li><li>Tick every document in the folder to a line on the return; investigate any document with no line and any line with no document.</li><li>Foot withholding and payments to sources; confirm estimates and carryforwards from records.</li><li>Confirm each covered credit/status has its worksheet, Form 8867, and documented facts in the file.</li><li>Resolve every software diagnostic with a written reason; re-run the arithmetic chain end to end.</li><li>Deliver the client explanation, obtain the signed Form 8879, and close out the file with acknowledgments and copies retrievable.</li></ol><p><strong>Worked example.</strong> Tie-out drill: the folder holds three W-2s ($31,200, $18,450, $6,900 of wages; federal withholding $2,610, $1,380, $402) and a 1099-NEC for $2,200. The return must show wages of $56,550, withholding of $4,392, and $2,200 of business income with its Schedule C and SE consequences. The reviewer's tick marks go on the folder documents as each is found on the return — when the third W-2's $402 of withholding is missing from the return, the tick system catches a $402 refund error that a read-through of the return alone would never see, because the return looks perfectly reasonable without it.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Perform a structured quality review: identity data, income completeness against documents, credit eligibility evidence, and arithmetic chain; Verify bank information, withholding totals, and estimated-payment credits against source records; Deliver a plain-language client explanation of the result, the documents retained, and next steps (including amendment and notice procedures). In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Quality review — An independent, checklist-driven check of a prepared return before signature, ideally by a second preparer or by the preparer after a break.; Source-document tie-out — Matching every material number on the return to the document it came from.; Diagnostic review — Reading software diagnostics and warnings and resolving each one on its merits rather than clearing them mechanically.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>A note in this program's standing honesty: completing a lesson or passing its quiz measures knowledge of the rules taught here. It does not by itself establish practical competence, confer any credential, or authorize independent practice — those require the PTIN, the credentials, and the supervised experience the law and the practice require.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Document tie-out runs from folder to return (not return to folder) because:",
+        "choices": [
+          "The review question is whether anything received was dropped from the return",
+          "It is faster",
+          "Software requires it",
+          "The IRS mandates the direction"
+        ],
+        "answerIndex": 0,
+        "rationale": "Direction determines what the check can catch.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A software diagnostic warns that a dependent's SSN matches a prior claim. The reviewer should:",
+        "choices": [
+          "Resolve it on its merits — investigate before any filing — not clear it mechanically",
+          "Clear all diagnostics to proceed",
+          "Delete the dependent",
+          "Ignore warnings from software"
+        ],
+        "answerIndex": 0,
+        "rationale": "Diagnostics require substantive resolution.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Estimated payments credited on the return must be verified against:",
+        "choices": [
+          "The client's payment confirmations and any available IRS account records",
+          "The client's memory alone",
+          "Last year's estimates",
+          "The refund target"
+        ],
+        "answerIndex": 0,
+        "rationale": "Payments are verified from records.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The client explanation should include:",
+        "choices": [
+          "The result and its cause, what was claimed, retention duties, and what to do when a notice arrives",
+          "Only the refund amount",
+          "A promise of no notices ever",
+          "Legal advice about other matters"
+        ],
+        "answerIndex": 0,
+        "rationale": "The explanation covers result, evidence, retention, and notices.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A carryforward missing from this year's return is most likely caught by:",
+        "choices": [
+          "Comparing against last year's return and the permanent file during review",
+          "The client remembering it",
+          "Software inventing it",
+          "The IRS mailing it back"
+        ],
+        "answerIndex": 0,
+        "rationale": "Carryforwards live in the prior return and permanent file.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

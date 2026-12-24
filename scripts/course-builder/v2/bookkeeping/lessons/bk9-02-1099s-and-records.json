@@ -1,0 +1,105 @@
+{
+  "slug": "bk9-02-1099s-and-records",
+  "moduleSlug": "bk-m09-compliance",
+  "title": "1099s, W-9s, and the Records That Defend the Books",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Sales Tax, 1099s & Compliance Basics",
+  "objectives": [
+    "Determine which payments require Form 1099-NEC and which are exempt",
+    "Collect Form W-9 before paying a contractor, not after",
+    "Apply a document retention schedule to bookkeeping records"
+  ],
+  "keyTerms": [
+    {
+      "term": "Form 1099-NEC",
+      "definition": "The annual information return reporting nonemployee compensation of $600 or more paid to an unincorporated service provider."
+    },
+    {
+      "term": "Form W-9",
+      "definition": "The form a payee completes giving their legal name, entity type, and taxpayer identification number; the payer keeps it on file."
+    },
+    {
+      "term": "Backup withholding",
+      "definition": "The 24% withholding a payer must apply to reportable payments when the payee fails to provide a correct TIN."
+    },
+    {
+      "term": "Reportable payment",
+      "definition": "Payment for services (including parts used in the service) to individuals, partnerships, and most LLCs; payments to corporations are generally exempt, with exceptions such as attorney fees."
+    },
+    {
+      "term": "1099-K",
+      "definition": "The form issued by payment processors for card and platform payments; those payments are generally not also reported on 1099-NEC by the payer."
+    },
+    {
+      "term": "Retention schedule",
+      "definition": "The written list of how long each record type is kept \u2014 tax returns permanently, supporting records for years after filing."
+    }
+  ],
+  "contentHtml": "<p>Every January, businesses report what they paid independent contractors, and the reporting is won or lost in the preceding December \u2014 or better, at the moment each contractor is first paid. The rule set is compact: payments of $600 or more in a year for services to an individual, partnership, or most LLCs are reported on Form 1099-NEC; payments to corporations are generally exempt (attorney fees are the standing exception); rent goes on 1099-MISC; and amounts already reported by a payment processor on 1099-K are not double-reported on 1099-NEC. None of this can be reconstructed in January without the payee's legal name and taxpayer ID, which is why the professional rule is absolute: no W-9, no payment. A contractor who will not provide a W-9 before the first check becomes a backup-withholding problem at 24% \u2014 or a January spent begging for forms from people who have already been paid and have no reason to answer.</p><h3>How it works</h3><p>Work the determination for a small business's year. Payments: $4,800 to a freelance designer (sole proprietor) for services \u2014 reportable on 1099-NEC. $9,600 rent to an individual landlord \u2014 1099-MISC. $2,300 to a national office-supply corporation \u2014 exempt (corporation, and goods). $1,150 to an attorney's firm for legal services \u2014 reportable despite the firm being incorporated, under the attorney-fee exception. $750 to a cleaning contractor paid entirely through a card processor \u2014 reported by the processor on 1099-K, not on the business's 1099-NEC. $450 to a one-time handyman \u2014 below the $600 threshold, not reportable this year, but the W-9 is still collected and kept, because next year's work may cross the threshold and the file should already exist. Total 1099-NEC issued by the business: one form, $4,800; plus the attorney amount reported on 1099-NEC as well under current rules \u2014 verify the current-year instructions each January, because the IRS adjusts these forms and thresholds, and last year's habit is not this year's compliance.</p><h3>Worked example \u2014 follow the numbers</h3><p>Retention is the quiet half of compliance. Keep filed tax returns permanently. Keep the records that support them \u2014 ledgers, bank statements, reconciliations, invoices, receipts, payroll records, W-9s, and filed 1099s \u2014 for at least the years the IRS and state can audit, commonly seven years for business records as a safe standard, and employment tax records at least four years after the tax becomes due. Store scans with the same care as paper: a receipt that cannot be found does not exist, whatever folder it was scanned into. When the retention period expires, destroy deliberately and note the destruction; when litigation, an audit, or a loan application is pending, destroy nothing. The bookkeeper who can produce any document behind any number within a day is the bookkeeper whose numbers get believed.</p><h3>Procedure</h3><ol><li>Collect a completed W-9 before the first payment to any service provider \u2014 no exceptions for 'small' jobs.</li><li>Flag reportable vendors in the accounting system at setup so January reporting is a report, not a research project.</li><li>Classify each vendor: NEC services, MISC rent, corporate-exempt, attorney, or processor-paid (1099-K).</li><li>File 1099s by the January deadline and keep copies with the year's tax file.</li><li>Apply the written retention schedule; suspend all destruction during audits, disputes, or applications.</li></ol><h3>Common errors and how to catch them</h3><p>The January scramble is the visible error; the invisible one is the misclassified employee. A worker the business controls like an employee but pays like a contractor generates no withholding, no employer taxes, and a 1099 that advertises the arrangement to the IRS. Classification follows the actual working relationship \u2014 control over how, when, and where work is done \u2014 not the label on the agreement, and it is the owner's legal exposure that the bookkeeper flags in writing when the facts point to employment. The second error is paying a corporation assumption: an LLC's tax status, not its letters, decides reportability \u2014 a single-member LLC taxed as a sole proprietor is reportable, which is exactly what the W-9's entity checkboxes reveal. Read the W-9; do not guess from the name.</p><p><strong>Scope and honesty:</strong> this lesson teaches the bookkeeping procedure and the arithmetic behind it. Passing the quiz shows you understand the procedure on paper; it does not by itself establish practical competence on a live set of books. Competence is proven when you complete the workbook drills and the module simulations accurately, with source documents, under the same rules you would follow for a real client or employer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A sole-proprietor designer is paid $4,800 for services. The business must:",
+        "choices": [
+          "Report it on Form 1099-NEC",
+          "Report it on Form W-2",
+          "Do nothing; under $5,000",
+          "Withhold FICA"
+        ],
+        "answerIndex": 0,
+        "rationale": "Nonemployee compensation of $600+ to an unincorporated provider is 1099-NEC reportable.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The professional rule for W-9 collection is:",
+        "choices": [
+          "Collect it in January",
+          "Collect it before the first payment is made",
+          "Collect it only above $10,000",
+          "Ask verbally for the TIN"
+        ],
+        "answerIndex": 1,
+        "rationale": "No W-9, no payment \u2014 January reconstruction is the failure mode.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Payments to a vendor made entirely through a card processor are reported by:",
+        "choices": [
+          "The business on 1099-NEC",
+          "The processor on 1099-K, and not double-reported on 1099-NEC",
+          "No one",
+          "The vendor on Schedule C only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Processor-reported payments are excluded from the payer's 1099-NEC.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An LLC vendor's 1099 reportability is decided by:",
+        "choices": [
+          "The letters 'LLC' in its name",
+          "Its tax classification as shown on its W-9",
+          "Its number of employees",
+          "Whether it invoices monthly"
+        ],
+        "answerIndex": 1,
+        "rationale": "A single-member LLC taxed as a sole proprietor is reportable; the W-9 shows the classification.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "If a reportable payee refuses to provide a TIN, the payer must apply backup withholding at:",
+        "choices": [
+          "7.65%",
+          "24%",
+          "10%",
+          "0% \u2014 pay in full"
+        ],
+        "answerIndex": 1,
+        "rationale": "Backup withholding is 24% when a correct TIN is not provided.",
+        "type": "recall"
+      }
+    ]
+  }
+}

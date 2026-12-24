@@ -1,0 +1,101 @@
+{
+  "slug": "nail-v2-26-tips-wraps-repairs",
+  "moduleSlug": "nail-v2-m07-nail-art-specialty-services",
+  "title": "Tips, Wraps & Repairs (Competency E)",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Nail Art & Specialty Services",
+  "objectives": [
+    "Size, apply and blend nail tips correctly",
+    "Apply silk/fiberglass wraps for strength and repair",
+    "Decide repair vs. removal for cracks, breaks and lifting"
+  ],
+  "keyTerms": [
+    {
+      "term": "Nail tip",
+      "definition": "A pre-formed plastic extension adhered to the free edge as a length platform; sized to meet the nail's sidewalls exactly."
+    },
+    {
+      "term": "Wrap system",
+      "definition": "Fabric (silk, linen or fiberglass) embedded in resin to add strength or repair a crack (competency E)."
+    },
+    {
+      "term": "Stress crack",
+      "definition": "A break at the stress area where the free edge flexes \u2014 the most common repair."
+    },
+    {
+      "term": "Lifting",
+      "definition": "Product separating from the plate, usually from moisture, oil, flooding or impact; lifted product is removed, never glued down over."
+    },
+    {
+      "term": "Repair decision",
+      "definition": "The judgment: small clean crack = repair; lifting with moisture/discoloration, large break or old product = remove and rebuild."
+    }
+  ],
+  "contentHtml": "<p>Competency E: <em>treat nails to repair or improve strength and resilience by wrapping</em>. Start with tips, the platform under much enhancement work. <strong>Sizing is the skill:</strong> the tip's inner curve must contact the natural free edge fully and its sidewalls must align exactly with the nail's sidewalls. Too small and it must be forced \u2014 it will spring, pinch and pop; too large and it overhangs skin and looks wide. When between sizes, choose the larger and file its sidewalls down to fit. Apply a thin film of adhesive to the tip's contact well (not a bead that floods), place at a slight angle then rock down to expel air, and hold 5\u201310 seconds. Blend the tip's seam with a 240-grit file using light strokes away from the seam line, stopping when the transition is smooth \u2014 the natural plate under the blend is thin and every stroke counts.</p>\n<p><strong>Wraps.</strong> Silk, linen and fiberglass fabrics add tensile strength without bulk. Procedure for a strength wrap or crack repair: prep the plate (cleanse, dehydrate), apply a thin resin coat, lay the fabric cut to size (covering the crack with margin on all sides), saturate with resin, add a second resin coat after the first sets, then shape and refine gently \u2014 wraps are thin and file through fast. A wrap over a natural nail gives a flexible, natural-looking reinforcement that suits clients who cannot wear hard enhancements.</p>\n<p><strong>The repair decision.</strong> Repair when: the crack is small, clean and dry; the surrounding product is bonded; there is no discoloration. Remove and rebuild when: lifting traps moisture (any green/black tint \u2014 and see Module 4's refer-out rules if the natural nail underneath looks diseased), the break removes more than about a third of the enhancement, the product is old and lifting at multiple points, or the client reports pain (pain means look underneath, not patch over). Never glue down a lifted edge: you seal in exactly the warm, wet, dark pocket Pseudomonas wants. Repairs are charged and recorded like services \u2014 a repair hidden in a fill is a liability with your name on it.</p><p>One more repair scenario deserves a rule of its own: the client who arrives with another salon's work failing \u2014 lifting, discolored, painful. Your job is assessment, not commentary. Remove what must be removed with the client's consent, describe what you find in factual language, apply the refer-out rules to anything that meets them, and let your own work be the comparison. Criticizing the previous technician's work to the client is unprofessional and usually inaccurate \u2014 you did not see the client's last three weeks, only their results. The repair chair is where reputations are quietly built: honest assessment, no gossip, clean work.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Between two tip sizes, you choose:",
+        "choices": [
+          "The smaller, forced to fit",
+          "The larger, filing its sidewalls down to fit exactly",
+          "Either \u2014 size doesn't matter",
+          "The smaller with extra glue"
+        ],
+        "answerIndex": 1,
+        "rationale": "Larger-and-filed fits without spring/pinch; forced small tips pop and pinch.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A lifted enhancement edge with a green tint underneath should be:",
+        "choices": [
+          "Glued down firmly",
+          "Covered with darker polish",
+          "Removed so the natural nail can be assessed; discoloration follows Module 4 rules",
+          "Wrapped over"
+        ],
+        "answerIndex": 2,
+        "rationale": "Never seal a lift; green tint means assess the natural nail and apply refer-out judgment.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Wrap fabric over a crack must:",
+        "choices": [
+          "Exactly match the crack size",
+          "Cover the crack with margin on all sides, saturated in resin",
+          "Extend past the free edge",
+          "Be doubled at the cuticle"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fabric bridges the crack with margin, embedded in resin.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Blending a tip seam, you stop when:",
+        "choices": [
+          "The seam line is fully gone regardless of plate thickness",
+          "The transition is smooth \u2014 checking often because the plate beneath is thin",
+          "After exactly 20 strokes",
+          "The client says stop"
+        ],
+        "answerIndex": 1,
+        "rationale": "Blend to smooth with frequent checks; over-blending thins the natural plate.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A break removing about half the enhancement is:",
+        "choices": [
+          "A standard repair",
+          "A remove-and-rebuild, not a patch",
+          "Glued and wrapped",
+          "Ignored until the fill"
+        ],
+        "answerIndex": 1,
+        "rationale": "Large breaks (over roughly a third) are rebuilds.",
+        "type": "recall"
+      }
+    ]
+  }
+}

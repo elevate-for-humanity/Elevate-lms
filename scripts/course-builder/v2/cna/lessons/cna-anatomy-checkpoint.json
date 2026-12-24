@@ -1,0 +1,161 @@
+{
+  "slug": "cna-anatomy-checkpoint",
+  "moduleSlug": "cna-anatomy",
+  "title": "Checkpoint: Anatomy, Body Systems & Common Conditions",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Anatomy, Body Systems & Common Conditions",
+  "objectives": [
+    "Demonstrate recall of the core terms and thresholds from Anatomy, Body Systems & Common Conditions",
+    "Apply the safety and reporting rules from Anatomy, Body Systems & Common Conditions to short scenarios",
+    "Identify any weak area in this module to review before moving on"
+  ],
+  "keyTerms": [
+    {
+      "term": "Flexion / extension",
+      "definition": "Bending a joint / straightening a joint."
+    },
+    {
+      "term": "Abduction / adduction",
+      "definition": "Moving a limb away from the body's midline / toward the midline."
+    },
+    {
+      "term": "Osteoporosis",
+      "definition": "Loss of bone density making bones fragile and fracture-prone."
+    },
+    {
+      "term": "Integumentary system",
+      "definition": "The skin, hair, and nails — the body's outer protective barrier."
+    },
+    {
+      "term": "Bony prominence",
+      "definition": "A place where bone lies close to skin — sacrum, heels, elbows — where pressure injuries start."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint reviews Anatomy, Body Systems &amp; Common Conditions before you move forward. It draws on every lesson in the module: the vocabulary, the numeric standards, the step sequences, and the reporting duties. Answer from the standards taught in the module — normal ranges, required frequencies, correct sequences, and the rule that the CNA observes, records, and reports. A passing score is 80%. If you miss questions, return to the lesson that taught that material and review it before continuing; the state examination and, more importantly, your residents assume this material is secure. This checkpoint is a knowledge check only: it does not establish practical competence, which is verified in person by your instructor during lab and clinical practicum.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Module checkpoint — Anatomy, Body Systems & Common Conditions: which statement best defines 'Flexion / extension'?",
+        "choices": [
+          "Bending a joint / straightening a joint.",
+          "The skin, hair, and nails — the body's outer protective barrier.",
+          "The heart's inability to pump enough blood, causing fluid backup into lungs or legs.",
+          "Breathlessness when lying flat, relieved by sitting up."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Flexion / extension' is defined as: Bending a joint / straightening a joint.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Anatomy, Body Systems & Common Conditions: which statement best defines 'Abduction / adduction'?",
+        "choices": [
+          "Moving a limb away from the body's midline / toward the midline.",
+          "A place where bone lies close to skin — sacrum, heels, elbows — where pressure injuries start.",
+          "Bluish discoloration of lips, nail beds, or skin signaling low oxygen.",
+          "Swelling from excess fluid in tissues, often in ankles and feet in heart failure."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Abduction / adduction' is defined as: Moving a limb away from the body's midline / toward the midline.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Anatomy, Body Systems & Common Conditions: which statement best defines 'Osteoporosis'?",
+        "choices": [
+          "Loss of bone density making bones fragile and fracture-prone.",
+          "The heart's inability to pump enough blood, causing fluid backup into lungs or legs.",
+          "Breathlessness when lying flat, relieved by sitting up.",
+          "Chronic obstructive pulmonary disease — long-term airflow limitation, commonly emphysema/chronic bronchitis."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Osteoporosis' is defined as: Loss of bone density making bones fragile and fracture-prone.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Anatomy, Body Systems & Common Conditions: which statement best defines 'Integumentary system'?",
+        "choices": [
+          "The skin, hair, and nails — the body's outer protective barrier.",
+          "Bluish discoloration of lips, nail beds, or skin signaling low oxygen.",
+          "Swelling from excess fluid in tissues, often in ankles and feet in heart failure.",
+          "Difficulty swallowing, raising aspiration risk."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Integumentary system' is defined as: The skin, hair, and nails — the body's outer protective barrier.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Anatomy, Body Systems & Common Conditions: which statement best defines 'Bony prominence'?",
+        "choices": [
+          "A place where bone lies close to skin — sacrum, heels, elbows — where pressure injuries start.",
+          "Breathlessness when lying flat, relieved by sitting up.",
+          "Chronic obstructive pulmonary disease — long-term airflow limitation, commonly emphysema/chronic bronchitis.",
+          "Low blood sugar: shakiness, sweating, confusion; fast onset in diabetes."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Bony prominence' is defined as: A place where bone lies close to skin — sacrum, heels, elbows — where pressure injuries start.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Anatomy, Body Systems & Common Conditions: which statement best defines 'Heart failure'?",
+        "choices": [
+          "The heart's inability to pump enough blood, causing fluid backup into lungs or legs.",
+          "Swelling from excess fluid in tissues, often in ankles and feet in heart failure.",
+          "Difficulty swallowing, raising aspiration risk.",
+          "Stroke recognition: Face droop, Arm weakness, Speech difficulty, Time to act."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Heart failure' is defined as: The heart's inability to pump enough blood, causing fluid backup into lungs or legs.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Anatomy, Body Systems & Common Conditions: which statement best defines 'Cyanosis'?",
+        "choices": [
+          "Bluish discoloration of lips, nail beds, or skin signaling low oxygen.",
+          "Chronic obstructive pulmonary disease — long-term airflow limitation, commonly emphysema/chronic bronchitis.",
+          "Low blood sugar: shakiness, sweating, confusion; fast onset in diabetes.",
+          "Food, fluid, or vomit entering the airway instead of the esophagus."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Cyanosis' is defined as: Bluish discoloration of lips, nail beds, or skin signaling low oxygen.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Anatomy, Body Systems & Common Conditions: which statement best defines 'Orthopnea'?",
+        "choices": [
+          "Breathlessness when lying flat, relieved by sitting up.",
+          "Difficulty swallowing, raising aspiration risk.",
+          "Stroke recognition: Face droop, Arm weakness, Speech difficulty, Time to act.",
+          "Measurable fluid leaving the body — urine, vomitus, drainage, liquid stool."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Orthopnea' is defined as: Breathlessness when lying flat, relieved by sitting up.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Anatomy, Body Systems & Common Conditions: which statement best defines 'Edema'?",
+        "choices": [
+          "Swelling from excess fluid in tissues, often in ankles and feet in heart failure.",
+          "Low blood sugar: shakiness, sweating, confusion; fast onset in diabetes.",
+          "Food, fluid, or vomit entering the airway instead of the esophagus.",
+          "Bending a joint / straightening a joint."
+        ],
+        "answerIndex": 0,
+        "rationale": "'Edema' is defined as: Swelling from excess fluid in tissues, often in ankles and feet in heart failure.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Module checkpoint — Anatomy, Body Systems & Common Conditions: which statement best defines 'COPD'?",
+        "choices": [
+          "Chronic obstructive pulmonary disease — long-term airflow limitation, commonly emphysema/chronic bronchitis.",
+          "Stroke recognition: Face droop, Arm weakness, Speech difficulty, Time to act.",
+          "Measurable fluid leaving the body — urine, vomitus, drainage, liquid stool.",
+          "Moving a limb away from the body's midline / toward the midline."
+        ],
+        "answerIndex": 0,
+        "rationale": "'COPD' is defined as: Chronic obstructive pulmonary disease — long-term airflow limitation, commonly emphysema/chronic bronchitis.",
+        "type": "recall"
+      }
+    ]
+  }
+}

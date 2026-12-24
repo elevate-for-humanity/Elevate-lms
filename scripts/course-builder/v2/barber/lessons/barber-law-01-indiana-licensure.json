@@ -1,0 +1,113 @@
+{
+  "slug": "barber-law-01-indiana-licensure",
+  "moduleSlug": "barber-state-board-laws",
+  "title": "Indiana Barber Licensure: The Board, the Law and Your Licence",
+  "type": "lesson",
+  "durationMinutes": 160,
+  "hourCategory": "State Board Laws, Rules & Regulations",
+  "objectives": [
+    "Name the governing bodies and laws: Indiana Professional Licensing Agency (PLA), the State Board of Cosmetology and Barber Examiners, IC 25-8 and 820 IAC",
+    "State the licensure pathway for a registered apprentice: program completion, application, and the licensing examination (100-question theory examination; 75 to pass, per the program's credential file)",
+    "Explain licence display, renewal and the difference between renewal and reinstatement"
+  ],
+  "keyTerms": [
+    {
+      "term": "Indiana Professional Licensing Agency (PLA)",
+      "definition": "The state agency that administers licensing for the boards, including barber licensure applications and renewals."
+    },
+    {
+      "term": "State Board of Cosmetology and Barber Examiners",
+      "definition": "The board that sets barber rules (820 IAC), approves education and disciplines licensees in Indiana."
+    },
+    {
+      "term": "IC 25-8 / 820 IAC",
+      "definition": "IC 25-8 is the Indiana statute governing cosmetology and barbering; 820 IAC is the board's administrative rules (Article 3 covers barber shops and sanitation practice)."
+    },
+    {
+      "term": "theory examination",
+      "definition": "The written licensing examination: per the program credential file, 100 questions with a score of 75 required to pass, administered through the state's testing vendor."
+    },
+    {
+      "term": "renewal vs reinstatement",
+      "definition": "Renewal keeps a current licence active at its cycle; reinstatement is the process for an expired licence and carries added requirements/fees — they are not interchangeable."
+    }
+  ],
+  "contentHtml": "<p>Your licence is a legal instrument, and this module teaches you to operate it as precisely as a clipper. Three authorities govern Indiana barbering: the legislature's statute, Indiana Code 25-8; the State Board of Cosmetology and Barber Examiners, which writes the working rules at 820 IAC (Title 820, Article 3 addresses barber practice and sanitation); and the Professional Licensing Agency, which processes applications, examinations and renewals. When a rule question arises in your career — a service you're unsure is permitted, a shop requirement, a complaint — the answer lives in that order: statute, then rule, then the board's current guidance, verified at the source rather than remembered from school.</p><p>The apprentice pathway runs: complete the registered program (all 14 competencies verified and 260 RTI hours, per the signed standard), then apply for licensure through the PLA with the required documentation of your education/apprenticeship, then pass the licensing examination. Per the program's credential file (lib/course-builder/credentials/indiana-barber.yaml), the theory examination is 100 questions with 75 required to pass; Indiana's process also includes a practical component administered as the final practical demonstration through the approved school/program route rather than a separately scheduled state practical — verify the current structure on the PLA/board site before your application, because examination logistics are the kind of detail that changes by administrative update, and Module 8 prepares you for the theory paper's subject areas.</p><p>Holding the licence is a practice, not a possession. The licence is displayed where the rules require, renewed on its cycle (renewal is the on-time process; letting it lapse moves you into reinstatement, with its added requirements — and practising on a lapsed licence is unlicensed practice, with discipline to match). Your registered-apprenticeship completion and your state licence are separate instruments: the DOL certificate proves you completed the apprenticeship; the Indiana licence is what authorises you to practise for the public. Confusing the two — in either direction — is the commonest legal misunderstanding among new graduates, and this course will not let you make it.</p><h3>The procedure</h3><ol><li>Locate the current text of IC 25-8 and 820 IAC Article 3 on the official Indiana sources and bookmark them.</li><li>Write your own pathway checklist: program completion evidence → PLA application → examination → licence issuance, with the document each step requires.</li><li>Record the examination facts from the credential file (100 questions, 75 to pass) and the instruction to verify current logistics at the PLA before applying.</li><li>State, in writing, the difference between the DOL completion certificate and the Indiana licence, and what each authorises.</li><li>Set a renewal control: where your licence's expiry will be recorded and who besides you knows the date.</li></ol><h3>Worked example</h3><p>Worked example — the helpful cousin. A graduate's cousin, licensed as a cosmetologist in another state, offers to 'cover Saturdays' in the Indiana shop while visiting. Three legal problems stack: her licence is not an Indiana licence; cosmetology and barber licences, while sister credentials under the same board, are distinct scopes; and the shop's own licence and insurance assume licensed-in-Indiana practitioners. The correct answer is a friendly no, grounded in the structure this lesson teaches — and the shop avoids discipline for aiding unlicensed practice. Knowing where the lines are is what lets you be kind about them.</p><h3>Safety and scope</h3><p>Verify licensure rules at the official source before acting on them — this lesson teaches the structure, and the board's current text governs. Never practise on a lapsed licence, never let an unlicensed person practise in your chair, and never represent the apprenticeship certificate as a licence.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Indiana barber rules are found at:",
+        "choices": [
+          "IC 25-8 (statute) and 820 IAC (board rules), administered through the PLA",
+          "The shop's employee handbook",
+          "Federal OSHA regulations",
+          "The RAPIDS website only"
+        ],
+        "answerIndex": 0,
+        "rationale": "Statute IC 25-8, rules 820 IAC, agency PLA, board = Cosmetology and Barber Examiners.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Per the program credential file, the theory examination is:",
+        "choices": [
+          "50 questions, 70 to pass",
+          "100 questions, 75 to pass",
+          "200 questions, 80 to pass",
+          "There is no theory examination"
+        ],
+        "answerIndex": 1,
+        "rationale": "100 questions; 75 to pass (verify current logistics with the PLA before applying).",
+        "type": "recall"
+      },
+      {
+        "prompt": "The DOL apprenticeship completion certificate and the Indiana barber licence are:",
+        "choices": [
+          "The same document",
+          "Separate instruments: the certificate proves program completion; the state licence authorises practice for the public",
+          " interchangeable for shop display",
+          "Both issued by the PLA"
+        ],
+        "answerIndex": 1,
+        "rationale": "Completion ≠ licensure; only the state licence authorises public practice.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Practising after your licence lapses, before reinstatement, is:",
+        "choices": [
+          "Allowed for regulars",
+          "Unlicensed practice, subject to discipline",
+          "Allowed for 90 days",
+          "A shop decision"
+        ],
+        "answerIndex": 1,
+        "rationale": "A lapsed licence means reinstatement first; practising meanwhile is unlicensed practice.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "SCENARIO: A rule question arises about a service's permissibility. The reliable order of sources is:",
+        "choices": [
+          "A senior barber's memory → social media → the board",
+          "Statute → board rules (820 IAC) → the board's current published guidance, verified at the source",
+          "The product label → the client → the shop owner",
+          "Your course notes from this year"
+        ],
+        "answerIndex": 1,
+        "rationale": "Verify at the source in legal order; memory and habit are not authorities.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Renewal differs from reinstatement in that reinstatement:",
+        "choices": [
+          "Is the on-time process",
+          "Applies to an expired licence and carries added requirements/fees",
+          "Is free",
+          "Is only for shop licences"
+        ],
+        "answerIndex": 1,
+        "rationale": "Renewal = on-time; reinstatement = expired licence, added requirements.",
+        "type": "recall"
+      }
+    ]
+  }
+}

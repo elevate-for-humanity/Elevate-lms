@@ -1,0 +1,165 @@
+{
+  "slug": "bk7-checkpoint",
+  "moduleSlug": "bk-m07-statements",
+  "title": "Checkpoint: Financial Statements (P&L, Balance Sheet, Cash Flow)",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Financial Statements (P&L, Balance Sheet, Cash Flow)",
+  "objectives": [
+    "Demonstrate mastery of the core procedures in Financial Statements (P&L, Balance Sheet, Cash Flow)",
+    "Apply the module's calculations accurately to restated figures",
+    "Identify the module's characteristic errors and their corrections"
+  ],
+  "keyTerms": [
+    {
+      "term": "Adjusting entry",
+      "definition": "A period-end entry that brings an account to its correct balance under accrual accounting; it never involves cash."
+    },
+    {
+      "term": "Depreciation",
+      "definition": "The systematic allocation of a long-lived asset's cost over its useful life."
+    },
+    {
+      "term": "Straight-line depreciation",
+      "definition": "(Cost \u2212 Salvage Value) \u00f7 Useful Life in Years = annual depreciation expense, the same amount each year."
+    },
+    {
+      "term": "Book value",
+      "definition": "An asset's cost minus its accumulated depreciation."
+    },
+    {
+      "term": "Salvage (residual) value",
+      "definition": "The estimated value of an asset at the end of its useful life."
+    },
+    {
+      "term": "Accumulated depreciation",
+      "definition": "The contra-asset holding total depreciation recorded to date."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers <strong>Financial Statements (P&L, Balance Sheet, Cash Flow)</strong>. It draws ten questions from the module's lessons \u2014 the worked examples, the procedures, and the error patterns \u2014 and it is the gate you pass before the next module builds on this material. Answer from the arithmetic and the rules, not from recognition: several questions restate the module's numbers in new combinations, so a memorized answer pattern will not carry you. If you miss a question, the rationale names the lesson concept to revisit; rework that concept's worked example with different numbers before retaking the checkpoint, because the next module assumes this material is settled \u2014 journals assume the equation, payroll assumes debits and credits, and the close assumes reconciliations. A checkpoint score shows readiness to proceed with the course. It does not by itself establish practical competence on live books; that evidence comes from the workbook drills, the simulations, and reviewed real-world practice.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A van costs $36,000 with $4,000 salvage value and an 8-year life. Annual straight-line depreciation is:",
+        "choices": [
+          "$4,500",
+          "$4,000",
+          "$3,600",
+          "$32,000"
+        ],
+        "answerIndex": 1,
+        "rationale": "($36,000 \u2212 $4,000) \u00f7 8 = $4,000 per year.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "After 3 years, the van's book value is:",
+        "choices": [
+          "$12,000",
+          "$24,000",
+          "$32,000",
+          "$4,000"
+        ],
+        "answerIndex": 1,
+        "rationale": "$36,000 cost \u2212 $12,000 accumulated depreciation = $24,000.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A $2,880 annual insurance policy is 3 months expired. The adjusting entry is:",
+        "choices": [
+          "Debit Prepaid Insurance $720; Credit Cash $720",
+          "Debit Insurance Expense $720; Credit Prepaid Insurance $720",
+          "Debit Insurance Expense $2,880; Credit Cash $2,880",
+          "No entry until renewal"
+        ],
+        "answerIndex": 1,
+        "rationale": "Three months \u00d7 $240 = $720 of the prepaid asset has become expense.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which adjusting entry is NEVER correct?",
+        "choices": [
+          "Debit Depreciation Expense; Credit Accumulated Depreciation",
+          "Debit Insurance Expense; Credit Prepaid Insurance",
+          "Debit Interest Expense; Credit Cash",
+          "Debit Unearned Revenue; Credit Service Revenue"
+        ],
+        "answerIndex": 2,
+        "rationale": "Adjusting entries never touch cash; a cash entry is a transaction, not an adjustment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An asset's book value has reached its salvage value. Depreciation should:",
+        "choices": [
+          "Continue at half rate",
+          "Stop \u2014 assets are not depreciated below salvage value",
+          "Reverse",
+          "Switch to double rate"
+        ],
+        "answerIndex": 1,
+        "rationale": "Depreciation allocates cost down to salvage value and stops.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Revenue $86,400 and COGS $31,250 give a gross profit of:",
+        "choices": [
+          "$117,650",
+          "$55,150",
+          "$15,380",
+          "$31,250"
+        ],
+        "answerIndex": 1,
+        "rationale": "$86,400 \u2212 $31,250 = $55,150.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Operating expenses total $39,250 and gross profit is $55,150. Operating income is:",
+        "choices": [
+          "$94,400",
+          "$15,900",
+          "$15,380",
+          "$55,150"
+        ],
+        "answerIndex": 1,
+        "rationale": "$55,150 \u2212 $39,250 = $15,900 before other items.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Current assets are $29,846 and current liabilities $11,596. Working capital is:",
+        "choices": [
+          "$41,442",
+          "$18,250",
+          "$2.57",
+          "$29,846"
+        ],
+        "answerIndex": 1,
+        "rationale": "$29,846 \u2212 $11,596 = $18,250 (the 2.57 figure is the current ratio).",
+        "type": "calculation"
+      },
+      {
+        "prompt": "An owner draw recorded as an expense will cause:",
+        "choices": [
+          "The balance sheet to stop balancing",
+          "Profit to be understated and equity overstated, while the balance sheet still balances",
+          "Cash to be overstated",
+          "Revenue to be understated"
+        ],
+        "answerIndex": 1,
+        "rationale": "Draws misclassified as expenses distort both statements without breaking the equality.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A balance sheet heading should read:",
+        "choices": [
+          "For the month ended June 30",
+          "As of June 30",
+          "From January 1 to June 30",
+          "For the year to date"
+        ],
+        "answerIndex": 1,
+        "rationale": "A balance sheet reports position at a single date.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,165 @@
+{
+  "slug": "bk4-checkpoint",
+  "moduleSlug": "bk-m04-payables",
+  "title": "Checkpoint: Accounts Payable & Expenses",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Accounts Payable & Expenses",
+  "objectives": [
+    "Demonstrate mastery of the core procedures in Accounts Payable & Expenses",
+    "Apply the module's calculations accurately to restated figures",
+    "Identify the module's characteristic errors and their corrections"
+  ],
+  "keyTerms": [
+    {
+      "term": "Bill (vendor invoice)",
+      "definition": "A vendor's demand for payment; entering it records the expense or asset and the payable."
+    },
+    {
+      "term": "Accounts payable aging",
+      "definition": "Open bills sorted by days until due or past due, used to schedule payments."
+    },
+    {
+      "term": "Vendor credit",
+      "definition": "A reduction of what is owed to a vendor for returns or errors; applied against open bills."
+    },
+    {
+      "term": "Payment terms",
+      "definition": "The vendor's due-date and discount conditions, e.g., 2/10 Net 30."
+    },
+    {
+      "term": "Three-way match",
+      "definition": "Comparing the purchase order, receiving record, and vendor bill before paying."
+    },
+    {
+      "term": "Duplicate payment",
+      "definition": "Paying the same bill twice, usually from entering the bill twice under variant names."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers <strong>Accounts Payable & Expenses</strong>. It draws ten questions from the module's lessons \u2014 the worked examples, the procedures, and the error patterns \u2014 and it is the gate you pass before the next module builds on this material. Answer from the arithmetic and the rules, not from recognition: several questions restate the module's numbers in new combinations, so a memorized answer pattern will not carry you. If you miss a question, the rationale names the lesson concept to revisit; rework that concept's worked example with different numbers before retaking the checkpoint, because the next module assumes this material is settled \u2014 journals assume the equation, payroll assumes debits and credits, and the close assumes reconciliations. A checkpoint score shows readiness to proceed with the course. It does not by itself establish practical competence on live books; that evidence comes from the workbook drills, the simulations, and reviewed real-world practice.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A $2,600 bill with terms 2/10 Net 30 is paid inside the window. Cash paid is:",
+        "choices": [
+          "$2,600",
+          "$2,548",
+          "$2,652",
+          "$2,080"
+        ],
+        "answerIndex": 1,
+        "rationale": "Discount = 2% \u00d7 $2,600 = $52; $2,600 \u2212 $52 = $2,548.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A $310 vendor credit for returned materials from a $1,560 bill should be recorded as:",
+        "choices": [
+          "Debit Other Income $310; Credit Cash $310",
+          "Debit Accounts Payable $310; Credit Inventory $310",
+          "Debit Revenue $310; Credit Payables $310",
+          "No entry until the next bill arrives"
+        ],
+        "answerIndex": 1,
+        "rationale": "The credit reduces the payable and reverses part of the original purchase.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "After applying the $310 credit, the amount to pay on the $1,560 bill is:",
+        "choices": [
+          "$1,560",
+          "$1,870",
+          "$1,250",
+          "$310"
+        ],
+        "answerIndex": 2,
+        "rationale": "$1,560 \u2212 $310 = $1,250.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The leading cause of duplicate vendor payments is:",
+        "choices": [
+          "Paying too early",
+          "The same bill entered twice, often under variant vendor names",
+          "Using checks instead of ACH",
+          "Taking discounts"
+        ],
+        "answerIndex": 1,
+        "rationale": "Duplicate vendor records let the same bill be entered and paid twice.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A bill dated December 30 is entered January 4. Under accrual accounting it must be dated:",
+        "choices": [
+          "January 4, the entry date",
+          "December 30, the bill date, so the expense lands in the correct period",
+          "January 1",
+          "The payment date"
+        ],
+        "answerIndex": 1,
+        "rationale": "Entries carry the source document's date so periods are correct.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "June electricity of $486 is unbilled at June 30. The accrual entry is:",
+        "choices": [
+          "Debit Utilities Expense $486; Credit Accrued Expenses $486",
+          "Debit Cash $486; Credit Utilities $486",
+          "No entry until the bill arrives",
+          "Debit Prepaid Utilities $486; Credit Cash $486"
+        ],
+        "answerIndex": 0,
+        "rationale": "Incurred-but-unbilled costs are expensed in the period with a payable.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The actual July bill is $502 and the $486 accrual was reversed July 1. July's net utilities expense from this bill is:",
+        "choices": [
+          "$502",
+          "$988",
+          "$16",
+          "$486"
+        ],
+        "answerIndex": 2,
+        "rationale": "\u2212$486 reversal + $502 bill = $16 net in July.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Monthly interest on a $42,400 loan at 6% annual interest is:",
+        "choices": [
+          "$2,544",
+          "$212",
+          "$424",
+          "$106"
+        ],
+        "answerIndex": 1,
+        "rationale": "$42,400 \u00d7 0.06 \u00f7 12 = $212.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Why must an accrual be reversed before the real bill is recorded?",
+        "choices": [
+          "To satisfy the bank",
+          "To prevent the expense being counted twice \u2014 once accrued, once billed",
+          "Reversals are optional decoration",
+          "To change the period of the expense"
+        ],
+        "answerIndex": 1,
+        "rationale": "Without reversal, accrual plus bill double-counts the same cost.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A store receipt shows $160 of job cleaning supplies and $54 of office paper. Best coding is:",
+        "choices": [
+          "All $214 to Office Supplies (the vendor's category)",
+          "Split: $160 to job supplies, $54 to office supplies",
+          "All $214 to Miscellaneous",
+          "Whichever account was used last month"
+        ],
+        "answerIndex": 1,
+        "rationale": "Code by the nature of each line when the split matters to reporting.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

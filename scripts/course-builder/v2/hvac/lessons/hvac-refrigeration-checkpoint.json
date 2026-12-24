@@ -1,0 +1,161 @@
+{
+  "slug": "hvac-refrigeration-checkpoint",
+  "moduleSlug": "hvac-refrigeration-cycle-refrigerants",
+  "title": "Checkpoint: Refrigeration Cycle & Refrigerants",
+  "type": "checkpoint",
+  "durationMinutes": 260,
+  "hourCategory": "Refrigeration Cycle & Refrigerants",
+  "objectives": [
+    "Demonstrate cycle tracing, PT-chart fluency, and pair-based diagnosis across the module",
+    "Score at least 80%; review the lesson behind any missed question before retaking",
+    "State the recover/recycle/reclaim definitions and the 80% cylinder rule without notes"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A module gate of at least 10 questions drawn from the whole module; 80% is required to proceed."
+    },
+    {
+      "term": "Pair diagnosis",
+      "definition": "Verdicts drawn from superheat and subcooling together, after airflow is verified."
+    },
+    {
+      "term": "Diagnostic pair",
+      "definition": "Superheat and subcooling read together, after airflow is verified, to separate charge, restriction, and airflow faults."
+    },
+    {
+      "term": "Temperature glide",
+      "definition": "The boiling range of a blend such as R-454B; dew point serves superheat, bubble point serves subcooling."
+    },
+    {
+      "term": "AHRI 700",
+      "definition": "The virgin-purity specification reclaimed refrigerant must meet before it may be sold."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers the Refrigeration Cycle & Refrigerants module: the four components and their state changes, superheat and subcooling definitions and worked calculations from the PT chart, TXV-versus-piston charging methods, refrigerant families and GWP, the recover/recycle/reclaim legal definitions, recovery levels and the 80% cylinder rule, A2L handling, and the manifold charging sequence. Below 80%, return to the lesson behind each miss and retake.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The component that DROPS refrigerant pressure before the evaporator is the:",
+        "choices": [
+          "Compressor",
+          "Condenser",
+          "Metering device",
+          "Accumulator"
+        ],
+        "answerIndex": 2,
+        "rationale": "The restriction creates the pressure drop that makes cold refrigerant.",
+        "type": "recall"
+      },
+      {
+        "prompt": "R-410A at 118 psig saturates at:",
+        "choices": [
+          "25°F",
+          "40°F",
+          "55°F",
+          "70°F"
+        ],
+        "answerIndex": 1,
+        "rationale": "Chart anchor: 118 psig ↔ 40°F for R-410A.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Suction saturation is 45°F and the suction line reads 57°F. Superheat is:",
+        "choices": [
+          "12°F",
+          "102°F",
+          "45°F",
+          "3°F"
+        ],
+        "answerIndex": 0,
+        "rationale": "57 − 45 = 12°F.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Condensing saturation is 120°F and the liquid line reads 120°F. Subcooling is:",
+        "choices": [
+          "0°F — no liquid seal guaranteed; flash gas is likely",
+          "10°F",
+          "20°F",
+          "Cannot happen"
+        ],
+        "answerIndex": 0,
+        "rationale": "120 − 120 = 0°F subcooling.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Piston systems are charged by:",
+        "choices": [
+          "Subcooling to nameplate",
+          "Superheat against the manufacturer's chart for the day's conditions",
+          "Suction pressure alone",
+          "Amp draw"
+        ],
+        "answerIndex": 1,
+        "rationale": "A fixed orifice cannot hold superheat; the chart rules.",
+        "type": "recall"
+      },
+      {
+        "prompt": "High superheat WITH high subcooling indicates:",
+        "choices": [
+          "Undercharge",
+          "Overcharge",
+          "A restriction starving the evaporator",
+          "Low airflow only"
+        ],
+        "answerIndex": 2,
+        "rationale": "The high-high pair is the restriction signature.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Refrigerant that may be SOLD to a new owner must be:",
+        "choices": [
+          "Recovered",
+          "Recycled",
+          "Reclaimed to AHRI 700 or new",
+          "Filtered twice"
+        ],
+        "answerIndex": 2,
+        "rationale": "Only reclaim reaches legal resale purity.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A recovery cylinder at 80% capacity is:",
+        "choices": [
+          "Underfilled and unsafe",
+          "At its maximum legal fill — stop there",
+          "Ready for a second refrigerant",
+          "Required to be vented to 50%"
+        ],
+        "answerIndex": 1,
+        "rationale": "80% is the hydrostatic safety limit.",
+        "type": "recall"
+      },
+      {
+        "prompt": "R-454B requires which handling change versus R-410A?",
+        "choices": [
+          "None at all",
+          "A2L-rated recovery equipment and mildly-flammable precautions",
+          "Mineral oil",
+          "Venting is allowed"
+        ],
+        "answerIndex": 1,
+        "rationale": "A2L class changes the equipment rating and precautions.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Before any charge verdict, the first verification is:",
+        "choices": [
+          "Thermostat setting",
+          "Airflow",
+          "Compressor amps",
+          "Line-set length"
+        ],
+        "answerIndex": 1,
+        "rationale": "Airflow first — always.",
+        "type": "recall"
+      }
+    ]
+  }
+}

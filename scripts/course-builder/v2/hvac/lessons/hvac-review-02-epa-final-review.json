@@ -1,0 +1,101 @@
+{
+  "slug": "hvac-review-02-epa-final-review",
+  "moduleSlug": "hvac-certification-review-final-assessment",
+  "title": "EPA 608 Final Review: The Universal Numbers Table, Timed",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Certification Review & Final Assessment",
+  "objectives": [
+    "Reproduce the complete Universal numbers table — Core dates and definitions, Type I percentages, Type II endpoints, Type III vacuum figures, thresholds — from memory under time pressure",
+    "Answer mixed-type questions without labels, identifying the governing type from the appliance described",
+    "State the exam-day logistics honestly: this course prepares you; the proctored EPA 608 exam is the credential"
+  ],
+  "keyTerms": [
+    {
+      "term": "Universal numbers table",
+      "definition": "Core: 1992 venting ban, 3-year records, thresholds 10/20/30%, 2 lb sales line. Type I: 5 lb sealed, 90%/80%. Type II: 0 psig <200 lb, 10 inHg ≥200 lb. Type III: 25 inHg recovery, 25 mm Hg absolute evacuation, 10 psig N2 cap, 15 psig rupture disc. Cross-cutting: 80% cylinder fill, Nov 15 1993 equipment date."
+    },
+    {
+      "term": "Type identification drill",
+      "definition": "Reading an appliance description and naming its type before answering: factory-sealed ≤5 lb = I; high-pressure field equipment = II; low-pressure/vacuum chiller = III."
+    },
+    {
+      "term": "De minimis (final form)",
+      "definition": "Unavoidable release despite good-faith proper procedure — the only tolerated release."
+    },
+    {
+      "term": "Knowingly",
+      "definition": "The venting prohibition's standard: performing service that releases refrigerant when you know or should know it will — ignorance of the rule is not a defense."
+    },
+    {
+      "term": "Credential honesty",
+      "definition": "Course completion and the EPA 608 certification are different things: the credential is earned on the proctored exam administered through the approved testing program."
+    }
+  ],
+  "contentHtml": "<p>This is the last EPA pass before the final exam, and it is run like the real thing: mixed questions, no type labels, numbers from memory. Build the table one final time. CORE: chlorine destroys ozone catalytically (~100,000 molecules per atom); Montreal Protocol 1987; venting prohibition July 1, 1992; certification required to service appliances; sales restricted at the 2 lb container line to certified technicians and employers; records kept 3 years; leak-rate formula (added ÷ charge) × (365 ÷ days) × 100 with thresholds 10% comfort cooling, 20% commercial refrigeration, 30% industrial process at 50 lb and above; recover/recycle/reclaim defined by purity and ownership. TYPE I: factory-manufactured, charged, hermetically sealed, 5 lb or less; recover 90% with the compressor running, 80% without (modern equipment); system-dependent recovery allowed here only. TYPE II: high-pressure appliances; recover to 0 psig under 200 lb and 10 inHg vacuum at 200 lb or more (modern equipment); nitrogen pressure testing with a regulator; leak repair with initial and follow-up verification.</p><p>TYPE III: low-pressure machines living in vacuum; air leaks inward; purge units strip non-condensables and their run-time reports leaks; rupture disc at ~15 psig; nitrogen leak-test cap 10 psig; recovery to 25 inHg vacuum; evacuation after major maintenance to 25 MILLIMETERS Hg absolute. CROSS-CUTTING: cylinders to 80% by weight; equipment date November 15, 1993 divides the recovery tables; de minimis defined by good faith; venting 'knowingly' includes should-have-known. Now the drills that decide the grade: a factory-sealed 4 lb freezer (Type I — percentages), a 175 lb R-410A rooftop (Type II — 0 psig), a 260 lb packaged unit (Type II — 10 inHg), a centrifugal R-123 chiller (Type III — vacuum rules). The exam's questions wear the same disguises: they describe the appliance and let you supply the type.</p><p>Exam-day honesty, stated once and plainly: completing this course — including a perfect score on its final exam — does NOT make you EPA 608 certified. The certification is earned by passing the proctored EPA Section 608 exam through an approved testing organization; Elevate proctors that exam on site as part of its testing-center program, and this module exists to make you ready for it. Bring identification, arrive rested, and answer the exam the way this course taught you to answer service calls: read what is actually described, identify the governing rule, and choose the option that releases less refrigerant, documents more, and protects people first. When two answers sound right, the regulation's logic — ozone, climate, safety, records — is the tiebreaker that the exam itself uses.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A factory-sealed freezer with 4 lb of refrigerant, compressor not running, modern recovery equipment — the recovery requirement is:",
+        "choices": [
+          "0 psig",
+          "80% of the refrigerant",
+          "90% of the refrigerant",
+          "25 inHg"
+        ],
+        "answerIndex": 1,
+        "rationale": "Type I: 80% without a running compressor (90% with).",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 260 lb R-410A packaged unit (modern equipment) recovers to:",
+        "choices": [
+          "0 psig",
+          "10 inHg vacuum",
+          "25 inHg",
+          "80%"
+        ],
+        "answerIndex": 1,
+        "rationale": "Type II at 200 lb or more: 10 inHg.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The nitrogen cap for leak-testing a low-pressure chiller is ______ because the rupture disc relieves at ______.",
+        "choices": [
+          "50 psig; 60 psig",
+          "10 psig; ~15 psig",
+          "15 psig; 10 psig",
+          "100 psig; 150 psig"
+        ],
+        "answerIndex": 1,
+        "rationale": "10 psig test cap against the 15 psig disc.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 300 lb comfort-cooling system took 45 lb in 120 days. Leak rate and verdict:",
+        "choices": [
+          "15% — no action",
+          "≈46% — far above the 10% threshold; repair with verification and records",
+          "5% — fine",
+          "120% — impossible"
+        ],
+        "answerIndex": 1,
+        "rationale": "(45÷300) × (365÷120) × 100 ≈ 45.6% per year.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Passing THIS course's final exam means you:",
+        "choices": [
+          "Are EPA 608 certified",
+          "Are prepared for the proctored EPA 608 exam, which is the actual credential and is administered separately",
+          "May purchase refrigerant without further testing",
+          "Are licensed in all states"
+        ],
+        "answerIndex": 1,
+        "rationale": "Course completion ≠ certification; the proctored exam is the credential.",
+        "type": "recall"
+      }
+    ]
+  }
+}

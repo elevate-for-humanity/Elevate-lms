@@ -1,0 +1,101 @@
+{
+  "slug": "cdl-btw-03-public-road-city-highway",
+  "moduleSlug": "cdl-behind-the-wheel",
+  "title": "BTW Public Road I: City and Highway Driving (Supervised, In-Person)",
+  "type": "lesson",
+  "durationMinutes": 600,
+  "hourCategory": "Behind-the-Wheel Range & Public Road",
+  "objectives": [
+    "Drive supervised public-road routes applying hazard perception, space management, and lane discipline in live traffic",
+    "Execute turns, lane changes, merges, and intersection clearances to the standard of Modules 3 and 4",
+    "Demonstrate gear selection and speed management on grades and curves encountered on the route"
+  ],
+  "keyTerms": [
+    {
+      "term": "Road session",
+      "definition": "Supervised driving on public roads in a training vehicle with an instructor. Routes progress from low-complexity to full traffic, highway, and commercial districts."
+    },
+    {
+      "term": "Commentary driving (assessed)",
+      "definition": "Narrating hazards, decisions, and mirror checks aloud while driving — the instructor's window into the student's perception, used throughout road training."
+    },
+    {
+      "term": "Route progression",
+      "definition": "The planned increase in difficulty: quiet streets, arterials, commercial districts, highway, and finally test-like mixed routes."
+    },
+    {
+      "term": "Dual controls / instructor authority",
+      "definition": "The instructor may direct, correct, or take control at any moment; the student's duty is to follow safety instructions instantly and discuss them afterward."
+    },
+    {
+      "term": "Road-test rubric",
+      "definition": "The state's scoring applied in practice: turns, intersections, lane use, speed, space, and observation errors counted the way the examiner will count them."
+    }
+  ],
+  "contentHtml": "SUPERVISED IN-PERSON PRACTICE: This lesson is taught and assessed behind the wheel, on the range or the public road, with a qualified instructor in the vehicle. The reading below prepares you for the session; it does not complete it. No behind-the-wheel hour in this program is earned online, and no proficiency is signed off from a quiz. <p>Ten supervised hours on public roads turn the program's judgment lessons into driving. Routes progress deliberately: early sessions on quiet streets where the workload is the vehicle; then arterials and commercial districts where the workload becomes traffic; then highway segments for merges, lane discipline, and speed/space management at full pace; and finally mixed routes that resemble the state road test your instructor is preparing you for. Throughout, you will drive with <strong>commentary</strong> — narrating what you see, what it predicts, and what you are doing about it — because the instructor cannot grade perception he cannot hear, and because the narration habit, once installed, keeps working for the rest of your career on the days no instructor is present.</p><p>The standards are Modules 3 and 4 performed live: turns set up early with the trailer's path in the mirror; lane changes on the six-beat rhythm with the head check the examiner counts; intersections entered only with an exit for the whole combination; following distances by the length rule, rebuilt without complaint when cars take them; gears chosen before grades and crossings, never during. Your instructor scores practice drives against the state rubric and debriefs by segment, and the debrief — not the drive — is where most of the learning in this lesson lives. Bring the workbook; the debrief notes go in it the same day.</p><p>Two professional habits are graded as heavily as any maneuver. <strong>Composure:</strong> traffic will cut you off, stall in front of you, and honk at your careful turns; the training standard is that none of it changes your inputs. <strong>Recovery:</strong> you will make errors in these sessions — a late signal, a wide turn, a missed gear. The professional response is the Module 3 discipline: recover safely first, narrate what happened, and file it for the debrief. Students who hide errors repeat them; students who surface them graduate past them.</p><p>These hours are logged by route, conditions, and rubric scores in your workbook. When the log shows consecutive road sessions at test standard across route types — city, highway, commercial, and at least one session in reduced light or adverse weather if the season provides it — you are ready for Module 11's exam preparation to mean something. The road is the classroom now; everything before it was the textbook.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Commentary driving is used in road training primarily because what?",
+        "choices": [
+          "It entertains the instructor",
+          "It makes the student's perception and decisions audible so they can be coached and graded",
+          "It is required by state law for students",
+          "It replaces mirror checks"
+        ],
+        "answerIndex": 1,
+        "rationale": "Perception cannot be coached until it can be heard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A car cuts into your following gap and slows. The trained response is what?",
+        "choices": [
+          "Defend the gap with your horn",
+          "Ease off and rebuild the gap without complaint or abrupt braking",
+          "Pass immediately regardless of conditions",
+          "Tailgate to reclaim position"
+        ],
+        "answerIndex": 1,
+        "rationale": "Gaps are managed, not won.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "You make a wide turn and clip nothing but your pride. The professional sequence afterward is what?",
+        "choices": [
+          "Say nothing and hope the instructor missed it",
+          "Recover safely, narrate the error, and log it for the debrief",
+          "Drive faster to catch up",
+          "Blame the car beside you"
+        ],
+        "answerIndex": 1,
+        "rationale": "Surface errors to graduate past them.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Route progression in road training runs how?",
+        "choices": [
+          "Highway first, streets later",
+          "Low-complexity streets to arterials, commercial districts, highway, then mixed test-like routes",
+          "Random routes daily",
+          "Only the test route, repeated"
+        ],
+        "answerIndex": 1,
+        "rationale": "Difficulty is added as the previous level stabilizes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The instructor gives an urgent safety instruction mid-drive. The student's duty is what?",
+        "choices": [
+          "Debate it after complying later",
+          "Comply instantly; discuss it in the debrief",
+          "Ignore it if the maneuver seems safe",
+          "Stop the vehicle immediately in all cases"
+        ],
+        "answerIndex": 1,
+        "rationale": "Instructor safety instructions are instant; analysis comes later.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

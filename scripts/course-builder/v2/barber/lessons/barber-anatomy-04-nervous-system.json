@@ -1,0 +1,117 @@
+{
+  "slug": "barber-anatomy-04-nervous-system",
+  "moduleSlug": "barber-anatomy-physiology",
+  "title": "The Nervous System: Sensation, Pain Signals and When to Stop",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "hourCategory": "Anatomy, Physiology & Skin/Nail Disorders",
+  "objectives": [
+    "Describe the divisions of the nervous system (central/peripheral, sensory/motor) in plain language",
+    "Explain how sensory nerves of the face and scalp (trigeminal branches) shape shaving and thermal services",
+    "Recognise nerve-related warning signs — numbness, shooting pain, facial asymmetry — and state the correct response"
+  ],
+  "keyTerms": [
+    {
+      "term": "neuron",
+      "definition": "The nerve cell that carries electrical signals; bundles of neurons form nerves."
+    },
+    {
+      "term": "central nervous system (CNS)",
+      "definition": "The brain and spinal cord — the control centre of the nervous system."
+    },
+    {
+      "term": "peripheral nervous system",
+      "definition": "The nerves outside the CNS that carry sensation in and movement commands out."
+    },
+    {
+      "term": "trigeminal nerve (CN V)",
+      "definition": "The main sensory nerve of the face, with ophthalmic, maxillary and mandibular branches — the reason the face is so sensitive to heat, pressure and nicks."
+    },
+    {
+      "term": "dermatome / sensory receptor",
+      "definition": "Receptors in the skin detect touch, pressure, temperature and pain; their density explains why the face and fingertips feel more than the back."
+    },
+    {
+      "term": "neuropathy",
+      "definition": "Nerve damage that reduces or alters sensation — a client with facial/scalp neuropathy may not feel a too-hot towel or a nick, so the barber's checks replace the client's alarm system."
+    }
+  ],
+  "contentHtml": "<p>The nervous system is the body's wiring: the central nervous system (brain and spinal cord) directs, and the peripheral nerves carry messages both ways — sensation in, movement out. For a barber the sensory direction matters most. Your client's skin is dense with receptors for touch, pressure, temperature and pain, and the face is among the most sensitive regions of the body because the trigeminal nerve serves it with three branches — ophthalmic (forehead), maxillary (cheek/upper jaw) and mandibular (lower jaw and chin). That density is why a shave can be a pleasure at the right temperature and pressure, and an injury at the wrong one.</p><p>Pain is information, and the professional treats it as a stop signal, not an obstacle. A client who flinches at a stroke is reporting data: pressure too high, angle wrong, skin irritated, or a spot that needs avoiding. The correct sequence is always the same — stop, lift the tool, ask, inspect, adjust or avoid. What you must never do is press on through a pain report because the service is nearly finished. The same logic governs heat: test the hot towel on your own inner wrist first (a sensitive site), because the client's report may come a second after the burn.</p><p>The system's failure modes are part of your observation training. A client with neuropathy — common with diabetes — may have reduced sensation and cannot be relied on to report heat or a nick; with such a client you lower temperatures, lighten pressure, and inspect visually instead of trusting feedback. Sudden facial asymmetry — one side of the face drooping, a smile that pulls to one side, new numbness or shooting pain — is never a barbering matter: stop the service, keep the client comfortable, and recommend prompt medical attention, urgently if the signs are new, because they can indicate conditions (such as Bell's palsy or stroke) where time matters. Your licence covers grooming; your professionalism covers recognising when grooming waits.</p><h3>The procedure</h3><ol><li>Map the trigeminal branches on a face diagram: ophthalmic (forehead), maxillary (cheek), mandibular (jaw/chin), and note one service step that touches each zone.</li><li>Practise the stop sequence aloud until it is automatic: stop — lift — ask — inspect — adjust or avoid.</li><li>Test hot-towel temperature on your inner wrist and state the rule: your wrist first, every time.</li><li>Write the service adaptations for a client with reduced facial sensation: lower heat, lighter pressure, visual inspection in place of client feedback.</li><li>List three sudden warning signs that end a service and trigger a prompt-medical-attention recommendation.</li></ol><h3>Worked example</h3><p>Worked example — the client who cannot feel the towel. A regular with diabetes mentions his face 'doesn't feel things like it used to.' His alarm system is unreliable, so yours replaces it: towel tested on your wrist and used warm rather than hot, razor pressure visibly lightened, skin inspected after each pass instead of asking 'was that okay?', and the service finished with a mirror check together. Nothing about the shave's steps changed — the feedback channel did, and anatomy told you to change it.</p><h3>Safety and scope</h3><p>Pain, numbness, shooting sensations and sudden facial asymmetry are stop signals. Never continue a service through them, never attempt to explain them medically, and recommend prompt medical attention for new neurological signs. For clients with reduced sensation, your eyes and your wrist replace their feedback.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The main sensory nerve of the face, with three branches, is the:",
+        "choices": [
+          "Facial nerve (CN VII)",
+          "Trigeminal nerve (CN V)",
+          "Vagus nerve",
+          "Occipital nerve"
+        ],
+        "answerIndex": 1,
+        "rationale": "The trigeminal (CN V) — ophthalmic, maxillary, mandibular — is the face's main sensory nerve.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client flinches and reports a sharp pain mid-stroke. The correct sequence is:",
+        "choices": [
+          "Finish the stroke quickly, then ask",
+          "Stop, lift the tool, ask, inspect, then adjust or avoid the area",
+          "Press lighter and keep going without stopping",
+          "Apologise and change the subject"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pain is a stop signal: stop — lift — ask — inspect — adjust or avoid.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why test a hot towel on your inner wrist before applying it?",
+        "choices": [
+          "To cool it down",
+          "Your wrist is a sensitive test site, and the client's report of excess heat may come after a burn",
+          "It is a tradition with no purpose",
+          "To check the towel's cleanliness"
+        ],
+        "answerIndex": 1,
+        "rationale": "Test first on a sensitive site you control — the client's warning can arrive too late.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: A new client's smile pulls noticeably to one side and he mentions his cheek went numb this morning. You should:",
+        "choices": [
+          "Proceed — it is probably nothing",
+          "Stop the service and recommend prompt medical attention, since new facial asymmetry and numbness can signal conditions where time matters",
+          "Massage the cheek to restore feeling",
+          "Suggest he book again next week"
+        ],
+        "answerIndex": 1,
+        "rationale": "New numbness/asymmetry is a medical matter — stop and recommend prompt attention.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "For a client with neuropathy affecting facial sensation, the correct adaptation set is:",
+        "choices": [
+          "Hotter towels, firmer pressure",
+          "Lower temperatures, lighter pressure, and visual inspection instead of relying on client feedback",
+          "No changes needed",
+          "Skip the service entirely in all cases"
+        ],
+        "answerIndex": 1,
+        "rationale": "When the client's alarm system is reduced, the barber's checks replace it.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The central nervous system consists of:",
+        "choices": [
+          "All nerves in the limbs",
+          "The brain and spinal cord",
+          "The sensory receptors only",
+          "The cranial nerves only"
+        ],
+        "answerIndex": 1,
+        "rationale": "CNS = brain + spinal cord; everything else is peripheral.",
+        "type": "recall"
+      }
+    ]
+  }
+}

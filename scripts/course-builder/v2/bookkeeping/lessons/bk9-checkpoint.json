@@ -1,0 +1,165 @@
+{
+  "slug": "bk9-checkpoint",
+  "moduleSlug": "bk-m09-compliance",
+  "title": "Checkpoint: Sales Tax, 1099s & Compliance Basics",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Sales Tax, 1099s & Compliance Basics",
+  "objectives": [
+    "Demonstrate mastery of the core procedures in Sales Tax, 1099s & Compliance Basics",
+    "Apply the module's calculations accurately to restated figures",
+    "Identify the module's characteristic errors and their corrections"
+  ],
+  "keyTerms": [
+    {
+      "term": "Sales tax payable",
+      "definition": "The liability account holding tax collected from customers until it is remitted to the state."
+    },
+    {
+      "term": "Nexus",
+      "definition": "The connection to a state (physical presence or economic thresholds) that obliges a business to collect its sales tax."
+    },
+    {
+      "term": "Taxable sale",
+      "definition": "A sale of goods or services that the state's law subjects to sales tax; many services are exempt in many states \u2014 the state's list governs."
+    },
+    {
+      "term": "Exempt sale",
+      "definition": "A sale not subject to tax, including sales to exempt organizations and, in most states, sales for resale with a valid certificate."
+    },
+    {
+      "term": "Resale certificate",
+      "definition": "The buyer's document claiming a purchase is for resale; the seller keeps it on file to justify not collecting tax."
+    },
+    {
+      "term": "Filing frequency",
+      "definition": "How often returns and payments are due \u2014 monthly, quarterly, or annually \u2014 assigned by the state based on volume."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers <strong>Sales Tax, 1099s & Compliance Basics</strong>. It draws ten questions from the module's lessons \u2014 the worked examples, the procedures, and the error patterns \u2014 and it is the gate you pass before the next module builds on this material. Answer from the arithmetic and the rules, not from recognition: several questions restate the module's numbers in new combinations, so a memorized answer pattern will not carry you. If you miss a question, the rationale names the lesson concept to revisit; rework that concept's worked example with different numbers before retaking the checkpoint, because the next module assumes this material is settled \u2014 journals assume the equation, payroll assumes debits and credits, and the close assumes reconciliations. A checkpoint score shows readiness to proceed with the course. It does not by itself establish practical competence on live books; that evidence comes from the workbook drills, the simulations, and reviewed real-world practice.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A $1,240 taxable sale at 7% is recorded with revenue of:",
+        "choices": [
+          "$1,326.80",
+          "$1,240, with $86.80 credited to Sales Tax Payable",
+          "$1,153.20",
+          "$86.80"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tax collected is a liability, split from the $1,240 of revenue.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Monthly sales are $18,940 including $2,315 of exempt resale sales. Tax due at 7% is:",
+        "choices": [
+          "$1,325.80",
+          "$1,163.75",
+          "$162.05",
+          "$1,163.75 plus the exempt tax"
+        ],
+        "answerIndex": 1,
+        "rationale": "($18,940 \u2212 $2,315) \u00d7 7% = $16,625 \u00d7 0.07 = $1,163.75.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The business failed to collect tax on taxable sales. The state will bill:",
+        "choices": [
+          "Each customer individually",
+          "The business, for the uncollected tax",
+          "No one; uncollected tax is forgiven",
+          "The bookkeeper personally in all cases"
+        ],
+        "answerIndex": 1,
+        "rationale": "The seller is liable for tax it should have collected.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Sales Tax Payable shows $1,201.10 but sales records support $1,163.75 collected. Before filing you should:",
+        "choices": [
+          "Remit $1,201.10 and move on",
+          "Investigate the $37.35 difference \u2014 usually a taxable/exempt coding conflict \u2014 then file",
+          "Remit $1,163.75 and delete the difference",
+          "Carry the difference to next year"
+        ],
+        "answerIndex": 1,
+        "rationale": "The liability account is a control account and must reconcile before filing.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A sale is made without collecting tax because the buyer claims resale status. The seller must keep:",
+        "choices": [
+          "Nothing; the claim is enough",
+          "The buyer's valid resale certificate on file",
+          "A verbal note",
+          "The buyer's tax return"
+        ],
+        "answerIndex": 1,
+        "rationale": "The certificate is the seller's evidence justifying non-collection.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A sole-proprietor designer is paid $4,800 for services. The business must:",
+        "choices": [
+          "Report it on Form 1099-NEC",
+          "Report it on Form W-2",
+          "Do nothing; under $5,000",
+          "Withhold FICA"
+        ],
+        "answerIndex": 0,
+        "rationale": "Nonemployee compensation of $600+ to an unincorporated provider is 1099-NEC reportable.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The professional rule for W-9 collection is:",
+        "choices": [
+          "Collect it in January",
+          "Collect it before the first payment is made",
+          "Collect it only above $10,000",
+          "Ask verbally for the TIN"
+        ],
+        "answerIndex": 1,
+        "rationale": "No W-9, no payment \u2014 January reconstruction is the failure mode.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Payments to a vendor made entirely through a card processor are reported by:",
+        "choices": [
+          "The business on 1099-NEC",
+          "The processor on 1099-K, and not double-reported on 1099-NEC",
+          "No one",
+          "The vendor on Schedule C only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Processor-reported payments are excluded from the payer's 1099-NEC.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An LLC vendor's 1099 reportability is decided by:",
+        "choices": [
+          "The letters 'LLC' in its name",
+          "Its tax classification as shown on its W-9",
+          "Its number of employees",
+          "Whether it invoices monthly"
+        ],
+        "answerIndex": 1,
+        "rationale": "A single-member LLC taxed as a sole proprietor is reportable; the W-9 shows the classification.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "If a reportable payee refuses to provide a TIN, the payer must apply backup withholding at:",
+        "choices": [
+          "7.65%",
+          "24%",
+          "10%",
+          "0% \u2014 pay in full"
+        ],
+        "answerIndex": 1,
+        "rationale": "Backup withholding is 24% when a correct TIN is not provided.",
+        "type": "recall"
+      }
+    ]
+  }
+}

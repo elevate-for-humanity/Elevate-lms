@@ -1,0 +1,161 @@
+{
+  "slug": "tax-v2-business-checkpoint",
+  "moduleSlug": "business-income-schedule-c",
+  "title": "Checkpoint: Business Income & Self-Employment Tax",
+  "type": "checkpoint",
+  "durationMinutes": 270,
+  "hourCategory": "Business Income: Schedule C & Self-Employment Tax",
+  "objectives": [
+    "Reconcile a small business's receipts, COGS, and expenses into a defensible Schedule C profit",
+    "Compute SE tax end to end, including the wage-base interaction and the half-SE adjustment",
+    "Set a safe-harbor estimate plan for a self-employed client"
+  ],
+  "keyTerms": [
+    {
+      "term": "Hobby loss",
+      "definition": "The rule limiting deductions when an activity is not engaged in for profit; profit in 3 of 5 years is a presumption, not a safe guarantee."
+    },
+    {
+      "term": "De minimis safe harbor",
+      "definition": "An election to expense low-cost tangible property items (up to the per-item threshold) instead of capitalizing them."
+    },
+    {
+      "term": "Form 1099-NEC",
+      "definition": "The form reporting nonemployee compensation of $600 or more, filed by the payer."
+    },
+    {
+      "term": "Underpayment penalty",
+      "definition": "The Form 2210 penalty for paying estimates late or short, subject to safe harbors and annualized computation."
+    },
+    {
+      "term": "Placed in service",
+      "definition": "The date an asset is ready and available for its intended business use; depreciation starts then."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint runs one business from bank statements to estimate plan: reconcile receipts against information returns, build cost of goods sold from a physical count, sort expenses through the ordinary-and-necessary and repair-versus-improvement gates, land on a profit, run the full Schedule SE computation with the 92.35% factor and both rate components, take the half-SE adjustment, and finish by setting safe-harbor quarterly estimates. Each stage's output is the next stage's input, which is exactly why an unreconciled receipt total at stage one becomes a wrong SE tax at stage four.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>Reconcile receipts to 1099s and deposits first.</li><li>Compute COGS from inventory records, then sort expenses by gate.</li><li>Run SE tax in the five steps taught in this module.</li><li>Set estimates from a named safe harbor and state the balance-due consequence.</li></ol><p><strong>Worked example.</strong> Integrated drill: receipts $52,000; COGS $18,000; operating expenses $9,000; profit $25,000. Net SE earnings: $25,000 × 0.9235 = $23,087.50. Social Security: × 12.4% = $2,862.85. Medicare: × 2.9% = $669.54. SE tax $3,532.39; half-SE adjustment $1,766.20 (rounding per form instructions). Prior-year tax $3,900 sets a safe-harbor estimate target the client can actually calendar.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Reconcile a small business's receipts, COGS, and expenses into a defensible Schedule C profit; Compute SE tax end to end, including the wage-base interaction and the half-SE adjustment; Set a safe-harbor estimate plan for a self-employed client. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Hobby loss — The rule limiting deductions when an activity is not engaged in for profit; profit in 3 of 5 years is a presumption, not a safe guarantee.; De minimis safe harbor — An election to expense low-cost tangible property items (up to the per-item threshold) instead of capitalizing them.; Form 1099-NEC — The form reporting nonemployee compensation of $600 or more, filed by the payer.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>Professional boundary: when a fact pattern exceeds the material taught here — a complex entity, a multi-state business, a contested examination — the correct professional act is to say so, document the referral, and bring in a credentialed practitioner whose scope covers it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Business checkpoint 1: Gross receipts must reconcile first to:",
+        "choices": [
+          "Forms 1099-NEC/1099-K and deposit records",
+          "The client's memory",
+          "Last year's receipts",
+          "The sales tax return only"
+        ],
+        "answerIndex": 0,
+        "rationale": "Information returns and deposits anchor receipts.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Business checkpoint 2: Profit is $10,000. Net SE earnings are:",
+        "choices": [
+          "$9,235",
+          "$10,000",
+          "$8,530",
+          "$11,530"
+        ],
+        "answerIndex": 0,
+        "rationale": "$10,000 × 0.9235 = $9,235.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Business checkpoint 3: SE tax on $9,235 of net earnings (below wage base) is approximately:",
+        "choices": [
+          "$1,413 — 15.3% combined",
+          "$923",
+          "$2,000",
+          "$707"
+        ],
+        "answerIndex": 0,
+        "rationale": "$9,235 × 0.153 ≈ $1,413.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Business checkpoint 4: A $2,400 machine repair that only keeps it running is:",
+        "choices": [
+          "A deductible repair",
+          "Capitalized over 7 years",
+          "Personal",
+          "Inventory"
+        ],
+        "answerIndex": 0,
+        "rationale": "Repairs that maintain, without bettering, are deductible.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Business checkpoint 5: Inventory still on hand at year-end:",
+        "choices": [
+          "Is excluded from cost of goods sold until sold",
+          "Is deducted as purchased",
+          "Counts as an expense twice",
+          "Is reported as income"
+        ],
+        "answerIndex": 0,
+        "rationale": "Ending inventory reduces COGS.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Business checkpoint 6: The safe harbors protect against:",
+        "choices": [
+          "The underpayment penalty — not the tax itself",
+          "All tax",
+          "Interest in all cases",
+          "SE tax"
+        ],
+        "answerIndex": 0,
+        "rationale": "Safe harbors address penalties; the tax remains due.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Business checkpoint 7: Paying a contractor $750 without a W-9, the business should:",
+        "choices": [
+          "Collect the W-9 and issue 1099-NEC; backup withholding rules may apply if the TIN is refused",
+          "Pay cash and skip records",
+          "Issue a W-2",
+          "Deduct nothing"
+        ],
+        "answerIndex": 0,
+        "rationale": "Payer duties include W-9 collection and 1099-NEC filing.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Business checkpoint 8: Repeated losses may trigger scrutiny under:",
+        "choices": [
+          "The hobby-loss / profit-motive rules",
+          "The SALT cap",
+          "Form 8867",
+          "The wage base"
+        ],
+        "answerIndex": 0,
+        "rationale": "Profit motive is the hobby-loss question.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Business checkpoint 9: Half of SE tax reduces:",
+        "choices": [
+          "AGI as an adjustment",
+          "Schedule C profit",
+          "Gross receipts",
+          "The wage base"
+        ],
+        "answerIndex": 0,
+        "rationale": "It is an above-the-line adjustment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Business checkpoint 10: A client's personal groceries paid from the business account are:",
+        "choices": [
+          "Removed from expenses and documented",
+          "Deducted as supplies",
+          "Added to inventory",
+          "Depreciated"
+        ],
+        "answerIndex": 0,
+        "rationale": "Personal items are not business expenses.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

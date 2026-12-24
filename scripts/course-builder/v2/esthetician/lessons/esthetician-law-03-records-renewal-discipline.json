@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-law-03-records-renewal-discipline",
+  "moduleSlug": "state-laws-licensing",
+  "title": "Records, Renewal, and Professional Accountability",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "State Laws & Licensing Requirements",
+  "objectives": [
+    "Maintain license and client records to the standard an inspector or auditor can follow",
+    "Track renewal obligations from official sources and calendar them before deadlines",
+    "Describe how complaints and discipline work and the record habits that protect a licensee"
+  ],
+  "keyTerms": [
+    {
+      "term": "Renewal",
+      "definition": "The periodic license renewal process set by current Indiana rule, tracked from PLA sources."
+    },
+    {
+      "term": "Client record",
+      "definition": "The dated, factual documentation of consultations, services, products, and referrals for each client (competency R)."
+    },
+    {
+      "term": "Complaint process",
+      "definition": "The route by which the public reports violations to the PLA/board, triggering review and possible discipline."
+    },
+    {
+      "term": "Discipline",
+      "definition": "Board action on a license — from reprimand to revocation — for rule violations."
+    },
+    {
+      "term": "Audit trail",
+      "definition": "A record sequence that lets a third party reconstruct what happened, when, and by whom."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Your paperwork is your license's memory. Client records (competency R in daily dress) are dated, factual, and corrected by amendment, never by erasure: an error is struck through, initialed, and dated, so the trail shows both the mistake and its correction. Service records capture what an auditor needs — consultation findings, products and protocols used, reactions, referrals — and nothing they do not (no card numbers, no gossip, no diagnoses). Retention follows current rule and facility policy; when the two differ, keep the longer. The same discipline covers your own credentials: certificates, training records for devices and products, and this program's competency sign-offs.</p><h2>In Depth</h2><p>Renewal is a calendar discipline: know your cycle from the PLA, verify current requirements (including any continuing-education provisions in force), and complete renewal before the deadline rather than during a lapse — practicing on a lapsed license is unlicensed activity with extra paperwork. Complaints arrive through the PLA's consumer complaint route and are investigated on records; the practitioner whose documentation is complete, factual, and contemporaneous is the one whose account survives review. Accountability is therefore not a threat but a design spec: write every record as if the person reading it in two years is deciding your license — because that is a real reading scenario.</p><h2>Procedure and Practice Sequence</h2><ol><li>Correct a sample record entry properly: strike-through, initial, date, amended entry — and state why erasure is prohibited.</li><li>Build your renewal tracker: license, cycle source (PLA), deadline, reminder dates at 90/30/7 days.</li><li>List what belongs in a service record and two items that never belong (full card numbers, diagnostic labels).</li><li>Write the one-paragraph account of a reaction incident as an auditor should be able to read it in two years.</li></ol><h2>Safety, Scope, and Correction</h2><p>A record you would be embarrassed to read aloud in a hearing is a record to fix today — by amendment, dated and initialed, while the facts are still yours to state accurately.</p><h2>Worked Example</h2><p>An inspector asks for the record of a client who reported a reaction 14 months ago. Your file produces the dated consultation, the product and protocol used, the reaction note, the follow-up call entry, and the referral — a complete trail that answers the complaint without a single reconstructed memory.</p><h2>Supervised Practice</h2><p>Complete the record-correction exercise and the renewal tracker; write the incident account. Trainer checks the amendment format and the tracker's reminder dates.</p><h2>Key Terms Review</h2><ul><li><strong>Renewal</strong> — The periodic license renewal process set by current Indiana rule, tracked from PLA sources.</li><li><strong>Client record</strong> — The dated, factual documentation of consultations, services, products, and referrals for each client (competency R).</li><li><strong>Complaint process</strong> — The route by which the public reports violations to the PLA/board, triggering review and possible discipline.</li><li><strong>Discipline</strong> — Board action on a license — from reprimand to revocation — for rule violations.</li><li><strong>Audit trail</strong> — A record sequence that lets a third party reconstruct what happened, when, and by whom.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "An error in a client record is corrected by:",
+        "choices": [
+          "Strike-through, initial, date, and an amended entry",
+          "Erasing it completely",
+          "Rewriting the whole page",
+          "Deleting the record"
+        ],
+        "answerIndex": 0,
+        "rationale": "Amendment preserves the audit trail; erasure destroys it.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Practicing during a license lapse is:",
+        "choices": [
+          "Acceptable for 30 days",
+          "Fine for regular clients",
+          "A paperwork issue only",
+          "Unlicensed activity, regardless of the reason for the lapse"
+        ],
+        "answerIndex": 3,
+        "rationale": "A lapsed license is no license until renewed.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Service records should never contain:",
+        "choices": [
+          "Full payment card numbers or diagnostic labels",
+          "Products used",
+          "Referral notes",
+          "Reaction documentation"
+        ],
+        "answerIndex": 0,
+        "rationale": "Records carry service facts, not card data or diagnoses.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Renewal\"?",
+        "choices": [
+          "The dated, factual documentation of consultations, services, products, and referrals for each client (competency R).",
+          "The route by which the public reports violations to the PLA/board, triggering review and possible discipline.",
+          "Board action on a license — from reprimand to revocation — for rule violations.",
+          "The periodic license renewal process set by current Indiana rule, tracked from PLA sources."
+        ],
+        "answerIndex": 3,
+        "rationale": "Renewal: The periodic license renewal process set by current Indiana rule, tracked from PLA sources.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Client record\"?",
+        "choices": [
+          "The periodic license renewal process set by current Indiana rule, tracked from PLA sources.",
+          "The route by which the public reports violations to the PLA/board, triggering review and possible discipline.",
+          "Board action on a license — from reprimand to revocation — for rule violations.",
+          "The dated, factual documentation of consultations, services, products, and referrals for each client (competency R)."
+        ],
+        "answerIndex": 3,
+        "rationale": "Client record: The dated, factual documentation of consultations, services, products, and referrals for each client (competency R).",
+        "type": "recall"
+      }
+    ]
+  }
+}

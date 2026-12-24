@@ -1,0 +1,165 @@
+{
+  "slug": "culinary-knife-skills-fundamentals-checkpoint",
+  "moduleSlug": "culinary-knife-skills-fundamentals",
+  "title": "Knife Skills & Kitchen Fundamentals — Module Checkpoint",
+  "type": "checkpoint",
+  "durationMinutes": 600,
+  "hourCategory": "Knife Skills & Kitchen Fundamentals",
+  "objectives": [
+    "Demonstrate consolidated command of Knife Skills & Kitchen Fundamentals across all of the module's lessons",
+    "Apply the module's temperatures, dimensions, ratios and standards under checkpoint conditions",
+    "Identify personal gaps in this module and record a correction plan in the station log"
+  ],
+  "keyTerms": [
+    {
+      "term": "Pinch grip",
+      "definition": "Gripping the blade just in front of the handle, thumb and forefinger pinching the blade sides — the control grip for a chef's knife."
+    },
+    {
+      "term": "Claw grip (guide hand)",
+      "definition": "Fingertips curled under, knuckles forward, so the flat of the blade rides the knuckles and the fingertips stay behind the edge."
+    },
+    {
+      "term": "Honing",
+      "definition": "Realigning a bent edge on a steel between sharpenings; it does not remove metal or restore a truly dull blade."
+    },
+    {
+      "term": "Sharpening",
+      "definition": "Grinding a new edge on a whetstone or sharpener, removing metal; done when honing no longer restores the edge."
+    },
+    {
+      "term": "Bolster",
+      "definition": "The thick collar where blade meets handle on a forged knife; the pinch grip sits just ahead of it."
+    },
+    {
+      "term": "Mise en place",
+      "definition": "'Everything in its place' — all ingredients and tools measured, cut and arranged before cooking begins."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint closes the Knife Skills & Kitchen Fundamentals module. It is taken under supervised conditions and draws on every lesson in the module; a passing score is 80 percent, and any missed standard is re-studied and re-checked with the instructor before the next module's lab work begins. The checkpoint does not replace the instructor's in-person sign-off on your station logs — it verifies the knowledge those sign-offs rest on.</p><p>Module review: Knife Grips, Safety and Handling: A knife is the cook's primary tool, and the first month of injuries in most kitchens comes from treating it casually. Control starts with the pinch grip: thumb and forefinger pinch the flat of the blade just in front of . Classic Cuts to Dimension: Uniform cuts are not decoration. Pieces of the same size cook at the same rate, season evenly, and present as professional work; a board of mixed sizes is a pan of mixed doneness. Every classic cut follows the same const. Sharpening, Honing and Mise en Place: Two disciplines decide whether a cook's service is calm or chaotic: a sharp knife and a complete mise en place. Sharpening is geometry. A whetstone is soaked until bubbles stop rising, kept wet throughout, and the blade .</p><p>Before you begin, rebuild the module's key numbers from memory — temperatures, dimensions, ratios and times — and compare them against your station log. Answer from the standards, show calculation work where a question asks for it, and record your result and your correction plan in the workbook section for this checkpoint.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Knife Skills & Kitchen Fundamentals checkpoint: Which term is defined as follows? \"The thick collar where blade meets handle on a forged knife; the pinch grip sits just ahead of it.\"",
+        "choices": [
+          "Scaling",
+          "Julienne",
+          "Bolster",
+          "Edge angle"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Bolster in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Knife Skills & Kitchen Fundamentals checkpoint: Which term is defined as follows? \"Cubes of 1/4 inch (small), 1/2 inch (medium) and 3/4 inch (large), each produced from the matching stick cut.\"",
+        "choices": [
+          "Scaling",
+          "Dice (small, medium, large)",
+          "Edge angle",
+          "Julienne"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Dice (small, medium, large) in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Knife Skills & Kitchen Fundamentals checkpoint: Which term is defined as follows? \"Leafy herbs or greens stacked, rolled tightly and sliced into fine ribbons, classically 1/16 to 1/8 inch wide.\"",
+        "choices": [
+          "Honing",
+          "Chiffonade",
+          "Pinch grip",
+          "Mise en place"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Chiffonade in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Knife Skills & Kitchen Fundamentals checkpoint: Which term is defined as follows? \"A matchstick cut 1/8 inch × 1/8 inch × 2 inches; the fine julienne is 1/16 inch square.\"",
+        "choices": [
+          "Whetstone grit",
+          "Burr",
+          "Julienne",
+          "Sharpening"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Julienne in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Knife Skills & Kitchen Fundamentals checkpoint: Which term is defined as follows? \"Complete preparation before cooking: every ingredient measured, cut and arranged in order of use, equipment set, so cooking never stops to search.\"",
+        "choices": [
+          "Julienne",
+          "Pinch grip",
+          "Edge angle",
+          "Mise en place"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Mise en place in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Knife Skills & Kitchen Fundamentals checkpoint: Which term is defined as follows? \"'Everything in its place' — all ingredients and tools measured, cut and arranged before cooking begins.\"",
+        "choices": [
+          "Sharpening",
+          "Claw grip (guide hand)",
+          "Dice (small, medium, large)",
+          "Mise en place"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Mise en place in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Knife Skills & Kitchen Fundamentals checkpoint: Which term is defined as follows? \"The arrangement of board, tools, towels, pans and ingredients within reach of the cook's working position, mirrored to the order of the work.\"",
+        "choices": [
+          "Station setup",
+          "Mise en place",
+          "Mise en place",
+          "Brunoise"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Station setup in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Knife Skills & Kitchen Fundamentals checkpoint: Which term is defined as follows? \"A 1/8-inch cube, produced by cross-cutting julienne; the fine brunoise (1/16 inch) comes from fine julienne.\"",
+        "choices": [
+          "Edge angle",
+          "Brunoise",
+          "Mise en place",
+          "Station setup"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Brunoise in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Knife Skills & Kitchen Fundamentals checkpoint: Which term is defined as follows? \"The thin foil of metal raised on the opposite side of the edge during sharpening; feeling the burr tells you the stone has reached the edge.\"",
+        "choices": [
+          "Burr",
+          "Pinch grip",
+          "Whetstone grit",
+          "Edge angle"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Burr in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Knife Skills & Kitchen Fundamentals checkpoint: Which term is defined as follows? \"The angle between blade face and stone or steel — 15–20° per side for most Western chef's knives in this program.\"",
+        "choices": [
+          "Edge angle",
+          "Mise en place",
+          "Station setup",
+          "Pinch grip"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Edge angle in this program.",
+        "type": "recall"
+      }
+    ]
+  }
+}

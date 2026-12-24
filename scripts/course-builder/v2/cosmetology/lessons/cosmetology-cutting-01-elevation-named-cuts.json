@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-cutting-01-elevation-named-cuts",
+  "moduleSlug": "cosmetology-haircutting-styling",
+  "title": "Cutting Theory: Elevation, Guidelines and the Four Named Cuts",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "hourCategory": "Haircutting & Hair Styling",
+  "objectives": [
+    "Define elevation in degrees and state the elevation that produces each of the four core cuts",
+    "Distinguish stationary and traveling guidelines and state when each is used",
+    "Analyze head shape, growth patterns and hair properties into a cutting plan before the first cut"
+  ],
+  "keyTerms": [
+    {
+      "term": "Elevation",
+      "definition": "The angle, in degrees, at which hair is held away from the head for cutting: 0° lies on the surface, 90° is straight out from the head, 180° is fully overdirected upward/inward."
+    },
+    {
+      "term": "Blunt (0°) cut",
+      "definition": "All hair cut at 0° elevation falling to one level — maximum weight and a solid perimeter line; also called a one-length cut."
+    },
+    {
+      "term": "Graduated (45°) cut",
+      "definition": "Hair cut principally at 45° elevation, building stacked weight that sits above a tapered perimeter — the classic wedge/bob graduation."
+    },
+    {
+      "term": "Uniform layer (90°) cut",
+      "definition": "All hair elevated 90° from the head's surface and cut to the same length following the head's curve — equal layering everywhere."
+    },
+    {
+      "term": "Long layer (180°) cut",
+      "definition": "Hair overdirected to 180° and cut to a stationary guide, producing increasing length from top to bottom — long, flowing layers; also called increased layering."
+    },
+    {
+      "term": "Guideline (guide)",
+      "definition": "The first section cut to a length that later sections are measured against: stationary (stays in place, hair travels to it) or traveling (moves with the section being cut)."
+    }
+  ],
+  "contentHtml": "<h2>Cutting Theory: Elevation, Guidelines and the Four Named Cuts</h2><p>Haircutting is geometry performed on a curved surface, and elevation is its controlling number. Elevation is the angle between the hair, held in your fingers, and the surface of the head it grows from. At 0 degrees the hair hangs or lies at natural fall and you cut it where it lives. At 45 degrees you lift it halfway out. At 90 degrees it points straight out from the head, perpendicular to the surface at that point. At 180 degrees the hair is pulled completely across to the opposite reference — overdirected. Change the elevation and you change where the weight lands and how the lengths stack; that single variable, held consistently, is the difference between a designed cut and an accident.</p><p>The four core cuts are elevation recipes. The blunt cut is 0°: everything combed to natural fall and cut to one perimeter level, giving maximum weight, the appearance of thickness, and a solid line — the right choice for fine hair that needs its ends to look substantial. The graduated cut works at 45°: lengths stack so shorter hair at the perimeter supports progressively longer hair above, building a wedge of weight that sits low — the architecture of the classic bob and wedge. The uniform layer cut is 90° everywhere: because the head is curved, cutting every section at 90° to its own surface to the same finger length produces layers of equal length over the whole head — the shag's and short layered cuts' even texture. The long layer cut uses 180° overdirection to a stationary guide, usually at the top: hair from the nape, pulled all the way up to that guide and cut, falls longest, while hair near the guide falls shortest — increasing length downward, the long layered look.</p><p>Guidelines make the geometry repeatable. A stationary guideline is cut once and stays; every later section is brought to it — the long-layer cut works this way, and it is why overdirection must be complete or the lengths lie. A traveling guideline moves with you: each new section is cut using a visible piece of the previous section as its measure — the uniform layer and graduated cuts travel this way around the head. Cross-checking is the verification step: part the hair in the opposite direction from how it was cut and check that lengths meet evenly; a cut that only checks in the direction it was cut in has not been checked. Add the client's data — head shape (where the skull is flat or prominent), growth patterns (cowlicks that lift at the crown or nape), wave pattern (curly hair cut wet shrinks as it dries — cut less than the target), and the Module 3 properties — and the plan is complete before the first snip.</p><p>Two working rules protect every cut. First, when in doubt, cut less: hair can be shortened in a second pass; it cannot be lengthened. Second, cut curly and coily hair with its shrinkage in mind — hair that reaches the shoulder wet may sit two or more inches higher dry, depending on curl tightness — and confirm the perimeter dry, in natural fall, before the client leaves. Elevation numbers, a chosen guide strategy, cross-checking and the shrinkage allowance: that is cutting theory, and the next three lessons put each named cut into your hands.</p><h3>Procedure — work through it in this order</h3><ol><li>Analyze before cutting: head shape, growth patterns, wave pattern and shrinkage, texture and density; agree the target style and length with the client in the mirror.</li><li>Choose the cut and state its elevation recipe: blunt 0°, graduated 45°, uniform layer 90°, long layer 180° to a stationary guide.</li><li>Establish the guideline — stationary or traveling — at the starting zone, and confirm its length against the agreed target.</li><li>Work section by section at the stated elevation, bringing each section to the guide; keep tension even and fingers parallel to the intended line.</li><li>Cross-check by parting in the opposite direction; refine the perimeter in natural fall, dry if the wave pattern demands it, and confirm in the mirror with the client.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A graduated cut is produced principally at which elevation, and what does it build?",
+        "choices": [
+          "0° — one solid perimeter",
+          "45° — stacked weight above a tapered perimeter",
+          "90° — equal layers over the whole head",
+          "180° — increasing length downward"
+        ],
+        "answerIndex": 1,
+        "rationale": "Graduation at 45° stacks lengths so weight builds above the perimeter — the wedge/bob architecture.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In a long-layer (increased layer) cut, nape hair is overdirected to 180° and cut at a stationary guide at the top. When it falls, the nape hair will be:",
+        "choices": [
+          "The shortest hair on the head",
+          "The longest hair on the head, because it traveled the greatest distance to the guide",
+          "The same length as the guide hair",
+          "Shorter than the sides"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hair that travels furthest to a stationary guide falls longest — that distance gradient is exactly what creates increasing layers.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A uniform layer cut holds every section at 90° to the head's surface and cuts to the same finger length. The result is:",
+        "choices": [
+          "A one-length perimeter",
+          "Layers of equal length following the head's curve",
+          "Graduation at the nape only",
+          "A cut that only works on straight hair"
+        ],
+        "answerIndex": 1,
+        "rationale": "Because the head is curved, constant 90° elevation at constant length yields uniform layering everywhere.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client with tight curls wants the finished dry length at the collarbone. Cutting the full target length while the hair is wet and stretched will result in:",
+        "choices": [
+          "Exactly collarbone length dry",
+          "A dry result noticeably shorter than the target, because curl shrinkage raises the length as it dries",
+          "A longer result, because curls stretch when dry",
+          "No difference — shrinkage is a myth"
+        ],
+        "answerIndex": 1,
+        "rationale": "Curly hair shrinks on drying — often two inches or more on tight patterns. Cut conservatively and confirm the perimeter dry.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Cross-checking a haircut means:",
+        "choices": [
+          "Asking a coworker to look at it",
+          "Parting and combing the hair in the opposite direction from the cutting direction and verifying that lengths meet evenly",
+          "Checking the price against the service menu",
+          "Cutting the same section twice"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cross-checking in the opposite direction exposes unevenness that the cutting direction hides.",
+        "type": "recall"
+      }
+    ]
+  }
+}

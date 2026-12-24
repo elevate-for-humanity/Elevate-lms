@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-skin-04-conditions-field-guide",
+  "moduleSlug": "skin-types-conditions-product-selection",
+  "title": "Field Guide: Sensitivity, Dehydration, Aging, and Sun Damage",
+  "type": "lesson",
+  "durationMinutes": 330,
+  "hourCategory": "Skin Types, Conditions & Product Selection",
+  "objectives": [
+    "Distinguish dehydration (a condition) from dryness (a type) by observation and history",
+    "Describe photoaging versus chronological aging and the visible evidence of each",
+    "Build condition-matched care priorities for sensitive and compromised skin presentations"
+  ],
+  "keyTerms": [
+    {
+      "term": "Dehydration",
+      "definition": "A water-deficiency condition that can affect any skin type, including oily skin; shows as fine surface lines, tightness, and dullness."
+    },
+    {
+      "term": "Xerosis",
+      "definition": "Abnormal dryness of the skin from low lipid and water content; flaking and itching accompany it."
+    },
+    {
+      "term": "Photoaging",
+      "definition": "Premature aging from UV — deep wrinkles, lentigines, leathery texture, telangiectasia — distinct from time-based aging."
+    },
+    {
+      "term": "Sensitive skin presentation",
+      "definition": "A pattern of reactivity — stinging, flushing, intolerance of many products — often signaling barrier compromise."
+    },
+    {
+      "term": "Couperose",
+      "definition": "A dated term for skin showing visible dilated capillaries, mainly on cheeks and nose."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Conditions are states; types are traits. The most confused pair is dry versus dehydrated: dry skin lacks oil (a type, lifelong tendency, small pores, matte everywhere), while dehydrated skin lacks water (a condition, any type, with fine criss-cross surface lines, tightness after cleansing, and makeup that 'drinks' and cracks). An oily client can be severely dehydrated — and commonly is, after over-treating her oil with harsh products. The care paths diverge: dry skin needs lipids; dehydrated skin needs water-binding humectants plus a lipid seal so the water stays. Misreading one for the other is why clients own six products and still feel tight.</p><h2>In Depth</h2><p>Aging splits the same way. Chronological aging is slow and genetic: fine lines, thinning, slower renewal (the 28-day cycle stretching toward 45+). Photoaging is UV-written and preventable: deep wrinkles, mottled pigment, lentigines, leathery elastin damage, and telangiectasia, concentrated on face, neck, chest, and hands — compare a client's face with her inner arm to see the difference UV made. Sensitivity, finally, is usually a barrier report, not a personality trait: stinging at products that should not sting means the barrier is compromised, and the first prescription is subtraction — fewer actives, fragrance-free basics, time to rebuild — before any new treatment series is sold.</p><h2>Procedure and Practice Sequence</h2><ol><li>Classify four presentations: oily with tight criss-cross lines (dehydrated), matte small-pored lifelong (dry type), deep wrinkles plus lentigines on face but smooth inner arm (photoaging), stinging at most products after a year of strong actives (barrier-compromised sensitivity).</li><li>For the dehydrated oily client, write a 3-product plan: gentle low-pH cleanser, humectant serum, lipid moisturizer — and name what you removed.</li><li>Compare renewal math: at 28 days versus 45 days, how many more surface renewals per year does the younger skin complete? (About 13 versus about 8.)</li><li>Write the subtraction plan for the barrier-compromised client: actives paused, basics only, review in 2–4 weeks.</li></ol><h2>Safety, Scope, and Correction</h2><p>Do not sell a compromised barrier a treatment series. The ethical sequence is repair first, reassess second, services third. A client whose skin stings at water needs barrier care and possibly medical input — not a package.</p><h2>Worked Example</h2><p>A client with oily skin insists she cannot be dehydrated 'because I shine by noon.' Under the lamp you show her the fine surface lines and explain oil and water are different systems: her glands overproduce oil while her barrier loses water. Her plan adds a humectant layer and removes the harsh foaming cleanser that started the cycle.</p><h2>Supervised Practice</h2><p>Complete the four-presentation classification and both written plans (dehydrated-oily and barrier subtraction). Trainer checks that product choices match the condition logic.</p><h2>Key Terms Review</h2><ul><li><strong>Dehydration</strong> — A water-deficiency condition that can affect any skin type, including oily skin; shows as fine surface lines, tightness, and dullness.</li><li><strong>Xerosis</strong> — Abnormal dryness of the skin from low lipid and water content; flaking and itching accompany it.</li><li><strong>Photoaging</strong> — Premature aging from UV — deep wrinkles, lentigines, leathery texture, telangiectasia — distinct from time-based aging.</li><li><strong>Sensitive skin presentation</strong> — A pattern of reactivity — stinging, flushing, intolerance of many products — often signaling barrier compromise.</li><li><strong>Couperose</strong> — A dated term for skin showing visible dilated capillaries, mainly on cheeks and nose.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "An oily client has fine criss-cross lines and tightness after cleansing. She is most likely:",
+        "choices": [
+          "Dehydrated — a water problem in an oily type",
+          "Dry type — an oil problem",
+          "Normal type",
+          "Photoaged only"
+        ],
+        "answerIndex": 0,
+        "rationale": "Oil and water are separate systems; oily skin dehydrates readily, especially when over-treated.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Per year, skin renewing every 28 days completes about 13 renewals; at 45 days it completes about:",
+        "choices": [
+          "8",
+          "13",
+          "20",
+          "4"
+        ],
+        "answerIndex": 0,
+        "rationale": "365 ÷ 45 ≈ 8.1 renewals per year.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The first move for a barrier-compromised, stinging presentation is:",
+        "choices": [
+          "Daily exfoliation to build tolerance",
+          "Subtraction — pause actives, use fragrance-free basics, reassess in 2–4 weeks",
+          "A strong peel to reset the skin",
+          "Add two new active serums"
+        ],
+        "answerIndex": 1,
+        "rationale": "Compromised barriers are repaired by removing stressors first.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Dehydration\"?",
+        "choices": [
+          "A water-deficiency condition that can affect any skin type, including oily skin; shows as fine surface lines, tightness, and dullness.",
+          "Abnormal dryness of the skin from low lipid and water content; flaking and itching accompany it.",
+          "Premature aging from UV — deep wrinkles, lentigines, leathery texture, telangiectasia — distinct from time-based aging.",
+          "A pattern of reactivity — stinging, flushing, intolerance of many products — often signaling barrier compromise."
+        ],
+        "answerIndex": 0,
+        "rationale": "Dehydration: A water-deficiency condition that can affect any skin type, including oily skin; shows as fine surface lines, tightness, and dullness.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Xerosis\"?",
+        "choices": [
+          "A pattern of reactivity — stinging, flushing, intolerance of many products — often signaling barrier compromise.",
+          "Abnormal dryness of the skin from low lipid and water content; flaking and itching accompany it.",
+          "A water-deficiency condition that can affect any skin type, including oily skin; shows as fine surface lines, tightness, and dullness.",
+          "Premature aging from UV — deep wrinkles, lentigines, leathery texture, telangiectasia — distinct from time-based aging."
+        ],
+        "answerIndex": 1,
+        "rationale": "Xerosis: Abnormal dryness of the skin from low lipid and water content; flaking and itching accompany it.",
+        "type": "recall"
+      }
+    ]
+  }
+}

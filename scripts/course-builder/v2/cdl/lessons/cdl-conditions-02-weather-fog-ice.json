@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-conditions-02-weather-fog-ice",
+  "moduleSlug": "cdl-special-conditions",
+  "title": "Rain, Fog, Ice, and Winter Operations",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Driving in Special Conditions",
+  "objectives": [
+    "Adjust speed and space for rain: hydroplaning risk, doubled braking distances, and the most-slippery first minutes of a storm",
+    "Apply fog doctrine: low beams, speed matched to sight distance, and the decision to park",
+    "Operate on ice and snow: gentle inputs, bridge-deck awareness, chain law basics, and when to stop entirely"
+  ],
+  "keyTerms": [
+    {
+      "term": "Hydroplaning",
+      "definition": "At speeds from about 30 mph upward in standing water (lower with worn or underinflated tires), tires can ride on the water film and lose all grip. Recovery: ease off the throttle, no braking or steering inputs, let speed fall until tires bite."
+    },
+    {
+      "term": "First-rain slipperiness",
+      "definition": "The first minutes of rain lift oil and rubber dust into a slick film; roads are most treacherous before the rain washes them clean."
+    },
+    {
+      "term": "Fog rule",
+      "definition": "Use low beams (high beams reflect back), slow to stop within sight distance, increase following distance, and if you cannot see, get completely off the road — a stopped truck on the shoulder in fog is a target."
+    },
+    {
+      "term": "Black ice",
+      "definition": "A transparent ice film, common on bridges and shaded pavement at temperatures near freezing, announced by a road that looks wet and by the absence of spray from tires ahead."
+    },
+    {
+      "term": "Bridge decks freeze first",
+      "definition": "Cold air above and below a bridge deck freezes it before the road on either side — the first ice of the night is on the bridge."
+    },
+    {
+      "term": "Chain law",
+      "definition": "States may require chains carried or installed on designated routes and grades in winter; the driver must know the requirement before the checkpoint, not at it."
+    }
+  ],
+  "contentHtml": "<p>Weather driving is the art of subtracting: subtract speed, subtract abruptness, subtract assumptions. <strong>Rain</strong> first. The opening minutes of a storm are the slickest, as water lifts the oil film off the pavement; braking distances grow toward double, and standing water introduces <strong>hydroplaning</strong> — tires planing on the water surface with steering and braking effectively disconnected. It can begin near 30 mph with worn or soft tires. The defenses are preventive: speed down before the puddle fields, following distance doubled, tires with tread and pressure (your pre-trip numbers again), and in standing water, the discipline to ease off the throttle and make <em>no</em> sudden inputs if planing begins — the tires regain grip as speed bleeds, and a panicked brake application at that moment locks wheels that have nothing to grip.</p><p><strong>Fog</strong> is a visibility budget spent at speed. Low beams only — high beams light the fog itself and blind you with your own reflection. The rule from Module 7's first lesson applies in its purest form: if you can see 300 feet, your speed must stop you in 300 feet, which in a loaded truck is well under 40 mph. Use the fog line, listen at open windows near intersections, and double every gap. And honor the exit rule: when you cannot see the road's edge or the vehicle ahead at any safe speed, the professional move is to leave the road entirely — well off the shoulder, lights set to warn without blinding, or better, parked in a lot — because the most common fog crash is the second vehicle arriving at the first one's wreck.</p><p><strong>Ice and snow</strong> rewrite friction itself. On ice, braking distances can reach ten times the dry figure; the only survivable strategy is speed so low that braking is almost unnecessary, with every input — throttle, brake, steering — applied at a fraction of normal force. Watch for the tells: bridges first (cold air top and bottom), shaded curves, the sheen of black ice, and the disappearance of tire spray ahead of you, which means the water on the road has stopped being liquid. Chains are a tool with a legal frame: know your route states' chain laws, carry what's required in season, and install before the grade, in a safe place, at the chain-up area — not on the shoulder of the climb. Starting on ice: gentle throttle, highest practical gear, and if the drives spin, you are polishing the ice smoother; stop, sand or chain, and restart gently.</p><p>The decision that crowns this lesson is <strong>when not to go</strong>. Professional drivers park for weather — whiteout fog, freezing rain glazing the road, winds that move an empty trailer (next lesson's cousin) — and the carrier's safety culture is measured by whether that decision is praised or punished. Learn your company's severe-weather policy now, and learn the sentence that invokes it. Freight has never once been worth a life; schedules recover, and the math in this lesson is the industry's accumulated proof.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Hydroplaning can begin at about what speed in standing water with worn tires?",
+        "choices": [
+          "15 mph",
+          "About 30 mph",
+          "55 mph only",
+          "Only above 70 mph"
+        ],
+        "answerIndex": 1,
+        "rationale": "Planing can start near 30 mph; tread and inflation raise the threshold.",
+        "type": "recall"
+      },
+      {
+        "prompt": "If hydroplaning begins, the correct response is what?",
+        "choices": [
+          "Brake firmly",
+          "Steer sharply toward the shoulder",
+          "Ease off the throttle, no sudden brake or steering inputs, let speed fall until grip returns",
+          "Accelerate through it"
+        ],
+        "answerIndex": 2,
+        "rationale": "Inputs on planing tires do nothing but harm; bleed speed gently.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "In fog, which lights are correct?",
+        "choices": [
+          "High beams",
+          "Low beams — high beams reflect off the fog",
+          "Parking lights only",
+          "No lights, to see better"
+        ],
+        "answerIndex": 1,
+        "rationale": "Low beams; high beams create a wall of glare.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The first ice on a cold night typically forms where?",
+        "choices": [
+          "On straight flat road",
+          "On bridge decks and shaded pavement",
+          "Only on hills",
+          "In tunnels"
+        ],
+        "answerIndex": 1,
+        "rationale": "Bridges freeze first — cold air above and below the deck.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Tire spray from vehicles ahead suddenly disappears on a near-freezing wet road. This warns of what?",
+        "choices": [
+          "The rain has stopped",
+          "Black ice — the water film has frozen",
+          "Your windshield is dirty",
+          "A tunnel ahead"
+        ],
+        "answerIndex": 1,
+        "rationale": "No spray means no liquid water being thrown: suspect ice.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-install-03-evacuation-charging-startup",
+  "moduleSlug": "hvac-system-installation-start-up",
+  "title": "Evacuation, Charging, and Start-Up Commissioning",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "System Installation & Start-Up",
+  "objectives": [
+    "Pressure-test with nitrogen to the manufacturer's specification, then evacuate to below 500 microns and prove it with a standing decay test",
+    "Charge a new system by weight (nameplate plus line-set adjustment), then trim by the correct method — subcooling for TXV, superheat for piston",
+    "Complete a commissioning record: static pressure, CFM estimate, temperature split, amp draws, and charge values, all measured rather than assumed"
+  ],
+  "keyTerms": [
+    {
+      "term": "Decay test",
+      "definition": "After pulling below 500 microns, the system is isolated from the pump and the micron reading watched: a stable hold proves dryness and tightness; a steady rise means moisture or a leak."
+    },
+    {
+      "term": "Triple evacuation",
+      "definition": "Breaking vacuum with dry nitrogen and re-evacuating (traditionally three times) to sweep moisture from a system that was open or wet."
+    },
+    {
+      "term": "Charge by weight",
+      "definition": "Weighing in the nameplate charge plus line-set adjustment with a scale — the starting point for every new system, verified by the trim method."
+    },
+    {
+      "term": "Micron",
+      "definition": "One micron = 1/1000 of a millimeter of mercury; deep vacuum is measured in microns because inches-of-mercury gauges cannot resolve it."
+    },
+    {
+      "term": "Non-condensables at start-up",
+      "definition": "Air left by a shallow evacuation occupies condenser area, raising head pressure and discharge temperature from the system's first day."
+    },
+    {
+      "term": "Commissioning record",
+      "definition": "The documented set of start-up measurements that proves the installed system performs — the installer's signature in numbers."
+    }
+  ],
+  "contentHtml": "<p>Start-up is a sequence of proofs, and the first is tightness: the new system is pressurized with dry nitrogen through a regulator to the manufacturer's test pressure (respect the lowest-rated component in the circuit; many residential systems test in the 250–450 psig range per their plates) and held while every joint gets the bubble solution or the electronic detector. A system that cannot hold nitrogen will not hold refrigerant, and finding the leak now costs minutes instead of a callback and a lost charge. Only a tight system earns evacuation: large-diameter hoses, Schrader cores removed with core tools, the vacuum pump pulling through the manifold or directly, and a MICRON GAUGE on the system (not at the pump) reading the truth. Target: below 500 microns.</p><p>The decay test is where honesty lives. Isolate the pump and watch: a dry, tight system holds under 500 microns with minimal drift. A reading that climbs steadily and levels near a few thousand microns suggests moisture boiling off (sweep with nitrogen and re-evacuate — the triple-evacuation method exists for systems that were open or wet); a reading that climbs without leveling toward atmosphere is a leak, and no amount of pumping fixes it. This is also where the schedule pressure lies to you: 'the gauge at the pump read 200' is not a system evacuation, because hose and manifold restrictions mean the system itself may sit far wetter. Air and moisture left behind become non-condensables and acid precursors — the system starts its life with high head pressure and a shortened compressor prognosis, signed by whoever skipped the decay test.</p><p>Charging a new system starts on the scale: weigh in the nameplate charge plus the line-set adjustment calculated in the last lesson (the factory charge covers a standard line length; you recorded the overage). Release the refrigerant from the outdoor unit's valves per the manufacturer's order (liquid line first on most), start the system, let it stabilize 15 minutes, and then TRIM by the correct method: subcooling to the nameplate target on TXV systems, superheat against the manufacturer's chart on piston systems — with airflow already verified, because trimming charge into a low-airflow system builds the error in permanently. On heat pumps, verify charge in the mode and conditions the manufacturer specifies, and remember a winter heating-mode start-up may need a return visit for a cooling-mode charge verification — say so on the paperwork rather than pretending January numbers settle July performance.</p><p>Commissioning closes the job with the full evidence set, every value measured: TESP and a CFM estimate against the blower table, temperature split across the coil, compressor and fan amp draws against nameplates, superheat and subcooling finals, thermostat operation in every mode, condensate drainage witnessed (pour water, watch it leave), and the customer's walkthrough — filter location and size, thermostat basics, what the sounds mean, and the warranty paperwork. That record is the baseline every future technician (including you, on a callback) will compare against. An install without it is a system whose correct operation can never be proven — only asserted.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A proper evacuation is proven by:",
+        "choices": [
+          "The pump running 30 minutes",
+          "A micron gauge ON THE SYSTEM reading below 500 microns, isolated, with a stable decay test",
+          "The manifold gauge reaching 30 inHg",
+          "Bubbling at the service port"
+        ],
+        "answerIndex": 1,
+        "rationale": "Below 500 microns at the system, holding steady, is the standard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During the decay test the micron reading climbs steadily and keeps climbing toward atmosphere. That pattern indicates:",
+        "choices": [
+          "Moisture boiling off",
+          "A leak — pumping longer will not fix it",
+          "A healthy system",
+          "The pump is oversized"
+        ],
+        "answerIndex": 1,
+        "rationale": "Rise-without-leveling is air entering; find and fix the leak.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A rising reading that levels off at a few thousand microns most likely indicates:",
+        "choices": [
+          "A leak",
+          "Moisture in the system — sweep with nitrogen and re-evacuate (triple evacuation)",
+          "A bad micron gauge in all cases",
+          "Overcharge"
+        ],
+        "answerIndex": 1,
+        "rationale": "Leveling rise is water vapor reaching its pressure; dry the system out.",
+        "type": "recall"
+      },
+      {
+        "prompt": "New-system charging sequence is:",
+        "choices": [
+          "Charge by pressure until it 'looks right'",
+          "Weigh in nameplate plus line adjustment, stabilize, then trim by subcooling (TXV) or superheat chart (piston) with airflow verified",
+          "Add until the suction line is cold",
+          "Charge in heating mode only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Weight is the start; the method-matched trim is the finish.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which item does NOT belong on a commissioning record?",
+        "choices": [
+          "TESP and CFM estimate",
+          "Final superheat and subcooling",
+          "Compressor amps vs nameplate",
+          "The installer's opinion of the customer's housekeeping"
+        ],
+        "answerIndex": 3,
+        "rationale": "Commissioning records measured performance, not commentary.",
+        "type": "recall"
+      }
+    ]
+  }
+}

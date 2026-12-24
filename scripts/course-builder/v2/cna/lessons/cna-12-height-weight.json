@@ -1,0 +1,102 @@
+{
+  "slug": "cna-12-height-weight",
+  "moduleSlug": "cna-vital-signs",
+  "title": "Height, Weight, and Accurate Measurement",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "Vital Signs & Measurement",
+  "objectives": [
+    "Explain the key principles of height, weight, and accurate measurement in your own words",
+    "Perform the step sequence for accurate weighing technique and unit conversions in the correct order without omitting a safety step",
+    "State the numeric standards, ranges, or thresholds that govern accurate weighing technique and unit conversions and act on values outside them",
+    "Identify changes in this topic area that must be reported to the charge nurse, and report them with facts and times"
+  ],
+  "keyTerms": [
+    {
+      "term": "Tare / zeroing",
+      "definition": "Setting a scale to zero (accounting for a chair or pad) before weighing."
+    },
+    {
+      "term": "Stadiometer",
+      "definition": "The height-measuring device attached to an upright scale."
+    },
+    {
+      "term": "Significant weight change",
+      "definition": "An unplanned gain or loss of about 5% of body weight in one month."
+    },
+    {
+      "term": "Kilogram conversion",
+      "definition": "1 kg = 2.2 lb; pounds ÷ 2.2 gives kilograms."
+    },
+    {
+      "term": "BMI",
+      "definition": "Body mass index: kilograms divided by height in meters squared."
+    }
+  ],
+  "contentHtml": "<h2>Height, Weight, and Accurate Measurement</h2><p>Weight is a clinical measurement, not a guess: it drives medication doses, nutrition decisions, and heart-failure monitoring. Weigh on the same scale, at the same time of day, in the same amount of clothing, after the resident voids. Zero or balance the scale before use, and record to the nearest quarter pound (or tenth of a kilogram) the scale allows. A resident who cannot stand uses a chair or bed scale per the care plan — never estimate. Height is measured standing straight against the stadiometer when possible; for a resident who cannot stand, measure lying flat in segments or use the care-plan method, and record which method you used.</p><h3>Procedure — step by step</h3><ol><li>Confirm the scale is zeroed/balanced and on a hard, level surface.</li><li>Weigh after voiding, same time and clothing as prior weights.</li><li>Center the resident, shoes off (or the same shoes as always), standing still.</li><li>Read and record the exact value; never round to a &#x27;nice&#x27; number.</li><li>Measure height standing straight, heels together, looking forward, when the resident can stand.</li><li>Convert and double-check: pounds ÷ 2.2 = kilograms.</li><li>Report a change of 5% of body weight in a month, or the heart-failure daily thresholds.</li></ol><p>Report unplanned weight change: a loss or gain of 5% of body weight in a month (for a 160-lb resident, 8 pounds) is clinically significant and is reported even when the resident &#x27;seems fine.&#x27; Know your conversions: 1 kilogram = 2.2 pounds, so a resident who weighs 70 kg weighs 154 lb; 1 inch = 2.54 cm. BMI is weight in kilograms divided by height in meters squared — you may be asked to record the numbers the nurse uses to compute it. Wheelchair weights require subtracting the chair&#x27;s known weight; write both numbers in your notes so the subtraction is checkable.</p><h3>Scope and reporting</h3><p>Work only inside CNA scope on the tasks in this lesson: observe carefully, record exactly what you saw and measured, and report changes to the charge nurse promptly. A quiz score in this lesson shows knowledge of the material; it does not by itself establish hands-on competence. Practical skills in this program are verified in person, under a licensed instructor, in lab and clinical practicum. When a situation in this lesson's topic falls outside your training — a value far outside range, a resident whose condition has suddenly changed, a task you have not been signed off to perform — stop, keep the resident safe, and get the nurse. That judgment, repeated every shift, is what safe CNA practice is built on.</p><h3>Common errors to avoid</h3><ul><li>Weighing before a large breakfast one day and after it the next — timing noise hides real change.</li><li>Subtracting a wheelchair weight from memory — use the chair&#x27;s labeled weight.</li><li>Estimating the weight of a resident who cannot stand instead of using the bed or chair scale.</li></ul><p>Document your work on the same shift, in the resident's record, using facts and measurements rather than opinions: what you did, what you observed, the amounts and values involved, and who you reported to, with times. If it was not charted, it was not done — and charting care you did not give is falsification. Close every encounter the same way: resident safe and comfortable, belongings and call light within reach, bed in its lowest position, and your hands washed before the next resident.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A resident weighs 176 lb. In kilograms that is…",
+        "choices": [
+          "80 kg",
+          "88 kg",
+          "176 kg",
+          "39 kg"
+        ],
+        "answerIndex": 0,
+        "rationale": "176 ÷ 2.2 = 80 kg.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A 200-lb resident loses 11 pounds in one month without a diet plan. You should…",
+        "choices": [
+          "Report it — it exceeds 5% of body weight in a month",
+          "Say nothing; residents like losing weight",
+          "Chart it next month if it continues",
+          "Encourage more snacks on your own"
+        ],
+        "answerIndex": 0,
+        "rationale": "5% of 200 lb is 10 lb; an unplanned 11-lb loss is clinically significant and reported.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "For a valid wheelchair weight, you must…",
+        "choices": [
+          "Weigh resident plus chair, then subtract the chair's labeled weight",
+          "Estimate the chair at 20 lb",
+          "Weigh the resident standing with help instead, always",
+          "Skip wheelchair residents"
+        ],
+        "answerIndex": 0,
+        "rationale": "Total minus the known chair weight gives the resident's weight; both figures are noted.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The most important rule for daily weights is…",
+        "choices": [
+          "Same scale, same time, same clothing, after voiding",
+          "Always before midnight",
+          "Shoes on for consistency with admission",
+          "Any scale on the unit"
+        ],
+        "answerIndex": 0,
+        "rationale": "Consistency removes noise so real fluid or tissue change is visible.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A resident is 65 inches tall. In centimeters that is about…",
+        "choices": [
+          "165 cm",
+          "65 cm",
+          "130 cm",
+          "254 cm"
+        ],
+        "answerIndex": 0,
+        "rationale": "65 × 2.54 = 165.1 cm.",
+        "type": "calculation"
+      }
+    ]
+  }
+}

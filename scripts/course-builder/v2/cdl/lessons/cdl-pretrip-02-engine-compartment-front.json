@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-pretrip-02-engine-compartment-front",
+  "moduleSlug": "cdl-vehicle-systems-pretrip",
+  "title": "Pre-Trip I: Engine Compartment and Front of Vehicle",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Vehicle Systems & Pre-Trip Inspection",
+  "objectives": [
+    "Perform the engine-compartment inspection in sequence: fluids, belts, hoses, wiring, and leaks",
+    "Inspect the front axle, steering components, and suspension for security and damage",
+    "Verbalize each item the way the skills-test examiner expects: name the part, state its condition, state what you are checking"
+  ],
+  "keyTerms": [
+    {
+      "term": "Power steering fluid",
+      "definition": "Hydraulic fluid for the steering assist. Low fluid or a leaking hose means heavy steering and possible loss of assist."
+    },
+    {
+      "term": "Serpentine belt",
+      "definition": "The single belt driving the alternator, water pump, compressor, and steering pump on most modern engines. Cracks, fraying, or more than about 3/4 inch of play at the longest span is a defect."
+    },
+    {
+      "term": "Steering free play",
+      "definition": "Movement of the steering wheel before the wheels respond. Excess play — roughly more than 2 inches on a 20-inch wheel — indicates worn steering components."
+    },
+    {
+      "term": "Leaf spring",
+      "definition": "A stacked steel spring supporting the axle. Broken, missing, shifted, or cracked leaves — or a missing main leaf — are defects; 25% or more broken leaves in an assembly is out-of-service territory."
+    },
+    {
+      "term": "Shock absorber",
+      "definition": "A hydraulic damper controlling spring bounce. A leaking or broken shock is a defect to report."
+    },
+    {
+      "term": "Hub oil seal",
+      "definition": "The seal keeping lubricant in the wheel hub. A leaking hub seal shows as oil on the wheel and risks bearing failure and fire."
+    }
+  ],
+  "contentHtml": "<p>The skills-test pre-trip begins with the hood up, and it sets the tone for your whole exam. The examiner is scoring two things at once: whether you touch and check the right items, and whether you can say, for each one, what it is, that it is securely mounted, and what defect you are ruling out. Use the same sentence pattern every time — 'My [part] is securely mounted, not cracked, bent, or broken, with no leaks' — adapted honestly to what you see. Never recite 'good condition' about a part you have not actually looked at.</p><p>Work the engine compartment in this order. <strong>1.</strong> Engine oil: level between ADD and FULL on the dipstick. <strong>2.</strong> Coolant: level visible in the sight glass or reservoir between the marks — never open a hot radiator cap. <strong>3.</strong> Power steering fluid: at level, cap secure. <strong>4.</strong> Belts: check the alternator, water pump, air compressor, and power steering belts (or the single serpentine belt) for cracks, fraying, and tension — no more than about 3/4 inch of deflection. <strong>5.</strong> Hoses: squeeze and look — no bulges, cuts, or abrasion, clamps tight. <strong>6.</strong> Wiring: insulation intact, no chafing against metal, connections secure. <strong>7.</strong> The compartment as a whole: no puddles or fresh wetness underneath — oil, coolant, fuel, and power-steering fluid each leave a signature color and smell. <strong>8.</strong> Steering components under the front: gearbox securely mounted with no leaks, pitman arm, drag link, and tie rod connected with castle nuts and cotter pins present, no excessive free play.</p><p>Then the <strong>front axle assembly</strong>: leaf springs (or air bags) intact with no broken or shifted leaves, U-bolts and spring mounts secure, shock absorbers mounted and not leaking. At the front wheels: rims with no cracks or illegal welds, all lug nuts present and tight with no rust trails or shiny threads announcing looseness, hub oil at level with no seal leak, and steer tires at 4/32 inch minimum tread with even wear, no cuts to the cord, and valve stems capped. Finish the front with lights and reflectors: clean, correct color, and operating — you will prove operation in the light check later, but damage is found now.</p><p>Two habits separate professionals from reciters. First, <strong>touch what you name</strong> — a hand on the belt, the hose, the spring — because the examiner credits inspection, not narration. Second, <strong>report what you find in real life</strong>: on the job, this same sequence ends with defects written on the DVIR and, when a defect affects safe operation, a truck that does not roll until it is fixed. The test version and the job version are the same inspection. Learn it once, correctly, in order, and you will never have to relearn it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which is the correct order for the start of the engine-compartment check?",
+        "choices": [
+          "Lights, tires, belts, oil",
+          "Oil, coolant, power steering fluid, belts, hoses, wiring, leaks",
+          "Belts first, fluids only if time allows",
+          "Whatever order you prefer — sequence does not matter"
+        ],
+        "answerIndex": 1,
+        "rationale": "A fixed sequence prevents omissions: fluids, then belts, hoses, wiring, and an overall leak check.",
+        "type": "recall"
+      },
+      {
+        "prompt": "How much belt deflection is acceptable at the longest span?",
+        "choices": [
+          "Up to 2 inches",
+          "About 3/4 inch or less",
+          "Any amount if the belt is new",
+          "Belts are not checked for tension"
+        ],
+        "answerIndex": 1,
+        "rationale": "More than roughly 3/4 inch of play indicates a worn or loose belt.",
+        "type": "recall"
+      },
+      {
+        "prompt": "You find rust trails streaming from several lug nuts. What does that indicate and what do you do?",
+        "choices": [
+          "Normal road grime; ignore it",
+          "Loose lug nuts — a defect to report; the wheel must be checked and torqued before operation",
+          "The wheel was recently washed",
+          "Over-tightened nuts"
+        ],
+        "answerIndex": 1,
+        "rationale": "Rust trails and shiny metal at the nut are classic looseness evidence; a loose wheel can separate.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why must you never open a hot radiator cap during inspection?",
+        "choices": [
+          "It voids the warranty",
+          "Pressurized coolant can erupt and cause severe burns; check level at the reservoir sight glass instead",
+          "The examiner forbids it only",
+          "Coolant level cannot be checked hot"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hot pressurized coolant is a burn hazard; the reservoir/sight glass is the safe check.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Steering free play of about how much on a 20-inch wheel is the upper limit?",
+        "choices": [
+          "No play is allowed at all",
+          "About 2 inches",
+          "About 4 inches",
+          "About 6 inches"
+        ],
+        "answerIndex": 1,
+        "rationale": "Roughly 2 inches of play on a 20-inch wheel is the commonly applied limit; more indicates wear.",
+        "type": "recall"
+      }
+    ]
+  }
+}

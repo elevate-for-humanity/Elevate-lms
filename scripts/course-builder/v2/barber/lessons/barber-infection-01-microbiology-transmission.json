@@ -1,0 +1,117 @@
+{
+  "slug": "barber-infection-01-microbiology-transmission",
+  "moduleSlug": "barber-infection-control-osha",
+  "title": "Microbiology and Transmission: What Infection Control Is Actually Controlling",
+  "type": "lesson",
+  "durationMinutes": 540,
+  "hourCategory": "Infection Control & Bloodborne Pathogens (OSHA)",
+  "objectives": [
+    "Classify the microorganisms relevant to barbering — bacteria, viruses, fungi, parasites — with one shop-relevant example of each",
+    "Explain the chain of infection and name the link each shop practice breaks",
+    "Distinguish pathogenic from non-pathogenic organisms and state why standard precautions treat all blood/skin contact the same"
+  ],
+  "keyTerms": [
+    {
+      "term": "bacteria",
+      "definition": "Single-celled organisms; most are harmless, but pathogenic species cause staph infections, strep and impetigo. Some form spores that resist disinfectants."
+    },
+    {
+      "term": "virus",
+      "definition": "A submicroscopic particle that replicates inside host cells: hepatitis B, hepatitis C and HIV are the bloodborne viruses behind OSHA procedure; herpes and HPV are skin-contact concerns."
+    },
+    {
+      "term": "fungi",
+      "definition": "Organisms including the dermatophytes that cause tinea (ringworm) of scalp, beard and body — spread by contaminated tools and surfaces."
+    },
+    {
+      "term": "parasites",
+      "definition": "Organisms living on a host: head lice and scabies mites are the barbering-relevant pair, spread by close contact and shared items."
+    },
+    {
+      "term": "chain of infection",
+      "definition": "The sequence every infection needs: pathogen → reservoir → exit → transmission → entry → susceptible host. Break any link and infection cannot occur."
+    },
+    {
+      "term": "standard precautions",
+      "definition": "The practice of treating all blood and certain body fluids as potentially infectious, regardless of the source — the basis of glove, sharps and exposure procedure."
+    }
+  ],
+  "contentHtml": "<p>Infection control is not a cleaning ritual; it is applied microbiology, and it starts with knowing the four families you are controlling. Bacteria are single-celled and everywhere — the great majority harmless or helpful, a minority pathogenic: Staphylococcus aureus (including MRSA) colonises skin and causes boils and impetigo, and it survives on surfaces and tools. Viruses are smaller and replicate only inside host cells; the three bloodborne viruses — hepatitis B, hepatitis C and HIV — define your exposure procedure, while herpes simplex and HPV travel by skin contact. Fungi include the dermatophytes behind every tinea you met in Module 2. Parasites — head lice and the scabies mite — arrive on clients and leave on combs, capes and chairs if you let them.</p><p>Every infection, whatever the organism, must complete the same chain: a pathogen, living in a reservoir (a person, a tool, a surface), exits, is transmitted (by direct contact, by a contaminated object — a fomite — or through the air), enters a new host through a portal (broken skin, mucous membrane), and finds that host susceptible. The power of the model is that any single broken link stops the chain — and every practice in this module is a named link-breaker. Disinfection kills the pathogen on the tool (reservoir). Single-use blades remove the fomite. Hand hygiene breaks transmission. Gloves block the portal. Your own intact skin and vaccinations shrink susceptibility. When a procedure is challenged — 'do we really have to?' — the chain tells you which link you would be leaving intact.</p><p>Two facts set the professional standard. First, you cannot see risk: hepatitis B can survive on a dry surface for at least 7 days and is far more transmissible than HIV, and a client carrying a bloodborne virus usually looks perfectly healthy — which is why standard precautions treat all blood contact identically, whoever the client is. Second, your own skin is part of the system: cuts, hangnails and dermatitis on your hands are portals, so hand care, gloves for exposure-prone steps, and covering your own broken skin are infection control, not cosmetics. Module 4's remaining lessons turn this model into the shop's daily procedures and its OSHA paperwork.</p><h3>The procedure</h3><ol><li>For each of the four organism families, write one barbering example and its main transmission route in a shop.</li><li>Draw the six-link chain of infection and label each link with the shop practice that breaks it.</li><li>List three fomites in your station area (objects that can carry pathogens between clients) and the control for each.</li><li>Inspect your own hands: identify any portal (cut, hangnail, broken skin) and state how you protect it during services.</li><li>Write the one-sentence explanation of standard precautions you would give a new apprentice.</li></ol><h3>Worked example</h3><p>Worked example — one comb, whole chain. A comb used on a client with undiagnosed tinea barbae is dropped back in the drawer. Pathogen: dermatophyte fungus. Reservoir: the comb's teeth. Transmission: the next client's skin contact. Entry: a micro-abrasion from a close fade. Host: susceptible. The infection that appears a week later was built link by link — and would have been stopped by the cheapest link-breaker in the building: cleaning and immersing that comb in disinfectant for its full label contact time. Every shortcut in sanitation is a decision to leave one link of somebody's chain intact.</p><h3>Safety and scope</h3><p>Treat all blood and skin-scale contact as potentially infectious, always — standard precautions have no exceptions for 'healthy-looking' clients, regulars, or yourself. Keep your own hand skin intact and covered, and never let a tool move between clients without completing its control step.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Hepatitis B can survive on a dry surface for at least:",
+        "choices": [
+          "10 minutes",
+          "1 hour",
+          "7 days",
+          "It dies instantly in air"
+        ],
+        "answerIndex": 2,
+        "rationale": "HBV remains viable on surfaces for at least 7 days — a core reason surface and tool disinfection is non-negotiable.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A comb that carries fungus from one client to the next is acting as a:",
+        "choices": [
+          "Reservoir only",
+          "Fomite — an object that transmits the pathogen",
+          "Portal of entry",
+          "Vaccine"
+        ],
+        "answerIndex": 1,
+        "rationale": "A contaminated object that transmits is a fomite; disinfection breaks that link.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Standard precautions means:",
+        "choices": [
+          "Taking extra care only with clients who look ill",
+          "Treating all blood and certain body fluids as potentially infectious, regardless of source",
+          "Gloves only for shaving",
+          "Disinfecting weekly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Risk is invisible; precautions apply uniformly to everyone.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which organism family causes tinea (ringworm)?",
+        "choices": [
+          "Bacteria",
+          "Viruses",
+          "Fungi (dermatophytes)",
+          "Parasites"
+        ],
+        "answerIndex": 2,
+        "rationale": "Tinea is a dermatophyte fungal infection.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Breaking which link does hand hygiene accomplish?",
+        "choices": [
+          "Reservoir",
+          "Transmission — it removes pathogens before they reach the next host or surface",
+          "Susceptibility",
+          "Pathogen creation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hand hygiene interrupts transmission between contacts.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: A colleague says disinfection between clients is unnecessary for regulars 'because we know them.' Using the chain of infection, the correct reply is:",
+        "choices": [
+          "Regulars are exempt",
+          "Infection risk is invisible — carriers look healthy, so the reservoir/transmission links must be broken for every client, every time",
+          "Only new clients need it",
+          "It depends on the day"
+        ],
+        "answerIndex": 1,
+        "rationale": "Standard precautions are uniform precisely because carriage is not visible.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

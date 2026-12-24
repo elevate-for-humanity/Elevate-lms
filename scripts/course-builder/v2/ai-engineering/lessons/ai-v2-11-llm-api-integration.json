@@ -1,0 +1,106 @@
+{
+  "slug": "ai-v2-11-llm-api-integration",
+  "moduleSlug": "prompt-llm-apps",
+  "title": "Building LLM Features: API Integration, Streaming, and Cost Control",
+  "type": "lesson",
+  "durationMinutes": 450,
+  "hourCategory": "Prompt Engineering & LLM Application Development",
+  "objectives": [
+    "Integrate an LLM API call behind your own function boundary with timeout, backoff, and schema validation composed",
+    "Implement streaming responses and state the user-experience and cancellation implications",
+    "Build a per-feature cost ledger: tokens in/out per call, cost per successful task, budget alert thresholds",
+    "Apply three cost levers \u2014 prompt trimming, model routing by difficulty, and caching \u2014 and estimate each saving"
+  ],
+  "keyTerms": [
+    {
+      "term": "Streaming",
+      "definition": "Receiving output token by token as it is generated instead of waiting for the complete response. Cuts perceived latency; complicates validation, because the full output does not exist until the end."
+    },
+    {
+      "term": "Model routing",
+      "definition": "Sending each request to the cheapest model that meets its quality bar: small model for classification, large model for hard reasoning. The single biggest cost lever in most systems."
+    },
+    {
+      "term": "Semantic caching",
+      "definition": "Storing responses to inputs that are identical or near-identical in meaning, so repeat questions skip the model entirely. Exact-match caching is the safe starting point."
+    },
+    {
+      "term": "Cost per successful task",
+      "definition": "Total spend divided by tasks that passed validation \u2014 the honest unit cost, because failed and retried calls are real spend too."
+    },
+    {
+      "term": "Token budget",
+      "definition": "A hard cap on tokens per request, per user, or per feature, enforced in code, that converts runaway cost from a surprise into an error."
+    },
+    {
+      "term": "Fallback model",
+      "definition": "A pre-planned alternate model or provider used when the primary errors or times out, with its own golden-set score recorded in advance."
+    }
+  ],
+  "contentHtml": "<p>Integration means the model disappears behind your own function boundary. The rest of your system calls summarise(text) -> dict and never sees a provider SDK, a raw key, or an unvalidated string. Inside the boundary live the composed disciplines from earlier modules: key from environment, timeout, backoff on transient errors, prompt assembly from named parts, schema validation with one repair retry, and logging of tokens in, tokens out, latency, and outcome. When the provider changes its API \u2014 or you change providers \u2014 exactly one function changes. Teams that scatter SDK calls through a codebase have made a provider decision they can never unmake cheaply.</p><p>Streaming trades certainty for speed. Users perceive a response that starts in 400 ms as fast even if it runs 8 seconds; the same response delivered whole at 8 seconds feels broken. So user-facing prose streams. But streaming defers every guarantee: you cannot validate JSON that has not finished arriving, cannot check a banned phrase that spans a token boundary cleanly, and must handle the user navigating away mid-stream (cancel the request \u2014 an abandoned stream still generating is spend with no reader). Rule of composition: stream for human eyes, block-and-validate for machine consumers, and never let a streamed, unvalidated output trigger an irreversible action.</p><p>Cost control is accounting plus routing. The ledger comes first: log per call the feature name, model, input tokens, output tokens, and success (passed validation or not). From it, cost per successful task \u2014 total spend \u00f7 validated successes \u2014 is the number that belongs in planning, because retries and failures are spend too. Worked example: a feature makes 10,000 calls at an average $0.004 = $40; 8% fail validation even after repair, so successful tasks = 9,200 and the honest unit cost is $40 / 9,200 = $0.00435, not $0.004. Small difference here; at enterprise volumes and retry storms it is the difference between a budget and a surprise.</p><p>Then the levers, in usual order of return. Prompt trimming: remove decorative instructions and bloated examples (Module 4, Lesson 1) \u2014 a 30% input cut is a 30% input saving, forever. Model routing: measure the small model on your golden set; if it passes classification at the bar, route classification there and reserve the large model for the 15% of requests that are genuinely hard \u2014 savings of 50\u201380% on routed traffic are common. Caching: exact-match caching on repeated inputs (FAQ-style traffic repeats shamelessly) can erase a third of calls; semantic caching goes further and must be validated like a model change, because a near-match served as an exact answer is a grounding failure with good PR. Set budget alerts at 50%, 80%, and 100% of the monthly feature budget so the conversation happens before the invoice does.</p><ol><li>Hide the provider behind one function per feature; the SDK appears nowhere else in the codebase.</li><li>Stream for human eyes; block, validate, then act for machine consumers and irreversible actions.</li><li>Ledger every call with tokens and success; plan from cost per successful task, not cost per call.</li><li>Apply levers in order: trim the prompt, route by difficulty, cache exact repeats \u2014 measuring each on the golden set.</li></ol><pre><code>import hashlib, json, time\n\nCACHE = {}          # exact-match cache: safe starting point\nLEDGER = []         # (feature, model, in_tokens, out_tokens, success)\n\ndef summarise(text: str, call_llm) -&gt; dict:\n    key = hashlib.sha256(text.encode()).hexdigest()\n    if key in CACHE:\n        return CACHE[key]                                  # zero model spend\n    prompt = build_prompt(text)                            # named parts, trimmed\n    model = &quot;small-llm&quot; if len(text) &lt; 2000 else &quot;large-llm&quot;   # route by difficulty\n    out, usage = call_llm(model, prompt, timeout=20)       # Module 2 discipline inside\n    data, ok = validate_with_one_repair(out, call_llm, prompt)\n    LEDGER.append((&quot;summarise&quot;, model, usage[&quot;in&quot;], usage[&quot;out&quot;], ok))\n    if ok:\n        CACHE[key] = data\n        return data\n    raise ValueError(&quot;summarise: validation failed \u2014 logged, not hidden&quot;)\n\ndef cost_per_successful_task(price_in, price_out):\n    spend = sum(i * price_in / 1e6 + o * price_out / 1e6\n                for *_x, i, o, _s in [ (l[0], l[2], l[3], l[4]) for l in LEDGER])\n    wins = sum(1 for l in LEDGER if l[4])\n    return spend / wins if wins else float(&quot;inf&quot;)</code></pre><p>A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "10,000 calls at $0.004 average; 8% fail validation after repair. Cost per successful task?",
+        "choices": [
+          "$0.00400",
+          "$0.00435",
+          "$0.00368",
+          "$0.04000"
+        ],
+        "answerIndex": 1,
+        "rationale": "Spend = $40. Successes = 9,200. 40/9200 \u2248 $0.00435. Failures are spend too.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Which output may safely stream directly to an irreversible action (sending an email)?",
+        "choices": [
+          "Any output at temperature 0",
+          "None \u2014 streamed output is unvalidated until complete; irreversible actions wait for the full, validated result",
+          "Output from the large model only",
+          "Output under 100 tokens"
+        ],
+        "answerIndex": 1,
+        "rationale": "Streaming defers validation. Irreversible actions require the completed, checked output.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Golden-set results: small model passes your classification bar; large model also passes at 6\u00d7 the price. Routing decision?",
+        "choices": [
+          "Always use the large model for safety",
+          "Route classification to the small model and reserve the large model for request classes that actually need it \u2014 the largest single cost lever",
+          "Alternate models randomly",
+          "Use the large model but halve the context"
+        ],
+        "answerIndex": 1,
+        "rationale": "Routing by measured difficulty, not by fear, is where the 50\u201380% savings live.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Semantic caching risk that exact-match caching does not have?",
+        "choices": [
+          "It uses more disk",
+          "A near-match can be served as if it were the answer to a different question \u2014 a grounding failure; it must be validated like a model change",
+          "It requires a GPU",
+          "It slows the first call"
+        ],
+        "answerIndex": 1,
+        "rationale": "Similar is not identical. Validate semantic caches against the golden set.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Budget alerts at 50/80/100% exist so that\u2026",
+        "choices": [
+          "Finance gets more emails",
+          "Cost overruns are caught as a trend while there is still time to trim, route, or cache \u2014 not discovered on the invoice",
+          "The provider throttles automatically",
+          "Developers are blamed earlier"
+        ],
+        "answerIndex": 1,
+        "rationale": "Alerts convert runaway cost from a surprise into an error you handle in time.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

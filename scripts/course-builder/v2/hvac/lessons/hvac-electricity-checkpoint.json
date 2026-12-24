@@ -1,0 +1,161 @@
+{
+  "slug": "hvac-electricity-checkpoint",
+  "moduleSlug": "hvac-electricity-for-hvac",
+  "title": "Checkpoint: Electricity for HVAC",
+  "type": "checkpoint",
+  "durationMinutes": 240,
+  "hourCategory": "Electricity for HVAC",
+  "objectives": [
+    "Demonstrate Ohm's-law and Watt's-law fluency on HVAC loads",
+    "Score at least 80%; review the lesson behind any missed question before retaking",
+    "Apply the module's tests in field order — voltage under load, winding patterns, capacitor values — before condemning any component"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A module gate of at least 10 questions drawn from the whole module; 80% is required to proceed."
+    },
+    {
+      "term": "Nameplate comparison",
+      "definition": "Judging every field measurement against the manufacturer's printed rating before condemning a part."
+    },
+    {
+      "term": "RLA",
+      "definition": "Rated load amps on the compressor nameplate; the comparison value for measured running current."
+    },
+    {
+      "term": "Voltage drop",
+      "definition": "Voltage lost across a connection under load; the test that finds pitted contacts and corroded joints."
+    },
+    {
+      "term": "Series chain",
+      "definition": "The 24V control path in which any single open switch stops the call."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers the Electricity for HVAC module: Ohm's law and Watt's law worked on heat strips, motors, and compressors; series control circuits and parallel power circuits; transformer VA budgets; contactor, capacitor, and sequencer failure signatures; ladder diagrams and compressor winding patterns; and voltage-drop testing, short hunting, and ground faults. Show the module's method — numbers first, parts second. Below 80%, return to the lesson behind each miss and retake.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A 15-ohm heat strip on 240V draws:",
+        "choices": [
+          "16 A",
+          "36 A",
+          "8 A",
+          "24 A"
+        ],
+        "answerIndex": 0,
+        "rationale": "I = 240 ÷ 15 = 16 A.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "That same strip produces how much heat?",
+        "choices": [
+          "3,840 W",
+          "3,600 W",
+          "240 W",
+          "7,200 W"
+        ],
+        "answerIndex": 0,
+        "rationale": "P = 240 × 16 = 3,840 W.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A 24V control circuit dies when ANY safety opens because the safeties are wired in:",
+        "choices": [
+          "Parallel",
+          "Series",
+          "Delta",
+          "A bridge"
+        ],
+        "answerIndex": 1,
+        "rationale": "Series chain: one open link stops the call.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 75 VA transformer at 24V can supply at most:",
+        "choices": [
+          "3.1 A",
+          "1.8 A",
+          "24 A",
+          "0.32 A"
+        ],
+        "answerIndex": 0,
+        "rationale": "75 ÷ 24 ≈ 3.1 A.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Winding readings R–C 0.9 Ω, S–C 2.7 Ω, R–S 3.6 Ω indicate:",
+        "choices": [
+          "A grounded winding",
+          "A healthy pattern: 0.9 + 2.7 = 3.6",
+          "An open start winding",
+          "A weak capacitor"
+        ],
+        "answerIndex": 1,
+        "rationale": "The sum relationship holds exactly.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A chattering contactor most likely indicates:",
+        "choices": [
+          "Welded contacts",
+          "Control voltage sagging below firm pull-in, often an overloaded or failing transformer",
+          "A healthy coil",
+          "High head pressure"
+        ],
+        "answerIndex": 1,
+        "rationale": "Coils need roughly 19–20V minimum to hold firmly.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Voltage drop across a healthy closed contact under load is:",
+        "choices": [
+          "About 12V",
+          "Near zero — a few tenths of a volt",
+          "Half the supply",
+          "Equal to the coil voltage"
+        ],
+        "answerIndex": 1,
+        "rationale": "Healthy contacts steal almost nothing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The correct response to a repeatedly blowing 3A board fuse is to:",
+        "choices": [
+          "Fit a 7.5A fuse",
+          "Bypass the fuse holder",
+          "Hunt the 24V short by branch isolation",
+          "Replace the thermostat first"
+        ],
+        "answerIndex": 2,
+        "rationale": "The fuse reports a short; find it by isolation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Continuity from a compressor terminal to the shell means:",
+        "choices": [
+          "Normal scroll behavior",
+          "A grounded winding — replace the compressor with burnout cleanup",
+          "A hot overload",
+          "A weak run capacitor"
+        ],
+        "answerIndex": 1,
+        "rationale": "Ground faults never recover.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A motor rated 10 A at 240V is fed 208V. Expect current to:",
+        "choices": [
+          "Fall to about 8.7 A",
+          "Rise to roughly 11.5 A and run hotter",
+          "Stay exactly 10 A",
+          "Drop to zero"
+        ],
+        "answerIndex": 1,
+        "rationale": "Constant-work loads draw inversely more current as voltage sags.",
+        "type": "calculation"
+      }
+    ]
+  }
+}

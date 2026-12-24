@@ -1,0 +1,105 @@
+{
+  "slug": "bk4-01-bills-and-vendor-credits",
+  "moduleSlug": "bk-m04-payables",
+  "title": "Entering Bills, Scheduling Payables, and Applying Vendor Credits",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "hourCategory": "Accounts Payable & Expenses",
+  "objectives": [
+    "Enter vendor bills with correct dates, terms, and expense or asset accounts",
+    "Read an accounts payable aging and schedule payments by due date and discount window",
+    "Apply a vendor credit to an open bill without distorting expenses"
+  ],
+  "keyTerms": [
+    {
+      "term": "Bill (vendor invoice)",
+      "definition": "A vendor's demand for payment; entering it records the expense or asset and the payable."
+    },
+    {
+      "term": "Accounts payable aging",
+      "definition": "Open bills sorted by days until due or past due, used to schedule payments."
+    },
+    {
+      "term": "Vendor credit",
+      "definition": "A reduction of what is owed to a vendor for returns or errors; applied against open bills."
+    },
+    {
+      "term": "Payment terms",
+      "definition": "The vendor's due-date and discount conditions, e.g., 2/10 Net 30."
+    },
+    {
+      "term": "Three-way match",
+      "definition": "Comparing the purchase order, receiving record, and vendor bill before paying."
+    },
+    {
+      "term": "Duplicate payment",
+      "definition": "Paying the same bill twice, usually from entering the bill twice under variant names."
+    }
+  ],
+  "contentHtml": "<p>Accounts payable is the mirror of receivables: money the business owes for goods and services already received. The rule that protects cash is simple \u2014 a bill is entered when the goods or service arrive, dated with the bill's date, and paid on its terms: never early without a discount reason, never late without a decision. Enter every bill exactly once, under the vendor's one correct name. Duplicate vendor records ('Ace Supply' and 'Ace Supply Co.') are the leading cause of duplicate payments, because the same bill gets entered under both names and both copies look unpaid. Before any bill is paid, the three-way match \u2014 order, receipt, bill \u2014 confirms the business actually got what it is being charged for, in the quantity and at the price agreed.</p><h3>How it works</h3><p>Schedule by the aging and the discount window. Open bills: $1,240 due in 12 days (no discount), $2,600 due in 3 days with terms 2/10 and today is day 8, $875 already 6 days past due, and $4,100 due in 25 days. Pay order: first the $875 past-due bill to protect the vendor relationship and stop late fees; second the $2,600 bill within its window, because paying $2,600 \u2212 (2% \u00d7 $2,600) = $2,600 \u2212 $52 = $2,548 earns $52 for paying a few days early \u2014 an annualized return no bank account offers. The $1,240 and $4,100 bills wait for their due dates so the cash keeps working in the business. Total cash out this week: $875 + $2,548 = $3,423, and the schedule, not whoever called most recently, decided it.</p><h3>Worked example \u2014 follow the numbers</h3><p>Apply a vendor credit properly. The business returns $310 of defective materials from a $1,560 bill. The vendor issues a $310 credit. Entry: debit Accounts Payable $310, credit Inventory (or the original expense account) $310 \u2014 the credit reverses part of the original purchase. The open bill is now $1,560 \u2212 $310 = $1,250, and paying $1,250 closes it. Never record a vendor credit as 'other income': the business did not earn $310, it simply owes less, and booking it as income overstates both revenue and the original expense category for the rest of the year. When a credit exceeds the open bills from that vendor, carry it as a credit balance to apply against the next bill rather than requesting a refund check you then have to record anyway.</p><h3>Procedure</h3><ol><li>Enter each bill once, on its own date, under the vendor's single standard name.</li><li>Attach or reference the receiving evidence before scheduling any bill for payment.</li><li>Sort the payables aging weekly; pay past-due first, discount-window second, due-date order third.</li><li>Post vendor credits against the original expense or asset account, never to income.</li><li>Before paying, search the vendor's history for the same bill number and amount to block duplicates.</li></ol><h3>Common errors and how to catch them</h3><p>The costliest payable error is the duplicate payment: a $1,560 bill paid twice is $1,560 of cash gone, recovered only if the vendor is honest and solvent. Search before you pay. The subtlest error is dating a bill with the entry date instead of the bill date \u2014 a December 30 bill entered January 4 lands in the wrong year, understates December expenses, and can shift a tax deduction across years. Finally, never pay from a statement alone; statements summarize bills, and paying the statement after paying individual bills is another duplicate-payment machine.</p><p><strong>Scope and honesty:</strong> this lesson teaches the bookkeeping procedure and the arithmetic behind it. Passing the quiz shows you understand the procedure on paper; it does not by itself establish practical competence on a live set of books. Competence is proven when you complete the workbook drills and the module simulations accurately, with source documents, under the same rules you would follow for a real client or employer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A $2,600 bill with terms 2/10 Net 30 is paid inside the window. Cash paid is:",
+        "choices": [
+          "$2,600",
+          "$2,548",
+          "$2,652",
+          "$2,080"
+        ],
+        "answerIndex": 1,
+        "rationale": "Discount = 2% \u00d7 $2,600 = $52; $2,600 \u2212 $52 = $2,548.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A $310 vendor credit for returned materials from a $1,560 bill should be recorded as:",
+        "choices": [
+          "Debit Other Income $310; Credit Cash $310",
+          "Debit Accounts Payable $310; Credit Inventory $310",
+          "Debit Revenue $310; Credit Payables $310",
+          "No entry until the next bill arrives"
+        ],
+        "answerIndex": 1,
+        "rationale": "The credit reduces the payable and reverses part of the original purchase.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "After applying the $310 credit, the amount to pay on the $1,560 bill is:",
+        "choices": [
+          "$1,560",
+          "$1,870",
+          "$1,250",
+          "$310"
+        ],
+        "answerIndex": 2,
+        "rationale": "$1,560 \u2212 $310 = $1,250.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The leading cause of duplicate vendor payments is:",
+        "choices": [
+          "Paying too early",
+          "The same bill entered twice, often under variant vendor names",
+          "Using checks instead of ACH",
+          "Taking discounts"
+        ],
+        "answerIndex": 1,
+        "rationale": "Duplicate vendor records let the same bill be entered and paid twice.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A bill dated December 30 is entered January 4. Under accrual accounting it must be dated:",
+        "choices": [
+          "January 4, the entry date",
+          "December 30, the bill date, so the expense lands in the correct period",
+          "January 1",
+          "The payment date"
+        ],
+        "answerIndex": 1,
+        "rationale": "Entries carry the source document's date so periods are correct.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

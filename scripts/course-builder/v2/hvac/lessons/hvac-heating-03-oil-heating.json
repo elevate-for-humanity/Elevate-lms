@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-heating-03-oil-heating",
+  "moduleSlug": "hvac-heating-systems-gas-oil-electric",
+  "title": "Oil Heating: Burners, Nozzles, and Combustion Setup",
+  "type": "lesson",
+  "durationMinutes": 280,
+  "hourCategory": "Heating Systems: Gas, Oil & Electric",
+  "objectives": [
+    "Describe the oil burner's components — motor, pump, nozzle, electrodes, ignition transformer, primary control, cad cell — and each one's job",
+    "Decode a nozzle rating (GPH at 100 psi, spray angle, spray pattern) and calculate actual firing rate when pump pressure changes",
+    "Perform an oil combustion setup: draft, smoke spot, and efficiency readings, and state the targets for each"
+  ],
+  "keyTerms": [
+    {
+      "term": "Nozzle rating",
+      "definition": "Stamped flow in gallons per hour AT 100 psi, spray angle (e.g., 80°), and pattern (A = hollow, B = solid, W = all-purpose)."
+    },
+    {
+      "term": "Firing-rate pressure rule",
+      "definition": "Actual GPH = rated GPH × √(actual pressure ÷ 100). Raising pump pressure from 100 to 140 psi multiplies flow by √1.4 ≈ 1.18."
+    },
+    {
+      "term": "Cad cell",
+      "definition": "A light-sensitive resistor that 'sees' the flame; its resistance in flame is typically under 1,600 ohms — high resistance trips the primary control."
+    },
+    {
+      "term": "Primary control",
+      "definition": "The safety control that runs the burner sequence and locks out within its safety timing (often 15–45 seconds) if flame is not proven."
+    },
+    {
+      "term": "Smoke spot",
+      "definition": "A filter-paper sample of flue gas compared to a 0–9 scale; a properly set residential oil burner targets 0 to a trace (No. 1 at most)."
+    },
+    {
+      "term": "Stack draft",
+      "definition": "Negative pressure over the fire (typically about −0.02 in. w.c.) and in the breech (about −0.04 to −0.06), set with the barometric damper."
+    }
+  ],
+  "contentHtml": "<p>An oil burner is a machine for turning a liquid into a fog and burning the fog. The gun assembly: a motor drives the fan and the fuel pump; the pump draws oil from the tank (through a filter that is a maintenance item, not an option) and pressurizes it — 100 psi is the rating standard, 140 psi is common modern practice — to the NOZZLE, whose tiny orifice and swirl slots atomize it into a cone of droplets. Electrodes, fed by an ignition transformer stepping voltage up to roughly 10,000 volts, hold an arc across the nozzle face to light the fog. The primary control runs the sequence and watches the CAD CELL, a light-sensitive eye: in flame its resistance falls below roughly 1,600 ohms; if the flame fails or the cell is sooted blind, the control locks out on safety within its timing (commonly 15, 30, or 45 seconds) and the burner stops. Every one of those parts is a no-heat call you will meet.</p><p>Nozzle math is the firing-rate math. A nozzle stamped 0.75 – 80° – B flows 0.75 gallons per hour AT 100 psi, sprays an 80-degree cone, in a solid (B) pattern suited to longer fireboxes; hollow (A) patterns suit round chambers, W is the compromise. Change the pump pressure and the flow follows the square-root rule: actual GPH = rated GPH × √(P ÷ 100). At 140 psi, that 0.75 nozzle delivers 0.75 × √1.4 = 0.75 × 1.183 ≈ 0.89 GPH — an 18% overfire the installer may never have intended. Input follows: No. 2 oil carries about 138,500 BTU per gallon, so 0.89 GPH is roughly 123,000 BTU/hr of input. When a furnace soot-fouls every season, check the nozzle-pressure combination against the rating plate before blaming the oil company; mismatched nozzles (wrong angle for the chamber, wrong pattern) cause impingement, carbon, and CO just as surely.</p><p>Setup is a measured ritual, done warm, in this order: 1) verify nozzle size/angle/pattern, electrode position per the burner manual (gap and distance from the nozzle face are specified in fractions of an inch — this is trade math with consequences), and pump pressure with a gauge. 2) Set draft: over-fire draft about −0.02 in. w.c. measured through the inspection port, breeching draft −0.04 to −0.06, adjusted at the barometric damper. 3) Take a SMOKE SPOT: pump a fixed sample of flue gas through filter paper and compare — target zero to a trace (No. 1 maximum) on the 0–9 scale; smoke means unburned fuel, and unburned fuel becomes soot insulation and chimney-fire inventory. 4) Run the combustion analyzer for CO2/O2 and stack temperature and compute steady-state efficiency; a well-set residential oil system lands in the low-to-mid 80s. Adjust air in small steps, re-checking smoke after each change, because the clean point sits just before the smoke point — and record everything on the service ticket.</p><p>Oil has its own failure folklore, all of it diagnosable: the burner that runs and stops (cad cell or control), the burner that will not start on a cold morning (gelled oil, a clogged filter or nozzle strainer, air in the line after a run-dry tank — bleed the pump at its bleeder port until the stream runs clear and foam-free), the rumble and puffback (delayed ignition from a weak transformer, worn electrodes, or a nozzle dripping after shutdown — afterfire that fouls the chamber and can blow the inspection door). Delayed ignition is a safety event, not a nuisance: unburned oil accumulating in a chamber lights all at once. If a customer reports a 'boom' from the basement, your first visit is a combustion-safety visit, and the analyzer and smoke pump come in with you.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A 0.75 GPH nozzle (rated at 100 psi) runs at 140 psi pump pressure. Actual firing rate is about:",
+        "choices": [
+          "0.75 GPH",
+          "0.89 GPH",
+          "1.05 GPH",
+          "0.63 GPH"
+        ],
+        "answerIndex": 1,
+        "rationale": "0.75 × √(140÷100) = 0.75 × 1.183 ≈ 0.89 GPH.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "At 0.89 GPH, input with No. 2 oil (≈138,500 BTU/gal) is about:",
+        "choices": [
+          "89,000 BTU/hr",
+          "123,000 BTU/hr",
+          "140,000 BTU/hr",
+          "75,000 BTU/hr"
+        ],
+        "answerIndex": 1,
+        "rationale": "0.89 × 138,500 ≈ 123,000 BTU/hr.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A cad cell reading 4,800 ohms in flame will cause:",
+        "choices": [
+          "Normal operation",
+          "Primary-control lockout — the control cannot see the flame (sooted or failed cell)",
+          "Higher efficiency",
+          "The pump to over-pressurize"
+        ],
+        "answerIndex": 1,
+        "rationale": "Healthy cad-cell resistance in flame is under ~1,600 Ω; high resistance reads as no flame.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The smoke-spot target for a properly set residential oil burner is:",
+        "choices": [
+          "No. 4–5",
+          "Zero to a trace (No. 1 at most)",
+          "No. 9",
+          "Smoke testing is optional"
+        ],
+        "answerIndex": 1,
+        "rationale": "Smoke is unburned fuel; the clean point sits just before the smoke point.",
+        "type": "recall"
+      },
+      {
+        "prompt": "After a tank runs dry, the burner will not fire and the pump sounds dry. First service action is:",
+        "choices": [
+          "Replace the nozzle",
+          "Bleed air from the pump at the bleeder port until oil runs clear and foam-free, after replacing the filter",
+          "Raise pump pressure to 200 psi",
+          "Replace the primary control"
+        ],
+        "answerIndex": 1,
+        "rationale": "Air in the suction line is the classic post-run-dry fault; bleed it and service the filter.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

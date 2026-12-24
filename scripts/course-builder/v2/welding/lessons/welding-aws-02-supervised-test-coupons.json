@@ -1,0 +1,101 @@
+{
+  "slug": "welding-aws-02-supervised-test-coupons",
+  "moduleSlug": "aws-cert-prep",
+  "title": "Supervised Shop Lab: Certification-Style Test Coupons",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "objectives": [
+    "Weld 3G and 4G groove coupons under test conditions: WPS provided, no coaching during the weld",
+    "Manage test-day variables: fit-up verification, parameter discipline, and time awareness",
+    "Submit coupons for visual inspection exactly as a qualification test would receive them"
+  ],
+  "keyTerms": [
+    {
+      "term": "Test conditions",
+      "definition": "The qualification environment: a written WPS, prescribed joint and position, independent inspection — and no instructor assistance during welding."
+    },
+    {
+      "term": "Test coupon (3G/4G)",
+      "definition": "Groove-weld plates in vertical and overhead positions, the standard D1.1 performance-qualification configuration."
+    },
+    {
+      "term": "Self-verification",
+      "definition": "The test-taker's own fit-up and in-process checks — the only quality control available during a test."
+    },
+    {
+      "term": "Specimen extraction",
+      "definition": "Bend specimens are cut from prescribed coupon locations after visual acceptance; a visually failed coupon is not bent."
+    },
+    {
+      "term": "Retest rules (awareness)",
+      "definition": "D1.1 permits defined retest paths (immediate retest of two coupons per failed position/type, or after further training) — administered by the test facility, not the candidate."
+    }
+  ],
+  "contentHtml": "<p>This is an <strong>in-person, supervised shop lab</strong> run as a rehearsal of the real event. You will weld 3G (vertical-up) and 4G (overhead) groove coupons on 3/8-in. plate to a provided WPS — SMAW or FCAW per your chosen track — under test conditions: the instructor proctors and inspects but does not coach, correct, or answer technique questions during the weld. What you submit is what gets judged.</p>\n<p><strong>Test protocol (mirrors qualification practice):</strong></p>\n<ol>\n<li><strong>Issue:</strong> WPS, joint drawing (single-V, root opening and face specified), two plate sets, consumables from controlled storage (E7018 from the oven, or FCAW wire per track).</li>\n<li><strong>Fit-up:</strong> yours to verify — groove angle, root face, root opening, alignment, tack quality. A test coupon fitted badly is a test failed before the arc; inspectors accept the coupon as welded, and \"the fit-up was off\" is a description of the failure, not an excuse from it. You may re-fit before welding begins.</li>\n<li><strong>Welding:</strong> within the WPS parameter ranges, positions as designated (3G up, 4G), interpass cleaning to standard, no assistance. Proctor stops occur only for safety or gross WPS violation — either ends the attempt, as it would in a real test.</li>\n<li><strong>Submission:</strong> coupons cool, are cleaned (no grinding on the weld face beyond what the standard allows — test coupons are submitted essentially as-welded, slag removed), stamped with your ID, and visually inspected against D1.1-style criteria in your presence.</li>\n<li><strong>Disposition:</strong> visual pass → specimens are marked for the bend work of Module 8's method (or held for an actual test event); visual fail → the failure analysis conversation, and the retest path (further training, then re-attempt) is scheduled. Both outcomes are recorded in your program file exactly as a test facility would record them.</li>\n</ol>\n<p><strong>The honest framing, once more:</strong> passing this rehearsal is strong evidence you can pass the administered test — it is not the administered test. The program will tell any employer exactly that, and so should you.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "During the test-coupon weld, the instructor's role is:",
+        "choices": [
+          "Coach and correct in real time",
+          "Proctor and inspect only — no technique assistance, mirroring a real qualification test",
+          "To weld difficult passes",
+          "Absent entirely"
+        ],
+        "answerIndex": 1,
+        "rationale": "Test conditions remove coaching; that removal is what makes the rehearsal meaningful.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Fit-up of the test coupon is wrong when you receive it. The correct move is:",
+        "choices": [
+          "Weld it and cite fit-up later",
+          "Re-fit it before welding begins — you own the coupon as submitted",
+          "Ask the proctor to weld the root",
+          "Refuse the test"
+        ],
+        "answerIndex": 1,
+        "rationale": "Candidates verify and correct fit-up before the arc; the coupon is judged as welded.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Test coupons are submitted for visual inspection:",
+        "choices": [
+          "Ground smooth and polished",
+          "Essentially as-welded with slag removed — no cosmetic grinding of the weld face",
+          "Painted",
+          "Pre-bent"
+        ],
+        "answerIndex": 1,
+        "rationale": "Qualification coupons are judged on the weld as made, cleaned of slag only.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A visually failed rehearsal coupon leads to:",
+        "choices": [
+          "Program failure",
+          "Failure analysis, further training, and a scheduled re-attempt — the standard retest path",
+          "Concealment practice",
+          "An automatic AWS record"
+        ],
+        "answerIndex": 1,
+        "rationale": "Retest after training is the system's normal path; rehearsal failure is information.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Passing this rehearsal means:",
+        "choices": [
+          "You are AWS certified",
+          "You have strong evidence of readiness for the administered qualification test — which remains a separate event",
+          "Employers must hire you",
+          "Continuity is established"
+        ],
+        "answerIndex": 1,
+        "rationale": "Rehearsal ≠ qualification; the distinction is stated to employers verbatim.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "AWS Certification Preparation (D1.1 Awareness + Test Coupons)"
+}

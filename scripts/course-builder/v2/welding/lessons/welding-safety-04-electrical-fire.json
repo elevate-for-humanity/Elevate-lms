@@ -1,0 +1,105 @@
+{
+  "slug": "welding-safety-04-electrical-fire",
+  "moduleSlug": "welding-safety-ppe",
+  "title": "Electrical Safety, Grounding, and Fire Prevention in the Booth",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "objectives": [
+    "Explain why welding circuits are an electrocution risk especially in wet or confined conditions",
+    "Describe correct work-lead (ground) placement and why a poor return path damages equipment and people",
+    "List the extinguisher classes and match them to shop fire types"
+  ],
+  "keyTerms": [
+    {
+      "term": "Work lead (ground clamp)",
+      "definition": "The return cable from the workpiece to the machine. It is a work lead, not an earth ground — current must return through it, not through building steel or a person."
+    },
+    {
+      "term": "Open-circuit voltage (OCV)",
+      "definition": "The voltage at the electrode holder with no arc — typically 50–80V on SMAW machines; enough to shock in wet conditions."
+    },
+    {
+      "term": "Voltage-reduction device (VRD)",
+      "definition": "A device that drops OCV to a safer level (about 12–35V) until an arc is struck; common on machines used in wet or confined work."
+    },
+    {
+      "term": "Class C fire",
+      "definition": "A fire involving energized electrical equipment; requires a non-conductive agent such as CO₂ or dry chemical."
+    },
+    {
+      "term": "Duty cycle",
+      "definition": "The percentage of a 10-minute period a machine can weld at a rated output without overheating — e.g., 60% at 200A means 6 minutes welding, 4 resting."
+    },
+    {
+      "term": "Electrode holder insulation",
+      "definition": "The insulating covering of the stinger; damaged insulation exposes live metal at full OCV."
+    }
+  ],
+  "contentHtml": "<p>A welding machine is a controlled short circuit. The same current that melts steel — 90 to 400 amps in this program — will take any easier path back to the machine, including through a welder standing in sweat-soaked boots on a steel deck. Fatalities in welding are disproportionately electrocutions in wet, cramped, or conductive environments, because open-circuit voltage on a stick machine runs <strong>50–80 volts</strong>, well above the roughly 30 volts that can drive lethal current through wet skin.</p>\n<p><strong>Rules that keep the current where it belongs:</strong></p>\n<ol>\n<li>Inspect the electrode holder and cables before use. Cracked stinger insulation, taped cable splices, and frayed leads come out of service — tape is not an insulation repair.</li>\n<li>Clamp the <strong>work lead directly to the workpiece</strong> (or the table the work sits on, with clean metal-to-metal contact), as close to the weld as practical. Never let return current travel through chains, hoist cables, bearings, pipelines with flammable contents, or another worker's body. A return path through a crane chain can weld the chain links or arc at every link.</li>\n<li>Keep your body insulated from the work: dry gloves, dry clothing, and a dry surface to stand or kneel on (plywood or a rubber mat on steel decks and in damp areas). Change gloves when they are sweat-soaked — wet leather conducts.</li>\n<li>Never wrap the electrode lead around your body, and never hold the workpiece and the stinger in a way that puts your chest in the circuit path.</li>\n<li>In wet or confined conductive spaces, use a machine with a <strong>voltage-reduction device</strong> and an attendant outside the space who can kill power.</li>\n<li>Respect the <strong>duty cycle</strong>: a machine rated 60% at 250A can weld 6 minutes out of 10 at that output. Pushing past it cooks the machine's insulation — which is tomorrow's shock hazard.</li>\n</ol>\n<p><strong>Fire response.</strong> Know your extinguisher classes: <strong>A</strong> ordinary combustibles (wood, paper, cloth), <strong>B</strong> flammable liquids, <strong>C</strong> energized electrical, <strong>D</strong> combustible metals, <strong>K</strong> cooking oils. The shop standard ABC dry-chemical unit covers A, B, and C — the three classes a welding booth realistically produces. CO₂ is the cleaner choice on live electrical gear. Use PASS: Pull, Aim at the base, Squeeze, Sweep. Fight only a fire that is still small (wastebasket size), with your back to an exit; anything bigger is an alarm-and-evacuate event. Molten metal and slag fires in cracks and floor drains are why the fire watch carries the extinguisher for the full 30 minutes after work — the fire you get is usually the one that started unseen.</p>\n<p><strong>Cylinder safety is electrical-adjacent:</strong> an arc struck on a gas cylinder can burn through the wall. Never use a cylinder as a work-lead connection or let an electrode touch one, and keep cylinders out of the welding circuit entirely.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Open-circuit voltage on a typical SMAW machine is approximately:",
+        "choices": [
+          "12 volts",
+          "24 volts",
+          "50–80 volts",
+          "220 volts"
+        ],
+        "answerIndex": 2,
+        "rationale": "SMAW open-circuit voltage typically runs 50–80V — enough to be lethal through wet skin, which is why insulation and dry conditions matter.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A machine is rated 60% duty cycle at 250A. In a 10-minute period at 250A it can weld:",
+        "choices": [
+          "10 minutes",
+          "6 minutes",
+          "2.5 minutes",
+          "Unlimited if fan-cooled"
+        ],
+        "answerIndex": 1,
+        "rationale": "Duty cycle is the percentage of 10 minutes: 60% = 6 minutes welding, 4 minutes resting at that output.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Your work lead is clamped to a steel bench, but the part sits on a painted, rusty section and the arc keeps wandering and the clamp gets hot. The problem is:",
+        "choices": [
+          "The machine is broken",
+          "Paint and rust make a poor return path — clean to bright metal and clamp directly to the part or clean table",
+          "The electrode is too dry",
+          "Duty cycle is exceeded"
+        ],
+        "answerIndex": 1,
+        "rationale": "The return path must be clean metal-to-metal; paint/rust resistance causes heat, arc instability, and stray current paths.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A fire starts in a running machine's electrical panel. The correct extinguisher choice is:",
+        "choices": [
+          "Water",
+          "Class A foam",
+          "CO₂ or ABC dry chemical (Class C rated)",
+          "A wet blanket"
+        ],
+        "answerIndex": 2,
+        "rationale": "Energized electrical fires are Class C and need a non-conductive agent — CO₂ or dry chemical, never water.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why must return current never pass through a hoist chain?",
+        "choices": [
+          "It demagnetizes the chain",
+          "Arcing at the links can weld or weaken them and the chain can fail under load",
+          "It voids the machine warranty only",
+          "Chains are always grounded anyway"
+        ],
+        "answerIndex": 1,
+        "rationale": "Current arcing across chain links damages and can fuse them; the chain may later fail while lifting. Clamp the work lead to the work itself.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "Welding Safety & PPE (OSHA, Fumes, Electrical)"
+}

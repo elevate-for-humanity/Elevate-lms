@@ -1,0 +1,105 @@
+{
+  "slug": "welding-smaw-08-weld-booth-sim",
+  "moduleSlug": "smaw-stick",
+  "title": "Simulation: Weld Booth Lab — SMAW Setup and Bead Diagnosis",
+  "type": "simulation",
+  "durationMinutes": 240,
+  "objectives": [
+    "Configure a virtual SMAW station: polarity, amperage, electrode selection for given joints",
+    "Diagnose simulated bead defects and select corrective settings",
+    "Sequence a complete booth setup in the correct order under time pressure"
+  ],
+  "keyTerms": [
+    {
+      "term": "Scenario simulation",
+      "definition": "A branching decision exercise that scores choices against the trade standard; it builds judgment, not manual skill."
+    },
+    {
+      "term": "Setup sequence",
+      "definition": "The ordered booth routine: leads, polarity, amperage, PPE/ventilation, test plate."
+    },
+    {
+      "term": "Bead diagnosis",
+      "definition": "Reading bead profile and surface to identify the setting or technique error that produced it."
+    },
+    {
+      "term": "Parameter window",
+      "definition": "The range of settings within which a sound weld is achievable for a given joint."
+    },
+    {
+      "term": "Virtual coupon",
+      "definition": "A simulated weld result used for diagnosis practice without consuming material."
+    }
+  ],
+  "contentHtml": "<p>This simulation compresses a week of booth decisions into a scored exercise. You will be handed jobs — a 3/8-in. flat butt joint, a vertical fillet, an open-root pass, a repair on rusty steel — and for each you must choose the electrode, diameter, polarity, and amperage, then read the resulting bead and correct what the bead tells you. The scenarios are parameterized from the real ranges in this module: E7018 1/8 in. at 90–150A, E6010 1/8 in. at 75–130A, position derating of 10–15%, arc length at core diameter, and the defect signatures of cold (ropey, trapped slag), hot (undercut, spatter), long arc (porosity, spatter), and wrong polarity.</p>\n<p><strong>How to work it:</strong></p>\n<ol>\n<li><strong>Set up in order.</strong> The simulation scores sequence as well as values: work lead and polarity before amperage, amperage before the test bead, test bead before the joint.</li>\n<li><strong>Change one variable at a time.</strong> Scenario scoring penalizes shotgun adjustments, exactly as the shop does — a welder who changes amperage, arc length, and speed at once learns nothing from the next bead.</li>\n<li><strong>Read before you react.</strong> Each bead is described in profile, ripple, slag behavior, and toe condition. Match the signature to its cause from Lessons 3–6 before touching a dial.</li>\n<li><strong>Respect the window.</strong> Some scenarios are solvable only inside a narrow parameter window (an overhead joint at flat amperage will fail no matter how good the story sounds) — finding the window is the skill.</li>\n</ol>\n<p>The simulation builds decision speed and diagnosis. It does not build hand skill and it is not a substitute for the supervised labs — your coupon record, not your simulation score, is what your instructor signs. Treat a high score as permission to be confident in the booth, not as competence already proven.</p><p>One scenario family deserves special attention: the repair jobs on rusty, painted steel, where the correct answer is often E6010 or E6011 and a cleaning step rather than a settings change — the simulation is teaching you that electrode selection is a diagnosis, not a preference. Another family seeds the same joint at three different amperages so you can feel how wide the acceptable window actually is when angle and arc length are right — and how narrow it becomes when they are not.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In the simulation's setup scoring, the correct order is:",
+        "choices": [
+          "Amperage, then polarity, then work lead",
+          "Work lead and polarity, then amperage, then test bead, then the joint",
+          "Test bead on the joint itself",
+          "Joint first, adjust later"
+        ],
+        "answerIndex": 1,
+        "rationale": "Setup sequence: connections and polarity → amperage → test plate → joint.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A simulated bead comes back wide, flat, undercut at both toes, heavy spatter. The single best first adjustment is:",
+        "choices": [
+          "Lengthen the arc",
+          "Reduce amperage ~10A",
+          "Switch to E6013",
+          "Increase travel speed only"
+        ],
+        "answerIndex": 1,
+        "rationale": "That signature is excess heat: reduce amperage in a ~10A step and re-test.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A bead is porous with a rough, spattery surface though amperage is mid-range. The likeliest cause is:",
+        "choices": [
+          "Arc length too long, breaking the gas shield",
+          "Electrode too dry",
+          "Work lead too close",
+          "Plate too clean"
+        ],
+        "answerIndex": 0,
+        "rationale": "A long arc outruns the flux's gas shield; air enters the puddle and porosity results.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why does the simulation penalize changing three variables at once?",
+        "choices": [
+          "It is slower",
+          "Because then the next bead cannot teach you which change worked — diagnosis requires isolating variables",
+          "The software cannot track it",
+          "It wastes electrodes only"
+        ],
+        "answerIndex": 1,
+        "rationale": "One-variable discipline is what makes bead reading a diagnostic method.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your simulation score is excellent but your lab coupons keep failing on undercut. The correct conclusion is:",
+        "choices": [
+          "The lab standard is unfair",
+          "Simulation builds judgment, not hand skill — the coupons are the competence evidence and the gap is in technique practice",
+          "Skip the labs",
+          "The simulator must be recalibrated"
+        ],
+        "answerIndex": 1,
+        "rationale": "Simulations and coupons measure different things; the signed coupon record governs.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "scenario-sim",
+    "simId": "welding-weld-booth-lab"
+  },
+  "hourCategory": "SMAW (Stick) Theory & Lab"
+}

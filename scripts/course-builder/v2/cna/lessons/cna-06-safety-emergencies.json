@@ -1,0 +1,102 @@
+{
+  "slug": "cna-06-safety-emergencies",
+  "moduleSlug": "cna-infection-safety",
+  "title": "Resident Safety, Fall Prevention, and Emergency Response",
+  "type": "lesson",
+  "durationMinutes": 200,
+  "hourCategory": "Infection Control & Safety",
+  "objectives": [
+    "Explain the key principles of resident safety, fall prevention, and emergency response in your own words",
+    "Perform the step sequence for fall-prevention setup and RACE/PASS emergency response in the correct order without omitting a safety step",
+    "State the numeric standards, ranges, or thresholds that govern fall-prevention setup and RACE/PASS emergency response and act on values outside them",
+    "Identify changes in this topic area that must be reported to the charge nurse, and report them with facts and times"
+  ],
+  "keyTerms": [
+    {
+      "term": "Fall risk assessment",
+      "definition": "The scored evaluation of a resident's likelihood of falling, driving the care-plan interventions."
+    },
+    {
+      "term": "RACE",
+      "definition": "Fire response sequence: Rescue, Activate alarm, Contain, Extinguish."
+    },
+    {
+      "term": "PASS",
+      "definition": "Extinguisher use: Pull the pin, Aim at the base, Squeeze, Sweep side to side."
+    },
+    {
+      "term": "Incident report",
+      "definition": "The factual, same-shift report of a fall, injury, or unusual occurrence used for prevention review."
+    },
+    {
+      "term": "Non-skid footwear",
+      "definition": "Shoes or socks with tread that reduce slipping during transfers and walking."
+    }
+  ],
+  "contentHtml": "<h2>Resident Safety, Fall Prevention, and Emergency Response</h2><p>Falls are the most common serious incident in long-term care, and most are preventable. Keep the call light within reach and answer it promptly — a resident who waits too long will try alone. Use non-skid footwear, lock wheelchair brakes before every transfer, keep the bed in the lowest position with wheels locked, clear the path to the bathroom, and ensure glasses and hearing aids are in place before ambulation. High-risk residents (new sedating medication, prior fall, unsteady gait, frequent toileting) get more frequent rounds — at least hourly — and are never left alone on the toilet or in the shower.</p><h3>Procedure — step by step</h3><ol><li>Start each shift knowing your high-fall-risk residents and their care-plan interventions.</li><li>Keep call light, water, glasses, and tissues within the resident&#x27;s reach before you leave the room.</li><li>Lock brakes, use non-skid footwear, and clear the path before any transfer or ambulation.</li><li>Round on high-risk residents at least hourly; answer call lights promptly.</li><li>For fire: RACE — Rescue, Alarm, Contain, Extinguish if safe.</li><li>For a found fall: stay with the resident, call the nurse, do not move the resident until assessed.</li><li>Report and document every incident the same shift.</li></ol><p>Fire response follows RACE: Rescue anyone in immediate danger, Activate the alarm, Contain the fire (close doors), Extinguish only if small and you are trained — and PASS for the extinguisher: Pull, Aim at the base, Squeeze, Sweep. For a resident who is choking and cannot speak or cough effectively, perform abdominal thrusts until the object clears or the resident becomes unresponsive, then call for help and begin the emergency response you are trained in. If you find a resident on the floor, do NOT move them: stay, call for the nurse, and let the nurse assess for injury first. Every fall, near-fall, burn, or error is reported and documented the same shift — incident reporting is about preventing the next one, not punishment.</p><h3>Scope and reporting</h3><p>Work only inside CNA scope on the tasks in this lesson: observe carefully, record exactly what you saw and measured, and report changes to the charge nurse promptly. A quiz score in this lesson shows knowledge of the material; it does not by itself establish hands-on competence. Practical skills in this program are verified in person, under a licensed instructor, in lab and clinical practicum. When a situation in this lesson's topic falls outside your training — a value far outside range, a resident whose condition has suddenly changed, a task you have not been signed off to perform — stop, keep the resident safe, and get the nurse. That judgment, repeated every shift, is what safe CNA practice is built on.</p><h3>Common errors to avoid</h3><ul><li>Leaving a high-risk resident alone on the toilet &#x27;for privacy&#x27; — stay within reach or use the agreed safety plan.</li><li>Helping a fallen resident straight back to bed before the nurse assesses — movement can worsen a fracture.</li><li>Storing a call light on the bed rail out of reach — the resident falls trying to find help.</li></ul><p>Document your work on the same shift, in the resident's record, using facts and measurements rather than opinions: what you did, what you observed, the amounts and values involved, and who you reported to, with times. If it was not charted, it was not done — and charting care you did not give is falsification. Close every encounter the same way: resident safe and comfortable, belongings and call light within reach, bed in its lowest position, and your hands washed before the next resident.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "You find a resident sitting on the floor beside her bed, awake and talking. First action?",
+        "choices": [
+          "Stay with her, call for the nurse, and do not move her until the nurse assesses for injury",
+          "Lift her back into bed quickly before anyone sees",
+          "Ask her to stand so you can check her gait",
+          "Leave to find the incident report form first"
+        ],
+        "answerIndex": 0,
+        "rationale": "Moving a resident before assessment can worsen a fracture or spinal injury. Stay and call.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "RACE stands for…",
+        "choices": [
+          "Rescue, Activate the alarm, Contain, Extinguish",
+          "Run, Ask, Call, Exit",
+          "Rescue, Aim, Carry, Escape",
+          "Report, Assess, Chart, Evaluate"
+        ],
+        "answerIndex": 0,
+        "rationale": "RACE is the fire sequence: rescue, alarm, contain, then extinguish only if safe.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which setup best prevents a night-time fall for a high-risk resident?",
+        "choices": [
+          "Bed at lowest height, call light in reach, non-skid socks on, clear lit path to the bathroom",
+          "Bed raised so staff can see her better",
+          "Call light on the far table to encourage independence",
+          "Socks only, no shoes, dim hallway"
+        ],
+        "answerIndex": 0,
+        "rationale": "Most night falls happen on the way to the bathroom; height, reach, footwear, and a clear lit path address each cause.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A resident at lunch is clutching his throat, cannot speak, and his face is dusky. You should…",
+        "choices": [
+          "Perform abdominal thrusts and call for help",
+          "Offer water to wash it down",
+          "Pat his back while he sits still",
+          "Wait — he may clear it himself"
+        ],
+        "answerIndex": 0,
+        "rationale": "Silent choking with poor air exchange needs immediate abdominal thrusts; fluids make obstruction worse.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "To use a fire extinguisher correctly, PASS means…",
+        "choices": [
+          "Pull, Aim at the base of the fire, Squeeze, Sweep",
+          "Push, Aim at the flames' top, Spray, Stop",
+          "Pull, Aim anywhere, Squeeze hard, Shake",
+          "Point, Activate, Stand back, Shout"
+        ],
+        "answerIndex": 0,
+        "rationale": "Aim at the base — the fuel — and sweep side to side.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,617 @@
+{
+  "slug": "tax-v2-readiness-02-final-exam",
+  "moduleSlug": "exam-and-season-readiness",
+  "title": "Final Exam: Tax Preparation Comprehensive Examination",
+  "type": "exam",
+  "durationMinutes": 240,
+  "hourCategory": "Exam & Season Readiness Review",
+  "objectives": [
+    "Demonstrate integrated competence across all ten preceding modules",
+    "Apply computations accurately under examination conditions",
+    "Make defensible eligibility and ethics decisions on unseen fact patterns"
+  ],
+  "keyTerms": [
+    {
+      "term": "Comprehensive examination",
+      "definition": "A proctored-style assessment sampling every module roughly in proportion to its hours; passing requires the course passing score."
+    },
+    {
+      "term": "Proportional sampling",
+      "definition": "Exam coverage weighted by module hours so larger subjects carry more questions."
+    },
+    {
+      "term": "Passing standard",
+      "definition": "The exam's passing score is 80%; a quiz or exam score does not by itself establish practical competence to prepare returns unsupervised."
+    },
+    {
+      "term": "Remediation",
+      "definition": "A learner who does not pass reviews the missed modules and re-tests on a fresh form of the examination."
+    },
+    {
+      "term": "Competence boundary",
+      "definition": "Course completion supports supervised practice; independent practice requires the credentials, PTIN, and experience the law and the practice require."
+    }
+  ],
+  "contentHtml": "<p>This examination samples the whole course: filing status and dependents, income, adjustments and deductions, the computation of tax, every major credit, business income and self-employment tax, capital and rental schedules, payroll, ethics and due diligence, the e-file process, Indiana, and the practice-lab judgments. Questions are weighted roughly in proportion to module hours. Read each fact pattern for the one fact that changes the answer — an age, a date, a code, a county, a missing document — because that is how returns, and examinations of preparers, actually fail people. A note on what a passing score means, in this program's standing honesty: this exam measures knowledge of the rules and the computations. It does not by itself establish practical competence to prepare returns unsupervised, and it confers no credential, no PTIN, and no e-file authorization. Those come from the IRS, the state, and supervised experience — in that order.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>Answer every question from the rule or computation, not from the outcome you would prefer for the taxpayer.</li><li>For calculation questions, write the arithmetic before choosing an option.</li><li>For ethics and due-diligence questions, name the governing rule (PTIN, Circular 230, Form 8867) as you decide.</li><li>Budget time evenly; flag and return to any question rather than stalling.</li></ol><p><strong>Worked example.</strong> Scoring note: 48 questions, passing score 80% (at least 39 correct). Module sampling: Foundations 5, Adjustments/Deductions 5, Credits 8, Business/SE 7, Capital/Rentals/Schedules 7, Payroll 4, Ethics/Due Diligence 5, E-File 4, Indiana 2, Season Readiness 1 — roughly proportional to the 150-hour outline, with the examination itself sitting inside the 8-hour readiness module.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Demonstrate integrated competence across all ten preceding modules; Apply computations accurately under examination conditions; Make defensible eligibility and ethics decisions on unseen fact patterns. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Comprehensive examination — A proctored-style assessment sampling every module roughly in proportion to its hours; passing requires the course passing score.; Proportional sampling — Exam coverage weighted by module hours so larger subjects carry more questions.; Passing standard — The exam's passing score is 80%; a quiz or exam score does not by itself establish practical competence to prepare returns unsupervised.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>A note in this program's standing honesty: completing a lesson or passing its quiz measures knowledge of the rules taught here. It does not by itself establish practical competence, confer any credential, or authorize independent practice — those require the PTIN, the credentials, and the supervised experience the law and the practice require.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Filing status is determined as of:",
+        "choices": [
+          "December 31 of the tax year",
+          "January 1",
+          "The filing date",
+          "The wedding date in all cases"
+        ],
+        "answerIndex": 0,
+        "rationale": "The December 31 rule governs marital status.",
+        "type": "recall"
+      },
+      {
+        "prompt": "AGI is reduced by:",
+        "choices": [
+          "Adjustments to income on Schedule 1",
+          "Itemized deductions",
+          "Nonrefundable credits",
+          "Withholding"
+        ],
+        "answerIndex": 0,
+        "rationale": "Adjustments produce AGI.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A qualifying child must live with the taxpayer:",
+        "choices": [
+          "More than half the year, counting temporary absences",
+          "The entire year without exception",
+          "Only on December 31",
+          "At least 3 months"
+        ],
+        "answerIndex": 0,
+        "rationale": "Residency is more than half the year.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Cash tips not on any form are:",
+        "choices": [
+          "Taxable wages",
+          "Excluded",
+          "Gifts",
+          "Reported only over $10,000"
+        ],
+        "answerIndex": 0,
+        "rationale": "Tips are taxable income.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Tax-exempt interest is:",
+        "choices": [
+          "Reported on the return but not taxed",
+          "Never reported",
+          "Taxed as wages",
+          "Added to basis"
+        ],
+        "answerIndex": 0,
+        "rationale": "It is disclosed, not taxed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The student-loan interest adjustment caps at:",
+        "choices": [
+          "$2,500 before phase-out",
+          "$5,000",
+          "The amount paid without limit",
+          "$1,000"
+        ],
+        "answerIndex": 0,
+        "rationale": "The cap is $2,500.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Medical expenses deduct on Schedule A only above:",
+        "choices": [
+          "7.5% of AGI",
+          "10% of AGI",
+          "$7,500 flat",
+          "2% of AGI"
+        ],
+        "answerIndex": 0,
+        "rationale": "The floor is 7.5% of AGI.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The Tax Table applies when taxable income is:",
+        "choices": [
+          "Under $100,000",
+          "$100,000 or more",
+          "Negative",
+          "Only for itemizers"
+        ],
+        "answerIndex": 0,
+        "rationale": "Under $100,000 uses the table.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Bunching is a strategy to:",
+        "choices": [
+          "Push itemized deductions over the standard deduction in alternating years",
+          "Avoid the SALT cap illegally",
+          "Double-count gifts",
+          "Convert credits to deductions"
+        ],
+        "answerIndex": 0,
+        "rationale": "Bunching concentrates deductions.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "QBI is subtracted:",
+        "choices": [
+          "After the standard or itemized deduction",
+          "Before gross income",
+          "As withholding",
+          "On Schedule A"
+        ],
+        "answerIndex": 0,
+        "rationale": "QBI sits below the deduction line.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A refundable credit differs from a nonrefundable credit because it:",
+        "choices": [
+          "Can produce a refund beyond zero tax",
+          "Is worth less",
+          "Requires itemizing",
+          "Applies first"
+        ],
+        "answerIndex": 0,
+        "rationale": "Refundable credits act as payments.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The CTC requires the child to have:",
+        "choices": [
+          "An SSN issued by the return's due date",
+          "An ITIN",
+          "A driver's license",
+          "A passport"
+        ],
+        "answerIndex": 0,
+        "rationale": "The CTC has an SSN requirement.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Schedule 8812 computes:",
+        "choices": [
+          "CTC, ACTC, and ODC",
+          "SE tax",
+          "Capital gains",
+          "PTC"
+        ],
+        "answerIndex": 0,
+        "rationale": "Schedule 8812 is the child credit form.",
+        "type": "recall"
+      },
+      {
+        "prompt": "EIC investment income over the cap causes:",
+        "choices": [
+          "Complete loss of the EIC",
+          "A 10% reduction",
+          "No effect",
+          "A penalty only"
+        ],
+        "answerIndex": 0,
+        "rationale": "The cap is a cliff.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A non-parent claiming a child for the EIC when no parent claims needs:",
+        "choices": [
+          "Higher AGI than any parent of the child",
+          "The parent's written note only",
+          "A court order",
+          "Nothing extra"
+        ],
+        "answerIndex": 0,
+        "rationale": "The AGI comparison governs.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The AOTC refundable portion is up to:",
+        "choices": [
+          "40% of the credit, max $1,000",
+          "100%",
+          "$2,500",
+          "None"
+        ],
+        "answerIndex": 0,
+        "rationale": "40% up to $1,000 is refundable.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Form 8962 reconciles:",
+        "choices": [
+          "Advance premium tax credit",
+          "Education credits",
+          "SE tax",
+          "County tax"
+        ],
+        "answerIndex": 0,
+        "rationale": "Form 8962 is the PTC reconciliation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Form 8862 is needed when:",
+        "choices": [
+          "Claiming a credit after a prior disallowance (other than math error)",
+          "Filing jointly",
+          "Claiming the standard deduction",
+          "Amending any return"
+        ],
+        "answerIndex": 0,
+        "rationale": "Form 8862 follows disallowance.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Schedule C gross receipts must reconcile to:",
+        "choices": [
+          "1099-NEC/1099-K amounts and deposit records",
+          "The client's estimate",
+          "Last year's receipts",
+          "Sales tax filings only"
+        ],
+        "answerIndex": 0,
+        "rationale": "Receipts reconcile to information returns.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "COGS with beginning inventory $5,000, purchases $20,000, ending $6,000 is:",
+        "choices": [
+          "$19,000",
+          "$31,000",
+          "$25,000",
+          "$21,000"
+        ],
+        "answerIndex": 0,
+        "rationale": "$5,000 + $20,000 − $6,000 = $19,000.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Net SE earnings equal net profit times:",
+        "choices": [
+          "92.35%",
+          "85%",
+          "100%",
+          "107.65%"
+        ],
+        "answerIndex": 0,
+        "rationale": "The factor is 0.9235.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "SE tax on net earnings of $20,000 (below the wage base) is:",
+        "choices": [
+          "$3,060",
+          "$2,000",
+          "$1,530",
+          "$4,000"
+        ],
+        "answerIndex": 0,
+        "rationale": "$20,000 × 15.3% = $3,060.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Half of SE tax is:",
+        "choices": [
+          "An adjustment to income",
+          "A Schedule C expense",
+          "A credit",
+          "Withholding"
+        ],
+        "answerIndex": 0,
+        "rationale": "It adjusts income above the line.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The home-office simplified and actual methods both require first:",
+        "choices": [
+          "Regular and exclusive business use of the space",
+          "Home ownership",
+          "Employees",
+          "A separate entrance in all cases"
+        ],
+        "answerIndex": 0,
+        "rationale": "Use tests precede computation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A safe harbor for estimates is:",
+        "choices": [
+          "100% of last year's tax (110% above the AGI threshold)",
+          "50% of this year's tax",
+          "Any amount paid quarterly",
+          "Last year's refund"
+        ],
+        "answerIndex": 0,
+        "rationale": "Prior-year tax is a safe harbor.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Long-term treatment requires a holding period of:",
+        "choices": [
+          "More than one year",
+          "Exactly one year",
+          "Six months",
+          "Two years"
+        ],
+        "answerIndex": 0,
+        "rationale": "More than one year is long-term.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The annual capital loss deduction against other income is limited to:",
+        "choices": [
+          "$3,000 ($1,500 MFS)",
+          "$10,000",
+          "The amount of wages",
+          "Zero"
+        ],
+        "answerIndex": 0,
+        "rationale": "The limit is $3,000.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Inherited property generally receives:",
+        "choices": [
+          "A stepped-up basis to date-of-death value",
+          "The decedent's cost",
+          "Zero basis",
+          "The sale price as basis"
+        ],
+        "answerIndex": 0,
+        "rationale": "Stepped-up basis applies.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Residential rental property depreciates over:",
+        "choices": [
+          "27.5 years",
+          "39 years",
+          "15 years",
+          "5 years"
+        ],
+        "answerIndex": 0,
+        "rationale": "27.5 years is the period.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Advance rent is taxed:",
+        "choices": [
+          "When received",
+          "When earned the next year",
+          "Never",
+          "At sale of the property"
+        ],
+        "answerIndex": 0,
+        "rationale": "Advance rent is income on receipt.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Gambling losses are deductible:",
+        "choices": [
+          "Only up to winnings, and only when itemizing",
+          "In full against wages",
+          "As a business loss for all players",
+          "Never"
+        ],
+        "answerIndex": 0,
+        "rationale": "Losses cap at winnings.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 1099-R code 1 with no exception generally means:",
+        "choices": [
+          "Taxable income plus the 10% additional tax analysis on Form 5329",
+          "A tax-free rollover",
+          "A Roth distribution",
+          "A normal distribution at 59½+"
+        ],
+        "answerIndex": 0,
+        "rationale": "Code 1 is early, no known exception.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Employee Medicare withholding rate is:",
+        "choices": [
+          "1.45%",
+          "6.2%",
+          "2.9% employer only",
+          "0.9%"
+        ],
+        "answerIndex": 0,
+        "rationale": "The employee Medicare rate is 1.45%.",
+        "type": "recall"
+      },
+      {
+        "prompt": "FUTA's wage base per employee is:",
+        "choices": [
+          "$7,000",
+          "The Social Security wage base",
+          "$200,000",
+          "$10,000"
+        ],
+        "answerIndex": 0,
+        "rationale": "FUTA applies to the first $7,000.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Form 941 is due:",
+        "choices": [
+          "Quarterly",
+          "Annually",
+          "Monthly",
+          "January 31 only"
+        ],
+        "answerIndex": 0,
+        "rationale": "The 941 is quarterly.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Worker classification turns on:",
+        "choices": [
+          "Control: behavioral, financial, and the relationship",
+          "The worker's preference",
+          "The contract's label alone",
+          "Who issues the check"
+        ],
+        "answerIndex": 0,
+        "rationale": "Control decides classification.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A PTIN expires:",
+        "choices": [
+          "Each December 31 and must be renewed annually",
+          "Every 3 years",
+          "Never",
+          "When the preparer moves"
+        ],
+        "answerIndex": 0,
+        "rationale": "PTINs are annual.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Contingent fees for original returns are:",
+        "choices": [
+          "Generally prohibited under Circular 230",
+          "Encouraged",
+          "Required to be disclosed on the 8879",
+          "Permitted at 10%"
+        ],
+        "answerIndex": 0,
+        "rationale": "Circular 230 bars them generally.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Learning of a client's prior-year error, a practitioner must:",
+        "choices": [
+          "Promptly advise the client of the noncompliance and consequences",
+          "Fix it silently",
+          "Report and withdraw in all cases",
+          "Ignore prior years"
+        ],
+        "answerIndex": 0,
+        "rationale": "Section 10.21 requires advice.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Form 8867 must be:",
+        "choices": [
+          "Completed and submitted with returns claiming covered credits or head of household",
+          "Filed only on audit",
+          "Kept unsigned",
+          "Completed by the client"
+        ],
+        "answerIndex": 0,
+        "rationale": "Submission with the return is required.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Due-diligence records are retained:",
+        "choices": [
+          "Three years",
+          "One year",
+          "Until refund",
+          "Seven years in every case"
+        ],
+        "answerIndex": 0,
+        "rationale": "Three-year retention applies.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An e-filed return is filed when:",
+        "choices": [
+          "The IRS accepts it",
+          "It is transmitted",
+          "The fee is paid",
+          "The client signs the return copy"
+        ],
+        "answerIndex": 0,
+        "rationale": "Acceptance is filing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Form 8879 is signed:",
+        "choices": [
+          "Before transmission, authorizing the e-filing",
+          "After acceptance",
+          "Only for paper returns",
+          "By the preparer alone"
+        ],
+        "answerIndex": 0,
+        "rationale": "Authorization precedes transmission.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A dependent-already-claimed reject is resolved by:",
+        "choices": [
+          "The entitled taxpayer paper-filing with documentation",
+          "Retransmitting unchanged",
+          "Deleting the dependent automatically",
+          "Calling the other filer"
+        ],
+        "answerIndex": 0,
+        "rationale": "Paper filing with proof is the path.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Form 1040-X refund claims generally must be filed within:",
+        "choices": [
+          "Three years of the original filing",
+          "One year",
+          "Six months",
+          "Ten years"
+        ],
+        "answerIndex": 0,
+        "rationale": "The three-year window governs.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Indiana county tax is based on residence:",
+        "choices": [
+          "On January 1 of the tax year",
+          "On the filing date",
+          "In the employer's county for all residents",
+          "Chosen by the taxpayer"
+        ],
+        "answerIndex": 0,
+        "rationale": "January 1 controls.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The Indiana IT-40 begins with:",
+        "choices": [
+          "Federal AGI",
+          "Federal taxable income",
+          "Gross wages",
+          "Last year's Indiana tax"
+        ],
+        "answerIndex": 0,
+        "rationale": "Federal AGI is the starting point.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Season figures such as the standard deduction are verified in:",
+        "choices": [
+          "The IRS annual inflation-adjustment release for the season",
+          "Prior-year software",
+          "Client recollection",
+          "State publications"
+        ],
+        "answerIndex": 0,
+        "rationale": "The IRS release is authoritative for federal figures.",
+        "type": "recall"
+      }
+    ]
+  }
+}

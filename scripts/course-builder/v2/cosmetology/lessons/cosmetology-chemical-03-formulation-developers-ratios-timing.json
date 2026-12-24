@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-chemical-03-formulation-developers-ratios-timing",
+  "moduleSlug": "cosmetology-chemical-services",
+  "title": "Color Formulation: Developer Volumes, Mixing Ratios and Processing Times",
+  "type": "lesson",
+  "durationMinutes": 200,
+  "hourCategory": "Chemical Services — Color, Perm, Relaxer",
+  "objectives": [
+    "Select developer volume (10/20/30/40) by the lift or deposit the service requires",
+    "Mix color at standard ratios — 1:1, 1:1.5 and 1:2 — and calculate quantities for a given amount of color",
+    "Set and adjust processing times by service type, gray percentage and porosity, using strand tests to confirm"
+  ],
+  "keyTerms": [
+    {
+      "term": "Developer volumes",
+      "definition": "10 volume = deposit only, minimal lift (up to ~1 level, mainly deposit and gray blending); 20 volume = 1–2 levels of lift, the standard for permanent color and gray coverage; 30 volume = 2–3 levels; 40 volume = 3–4 levels, reserved for high-lift services on suitable virgin hair."
+    },
+    {
+      "term": "Mixing ratios",
+      "definition": "Color-to-developer proportions set by the product line: 1:1 (equal parts) is standard for many permanent colors; 1:1.5 and 1:2 are common for high-lift and lightener work. The ratio is part of the formula, not a preference."
+    },
+    {
+      "term": "Gray coverage rule",
+      "definition": "Resistant gray is formulated with at least half the formula in a natural (N/NN) series at the target level, with 20-volume developer, applied to gray areas first and processed the full time."
+    },
+    {
+      "term": "Processing times (typical)",
+      "definition": "Demi-permanent: 20–25 minutes. Permanent deposit/gray coverage: 30–45 minutes (commonly 35). High-lift: up to 45–50 minutes. Lightener: checked every 5–10 minutes, never beyond the manufacturer's maximum (often 50 minutes). Heat is used only when the manufacturer directs it."
+    },
+    {
+      "term": "Strand test",
+      "definition": "A test on a small cut or hidden strand, processed with the planned formula, that verifies the result, timing and hair condition before the full service."
+    },
+    {
+      "term": "Patch (predisposition) test",
+      "definition": "A skin test with the color mixture behind the ear or in the elbow crease, 24–48 hours before a color service, to screen for allergic sensitivity — required practice for aniline-derivative colors."
+    }
+  ],
+  "contentHtml": "<h2>Color Formulation: Developer Volumes, Mixing Ratios and Processing Times</h2><p>Developer volume is lift, measured in levels. Ten volume deposits — it opens the cuticle just enough to place pigment, lifts essentially nothing, and is the choice for deposit-only services, darker targets and gentle gray blending. Twenty volume is the salon's workhorse: one to two levels of lift and the standard for permanent color and full gray coverage. Thirty volume lifts two to three levels. Forty volume lifts three to four and belongs to high-lift services on suitable virgin hair — it is never a shortcut for 'the color didn't take last time,' and it is not used on previously colored or fragile hair, because developer cannot lift artificial pigment out of hair at any volume: color does not lift color. That rule alone prevents the classic disaster of hot roots — virgin roots lifting bright while colored lengths stay dark.</p><p>Ratios are the second measurement. A 1:1 mix means equal parts color and developer: 2 ounces of color take 2 ounces of developer. At 1:1.5, 2 ounces of color take 3 ounces of developer; at 1:2, they take 4. Measure with a scale or graduated bottle — a 'splash more for luck' changes the chemistry: too much developer dilutes pigment and adds lift the formula did not intend; too little leaves pigment underdeveloped and coverage weak. Record the full formula — shades, grams or ounces, developer volume, ratio, timing — on the client record, because 'the same as last time' is only reproducible if last time was written down.</p><p>Timing is the third measurement, and it is read against hair, not hope. Standard permanent color processes 30–45 minutes at room temperature; gray coverage takes the full time (commonly 35–45) because resistant gray cuticles open slowly — which is also why the formula for significant gray carries at least half natural-series shade at target level and why the grayest areas are applied first. Demi-permanent runs 20–25 minutes. Lightener is not timed by the clock alone: it is checked every 5–10 minutes and stopped at the target level of contributing pigment, never left past the manufacturer's maximum — commonly 50 minutes — because lightener keeps working and its endpoint is a level, not a minute count. Porosity bends every number: porous hair grabs fast and may need reduced time or a filler; resistant hair may need the full time and confirmed saturation. The strand test replaces guessing: one hidden strand, the planned formula, the planned timing — the result, the timing adjustment and the hair's condition are known before the client's whole head is committed. And before any of it, the patch test 24–48 hours ahead screens for the allergy that no formulation skill can manage after the fact.</p><h3>Procedure — work through it in this order</h3><ol><li>Patch test 24–48 hours before the service; strand test with the planned formula when history, porosity or target lift is uncertain.</li><li>Formulate: natural level, target level/tone, contributing pigment, gray percentage; choose developer volume by lift required (10 deposit, 20 standard/coverage, 30 for 2–3 levels, 40 high-lift virgin only).</li><li>Measure the mix at the line's ratio (1:1, 1:1.5 or 1:2) by scale or graduated measure; record the complete formula.</li><li>Apply with the service's application order (gray areas first for coverage; roots/lengths sequenced per the next lesson); start timing at the completion of application per manufacturer direction.</li><li>Check lightener every 5–10 minutes; stop at target pigment level or the manufacturer's maximum time, whichever comes first; rinse, acid-balance, and record actual timing and result.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A client at natural level 5 wants level 8 on virgin hair. The standard developer choice is:",
+        "choices": [
+          "10 volume",
+          "20 volume",
+          "30 volume — about three levels of lift",
+          "40 volume, to be safe"
+        ],
+        "answerIndex": 2,
+        "rationale": "Three levels of lift (5 → 8) calls for 30 volume on suitable virgin hair. 20 volume gives 1–2 levels.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A formula is mixed 1:1.5. For 60 g (about 2 oz) of color, the developer required is:",
+        "choices": [
+          "60 g",
+          "90 g",
+          "120 g",
+          "30 g"
+        ],
+        "answerIndex": 1,
+        "rationale": "1:1.5 means developer = 1.5 × color: 60 × 1.5 = 90 g.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A client with previously colored dark lengths asks for 40-volume color 'to lift it all lighter in one step.' The governing rule is:",
+        "choices": [
+          "40 volume lifts anything if left long enough",
+          "Color does not lift color — developer cannot remove artificial pigment; lightener or color removal is the correct path",
+          "It works if heat is added",
+          "It works on lengths but not roots"
+        ],
+        "answerIndex": 1,
+        "rationale": "Artificial pigment is not lifted by tint at any volume. Hot roots and unchanged lengths are the predictable result of trying.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "For resistant gray coverage, the standard formulation practice is:",
+        "choices": [
+          "All fashion shade, 10 volume, 15 minutes",
+          "At least half the formula in a natural (N/NN) series at target level, 20-volume developer, applied to the grayest areas first, processed the full 35–45 minutes",
+          "40 volume for 10 minutes",
+          "Apply to the ends first"
+        ],
+        "answerIndex": 1,
+        "rationale": "Natural series supplies the missing pigment gray hair needs; 20 volume and full timing open resistant cuticles.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Lightener processing is stopped by:",
+        "choices": [
+          "The clock alone — always exactly 45 minutes",
+          "Whichever comes first: reaching the target level of contributing pigment (checked every 5–10 minutes) or the manufacturer's maximum time",
+          "The client's comfort report",
+          "When the product dries out"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lightener's endpoint is a pigment level verified by checks, capped by the manufacturer's maximum — commonly 50 minutes.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

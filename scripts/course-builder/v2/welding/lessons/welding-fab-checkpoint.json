@@ -1,0 +1,161 @@
+{
+  "slug": "welding-fab-checkpoint",
+  "moduleSlug": "fabrication-fitup-shop-math",
+  "title": "Checkpoint: Fabrication, Fit-Up & Shop Math",
+  "type": "checkpoint",
+  "durationMinutes": 240,
+  "objectives": [
+    "Demonstrate mastery of fabrication math, shrinkage, fit-up tolerances, and tack/jig strategy",
+    "Compute bolt-circle chords, brace lengths, and shrinkage allowances",
+    "State the gap rule and the restraint-versus-expansion balance"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A module mastery assessment; 80% or better is required to proceed."
+    },
+    {
+      "term": "Mastery",
+      "definition": "Demonstrated command of the module's rules and numbers."
+    },
+    {
+      "term": "Remediation",
+      "definition": "Targeted re-study of missed topics, then a re-attempt."
+    },
+    {
+      "term": "Tolerance budget",
+      "definition": "The assembly-level accounting of part variations."
+    },
+    {
+      "term": "Distortion control",
+      "definition": "The combined use of preset, sequence, and restraint."
+    }
+  ],
+  "contentHtml": "<p>Checkpoint for Module 9: bolt-circle and brace math, datum layout and verification checks, shrinkage magnitudes and compensation, root-opening and alignment discipline, tack strategy, preset and restraint balance, and the absolute rule against bridging gaps. Ten questions, 80% to pass; the fabrication lab sign-off remains separate.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Four holes on a 10-in. bolt circle: adjacent chord spacing is:",
+        "choices": [
+          "5.00 in.",
+          "7.07 in.",
+          "10.00 in.",
+          "3.54 in."
+        ],
+        "answerIndex": 1,
+        "rationale": "10 × sin(45°) = 7.07 in.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Transverse shrinkage per butt weld on 3/8 plate is roughly:",
+        "choices": [
+          "1/16 in.",
+          "1/4 in.",
+          "Nothing",
+          "1/2 in."
+        ],
+        "answerIndex": 0,
+        "rationale": "≈1/16 in. per joint, accumulating across joints.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The 3-4-5 method verifies:",
+        "choices": [
+          "Amperage",
+          "A true right angle at layout scale",
+          "Root opening",
+          "Bolt torque"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pythagorean layout for square corners.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Tack ends that will be welded over on a root are:",
+        "choices": [
+          "Left peaked",
+          "Feathered (ground to a taper) so the root pass fuses through them",
+          "Removed",
+          "Painted"
+        ],
+        "answerIndex": 1,
+        "rationale": "Feathered tacks fuse cleanly into the root pass.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A tolerance stack problem means:",
+        "choices": [
+          "The tape is wrong",
+          "Accumulated part variations — not any single part — make the assembly not fit",
+          "The print is metric",
+          "Shrinkage is zero"
+        ],
+        "answerIndex": 1,
+        "rationale": "Worst-case accumulation decides fit.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Backstep welding controls distortion by:",
+        "choices": [
+          "Welding the whole seam in one direction quickly",
+          "Depositing short segments opposite the overall progression so shrinkage forces oppose each other",
+          "Using no tacks",
+          "Quenching each pass"
+        ],
+        "answerIndex": 1,
+        "rationale": "Backstepping balances contraction along the seam.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A jig's purpose is:",
+        "choices": [
+          "Decoration",
+          "Repeatable location of parts with the same gaps and alignment every assembly",
+          "Replacing measurement",
+          "Holding the welder's tools"
+        ],
+        "answerIndex": 1,
+        "rationale": "Jigs make fit-up repeatable.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Clamps are placed near the joint with freedom far from it to:",
+        "choices": [
+          "Save clamps",
+          "Restrain distortion while allowing thermal expansion",
+          "Look professional",
+          "Prevent all movement including expansion"
+        ],
+        "answerIndex": 1,
+        "rationale": "The restraint balance: shape controlled, growth accommodated.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An assembly's diagonals differ by 1/4 in. after tacking. Action:",
+        "choices": [
+          "Weld it out — heat will fix it",
+          "Correct the fit-up now; welding locks error in and adds its own pull",
+          "Ignore diagonals",
+          "Add more tacks"
+        ],
+        "answerIndex": 1,
+        "rationale": "Post-tack verification exists to catch exactly this, cheaply.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The cut-list dimension for a 45° miter is carried as:",
+        "choices": [
+          "The short point",
+          "The long point, with the diagonal face length accounted",
+          "Nominal tube size",
+          "Whatever the saw operator prefers"
+        ],
+        "answerIndex": 1,
+        "rationale": "Long-point dimensions govern miter cut lists.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "Fabrication, Fit-Up & Shop Math"
+}

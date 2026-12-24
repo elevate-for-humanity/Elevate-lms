@@ -1,0 +1,105 @@
+{
+  "slug": "esthetician-anatomy-03-glands-appendages",
+  "moduleSlug": "anatomy-physiology-skin-disorders",
+  "title": "Glands, Hair, and Skin Appendages",
+  "type": "lesson",
+  "durationMinutes": 330,
+  "hourCategory": "Anatomy, Physiology & Skin Disorders",
+  "objectives": [
+    "Distinguish sebaceous, eccrine, and apocrine glands by product, location, and treatment relevance",
+    "Describe the hair follicle and growth cycle and connect them to waxing timing and results",
+    "Identify gland and follicle disorders that change a service plan or require referral"
+  ],
+  "keyTerms": [
+    {
+      "term": "Sebaceous gland",
+      "definition": "An oil gland opening into a hair follicle; its sebum lubricates skin and hair and feeds the acid mantle."
+    },
+    {
+      "term": "Eccrine gland",
+      "definition": "A sweat gland found over most of the body that regulates temperature with watery sweat."
+    },
+    {
+      "term": "Apocrine gland",
+      "definition": "A sweat gland in the underarm and groin, active from puberty, whose sweat feeds odor-producing bacteria."
+    },
+    {
+      "term": "Hair follicle",
+      "definition": "A pocket of epidermis extending into the dermis that produces and anchors a hair."
+    },
+    {
+      "term": "Anagen",
+      "definition": "The active growth phase of the hair cycle; waxing removes hair most completely when hairs are in anagen."
+    },
+    {
+      "term": "Comedone",
+      "definition": "A plugged follicle — open (blackhead) or closed (whitehead) — formed from sebum and corneocytes."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Three glands run the surface chemistry you manage. Sebaceous glands, densest on the face, scalp, and upper back (several hundred per square centimeter on the forehead), secrete sebum under hormonal — mainly androgen — control; they are why the T-zone shines by midday and why acne is a follicular disease. Eccrine glands (2–4 million body-wide) produce watery sweat for cooling and contribute to the acid mantle. Apocrine glands activate at puberty in the underarm and groin; their richer sweat is odorless until skin bacteria metabolize it, which is a hygiene-education point, not a treatment target.</p><h2>In Depth</h2><p>Hair grows from follicles in a three-phase cycle: anagen (growth — years on the scalp, roughly 4–6 weeks for brows and lashes), catagen (a 2–3 week transition), and telogen (rest, about 2–4 months, ending in shedding). Waxing pulls hair from the root only when the hair is long enough to grip (about 6 mm, roughly 2–3 weeks of facial growth) and works across mixed phases, which is why regrowth appears uneven and why a 3–4 week service rhythm matches facial cycles better than weekly waxing. Follicle disorders change plans: ingrown hairs (pseudofolliculitis) worsen with close shaving and aggressive extraction, and inflamed folliculitis is a defer-and-refer finding, not an extraction target.</p><h2>Procedure and Practice Sequence</h2><ol><li>Make a three-row gland table: product, where densest, one treatment-room consequence for each gland type.</li><li>A brow client waxes every 7 days and complains results 'never last.' Using the 4–6 week brow cycle, explain why a 3–4 week interval serves her better.</li><li>Measure: hair must be about 6 mm for wax grip. A client presents at 2 mm, 10 days after shaving. State the decision and the rebooking interval.</li><li>Label a follicle diagram: bulb, papilla, sebaceous gland opening, and the point where a comedone forms.</li></ol><h2>Safety, Scope, and Correction</h2><p>Never squeeze or lance an inflamed follicle lesion. Redness, heat, pus, and pain move the finding out of cosmetic extraction and into deferral and referral. Document what you saw in neutral terms and what you advised.</p><h2>Worked Example</h2><p>A client with recurring inflamed bumps along the jaw after shaving asks for extraction. You identify a pattern consistent with ingrown hairs and follicular irritation, decline extraction on inflamed lesions, recommend medical evaluation if it persists, and adjust the plan to gentle cleansing and no waxing over the irritated area.</p><h2>Supervised Practice</h2><p>Complete the gland table and follicle diagram, then write the waxing-interval explanation for the weekly brow client using the cycle numbers. Trainer verifies the table against the lesson.</p><h2>Key Terms Review</h2><ul><li><strong>Sebaceous gland</strong> — An oil gland opening into a hair follicle; its sebum lubricates skin and hair and feeds the acid mantle.</li><li><strong>Eccrine gland</strong> — A sweat gland found over most of the body that regulates temperature with watery sweat.</li><li><strong>Apocrine gland</strong> — A sweat gland in the underarm and groin, active from puberty, whose sweat feeds odor-producing bacteria.</li><li><strong>Hair follicle</strong> — A pocket of epidermis extending into the dermis that produces and anchors a hair.</li><li><strong>Anagen</strong> — The active growth phase of the hair cycle; waxing removes hair most completely when hairs are in anagen.</li><li><strong>Comedone</strong> — A plugged follicle — open (blackhead) or closed (whitehead) — formed from sebum and corneocytes.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Wax grips hair best at about what length?",
+        "choices": [
+          "About 6 mm",
+          "1 mm",
+          "15 mm",
+          "Any length, including stubble"
+        ],
+        "answerIndex": 0,
+        "rationale": "Below about 6 mm the wax cannot grip the hair shaft reliably.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Brow hairs cycle in roughly 4–6 weeks. A client waxing every week is mostly removing:",
+        "choices": [
+          "Only anagen hairs",
+          "Telogen hairs exclusively",
+          "Hair from the bulb permanently",
+          "Short regrowth hairs too short for clean removal, while other hairs remain below the surface"
+        ],
+        "answerIndex": 3,
+        "rationale": "Mixed phases plus short length explain the poor result and the better 3–4 week rhythm.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Sebum production is driven mainly by:",
+        "choices": [
+          "Eccrine sweat volume",
+          "Dietary water intake",
+          "Ambient humidity",
+          "Androgens (hormones)"
+        ],
+        "answerIndex": 3,
+        "rationale": "Sebaceous glands are hormonally controlled, which is why output shifts at puberty and across the menstrual cycle.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Sebaceous gland\"?",
+        "choices": [
+          "A pocket of epidermis extending into the dermis that produces and anchors a hair.",
+          "An oil gland opening into a hair follicle; its sebum lubricates skin and hair and feeds the acid mantle.",
+          "A sweat gland found over most of the body that regulates temperature with watery sweat.",
+          "A sweat gland in the underarm and groin, active from puberty, whose sweat feeds odor-producing bacteria."
+        ],
+        "answerIndex": 1,
+        "rationale": "Sebaceous gland: An oil gland opening into a hair follicle; its sebum lubricates skin and hair and feeds the acid mantle.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Eccrine gland\"?",
+        "choices": [
+          "A sweat gland found over most of the body that regulates temperature with watery sweat.",
+          "An oil gland opening into a hair follicle; its sebum lubricates skin and hair and feeds the acid mantle.",
+          "A sweat gland in the underarm and groin, active from puberty, whose sweat feeds odor-producing bacteria.",
+          "A pocket of epidermis extending into the dermis that produces and anchors a hair."
+        ],
+        "answerIndex": 0,
+        "rationale": "Eccrine gland: A sweat gland found over most of the body that regulates temperature with watery sweat.",
+        "type": "recall"
+      }
+    ]
+  }
+}

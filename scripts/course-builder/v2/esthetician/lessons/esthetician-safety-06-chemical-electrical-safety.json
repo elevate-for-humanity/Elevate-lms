@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-safety-06-chemical-electrical-safety",
+  "moduleSlug": "methods-safety",
+  "title": "Chemical Safety, SDS, and Safe Equipment Practice",
+  "type": "lesson",
+  "durationMinutes": 350,
+  "hourCategory": "Methods & Safety",
+  "objectives": [
+    "Read a Safety Data Sheet (SDS) for the sections a treatment room actually uses: hazards, first aid, storage, PPE",
+    "Apply storage and labeling rules for professional chemicals, including decanted products",
+    "Respond to chemical incidents: eye splash, spill, and inhalation, in the correct order"
+  ],
+  "keyTerms": [
+    {
+      "term": "Safety Data Sheet (SDS)",
+      "definition": "The manufacturer's 16-section hazard document for a chemical product; sections 2 (hazards), 4 (first aid), and 7 (handling/storage) are the treatment-room essentials."
+    },
+    {
+      "term": "Decanting",
+      "definition": "Transferring a product to a secondary container, which must be labeled with product name and hazards."
+    },
+    {
+      "term": "Eyewash",
+      "definition": "The emergency eye-flushing provision; a chemical eye splash is flushed with water for at least 15 minutes while help is summoned."
+    },
+    {
+      "term": "Incompatible storage",
+      "definition": "Storing chemicals whose mixing is dangerous (for example acids beside bleach products) — prevented by separation and labels."
+    },
+    {
+      "term": "Ventilation",
+      "definition": "Air exchange that keeps vapors from accumulating where chemicals are mixed or applied."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Every professional chemical in the building has an SDS, and three of its sixteen sections run your safety: Section 2 names the hazards in plain signal words, Section 4 gives first aid by exposure route, and Section 7 states storage and handling. The rules that follow are mechanical. Original containers stay labeled. Anything decanted gets a secondary label with the product name and hazard information — an unlabeled spray bottle is a violation and a hazard, full stop. Acids and bleach-containing products store apart. Mixing is limited to what a label directs; the classic salon catastrophe, bleach plus acid or ammonia, produces toxic gas, and 'a little of each' is still the catastrophe.</p><h2>In Depth</h2><p>Incident responses are pre-decided so nobody improvises. Eye splash: flush at the eyewash or with clean running water for at least 15 minutes, holding the eyelids open, remove contact lenses if easy, and get medical evaluation — minutes of flushing are counted, not estimated. Skin contact with a corrosive: remove the product, flush the skin, and follow Section 4. Spill: ventilate, keep people back, absorb and dispose per the SDS and facility plan, wearing gloves. Inhalation symptoms (coughing, dizziness): move the person to fresh air and seek help if symptoms persist. Every incident is documented the same day — product, route, response, outcome — because the second occurrence of the same incident is a system failure, not bad luck.</p><h2>Procedure and Practice Sequence</h2><ol><li>Find three facts on a real product's SDS: its signal word (Section 2), its eye first aid (Section 4), and one storage rule (Section 7). Record the product name.</li><li>Audit five containers in the training room: original label intact? secondary label complete? storage separation correct? Write the findings.</li><li>Recite the eye-splash sequence with its 15-minute flush figure and the lens rule.</li><li>State the two mixing prohibitions from this lesson and the gas risk behind them.</li></ol><h2>Safety, Scope, and Correction</h2><p>If a product has no label and no SDS you can identify, it does not get used — it gets quarantined for the facility's disposal decision. Mystery liquids have no place in a room where acids and bleach both live.</p><h2>Worked Example</h2><p>A trainee splashes peel solution toward her eye and catches the edge of it. You move her to the eyewash immediately, start the 15-minute flush and the timer, have another person bring the product's SDS Section 4 and call for medical evaluation, and document the incident before the day ends.</p><h2>Supervised Practice</h2><p>Complete the SDS fact-finding and the container audit, then perform the eye-splash drill with a trainer timing the simulated flush.</p><h2>Key Terms Review</h2><ul><li><strong>Safety Data Sheet (SDS)</strong> — The manufacturer's 16-section hazard document for a chemical product; sections 2 (hazards), 4 (first aid), and 7 (handling/storage) are the treatment-room essentials.</li><li><strong>Decanting</strong> — Transferring a product to a secondary container, which must be labeled with product name and hazards.</li><li><strong>Eyewash</strong> — The emergency eye-flushing provision; a chemical eye splash is flushed with water for at least 15 minutes while help is summoned.</li><li><strong>Incompatible storage</strong> — Storing chemicals whose mixing is dangerous (for example acids beside bleach products) — prevented by separation and labels.</li><li><strong>Ventilation</strong> — Air exchange that keeps vapors from accumulating where chemicals are mixed or applied.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A chemical eye splash is flushed for at least:",
+        "choices": [
+          "30 seconds per eye",
+          "15 minutes, with medical evaluation to follow",
+          "1 minute",
+          "5 minutes if it stops stinging"
+        ],
+        "answerIndex": 1,
+        "rationale": "The 15-minute flush is the standard this lesson sets and drills.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A decanted spray bottle with no label should be:",
+        "choices": [
+          "Quarantined and not used until identified and labeled per the rules",
+          "Used if it smells familiar",
+          "Labeled 'cleaner' generally",
+          "Given to the next shift"
+        ],
+        "answerIndex": 0,
+        "rationale": "Unlabeled containers are a hazard and a compliance violation.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The SDS sections named as treatment-room essentials are:",
+        "choices": [
+          "Sections are not numbered",
+          "2 (hazards), 4 (first aid), and 7 (handling and storage)",
+          "1, 9, and 16 only",
+          "Only section 2"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sections 2, 4, and 7 carry the decisions a practitioner actually makes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Safety Data Sheet (SDS)\"?",
+        "choices": [
+          "Transferring a product to a secondary container, which must be labeled with product name and hazards.",
+          "The emergency eye-flushing provision; a chemical eye splash is flushed with water for at least 15 minutes while help is summoned.",
+          "Storing chemicals whose mixing is dangerous (for example acids beside bleach products) — prevented by separation and labels.",
+          "The manufacturer's 16-section hazard document for a chemical product; sections 2 (hazards), 4 (first aid), and 7 (handling/storage) are the treatment-room essentials."
+        ],
+        "answerIndex": 3,
+        "rationale": "Safety Data Sheet (SDS): The manufacturer's 16-section hazard document for a chemical product; sections 2 (hazards), 4 (first aid), and 7 (handling/storage) are the treatment-room essentials.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Decanting\"?",
+        "choices": [
+          "The emergency eye-flushing provision; a chemical eye splash is flushed with water for at least 15 minutes while help is summoned.",
+          "Storing chemicals whose mixing is dangerous (for example acids beside bleach products) — prevented by separation and labels.",
+          "Transferring a product to a secondary container, which must be labeled with product name and hazards.",
+          "The manufacturer's 16-section hazard document for a chemical product; sections 2 (hazards), 4 (first aid), and 7 (handling/storage) are the treatment-room essentials."
+        ],
+        "answerIndex": 2,
+        "rationale": "Decanting: Transferring a product to a secondary container, which must be labeled with product name and hazards.",
+        "type": "recall"
+      }
+    ]
+  }
+}

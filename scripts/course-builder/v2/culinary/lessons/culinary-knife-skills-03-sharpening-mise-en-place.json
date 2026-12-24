@@ -1,0 +1,105 @@
+{
+  "slug": "culinary-knife-skills-03-sharpening-mise-en-place",
+  "moduleSlug": "culinary-knife-skills-fundamentals",
+  "title": "Sharpening, Honing and Mise en Place",
+  "type": "lesson",
+  "durationMinutes": 1500,
+  "hourCategory": "Knife Skills & Kitchen Fundamentals",
+  "objectives": [
+    "Hone at a consistent 15–20° angle and sharpen on a whetstone through a grit progression",
+    "Test an edge objectively — paper test and tomato-skin test — instead of judging by feel",
+    "Build a complete mise en place for a recipe: read, measure, cut, arrange and verify before heat is applied"
+  ],
+  "keyTerms": [
+    {
+      "term": "Whetstone grit",
+      "definition": "The abrasive grade of a sharpening stone: ~1,000 grit repairs and reshapes; 3,000–6,000 grit refines and polishes the edge."
+    },
+    {
+      "term": "Burr",
+      "definition": "The thin foil of metal raised on the opposite side of the edge during sharpening; feeling the burr tells you the stone has reached the edge."
+    },
+    {
+      "term": "Edge angle",
+      "definition": "The angle between blade face and stone or steel — 15–20° per side for most Western chef's knives in this program."
+    },
+    {
+      "term": "Mise en place",
+      "definition": "Complete preparation before cooking: every ingredient measured, cut and arranged in order of use, equipment set, so cooking never stops to search."
+    },
+    {
+      "term": "Scaling",
+      "definition": "Weighing ingredients to a recipe's quantities, in grams where precision matters, rather than measuring by volume or estimate."
+    },
+    {
+      "term": "Station setup",
+      "definition": "The arrangement of board, tools, towels, pans and ingredients within reach of the cook's working position, mirrored to the order of the work."
+    }
+  ],
+  "contentHtml": "<p>Two disciplines decide whether a cook's service is calm or chaotic: a sharp knife and a complete mise en place. Sharpening is geometry. A whetstone is soaked until bubbles stop rising, kept wet throughout, and the blade is drawn across it at a consistent 15–20 degrees — about the height of two stacked coins under the spine — with even pressure, heel to tip, until a burr rises along the entire opposite edge. That burr is information: it proves the stone has actually reached the edge along its full length. You then repeat on the second side, move to the finer grit to refine, and finish with a few light strokes to remove the burr. Honing is the daily maintenance between sharpenings: the steel realigns an edge that has folded in use, at the same angle, six to eight alternating strokes, light pressure — the steel is a straightening tool, not a grinding tool, and leaning on it bends edges instead of aligning them. Mise en place is the same discipline applied to time: read the recipe twice, pull every ingredient, weigh and cut everything, arrange it in order of use, and only then apply heat. A cook who starts a pan and then goes looking for the garlic is not cooking; they are apologizing in advance.</p><h3>Scope and supervision</h3><p>This is supervised, in-person kitchen training. The reading and quiz in this lesson prepare you for the lab; they do not, by themselves, establish cooking competence and they never replace the instructor sign-off on your station log. Your program chef instructor watches the actual work — grip, temperature, timing, taste — and signs only what was demonstrated in the kitchen, in person, to standard. If a step here conflicts with what your instructor demonstrates on the day, stop and ask: the instructor in the room governs the lab, and this text governs the theory you are tested on.</p><h3>Procedure — step by step</h3><ol><li>Soak the whetstone until bubbles stop; set it on a damp towel so it cannot slide, and keep a squeeze bottle of water at hand.</li><li>Find 15–20° by raising the spine roughly two coin-heights off the stone; lock the wrist — the angle lives in the locked wrist, not in a moving hand.</li><li>Draw the blade heel-to-tip across the stone with even pressure, counting strokes per side, until a burr is felt along the whole edge; repeat on side two.</li><li>Refine on the finer grit (3,000–6,000), lighten pressure, then remove the burr with alternating feather strokes and a few passes on the steel.</li><li>Test the edge: it should slice printer paper cleanly without tearing and bite a tomato skin under the knife&#x27;s own weight. If it skates, return to the stone — do not compensate with pressure at the board.</li><li>For mise en place: read the recipe twice, list every ingredient and tool, scale by weight, complete all cuts, and arrange items in the exact order the recipe uses them.</li><li>Verify the station before heat: board stable, towels placed (one damp under the board, one dry at the side), pans chosen, oven or burner preheating, trash and trim pans positioned.</li></ol><h3>The numbers that govern this work</h3><p>Numbers for the bench: stone grits ~1,000 for repair, 3,000–6,000 for refining; edge angle 15–20° per side; honing 6–8 alternating strokes, light pressure, same angle; a dull-edge diagnosis you can measure — a knife that needs more than its own weight plus a gentle draw to start a tomato cut is a knife that goes to the stone today. On the mise side, scaling in grams removes volume error: a 'cup of flour' varies by 20 percent with scooping technique; 120–125 grams is the standard weight of a cup of all-purpose flour, every time. Mise timing rule for this program: prep is complete and verified before any burner is lit, and the full mise for a lab recipe should be in place within the time the recipe's first cooking step would take — if cooking would wait on your board, the mise failed.</p><h3>Common errors and how a chef corrects them</h3><p>The classic sharpening error is a wandering angle: the wrist flexes, the bevel rounds, and the knife gets duller the longer it is 'sharpened' — the fix is fewer strokes, locked wrist, and checking the burr instead of counting time. The second error is pressure on the steel, which folds the edge it was meant to align. Mise errors are planning errors: starting before reading to the end of the recipe (and discovering the marinade step at minute forty), measuring by volume when the recipe is written in weight, and arranging ingredients in the order they were stored rather than the order they are used. Each is corrected by the same habit — read twice, scale by weight, arrange by use — performed before heat, every time, until it is identity rather than effort.</p><h3>Supervised lab assignment</h3><p>In the supervised lab you will bring a deliberately dulled training knife back to a passing paper and tomato test on the stones, then build the complete mise en place for the next module's soup recipe — scaled, cut, arranged by use — and hold it for instructor inspection before any burner is lit. Times and test results are recorded in your station log.</p><p>Before you leave the station, complete the workbook section for Sharpening, Honing and Mise en Place, record every temperature, weight, and time the assignment asks for, and present the station log to your instructor for sign-off. Work that is not logged did not happen; work that is not signed was not verified.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "While sharpening, the burr rising along the full opposite edge tells you:",
+        "choices": [
+          "The stone is too wet",
+          "The stone has reached the edge along its full length on that side",
+          "The knife is finished and polished",
+          "The angle is too steep"
+        ],
+        "answerIndex": 1,
+        "rationale": "The burr is proof of contact at the edge; without it, you are grinding the bevel, not sharpening the edge.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A knife skates across a tomato skin instead of biting. The correct response is:",
+        "choices": [
+          "Push harder at the board",
+          "Hone or sharpen the knife before continuing",
+          "Saw faster",
+          "Use a serrated knife for everything"
+        ],
+        "answerIndex": 1,
+        "rationale": "A skating edge is a dull edge; compensating with pressure is how cuts — and injuries — happen.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The working grit progression for a knife that needs repair, then refinement, is:",
+        "choices": [
+          "6,000 grit, then 1,000 grit",
+          "1,000 grit to repair, then 3,000–6,000 to refine",
+          "Any single grit; grit does not matter",
+          "Steel first, stone never"
+        ],
+        "answerIndex": 1,
+        "rationale": "Coarse (~1,000) reshapes; fine (3,000–6,000) refines and polishes. Reversing the order accomplishes neither.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A recipe written by weight lists 250 g flour. You have only a cup measure. The professional move is:",
+        "choices": [
+          "Use exactly 2 cups — flour is always 125 g per cup, close enough by volume",
+          "Get a scale: volume measures of flour vary by up to 20 percent with technique",
+          "Estimate and adjust later",
+          "Skip scaling for dry goods"
+        ],
+        "answerIndex": 1,
+        "rationale": "Scaling by weight is the standard; a scale is part of mise en place, and volume is an estimate.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Mise en place is complete when:",
+        "choices": [
+          "The first pan is hot and the main ingredient is cut",
+          "Every ingredient is measured and cut and arranged in order of use, equipment set, before heat is applied",
+          "The recipe has been read once",
+          "Ingredients are gathered on the counter"
+        ],
+        "answerIndex": 1,
+        "rationale": "Mise en place means cooking never stops to search: read twice, scale, cut, arrange by use — then heat.",
+        "type": "recall"
+      }
+    ]
+  }
+}

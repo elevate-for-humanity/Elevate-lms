@@ -1,0 +1,101 @@
+{
+  "slug": "cosmetology-skin-01-analysis-fitzpatrick",
+  "moduleSlug": "cosmetology-skin-facials-makeup",
+  "title": "Skin Analysis and the Fitzpatrick Scale",
+  "type": "lesson",
+  "durationMinutes": 160,
+  "hourCategory": "Skin, Facials & Makeup Basics",
+  "objectives": [
+    "Classify the five basic skin types by their visible and tactile characteristics",
+    "Use the Fitzpatrick scale (I–VI) to predict sun response and product sensitivity",
+    "Recognize common skin conditions and apply the salon's observe–record–refer line"
+  ],
+  "keyTerms": [
+    {
+      "term": "Skin types",
+      "definition": "Normal (balanced), dry (low oil, small pores, flaking), oily (excess sebum, enlarged pores, shine), combination (oily T-zone, normal/dry cheeks), sensitive (reactive, easily reddened)."
+    },
+    {
+      "term": "Fitzpatrick scale",
+      "definition": "The I–VI classification of skin by its response to sun: I always burns, never tans; II burns easily, tans minimally; III sometimes burns, tans gradually; IV rarely burns, tans easily; V very rarely burns, tans deeply; VI never burns, deeply pigmented."
+    },
+    {
+      "term": "Comedones, milia, papules",
+      "definition": "Comedones are clogged follicles (open = blackheads, closed = whiteheads); milia are small white keratin cysts; papules are small raised inflamed lesions — observation vocabulary, not diagnoses."
+    },
+    {
+      "term": "Contraindication (skin)",
+      "definition": "Any condition that makes a facial service unsafe or unwise: broken or inflamed skin, contagious conditions, recent procedures, certain medications — screened at consultation, every visit."
+    },
+    {
+      "term": "Hyperpigmentation risk",
+      "definition": "Darker Fitzpatrick types (IV–VI) are more prone to post-inflammatory darkening after irritation or aggressive exfoliation — a product-strength and pressure consideration, not an exclusion."
+    }
+  ],
+  "contentHtml": "<h2>Skin Analysis and the Fitzpatrick Scale</h2><p>Skin analysis is Module 3's discipline applied to the face: consult, observe under light (a magnifying lamp where available), touch, classify, record. The five skin types are read from pore size, oil distribution and surface condition. Normal skin shows small pores, even oil and no persistent dry or shiny zones. Dry skin shows small, tight pores, little oil, and flaking or a feeling of tightness — it drinks moisturizer and shows fine lines early. Oily skin shows enlarged pores, overall shine and frequent comedones, worst in the T-zone. Combination skin splits the difference — oily forehead, nose and chin with normal or dry cheeks — and is the most common presentation you will meet. Sensitive skin reddens easily, reacts to products and touch, and is handled with the fewest, gentlest products regardless of its oil pattern.</p><p>The Fitzpatrick scale adds the sun-and-sensitivity dimension the type alone misses. It classifies skin I through VI by burn-and-tan response: type I always burns and never tans; type II burns easily and tans minimally; type III sometimes burns and tans gradually; type IV rarely burns and tans easily; type V very rarely burns and tans deeply; type VI never burns. In the treatment room the scale predicts behavior: lower types flush and react visibly and burn under over-aggressive exfoliation; higher types (IV–VI) are more prone to post-inflammatory hyperpigmentation — dark marks left where skin was irritated — so pressure, extraction enthusiasm and exfoliant strength are moderated to protect the result the client came for. The scale is a service-planning tool, never a label you announce to the client as a judgment.</p><p>Conditions are observed in the same factual language as Module 3's scalp findings. Comedones — open (blackheads, where the plug's surface oxidizes dark) and closed (whiteheads) — are the extraction conversation. Milia are small, hard white cysts that are not extracted by squeezing; they are referred or left alone. Papules and pustules mark inflamed acne; a facial works around inflamed lesions, never over them, and widespread or cystic presentations are referred to dermatology. Rosacea-pattern flushing, suspicious moles or lesions, and any broken, weeping or contagious skin stop the relevant service. Screen contraindications every visit — recent chemical peels or laser work, isotretinoin history, sunburn, cold sores (herpes simplex, contagious and a full stop for facial work that day) — because last month's clear skin is not this month's.</p><h3>Procedure — work through it in this order</h3><ol><li>Consult: products used at home, medications, recent procedures, sun habits, allergies, and what the client wants changed.</li><li>Observe under good light/magnifier: pore size by zone, oil distribution, comedones, lesions, redness patterns, pigmentation.</li><li>Classify skin type by zone (combination is a zone answer, not a compromise) and estimate Fitzpatrick type by history and response.</li><li>Screen contraindications; mark any stop-and-refer findings before products are chosen.</li><li>Record factually — type, zones, findings, Fitzpatrick estimate, plan — and select products and pressure from the record.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A client has enlarged pores and shine across the forehead, nose and chin, with normal cheeks. Her skin type is:",
+        "choices": [
+          "Oily",
+          "Combination — oily T-zone with normal cheeks",
+          "Dry",
+          "Sensitive"
+        ],
+        "answerIndex": 1,
+        "rationale": "Zone-split oil patterns define combination skin, the most common presentation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "On the Fitzpatrick scale, a client who 'always burns, never tans' is type:",
+        "choices": [
+          "I",
+          "III",
+          "V",
+          "VI"
+        ],
+        "answerIndex": 0,
+        "rationale": "Type I always burns and never tans; type VI never burns.",
+        "type": "recall"
+      },
+      {
+        "prompt": "For a Fitzpatrick V client, the analysis most changes your facial plan by:",
+        "choices": [
+          "Excluding her from facials",
+          "Moderating exfoliation strength, extraction pressure and irritation, because types IV–VI are prone to post-inflammatory hyperpigmentation",
+          "Using stronger acids to work faster",
+          "Skipping the consultation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Higher Fitzpatrick types darken where irritated — gentleness is a results decision, not an exclusion.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A client arrives with an active cold sore at the lip. The facial service should:",
+        "choices": [
+          "Proceed, avoiding the lip area with products",
+          "Be rescheduled — herpes simplex is contagious and facial work that day is contraindicated",
+          "Proceed with extra disinfection afterward",
+          "Proceed if she signs a waiver"
+        ],
+        "answerIndex": 1,
+        "rationale": "Active herpes simplex stops facial service. Contagion outranks scheduling, and waivers do not change it.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Milia on a client's cheek are correctly handled by:",
+        "choices": [
+          "Squeezing them like comedones during extraction",
+          "Leaving them alone or referring — milia are keratin cysts, not extractable comedones",
+          "Lancing them with a lancet as a standard cosmetology step",
+          "Scrubbing them off with a strong exfoliant"
+        ],
+        "answerIndex": 1,
+        "rationale": "Milia are not comedones; they are observed, left alone or referred.",
+        "type": "recall"
+      }
+    ]
+  }
+}

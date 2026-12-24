@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-health-03-whistleblower-coercion",
+  "moduleSlug": "cdl-health-wellness-rights",
+  "title": "Whistleblower Protections and the Coercion Rule",
+  "type": "lesson",
+  "durationMinutes": 60,
+  "hourCategory": "Health, Wellness & Whistleblower/Coercion Rules",
+  "objectives": [
+    "State the protections of the Surface Transportation Assistance Act (49 USC 31105) for refusing unsafe operations and reporting violations",
+    "Define coercion under 49 CFR 390.13 and give examples: threats to withhold work or pay for refusing to violate HOS, inspection, or safety rules",
+    "Describe how to document and report coercion or safety violations: FMCSA National Consumer Complaint Database and OSHA whistleblower channels"
+  ],
+  "keyTerms": [
+    {
+      "term": "STAA whistleblower protection (49 USC 31105)",
+      "definition": "Federal law protecting drivers who refuse to operate in violation of safety regulations or because of a reasonable apprehension of serious injury, report violations, or cooperate with investigations. Complaints go to OSHA within 180 days."
+    },
+    {
+      "term": "Coercion (49 CFR 390.13)",
+      "definition": "A carrier, shipper, receiver, or intermediary may not threaten or take adverse action against a driver for refusing to operate in violation of specified safety rules (HOS, inspection/repair, hazmat, weight, and others)."
+    },
+    {
+      "term": "Reasonable apprehension",
+      "definition": "The standard for a protected refusal based on safety: the driver reasonably believes operating would cause serious injury to themselves or the public — a defect need not be proven after the fact."
+    },
+    {
+      "term": "Adverse action",
+      "definition": "Firing, demotion, lost miles, lost pay, blacklisting, or other retaliation connected to a protected refusal or report."
+    },
+    {
+      "term": "National Consumer Complaint Database (NCCDB)",
+      "definition": "FMCSA's reporting channel for coercion and safety complaints against carriers, brokers, and shippers."
+    },
+    {
+      "term": "Documentation habit",
+      "definition": "Contemporaneous records — dated notes, messages saved, names, times — that convert a driver's memory into evidence."
+    }
+  ],
+  "contentHtml": "<p>This short lesson may be the most valuable hour in the module, because it tells you what the law says when safety and pressure collide. The <strong>Surface Transportation Assistance Act, 49 USC 31105</strong>, protects a driver who refuses to operate a vehicle in violation of a safety regulation, who refuses because of a reasonable apprehension of serious injury to themselves or the public, who reports a violation, or who cooperates with an investigation. Retaliation for any of that — firing, lost miles, lost pay, blacklisting — is itself illegal, with complaints filed to OSHA within <strong>180 days</strong> of the retaliation.</p><p><strong>Coercion</strong> is the pressure that precedes the refusal. Under <strong>49 CFR 390.13</strong>, no motor carrier, shipper, receiver, or intermediary may coerce a driver to operate in violation of the safety rules the regulation lists — hours of service, vehicle inspection and repair, hazmat, weight, and more. Coercion has a specific shape: a threat, express or implied, to withhold work, loads, or pay unless the driver commits the violation. 'Take this load tonight or sit all next week,' said to a driver out of hours, is the textbook example. Note who is covered: shippers and receivers can commit coercion too — the dock that threatens your future loads unless you falsify a log or run overweight is inside the rule, not outside it.</p><p><strong>How protection is actually used.</strong> First, be right: the refusal must rest on an actual rule or a reasonable safety apprehension — know your HOS numbers and your inspection standards, which is what the rest of this program is for. Second, be documented: save the message, note the date, time, and names, and write your account the same day; contemporaneous records are the difference between a complaint and an anecdote. Third, use the channels: FMCSA's National Consumer Complaint Database takes coercion complaints, and OSHA takes STAA whistleblower complaints within the 180-day window. Fourth, be professional throughout — a calm, factual refusal ('I am at 14 hours at 20:00; driving this load would violate Part 395; I can roll at 06:00 after my 10') is both the safest sentence and the strongest evidence that the pressure, not the driver, was the problem.</p><p>The industry reality deserves honesty: these protections are real, they are enforced, and using them still takes nerve. That is precisely why this program teaches them as curriculum rather than folklore. A driver who knows the rules, keeps records, and speaks factually is not a problem employee — he is the driver every reputable carrier's safety department wishes it had more of.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A dispatcher tells an out-of-hours driver, 'Take this load or you sit unpaid next week.' This is the textbook definition of what?",
+        "choices": [
+          "Firm management",
+          "Coercion under 49 CFR 390.13",
+          "A scheduling preference",
+          "Detention policy"
+        ],
+        "answerIndex": 1,
+        "rationale": "Threatening economic harm to compel a safety violation is coercion — and shippers/receivers are covered too.",
+        "type": "recall"
+      },
+      {
+        "prompt": "STAA whistleblower complaints are filed with which agency, within what period?",
+        "choices": [
+          "FMCSA, 30 days",
+          "OSHA, within 180 days of the retaliation",
+          "The state BMV, 1 year",
+          "The carrier's safety department only"
+        ],
+        "answerIndex": 1,
+        "rationale": "OSHA administers STAA complaints; the deadline is 180 days.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A protected refusal based on safety requires the driver to show what?",
+        "choices": [
+          "That a crash would certainly have occurred",
+          "A reasonable apprehension of serious injury, or an actual rule violation",
+          "A mechanic's written order",
+          "Union membership"
+        ],
+        "answerIndex": 1,
+        "rationale": "Reasonable apprehension is the standard — the driver need not prove the disaster afterward.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which party can commit coercion under 390.13?",
+        "choices": [
+          "Only the carrier",
+          "Carriers, shippers, receivers, and intermediaries",
+          "Only dispatchers",
+          "Only brokers"
+        ],
+        "answerIndex": 1,
+        "rationale": "The rule reaches every party in the chain.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The strongest evidence in a coercion complaint is typically what?",
+        "choices": [
+          "The driver's seniority",
+          "Contemporaneous documentation: saved messages, dated notes, names and times",
+          "A co-worker's opinion",
+          "The load's value"
+        ],
+        "answerIndex": 1,
+        "rationale": "Same-day records convert memory into evidence.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

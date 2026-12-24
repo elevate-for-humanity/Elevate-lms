@@ -1,0 +1,161 @@
+{
+  "slug": "nail-v2-35-checkpoint-business-career",
+  "moduleSlug": "nail-v2-m08-business-career-preparation",
+  "title": "Checkpoint: Business & Career Preparation",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Business & Career Preparation",
+  "objectives": [
+    "Verify employment-model math and obligations",
+    "Verify pricing formula and discount discipline",
+    "Verify worker-classification and insurance obligations"
+  ],
+  "keyTerms": [
+    {
+      "term": "Book value",
+      "definition": "The revenue a technician's scheduled book produces in a period \u2014 the input to every pay-model comparison."
+    },
+    {
+      "term": "Overhead share",
+      "definition": "The portion of rent, utilities and operating costs assigned to each service in pricing."
+    },
+    {
+      "term": "Misclassification",
+      "definition": "Treating a worker under the wrong employment category \u2014 an audit and tax liability."
+    },
+    {
+      "term": "Menu credibility",
+      "definition": "Clients' belief that published prices are real \u2014 destroyed by habitual discounting."
+    },
+    {
+      "term": "Book fullness",
+      "definition": "The proportion of available chair time that is booked \u2014 the variable that decides which pay model wins."
+    }
+  ],
+  "contentHtml": "<p>Checkpoint anchors: commission vs. rent is arithmetic on book fullness; self-employment tax is 15.3% on net; renters carry their own insurance, products and slow-week rent; price = product + time at target rate + overhead; fills price on their own time; promotions are planned, chair-side discounts are wage cuts; unredeemed certificates are liabilities.</p><p><strong>How to use this checkpoint.</strong> Every question here is a calculation or a classification, and both are checkable in the real world \u2014 which is the point. If the pay-model math tripped you, redo the two worked weeks (the $1,000 week from the career lesson and the $800 week in this checkpoint) with a pencil until the method, not the answer, is familiar: gross, minus the model's deductions, in the model's order. If the classification questions tripped you, re-read the obligations paragraphs: the label on a job matters less than its facts \u2014 who controls the schedule, who provides products, how pay is calculated \u2014 and regulators read facts, not labels.</p>\n<p><strong>Why a trade course spends ten hours here.</strong> Because the difference between two equally skilled technicians' incomes is rarely skill. It is model choice, pricing discipline and record habits \u2014 the content of Modules 8 through 10. Salons lose money through unpriced maintenance, fantasy books and improvised discounts far more reliably than through imperfect apexes. This checkpoint certifies that you can see the business as a system of numbers, which is what will let you negotiate your first position, evaluate your first rental, and eventually price your own menu from evidence instead of imitation.</p><p>Carry one sentence out of this module and into every job conversation you ever have: <em>show me the math on a real week.</em> Owners who run honest books can show you \u2014 a typical chair's gross, the split or rent applied, what a slow month looked like. Owners who cannot or will not show you numbers are telling you the most important number of all. Your apprenticeship gave you the arithmetic to ask the question and understand the answer; that is a form of protection no contract clause provides, and it is yours permanently, in every salon, for the rest of your working life.</p>\n<p>And keep the apprentice's advantage in view: you are learning these numbers while your wage steps are guaranteed by a signed schedule, your mentor is assigned, and your mistakes are supervised. Most technicians learn business math later, alone, at retail price. The ten hours of this subject, learned now, are the cheapest business education in the building \u2014 treat the checkpoint as the receipt.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A technician grosses $800/week. Rent is $175, products $50. Renter net before tax:",
+        "choices": [
+          "$800",
+          "$575",
+          "$625",
+          "$725"
+        ],
+        "answerIndex": 1,
+        "rationale": "$800 \u2212 $175 \u2212 $50 = $575.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The same technician at 50% commission grosses:",
+        "choices": [
+          "$800",
+          "$575",
+          "$400",
+          "$450"
+        ],
+        "answerIndex": 2,
+        "rationale": "50% of $800 = $400, with supplies provided and taxes withheld.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Quarterly estimated taxes are the rhythm for:",
+        "choices": [
+          "W-2 employees only",
+          "Self-employed renters/contractors",
+          "Clients",
+          "Product suppliers"
+        ],
+        "answerIndex": 1,
+        "rationale": "The self-employed pay taxes quarterly by estimate.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A salon pays its 'renters' hourly, sets their schedules, provides all products and clients, and calls them contractors. This is:",
+        "choices": [
+          "Smart business",
+          "Likely worker misclassification with tax liability",
+          "Required by law",
+          "A booth-rental model"
+        ],
+        "answerIndex": 1,
+        "rationale": "Control + hourly pay + provided supplies describes employment regardless of the label.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A 90-minute service priced at $45 produces chair revenue of:",
+        "choices": [
+          "$45/hour",
+          "$30/hour",
+          "$60/hour",
+          "$90/hour"
+        ],
+        "answerIndex": 1,
+        "rationale": "$45 \u00f7 1.5 hours = $30/hour.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The correct response to a chronically underpriced, overbooked service is:",
+        "choices": [
+          "Work faster by skipping steps",
+          "Raise price, improve practiced speed, or retire the service",
+          "Discount it further to fill gaps",
+          "Shorten soak and disinfection times"
+        ],
+        "answerIndex": 1,
+        "rationale": "Price, practiced speed or retirement \u2014 never skipped safety/technique steps.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A prepaid 5-pedicure package is recorded as:",
+        "choices": [
+          "Income fully earned at sale",
+          "A liability redeemed service by service",
+          "The technician's tip pool",
+          "Marketing expense"
+        ],
+        "answerIndex": 1,
+        "rationale": "Prepaid packages are obligations until each service is delivered.",
+        "type": "recall"
+      },
+      {
+        "prompt": "License display and renewal duties belong to:",
+        "choices": [
+          "The salon owner only",
+          "The licensee \u2014 you",
+          "The state, automatically",
+          "Your mentor"
+        ],
+        "answerIndex": 1,
+        "rationale": "Your license, your renewal, your display duty.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Continuing competence matters because:",
+        "choices": [
+          "It is a hobby",
+          "Products, techniques and rules change yearly; the license is a floor, not a finish",
+          "Clients demand certificates",
+          "It raises rent"
+        ],
+        "answerIndex": 1,
+        "rationale": "The trade changes; staying current is a professional obligation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An apprentice's best career evidence is:",
+        "choices": [
+          "Promises",
+          "Documented competencies, consented work photos and on-schedule completion",
+          "Social media followers alone",
+          "Owning expensive tools"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hirers ask: can you do the work, will clients rebook, are you safe \u2014 documentation answers all three.",
+        "type": "recall"
+      }
+    ]
+  }
+}

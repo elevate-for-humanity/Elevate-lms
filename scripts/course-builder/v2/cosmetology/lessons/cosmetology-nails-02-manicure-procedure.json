@@ -1,0 +1,101 @@
+{
+  "slug": "cosmetology-nails-02-manicure-procedure",
+  "moduleSlug": "cosmetology-nail-care-basics",
+  "title": "Manicure Services: Procedure, Shaping and Polish Application",
+  "type": "lesson",
+  "durationMinutes": 140,
+  "hourCategory": "Nail Care Basics",
+  "objectives": [
+    "Execute the standard manicure procedure in order, including safe cuticle care",
+    "Shape nails to the standard shapes and match shape to the client's hands and work",
+    "Apply polish in the standard sequence with the three-stroke technique"
+  ],
+  "keyTerms": [
+    {
+      "term": "Manicure sequence",
+      "definition": "The standard order: remove old polish, shape the free edge, soak/soften, cuticle care, clean under the free edge, buff/smooth, massage, cleanse the plate, and polish (base coat, two color coats, top coat)."
+    },
+    {
+      "term": "Cuticle care rule",
+      "definition": "Soften and gently push back the cuticle with a wrapped orangewood stick or pusher; trim only loose, dead hangnail tissue — never cut living cuticle, which is the unit's seal."
+    },
+    {
+      "term": "Nail shapes",
+      "definition": "Square (straight across, corners intact), squoval (square with softened corners), round, oval, and almond/pointed — chosen for the client's natural shape, finger length and work demands."
+    },
+    {
+      "term": "Filing rule",
+      "definition": "File in one direction from side to center with a fine-grit abrasive (240 grit or finer for natural nails) — sawing back and forth tears the plate's layers and invites splitting."
+    },
+    {
+      "term": "Polish application",
+      "definition": "Base coat (adhesion and stain protection), two thin color coats, top coat (gloss and wear) — each applied in three strokes (center, then each side) and allowed to flash between coats."
+    }
+  ],
+  "contentHtml": "<h2>Manicure Services: Procedure, Shaping and Polish Application</h2><p>The manicure is a procedure with an order, and the order is hygiene and structure at once. Old polish comes off first so the unit can be analyzed bare — polish hides exactly the findings of the previous lesson. Shaping comes before soaking, because a wet nail is a soft nail and files raggedly; the free edge is shaped dry with a fine abrasive, 240 grit or finer, filed from the sides toward the center in one direction — the sawing motion students default to splits the plate's layers and shows up as peeling a week later. Shape selection is design: square strengthens a wide nail's look and suits short lengths; squoval keeps the strength and softens the corners; oval and almond lengthen the appearance of shorter fingers; very long or pointed shapes are matched honestly to the client's work — a nurse, a typist and a guitarist need different answers.</p><p>Cuticle care is where the previous lesson's seals are honored. After soaking or cuticle remover softens the tissue, the true cuticle — the dead, translucent film on the plate — is loosened and gently pushed back with a wrapped stick or pusher held nearly flat. What is trimmed is only loose, dead tissue and hangnails, clipped cleanly. Living eponychium is never cut: it is the seal, cutting it invites paronychia, and the ragged regrowth it produces is the 'my cuticles are worse since manicures' complaint. Nippers are for hangnails, not for sculpting the cuticle line, and any bleeding at the table runs Module 1's blood-exposure procedure with the manicure's small tools — which is why implements here are disinfected with the same rigor as shears.</p><p>Polish is a system of layers, each with a job. The plate is cleansed and dehydrated first (a polish bond on an oily plate is a polish failure scheduled). Base coat provides adhesion and shields the plate from pigment staining — skipping it under a deep red is how clients get yellowed nails. Color goes on in two thin coats — thin coats cure and wear better than one thick one — each applied in three strokes: center first, then each side, sealing the free edge by sweeping the brush across the tip. Top coat supplies gloss and wear protection and is also swept across the edge. Drying time is respected — most 'smudged at the door' failures are a service ended two minutes early — and the service closes with the same-day record: shape, products, any findings observed.</p><h3>Procedure — work through it in this order</h3><ol><li>Remove polish; analyze the bare units (previous lesson's serve/gentle/refer decisions) before any tool work.</li><li>Shape dry: fine abrasive (240+ grit), one direction, side to center; agree the shape with the client against her hands and work.</li><li>Soak/soften; push back true cuticle gently with a wrapped stick; trim only loose dead tissue and hangnails; clean under the free edge without breaking the hyponychium.</li><li>Buff smooth, massage hands and arms, then cleanse and dehydrate the plate.</li><li>Polish: base coat, two thin color coats (three strokes each, edge sealed), top coat; allow full drying time; record shape, products and findings.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Why is the free edge shaped BEFORE soaking?",
+        "choices": [
+          "Tradition",
+          "A wet nail is softened and files raggedly; shaping is done on the dry, firm plate",
+          "Soaking removes polish better",
+          "It saves a bowl of water"
+        ],
+        "answerIndex": 1,
+        "rationale": "Dry shaping gives a clean edge; wet nails tear under the file.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The sawing back-and-forth filing motion is prohibited because it:",
+        "choices": [
+          "Dulls the file",
+          "Tears and separates the plate's layers, leading to peeling and splitting",
+          "Makes the nail grow crooked",
+          "Is too slow"
+        ],
+        "answerIndex": 1,
+        "rationale": "One-direction filing with fine grit protects the plate's laminated structure.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During cuticle care, the tissue that may be trimmed is:",
+        "choices": [
+          "The living eponychium, to make a clean line",
+          "Only loose, dead tissue and hangnails — living cuticle is the unit's seal and is never cut",
+          "All visible cuticle",
+          "Nothing may ever be trimmed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Push back the dead film; trim only dead tissue/hangnails; never cut the living seal.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Base coat's two jobs are:",
+        "choices": [
+          "Color and shine",
+          "Adhesion for the color coats and protection of the plate against pigment staining",
+          "Hardening and growth stimulation",
+          "Drying speed and scent"
+        ],
+        "answerIndex": 1,
+        "rationale": "Base = bond + barrier. Skipping it under deep colors stains the plate.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The three-stroke polish technique is:",
+        "choices": [
+          "Three coats of color",
+          "Center stroke, then each side stroke, sealing the free edge — for thin, even coats",
+          "Strokes only at the cuticle",
+          "A speed technique for thick coats"
+        ],
+        "answerIndex": 1,
+        "rationale": "Three strokes (center, sides, seal the edge) with thin coats is the application standard.",
+        "type": "recall"
+      }
+    ]
+  }
+}

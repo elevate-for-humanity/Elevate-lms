@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-infection-03-blood-exposure-osha-sds",
+  "moduleSlug": "cosmetology-infection-control-safety",
+  "title": "Blood Exposure, OSHA Standards and Safety Data Sheets",
+  "type": "lesson",
+  "durationMinutes": 200,
+  "hourCategory": "Infection Control & Safety",
+  "objectives": [
+    "Execute the blood-exposure procedure in the correct order after a nick or cut in the salon",
+    "Explain what OSHA's Bloodborne Pathogens Standard and Hazard Communication Standard require of a salon",
+    "Locate the hazard, first-aid and handling information on a Safety Data Sheet (SDS) for a salon chemical"
+  ],
+  "keyTerms": [
+    {
+      "term": "Blood-exposure procedure",
+      "definition": "The ordered response when blood is drawn: stop the service, glove up, clean and bandage the client, clean and disinfect contaminated surfaces and implements, and dispose of contaminated single-use items in a sharps/biohazard-appropriate container."
+    },
+    {
+      "term": "OSHA Bloodborne Pathogens Standard",
+      "definition": "The federal standard requiring employers to have an exposure control plan, training, and post-exposure procedures where workers may contact blood or other potentially infectious material."
+    },
+    {
+      "term": "Safety Data Sheet (SDS)",
+      "definition": "The 16-section manufacturer document for a chemical product covering hazards, first aid, handling, storage and disposal; salons must keep SDSs accessible for every chemical in use."
+    },
+    {
+      "term": "Standard precautions",
+      "definition": "Treating all blood and certain body fluids as infectious, regardless of the client's known health status."
+    },
+    {
+      "term": "Sharps container",
+      "definition": "The puncture-resistant, labeled container for disposing of used blades and other sharps; never a trash can."
+    },
+    {
+      "term": "Hazard Communication Standard",
+      "definition": "OSHA's rule requiring chemical labeling and SDS access so workers know what they are handling — the 'right to know' standard."
+    }
+  ],
+  "contentHtml": "<h2>Blood Exposure, OSHA Standards and Safety Data Sheets</h2><p>Blood in the salon is not a rare hypothetical: a nick with shears, a cuticle pushed too far, a razor slip. The response is a fixed procedure, and the examination tests the order. Stop the service. Put on gloves. Attend to the client first — clean the wound with an antiseptic and apply a bandage; if the injury is more than minor, recommend medical attention. Only then deal with the environment: any implement that contacted blood is removed from service, cleaned and disinfected with an EPA-registered disinfectant effective against bloodborne pathogens (a tuberculocidal-level product or a bleach solution mixed per label), and surfaces are disinfected the same way. Contaminated single-use items — cotton, tissues, a used blade — go into a sharps container or biohazard-appropriate disposal, never the open trash. Remove gloves without touching their outer surface to your skin, wash your hands, and only resume with a fresh set of implements. What you never do is continue the service with the same tools, or press a styptic-contaminated applicator back into a shared container.</p><p>Behind that procedure sits OSHA. The Bloodborne Pathogens Standard requires an employer with occupational exposure to maintain a written exposure control plan, train workers on it, offer the hepatitis B vaccine to exposed employees, and follow a defined post-exposure evaluation path. Standard precautions are its working assumption: all blood is treated as potentially infectious, because you cannot know a client's status and you do not ask. The Hazard Communication Standard is the second pillar: every chemical container in the salon must be labeled, and a Safety Data Sheet must be accessible for every product — relaxer, developer, disinfectant, nail primer — during every shift.</p><p>An SDS has 16 sections, but four answer most salon questions. Section 2 states the hazards in plain signal words and pictograms. Section 4 gives first aid — what to do for eye contact, skin contact, inhalation and swallowing, which is the section you open mid-incident, not after it. Section 7 covers handling and storage, and Section 8 the protective equipment the manufacturer expects. When a product burns a client's eye or a coworker feels dizzy from fumes, 'check the SDS, Section 4' is a complete, professional first move — and it is the move the examination rewards. Know also where your salon's SDS binder or digital library lives before you need it; a sheet you cannot find in 60 seconds does not meet the spirit of the standard.</p><p>Documentation closes the loop. An exposure incident — whose blood, what surface, what was done — is recorded factually in the salon's incident log the same day. That record protects the client, the next worker who uses the station, and you. Blood-exposure discipline is also personal scope discipline: you do not diagnose whether a wound is infected, you do not advise medication, and you refer anything beyond basic first aid to medical professionals.</p><h3>Procedure — work through it in this order</h3><ol><li>Stop the service immediately when blood appears; keep the client seated and calm.</li><li>Glove up, then clean the client's wound with antiseptic and apply a bandage; recommend medical care for anything beyond a minor nick.</li><li>Remove every blood-contacted implement from service; clean and disinfect it with an EPA-registered product effective against bloodborne pathogens, at full label contact time.</li><li>Disinfect contaminated surfaces; place contaminated single-use items and sharps in the sharps/biohazard container, never open trash.</li><li>Remove gloves safely, wash hands for 20 seconds, log the incident factually, and resume only with fresh implements.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "During a haircut you nick a client's ear and it bleeds. What is the FIRST action in the blood-exposure procedure?",
+        "choices": [
+          "Disinfect the shears and continue the cut",
+          "Stop the service, glove up, and attend to the client — clean the wound and apply a bandage",
+          "Finish the section you are cutting so the client is not left uneven",
+          "Ask the client whether they have any bloodborne diseases"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stop, glove, care for the client first; implements and surfaces are handled after the client is bandaged. Standard precautions mean you never base the response on a client's reported status.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which OSHA standard requires the salon to keep a Safety Data Sheet accessible for every chemical product?",
+        "choices": [
+          "The Bloodborne Pathogens Standard",
+          "The Hazard Communication Standard",
+          "The General Duty Clause only",
+          "Indiana cosmetology rules, not OSHA"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hazard Communication ('right to know') requires labeling and SDS access for workplace chemicals.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A coworker splashes developer in her eye. Which SDS section gives the immediate response?",
+        "choices": [
+          "Section 2 — Hazards",
+          "Section 4 — First-aid measures",
+          "Section 7 — Handling and storage",
+          "Section 13 — Disposal"
+        ],
+        "answerIndex": 1,
+        "rationale": "Section 4 is first aid: eye-flush duration and when to seek medical care. Open it during the incident.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Used razor blades and blood-soaked cotton are disposed of in:",
+        "choices": [
+          "The regular trash if double-bagged",
+          "A labeled, puncture-resistant sharps/biohazard container",
+          "The disinfectant jar until the end of the day",
+          "The laundry hamper with towels"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sharps and blood-contaminated disposables go to the sharps/biohazard stream, never open trash or laundry.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Standard precautions means:",
+        "choices": [
+          "Asking each client about infections before service",
+          "Treating all blood and certain body fluids as potentially infectious regardless of known status",
+          "Wearing gloves only for clients who look ill",
+          "Disinfecting only when blood is visible"
+        ],
+        "answerIndex": 1,
+        "rationale": "Standard precautions remove guesswork: every blood exposure is handled the same disciplined way.",
+        "type": "recall"
+      }
+    ]
+  }
+}

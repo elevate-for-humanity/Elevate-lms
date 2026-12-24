@@ -1,0 +1,102 @@
+{
+  "slug": "cna-21-transfers",
+  "moduleSlug": "cna-mobility",
+  "title": "Transfers: Bed to Chair, Gait Belt, and Stand-Pivot Technique",
+  "type": "lesson",
+  "durationMinutes": 200,
+  "hourCategory": "Mobility, Transfers & Positioning",
+  "objectives": [
+    "Explain the key principles of transfers: bed to chair, gait belt, and stand-pivot technique in your own words",
+    "Perform the step sequence for stand-pivot transfer sequence and gait-belt use in the correct order without omitting a safety step",
+    "State the numeric standards, ranges, or thresholds that govern stand-pivot transfer sequence and gait-belt use and act on values outside them",
+    "Identify changes in this topic area that must be reported to the charge nurse, and report them with facts and times"
+  ],
+  "keyTerms": [
+    {
+      "term": "Gait belt",
+      "definition": "A snug waist belt giving the CNA a secure grip during transfers and walking."
+    },
+    {
+      "term": "Stand-pivot transfer",
+      "definition": "A transfer for a resident who can bear weight and stand, pivoting between surfaces."
+    },
+    {
+      "term": "Dangling",
+      "definition": "Sitting at the bed's edge with feet supported before standing, to stabilize blood pressure."
+    },
+    {
+      "term": "Orthostatic hypotension",
+      "definition": "Blood-pressure drop on standing causing dizziness — the reason for dangling and steadying."
+    },
+    {
+      "term": "Assist level",
+      "definition": "The amount of help used — supervision, one assist, two assist, lift — documented after each transfer."
+    }
+  ],
+  "contentHtml": "<h2>Transfers: Bed to Chair, Gait Belt, and Stand-Pivot Technique</h2><p>Every transfer is planned before it is started: explain the steps, lock the brakes, position the chair at a 45-degree angle to the bed on the resident&#x27;s strong side, and place the gait belt snugly at the waist over clothing (never over bare skin, a feeding tube, or a recent abdominal incision — check the care plan). The stand-pivot sequence: resident sits at the bed&#x27;s edge with feet flat (&#x27;dangle&#x27; 1–2 minutes to prevent dizziness), scoots to the edge, nose over toes, pushes up as you assist at the belt, stands 10–15 seconds to steady, pivots on the strong foot, and backs up until the chair touches the backs of the legs before sitting.</p><h3>Procedure — step by step</h3><ol><li>Explain the plan; chair at 45 degrees on the strong side; brakes locked.</li><li>Apply the gait belt snugly at the waist over clothing; check for tubes and incisions.</li><li>Dangle the resident 1–2 minutes; ask about dizziness before standing.</li><li>Scoot to the edge, feet flat, nose over toes; count and stand together.</li><li>Steady 10–15 seconds standing; pivot on the strong foot toward the chair.</li><li>Back up until the chair touches the legs, reach for the armrests, sit slowly.</li><li>Position, call light in reach, document the assist level used.</li></ol><p>Count the move out loud — &#x27;on three: one, two, three, stand&#x27; — so you and the resident move together. Your grip is underhand on the gait belt at the resident&#x27;s back and side; you never lift by the arms or under the armpits (shoulder injury and skin tears). If a resident starts to fall, do not catch their full weight: ease them down your leg to the floor, protect the head, stay, and call the nurse. A two-person transfer or a lift is used whenever the care plan says so or the resident cannot bear weight reliably that day — a resident who &#x27;did it yesterday&#x27; may be weaker today, and reassessing is the skill. After the transfer: resident positioned with feet supported, call light in reach, and the transfer documented with the assist level actually used.</p><h3>Scope and reporting</h3><p>Work only inside CNA scope on the tasks in this lesson: observe carefully, record exactly what you saw and measured, and report changes to the charge nurse promptly. A quiz score in this lesson shows knowledge of the material; it does not by itself establish hands-on competence. Practical skills in this program are verified in person, under a licensed instructor, in lab and clinical practicum. When a situation in this lesson's topic falls outside your training — a value far outside range, a resident whose condition has suddenly changed, a task you have not been signed off to perform — stop, keep the resident safe, and get the nurse. That judgment, repeated every shift, is what safe CNA practice is built on.</p><h3>Common errors to avoid</h3><ul><li>Lifting under the resident&#x27;s arms — shoulders and skin are injured by axillary lifting.</li><li>Skipping the dangle on a resident who has been in bed for days — orthostatic dizziness causes the fall.</li><li>Catching a falling resident with your own body — ease them to the floor along your leg instead.</li></ul><p>Document your work on the same shift, in the resident's record, using facts and measurements rather than opinions: what you did, what you observed, the amounts and values involved, and who you reported to, with times. If it was not charted, it was not done — and charting care you did not give is falsification. Close every encounter the same way: resident safe and comfortable, belongings and call light within reach, bed in its lowest position, and your hands washed before the next resident.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The gait belt is placed…",
+        "choices": [
+          "Snugly at the waist, over clothing, after checking for tubes or incisions",
+          "Loosely at the hips",
+          "Over bare skin for grip",
+          "Under the arms like a harness"
+        ],
+        "answerIndex": 0,
+        "rationale": "Waist placement over clothing, clear of tubes and surgical sites, is the safe standard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A resident dangles for 1–2 minutes mainly to…",
+        "choices": [
+          "Let blood pressure adjust and reveal dizziness before standing",
+          "Rest before the hard part",
+          "Give the CNA time to get the chair",
+          "Test patience"
+        ],
+        "answerIndex": 0,
+        "rationale": "Position change drops blood pressure; dangling catches dizziness while the resident is still safe in bed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Mid-transfer a resident's knees buckle and she begins to fall. You…",
+        "choices": [
+          "Ease her to the floor along your leg, protect her head, stay, and call the nurse",
+          "Hold her full weight upright until help arrives",
+          "Let go and step back so you are not pulled down",
+          "Drag her to the chair quickly"
+        ],
+        "answerIndex": 0,
+        "rationale": "Controlled lowering prevents injury to both of you; then the nurse assesses before any move.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The chair for a stand-pivot transfer is placed…",
+        "choices": [
+          "At about 45 degrees to the bed, on the resident's strong side",
+          "Directly across the room for exercise",
+          "Facing away from the bed",
+          "Anywhere, if the belt is on"
+        ],
+        "answerIndex": 0,
+        "rationale": "Short pivot distance on the strong side minimizes steps and turning.",
+        "type": "recall"
+      },
+      {
+        "prompt": "'Nose over toes' matters because it…",
+        "choices": [
+          "Shifts the resident's weight forward so standing is possible without pulling",
+          "Is a comfort phrase",
+          "Keeps the resident looking down",
+          "Replaces the gait belt"
+        ],
+        "answerIndex": 0,
+        "rationale": "Forward weight shift is the biomechanics that lets legs, not your arms, do the lift.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

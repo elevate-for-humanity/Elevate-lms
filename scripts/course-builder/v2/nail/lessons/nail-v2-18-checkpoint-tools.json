@@ -1,0 +1,161 @@
+{
+  "slug": "nail-v2-18-checkpoint-tools",
+  "moduleSlug": "nail-v2-m05-proper-use-of-tools",
+  "title": "Checkpoint: Proper Use of Tools",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Proper Use of Tools: Clippers, Buffers & Cuticle Pushers",
+  "objectives": [
+    "Verify grit selection, clipper and pusher technique, and tool-care rules",
+    "Verify grit selection by surface",
+    "Verify clipper, pusher and nipper scope limits"
+  ],
+  "keyTerms": [
+    {
+      "term": "Ingrown nail",
+      "definition": "A nail corner growing into the fold, encouraged by rounding toenail corners; painful cases are referred."
+    },
+    {
+      "term": "Free-edge shaping",
+      "definition": "Filing the exposed edge to the target shape, checked against the cuticle line as template."
+    },
+    {
+      "term": "One-direction filing",
+      "definition": "Filing in a single direction on fragile nails to reduce layer separation."
+    },
+    {
+      "term": "Practice tool",
+      "definition": "A porous tool kept for your own training use only, labeled, never used on a client."
+    },
+    {
+      "term": "Descending grit order",
+      "definition": "Refining from coarser to finer grits in sequence, never skipping back and forth."
+    }
+  ],
+  "contentHtml": "<p>Checkpoint anchors: grit ladder 80/100 (enhancement only) \u2192 180 (refining) \u2192 240 (natural nail standard) \u2192 400+ (finishing). Toenails straight across, small bites, corners never rounded. Pushers low-angle on softened nails. Nippers cut dead hangnail skin only. Porous tools single-use; metal cleaned and disinfected. Buffing stops at smooth \u2014 shine is not worth plate thickness.</p><p><strong>How to use this checkpoint.</strong> The tools subject is five hours because its content is a ladder and five rules \u2014 which means this checkpoint should feel easy, and any miss should embarrass the right way: these are the facts your hands will use more often than any others in the program. If you missed a grit question, the repair is physical, not textual: lay out the salon's files in order and handle each one while naming its number and its permitted surface. If you missed a scope question (nippers, pusher angle), the repair is the scope sentence spoken aloud until it sounds like your own rule: dead tissue only; low angle, softened nail. Tool knowledge that lives only on paper will desert you mid-service; tool knowledge in the hands will not.</p>\n<p><strong>Why a short module gets a full checkpoint anyway.</strong> Because frequency is its own kind of weight. You will disinfect implements a few times a day and make dilution decisions weekly, but you will choose a grit, an angle or a bite size hundreds of times a day, every day, for your entire career. Small errors at that frequency are not small. The checkpoint's job is to certify the ladder and the limits before Module 6 puts them under the pressure of a complete service, where a wrong grit is no longer a quiz answer but a client's thinned plate.</p>\n<p>One habit to adopt from this checkpoint forward: say the number before you pick up the tool. 'Two-forty, natural nail' \u2014 spoken, even silently \u2014 converts an automatic grab into a decision, and decisions are what training is for. By Module 7 the same habit will be choosing speeds and cure times; build it here, where the stakes are a practice tip.</p><p>One more tool habit belongs in your permanent kit: the end-of-day tool audit. Sixty seconds, implements laid out, questions asked \u2014 jaws aligned? edges smooth? grips sound? files stocked for tomorrow's book? Tools fail gradually, and the audit catches the gradual before it becomes the mid-service surprise. Pair it with the processing log from Module 3 and your station develops the two rhythms that separate orderly professionals from lucky ones: everything processed is recorded, and everything used is inspected. Luck is not a system; these two rhythms are.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Refining an enhancement before polish, correct grit order is:",
+        "choices": [
+          "240 then 100",
+          "100/180 shape, then 240 refine, then 400+ finish",
+          "80 only",
+          "400 then 80"
+        ],
+        "answerIndex": 1,
+        "rationale": "Work descending: shape coarse, refine medium/fine, finish finest.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Rounding the corners of toenails risks:",
+        "choices": [
+          "Faster growth",
+          "Ingrown nails",
+          "Stronger nails",
+          "Nothing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Rounded corners let the edge grow into the fold.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A dent across a client's nail that grows out over months most likely came from:",
+        "choices": [
+          "Polish",
+          "Pusher pressure over the matrix area",
+          "Hand lotion",
+          "A 240-grit file"
+        ],
+        "answerIndex": 1,
+        "rationale": "Steep pusher force dents the soft plate over the matrix; it grows out at 3 mm/month.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Fragile, peeling free edges are filed:",
+        "choices": [
+          "Sawing back and forth aggressively",
+          "In one direction with a fine grit, supported",
+          "With 100 grit to 'seal' them",
+          "Only when wet and soft"
+        ],
+        "answerIndex": 1,
+        "rationale": "One-direction, fine grit, supported \u2014 sawing separates layers further.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your own practice file from training may be:",
+        "choices": [
+          "Used on a client if disinfected",
+          "Kept labeled as your practice tool, never used on clients",
+          "Shared with classmates freely",
+          "Sold to a client"
+        ],
+        "answerIndex": 1,
+        "rationale": "Porous practice tools never cross to client service.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The cuticle line is used in shaping as:",
+        "choices": [
+          "Decoration",
+          "The template the free-edge shape mirrors",
+          "The filing surface",
+          "A depth gauge"
+        ],
+        "answerIndex": 1,
+        "rationale": "The free-edge shape echoes the cuticle line for a natural look.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Buffing a natural nail to high shine every week will:",
+        "choices": [
+          "Strengthen it",
+          "Progressively thin the plate",
+          "Prevent splitting",
+          "Kill fungus"
+        ],
+        "answerIndex": 1,
+        "rationale": "Repeated buffing removes plate layers; thin plates split and flex.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Nippers are correctly used on:",
+        "choices": [
+          "Living cuticle, trimmed neatly",
+          "The dead, torn strip of a hangnail only",
+          "Toenail corners, dug out",
+          "Enhancement product"
+        ],
+        "answerIndex": 1,
+        "rationale": "Dead hangnail strip only \u2014 the nipper's whole scope.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A metal pusher after a client is:",
+        "choices": [
+          "Wiped and stored",
+          "Cleaned and disinfected before reuse",
+          "Single-use",
+          "Rinsed in water only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Metal implements run the full clean-and-disinfect workflow.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Small bites when clipping a thick toenail prevent:",
+        "choices": [
+          "Ingrowns only",
+          "Splitting the plate across its width",
+          "Fungus",
+          "Slow growth"
+        ],
+        "answerIndex": 1,
+        "rationale": "One full-width squeeze can split a thick plate; small bites control the cut.",
+        "type": "recall"
+      }
+    ]
+  }
+}

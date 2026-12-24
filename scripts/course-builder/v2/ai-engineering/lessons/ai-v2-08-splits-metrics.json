@@ -1,0 +1,106 @@
+{
+  "slug": "ai-v2-08-splits-metrics",
+  "moduleSlug": "data-evaluation",
+  "title": "Train/Test Splits and Classification Metrics: Precision, Recall, F1",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "Data Handling & Evaluation",
+  "objectives": [
+    "Create stratified train/validation/test splits and state the distinct job of each set",
+    "Build a confusion matrix from raw counts and compute accuracy, precision, recall, and F1 by hand",
+    "Choose the governing metric from the cost of each error type in a stated scenario",
+    "Explain why accuracy misleads on imbalanced data, with a worked 99%-accurate useless classifier"
+  ],
+  "keyTerms": [
+    {
+      "term": "Confusion matrix",
+      "definition": "The 2\u00d72 count table of a classifier's outcomes: true positives (TP), false positives (FP), false negatives (FN), true negatives (TN). Every classification metric is arithmetic on these four numbers."
+    },
+    {
+      "term": "Precision",
+      "definition": "TP / (TP + FP): of everything the model flagged positive, how much was truly positive. High precision means few false alarms."
+    },
+    {
+      "term": "Recall",
+      "definition": "TP / (TP + FN): of everything truly positive, how much the model caught. High recall means few misses."
+    },
+    {
+      "term": "F1 score",
+      "definition": "The harmonic mean of precision and recall: 2PR/(P+R). It punishes a model that sacrifices one entirely for the other."
+    },
+    {
+      "term": "Stratified split",
+      "definition": "A split that preserves class proportions in every subset, so a 2% positive class is 2% in train, validation, and test alike."
+    },
+    {
+      "term": "Validation set",
+      "definition": "The subset used for tuning decisions (thresholds, prompts, hyperparameters). The test set is touched once, at the end, for the honest estimate."
+    }
+  ],
+  "contentHtml": "<p>Every evaluation in this course stands on one procedure: split the data before you touch it, and keep the roles separate. The training set teaches. The validation set tunes \u2014 thresholds, prompts, hyperparameters, model choice. The test set testifies: it is used once, at the end, to estimate performance on unseen data, and any decision made after looking at it contaminates it. For classification, split with stratification so class proportions survive: in a dataset that is 2% fraud, a naive random split can leave a test set with almost no fraud cases, and your recall estimate becomes a coin flip.</p><p>Now the arithmetic, worked in full. A fraud classifier runs on 1,000 transactions containing 40 true fraud cases. It flags 50 transactions: 30 are truly fraud (TP = 30), 20 are legitimate (FP = 20). It misses 10 fraud cases (FN = 10) and correctly passes 940 legitimate ones (TN = 940). Accuracy = (30 + 940) / 1000 = 97.0% \u2014 sounds strong. Precision = 30 / (30 + 20) = 0.60: four of every ten flags are false alarms your analysts must clear. Recall = 30 / (30 + 10) = 0.75: one fraud in four walks through. F1 = 2 \u00d7 0.60 \u00d7 0.75 / (0.60 + 0.75) = 0.90 / 1.35 = 0.667. The four numbers tell four different stories, and which story governs depends on costs: if a missed fraud costs $400 and a false alarm costs $3 of analyst time, recall is the metric you optimise and precision is the one you watch.</p><p>Accuracy's failure mode is imbalance. Take the same 1,000 transactions and a 'classifier' that flags nothing at all: TP = 0, FP = 0, FN = 40, TN = 960, accuracy = 96.0%. A useless system scores 96% because the negative class dominates. Any report that leads with accuracy on imbalanced data is either naive or selling something. Lead with the confusion matrix; it cannot hide.</p><p>Thresholds turn scores into decisions, and moving a threshold trades precision against recall along a curve: lower the flagging threshold and recall rises while precision falls. There is no universally correct point on that curve \u2014 there is only the point justified by the stated costs of the two errors in your application. Choosing the threshold on the validation set, documenting the cost reasoning, and then confirming once on the test set is the complete professional procedure, and it is the procedure your capstone evaluation will be graded against.</p><ol><li>Split first, stratify for classification, and write down each set's single job.</li><li>Count TP, FP, FN, TN from raw predictions before computing any rate.</li><li>Compute all four metrics by hand once; then let code do it forever.</li><li>State the cost of a false positive and of a false negative; let those costs choose the governing metric and the threshold \u2014 on validation data.</li></ol><pre><code>def metrics(tp, fp, fn, tn):\n    total = tp + fp + fn + tn\n    accuracy = (tp + tn) / total\n    precision = tp / (tp + fp) if tp + fp else 0.0\n    recall = tp / (tp + fn) if tp + fn else 0.0\n    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0\n    return {&quot;accuracy&quot;: round(accuracy, 3), &quot;precision&quot;: round(precision, 3),\n            &quot;recall&quot;: round(recall, 3), &quot;f1&quot;: round(f1, 3)}\n\nprint(metrics(tp=30, fp=20, fn=10, tn=940))\n# {&#x27;accuracy&#x27;: 0.97, &#x27;precision&#x27;: 0.6, &#x27;recall&#x27;: 0.75, &#x27;f1&#x27;: 0.667}\nprint(metrics(tp=0, fp=0, fn=40, tn=960))\n# {&#x27;accuracy&#x27;: 0.96, &#x27;precision&#x27;: 0.0, &#x27;recall&#x27;: 0.0, &#x27;f1&#x27;: 0.0}  &lt;- the useless 96%</code></pre><p>A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A classifier gives TP=45, FP=15, FN=5, TN=935. Precision and recall?",
+        "choices": [
+          "Precision 0.75, recall 0.90",
+          "Precision 0.90, recall 0.75",
+          "Precision 0.95, recall 0.98",
+          "Precision 0.60, recall 0.45"
+        ],
+        "answerIndex": 0,
+        "rationale": "Precision = 45/(45+15) = 0.75. Recall = 45/(45+5) = 0.90.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "For the same counts, F1 is closest to\u2026",
+        "choices": [
+          "0.98",
+          "0.90",
+          "0.82",
+          "0.50"
+        ],
+        "answerIndex": 2,
+        "rationale": "F1 = 2\u00d70.75\u00d70.90/(0.75+0.90) = 1.35/1.65 \u2248 0.82.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A screening tool for a serious disease will be tuned to favour which metric, and why?",
+        "choices": [
+          "Precision \u2014 false alarms are expensive",
+          "Recall \u2014 a missed case is the catastrophic error; false alarms cost a follow-up test",
+          "Accuracy \u2014 it balances everything",
+          "Training accuracy"
+        ],
+        "answerIndex": 1,
+        "rationale": "When a miss is catastrophic and a false alarm is cheap, recall governs.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why stratify the split for a 2%-positive dataset?",
+        "choices": [
+          "It makes training faster",
+          "It preserves the 2% proportion in every subset, so the test set actually contains enough positives to estimate recall",
+          "It removes the need for a test set",
+          "It balances the features"
+        ],
+        "answerIndex": 1,
+        "rationale": "Without stratification a small class can nearly vanish from the test set.",
+        "type": "recall"
+      },
+      {
+        "prompt": "After tuning prompts against the test set for a week, the team reports its test F1 as the expected production F1. The flaw?",
+        "choices": [
+          "F1 is the wrong metric for prompts",
+          "The test set was used for tuning decisions, so it no longer estimates unseen-data performance; a fresh held-out set is required",
+          "A week is too short to tune",
+          "Production data is always easier"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tuning consumes a test set. Validation tunes; test testifies \u2014 once.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

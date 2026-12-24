@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-infection-02-cleaning-disinfection-sterilization",
+  "moduleSlug": "cosmetology-infection-control-safety",
+  "title": "Cleaning, Disinfection and Sterilization: Levels, Dilutions and Contact Time",
+  "type": "lesson",
+  "durationMinutes": 220,
+  "hourCategory": "Infection Control & Safety",
+  "objectives": [
+    "Distinguish cleaning, sanitizing, disinfection and sterilization and state which level Indiana requires for salon implements",
+    "Mix a quaternary ammonium (quat) disinfectant solution at a stated dilution ratio and calculate the amount of concentrate for a given volume",
+    "Apply label contact time correctly, including why a surface that dries early has not been disinfected"
+  ],
+  "keyTerms": [
+    {
+      "term": "Cleaning",
+      "definition": "Mechanical removal of soil and debris with soap/detergent and water; the required first step before any disinfection, because soil inactivates disinfectants."
+    },
+    {
+      "term": "Disinfection",
+      "definition": "Chemical destruction of most pathogenic organisms on nonporous surfaces, using an EPA-registered disinfectant; the level required for salon implements and surfaces. It does not kill bacterial spores."
+    },
+    {
+      "term": "Sterilization",
+      "definition": "Complete destruction of all microbial life including spores, by autoclave or dry heat; required for implements that penetrate skin in medical settings, not the salon standard for combs and shears."
+    },
+    {
+      "term": "Quaternary ammonium compounds (quats)",
+      "definition": "A common salon disinfectant family, typically mixed at 2 ounces per gallon of water (a 1:64 dilution) with a 10-minute contact time — always confirmed against the actual product label."
+    },
+    {
+      "term": "Contact time",
+      "definition": "The minutes a surface must stay visibly wet with disinfectant for the product to achieve its EPA-registered kill claims; if it dries early, it must be reapplied."
+    },
+    {
+      "term": "EPA registration number",
+      "definition": "The number on a disinfectant label proving federal registration and listing the organisms the product is proven to kill and the surfaces it may be used on."
+    }
+  ],
+  "contentHtml": "<h2>Cleaning, Disinfection and Sterilization: Levels, Dilutions and Contact Time</h2><p>Four words students constantly blur — cleaning, sanitizing, disinfection, sterilization — describe four different levels of decontamination, and the Indiana examination tests the distinctions directly. Cleaning is the physical removal of dirt and debris with soap and water. Sanitizing lowers the number of organisms to a level judged safe. Disinfection, using an EPA-registered chemical, destroys most pathogenic organisms on a nonporous surface but does not kill bacterial spores. Sterilization destroys everything, spores included, and is achieved with an autoclave. For combs, brushes, shears and other nonporous implements, Indiana requires cleaning followed by disinfection; sterilization is the medical standard for instruments that enter the body, and claiming your salon 'sterilizes' its combs is both inaccurate and a favorite examination trap.</p><p>Order matters because chemistry matters: a disinfectant sprayed onto a comb still carrying hair and product film is inactivated by that soil load and never reaches the surface. So the sequence is always clean first — wash with soap and water, rinse, dry — then disinfect. For immersion disinfectants such as quats, the classic salon dilution is 2 ounces of concentrate per gallon of water, a 1:64 ratio, with a 10-minute immersion contact time. Do the arithmetic rather than eyeballing: a half-gallon (64 oz) of working solution at 1:64 takes 1 ounce of concentrate; a quart (32 oz) takes half an ounce. Too weak and the solution cannot deliver its registered kill claims; too strong and you add skin and respiratory irritation and cost without adding kill. Working solutions are mixed fresh according to the label — commonly daily for quat jars — dated, and discarded when cloudy or contaminated.</p><p>Contact time is the second number students lose. A disinfectant only works while the surface stays visibly wet for the full label time — 10 minutes for most quat solutions and many sprays. A counter wiped with disinfectant that dries in 90 seconds has been wetted, not disinfected; reapply so the surface remains wet for the full count. The same discipline applies to immersion: implements must be fully submerged, with hinges open, for the entire contact time, then removed with clean tongs or gloved hands, rinsed if the label requires it, dried with a clean towel, and stored in a closed, clean, dry container — never loose on a counter and never in the disinfectant jar, which is a working solution, not storage.</p><p>Two more label facts carry examination weight. First, only products with an EPA registration number and hospital-level claims against the organisms of concern — including bloodborne pathogens where blood contact is possible — belong in salon disinfection. Household cleaners are not disinfectants. Second, porous items cannot be disinfected: a wooden-handled brush that cannot be fully immersed and cleaned, a pumice stone, an emery board, a toe separator — if it is porous or single-use by design and it touched a client, it is discarded, not 'disinfected.' When in doubt, the label and the nonporous test decide: if you cannot clean it and fully wet every surface for the full contact time, it does not go to the next client.</p><h3>Procedure — work through it in this order</h3><ol><li>Read the EPA label of the disinfectant in front of you: record the registration number, the dilution ratio, and the contact time before you mix anything.</li><li>Calculate your batch: at 1:64, ounces of concentrate = total ounces of solution ÷ 64. Measure with a graduated measure, never by eye.</li><li>Wash implements with soap and water, rinse and dry them fully — cleaning always precedes disinfection.</li><li>Immerse implements completely, hinges open, and start a timer for the full label contact time (10 minutes for a standard quat solution).</li><li>Remove with clean tongs, rinse if the label directs, dry with a clean towel, and store in a closed clean container. Log the solution change date.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A quat concentrate is labeled 1:64. How much concentrate is needed to mix 32 ounces (one quart) of working solution?",
+        "choices": [
+          "2 ounces",
+          "1 ounce",
+          "0.5 ounce",
+          "4 ounces"
+        ],
+        "answerIndex": 2,
+        "rationale": "32 ÷ 64 = 0.5 ounce of concentrate, with water added to make 32 ounces total.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "You spray a countertop with disinfectant at 2:00 p.m. The label contact time is 10 minutes, but the surface is dry by 2:02. What is the correct conclusion?",
+        "choices": [
+          "The surface is disinfected because the strongest action happens first",
+          "The surface has not been disinfected; disinfectant must keep the surface visibly wet for the full 10 minutes, so reapply",
+          "The surface is sanitized, which is the same level",
+          "Add the two wet minutes to the next cleaning"
+        ],
+        "answerIndex": 1,
+        "rationale": "Contact time means continuously wet for the full label period. A surface that dries early must be re-wetted and the time restarted.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement about sterilization in the salon is correct?",
+        "choices": [
+          "Salon implements must be sterilized in an autoclave between clients",
+          "Disinfection is the required level for nonporous salon implements; sterilization destroys spores as well and is the medical standard for penetrating instruments",
+          "Disinfection kills more organisms than sterilization",
+          "A UV cabinet sterilizes implements"
+        ],
+        "answerIndex": 1,
+        "rationale": "Indiana requires cleaning plus disinfection for implements. Sterilization is a higher level, aimed at spores, and UV cabinets store — they do not sterilize.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why must an implement be washed with soap and water before it goes into the disinfectant jar?",
+        "choices": [
+          "To warm the implement so the disinfectant works faster",
+          "Soil and debris inactivate disinfectants and shield organisms; disinfection cannot substitute for cleaning",
+          "The label requires implements to be wet",
+          "It is only a courtesy step and can be skipped when busy"
+        ],
+        "answerIndex": 1,
+        "rationale": "Organic soil inactivates disinfectant chemistry and protects organisms from contact. Cleaning first is a chemical necessity, not a preference.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which item may NOT be disinfected and reused on the next client?",
+        "choices": [
+          "A metal comb",
+          "Plastic-handled shears with a smooth nonporous surface",
+          "A porous emery board used on a client",
+          "A nonporous clipper guard"
+        ],
+        "answerIndex": 2,
+        "rationale": "Porous items cannot be cleaned and fully disinfected; single-use porous items are discarded after one client.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

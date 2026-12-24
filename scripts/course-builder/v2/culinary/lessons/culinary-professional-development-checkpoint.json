@@ -1,0 +1,165 @@
+{
+  "slug": "culinary-professional-development-checkpoint",
+  "moduleSlug": "culinary-professional-development",
+  "title": "Professional Development & Certification Review — Module Checkpoint",
+  "type": "checkpoint",
+  "durationMinutes": 300,
+  "hourCategory": "Professional Development & Certification Review",
+  "objectives": [
+    "Demonstrate consolidated command of Professional Development & Certification Review across all of the module's lessons",
+    "Apply the module's temperatures, dimensions, ratios and standards under checkpoint conditions",
+    "Identify personal gaps in this module and record a correction plan in the station log"
+  ],
+  "keyTerms": [
+    {
+      "term": "Stage (stahj)",
+      "definition": "A working trial or short unpaid/low-paid trial shift by which kitchens evaluate a cook and a cook evaluates a kitchen; its terms should be agreed in advance."
+    },
+    {
+      "term": "Knife roll standard",
+      "definition": "The professional's kit: chef's knife, paring, serrated, boning, steel, peeler, thermometer, tweezers and spoons — maintained, sharp and clean."
+    },
+    {
+      "term": "Professional communication",
+      "definition": "Call-backs, called 86s, early help requests and written hand-offs — the brigade's communication system treated as a personal standard, not a house rule."
+    },
+    {
+      "term": "Portfolio evidence",
+      "definition": "Station logs, yield records, photographs of plated work and certifications — documented proof of competence assembled during training."
+    },
+    {
+      "term": "Career ladder",
+      "definition": "Prep cook → line cook → station chef (chef de partie) → sous chef → executive chef, with pastry and garde manger as parallel tracks."
+    },
+    {
+      "term": "ServSafe Food Protection Manager",
+      "definition": "The National Restaurant Association certification this program targets — examination proctored, certification valid 5 years."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint closes the Professional Development & Certification Review module. It is taken under supervised conditions and draws on every lesson in the module; a passing score is 80 percent, and any missed standard is re-studied and re-checked with the instructor before the next module's lab work begins. The checkpoint does not replace the instructor's in-person sign-off on your station logs — it verifies the knowledge those sign-offs rest on.</p><p>Module review: Professionalism, Career Portfolio and the Working Kitchen: Professionalism in a kitchen is visible in the first ninety seconds: the uniform complete and clean, the knife roll stocked with sharp, maintained tools, the thermometer in the pocket, the station read before the first t. ServSafe Manager Review and Certification Preparation: This review lesson is the program's food-safety knowledge drawn into one place, because the ServSafe Manager examination does not test modules — it tests the whole system at once. The architecture to hold in mind: hazard.</p><p>Before you begin, rebuild the module's key numbers from memory — temperatures, dimensions, ratios and times — and compare them against your station log. Answer from the standards, show calculation work where a question asks for it, and record your result and your correction plan in the workbook section for this checkpoint.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Professional Development & Certification Review checkpoint: Which term is defined as follows? \"Hazard Analysis and Critical Control Points — the preventive system: identify hazards, set critical limits at control points, monitor, correct, verify, document.\"",
+        "choices": [
+          "HACCP",
+          "ServSafe Food Protection Manager",
+          "Portfolio evidence",
+          "Active managerial control"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of HACCP in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Professional Development & Certification Review checkpoint: Which term is defined as follows? \"The FDA's model code on which state and local food regulations — and most ServSafe examination content — are based.\"",
+        "choices": [
+          "Critical limit",
+          "Food Code",
+          "Examination standard",
+          "Stage (stahj)"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Food Code in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Professional Development & Certification Review checkpoint: Which term is defined as follows? \"Call-backs, called 86s, early help requests and written hand-offs — the brigade's communication system treated as a personal standard, not a house rule.\"",
+        "choices": [
+          "HACCP",
+          "Critical limit",
+          "Active managerial control",
+          "Professional communication"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Professional communication in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Professional Development & Certification Review checkpoint: Which term is defined as follows? \"The person in charge's proactive system of policies, training and monitoring that prevents foodborne illness rather than reacting to it.\"",
+        "choices": [
+          "Portfolio evidence",
+          "Food Code",
+          "Professional communication",
+          "Active managerial control"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Active managerial control in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Professional Development & Certification Review checkpoint: Which term is defined as follows? \"A working trial or short unpaid/low-paid trial shift by which kitchens evaluate a cook and a cook evaluates a kitchen; its terms should be agreed in advance.\"",
+        "choices": [
+          "Active managerial control",
+          "Food Code",
+          "Stage (stahj)",
+          "Professional communication"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Stage (stahj) in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Professional Development & Certification Review checkpoint: Which term is defined as follows? \"The manager examination is proctored and closed-book; a passing score is set by the certifying body — prepare to the standards, not to rumors of the test.\"",
+        "choices": [
+          "Stage (stahj)",
+          "Examination standard",
+          "ServSafe Food Protection Manager",
+          "Active managerial control"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Examination standard in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Professional Development & Certification Review checkpoint: Which term is defined as follows? \"The National Restaurant Association certification this program targets — examination proctored, certification valid 5 years.\"",
+        "choices": [
+          "Knife roll standard",
+          "HACCP",
+          "Stage (stahj)",
+          "ServSafe Food Protection Manager"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of ServSafe Food Protection Manager in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Professional Development & Certification Review checkpoint: Which term is defined as follows? \"The measurable boundary at a control point — a temperature, a time, a pH — that separates safe from unsafe.\"",
+        "choices": [
+          "HACCP",
+          "Career ladder",
+          "Knife roll standard",
+          "Critical limit"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Critical limit in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Professional Development & Certification Review checkpoint: Which term is defined as follows? \"Prep cook → line cook → station chef (chef de partie) → sous chef → executive chef, with pastry and garde manger as parallel tracks.\"",
+        "choices": [
+          "Stage (stahj)",
+          "Examination standard",
+          "Career ladder",
+          "Portfolio evidence"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Career ladder in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Professional Development & Certification Review checkpoint: Which term is defined as follows? \"The professional's kit: chef's knife, paring, serrated, boning, steel, peeler, thermometer, tweezers and spoons — maintained, sharp and clean.\"",
+        "choices": [
+          "Knife roll standard",
+          "Portfolio evidence",
+          "ServSafe Food Protection Manager",
+          "Examination standard"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Knife roll standard in this program.",
+        "type": "recall"
+      }
+    ]
+  }
+}

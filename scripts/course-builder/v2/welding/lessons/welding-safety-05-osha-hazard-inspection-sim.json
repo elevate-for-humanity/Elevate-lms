@@ -1,0 +1,109 @@
+{
+  "slug": "welding-safety-05-osha-hazard-inspection-sim",
+  "moduleSlug": "welding-safety-ppe",
+  "title": "Simulation: OSHA Hazard Inspection Lab",
+  "type": "simulation",
+  "durationMinutes": 240,
+  "objectives": [
+    "Conduct a systematic booth inspection and rank hazards by severity",
+    "Match each observed hazard to the OSHA rule or shop standard it violates",
+    "Decide which hazards stop work immediately and which are corrected and logged"
+  ],
+  "keyTerms": [
+    {
+      "term": "Hazard recognition",
+      "definition": "The disciplined scan of a work area for conditions that can injure — before work starts, not after an incident."
+    },
+    {
+      "term": "Stop-work authority",
+      "definition": "Every worker's right and duty to halt work on seeing an imminent-danger condition, without needing permission."
+    },
+    {
+      "term": "Severity ranking",
+      "definition": "Ordering hazards by likely harm: imminent danger first, then serious, then other-than-serious housekeeping items."
+    },
+    {
+      "term": "Near miss",
+      "definition": "An event that could have caused injury but did not; logged and corrected like an incident."
+    },
+    {
+      "term": "Lockout/tagout",
+      "definition": "Isolating and locking a machine's energy source during repair so it cannot be restarted (1910.147)."
+    },
+    {
+      "term": "SDS",
+      "definition": "Safety Data Sheet — the standardized document describing a chemical product's hazards, PPE, and first aid."
+    }
+  ],
+  "contentHtml": "<p>This simulation puts you in the inspector's boots. You will walk a virtual welding shop — booths, cylinder storage, cutting area, and a confined-space job being set up — and identify hazards, rank them, and choose the corrective action for each. The scenarios are built from the real rules you have studied: the 35-foot combustible rule, the 30-minute fire watch, shade selection by process and amperage, extraction-arm placement at 12–18 inches, cylinder chaining and oxygen/fuel-gas separation, work-lead placement, and confined-space atmospheric limits (oxygen 19.5–23.5%, flammables under 10% LEL).</p>\n<p><strong>How to work the inspection:</strong></p>\n<ol>\n<li><strong>Scan in a fixed order</strong> — overhead (crane loads, hanging leads), eye level (booths, screens, PPE in use), floor (cables, slag, combustibles, tripping hazards), then storage (cylinders, chemicals, SDS station). A fixed order is what keeps you from seeing only the hazard you expected.</li>\n<li><strong>Classify each finding:</strong> imminent danger (stop work now — e.g., welding beside an unshielded solvent tank, a frayed stinger cable in use), serious (correct before the next arc — extraction arm parked two feet too far, fire watch absent), or housekeeping/other (log and correct this shift — leads across a walkway without a ramp).</li>\n<li><strong>Name the rule</strong> each hazard breaks. \"That looks wrong\" is not an inspection finding; \"fuel-gas and oxygen cylinders stored together without the 20-foot separation or rated barrier required by 1910.253(b)(4)\" is.</li>\n<li><strong>Verify the fix,</strong> not the promise. A corrected hazard is one you re-inspect.</li>\n</ol>\n<p>Your score in the simulation reflects both detection and judgment: stopping work for a housekeeping item costs the crew as surely as waving through an imminent danger costs a person. When you finish, compare your findings against the module's earlier lessons — every scenario item traces to a rule in Lessons 1–4, and the checkpoint that follows will test the same judgment on paper.</p><p>Work the scenarios in the order presented and do not rush the classification step: in the field, the difference between a stopped job and a corrected job is usually a ranking decision, not a detection failure. If you miss an item, the debrief names the rule it came from — write it down; those personal misses are the highest-value study list this module produces.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "During an inspection you find a welder about to strike an arc 10 feet from an open solvent parts-washer. This is classified as:",
+        "choices": [
+          "Housekeeping — log it",
+          "Imminent danger — stop work immediately",
+          "Other-than-serious — correct this week",
+          "Acceptable if he is careful"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hot work beside open flammable solvent is imminent danger: stop work, then correct.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Oxygen and fuel-gas cylinders stored together must be separated by:",
+        "choices": [
+          "5 feet, no barrier needed",
+          "20 feet, or a 5-foot barrier with a 30-minute fire rating",
+          "They may never be in the same building",
+          "A chain is sufficient separation"
+        ],
+        "answerIndex": 1,
+        "rationale": "1910.253(b)(4): oxygen and fuel-gas in storage are separated by 20 feet or a noncombustible barrier at least 5 feet high with a 30-minute fire-resistance rating.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which finding is a 'correct before the next arc' serious item rather than imminent danger?",
+        "choices": [
+          "Frayed stinger cable in use",
+          "Extraction arm parked 3 feet from the work area with the booth otherwise compliant",
+          "Welding inside a tank with no atmospheric test",
+          "Arc struck on a gas cylinder"
+        ],
+        "answerIndex": 1,
+        "rationale": "A mispositioned extraction arm is serious and must be fixed before welding resumes, but it is not the immediate lethal threat the other three are.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A near miss (a dropped cylinder that did not rupture) should be:",
+        "choices": [
+          "Forgotten — no harm done",
+          "Logged and corrected like an incident, because the same setup can repeat with a worse outcome",
+          "Mentioned only if a supervisor asks",
+          "Handled by the worker alone"
+        ],
+        "answerIndex": 1,
+        "rationale": "Near misses are free lessons: log them and fix the condition before the repeat event injures someone.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The fixed inspection scan order taught in this lesson is:",
+        "choices": [
+          "Floor, storage, overhead, eye level",
+          "Overhead, eye level, floor, storage",
+          "Start wherever the last accident was",
+          "PPE first, then nothing else matters"
+        ],
+        "answerIndex": 1,
+        "rationale": "Overhead → eye level → floor → storage keeps the scan systematic so hazards are not missed.",
+        "type": "recall"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "scenario-sim",
+    "simId": "osha-hazard-inspection-lab"
+  },
+  "hourCategory": "Welding Safety & PPE (OSHA, Fumes, Electrical)"
+}

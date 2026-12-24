@@ -1,0 +1,105 @@
+{
+  "slug": "culinary-knife-skills-02-classic-cuts-dimensions",
+  "moduleSlug": "culinary-knife-skills-fundamentals",
+  "title": "Classic Cuts to Dimension",
+  "type": "lesson",
+  "durationMinutes": 1800,
+  "hourCategory": "Knife Skills & Kitchen Fundamentals",
+  "objectives": [
+    "Produce julienne, bâtonnet, brunoise, small/medium dice and chiffonade to their standard dimensions",
+    "Square and trim product before cutting so finished pieces are uniform, and manage trim as a costed by-product",
+    "Judge your own cuts against the dimension standard with a ruler before instructor review"
+  ],
+  "keyTerms": [
+    {
+      "term": "Julienne",
+      "definition": "A matchstick cut 1/8 inch × 1/8 inch × 2 inches; the fine julienne is 1/16 inch square."
+    },
+    {
+      "term": "Bâtonnet",
+      "definition": "A stick cut 1/4 inch × 1/4 inch × 2 to 2 1/2 inches — the parent cut of the small dice and the classic fry cut."
+    },
+    {
+      "term": "Brunoise",
+      "definition": "A 1/8-inch cube, produced by cross-cutting julienne; the fine brunoise (1/16 inch) comes from fine julienne."
+    },
+    {
+      "term": "Dice (small, medium, large)",
+      "definition": "Cubes of 1/4 inch (small), 1/2 inch (medium) and 3/4 inch (large), each produced from the matching stick cut."
+    },
+    {
+      "term": "Chiffonade",
+      "definition": "Leafy herbs or greens stacked, rolled tightly and sliced into fine ribbons, classically 1/16 to 1/8 inch wide."
+    },
+    {
+      "term": "Paysanne",
+      "definition": "A thin, tile-like cut — 1/2 inch × 1/2 inch × 1/8 inch — cut to the shape of the product rather than squared."
+    }
+  ],
+  "contentHtml": "<p>Uniform cuts are not decoration. Pieces of the same size cook at the same rate, season evenly, and present as professional work; a board of mixed sizes is a pan of mixed doneness. Every classic cut follows the same construction: stabilize, square, slab, stick, cube. You first give the product flat faces — trimming a carrot or potato into a rectangular block — then slice the block into slabs of the target thickness, the slabs into sticks of the target width and length, and the sticks, gathered and aligned, into cubes of the target size. The dimensions are the recipe: julienne is 1/8 × 1/8 × 2 inches; bâtonnet is 1/4 × 1/4 × 2 to 2 1/2 inches; small dice is a 1/4-inch cube cut from bâtonnet; medium dice a 1/2-inch cube; large dice 3/4 inch. Brunoise, the 1/8-inch cube, is simply julienne cross-cut, which is why the sequence matters — you cannot cube what you have not first sticked accurately. Trim is not waste by definition: squared-off trimmings go to stock, soup or purée, and a cook who throws away 30 percent of every product to get perfect cubes has misunderstood the economics. The standard is accuracy with the whole product accounted for.</p><h3>Scope and supervision</h3><p>Nothing in this program certifies you to cook for the public on the strength of an online lesson. Competencies in this course are signed off in person, at the station, by the program chef instructor, after repeated supervised practice. This lesson gives you the language, the numbers, and the sequence so your lab time is spent cooking instead of guessing. Read it before the lab, bring your station log, and expect to be corrected — correction at the bench is how cooks are made, and it is recorded as progress, not failure.</p><h3>Procedure — step by step</h3><ol><li>Stabilize and square the product: cut flat faces until you hold a rectangular block; reserve trim in a labeled pan for stock or soup.</li><li>Slice slabs at the target thickness — 1/8 inch for julienne work, 1/4 inch for bâtonnet — keeping the guide-hand knuckles as your thickness gauge.</li><li>Stack slabs aligned and cut sticks to the same width, 2 to 2 1/2 inches long; check the first three sticks with the ruler before cutting the batch.</li><li>Gather sticks into a tight, aligned bundle and cross-cut into cubes: 1/8-inch intervals turn julienne into brunoise, 1/4-inch intervals turn bâtonnet into small dice.</li><li>For chiffonade, stack leaves, roll them into a tight cylinder and slice ribbons 1/16 to 1/8 inch wide; cut once, at service, because ribboned basil blackens within the hour.</li><li>For round products — onions, potatoes — halve first for a flat base, then follow the product&#x27;s own structure: onion dice come from radial cuts that respect the layers, not from forcing a block.</li><li>Present a sample row of each cut on the board for measurement before the batch is committed to a pan.</li></ol><h3>The numbers that govern this work</h3><p>The dimension table you are held to: fine julienne 1/16 × 1/16 × 2 in; julienne 1/8 × 1/8 × 2 in; bâtonnet 1/4 × 1/4 × 2–2 1/2 in; brunoise 1/8-in cube; fine brunoise 1/16-in cube; small dice 1/4 in; medium dice 1/2 in; large dice 3/4 in; paysanne 1/2 × 1/2 × 1/8 in. Tolerance in this program is one grade: a brunoise batch whose cubes run to 3/16 inch is julienne-cut-to-cube at the wrong size and will be reclassified, not passed. Yield reality: squaring a #1 russet typically costs 15–25 percent to trim, which is recovered in stock; a cook producing over 30 percent trim is cutting the block too small to begin with.</p><h3>Common errors and how a chef corrects them</h3><p>The failures are consistent: sticks that taper because the slab angle drifted, cubes that vary because the bundle was not aligned before cross-cutting, and the 'close enough' batch that was never measured. Taper comes from the knife not staying vertical — watch the blade against the knuckle plane, not the product. Misalignment is fixed by tapping the bundle square against the board edge before the cross-cut, every time. And the deepest error is skipping the ruler because the cuts 'look right': in this program your eye is trained by the ruler, not instead of it. Measure the first pieces of every batch, adjust, then work.</p><h3>Supervised lab assignment</h3><p>In the supervised lab you will cut a weighed set of carrots and potatoes into julienne, bâtonnet, brunoise and small and medium dice, present sample rows for measurement, and weigh and log your trim and its destination. Your instructor measures with the same ruler and records accuracy percentages in your station log; the passing standard is a full set within one grade of target dimension.</p><p>Before you leave the station, complete the workbook section for Classic Cuts to Dimension, record every temperature, weight, and time the assignment asks for, and present the station log to your instructor for sign-off. Work that is not logged did not happen; work that is not signed was not verified.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Brunoise is produced by:",
+        "choices": [
+          "Dicing a potato at 1/4 inch",
+          "Cross-cutting julienne (1/8-inch sticks) at 1/8-inch intervals",
+          "Rolling leaves and slicing ribbons",
+          "Cutting bâtonnet in half"
+        ],
+        "answerIndex": 1,
+        "rationale": "Brunoise is the 1/8-inch cube that results from cross-cutting julienne sticks.",
+        "type": "recall"
+      },
+      {
+        "prompt": "What are the correct dimensions of a bâtonnet?",
+        "choices": [
+          "1/8 × 1/8 × 2 inches",
+          "1/4 × 1/4 × 2 to 2 1/2 inches",
+          "1/2 × 1/2 × 1/8 inch",
+          "3/4-inch cube"
+        ],
+        "answerIndex": 1,
+        "rationale": "Bâtonnet: 1/4 inch square, 2 to 2 1/2 inches long — the parent of the small dice.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A batch of 'brunoise' measures mostly 3/16 inch. Under this program's standard it is:",
+        "choices": [
+          "Passed — close enough",
+          "Reclassified as off-standard; tolerance is one grade and 3/16 exceeds the 1/8-inch target",
+          "Brunoise if it tastes fine",
+          "Fine for soup only if hidden"
+        ],
+        "answerIndex": 1,
+        "rationale": "Dimensions are the standard; product outside one grade of target is reclassified and the technique corrected.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Chiffonade is the correct cut for:",
+        "choices": [
+          "Carrots for mirepoix",
+          "Basil leaves for a garnish, cut at service",
+          "Potatoes for fries",
+          "Onions for French onion soup"
+        ],
+        "answerIndex": 1,
+        "rationale": "Chiffonade = fine ribbons of stacked, rolled leaves; basil is cut at service because it blackens.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Squaring trim from your dice work should be:",
+        "choices": [
+          "Discarded immediately to keep the board clean",
+          "Reserved, labeled, and routed to stock, soup or purée",
+          "Left unrefrigerated for the next shift",
+          "Counted as part of your finished yield"
+        ],
+        "answerIndex": 1,
+        "rationale": "Trim is a costed by-product: typically 15–25 percent, recovered through stock and soup production.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

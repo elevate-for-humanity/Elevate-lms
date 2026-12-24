@@ -1,0 +1,161 @@
+{
+  "slug": "hvac-epa-checkpoint",
+  "moduleSlug": "hvac-epa-608-certification-preparation",
+  "title": "Checkpoint: EPA 608 Certification Preparation",
+  "type": "checkpoint",
+  "durationMinutes": 240,
+  "hourCategory": "EPA 608 Certification Preparation",
+  "objectives": [
+    "Demonstrate fluency across Core, Type I, Type II, and Type III high-yield material",
+    "Score at least 80%; review the lesson behind any missed question before retaking",
+    "Name the governing EPA type from an appliance description before selecting the recovery figure that applies"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A module gate of at least 10 questions drawn from the whole module; 80% is required to proceed."
+    },
+    {
+      "term": "High-yield table",
+      "definition": "The consolidated numbers — percentages, endpoints, dates, thresholds — that the EPA exam samples across all types."
+    },
+    {
+      "term": "Type I figure",
+      "definition": "90% recovery with the compressor running, 80% without, for factory-sealed appliances of 5 lb or less."
+    },
+    {
+      "term": "Type II endpoint",
+      "definition": "0 psig under 200 lb and 10 inHg vacuum at 200 lb or more, with modern recovery equipment."
+    },
+    {
+      "term": "Type III endpoint",
+      "definition": "25 inHg vacuum for recovery; 25 mm Hg absolute for evacuation after major maintenance."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint samples the whole EPA 608 module the way the real exam samples it: Core science and law, Type I sealed-appliance percentages, Type II endpoints and leak repair, and Type III vacuum-machine rules, without labels announcing which type a question belongs to. The proctored exam Elevate administers works the same way. Below 80%, return to the lesson behind each miss — the final module's timed review assumes this material is already in place.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Knowingly venting refrigerant during service has been prohibited since:",
+        "choices": [
+          "1987",
+          "July 1, 1992",
+          "November 15, 1993",
+          "2020"
+        ],
+        "answerIndex": 1,
+        "rationale": "July 1, 1992.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Small appliance recovery, compressor RUNNING, modern equipment:",
+        "choices": [
+          "80%",
+          "90%",
+          "0 psig",
+          "25 inHg"
+        ],
+        "answerIndex": 1,
+        "rationale": "90% running / 80% not running.",
+        "type": "recall"
+      },
+      {
+        "prompt": "High-pressure appliance, 220 lb charge, modern equipment — recover to:",
+        "choices": [
+          "0 psig",
+          "10 inHg vacuum",
+          "4 inHg",
+          "90%"
+        ],
+        "answerIndex": 1,
+        "rationale": "200 lb or more: 10 inHg.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Low-pressure appliance recovery endpoint, modern equipment:",
+        "choices": [
+          "0 psig",
+          "10 inHg",
+          "25 inHg vacuum",
+          "15 psig"
+        ],
+        "answerIndex": 2,
+        "rationale": "Type III: 25 inHg.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The leak-rate formula is:",
+        "choices": [
+          "(charge ÷ added) × 100",
+          "(lb added ÷ full charge) × (365 ÷ days) × 100",
+          "lb added × days ÷ 365",
+          "added ÷ days × 10"
+        ],
+        "answerIndex": 1,
+        "rationale": "The annualized rate formula from Core.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Comfort-cooling leak-repair threshold at 50+ lb is:",
+        "choices": [
+          "30%",
+          "20%",
+          "10%",
+          "50%"
+        ],
+        "answerIndex": 2,
+        "rationale": "10% comfort cooling; 20% commercial; 30% industrial.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Refrigerant may be sold to a new owner only if it is:",
+        "choices": [
+          "Recovered",
+          "Recycled",
+          "Reclaimed to AHRI 700 or new",
+          "In a labeled cylinder"
+        ],
+        "answerIndex": 2,
+        "rationale": "Reclaim is the resale standard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Recovery cylinders are filled to at most:",
+        "choices": [
+          "100%",
+          "80%",
+          "60%",
+          "95%"
+        ],
+        "answerIndex": 1,
+        "rationale": "80% — hydrostatic protection.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Nitrogen leak-testing a low-pressure chiller is capped at:",
+        "choices": [
+          "10 psig",
+          "150 psig",
+          "15 psig exactly",
+          "50 psig"
+        ],
+        "answerIndex": 0,
+        "rationale": "10 psig; the disc relieves at ~15 psig.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Records of refrigerant additions and leak repairs are kept for:",
+        "choices": [
+          "1 year",
+          "3 years",
+          "5 years",
+          "Until disposal only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Three years.",
+        "type": "recall"
+      }
+    ]
+  }
+}

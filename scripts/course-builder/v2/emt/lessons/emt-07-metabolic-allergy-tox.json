@@ -1,0 +1,105 @@
+{
+  "slug": "emt-07-metabolic-allergy-tox",
+  "moduleSlug": "emt-medical-emergencies",
+  "title": "Endocrine, Allergic, and Toxicologic Emergencies",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "hourCategory": "Medical Emergencies",
+  "objectives": [
+    "Manage hypoglycemia and recognize hyperglycemic crises (DKA and HHNS) by presentation.",
+    "Recognize and treat anaphylaxis with epinephrine as the first-line drug.",
+    "Assess and manage common poisonings and overdoses, including opioids, alcohol, and carbon monoxide."
+  ],
+  "keyTerms": [
+    {
+      "term": "Hypoglycemia",
+      "definition": "Blood glucose under 70 mg/dL; the brain's only fuel is glucose, so signs are neurologic: confusion, combativeness, seizure, coma \u2014 treated with 15 g oral glucose if the patient can swallow."
+    },
+    {
+      "term": "Diabetic ketoacidosis (DKA)",
+      "definition": "Insulin absence causing hyperglycemia, ketones, acidosis, dehydration, and Kussmaul respirations (deep, rapid breathing blowing off CO\u2082); typically type 1, evolving over hours to days."
+    },
+    {
+      "term": "Anaphylaxis",
+      "definition": "A severe systemic allergic reaction with airway swelling, bronchospasm, and vasodilatory shock; epinephrine is the only first-line treatment \u2014 antihistamines never substitute."
+    },
+    {
+      "term": "Toxidrome",
+      "definition": "A pattern of signs pointing to a poison class: opioid (pinpoint pupils, respiratory depression, coma), sympathomimetic (agitation, tachycardia, hyperthermia), anticholinergic, cholinergic."
+    },
+    {
+      "term": "Poison control",
+      "definition": "The national consultation resource (1-800-222-1222) for poisoning management guidance to clinicians and the public."
+    },
+    {
+      "term": "Carbon monoxide poisoning",
+      "definition": "CO binds hemoglobin ~200\u00d7 more strongly than oxygen, causing headache, confusion, and collapse with a falsely normal SpO\u2082 \u2014 treated with high-flow oxygen and scene safety."
+    }
+  ],
+  "contentHtml": "<p>Three systems, one theme: chemistry gone wrong, presenting through the brain and the airway. This lesson covers the diabetic emergencies, the allergic emergency, and the poisoned patient.</p>\n<p><strong>Diabetes.</strong> The EMT's diabetic call is usually <em>hypoglycemia</em>: insulin or oral agents plus missed food, exercise, or alcohol drive glucose under 70 mg/dL, and the glucose-starved brain produces the sympathetic warning (sweaty, shaky, tachycardic, anxious) and then neuroglycopenic signs (confusion, slurred speech, combativeness, seizure, coma). Treatment: confirm with the meter, give <strong>15 g oral glucose</strong> if the patient can swallow and protect the airway, recheck in 10\u201315 minutes, repeat per protocol, and transport \u2014 long-acting insulin and sulfonylurea overdoses relapse for hours. The unconscious hypoglycemic gets nothing by mouth: ALS gives IV dextrose or glucagon; your care is airway, positioning, and speed. <em>Hyperglycemic crises</em> are the slow mirror: DKA (type 1, glucose often 300\u2013600+, ketones, abdominal pain, vomiting, dehydration, and Kussmaul breathing \u2014 deep and rapid as the body blows off acid) and HHNS (type 2, glucose sometimes over 1,000, profound dehydration, no ketones). Both are hospital-fluid-and-insulin emergencies; EMT care is airway, oxygen as needed, and transport, with shock care for the depleted volume picture.</p>\n<p><strong>Anaphylaxis.</strong> An allergen (foods \u2014 peanuts, shellfish; stings; medications; latex) triggers systemic mediator release: skin signs (hives, flushing, swelling) plus the killers \u2014 airway edema, bronchospasm, and vasodilatory shock. Biphasic reactions recur hours later, which is why every anaphylaxis patient is transported even after a beautiful response. Treatment is one drug, early: <strong>epinephrine 0.3 mg IM (adult) / 0.15 mg (child)</strong> into the lateral thigh, repeated every 5\u201315 minutes per protocol while signs persist. Antihistamines and steroids are hospital adjuncts that do not open airways or restore pressure \u2014 never let them delay epinephrine. Position the hypotensive patient supine with legs elevated; the patient who sits up or stands suddenly in anaphylaxis can arrest from an empty venous system. Oxygen, ventilation support, ALS, and rapid transport complete the care.</p>\n<p><strong>Toxicology.</strong> Work the pattern (toxidrome) and the ABCs; identify the agent, amount, time, and route, and bring containers. <em>Opioids</em>: the triad of coma, pinpoint pupils, and respiratory depression \u2014 ventilate first, then naloxone titrated to breathing (Module 5). <em>Alcohol</em>: intoxication plus withdrawal (tremors, hallucinations, seizures, delirium tremens at 48\u201396 hours \u2014 potentially fatal) \u2014 and remember alcohol's role as the great confounder of Module 7's altered patients. <em>Carbon monoxide</em>: the silent scene risk \u2014 multiple patients or a family with simultaneous headache and nausea in winter is CO until proven otherwise; your safety first (do not become the next patient), high-flow oxygen for everyone, and fire-department meters confirm it. <em>Sympathomimetics</em> (cocaine, methamphetamine): agitation, hyperthermia, tachycardia \u2014 calm environment, ALS sedation territory, cooling for dangerous hyperthermia. <em>Organophosphates</em> (pesticides): the cholinergic flood \u2014 SLUDGE signs (salivation, lacrimation, urination, defecation, GI cramping, emesis) with pinpoint pupils and bronchospasm; decontamination protects you before care. Call poison control (1-800-222-1222) early for guidance, never induce vomiting, and give activated charcoal only on medical direction where protocols still carry it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The hypoglycemic patient who is alert and swallowing normally receives:",
+        "choices": [
+          "Insulin from his own pen",
+          "15 g oral glucose, recheck in 10\u201315 minutes",
+          "Nothing; he will recover",
+          "Oral glucose only if glucose is under 40"
+        ],
+        "answerIndex": 1,
+        "rationale": "15 g oral glucose for the conscious, swallowing hypoglycemic patient; recheck and repeat per protocol.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Kussmaul respirations \u2014 deep and rapid \u2014 are the body's compensation in:",
+        "choices": [
+          "Hypoglycemia",
+          "Diabetic ketoacidosis, blowing off CO\u2082 to fight acidosis",
+          "Anaphylaxis",
+          "Opioid overdose"
+        ],
+        "answerIndex": 1,
+        "rationale": "DKA's metabolic acidosis drives deep, rapid breathing to exhale acid as CO\u2082.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The first-line drug for anaphylaxis is:",
+        "choices": [
+          "Oral antihistamine",
+          "Epinephrine IM into the lateral thigh",
+          "Albuterol",
+          "IV steroids"
+        ],
+        "answerIndex": 1,
+        "rationale": "Epinephrine is the only first-line anaphylaxis treatment. Antihistamines and steroids are adjuncts that never replace or precede it.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A family of four all have headaches and nausea on a winter morning; the furnace has been running. You suspect ___ and your first priority is ___:",
+        "choices": [
+          "Influenza; start IV fluids",
+          "Carbon monoxide; scene safety \u2014 do not enter until the atmosphere is cleared by fire resources",
+          "Food poisoning; induce vomiting",
+          "Hypoglycemia; give everyone glucose"
+        ],
+        "answerIndex": 1,
+        "rationale": "Simultaneous illness in a household with combustion appliances is CO until proven otherwise. Rescuer safety comes first; treatment is high-flow oxygen.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The opioid toxidrome triad is:",
+        "choices": [
+          "Dilated pupils, agitation, hyperthermia",
+          "Coma, pinpoint pupils, respiratory depression",
+          "Salivation, lacrimation, urination (SLUDGE)",
+          "Dry skin, flushed, delirious"
+        ],
+        "answerIndex": 1,
+        "rationale": "Opioids: CNS depression, miosis, and respiratory depression. Ventilate first, then naloxone to breathing.",
+        "type": "recall"
+      }
+    ]
+  }
+}

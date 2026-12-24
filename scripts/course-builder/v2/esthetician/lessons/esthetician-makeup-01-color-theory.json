@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-makeup-01-color-theory",
+  "moduleSlug": "makeup-fundamentals",
+  "title": "Color Theory: The Wheel, Undertone, and Depth (Competency J)",
+  "type": "lesson",
+  "durationMinutes": 410,
+  "hourCategory": "Makeup Fundamentals",
+  "objectives": [
+    "Use the color wheel — complementary, analogous, neutral — to predict correction and harmony",
+    "Determine a client's undertone (warm, cool, neutral, olive) by multiple checks, not one trick",
+    "Separate depth (light to deep) from undertone and match foundation on both axes"
+  ],
+  "keyTerms": [
+    {
+      "term": "Color wheel",
+      "definition": "The circular arrangement of hues used to predict relationships: complementary colors sit opposite and neutralize each other."
+    },
+    {
+      "term": "Undertone",
+      "definition": "The skin's underlying color cast — warm (golden), cool (pink), neutral, or olive — which does not change with tanning."
+    },
+    {
+      "term": "Depth",
+      "definition": "How light or deep a skin tone is, matched by foundation level; independent of undertone."
+    },
+    {
+      "term": "Complementary correction",
+      "definition": "Using the opposite hue to neutralize an unwanted tone: green over redness, peach/orange over blue-brown darkness, lavender over sallowness."
+    },
+    {
+      "term": "Value",
+      "definition": "The lightness or darkness of a color; contour and highlight are value manipulation."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Competency J asks you to determine which products and colors improve a client's skin quality and appearance, and color theory is its engine. The wheel gives you neutralization for free: opposites cancel. Green neutralizes red (rosacea patterns, blemish redness), peach and orange neutralize the blue-brown of under-eye darkness — deeper skin needs the deeper orange — lavender lifts yellow sallowness, and yellow counters purple tones. Correction is applied thinly, only where the unwanted color lives, and then covered with a foundation matched to the surrounding skin; a full face of corrector is a mask, not a correction.</p><h2>In Depth</h2><p>Matching is two-axis work. Depth first: compare shades at the jawline, in natural light, and let the swatch disappear into the skin — the shade that vanishes is the depth. Undertone second, verified by converging checks: the veins at the wrist (greenish suggests warm, blue-purple suggests cool, unclear suggests neutral), jewelry response (gold flattering warm, silver flattering cool), and how the skin behaves with white versus cream fabric. One test alone misleads; three agreeing tests classify. Olive undertone — a greenish cast common across depths — is the most missed: it needs neutral-olive foundations, and warm shades turn it orange while cool shades turn it grey. Record the match (brand, shade, undertone finding) on the client record so the next visit starts from knowledge, not from scratch.</p><h2>Procedure and Practice Sequence</h2><ol><li>Place six colors on a wheel diagram and name the complement of red, blue, and yellow.</li><li>Run the three undertone checks on a practice client and record the converging verdict with the evidence.</li><li>Correct two presentations on a model or chart: redness across the cheeks (green, thin, local) and under-eye darkness on deep skin (orange corrector, then foundation).</li><li>Match a foundation at the jawline in natural light and record brand, shade, depth, and undertone on the practice record.</li></ol><h2>Safety, Scope, and Correction</h2><p>Lighting lies. Fluorescent light greens skin, warm tungsten oranges it, and window light tells the truth. Final shade decisions are always confirmed in daylight or daylight-balanced light — a rule the old course taught and this one keeps.</p><h2>Worked Example</h2><p>A client with olive undertone has been sold warm-gold foundations twice and always looks 'orange by noon.' You identify the olive cast with the three checks, switch her to a neutral-olive shade at the same depth, verify at the window, and record the undertone finding so the error is not repeated.</p><h2>Supervised Practice</h2><p>Complete the wheel exercise, the three-check undertone assessment, and the jawline match with its record entry. Trainer verifies the match in natural light.</p><h2>Key Terms Review</h2><ul><li><strong>Color wheel</strong> — The circular arrangement of hues used to predict relationships: complementary colors sit opposite and neutralize each other.</li><li><strong>Undertone</strong> — The skin's underlying color cast — warm (golden), cool (pink), neutral, or olive — which does not change with tanning.</li><li><strong>Depth</strong> — How light or deep a skin tone is, matched by foundation level; independent of undertone.</li><li><strong>Complementary correction</strong> — Using the opposite hue to neutralize an unwanted tone: green over redness, peach/orange over blue-brown darkness, lavender over sallowness.</li><li><strong>Value</strong> — The lightness or darkness of a color; contour and highlight are value manipulation.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Under-eye darkness on deep skin is corrected with:",
+        "choices": [
+          "Lavender corrector",
+          "White concealer",
+          "Orange corrector, thinly applied, then foundation",
+          "Green corrector"
+        ],
+        "answerIndex": 2,
+        "rationale": "Blue-brown darkness is neutralized by its complement — orange, deepened for deeper skin.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A foundation looks right in the salon but orange outdoors. The most likely error is:",
+        "choices": [
+          "The foundation expired",
+          "Depth was matched at the jawline",
+          "Undertone mismatch — a warm shade on olive or neutral skin, judged under artificial light",
+          "The client tanned overnight"
+        ],
+        "answerIndex": 2,
+        "rationale": "Artificial light hides undertone errors; daylight verification prevents them.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Undertone is determined best by:",
+        "choices": [
+          "A single vein check",
+          "The client's preference",
+          "Her foundation history alone",
+          "Three converging checks — veins, jewelry response, and fabric comparison"
+        ],
+        "answerIndex": 3,
+        "rationale": "Single tests mislead; convergence classifies.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Color wheel\"?",
+        "choices": [
+          "Using the opposite hue to neutralize an unwanted tone: green over redness, peach/orange over blue-brown darkness, lavender over sallowness.",
+          "The circular arrangement of hues used to predict relationships: complementary colors sit opposite and neutralize each other.",
+          "The skin's underlying color cast — warm (golden), cool (pink), neutral, or olive — which does not change with tanning.",
+          "How light or deep a skin tone is, matched by foundation level; independent of undertone."
+        ],
+        "answerIndex": 1,
+        "rationale": "Color wheel: The circular arrangement of hues used to predict relationships: complementary colors sit opposite and neutralize each other.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Undertone\"?",
+        "choices": [
+          "Using the opposite hue to neutralize an unwanted tone: green over redness, peach/orange over blue-brown darkness, lavender over sallowness.",
+          "The skin's underlying color cast — warm (golden), cool (pink), neutral, or olive — which does not change with tanning.",
+          "The circular arrangement of hues used to predict relationships: complementary colors sit opposite and neutralize each other.",
+          "How light or deep a skin tone is, matched by foundation level; independent of undertone."
+        ],
+        "answerIndex": 1,
+        "rationale": "Undertone: The skin's underlying color cast — warm (golden), cool (pink), neutral, or olive — which does not change with tanning.",
+        "type": "recall"
+      }
+    ]
+  }
+}

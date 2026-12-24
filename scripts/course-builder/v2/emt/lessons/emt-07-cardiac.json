@@ -1,0 +1,105 @@
+{
+  "slug": "emt-07-cardiac",
+  "moduleSlug": "emt-medical-emergencies",
+  "title": "Cardiac Emergencies: Chest Pain, ACS, and Heart Failure",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "hourCategory": "Medical Emergencies",
+  "objectives": [
+    "Differentiate angina, acute myocardial infarction, and other causes of chest pain by history and presentation.",
+    "Deliver the EMT chest-pain protocol: positioning, oxygen titration, aspirin, and nitroglycerin assistance with contraindication checks.",
+    "Recognize heart failure presentations and the signs of cardiogenic shock."
+  ],
+  "keyTerms": [
+    {
+      "term": "Acute coronary syndrome (ACS)",
+      "definition": "The spectrum from unstable angina to myocardial infarction caused by disrupted coronary blood flow."
+    },
+    {
+      "term": "Myocardial infarction",
+      "definition": "Death of heart muscle from prolonged ischemia, usually from a blocked coronary artery; time is muscle \u2014 door-to-balloon goals are under 90 minutes."
+    },
+    {
+      "term": "Angina pectoris",
+      "definition": "Transient chest pain from myocardial ischemia without muscle death, typically exertional and relieved by rest or nitroglycerin within minutes."
+    },
+    {
+      "term": "Atypical presentation",
+      "definition": "MI symptoms without classic chest pain \u2014 fatigue, nausea, dyspnea, epigastric pain \u2014 common in women, the elderly, and diabetics."
+    },
+    {
+      "term": "Congestive heart failure (CHF)",
+      "definition": "Pump failure causing fluid backup: pulmonary edema when the left side fails, peripheral edema and JVD when the right side fails."
+    },
+    {
+      "term": "12-lead ECG",
+      "definition": "The hospital/ALS diagnostic tracing that identifies STEMI; EMTs in many systems acquire and transmit it, but interpretation is ALS scope."
+    }
+  ],
+  "contentHtml": "<p>Chest pain is the highest-frequency, highest-stakes medical call you will run. This lesson teaches you to sort the lethal from the benign by pattern, and to deliver the four EMT interventions that change outcomes: positioning, aspirin, nitroglycerin, and speed.</p>\n<p><strong>The ischemic story.</strong> Coronary arteries narrowed by atherosclerosis starve the heart muscle in proportion to demand. <em>Angina</em> is ischemia without death: pressure, squeezing, or heaviness in the center of the chest, often radiating to the jaw, shoulder, or left arm, provoked by exertion or stress and relieved within 2\u201315 minutes by rest or nitroglycerin. <em>Acute myocardial infarction</em> is a blocked artery and dying muscle: the same quality of pain but longer than 15\u201320 minutes, unrelieved by rest, accompanied by sweating, nausea, dyspnea, and a sense of doom. Unstable angina \u2014 pain at rest, new, or accelerating \u2014 sits between them and is treated as MI until proven otherwise. Every minute of blockage kills more muscle; systems measure door-to-balloon time (goal under 90 minutes) because reperfusion is the cure, and your scene time is part of that clock. Learn the atypical presentations cold: women, diabetics (whose neuropathy blunts pain), and the elderly often present with dyspnea, fatigue, nausea, syncope, or epigastric discomfort instead of chest pain. The diabetic with 'indigestion' and cold sweat is an MI until a hospital proves otherwise.</p>\n<p><strong>Other chest pain that kills.</strong> <em>Aortic dissection</em>: sudden tearing pain radiating to the back, often with unequal arm blood pressures \u2014 a surgical catastrophe; handle gently, transport fast, and do not be reassured by a normal first pressure. <em>Pulmonary embolism</em>: sudden dyspnea, pleuritic pain, tachycardia, sometimes hemoptysis, classically after surgery, immobility, long travel, or with a swollen calf. <em>Tension pneumothorax and pneumonia</em> appear in later lessons. Your job is pattern recognition and destination, not final diagnosis.</p>\n<p><strong>EMT care of suspected ACS.</strong> (1) Position of comfort \u2014 usually semi-Fowler's; the hypotensive patient lies flat. (2) Calm and rest: anxiety and exertion raise myocardial oxygen demand; the patient walks nowhere \u2014 carry him. (3) Oxygen only if SpO\u2082 is under 94% or the patient is in distress \u2014 routine oxygen in a saturated MI patient is not benign. (4) <em>Aspirin 162\u2013324 mg chewed</em> as early as possible (Module 5 checks: allergy, bleeding, already taken). (5) <em>Nitroglycerin 0.4 mg sublingual</em> assistance per protocol with the blood-pressure and ED-medication checks, repeated every 3\u20135 minutes to a maximum of 3 doses while pain persists and pressure allows. (6) Acquire/transmit a 12-lead where your system authorizes EMT acquisition, and give early hospital notification \u2014 'STEMI alert' activation from the field is what makes the 90-minute goal reachable. (7) Be arrest-ready: the first hour of MI is the peak window for ventricular fibrillation, so the AED is at the patient's side, not in the truck.</p>\n<p><strong>Heart failure.</strong> When the pump fails backward, the left ventricle's backlog floods the lungs: dyspnea that worsens lying flat (orthopnea \u2014 ask how many pillows), waking gasping at night (paroxysmal nocturnal dyspnea), pink frothy sputum in severe pulmonary edema, crackles, distended neck veins, and dependent edema. Sit the patient fully upright with legs dangling to pool blood in the legs, give oxygen (CPAP is an ALS/advanced skill in most systems \u2014 request it early), assist nitro per protocol when pressure allows, and transport promptly. The failure that fails forward is cardiogenic shock (Module 6): cool, clammy, hypotensive \u2014 handle with oxygen, flat positioning as tolerated, and speed.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Pain that is most consistent with MI rather than stable angina is:",
+        "choices": [
+          "Sharp, lasting 3 seconds, pinpoint localized",
+          "Pressure-like, 25 minutes at rest, with sweating and nausea, unrelieved by rest",
+          "Reproducible by pressing on the chest wall",
+          "Pleuritic and worse with deep breaths only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Prolonged pressure at rest with autonomic symptoms is MI physiology; stable angina is exertional and resolves in minutes.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The diabetic patient with nausea, fatigue, and epigastric discomfort but NO chest pain should be:",
+        "choices": [
+          "Cleared as indigestion",
+          "Treated as possible ACS \u2014 atypical presentations are common in diabetics",
+          "Given oral glucose and released",
+          "Given antacids by the EMT"
+        ],
+        "answerIndex": 1,
+        "rationale": "Diabetics, women, and the elderly frequently have MI without classic chest pain. Suspicion and transport are the safe course.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Correct EMT sequence for suspected ACS includes:",
+        "choices": [
+          "Oxygen to keep SpO\u2082 at 100% for all patients",
+          "Aspirin chewed early, nitro assistance with BP and ED-drug checks, minimal exertion, early notification",
+          "Have the patient walk to the ambulance to test tolerance",
+          "Delay aspirin until the hospital confirms the diagnosis"
+        ],
+        "answerIndex": 1,
+        "rationale": "Early chewed aspirin, protocol nitro with its safety checks, rest, titrated oxygen, and early STEMI notification define EMT ACS care.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A CHF patient with pulmonary edema is positioned:",
+        "choices": [
+          "Flat with legs elevated",
+          "Sitting fully upright with legs dangling",
+          "In the recovery position",
+          "Prone"
+        ],
+        "answerIndex": 1,
+        "rationale": "Upright with legs dependent pools blood in the legs and unloads the failing left ventricle.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Sudden tearing chest pain radiating to the back suggests:",
+        "choices": [
+          "Angina",
+          "Aortic dissection",
+          "Pleurisy",
+          "Heartburn"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tearing pain to the back is the classic dissection presentation \u2014 a time-critical surgical emergency.",
+        "type": "recall"
+      }
+    ]
+  }
+}

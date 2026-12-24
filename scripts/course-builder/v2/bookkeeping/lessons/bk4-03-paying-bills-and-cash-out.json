@@ -1,0 +1,105 @@
+{
+  "slug": "bk4-03-paying-bills-and-cash-out",
+  "moduleSlug": "bk-m04-payables",
+  "title": "Paying Bills: Checks, ACH, and Protecting Cash Going Out",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Accounts Payable & Expenses",
+  "objectives": [
+    "Execute payments by check, ACH, and card while preserving the audit trail",
+    "Apply separation of duties to the payment process in a small business",
+    "Record a payment against the correct open bill and verify the payable clears"
+  ],
+  "keyTerms": [
+    {
+      "term": "Separation of duties",
+      "definition": "No one person controls a transaction end to end: the person who enters a bill is not the only person who can pay it."
+    },
+    {
+      "term": "ACH payment",
+      "definition": "An electronic bank-to-bank payment; recorded with the bank confirmation as its source document."
+    },
+    {
+      "term": "Positive pay",
+      "definition": "A bank service that matches presented checks against an issued-check list and rejects mismatches."
+    },
+    {
+      "term": "Voided check",
+      "definition": "A check cancelled before use; it is retained, marked VOID, and recorded so check numbers stay accounted for."
+    },
+    {
+      "term": "Payment approval",
+      "definition": "Documented authorization \u2014 signature, email, or system approval \u2014 that a specific bill may be paid."
+    },
+    {
+      "term": "Outstanding check",
+      "definition": "A check issued and recorded but not yet cleared by the bank; it appears on the bank reconciliation."
+    }
+  ],
+  "contentHtml": "<p>Cash going out is where bookkeeping meets fraud prevention. Most small-business theft is not sophisticated: it is a fake vendor, an altered payee, or a real bill paid twice. The controls are boring and they work: bills are approved before payment by someone other than the person who entered them, payments are made only against entered bills (never directly from a statement or a phone request), payee and amount are verified against the bill at the moment of payment, and bank accounts are reconciled monthly by someone who does not sign checks. When the owner is the only approver, the control is the owner's initials and date on each bill before it is scheduled \u2014 a ten-second habit that has stopped more losses than any software.</p><h3>How it works</h3><p>Record payments so the payable actually clears. Bill #889 from a parts vendor totals $1,318. The business pays by ACH on the due date: debit Accounts Payable $1,318, credit Cash \u2014 Checking $1,318, memo citing bill #889 and the ACH confirmation number. After posting, bill #889 shows a zero balance and disappears from the open aging; if it still shows open, the payment was posted as a generic expense instead of against the bill \u2014 the classic error that leaves the expense recorded twice (once at bill entry, once at 'payment') and the bill apparently unpaid, inviting a second payment. Check the sequence: expense is recorded ONCE, when the bill is entered. The payment entry touches only Accounts Payable and Cash. If any payment entry contains an expense account, stop and fix it before it posts.</p><h3>Worked example \u2014 follow the numbers</h3><p>Account for every check number. A printer jams and ruins check #2041. The check is marked VOID across its face, retained in the void file, and recorded in the check register as void with no amount, so the sequence 2040, 2041 (void), 2042 is complete and an auditor \u2014 or the owner \u2014 never wonders whether #2041 left the building. With positive pay, the business sends the bank its issued list: check number, date, payee, amount. A check presented for $1,850 that was issued for $1,580 is rejected by the bank before it clears. Neither control costs much; both convert 'we think the payments were right' into 'we can show the payments were right,' which is the standard a bookkeeper's work is judged by.</p><h3>Procedure</h3><ol><li>Pay only against entered, approved bills \u2014 never from statements or verbal requests.</li><li>Have a second person (or the owner, by initial and date) approve bills before scheduling payment.</li><li>Verify payee and amount against the bill at the moment the check or ACH is created.</li><li>Record the payment against the specific bill and confirm the bill's balance reaches zero.</li><li>Retain and record every voided check so the number sequence is complete.</li></ol><h3>Common errors and how to catch them</h3><p>The signature error in payments is the expense-account payment: debiting an expense when paying a bill that was already expensed at entry. Train your eye to reject any payment entry containing an expense line. The second error is paying a 'new' bill that is actually a vendor's re-sent copy of an old one \u2014 search by amount and vendor before entering. The third is letting the person who creates vendors also pay them; a fictitious vendor needs both halves of that door open, and separation of duties closes one of them even in a two-person office.</p><p><strong>Scope and honesty:</strong> this lesson teaches the bookkeeping procedure and the arithmetic behind it. Passing the quiz shows you understand the procedure on paper; it does not by itself establish practical competence on a live set of books. Competence is proven when you complete the workbook drills and the module simulations accurately, with source documents, under the same rules you would follow for a real client or employer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A bill was expensed when entered. Its payment entry should be:",
+        "choices": [
+          "Debit the expense again; Credit Cash",
+          "Debit Accounts Payable; Credit Cash",
+          "Debit Cash; Credit Accounts Payable",
+          "Debit Expense; Credit Accounts Payable"
+        ],
+        "answerIndex": 1,
+        "rationale": "Payment settles the payable; the expense was already recorded at bill entry.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A payment entry that contains an expense account line most likely means:",
+        "choices": [
+          "A discount was taken",
+          "The expense is about to be double-counted",
+          "The bill was prepaid",
+          "Positive pay is active"
+        ],
+        "answerIndex": 1,
+        "rationale": "Paying through an expense account records the cost a second time.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Check #2041 is destroyed by a printer jam. Correct handling is:",
+        "choices": [
+          "Throw it away and skip the number",
+          "Mark it VOID, retain it, and record it as void so the sequence is complete",
+          "Reuse the number next week",
+          "Record it as a $0 expense"
+        ],
+        "answerIndex": 1,
+        "rationale": "Every check number must be accounted for, including voids.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Positive pay protects the business by:",
+        "choices": [
+          "Paying bills faster",
+          "Matching presented checks to the issued list and rejecting mismatches in number, payee, or amount",
+          "Guaranteeing vendor discounts",
+          "Replacing reconciliation"
+        ],
+        "answerIndex": 1,
+        "rationale": "The bank rejects checks that do not match the issued-check file.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Separation of duties in a two-person office is achieved when:",
+        "choices": [
+          "One person does everything but carefully",
+          "The person who enters bills is not the sole person who approves and pays them",
+          "Payments are made daily",
+          "Checks are replaced by cash"
+        ],
+        "answerIndex": 1,
+        "rationale": "Splitting entry from approval/payment closes the fictitious-vendor path.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

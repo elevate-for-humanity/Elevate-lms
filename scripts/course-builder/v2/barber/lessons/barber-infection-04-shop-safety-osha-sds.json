@@ -1,0 +1,117 @@
+{
+  "slug": "barber-infection-04-shop-safety-osha-sds",
+  "moduleSlug": "barber-infection-control-osha",
+  "title": "Shop Safety: Hazard Communication, SDS, Electrical and Ergonomic Safety",
+  "type": "lesson",
+  "durationMinutes": 540,
+  "hourCategory": "Infection Control & Bloodborne Pathogens (OSHA)",
+  "objectives": [
+    "Use a Safety Data Sheet (SDS): locate first aid, PPE and spill sections for any shop chemical within one minute",
+    "Apply hazard-communication rules: every container labelled, including secondary (spray) bottles",
+    "State electrical safety rules for clippers and appliances near water, and ergonomic set-ups (chair height, wrist position, mat use) that prevent strain injury"
+  ],
+  "keyTerms": [
+    {
+      "term": "Safety Data Sheet (SDS)",
+      "definition": "The 16-section manufacturer document for a chemical product; Section 4 is first aid, Section 7 handling/storage, Section 8 exposure controls/PPE. Must be accessible to every employee on every shift."
+    },
+    {
+      "term": "hazard communication (HazCom)",
+      "definition": "OSHA's standard (29 CFR 1910.1200) requiring chemical labels and SDS access so workers know what they handle; secondary containers must be labelled with identity and hazards."
+    },
+    {
+      "term": "secondary container",
+      "definition": "Any bottle or jar a product is transferred into — e.g., a spray bottle of diluted disinfectant — which must be labelled, not anonymous."
+    },
+    {
+      "term": "GFCI",
+      "definition": "Ground-fault circuit interrupter: the outlet protection that cuts power in milliseconds when current leaks (e.g., through water) — required protection for appliances near sinks and bowls."
+    },
+    {
+      "term": "ergonomics",
+      "definition": "Fitting the workstation to the worker: chair/pump height so elbows stay near 90°, neutral wrists, anti-fatigue mats, and alternating tasks to prevent repetitive-strain injury."
+    },
+    {
+      "term": "slip/trip and fire basics",
+      "definition": "Hair and water on floors are swept/mopped immediately; exits stay clear; the extinguisher's location and the shop's evacuation point are known by everyone on shift."
+    }
+  ],
+  "contentHtml": "<p>Bloodborne pathogens are not the only federal rule in the shop. OSHA's hazard communication standard requires that every chemical you use — disinfectants, relaxers, colour, cleaning products — is labelled and backed by a Safety Data Sheet you can actually reach. The SDS has 16 sections, but three earn their keep in an emergency: Section 4 (first-aid measures), Section 7 (handling and storage) and Section 8 (exposure controls and PPE). The drill is simple: someone splashes relaxer toward an eye — you should be reading Section 4's instruction (flush with water for at least 15–20 minutes, remove contact lenses, seek medical care) within the first minute, not searching a stockroom. HazCom's other daily rule is labelling: the moment disinfectant is diluted into a spray bottle, that bottle gets a label with the product identity and hazard information. An unlabelled spray bottle is a violation and, eventually, an accident.</p><p>Electricity and water share your workstation, so the rules are physical. Appliances near the shampoo bowl plug into GFCI-protected outlets; cords are inspected and retired when frayed; clippers are never opened or adjusted with wet hands; a dropped appliance in water is never retrieved until the power is off at the breaker or outlet. Extension cords are not permanent wiring. These are not fussy rules — the shampoo bowl is the one place in the shop where water, electricity, chemicals and a reclined client meet, and it deserves the strictest habits in the building.</p><p>The slow injury is ergonomic. Barbering loads the shoulders, wrists and lower back through thousands of repeated motions. Set-up is prevention: pump the chair so the client's head sits where your elbows work near a 90° angle rather than shrugging or stooping; keep wrists neutral — bent wrists under load are how carpal problems start; stand on the anti-fatigue mat; shift weight and alternate heavy cutting blocks with other tasks; and use the same body mechanics for the 40th client as the first, because fatigue form is injury form. Add the housekeeping basics — hair swept and floors dried immediately (hair on tile is a skating rink), exits and extinguisher access kept clear, and every worker knowing the extinguisher location and the outdoor meeting point — and the shop's safety system is complete: chemical, electrical, ergonomic and fire, each with a named habit.</p><h3>The procedure</h3><ol><li>SDS drill: pick any shop chemical, find its SDS, and read out Sections 4, 7 and 8 — target time under one minute.</li><li>Label check: inspect every container at a station, including spray bottles and jars, and list any that fail HazCom labelling.</li><li>Electrical walk: identify the GFCI outlets near the bowl, test one with its test button, and inspect every cord in use for fraying.</li><li>Ergonomic set-up: adjust a chair for a partner 'client' so your elbows work near 90°, wrists neutral, feet on the mat — and photograph the correct set-up for your notes.</li><li>Fire basics: state the extinguisher location, the exit route from your station, and the outdoor meeting point.</li></ol><h3>Worked example</h3><p>Worked example — the anonymous bottle. A spray bottle of clear liquid sits at a station, unlabelled. Three people assume three contents: water, disinfectant, astringent. It is sprayed on a client's neck as 'water' — it is disinfectant concentrate dilution mixed strong, and the client's skin burns. Every element of the failure is a HazCom failure: an unlabelled secondary container, an unknown concentration, no SDS consulted because the product itself was unknown. The corrective system costs almost nothing: label every container at the moment of filling, with product name and hazard, and treat any unlabelled container found later as unknown — empty it, wash it, relabel it. Unknown liquids are never used on a person.</p><h3>Safety and scope</h3><p>Unlabelled container = unknown liquid = never used, emptied and relabelled. Chemicals never mix unless the label directs it. Electricity near water runs through GFCI protection with inspected cords. And the ergonomic rules protect the only tool you cannot replace: your own body, across a 30-year career.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "On an SDS, first-aid measures are found in:",
+        "choices": [
+          "Section 2",
+          "Section 4",
+          "Section 11",
+          "Section 16"
+        ],
+        "answerIndex": 1,
+        "rationale": "Section 4 = first aid; Section 7 = handling/storage; Section 8 = exposure controls/PPE.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A spray bottle filled with diluted disinfectant must:",
+        "choices": [
+          "Be labelled only if it leaves the station",
+          "Be labelled with the product identity and hazard information — it is a secondary container",
+          "Stay unlabelled to avoid clutter",
+          "Be labelled with the date only"
+        ],
+        "answerIndex": 1,
+        "rationale": "HazCom requires labelled secondary containers; anonymous bottles are violations and accidents waiting.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A clipper falls into a filled shampoo bowl. The correct action is:",
+        "choices": [
+          "Grab it out quickly",
+          "Do not reach in — cut power at the breaker/outlet first, then retrieve it",
+          "Unplug it by the cord from across the room",
+          "Let the client lift it out"
+        ],
+        "answerIndex": 1,
+        "rationale": "Water plus electricity: power off before any hand goes near the bowl.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Ergonomically, the chair should be pumped so that:",
+        "choices": [
+          "You work with shoulders shrugged for control",
+          "Your elbows work near a 90° angle with neutral wrists",
+          "You stand on tiptoe for a better view",
+          "The client is as low as possible"
+        ],
+        "answerIndex": 1,
+        "rationale": "Elbows near 90°, neutral wrists, anti-fatigue mat — set-up is injury prevention.",
+        "type": "recall"
+      },
+      {
+        "prompt": "CALCULATION: An SDS directs eye flushing for at least 15–20 minutes after a chemical splash. A colleague flushes for 3 minutes and stops because the eye 'feels better.' The shortfall against the minimum is:",
+        "choices": [
+          "None — feeling better ends it",
+          "At least 12 more minutes of flushing are required",
+          "2 minutes",
+          "Flush time is optional"
+        ],
+        "answerIndex": 1,
+        "rationale": "15-minute minimum minus 3 done = at least 12 minutes short; follow the SDS, then seek medical care.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "SCENARIO: You find an unlabelled spray bottle of clear liquid at your station before a client. You:",
+        "choices": [
+          "Smell it to identify it",
+          "Use it as water — it is probably fine",
+          "Treat it as unknown: do not use it, empty and wash the bottle, and relabel it before refilling",
+          "Ask the client to test it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Unknown liquids are never used on a person; the container is emptied, washed and labelled.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

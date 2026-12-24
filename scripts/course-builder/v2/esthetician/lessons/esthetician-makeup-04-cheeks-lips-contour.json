@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-makeup-04-cheeks-lips-contour",
+  "moduleSlug": "makeup-fundamentals",
+  "title": "Contour, Highlight, Blush, and Lip Application",
+  "type": "lesson",
+  "durationMinutes": 330,
+  "hourCategory": "Makeup Fundamentals",
+  "objectives": [
+    "Place contour and highlight by face shape and light logic, in cream or powder as the presentation requires",
+    "Apply blush by face shape and age, avoiding the placements that drag the face down",
+    "Execute a complete lip application — prep, line, color, finish — that wears"
+  ],
+  "keyTerms": [
+    {
+      "term": "Contour",
+      "definition": "A deeper value placed to recede an area — under the cheekbone, jaw, sides of the nose — blended without visible edges."
+    },
+    {
+      "term": "Highlight",
+      "definition": "A lighter value placed where light naturally lands — cheekbone tops, brow bone, cupid's bow."
+    },
+    {
+      "term": "Blush placement",
+      "definition": "Color placed on the cheek's apple-to-upper-cheek zone, swept back and up; low placement drags the face downward."
+    },
+    {
+      "term": "Lip liner",
+      "definition": "A pencil defining and correcting the lip border and extending color wear; shade matched to the lip color, not a dark outline."
+    },
+    {
+      "term": "Face shape analysis",
+      "definition": "Reading oval, round, square, heart, and long proportions to place value where it balances the individual face."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Contour and highlight are value painting, and the color-theory lesson's value concept does the work: dark recedes, light advances. Contour goes where shadow naturally falls — the hollow under the cheekbone (found by touch, not by a template), the jaw's edge, the temples or sides of the nose as the face requires — and it is blended until the edge disappears, because a visible contour line is simply a stripe. Highlight lands where light lands: tops of cheekbones, the brow bone, a touch at the cupid's bow. Cream products suit dry and mature skin and are set lightly; powders suit oily skin. On deeper skin tones, contour must be deep enough to read and highlight golden rather than ashy — shade selection is the same two-axis discipline as foundation.</p><h2>In Depth</h2><p>Blush placement follows shape and age: on the upper cheek sweeping back toward the ear for lift; apples-only placement suits younger, fuller faces; placement below the cheekbone's midline drags any face down. Lips are engineering: exfoliate gently if flaky, moisturize and blot, line the natural border (correcting asymmetry by millimeters, never drawing a new mouth), fill with color in thin layers with a blot between, and set the edge. For mature lips, liner prevents feathering into fine lines and a satin finish forgives texture that gloss exaggerates. Every placement decision is checked in natural light before the client leaves — the color lesson's rule applies to the whole face.</p><h2>Procedure and Practice Sequence</h2><ol><li>Map contour and highlight placements for three face shapes (round, square, long) with one-line reasons each.</li><li>Apply blush three ways on a chart — high sweep, apples only, low placement — and state the visual effect of each.</li><li>Perform a full lip application on a model: prep, line, two thin layers with a blot, edge check.</li><li>Verify a completed face in natural light and record two adjustments the light revealed.</li></ol><h2>Safety, Scope, and Correction</h2><p>Contour that photographs as stripes was placed by template instead of by the face in front of you. Touch finds the cheek hollow; the mirror in daylight confirms the blend. Both checks happen every time.</p><h2>Worked Example</h2><p>A client with a round face has been contouring with two dark lines from ear to mouth corner. You relocate her contour to the true hollow, shorten and blend it upward, move her blush to the upper-cheek sweep — and the 'slimming lines' she drew were actually dragging her face down.</p><h2>Supervised Practice</h2><p>Complete the face-shape maps and the lip application for trainer observation; finish with the natural-light check and recorded adjustments.</p><h2>Key Terms Review</h2><ul><li><strong>Contour</strong> — A deeper value placed to recede an area — under the cheekbone, jaw, sides of the nose — blended without visible edges.</li><li><strong>Highlight</strong> — A lighter value placed where light naturally lands — cheekbone tops, brow bone, cupid's bow.</li><li><strong>Blush placement</strong> — Color placed on the cheek's apple-to-upper-cheek zone, swept back and up; low placement drags the face downward.</li><li><strong>Lip liner</strong> — A pencil defining and correcting the lip border and extending color wear; shade matched to the lip color, not a dark outline.</li><li><strong>Face shape analysis</strong> — Reading oval, round, square, heart, and long proportions to place value where it balances the individual face.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A visible contour stripe means:",
+        "choices": [
+          "The client needs more powder",
+          "Highlight was forgotten",
+          "The product was placed by template and under-blended — contour must be located by touch and blended edgeless",
+          "The contour is too light"
+        ],
+        "answerIndex": 2,
+        "rationale": "Contour succeeds when its edge disappears.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Blush placed below the cheekbone's midline generally:",
+        "choices": [
+          "Drags the face downward visually",
+          "Lifts the face",
+          "Narrows the face",
+          "Has no effect"
+        ],
+        "answerIndex": 0,
+        "rationale": "Placement height changes the face's visual direction.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "For deeper skin tones, highlight should be:",
+        "choices": [
+          "Skipped",
+          "Golden-toned rather than ashy, with contour deep enough to read",
+          "Silvery white",
+          "The same shade as foundation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Value products must be selected on both depth and undertone axes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Contour\"?",
+        "choices": [
+          "A deeper value placed to recede an area — under the cheekbone, jaw, sides of the nose — blended without visible edges.",
+          "A lighter value placed where light naturally lands — cheekbone tops, brow bone, cupid's bow.",
+          "Color placed on the cheek's apple-to-upper-cheek zone, swept back and up; low placement drags the face downward.",
+          "A pencil defining and correcting the lip border and extending color wear; shade matched to the lip color, not a dark outline."
+        ],
+        "answerIndex": 0,
+        "rationale": "Contour: A deeper value placed to recede an area — under the cheekbone, jaw, sides of the nose — blended without visible edges.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Highlight\"?",
+        "choices": [
+          "A lighter value placed where light naturally lands — cheekbone tops, brow bone, cupid's bow.",
+          "A deeper value placed to recede an area — under the cheekbone, jaw, sides of the nose — blended without visible edges.",
+          "Color placed on the cheek's apple-to-upper-cheek zone, swept back and up; low placement drags the face downward.",
+          "A pencil defining and correcting the lip border and extending color wear; shade matched to the lip color, not a dark outline."
+        ],
+        "answerIndex": 0,
+        "rationale": "Highlight: A lighter value placed where light naturally lands — cheekbone tops, brow bone, cupid's bow.",
+        "type": "recall"
+      }
+    ]
+  }
+}

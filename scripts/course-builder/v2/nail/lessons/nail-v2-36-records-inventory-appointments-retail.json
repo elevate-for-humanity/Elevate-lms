@@ -1,0 +1,113 @@
+{
+  "slug": "nail-v2-36-records-inventory-appointments-retail",
+  "moduleSlug": "nail-v2-m09-salon-business-retailing",
+  "title": "Salon Operations: Client Records, Inventory, Appointments, Payments & Ethical Retail (L, M, N, R, S)",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Salon Business Management & Retailing",
+  "objectives": [
+    "Maintain client service records and supply inventories to competency L/M standard",
+    "Run appointment scheduling and payment acceptance to competency N standard",
+    "Promote and sell products ethically to competencies R/S standard"
+  ],
+  "keyTerms": [
+    {
+      "term": "Client service record",
+      "definition": "The dated record of consultation findings, services, products used and charges \u2014 factual, confidential, traceable (competencies L/M)."
+    },
+    {
+      "term": "Inventory control",
+      "definition": "Tracking stock on hand, expiry dates and reorder points so services never depend on expired or missing product."
+    },
+    {
+      "term": "Reorder point",
+      "definition": "The stock level at which an item is reordered \u2014 set above zero by its usage rate and delivery time."
+    },
+    {
+      "term": "Appointment book discipline",
+      "definition": "Scheduling with realistic service times, buffers, and confirmation \u2014 the book is the salon's production plan."
+    },
+    {
+      "term": "Ethical retail",
+      "definition": "Recommending products the client genuinely needs for home care, with honest claims and no pressure (competencies R/S)."
+    }
+  ],
+  "contentHtml": "<p>Five competencies live in this lesson \u2014 L and M (records and inventories), N (appointments and payments), R and S (promote and sell products). They are the salon's operating system.</p>\n<p><strong>Records (L/M).</strong> Every service creates a record the same day: client, date, consultation observations in factual language, service performed, products used (system and shades), incidents if any, charge, and next appointment. Records are confidential \u2014 stored in the salon's system, never photographed to a personal phone, never discussed with other clients. A record corrected later is corrected transparently (the original entry stays identifiable), never rewritten to match a story.</p>\n<p><strong>Inventory (M).</strong> Know for every product: on-hand count, expiry, and reorder point. Worked example: the salon uses about 12 bottles of a base coat per month and delivery takes one week \u2014 usage is ~3 per week, so the reorder point is 4\u20135 bottles (a week's usage plus a safety bottle), not zero. Expired product leaves service: an expired disinfectant is not a disinfectant, and an expired gel is a cure problem waiting for a client. Weekly count, monthly expiry sweep, FIFO rotation (first in, first out) on the shelf.</p>\n<p><strong>Appointments and payments (N).</strong> Book real times: the service's true duration plus a reset buffer (10 minutes is the working standard in this program) \u2014 a book built on fantasy times produces late clients, rushed disinfection and skipped consultations, which is to say it produces Module 3 and 6 failures. Confirm appointments the day before; a no-show policy stated at booking is enforceable, one invented at the door is an argument. Payments: the price agreed at consultation is the price charged; receipts itemize services and retail; card, cash and certificate redemptions are recorded to the right client and day \u2014 the drawer reconciles to the book, daily.</p>\n<p><strong>Retail (R/S).</strong> Promote and sell \u2014 the competencies say so plainly \u2014 and do it ethically: recommend what the client's home care actually needs (cuticle oil for the enhancement client, a file and oil for the natural-nail client), demonstrate it during the service, state honest claims (cosmetic, never medical), quote the price before adding it to the ticket, and accept 'no' in one beat. Retail attached to genuine care rebooks clients; retail pressure empties chairs. Your retail record \u2014 what was recommended, what was bought \u2014 goes in the client record, so next visit's advice builds on it instead of repeating it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A product is used at 12 units/month with one-week delivery. A sensible reorder point is:",
+        "choices": [
+          "0 \u2014 order when out",
+          "About 4\u20135 units (a week's usage plus safety stock)",
+          "50 units",
+          "1 unit"
+        ],
+        "answerIndex": 1,
+        "rationale": "Reorder point \u2248 lead-time usage (~3) plus a safety margin.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A client record entry is found to be wrong a week later. Correct handling:",
+        "choices": [
+          "Rewrite the entry to match",
+          "Correct it transparently so the original remains identifiable, with date and reason",
+          "Delete the record",
+          "Ignore it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Transparent correction preserves the record's integrity.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Booking a 45-minute service into a 30-minute slot with no buffer causes:",
+        "choices": [
+          "Efficiency",
+          "Late clients, rushed disinfection and skipped consultations downstream",
+          "Better tips",
+          "Nothing if you hurry"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fantasy scheduling manufactures safety failures later in the day.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Ethical retail means:",
+        "choices": [
+          "Recommending the highest-margin product to everyone",
+          "Recommending what the client's home care needs, with honest claims, price stated up front, and 'no' accepted immediately",
+          "Adding products to the ticket silently",
+          "Claiming the oil cures splitting nails"
+        ],
+        "answerIndex": 1,
+        "rationale": "Need-based, honest, priced, pressure-free \u2014 and recorded.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Expired disinfectant found on the shelf is:",
+        "choices": [
+          "Fine at double strength",
+          "Removed from service \u2014 an expired disinfectant is not a disinfectant",
+          "Used for floors only",
+          "Mixed with fresh to average out"
+        ],
+        "answerIndex": 1,
+        "rationale": "Expired chemicals leave service entirely.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The daily drawer reconciliation compares:",
+        "choices": [
+          "Tips to expectations",
+          "Payments recorded against the appointment book for that day",
+          "Retail to last week",
+          "Nothing \u2014 weekly is fine"
+        ],
+        "answerIndex": 1,
+        "rationale": "Drawer to book, daily: every service and payment accounted for.",
+        "type": "recall"
+      }
+    ]
+  }
+}

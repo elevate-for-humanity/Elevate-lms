@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-trip-01-route-planning-maps",
+  "moduleSlug": "cdl-trip-planning-documentation",
+  "title": "Trip Planning: Routes, Restrictions, and Time Math",
+  "type": "lesson",
+  "durationMinutes": 150,
+  "hourCategory": "Trip Planning, Maps & Documentation",
+  "objectives": [
+    "Plan a route using a motor carriers' road atlas: restricted routes, low clearances, weight limits, and designated truck routes",
+    "Compute trip time honestly: distance ÷ realistic average speed, plus fuel, inspection, break, and HOS constraints",
+    "Identify safe parking and stopping points in advance, matched to the HOS window"
+  ],
+  "keyTerms": [
+    {
+      "term": "Motor Carriers' Road Atlas",
+      "definition": "The truck-specific atlas marking restricted routes, low clearances, weigh stations, and steep grades. Consumer map apps do not know your height, weight, or hazmat status."
+    },
+    {
+      "term": "Low clearance",
+      "definition": "Bridges and underpasses posted with their clearance; your vehicle's height (a standard van trailer is 13'6\") must clear with margin. Posted clearances can be optimistic after repaving — if it looks tight, it is too tight."
+    },
+    {
+      "term": "Realistic average speed",
+      "definition": "Door-to-door planning speed, not the speed limit: roughly 45–55 mph for planning highway trips with stops, terrain, and traffic; lower for regional and urban work."
+    },
+    {
+      "term": "Trip plan",
+      "definition": "The written sequence: route, mileage, fuel stops, break and rest locations, delivery window, and the HOS math proving the plan is legal before the wheels roll."
+    },
+    {
+      "term": "Designated (STAA) routes",
+      "definition": "The National Network and reasonable-access routes where standard-dimension trucks are protected; off-network, local restrictions bind."
+    },
+    {
+      "term": "Clearance margin",
+      "definition": "The professional habit of treating any posted clearance within a few inches of your height as a no-go and rerouting early."
+    }
+  ],
+  "contentHtml": "<p>A trip plan is a promise tested against physics and law before it is tested against the road. The tool of record is the <strong>Motor Carriers' Road Atlas</strong> (or a truck-specific navigation system fed with your vehicle's height, weight, length, and hazmat status), because the consumer app on a phone does not know you are 13'6\" tall and 80,000 lbs — and it will cheerfully route you to a 12'6\" bridge or a parkway that prohibits trucks entirely. Read the atlas the professional way: the restricted-route and low-clearance tables for every state you cross, the grade warnings on your corridor, and the weigh-station and rest-area locations you will plan around.</p><p><strong>Time math, honestly done.</strong> Divide distance by a realistic average speed — for planning, 50 mph on interstate-heavy routes is generous once fuel, inspections, traffic, and terrain take their share; 45 is wiser, and urban/regional work plans lower. <strong>Worked example:</strong> Indianapolis to Cincinnati is about 110 miles: 110 ÷ 50 ≈ 2.2 hours of wheel time. Add a pre-trip (30 minutes on duty), one fuel/inspection stop (30 minutes), and the delivery process (1 hour), and the one-way errand is a 4-hour block before the return exists. Now test it against HOS: starting fresh at 06:00, the round trip with a pickup in Cincinnati fits the 14-hour window easily — but the same errand appended to a morning already spent driving 5 hours fails the 30-minute-break and window math, and the plan must say so before dispatch hears 'sure.' Every trip plan in this program is checked against the driver's actual hours, not a fresh-driver fiction.</p><p><strong>Parking is planned, not found.</strong> The plan names the primary rest location and a fallback, both legal for trucks, both reachable inside the window with margin — because a driver who starts hunting parking at hour 13.8 will end up on a ramp shoulder, which is illegal, dangerous, and a citation magnet. Fuel stops double as inspection stops (Module 6's cargo checks) and are chosen on the correct side of the day's math: fueling late in a window burns window, not just diesel.</p><p>Finally, the plan is a <strong>document</strong>: route, mileages, times, stops, and the HOS proof, written in the workbook or trip envelope where the driver — and if necessary, a safety manager or an investigator — can read it. When conditions break the plan (and they will), the professional revises it in writing and notifies dispatch with the new math, rather than improvising silently. Module 5 gave you the limits; this lesson is where they become a route.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Why is a consumer phone map insufficient for truck trip planning?",
+        "choices": [
+          "It is too slow",
+          "It does not know your height, weight, length, or hazmat status and may route you to restricted roads and low bridges",
+          "It lacks traffic data",
+          "It is illegal to own"
+        ],
+        "answerIndex": 1,
+        "rationale": "Truck routing requires vehicle-specific restrictions the consumer app ignores.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 330-mile interstate trip planned at a realistic 50 mph average needs how much wheel time?",
+        "choices": [
+          "5 hours",
+          "6.6 hours",
+          "8 hours",
+          "330 minutes"
+        ],
+        "answerIndex": 1,
+        "rationale": "330 ÷ 50 = 6.6 hours — before stops, inspections, and delivery time.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Your trailer is 13'6\" tall. The only bridge on a shortcut is posted 13'6\". Correct action?",
+        "choices": [
+          "Proceed slowly — you exactly fit",
+          "Do not attempt it; posted clearances leave no margin and repaving can reduce them — reroute",
+          "Proceed in the center where it is higher, always",
+          "Let air out of the tires"
+        ],
+        "answerIndex": 1,
+        "rationale": "Zero margin is no margin: reroute early.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A trip plan should name which rest locations?",
+        "choices": [
+          "None — parking is found en route",
+          "A primary and a fallback, both reachable inside the HOS window with margin",
+          "Only company terminals",
+          "The destination only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Parking is planned, with a fallback, against the window.",
+        "type": "recall"
+      },
+      {
+        "prompt": "When weather breaks the plan mid-trip, the professional response is what?",
+        "choices": [
+          "Drive faster to recover the schedule",
+          "Revise the plan in writing and notify dispatch with the new HOS math",
+          "Skip the break to compensate",
+          "Say nothing and hope"
+        ],
+        "answerIndex": 1,
+        "rationale": "Plans are revised openly with new math — never silently absorbed by violations.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

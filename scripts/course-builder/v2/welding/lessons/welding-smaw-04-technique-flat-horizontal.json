@@ -1,0 +1,105 @@
+{
+  "slug": "welding-smaw-04-technique-flat-horizontal",
+  "moduleSlug": "smaw-stick",
+  "title": "SMAW Technique: Stringers, Weaves, and Flat/Horizontal Joints",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "objectives": [
+    "Run consistent stringer beads with correct drag angle, arc length, and travel speed",
+    "Apply weave patterns appropriately and state when weaving is prohibited or limited",
+    "Build a multi-pass fillet and a padded plate with proper pass sequencing and slag removal"
+  ],
+  "keyTerms": [
+    {
+      "term": "Stringer bead",
+      "definition": "A weld bead made with little or no side-to-side electrode motion; the building block of all SMAW work."
+    },
+    {
+      "term": "Weave bead",
+      "definition": "A bead made by oscillating the electrode side to side; width is typically limited to about 3× the electrode core diameter in code work."
+    },
+    {
+      "term": "Drag angle",
+      "definition": "Electrode tilted 10–15° back toward the direction of travel (SMAW always drags — 'if there's slag, you drag')."
+    },
+    {
+      "term": "Work angle",
+      "definition": "The electrode angle relative to the joint surfaces — 45° for an equal fillet on a T-joint, bisecting the angle."
+    },
+    {
+      "term": "Pass sequence",
+      "definition": "The planned order of beads in a multi-pass joint, placed to fill the groove, control distortion, and ensure each pass fuses to the last."
+    },
+    {
+      "term": "Interpass cleaning",
+      "definition": "Chipping and wire-brushing all slag between passes; trapped slag between passes is slag inclusion, a rejectable defect."
+    }
+  ],
+  "contentHtml": "<p>Technique is the controlled repetition of four variables: <strong>arc length</strong> (core diameter), <strong>travel angle</strong> (10–15° drag), <strong>work angle</strong> (bisecting the joint — 45° on a square T-fillet, 90° to a butt joint's surface with slight drag), and <strong>travel speed</strong> (matched so the puddle stays an oval about 1.5–2× rod diameter wide for stringers). This lesson turns those into muscle memory on flat and horizontal work, where gravity helps instead of fighting you.</p>\n<p><strong>Stringers first.</strong> Strike the arc by scratching or tapping, establish the puddle, then move at a speed that keeps the arc in the leading third of the puddle. Watch the puddle's back edge: ripples should freeze into a uniform chevron pattern. A stringer on 1/8 E7018 at ~125A runs roughly 1/4–5/16 in. wide. Practice standard in this program: ten consecutive stringers on a plate with width variation under 1/16 in., no undercut, and slag that releases cleanly.</p>\n<p><strong>Weaving — when and how much.</strong> A weave covers a wider area in one pass, but it puts more heat into the part and can trap slag at the edges if the pause is wrong. Rules: pause at the <em>toes</em> (edges) to fill and prevent undercut, move <em>quickly across the middle</em>; limit weave width to about <strong>3× the core diameter</strong> (3/8 in. for a 1/8 rod) in code practice unless the WPS allows more; and know that many procedures — especially vertical-up on code work and anything on quenched-and-tempered steels — require stringers only. If in doubt, stack stringers: two clean stringers always beat one sloppy weave.</p>\n<p><strong>Multi-pass work.</strong> A 3/8-in. fillet on a T-joint is typically three passes with 1/8 E7018: root pass centered in the corner, second pass low (toe on the flat member), third pass high (toe on the vertical member), each overlapping the last by about half. A groove fill follows the same logic — never leave a valley between passes for slag to hide in. <strong>Between every pass: chip and brush to bright metal.</strong> Slag left in a toe line becomes a slag-inclusion defect that only X-ray or a bend test will find — after it costs you the coupon. Restarts: strike ahead of the crater, remelt back into it, and feather (grind) any restart that will be welded over on a root pass.</p>\n<p><strong>Horizontal position (2F/2G)</strong> adds gravity management: the puddle sags to the lower edge, so aim the arc slightly upward into the top member, run stringers stacked from the bottom up, and expect to drop amperage ~10%. The top toe is where undercut hides in horizontal work — watch it, pause on it, fill it.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The SMAW travel technique is described as:",
+        "choices": [
+          "Push the puddle",
+          "Drag the electrode 10–15° — 'if there's slag, you drag'",
+          "Hold the rod perfectly vertical always",
+          "Weave as wide as possible"
+        ],
+        "answerIndex": 1,
+        "rationale": "SMAW is a drag process at 10–15° travel angle; pushing traps slag ahead of the arc.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Maximum weave width in typical code practice is about:",
+        "choices": [
+          "As wide as the joint",
+          "3× the electrode core diameter",
+          "10× the core diameter",
+          "1 inch"
+        ],
+        "answerIndex": 1,
+        "rationale": "Weaves are commonly limited to ~3× core diameter; wider coverage comes from stacked stringers.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In a weave, the electrode should pause:",
+        "choices": [
+          "In the middle",
+          "At the toes/edges, crossing the middle quickly",
+          "Nowhere — constant speed",
+          "Only at the start"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pause at the toes to fill and prevent undercut; cross the center quickly to avoid excess buildup and heat.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Before any subsequent pass, the previous pass must be:",
+        "choices": [
+          "Painted",
+          "Chipped and wire-brushed to bright metal to remove all slag",
+          "Cooled in water",
+          "Left as-is if it looks smooth"
+        ],
+        "answerIndex": 1,
+        "rationale": "Interpass cleaning is mandatory; buried slag becomes slag inclusion.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "On a horizontal fillet, undercut most often appears:",
+        "choices": [
+          "At the bottom toe",
+          "At the top toe, where the sagging puddle pulls away",
+          "In the middle of the bead",
+          "Under the plate"
+        ],
+        "answerIndex": 1,
+        "rationale": "Gravity drains the puddle downward; the top toe starves and undercuts unless angle and pauses compensate.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "SMAW (Stick) Theory & Lab"
+}

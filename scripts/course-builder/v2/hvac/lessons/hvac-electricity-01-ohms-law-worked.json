@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-electricity-01-ohms-law-worked",
+  "moduleSlug": "hvac-electricity-for-hvac",
+  "title": "Electricity for HVAC I: Ohm's Law, Worked",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Electricity for HVAC",
+  "objectives": [
+    "State Ohm's law and Watt's law and rearrange each to solve for any one unknown",
+    "Calculate current, resistance, and wattage for real HVAC loads — compressors, blower motors, and heat strips — showing every step",
+    "Predict what happens to current when voltage sags or resistance changes, and connect that prediction to overheated motors and nuisance trips"
+  ],
+  "keyTerms": [
+    {
+      "term": "Ohm's law",
+      "definition": "V = I × R: voltage equals current times resistance. Rearranged: I = V ÷ R and R = V ÷ I."
+    },
+    {
+      "term": "Watt's law",
+      "definition": "P = V × I: power in watts equals voltage times current; the basis for sizing circuits and predicting heat-strip output."
+    },
+    {
+      "term": "Ampere (amp)",
+      "definition": "The unit of current flow; the quantity a clamp meter reads and a breaker limits."
+    },
+    {
+      "term": "Resistance (ohms, Ω)",
+      "definition": "Opposition to current flow; motor windings have low resistance, heat strips are designed resistors."
+    },
+    {
+      "term": "Voltage sag",
+      "definition": "A drop in supplied voltage under load; motors draw MORE current to do the same work, which overheats them."
+    },
+    {
+      "term": "Nameplate rating",
+      "definition": "The manufacturer's printed electrical data — rated voltage, RLA, FLA, MCA — against which field measurements are judged."
+    }
+  ],
+  "contentHtml": "<p>Every electrical diagnosis in HVAC reduces to three letters: V, I, and R. Ohm's law says V = I × R. If you know any two, you know the third, and the rearrangements are the working tools: I = V ÷ R tells you the current a load will draw, and R = V ÷ I lets you judge a component from two meter readings. Worked example one — an electric heat strip: a strip measures 12 ohms of resistance and is fed 240 volts. I = 240 ÷ 12 = 20 amps. Watt's law then gives its heat output: P = 240 × 20 = 4,800 watts = 4.8 kW, which is exactly how a '5 kW' strip behaves at slightly under nominal voltage. Worked example two — a blower motor nameplated 8 amps at 120 volts presents an effective operating resistance of R = 120 ÷ 8 = 15 ohms; if you ohm a disconnected, room-temperature PSC motor and read wildly off its expected winding resistance, you have found a winding fault before you ever power it.</p><p>Compressor math shows why voltage matters. A condenser nameplate lists RLA (rated load amps) 15.2 at 230 volts. Locked-rotor current on a stalled start can run five to six times RLA — near 90 amps for a few cycles — which is why a compressor that cannot start trips breakers and dims lights. Now sag the voltage: a motor is a constant-work device, so at 208 volts instead of 240 it draws proportionally more current to deliver the same power, roughly 240/208 = 1.15, or 15% more. That extra current is heat in the windings, and heat is what kills motors slowly. This is why low voltage from a failing contactor's pitted contacts — which add resistance in series and drop voltage across themselves — shows up months later as a 'bad compressor.' The math found it first.</p><p>Series and parallel decide what your meter sees. Resistances in series add: two 10-ohm strips in series across 240V give 20 ohms, 12 amps, and half the heat of the parallel arrangement. In parallel, each load sees full voltage and currents add: two 12-ohm strips in parallel each draw 20 amps for 40 amps total and 9.6 kW of heat. HVAC control circuits are series logic — thermostat, pressure switches, limits, and safeties all in series with a contactor coil, so ANY open switch stops the call — while power loads are parallel, each branch protected by its own breaker or fuse. When you read a diagram in the next lessons, you are reading which arrangement the designer chose, and Ohm's law tells you what each choice does to current.</p><p>Field procedure for using the law honestly: measure voltage AT the load under load, not at the panel with everything off — a corroded connection reads fine unloaded and collapses under current. Measure resistance only de-energized and isolated. Compare every computed value to the nameplate before condemning a part: a compressor drawing nameplate RLA at rated voltage with correct pressures is not an electrical problem, whatever the customer was told. Numbers first, parts second.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A heat strip measures 10 ohms across 240 volts. Its current draw and wattage are:",
+        "choices": [
+          "24 A and 5,760 W",
+          "12 A and 2,880 W",
+          "24 A and 240 W",
+          "10 A and 2,400 W"
+        ],
+        "answerIndex": 0,
+        "rationale": "I = 240 ÷ 10 = 24 A; P = 240 × 24 = 5,760 W.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A motor draws 6 amps at 120 volts. Its effective operating resistance is:",
+        "choices": [
+          "720 Ω",
+          "0.05 Ω",
+          "20 Ω",
+          "126 Ω"
+        ],
+        "answerIndex": 2,
+        "rationale": "R = V ÷ I = 120 ÷ 6 = 20 Ω.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Why does a motor draw MORE current when supply voltage sags from 240V to 208V?",
+        "choices": [
+          "It does not; current falls with voltage in motors",
+          "It does constant work, so current rises roughly in inverse proportion — about 15% more — and the extra current becomes winding heat",
+          "The capacitor stores the difference",
+          "Resistance drops to zero"
+        ],
+        "answerIndex": 1,
+        "rationale": "Motors are near-constant-power loads; I rises as V falls, and the excess is heat.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Two 12-ohm heat strips are wired in PARALLEL across 240V. Total current is:",
+        "choices": [
+          "20 A",
+          "10 A",
+          "40 A",
+          "5 A"
+        ],
+        "answerIndex": 2,
+        "rationale": "Each strip draws 240 ÷ 12 = 20 A; parallel currents add to 40 A.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Why must voltage be measured at the load, under load, to catch a corroded connection?",
+        "choices": [
+          "Panel readings are always wrong",
+          "A corroded connection can show full voltage unloaded and collapse under current flow",
+          "Meters only work at the load",
+          "The nameplate requires it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Series resistance from corrosion drops voltage only when current flows — the unloaded test hides it.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

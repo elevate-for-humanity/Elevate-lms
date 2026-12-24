@@ -1,0 +1,161 @@
+{
+  "slug": "nail-v2-37-checkpoint-salon-business",
+  "moduleSlug": "nail-v2-m09-salon-business-retailing",
+  "title": "Checkpoint: Salon Business Management & Retailing",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Salon Business Management & Retailing",
+  "objectives": [
+    "Verify records, inventory, scheduling, payment and retail standards",
+    "Verify inventory math and shelf discipline",
+    "Verify appointment and payment standards"
+  ],
+  "keyTerms": [
+    {
+      "term": "FIFO",
+      "definition": "First in, first out: shelf rotation using oldest stock first so products do not expire in place."
+    },
+    {
+      "term": "Reset buffer",
+      "definition": "The minutes between appointments for station reset and disinfection \u2014 10 minutes in this program's standard."
+    },
+    {
+      "term": "Itemized receipt",
+      "definition": "A receipt listing each service and retail item with its price."
+    },
+    {
+      "term": "Traceability",
+      "definition": "The ability to connect a service to its date, products, technician and charge after the fact."
+    },
+    {
+      "term": "Same-day rule",
+      "definition": "Records, reconciliation and restocking happen the day of service, not in a weekly catch-up."
+    }
+  ],
+  "contentHtml": "<p>Checkpoint anchors: records same-day, factual, confidential, transparently corrected; inventory counts with expiry sweeps, FIFO and usage-based reorder points; appointments at true times plus a 10-minute buffer, confirmed ahead; payments as agreed at consultation, drawer reconciled to book daily; retail need-based, honest-claimed, priced up front, refusal accepted.</p><p><strong>How to use this checkpoint.</strong> The questions test systems, and systems are repaired by running them once, not by re-reading about them. If the inventory math missed, build the one-week inventory sheet from the lesson's workbook section with real products from your training station. If the scheduling questions missed, rebuild a sample day with true times and buffers and watch what the fantasy version did to the afternoon. If the records or retail questions missed, write one complete service record and deliver one ethical recommendation aloud. Operations knowledge that has never been performed is trivia; performed once, it becomes a habit you can be scheduled around.</p>\n<p><strong>The through-line of Modules 8\u201310.</strong> Money, operations and relationships are one subject viewed from three sides: the price assumes the time, the book must honor the time, the record must prove the service, and the relationship is what brings the client back to fill the book again. This checkpoint sits at the center of that triangle. A pass means you can run a station as a small business \u2014 which, whether you are an employee or a renter, is exactly what a chair is.</p><p>One operational virtue ties this module together and deserves naming before you move on: <em>same-day closure</em>. Records written today, drawers reconciled tonight, jars dated when mixed, shelves counted on schedule, messages returned before close. Backlogs in salon operations never stay clerical \u2014 an unwritten record becomes a disputed charge, an unreconciled drawer becomes a suspicion, an uncounted shelf becomes a cancelled service. The systems in this module are deliberately small enough to finish daily; their entire design assumes you will. Build the closing ritual into your shift now, while your book is small, and it will scale with you to any chair you ever run.</p>\n<p>Notice, too, how operations knowledge changes how you see other salons. From here forward you will walk into any nail business and read it in thirty seconds: the book's spacing, the jar's date, the shelf's rotation, the receipt's detail. That literacy is professional vision, and it will inform where you choose to work as much as any interview answer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "FIFO on the product shelf means:",
+        "choices": [
+          "Newest stock used first",
+          "Oldest stock used first so nothing expires in place",
+          "Alphabetical order",
+          "First client chooses"
+        ],
+        "answerIndex": 1,
+        "rationale": "First in, first out prevents expiry waste.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A salon uses 8 files packs a month; delivery is 2 weeks. Reorder point \u2248:",
+        "choices": [
+          "0",
+          "About 5 packs (half-month usage ~4 plus safety)",
+          "16 packs",
+          "1 pack"
+        ],
+        "answerIndex": 1,
+        "rationale": "Two weeks \u2248 half a month \u2248 4 packs, plus safety stock.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A no-show policy is enforceable when it was:",
+        "choices": [
+          "Invented at the door",
+          "Stated at booking",
+          "Posted after the fact",
+          "Never stated"
+        ],
+        "answerIndex": 1,
+        "rationale": "Policies bind when communicated at booking.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client declines a retail oil at the register. You:",
+        "choices": [
+          "Add it anyway 'for her own good'",
+          "Accept immediately and record the recommendation for next time",
+          "Offer it three more times",
+          "Remove her discount"
+        ],
+        "answerIndex": 1,
+        "rationale": "One offer, honest claim, instant acceptance of no.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Client records may be photographed to your personal phone:",
+        "choices": [
+          "For convenience",
+          "Never \u2014 records stay in the salon's confidential system",
+          "If the client is a friend",
+          "Only on weekends"
+        ],
+        "answerIndex": 1,
+        "rationale": "Confidential records never leave the salon's system.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The reset buffer between appointments in this program is:",
+        "choices": [
+          "0 minutes",
+          "10 minutes",
+          "30 minutes",
+          "Built into the client's next service"
+        ],
+        "answerIndex": 1,
+        "rationale": "Ten minutes funds disinfection and reset honestly.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An itemized receipt lists:",
+        "choices": [
+          "Just the total",
+          "Each service and retail item with its price",
+          "Only retail",
+          "Only tips"
+        ],
+        "answerIndex": 1,
+        "rationale": "Itemization is what makes charges explainable and reconcilable.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Expired gel polish on the shelf should be:",
+        "choices": [
+          "Used at longer cure",
+          "Removed from service \u2014 expiry affects cure and performance",
+          "Sold at discount",
+          "Given to clients"
+        ],
+        "answerIndex": 1,
+        "rationale": "Expired product leaves service; cure reliability is gone.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Traceability means a past service can be connected to:",
+        "choices": [
+          "Nothing after a week",
+          "Its date, products, technician and charge",
+          "Only its price",
+          "The client's social media"
+        ],
+        "answerIndex": 1,
+        "rationale": "Records exist so any service can be reconstructed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Retail advice recorded in the client record helps because:",
+        "choices": [
+          "It fills space",
+          "Next visit's advice builds on it instead of repeating it",
+          "It raises prices",
+          "Inspectors require word counts"
+        ],
+        "answerIndex": 1,
+        "rationale": "Recorded recommendations make home-care advice cumulative.",
+        "type": "recall"
+      }
+    ]
+  }
+}

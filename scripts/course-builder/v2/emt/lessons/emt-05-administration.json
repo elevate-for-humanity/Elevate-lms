@@ -1,0 +1,105 @@
+{
+  "slug": "emt-05-administration",
+  "moduleSlug": "emt-pharmacology",
+  "title": "Administering Medications: Rights, Routes, and the Core Drugs",
+  "type": "lesson",
+  "durationMinutes": 200,
+  "hourCategory": "Pharmacology & Medication Administration",
+  "objectives": [
+    "Apply the medication rights and the pre-administration assessment before every dose.",
+    "Administer or assist with aspirin, nitroglycerin, epinephrine, naloxone, oral glucose, and albuterol with correct dose, route, and contraindication checks.",
+    "Reassess and document medication effects and adverse reactions."
+  ],
+  "keyTerms": [
+    {
+      "term": "Medication rights",
+      "definition": "The verification set: right patient, right medication, right dose, right route, right time, right documentation (systems add right reason and right response)."
+    },
+    {
+      "term": "Sublingual",
+      "definition": "Under the tongue \u2014 the route for nitroglycerin, absorbed directly into the bloodstream."
+    },
+    {
+      "term": "Intramuscular (IM)",
+      "definition": "Into a muscle \u2014 the route for the epinephrine auto-injector, pressed into the lateral thigh (vastus lateralis)."
+    },
+    {
+      "term": "Intranasal (IN)",
+      "definition": "Into the nose via atomizer \u2014 a common naloxone route; each nostril absorbs a limited volume, so doses are split."
+    },
+    {
+      "term": "Contraindication check",
+      "definition": "The deliberate pause to confirm no reason exists to withhold the drug \u2014 for nitroglycerin: hypotension, recent erectile-dysfunction medication, or a prior dose limit reached."
+    },
+    {
+      "term": "Metered-dose inhaler (MDI)",
+      "definition": "A pressurized canister delivering a measured puff; used with a spacer when possible for better lung deposition."
+    }
+  ],
+  "contentHtml": "<p>Technique is where pharmacology becomes patient care. This lesson walks each core drug from decision to documentation.</p>\n<p><strong>The universal sequence.</strong> (1) Confirm the indication and run the contraindication check out loud. (2) Verify the rights: right patient, medication, dose, route, time \u2014 and expiration and appearance. (3) Obtain consent and explain what the drug will feel like. (4) Administer with correct technique. (5) Reassess: effect, vitals, adverse reactions. (6) Document: drug, dose, route, time, and response. Medical direction is contacted before or after per protocol \u2014 standing orders cover most EMT administrations, but nitroglycerin in many systems requires either a standing-order criteria check (systolic BP above 90\u2013100, no ED medication in 24\u201348 hours, no more than 3 doses) or a live order.</p>\n<p><strong>Drug by drug.</strong> <em>Aspirin</em>: 162\u2013324 mg chewed for suspected MI. Contraindications: true aspirin allergy, active significant bleeding, or aspirin already taken in adequate dose. Chewing matters \u2014 absorption through the mouth and stomach is faster, and platelet inhibition begins within minutes. <em>Nitroglycerin</em>: 0.4 mg sublingual tablet or one spray, patient seated (it vasodilates and can drop pressure). Check systolic BP \u2014 withhold if under 90\u2013100 per protocol \u2014 ask directly about sildenafil/vardenafil within 24 hours or tadalafil within 48 (the combination can cause catastrophic hypotension), confirm it is the patient's own prescribed nitro, and recheck pain and BP 3\u20135 minutes after each dose; maximum typically 3 doses. Side effects: headache, flushing, hypotension. <em>Epinephrine auto-injector</em>: for anaphylaxis \u2014 airway swelling, bronchospasm, or hypotension after an allergen exposure. Adult 0.3 mg, child 0.15 mg, pressed firmly into the lateral thigh (through clothing is acceptable), held 10 seconds, then massage the site. There is no absolute contraindication to epinephrine in anaphylaxis \u2014 delay kills more surely than the drug does. Expect tremor, palpitations, and anxiety; reassess in 5\u201315 minutes and repeat per protocol. <em>Naloxone</em>: for opioid overdose with respiratory depression or apnea. Intranasal 2 mg (1 mg per nostril via atomizer) or a 4-mg unit-dose spray, or IM per protocol. The goal is breathing, not necessarily full alertness \u2014 titrate to respirations, support ventilation with the BVM first and throughout, and warn the crew: a revived opioid patient may be agitated, and naloxone wears off in 30\u201390 minutes while long-acting opioids persist, so transport is not optional. <em>Oral glucose</em>: 15 g between cheek and gum for the conscious hypoglycemic patient who can swallow; never in the unconscious or non-swallowing patient \u2014 that is an aspiration you caused. Recheck glucose in 10\u201315 minutes. <em>Albuterol</em>: assist the patient's MDI (shake, spacer if available, 2 puffs, coach the slow deep inhalation) or nebulize 2.5 mg in 3 mL over 5\u201315 minutes for wheezing bronchospasm; side effects are tremor and tachycardia. Every drug ends the same way: reassess, and chart what changed.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Before assisting with nitroglycerin you must confirm all of the following EXCEPT:",
+        "choices": [
+          "Systolic BP is adequate (above ~90\u2013100)",
+          "The patient has not taken an erectile-dysfunction drug in the last 24\u201348 hours",
+          "The nitro is the patient's own prescribed medication",
+          "The patient has eaten in the last hour"
+        ],
+        "answerIndex": 3,
+        "rationale": "Food intake is irrelevant to nitro. Blood pressure, ED-drug interaction, prescription ownership, and dose limits are the real checks.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The epinephrine auto-injector is administered:",
+        "choices": [
+          "Subcutaneously in the arm",
+          "Intramuscularly into the lateral thigh, held for 10 seconds",
+          "Intravenously",
+          "Sublingually"
+        ],
+        "answerIndex": 1,
+        "rationale": "IM into the vastus lateralis (lateral thigh), firm pressure, hold 10 seconds \u2014 through clothing if needed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your goal when giving naloxone to an opioid-overdose patient is:",
+        "choices": [
+          "Full alertness and a signed refusal",
+          "Restoring adequate breathing; ventilation support continues and transport remains necessary",
+          "A normal blood pressure",
+          "Pupil dilation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Titrate naloxone to respirations. It wears off in 30\u201390 minutes while opioids may persist \u2014 the patient can re-sedate, so transport and monitoring continue.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Oral glucose must NOT be given to a patient who:",
+        "choices": [
+          "Is diabetic",
+          "Cannot swallow or protect the airway",
+          "Has a glucose of 62 mg/dL and is alert",
+          "Is sweaty and shaky"
+        ],
+        "answerIndex": 1,
+        "rationale": "Oral glucose in a patient who cannot swallow is an aspiration hazard. The alert hypoglycemic patient is exactly who it is for.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "After administering any medication, the EMT must:",
+        "choices": [
+          "Move immediately to the next task",
+          "Reassess effect and adverse reactions and document drug, dose, route, time, and response",
+          "Give a second dose automatically",
+          "Discard the medication container without recording it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Reassessment and documentation close the loop on every administration.",
+        "type": "recall"
+      }
+    ]
+  }
+}

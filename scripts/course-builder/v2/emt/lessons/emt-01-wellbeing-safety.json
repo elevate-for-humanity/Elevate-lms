@@ -1,0 +1,105 @@
+{
+  "slug": "emt-01-wellbeing-safety",
+  "moduleSlug": "emt-ems-systems",
+  "title": "EMT Well-Being, Scene Safety, and Infection Control",
+  "type": "lesson",
+  "durationMinutes": 150,
+  "hourCategory": "EMS Systems, Safety & Professional Practice",
+  "objectives": [
+    "Apply standard precautions and select PPE matched to the exposure risk of a call.",
+    "Describe the physiology of stress, the signs of critical incident stress, and the resources available to responders.",
+    "List the EMT's scene-safety priorities, including violence, hazardous materials awareness, and safe lifting mechanics."
+  ],
+  "keyTerms": [
+    {
+      "term": "Standard precautions",
+      "definition": "Treating all blood and body fluids as infectious and using PPE and hygiene on every call, regardless of the patient's known status."
+    },
+    {
+      "term": "PPE",
+      "definition": "Personal protective equipment: gloves, eye protection, masks, gowns, and respiratory protection selected for the task."
+    },
+    {
+      "term": "Pathogen",
+      "definition": "A microorganism that causes disease, including bloodborne viruses such as hepatitis B, hepatitis C, and HIV, and airborne organisms such as tuberculosis."
+    },
+    {
+      "term": "Critical incident stress",
+      "definition": "The acute stress reaction that can follow an unusually traumatic call; managed with rest, peer support, and formal debriefing resources."
+    },
+    {
+      "term": "Body mechanics",
+      "definition": "Using leg strength, a straight back, and a load kept close to the body to lift without injury."
+    },
+    {
+      "term": "Sharps safety",
+      "definition": "Never recapping needles and disposing of sharps immediately into a puncture-resistant container to prevent needlestick exposure."
+    }
+  ],
+  "contentHtml": "<p>You cannot help anyone if you become the second patient. This lesson covers the three ways EMTs get hurt \u2014 infection, injury, and stress \u2014 and the habits that prevent each.</p>\n<p><strong>Infection control.</strong> Standard precautions mean you treat every patient's blood and body fluids as infectious on every call. Minimum PPE for routine care is gloves; add eye protection and a mask whenever splashing, spitting, coughing, or airway procedures are possible, and a gown for major bleeding or childbirth. Hand hygiene is the single most effective infection-control act: wash or sanitize after every patient contact and after glove removal \u2014 gloves leak and tear more often than you think. Hepatitis B vaccination is offered free to EMTs under OSHA rules; take it. Bloodborne pathogens (hepatitis B, hepatitis C, HIV) spread through blood and sharps; airborne pathogens such as tuberculosis and influenza spread through droplets and aerosols \u2014 a fit-tested N95 or higher respirator is your protection when you suspect an airborne disease, and the patient wears a surgical mask if tolerated. Dispose of sharps immediately in a sharps container, never recap a needle, and follow your agency's exposure protocol at once if you are stuck or splashed: wash the site, report it, and be evaluated the same shift \u2014 post-exposure treatment is time-sensitive.</p>\n<p><strong>Lifting and moving.</strong> Back injuries end EMS careers quietly. Use these mechanics every time: feet shoulder-width, lift with your legs, keep your back straight and the load close, never twist while lifting, and use a power grip with palms up and all fingers wrapped. Know your equipment's limits \u2014 a standard wheeled stretcher is rated for roughly 350\u2013700 lb depending on the model, and bariatric patients need bariatric equipment and more people, requested early. More lifters with a coordinated count beats two heroes with strained backs.</p>\n<p><strong>Stress and well-being.</strong> Acute stress during a call raises heart rate, narrows attention, and can degrade fine motor skills; chronic stress and sleep deprivation compound into burnout, depression, and substance misuse at rates higher than the general public. Warning signs in yourself or a partner include irritability, withdrawal, sleep disturbance, increased alcohol use, and loss of interest in the job. Critical incidents \u2014 a child death, a coworker's injury, a mass-casualty event \u2014 can produce reactions for days to weeks. Use the resources without stigma: peer support, critical incident stress management debriefings, chaplains, and employee assistance programs. Asking for help is a professional act, the same as asking for a lift assist. Sleep, exercise, and hydration are not luxuries in a 24-hour shift system; they are readiness.</p>\n<p><strong>Scene safety.</strong> Your safety order is fixed: yourself first, your partner and crew second, the patient third, bystanders last. A dead or injured rescuer helps no one. Approach every scene reading for violence, traffic, fire, unstable structures, and hazardous materials; stage away and wait for police or fire resources when the scene is not secure. From the ambulance you can identify hazmat placards with binoculars and the Emergency Response Guidebook \u2014 as an EMT you operate at the awareness level: recognize, isolate, and notify. You do not enter a hot zone.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The single most effective infection-control practice is:",
+        "choices": [
+          "Wearing double gloves",
+          "Hand hygiene after every patient contact",
+          "Taking prophylactic antibiotics",
+          "Wearing a gown on every call"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hand hygiene after contact and glove removal interrupts transmission more reliably than any other single habit.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A patient is coughing forcefully and you suspect tuberculosis. Your respiratory protection should be:",
+        "choices": [
+          "A surgical mask on yourself only",
+          "A fit-tested N95 or higher respirator on yourself, with a surgical mask on the patient if tolerated",
+          "No protection; tuberculosis is bloodborne",
+          "A paper dust mask"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tuberculosis is airborne. The rescuer needs a fit-tested N95 or better; masking the patient provides source control.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Correct lifting mechanics include all of the following EXCEPT:",
+        "choices": [
+          "Lift with your legs, back straight",
+          "Keep the load close to your body",
+          "Twist at the waist to swing the stretcher into place",
+          "Use a power grip, palms up"
+        ],
+        "answerIndex": 2,
+        "rationale": "Twisting under load is a classic mechanism of back injury. Pivot with your feet instead.",
+        "type": "recall"
+      },
+      {
+        "prompt": "You suffer a needlestick from a used auto-injector. Your immediate actions are to:",
+        "choices": [
+          "Finish the shift and mention it next week",
+          "Wash the site, report the exposure, and be evaluated the same shift",
+          "Apply a tourniquet above the puncture",
+          "Squeeze the site until it stops bleeding and say nothing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Post-exposure evaluation and treatment are time-sensitive. Wash, report, and be evaluated during the same shift.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "At a hazmat scene, the EMT's role is awareness level, which means:",
+        "choices": [
+          "Enter the hot zone in full PPE to rescue victims",
+          "Recognize the hazard, isolate the area, and notify specialized resources",
+          "Decontaminate patients in the warm zone",
+          "Identify the chemical by smell"
+        ],
+        "answerIndex": 1,
+        "rationale": "Awareness-level responders recognize, isolate, deny entry, and notify. Entry and decon belong to operations- and technician-level hazmat teams.",
+        "type": "recall"
+      }
+    ]
+  }
+}

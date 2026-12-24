@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-makeup-06-teaching-retail",
+  "moduleSlug": "makeup-fundamentals",
+  "title": "Teaching Makeup Application and Ethical Makeup Retail (Competencies M, S)",
+  "type": "lesson",
+  "durationMinutes": 330,
+  "hourCategory": "Makeup Fundamentals",
+  "objectives": [
+    "Teach a client a personal makeup routine using demonstration and teach-back (competency M)",
+    "Recommend and sell makeup ethically — need first, shade honesty, no pressure (competency S)",
+    "Adapt instruction for a client's dexterity, vision, and budget without condescension"
+  ],
+  "keyTerms": [
+    {
+      "term": "Makeup lesson",
+      "definition": "A booked instructional service where the client learns her own routine with her face chart and product list (competency M)."
+    },
+    {
+      "term": "Face chart",
+      "definition": "A diagram recording a client's look — products, shades, placements — for her reference and yours."
+    },
+    {
+      "term": "Ethical retail",
+      "definition": "Recommending products that serve the client's stated need at honest prices, with returns and alternatives disclosed."
+    },
+    {
+      "term": "Half-face demonstration",
+      "definition": "Teaching by applying to one side while the client mirrors on the other, the classic makeup-lesson method."
+    },
+    {
+      "term": "Needs assessment",
+      "definition": "The consultation that establishes what the client lacks, already owns, and will realistically use before anything is recommended."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Competency M — advise clients about colors and types of makeup and instruct them in application techniques — is a teaching service with its own craft. The half-face method carries it: you apply a step to one side of the client's face while narrating, she mirrors it on the other side with your coaching, and errors are corrected at the moment they happen rather than discovered at her mirror tomorrow. Everything is recorded on her face chart — products, shades, placements, and the order of steps — and the routine is sized to her real life: a 10-minute face she will do beats a 40-minute masterpiece she will not. Dexterity, vision, and tremor adaptations (grips, magnifying mirrors, cream products that forgive placement) are offered matter-of-factly, as engineering, not apology.</p><h2>In Depth</h2><p>Competency S — sell makeup — sits under the ethics module's rules. Recommend from the needs assessment: what she lacks, what she will use, what she can afford. Name the price before the praise. If a shade is wrong for her, say so even when it is the last one in stock; if a drugstore equivalent serves, honesty about it buys more loyalty than the margin on today's sale. Record purchases and shade matches on her client record (competency R's habit), note what she declined, and never let a lesson become a ambush sales event — the client who booked teaching and received pressure does not return, and should not.</p><h2>Procedure and Practice Sequence</h2><ol><li>Run a half-face teaching sequence for one feature (brows or eyes) with a practice client, narrating each step and coaching her mirror side.</li><li>Complete a face chart for the taught look: products, shades, placements, step order.</li><li>Price a recommended routine honestly: list each product's price and the total before recommending, and name one budget alternative.</li><li>Write the record entry: lesson taught, products purchased, products declined, client's stated routine goal.</li></ol><h2>Safety, Scope, and Correction</h2><p>Teaching and selling in the same appointment is a conflict you manage by order: teach first, recommend second, and let the client's needs assessment — written before any product is praised — arbitrate what gets recommended.</p><h2>Worked Example</h2><p>During a makeup lesson, a client struggles with liquid liner due to a hand tremor. You switch her to a pencil-and-smudge technique she can execute reliably, practice it together twice, record it on her chart, and recommend only the pencil — not the liquid liner set you had planned to show her.</p><h2>Supervised Practice</h2><p>Perform the half-face teaching for trainer observation, complete the face chart, and write the priced recommendation with its budget alternative.</p><h2>Key Terms Review</h2><ul><li><strong>Makeup lesson</strong> — A booked instructional service where the client learns her own routine with her face chart and product list (competency M).</li><li><strong>Face chart</strong> — A diagram recording a client's look — products, shades, placements — for her reference and yours.</li><li><strong>Ethical retail</strong> — Recommending products that serve the client's stated need at honest prices, with returns and alternatives disclosed.</li><li><strong>Half-face demonstration</strong> — Teaching by applying to one side while the client mirrors on the other, the classic makeup-lesson method.</li><li><strong>Needs assessment</strong> — The consultation that establishes what the client lacks, already owns, and will realistically use before anything is recommended.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The half-face method works because:",
+        "choices": [
+          "Only the practitioner touches the face",
+          "The client mirrors each step on her own face with coaching, so errors are corrected in the moment",
+          "It is faster than full application",
+          "The client watches a video"
+        ],
+        "answerIndex": 1,
+        "rationale": "Mirroring with coaching is the learning mechanism.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client's tremor makes liquid liner impractical. The ethical recommendation is:",
+        "choices": [
+          "A magnifier only",
+          "The pencil technique she can perform, practiced together — not the liner set",
+          "The premium liquid liner set anyway",
+          "Nothing — end the lesson"
+        ],
+        "answerIndex": 1,
+        "rationale": "Recommendations follow the client's actual ability and need.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "In a combined lesson-and-retail appointment, the correct order is:",
+        "choices": [
+          "Skip the needs assessment",
+          "Teach first, recommend second, arbitrated by the written needs assessment",
+          "Sell first while enthusiasm is high",
+          "Mix selling into every step"
+        ],
+        "answerIndex": 1,
+        "rationale": "Order manages the conflict of interest.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Makeup lesson\"?",
+        "choices": [
+          "Recommending products that serve the client's stated need at honest prices, with returns and alternatives disclosed.",
+          "Teaching by applying to one side while the client mirrors on the other, the classic makeup-lesson method.",
+          "A booked instructional service where the client learns her own routine with her face chart and product list (competency M).",
+          "A diagram recording a client's look — products, shades, placements — for her reference and yours."
+        ],
+        "answerIndex": 2,
+        "rationale": "Makeup lesson: A booked instructional service where the client learns her own routine with her face chart and product list (competency M).",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Face chart\"?",
+        "choices": [
+          "A booked instructional service where the client learns her own routine with her face chart and product list (competency M).",
+          "Recommending products that serve the client's stated need at honest prices, with returns and alternatives disclosed.",
+          "Teaching by applying to one side while the client mirrors on the other, the classic makeup-lesson method.",
+          "A diagram recording a client's look — products, shades, placements — for her reference and yours."
+        ],
+        "answerIndex": 3,
+        "rationale": "Face chart: A diagram recording a client's look — products, shades, placements — for her reference and yours.",
+        "type": "recall"
+      }
+    ]
+  }
+}

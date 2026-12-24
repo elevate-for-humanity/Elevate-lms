@@ -1,0 +1,106 @@
+{
+  "slug": "cna-28-resident-care-lab",
+  "moduleSlug": "cna-clinical-practicum",
+  "title": "Resident Care Judgment Lab: Call Lights, Change Reporting, and Dignity",
+  "type": "simulation",
+  "durationMinutes": 150,
+  "hourCategory": "Clinical Practicum (supervised, in-person)",
+  "objectives": [
+    "Explain the key principles of resident care judgment lab: call lights, change reporting, and dignity in your own words",
+    "Perform the step sequence for prioritization, escalation, and dignity in resident-care scenarios in the correct order without omitting a safety step",
+    "State the numeric standards, ranges, or thresholds that govern prioritization, escalation, and dignity in resident-care scenarios and act on values outside them",
+    "Identify changes in this topic area that must be reported to the charge nurse, and report them with facts and times"
+  ],
+  "keyTerms": [
+    {
+      "term": "Prioritization",
+      "definition": "Ordering care by risk: airway and immediate safety first, routine comfort last — with communication."
+    },
+    {
+      "term": "Clinical judgment",
+      "definition": "Applying knowledge of the resident, the change, and the risk to choose the next action."
+    },
+    {
+      "term": "Escalation",
+      "definition": "Passing a concern up the chain of command with facts, promptly."
+    },
+    {
+      "term": "Closed-loop communication",
+      "definition": "Repeating back an instruction or report to confirm it was heard correctly."
+    },
+    {
+      "term": "Professional boundary",
+      "definition": "The limit that keeps care relationships safe — no gifts of value, no secrets, no social-media contact."
+    }
+  ],
+  "contentHtml": "<h2>Resident Care Judgment Lab: Call Lights, Change Reporting, and Dignity</h2><p>This simulation lesson rehearses the judgment calls that define safe CNA practice between the skills: a call light answered in time, a change noticed and reported with facts, a resident&#x27;s dignity protected when care is awkward. In the lab you will work through resident-care scenarios — a call light from a high-fall-risk resident while you are mid-task elsewhere, a resident who &#x27;just doesn&#x27;t seem right&#x27; without a single dramatic sign, a family member asking you questions only the nurse may answer, a roommate conflict over noise and light. The correct move is rarely heroic: prioritize by risk, communicate what you are doing, keep the resident safe first, and escalate with observations, not guesses.</p><h3>Procedure — step by step</h3><ol><li>Read each scenario fully before choosing — identify the highest-risk need first.</li><li>Secure immediate safety (airway, fall in progress, choking) before any other task.</li><li>State what you would say to the resident, including an honest timeframe for anything deferred.</li><li>Escalate changes to the nurse with observations and measurements, not conclusions.</li><li>Protect privacy and dignity in every scenario: curtain, name, explanation, no corridor talk.</li><li>Note which facility policy each scenario tests and where you would find it.</li></ol><p>Prioritization follows risk: an airway or breathing problem outranks everything; a fall-risk resident standing unassisted outranks a routine request; a stable resident&#x27;s comfort need waits, with an honest explanation and a timeframe you keep (&#x27;I will be back in ten minutes with your water — if you need the bathroom before then, ring again and someone will come&#x27;). Dignity in the lab scenarios is concrete: knock, close the curtain, use the resident&#x27;s name, explain before touching, and never discuss one resident where another can hear. The lab is a rehearsal space — a wrong choice here teaches; the same choice unexamined at a real bedside harms. Passing this lesson&#x27;s quiz shows you can reason through the scenarios; it does not by itself establish hands-on competence, which your instructor verifies in the clinical practicum.</p><h3>Scope and reporting</h3><p>Work only inside CNA scope on the tasks in this lesson: observe carefully, record exactly what you saw and measured, and report changes to the charge nurse promptly. A quiz score in this lesson shows knowledge of the material; it does not by itself establish hands-on competence. Practical skills in this program are verified in person, under a licensed instructor, in lab and clinical practicum. When a situation in this lesson's topic falls outside your training — a value far outside range, a resident whose condition has suddenly changed, a task you have not been signed off to perform — stop, keep the resident safe, and get the nurse. That judgment, repeated every shift, is what safe CNA practice is built on.</p><h3>Common errors to avoid</h3><ul><li>Choosing the routine task over the fall-risk call light because &#x27;it was next on the list.&#x27;</li><li>Answering a family&#x27;s prognosis question with your own estimate instead of getting the nurse.</li><li>Discussing a scenario resident&#x27;s condition where other residents can hear — even in practice, habits form.</li></ul><p>Document your work on the same shift, in the resident's record, using facts and measurements rather than opinions: what you did, what you observed, the amounts and values involved, and who you reported to, with times. If it was not charted, it was not done — and charting care you did not give is falsification. Close every encounter the same way: resident safe and comfortable, belongings and call light within reach, bed in its lowest position, and your hands washed before the next resident.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "You are mid-bath with a stable resident when the call light of a high-fall-risk resident who frequently tries to stand alone lights up. You…",
+        "choices": [
+          "Secure your current resident, excuse yourself with an explanation, and answer the fall-risk light first",
+          "Finish the bath — first come, first served",
+          "Ignore it; another aide is probably closer",
+          "Shout down the hall for someone else"
+        ],
+        "answerIndex": 0,
+        "rationale": "Prioritization is by risk: the resident most likely to fall outranks a routine task in progress.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A resident 'just isn't himself' — quieter, ate half his breakfast, no fever, vitals near baseline. You…",
+        "choices": [
+          "Report the change in behavior and appetite to the nurse with specifics, and increase your observation",
+          "Wait for a dramatic sign before bothering the nurse",
+          "Chart 'fine' since vitals are normal",
+          "Tell the family he is declining"
+        ],
+        "answerIndex": 0,
+        "rationale": "Subtle change is often the earliest sign of illness in older adults; reporting it is the CNA's core value.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A daughter asks you whether her mother's new confusion means the infection is in her brain. You…",
+        "choices": [
+          "Tell her the nurse can explain what the provider is assessing, and get the nurse promptly",
+          "Explain your own theory of the diagnosis",
+          "Say you are not allowed to speak to her at all",
+          "Reassure her it is 'probably nothing'"
+        ],
+        "answerIndex": 0,
+        "rationale": "Interpretation and prognosis belong to the nurse/provider; the CNA connects, never speculates.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Deferring a stable resident's request, the professional approach is to…",
+        "choices": [
+          "Explain the reason, give a specific timeframe, and return when promised — or send a coworker",
+          "Leave without a word",
+          "Promise 'one minute' when you know it will be twenty",
+          "Tell the resident other people are sicker"
+        ],
+        "answerIndex": 0,
+        "rationale": "Honest timeframes preserve trust; broken vague promises teach residents to ring repeatedly or act alone.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Two roommates are arguing about the television at 9 p.m. Your first move is…",
+        "choices": [
+          "Listen to both, offer concrete options (headphones, schedule, room-change request to the nurse), and keep voices and dignity intact",
+          "Turn off the TV and leave",
+          "Take the side of the resident you know better",
+          "Tell them to work it out themselves"
+        ],
+        "answerIndex": 0,
+        "rationale": "Mediation with concrete choices respects both residents' rights.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "scenario-sim",
+    "simId": "cna-resident-care-lab"
+  }
+}

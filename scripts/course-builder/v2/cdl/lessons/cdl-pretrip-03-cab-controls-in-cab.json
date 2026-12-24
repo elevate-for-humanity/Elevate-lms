@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-pretrip-03-cab-controls-in-cab",
+  "moduleSlug": "cdl-vehicle-systems-pretrip",
+  "title": "Pre-Trip II: Cab Controls, Gauges, and In-Cab Checks",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Vehicle Systems & Pre-Trip Inspection",
+  "objectives": [
+    "Check every gauge and warning light at start-up and state its normal reading",
+    "Test the horn, mirrors, windshield, wipers, heater/defroster, and all required safety equipment",
+    "Demonstrate the parking-brake check and explain the in-cab portion of the air brake test sequence"
+  ],
+  "keyTerms": [
+    {
+      "term": "Oil pressure gauge",
+      "definition": "Should rise to normal range (roughly 20–45 psi at idle on many engines) within seconds of starting. No pressure means shut down immediately."
+    },
+    {
+      "term": "Air pressure gauge",
+      "definition": "Shows primary and secondary tank pressure. Normal operating range is roughly 100–125 psi; the low-air warning must activate before pressure falls below 60 psi."
+    },
+    {
+      "term": "Voltmeter / ammeter",
+      "definition": "Shows charging system health; a running engine should show roughly 13.8–14.4 volts on a voltmeter."
+    },
+    {
+      "term": "Safety equipment",
+      "definition": "Required in the cab: spare fuses (unless the vehicle uses circuit breakers), three red reflective triangles, and a properly charged, rated fire extinguisher securely mounted."
+    },
+    {
+      "term": "Emergency equipment check",
+      "definition": "Part of the in-cab inspection: seat belt operation, emergency flashers, and the presence of accident-reporting supplies per company policy."
+    },
+    {
+      "term": "Parking brake check",
+      "definition": "With the parking brake set, gently pulling against it in gear confirms it holds the vehicle."
+    }
+  ],
+  "contentHtml": "<p>The in-cab inspection is where you prove the truck talks to you — and that you listen. Start with the cab itself: seat adjusted and belt working (pull it out, latch it, check the webbing), mirrors clean and adjusted, windshield clean with no cracks in the driver's view and no illegal stickers, wipers and washers operating, heater and defroster blowing — a fogged windshield you cannot clear is a defect, not an inconvenience.</p><p><strong>Start-up gauge sweep.</strong> With the engine running, work the gauges in a fixed order and say the expected reading for each: oil pressure rising to normal within seconds; coolant temperature rising gradually toward its normal band (roughly 170–210°F on most diesels); air pressure building from wherever it rests toward governor cut-out at 120–125 psi; voltmeter showing charge at about 14 volts; fuel level sufficient for the trip; DEF level adequate where equipped. Warning lights get the same respect: any red light that stays lit after start-up — oil, coolant, ABS, check engine with derate — is information, and the correct response is diagnosis or shutdown, never a shrug. An ABS lamp that does not come on at start-up at all is also a finding: the bulb-check proves the system can warn you.</p><p><strong>Controls and equipment.</strong> City horn and air horn both sound. All lights are proven in the light check: headlights low and high beam, turn signals, four-way flashers, brake lights, marker and clearance lights — use a helper or the reflection method and say so. The fire extinguisher is charged (gauge in the green), pin in place, and mounted within reach; three reflective triangles are present and intact; spare fuses are aboard unless the truck uses breakers. Then the <strong>parking brake check</strong>: brakes released normally for driving, parking brake set, transmission in a low gear, and a gentle pull against the brake to prove it holds. Trailer brakes get their own check with the hand valve during the coupling inspection.</p><p>Finish in-cab by setting up to drive: mirrors adjusted to the reference points you will learn in Module 3 — the rear of the trailer visible in the flat mirror, the blind area covered by the convex — and the driver's door, steps, and grab handles checked for the three-points-of-contact climb you will make a hundred times a week. The in-cab check ends the moment you can honestly say: every gauge reads as it should, every control works, the safety equipment is aboard, and I know this truck's condition. That sentence, earned daily, is the real pre-trip.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Immediately after start-up, the oil pressure gauge does not rise. What do you do?",
+        "choices": [
+          "Drive gently until it rises",
+          "Shut the engine down at once and report it",
+          "Add oil and continue without reporting",
+          "Tap the gauge"
+        ],
+        "answerIndex": 1,
+        "rationale": "No oil pressure destroys an engine in minutes; shut down and report.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which set of safety equipment must be in the cab?",
+        "choices": [
+          "Triangles, a fire extinguisher, and spare fuses (unless breakers are fitted)",
+          "A tow chain and jumper cables",
+          "A spare tire and jack",
+          "Flares only"
+        ],
+        "answerIndex": 0,
+        "rationale": "Reflective triangles, a charged rated extinguisher, and spare fuses are the required trio.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A voltmeter on a running engine should show approximately what?",
+        "choices": [
+          "6 volts",
+          "12.0 volts exactly",
+          "About 13.8–14.4 volts",
+          "24 volts"
+        ],
+        "answerIndex": 2,
+        "rationale": "A charging alternator holds roughly 14 volts; a steady 12 suggests no charge.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The ABS warning lamp never lights during the start-up bulb check. That is what?",
+        "choices": [
+          "Normal — ABS lamps only light for faults",
+          "A defect: the lamp must prove it can illuminate",
+          "Only a problem on trailers",
+          "A sign the brakes are new"
+        ],
+        "answerIndex": 1,
+        "rationale": "The bulb check proves the warning system works; a lamp that cannot light is a finding.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The parking brake check is performed by doing what?",
+        "choices": [
+          "Setting the brake and gently pulling against it in a low gear to confirm it holds",
+          "Releasing all brakes on a hill",
+          "Reading the gauge",
+          "Asking the examiner"
+        ],
+        "answerIndex": 0,
+        "rationale": "Set the parking brake and ease against it — the vehicle must not move.",
+        "type": "recall"
+      }
+    ]
+  }
+}

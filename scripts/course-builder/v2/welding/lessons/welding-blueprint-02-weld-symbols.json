@@ -1,0 +1,105 @@
+{
+  "slug": "welding-blueprint-02-weld-symbols",
+  "moduleSlug": "blueprint-symbols-metallurgy",
+  "title": "Weld Symbols: AWS A2.4 Reading and Application",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "objectives": [
+    "Decode the reference line, arrow side / other side convention, and the basic weld symbols",
+    "Read size, length, pitch, contour, and finish information from a complete welding symbol",
+    "Distinguish a weld symbol from a welding symbol and apply tail specifications correctly"
+  ],
+  "keyTerms": [
+    {
+      "term": "Reference line",
+      "definition": "The horizontal line of the welding symbol on which all elements are placed; the anchor of the symbol system (AWS A2.4)."
+    },
+    {
+      "term": "Arrow side / other side",
+      "definition": "Elements below the reference line apply to the arrow side of the joint; elements above apply to the other side."
+    },
+    {
+      "term": "Fillet weld symbol",
+      "definition": "A right triangle on the reference line specifying a fillet weld; the vertical leg is always drawn on the left."
+    },
+    {
+      "term": "Size and pitch",
+      "definition": "For fillets, the leg size (e.g., 1/4); for intermittent welds, length-pitch (e.g., 2-8 = 2-in. segments on 8-in. centers)."
+    },
+    {
+      "term": "Groove weld symbols",
+      "definition": "V, bevel, U, J, and square groove symbols specifying joint preparation geometry, with root opening and groove angle in the symbol."
+    },
+    {
+      "term": "Tail",
+      "definition": "The fork at the end of the reference line carrying specifications, process, or notes such as 'TYP' or a WPS reference."
+    }
+  ],
+  "contentHtml": "<p>AWS A2.4 weld symbols are a complete language in miniature: a single symbol tells you the joint type, weld type, size, length, spacing, contour, and which side of the joint gets welded. Misreading one element builds the wrong joint — the most expensive reading error in the trade.</p>\n<p><strong>Anatomy.</strong> Every welding symbol hangs on a horizontal <strong>reference line</strong> with an arrow at one end pointing to the joint and a tail at the other. The foundational convention: information placed <strong>below</strong> the reference line applies to the <strong>arrow side</strong> of the joint; information <strong>above</strong> the line applies to the <strong>other side</strong>. (For fillet and groove symbols the symbol itself sits below or above the line accordingly.) The arrow may be broken (a jog) to point unambiguously at the member to be beveled or grooved — the broken arrow matters: it tells you which piece gets the preparation.</p>\n<p><strong>The basic symbols.</strong> Fillet: a right triangle, vertical leg always to the left. Groove welds: square (two parallel lines), V, bevel (half-V), U, J, flare-V, and flare-bevel. Plug and slot welds: rectangles. Spot and seam: circles. Surfacing: a curved symbol. Back/backing welds and melt-through have their own symbols placed opposite the groove symbol. Supplementary symbols add contour: a straight line (flush), convex curve, or concave curve above the weld symbol, plus finish letters (G = grinding, M = machining, C = chipping) and the field-weld flag (a pennant at the arrow/reference-line junction) and the weld-all-around circle at the same junction.</p>\n<p><strong>Dimensions live in fixed positions.</strong> For a fillet: size (leg dimension) goes to the <strong>left</strong> of the symbol, length to the <strong>right</strong>. Intermittent fillets read length-pitch: \"2-8\" means 2-inch weld segments spaced 8 inches center-to-center. If no length appears, the weld runs the full joint length. For grooves: size/depth of preparation to the left, root opening inside the symbol's opening, groove angle above/below the symbol, and effective throat in parentheses when it differs. Worked example: a fillet symbol below the line reading 5/16 on the left and 4-12 on the right means: arrow side, 5/16-inch leg fillet, in 4-inch segments on 12-inch centers. The same symbol above the line puts that weld on the far side of the joint from the arrow — building it on the near side is a classic first-year error with real rework costs.</p>\n<p><strong>Multiple and combined symbols</strong> stack: a V-groove with a backing weld, or fillets both sides (triangles above and below the line) for a double fillet. The tail carries process or specification references (\"SMAW per WPS-07\", \"TYP\" for typical). When a symbol and the joint in front of you disagree, stop: either the print or your reading is wrong, and welding first and asking later makes you the owner of the mistake.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Symbol elements placed below the reference line apply to:",
+        "choices": [
+          "The other side of the joint",
+          "The arrow side of the joint",
+          "Both sides",
+          "Neither — position is decorative"
+        ],
+        "answerIndex": 1,
+        "rationale": "Below the line = arrow side; above the line = other side. This is the core A2.4 convention.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A fillet symbol reads 5/16 to the left and 4-12 to the right. It specifies:",
+        "choices": [
+          "5/16 throat, continuous",
+          "5/16-in. leg fillet, 4-in. segments on 12-in. centers",
+          "4/16-in. leg, 5-12 spacing",
+          "5/16-in. leg, 12-in. segments on 4-in. centers"
+        ],
+        "answerIndex": 1,
+        "rationale": "Left of a fillet symbol = leg size; right = length-pitch for intermittent welds: 4-in. welds on 12-in. centers.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The small flag (pennant) at the junction of arrow and reference line means:",
+        "choices": [
+          "Weld all around",
+          "Field weld — made at erection/final assembly, not in the shop",
+          "Flush contour",
+          "Grind finish"
+        ],
+        "answerIndex": 1,
+        "rationale": "The flag denotes a field weld; the circle at the same junction denotes weld-all-around.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A fillet symbol appears only above the reference line, and the arrow points at your side of the joint. You should:",
+        "choices": [
+          "Weld your side",
+          "Weld the opposite (far) side of the joint",
+          "Weld both sides",
+          "Ignore the symbol"
+        ],
+        "answerIndex": 1,
+        "rationale": "Above the line = other side from the arrow. Welding the arrow side would put the weld in the wrong place.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "If no length is shown to the right of a fillet symbol, the weld:",
+        "choices": [
+          "Is 1 inch long",
+          "Runs the full length of the joint",
+          "Is intermittent by default",
+          "Is optional"
+        ],
+        "answerIndex": 1,
+        "rationale": "No length specified means a continuous weld for the full joint length.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "Blueprint Reading, Weld Symbols & Metallurgy Basics"
+}

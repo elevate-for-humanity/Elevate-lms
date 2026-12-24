@@ -1,0 +1,105 @@
+{
+  "slug": "tax-v2-efile-02-rejects-amendments-extensions",
+  "moduleSlug": "efile-process-rejects-and-amendments",
+  "title": "Rejects, Corrections, Amended Returns (Form 1040-X), Extensions, and Refund Tracing",
+  "type": "lesson",
+  "durationMinutes": 200,
+  "hourCategory": "E-File Process, Rejects & Amendments",
+  "objectives": [
+    "Diagnose common reject codes (name/SSN mismatch, prior filing under the SSN, dependent already claimed, IP PIN issues) and resolve each",
+    "Prepare an amended return on Form 1040-X with a clear explanation of changes and correct attachment discipline",
+    "File extensions on Form 4868 correctly and trace refunds and notices without overstating timelines"
+  ],
+  "keyTerms": [
+    {
+      "term": "Reject code",
+      "definition": "The coded reason an e-filed return was not accepted (for example, IND-031 for AGI/PIN mismatch on identity verification, or a dependent-claimed code)."
+    },
+    {
+      "term": "Form 1040-X",
+      "definition": "The amended U.S. individual income tax return: three columns (original, net change, corrected) plus a Part III explanation of changes."
+    },
+    {
+      "term": "Form 4868",
+      "definition": "The automatic extension of time to file (six months for individuals) — time to file, not time to pay."
+    },
+    {
+      "term": "Identity Protection PIN (IP PIN)",
+      "definition": "A six-digit IRS-issued number for identity-theft victims and opt-in participants; a return e-filed without it rejects."
+    },
+    {
+      "term": "Prior-year AGI",
+      "definition": "Used to verify identity for self-selected PIN e-filing; the amount from the original prior-year return (or special amounts for amended/split situations)."
+    },
+    {
+      "term": "Where's My Refund",
+      "definition": "The IRS refund-status tool; preparers use its milestones rather than promising dates."
+    }
+  ],
+  "contentHtml": "<p>A reject is a diagnosis, not a disaster, and each common code has a known workup. A name-control or SSN mismatch means the Social Security Administration's record differs from the return — resolve it against the Social Security card itself, because a recently married client may have a new name on the card or an old one. A 'dependent already claimed' reject means another return used that SSN first: the preparer does not re-transmit and hope; the client with the right to claim files on paper with documentation, and the other claim is resolved by IRS examination. An IP PIN reject means the taxpayer is in the Identity Protection PIN program — the number is on the IRS notice (CP01A) or retrievable from the taxpayer's IRS online account, and no workaround exists. An AGI-mismatch reject on identity verification is cured with the prior year's AGI from the original return as filed (zero for a first-time filer, and special handling when the prior return was amended or the spouses filed differently). Every reject gets the same discipline: read the code, fix the fact, retransmit inside the perfection window, document all three steps.</p><p>Amended returns are surgery, not a fresh start. Form 1040-X starts from the return as originally filed (or as last adjusted by the IRS), shows each change in three columns, attaches only the forms and schedules that changed, and explains every change in Part III in plain sentences a reviewer can follow: what changed, why, and what document supports it. The general window to claim a refund is three years from filing (or two years from payment, if later). Extensions belong in the same lesson because clients confuse the three instruments: Form 4868 extends filing six months automatically, estimates the liability honestly, and pays what can be paid with the form — interest still runs on unpaid balances. And refund questions are answered with the IRS's own tool and its actual milestones, never with a date the preparer invented to end a phone call.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>On any reject, record the code, the cause found, the correction, and the retransmission acknowledgment in the client file the same day.</li><li>For identity mismatches, verify against the Social Security card or IRS account records, not the client's recollection.</li><li>For an already-claimed dependent, prepare the paper filing with substantiation and explain the examination process and timeline honestly.</li><li>Build every 1040-X from the as-filed baseline, change only what is changing, attach changed forms only, and write the Part III explanation before computing the result.</li><li>Confirm the refund-claim limitations period before promising an amendment can recover money.</li><li>File Form 4868 with a good-faith liability estimate and a payment when an amount will be owed; state clearly that interest runs on unpaid balances.</li></ol><p><strong>Worked example.</strong> Amendment drill: two weeks after filing, a client's forgotten 1099-NEC for $3,400 surfaces. The 1040-X adds $3,400 to business income, recomputes SE tax on the added profit, adjusts the half-SE adjustment and any AGI-sensitive credit, and Part III reads: 'Added Form 1099-NEC from [payer] received after original filing; Schedule C, Schedule SE, and Form 1040 lines changed accordingly.' One omitted form, four changed lines — the amendment is complete only when all four move together, which is why amendments are built from the whole return, not from the single new number.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Diagnose common reject codes (name/SSN mismatch, prior filing under the SSN, dependent already claimed, IP PIN issues) and resolve each; Prepare an amended return on Form 1040-X with a clear explanation of changes and correct attachment discipline; File extensions on Form 4868 correctly and trace refunds and notices without overstating timelines. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Reject code — The coded reason an e-filed return was not accepted (for example, IND-031 for AGI/PIN mismatch on identity verification, or a dependent-claimed code).; Form 1040-X — The amended U.S. individual income tax return: three columns (original, net change, corrected) plus a Part III explanation of changes.; Form 4868 — The automatic extension of time to file (six months for individuals) — time to file, not time to pay.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>A note in this program's standing honesty: completing a lesson or passing its quiz measures knowledge of the rules taught here. It does not by itself establish practical competence, confer any credential, or authorize independent practice — those require the PTIN, the credentials, and the supervised experience the law and the practice require.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A return rejects because the dependent was already claimed. The correct path is:",
+        "choices": [
+          "The entitled taxpayer files on paper with documentation; the competing claims are resolved by the IRS",
+          "Retransmit daily until accepted",
+          "Remove the dependent without analysis",
+          "File the dependent under a different SSN"
+        ],
+        "answerIndex": 0,
+        "rationale": "Paper filing with proof is the remedy for a prior claim.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Form 1040-X presents changes in:",
+        "choices": [
+          "Three columns — original amounts, net change, corrected amounts — with a Part III explanation",
+          "A single corrected column only",
+          "Red ink on the original return",
+          "An attachment-free summary"
+        ],
+        "answerIndex": 0,
+        "rationale": "The three-column format is the amendment's structure.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The general deadline to amend for a refund is:",
+        "choices": [
+          "Three years from the original filing date (or two years from payment, if later)",
+          "One year",
+          "Six months",
+          "Unlimited"
+        ],
+        "answerIndex": 0,
+        "rationale": "The refund limitations period governs amendments.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Form 4868 gives the taxpayer:",
+        "choices": [
+          "Six more months to file, with interest still running on unpaid tax",
+          "Six more months to pay without interest",
+          "An automatic refund delay waiver",
+          "A new filing status"
+        ],
+        "answerIndex": 0,
+        "rationale": "Extensions move filing, not payment economics.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An IP PIN reject is resolved by:",
+        "choices": [
+          "Obtaining the taxpayer's current IP PIN from the IRS notice or the taxpayer's IRS online account",
+          "Using last year's PIN from memory",
+          "Omitting the PIN field",
+          "Paper-filing to bypass the program in all cases"
+        ],
+        "answerIndex": 0,
+        "rationale": "The current IP PIN is required for e-filing.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

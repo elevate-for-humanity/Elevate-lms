@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-airflow-01-cfm-math-worked",
+  "moduleSlug": "hvac-airflow-duct-systems-ventilation",
+  "title": "Airflow Fundamentals and CFM Math, Worked",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Airflow, Duct Systems & Ventilation",
+  "objectives": [
+    "Calculate airflow from duct area and velocity (CFM = area in ft² × velocity in FPM) and from the 400 CFM-per-ton rule",
+    "Measure airflow with a velocity reading averaged across a duct traverse and with temperature-rise on heating",
+    "State the consequences of low airflow — coil icing, low superheat on piston systems, high temperature rise, compressor damage — and the order in which airflow is verified before charge"
+  ],
+  "keyTerms": [
+    {
+      "term": "CFM",
+      "definition": "Cubic feet per minute: the volume of air moved. Cooling needs roughly 400 CFM per ton of capacity."
+    },
+    {
+      "term": "FPM",
+      "definition": "Feet per minute: air velocity in a duct; CFM = ft² × FPM."
+    },
+    {
+      "term": "Temperature rise",
+      "definition": "Supply minus return air temperature on heating; compared against the furnace nameplate rise range (e.g., 40–70°F)."
+    },
+    {
+      "term": "Sensible heat formula",
+      "definition": "BTU/hr = 1.08 × CFM × ΔT — the field formula connecting airflow and temperature change."
+    },
+    {
+      "term": "Coil icing",
+      "definition": "Ice formed when an evaporator runs below freezing from low airflow or low charge; it insulates the coil and can slug the compressor on thaw."
+    },
+    {
+      "term": "Traverse",
+      "definition": "Averaging velocity readings across a duct cross-section to get a true mean velocity instead of a single center reading."
+    }
+  ],
+  "contentHtml": "<p>Air is the product. A cooling system does not deliver 'cold' — it delivers cubic feet per minute of conditioned air, and the sizing rule is 400 CFM per ton of cooling: a 3-ton system must move about 1,200 CFM, a 5-ton about 2,000. The math is one multiplication: CFM = area (ft²) × velocity (FPM). Worked example: a 12 in × 10 in trunk is 120 in² = 0.833 ft²; a traverse averages 900 FPM; CFM = 0.833 × 900 = 750 CFM through that trunk. A 6-inch round supply: area = π × (0.25 ft)² = 0.196 ft²; at 600 FPM it delivers 0.196 × 600 ≈ 118 CFM — about right for a small bedroom, and visibly hopeless for a 400-square-foot great room, which is why room-by-room numbers matter more than 'it feels strong at the register.'</p><p>The sensible-heat formula turns temperature readings into airflow evidence: BTU/hr = 1.08 × CFM × ΔT. Rearranged, CFM = BTU/hr ÷ (1.08 × ΔT). Worked heating example: a furnace outputs 60,000 BTU/hr and you measure a 55°F temperature rise; CFM = 60,000 ÷ (1.08 × 55) = 60,000 ÷ 59.4 ≈ 1,010 CFM. Now judge it: the nameplate rise range is 40–70°F, so 55°F is legal — but if this furnace serves a 3-ton coil needing 1,200 CFM, the blower is still short for cooling even though the heating rise passes. On cooling, the same formula with latent load removed is why technicians sanity-check with ΔT across the coil: roughly 18–22°F at 400 CFM/ton in typical humidity, climbing when airflow falls (each CFM carries more cooling) until the coil surface drops below freezing and ice begins.</p><p>Low airflow is the great imitator, and its symptom list is a diagnostic minefield: evaporator icing, LOW superheat on piston systems (less air boils less refrigerant, so liquid travels further), high limit trips on furnaces, noisy registers from undersized returns, and compressors dying of floodback. This is why the standing order of operations in this course is AIRFLOW FIRST, CHARGE SECOND: verify the filter, coil cleanliness, blower speed tap or ECM program, duct integrity, and register state before a gauge ever touches a service port. Half the 'low charge' systems in the field are dirty-filter systems wearing a disguise, and every pound of refrigerant added to them becomes an overcharge the day the filter is changed.</p><p>Measuring honestly takes technique. A single center-duct velocity reading overstates flow — air moves fastest at the center — so a traverse averages points across the cross-section. A flow hood at the register reads delivered CFM directly and settles arguments about 'weak rooms.' Static pressure, the next lesson's subject, is the other half of the evidence: the blower's pressure budget spent across coils, filters, and ducts. Carry both numbers — CFM and static — and duct problems stop being opinions.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A duct measures 12 in × 12 in and the traverse averages 800 FPM. Airflow is:",
+        "choices": [
+          "800 CFM",
+          "700 CFM",
+          "1,120 CFM",
+          "504 CFM"
+        ],
+        "answerIndex": 0,
+        "rationale": "Area = 144 in² ÷ 144 = 1.0 ft²; CFM = 1.0 × 800 = 800 CFM.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A 3.5-ton cooling system needs approximately how much airflow?",
+        "choices": [
+          "700 CFM",
+          "1,050 CFM",
+          "1,400 CFM",
+          "2,000 CFM"
+        ],
+        "answerIndex": 2,
+        "rationale": "400 CFM per ton × 3.5 tons = 1,400 CFM.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A furnace outputs 48,000 BTU/hr with a measured rise of 60°F. Airflow is about:",
+        "choices": [
+          "741 CFM",
+          "1,333 CFM",
+          "889 CFM",
+          "600 CFM"
+        ],
+        "answerIndex": 0,
+        "rationale": "CFM = 48,000 ÷ (1.08 × 60) = 48,000 ÷ 64.8 ≈ 741 CFM.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "On a piston system, low airflow drives superheat:",
+        "choices": [
+          "Up",
+          "Down — less air boils less refrigerant, so liquid travels further toward the compressor",
+          "Nowhere; superheat is airflow-proof",
+          "To exactly zero always"
+        ],
+        "answerIndex": 1,
+        "rationale": "Low airflow lowers superheat on fixed-orifice systems — the floodback risk.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The standing order of operations before judging refrigerant charge is:",
+        "choices": [
+          "Charge first, airflow if symptoms persist",
+          "Airflow first — filter, coil, blower, ducts — then charge",
+          "Neither; replace the compressor",
+          "Measure only on mild days"
+        ],
+        "answerIndex": 1,
+        "rationale": "Airflow first, charge second: the course's standing rule.",
+        "type": "recall"
+      }
+    ]
+  }
+}

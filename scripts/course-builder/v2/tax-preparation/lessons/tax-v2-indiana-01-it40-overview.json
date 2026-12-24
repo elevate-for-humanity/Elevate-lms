@@ -1,0 +1,105 @@
+{
+  "slug": "tax-v2-indiana-01-it40-overview",
+  "moduleSlug": "indiana-state-tax-overview",
+  "title": "Indiana State Tax Overview: IT-40, County Tax, and Indiana-Specific Adjustments",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Indiana State Tax Overview",
+  "objectives": [
+    "Describe the Indiana IT-40 structure: federal AGI as the starting point, Indiana add-backs and deductions, the flat state rate structure, and county income tax",
+    "Apply common Indiana deductions and credits structurally (renter's deduction, homeowner deductions, education and other credits) with season verification",
+    "File Indiana part-year and nonresident returns (IT-40PNR) and reconcile Indiana withholding"
+  ],
+  "keyTerms": [
+    {
+      "term": "Form IT-40",
+      "definition": "Indiana's full-year resident individual income tax return; it starts from federal AGI and applies Indiana modifications."
+    },
+    {
+      "term": "County income tax",
+      "definition": "An Indiana county-level income tax based on the taxpayer's county of residence (and in some cases employment) on January 1 of the tax year, at rates set by county — verify the current rate schedule."
+    },
+    {
+      "term": "Add-back",
+      "definition": "An amount Indiana requires added to federal AGI (for example, certain federally deducted items Indiana does not allow)."
+    },
+    {
+      "term": "Renter's deduction",
+      "definition": "An Indiana deduction for rent paid on a principal residence, up to the statutory cap (verify the current amount), when the landlord is subject to Indiana property tax rules as specified."
+    },
+    {
+      "term": "IT-40PNR",
+      "definition": "The Indiana return for part-year and nonresidents, allocating income to Indiana sources and periods."
+    },
+    {
+      "term": "Schedule IN-529 / IN-EDGE etc.",
+      "definition": "Indiana-specific schedules and credits exist for programs such as the CollegeChoice 529 credit — verify the current credit rate and cap before claiming."
+    }
+  ],
+  "contentHtml": "<p>Indiana starts where the federal return ends its first act: the IT-40 begins with federal adjusted gross income, applies Indiana's own add-backs and deductions, taxes the result at the state's flat rate structure (Indiana has been phasing its flat rate down by statute — verify the rate in force for the tax year from the Indiana Department of Revenue), and then adds county income tax, which is where Indiana returns get local in a way federal returns never are. County tax turns on where the taxpayer lived on January 1 of the tax year (with employment-county rules for nonresidents), and each county sets its own rate, published annually by the Department of Revenue. A client who moved counties mid-year still pays the January 1 county's tax for that year — a fact that surprises every mover and that the preparer states at intake, not at signing.</p><p>Indiana's deductions and credits have their own shapes. The renter's deduction shelters rent paid on a principal residence up to a statutory cap when its conditions are met — verify the current cap amount with the DOR. Homeowners may claim deductions tied to mortgage interest and property taxes within Indiana's own limits, which are not the federal Schedule A rules and must not be copied from them. Indiana also runs credits with no federal twin, such as the CollegeChoice 529 credit (a percentage of contributions up to a statutory cap — verify both figures for the year) and credits for taxes paid to other states, which is the mechanism that prevents double taxation for the client who lives in Indiana and works across a state line. Part-year residents and nonresidents file the IT-40PNR and allocate. Reciprocity agreements with certain neighboring states can change where wages are taxed for residents of those states working in Indiana — the preparer checks the current reciprocal list (historically including Kentucky, Michigan, Ohio, Pennsylvania, and Wisconsin for wages) before preparing any cross-border wage return, and verifies it each season because agreements change.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>Confirm the client's county of residence on January 1 and any mid-year moves; record the county and its current DOR rate.</li><li>Start from the federal AGI on the completed federal return — Indiana is prepared after federal, never before.</li><li>Apply Indiana add-backs and deductions from the current-year IT-40 instructions, not from federal analogies.</li><li>Verify the state rate, county rate, and every Indiana credit figure against the Indiana DOR's current-year booklet.</li><li>For cross-border workers, check the current reciprocity list and the credit for taxes paid to other states before filing either state.</li><li>Reconcile Indiana and county withholding from the W-2's state and local boxes to the return.</li></ol><p><strong>Worked example.</strong> County drill: a client lived in Marion County on January 1, worked in Marion County all year, and moved to Hamilton County in September. For that tax year, Indiana county tax is Marion County's — the January 1 county controls for the whole year — at the rate on the DOR's current schedule. Next year, if the client still lives in Hamilton County on January 1, the county changes. The preparer who asks one intake question ('Where did you live on January 1?') prevents the most common Indiana error in this program.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Describe the Indiana IT-40 structure: federal AGI as the starting point, Indiana add-backs and deductions, the flat state rate structure, and county income tax; Apply common Indiana deductions and credits structurally (renter's deduction, homeowner deductions, education and other credits) with season verification; File Indiana part-year and nonresident returns (IT-40PNR) and reconcile Indiana withholding. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Form IT-40 — Indiana's full-year resident individual income tax return; it starts from federal AGI and applies Indiana modifications.; County income tax — An Indiana county-level income tax based on the taxpayer's county of residence (and in some cases employment) on January 1 of the tax year, at rates set by county — verify the current rate schedule.; Add-back — An amount Indiana requires added to federal AGI (for example, certain federally deducted items Indiana does not allow).. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>Professional boundary: when a fact pattern exceeds the material taught here — a complex entity, a multi-state business, a contested examination — the correct professional act is to say so, document the referral, and bring in a credentialed practitioner whose scope covers it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The Indiana IT-40 starts from:",
+        "choices": [
+          "Federal adjusted gross income, then applies Indiana modifications",
+          "Gross income from scratch",
+          "Taxable income after federal credits",
+          "Wages only"
+        ],
+        "answerIndex": 0,
+        "rationale": "Indiana builds on federal AGI.",
+        "type": "recall"
+      },
+      {
+        "prompt": "County income tax is determined by the taxpayer's county:",
+        "choices": [
+          "Of residence on January 1 of the tax year (with employment-county rules for nonresidents)",
+          "On December 31",
+          "Of the preparer's office",
+          "With the lowest rate"
+        ],
+        "answerIndex": 0,
+        "rationale": "The January 1 rule controls county tax.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Before using Indiana's flat rate, caps, or credit amounts, the preparer verifies them in:",
+        "choices": [
+          "The Indiana Department of Revenue's current-year instructions and rate schedules",
+          "Last year's software defaults",
+          "Federal IRS publications",
+          "The client's prior return"
+        ],
+        "answerIndex": 0,
+        "rationale": "Indiana figures come from the DOR for the year.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A renter's deduction claim requires, structurally:",
+        "choices": [
+          "Rent paid on a principal residence within the statutory cap and conditions (verify the current cap)",
+          "Ownership of the property",
+          "Federal itemizing",
+          "A landlord's written permission"
+        ],
+        "answerIndex": 0,
+        "rationale": "The renter's deduction has its own cap and conditions.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An Indiana resident who worked in a nonreciprocal state and paid tax there looks to:",
+        "choices": [
+          "The credit for taxes paid to other states",
+          "A refund from the other state in all cases",
+          "Excluding the wages from Indiana",
+          "The county tax office"
+        ],
+        "answerIndex": 0,
+        "rationale": "The other-state credit prevents double taxation of the same income.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

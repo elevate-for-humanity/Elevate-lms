@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-control-02-shifting-patterns-double-clutch",
+  "moduleSlug": "cdl-basic-control-shifting",
+  "title": "Shifting Patterns and Double-Clutch Technique",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Basic Vehicle Control & Shifting",
+  "objectives": [
+    "Execute the double-clutch sequence for upshifts and downshifts and state when each step happens",
+    "Use tachometer ranges and progressive shifting to match gear, speed, and load",
+    "Recover from a missed shift safely: return to the gear you came from or stop and restart the pattern"
+  ],
+  "keyTerms": [
+    {
+      "term": "Progressive shifting",
+      "definition": "Upshifting at lower rpm in the low gears and progressively higher rpm as gears rise, using only the engine speed the truck needs."
+    },
+    {
+      "term": "RPM matching (rev-matching)",
+      "definition": "Raising engine speed during a downshift so the engine and road speed agree when the clutch engages — the heart of the double-clutch downshift."
+    },
+    {
+      "term": "Splitter / range selector",
+      "definition": "Controls that divide a main pattern into low and high ranges (and on 13/18-speeds, split gears). The range is preselected before the shift."
+    },
+    {
+      "term": "Grinding",
+      "definition": "Gear clash from mismatched speeds. Occasional light contact while learning is expected; forcing a gear destroys synchronizer-free truck transmissions."
+    },
+    {
+      "term": "Missed shift recovery",
+      "definition": "If the gear will not engage: return to neutral, re-match rpm to road speed for the target gear, and retry — or stop safely and start the pattern over."
+    },
+    {
+      "term": "Lugging",
+      "definition": "Running the engine below its working rpm under load, causing vibration, poor power, and engine damage. Downshift instead."
+    }
+  ],
+  "contentHtml": "<p>Truck transmissions are not car transmissions. Most are non-synchronized: the gears will only mesh when engine speed and road speed agree, and making them agree is the driver's job — that agreement is the entire content of double-clutching. Upshift: accelerate to the shift point, clutch in and shift to neutral, clutch out (this spins the transmission to engine speed), clutch in and shift into the next gear as rpm falls to the matching point, clutch out and accelerate. Downshift: clutch in to neutral, clutch out and <em>raise</em> rpm with the throttle to match the lower gear's higher engine speed, clutch in, shift down, clutch out. The pedal work is identical; the throttle work is opposite. That single contrast is the lesson.</p><p><strong>Numbers make it learnable.</strong> On a typical 10-speed behind a diesel with a governed range near 500–1,800 rpm, upshifts in the low range happen around 1,200–1,400 rpm and in the high range around 1,500–1,700, with roughly a 400–500 rpm drop across each shift: if you leave a gear at 1,600, the next gear wants the lever moved as the tach falls through about 1,100–1,200. Progressive shifting — short-shifting the low gears at lower rpm and using more rpm up high — saves fuel and clutch life in the real world, and examiners reward the smoothness it produces. Your instructor will give you the exact shift points for the training truck; write them in this workbook and treat them as the truck's law until they are reflex.</p><p><strong>Range and splitter discipline.</strong> Preselect the range before you move the lever; never flip the range selector while in a gear under load, and never shift ranges in neutral while coasting downhill hoping to find a gear — that is how a truck ends up in 'Mexican overdrive' with no gear at all. If a shift is missed, the recovery is a procedure, not a panic: clutch in, neutral, look at the tach and the speedometer, compute the gear that matches this road speed, match rpm, and take that gear. If no gear will come, brake smoothly to a stop in a safe place, parking brake, and start the pattern from first. A stopped truck is a story; a truck crashed while its driver wrestled a lever is a report.</p><p>Finally, shifting is a <em>when</em> skill as much as a <em>how</em> skill. Complete shifts before intersections, turns, and railroad crossings — never during them. Downshift before a downgrade, not on it. And keep one hand's worth of attention on the road: the lever is operated by feel and rhythm so your eyes never leave the traffic that Module 4 teaches you to read.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In a double-clutch downshift, what happens to engine rpm while in neutral?",
+        "choices": [
+          "It is allowed to fall to idle",
+          "It is raised with the throttle to match the lower gear",
+          "It does not matter",
+          "The engine is shut off"
+        ],
+        "answerIndex": 1,
+        "rationale": "Downshifts require rev-matching: raise rpm in neutral so the lower gear engages smoothly.",
+        "type": "recall"
+      },
+      {
+        "prompt": "You leave a gear at 1,600 rpm and the shift drops about 450 rpm. The next gear should be engaged as the tach falls through about what?",
+        "choices": [
+          "1,600 rpm",
+          "1,150 rpm",
+          "800 rpm",
+          "500 rpm"
+        ],
+        "answerIndex": 1,
+        "rationale": "1,600 − 450 ≈ 1,150 rpm is the engagement window.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "You miss a shift approaching a downgrade and cannot find any gear. Safest recovery?",
+        "choices": [
+          "Coast until a gear engages",
+          "Brake smoothly to a safe stop, set the brake, and restart the pattern from first gear",
+          "Force the lever harder",
+          "Turn the engine off and coast"
+        ],
+        "answerIndex": 1,
+        "rationale": "A controlled stop beats a coasting truck with no engine braking.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Progressive shifting means what?",
+        "choices": [
+          "Shifting as fast as possible",
+          "Upshifting at lower rpm in low gears, using more rpm in higher gears",
+          "Skipping every other gear always",
+          "Shifting only at redline"
+        ],
+        "answerIndex": 1,
+        "rationale": "Progressive shifting matches rpm use to need — economical and smooth.",
+        "type": "recall"
+      },
+      {
+        "prompt": "When should shifts be completed relative to intersections and turns?",
+        "choices": [
+          "During the turn",
+          "Before reaching them — never shift while turning or crossing",
+          "Immediately after",
+          "Timing does not matter"
+        ],
+        "answerIndex": 1,
+        "rationale": "Shifts are finished before intersections, turns, and crossings.",
+        "type": "recall"
+      }
+    ]
+  }
+}

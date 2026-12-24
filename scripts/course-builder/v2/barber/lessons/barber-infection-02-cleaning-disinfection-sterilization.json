@@ -1,0 +1,117 @@
+{
+  "slug": "barber-infection-02-cleaning-disinfection-sterilization",
+  "moduleSlug": "barber-infection-control-osha",
+  "title": "Cleaning, Disinfection and Sterilisation: Levels, Labels and Contact Times",
+  "type": "lesson",
+  "durationMinutes": 540,
+  "hourCategory": "Infection Control & Bloodborne Pathogens (OSHA)",
+  "objectives": [
+    "Distinguish cleaning, sanitising, disinfection and sterilisation, and match each barbering item to its required level",
+    "Read a disinfectant label for dilution, contact time and EPA registration, and mix a quaternary ammonium solution correctly (typical quat dilution 2 fl oz per gallon unless the label states otherwise)",
+    "Execute the tool protocol: clean first, then immerse for the full wet contact time (e.g., 10 minutes for standard barbicide-type solutions), rinse, dry, store closed and dry"
+  ],
+  "keyTerms": [
+    {
+      "term": "cleaning",
+      "definition": "Removing visible soil with soap/detergent and water — the mandatory first step; disinfectants fail through soil, so nothing is disinfected dirty."
+    },
+    {
+      "term": "disinfection",
+      "definition": "Destroying most pathogenic organisms on non-porous surfaces/tools with an EPA-registered disinfectant used exactly per label. Barbering's standard level for tools and surfaces."
+    },
+    {
+      "term": "sterilisation",
+      "definition": "Destroying ALL microbial life including spores (autoclave). Required for implements that penetrate skin — which barbers do not use; barber tools are disinfected, and blades are single-use."
+    },
+    {
+      "term": "quaternary ammonium compounds (quats)",
+      "definition": "A common disinfectant family for tools/surfaces; typical use-dilution is 2 fl oz per gallon of water (label governs), with wet contact times commonly 10 minutes."
+    },
+    {
+      "term": "contact time",
+      "definition": "The minutes a surface/tool must remain visibly wet with disinfectant to achieve the label's kill claims. Starting the timer early or drying early voids the disinfection."
+    },
+    {
+      "term": "EPA registration number",
+      "definition": "The label number proving the product is registered as a disinfectant for its stated uses; a product without one is not a shop disinfectant."
+    }
+  ],
+  "contentHtml": "<p>Four words that students confuse run this entire trade area, so fix them now. Cleaning removes soil — it makes things look clean and, critically, makes disinfection possible, because organic soil shields microbes and inactivates many disinfectants. Sanitising reduces microbe counts to a 'safe' level and is a food-service standard, not a barbering one. Disinfection destroys most pathogens on non-porous items and is the barbering standard for tools and surfaces, delivered by EPA-registered hospital disinfectants used exactly as labelled. Sterilisation destroys everything including bacterial spores and belongs to implements that enter the body — barbers use none, because barber blades are single-use and discarded, never disinfected-and-reused. When a state rule or a label says 'disinfect,' substituting any other level is a violation wearing a synonym.</p><p>The label is the law of the product. It states the dilution (how much concentrate per volume of water), the contact time (how long the item must stay visibly wet), the organisms it kills, and its EPA registration number. Worked example with the industry-standard jar solution: a barbicide-type concentrate is typically mixed at 2 fl oz (¼ cup / 60 mL) per 32 fl oz (1 quart / ~950 mL) of water, tools are immersed fully, and the contact time is 10 minutes of continuous wetness — not 10 minutes from when you drop the next tool in, and not a dip. Quaternary ammonium surface solutions commonly dilute at 2 fl oz per gallon; bleach solutions for blood spills are stronger medicine, mixed fresh at about 1:10 (roughly 1½ cups per gallon) for bloodborne cleanup. Every one of those numbers is subordinate to the label in your hand: products differ, and 'we have always mixed it like this' is not a defence when the label says otherwise.</p><p>The tool protocol, in order, with no step skippable: (1) clean the tool — brush off hair, wash with soap and water, rinse, because disinfection through soil is fiction; (2) immerse fully in correctly mixed disinfectant, combs and shears opened so solution reaches every surface; (3) hold the full contact time (10 minutes for the standard jar solution) with the item continuously wet; (4) remove with clean hands or tongs, rinse if the label directs, dry with a clean single-use or laundered towel; (5) store in a closed, dry, labelled container — disinfected tools stored open on the station are being re-contaminated in real time. Solution in the jar is changed daily or sooner if it turns cloudy or soiled. Multi-use items that cannot be immersed (clipper blades) are brushed clean and sprayed/wiped with an EPA-registered disinfectant formulated for them, kept wet for that product's contact time. Porous items — nail files, buffers, neck strips, wooden sticks — cannot be disinfected at all: they are single-use, one client, then the bin.</p><h3>The procedure</h3><ol><li>Read the label of your shop's actual disinfectant: record its EPA number, dilution, contact time and kill claims in your notes.</li><li>Mix a jar of solution at the label dilution (standard jar solution: 2 fl oz concentrate per 32 fl oz water) and label the jar with contents and date.</li><li>Run the five-step tool protocol on a comb and shears set, timing the immersion with a visible timer set to the full contact time.</li><li>Mix a fresh 1:10 bleach solution for blood-spill use and state when it expires (24 hours) and why it is not the daily tool solution.</li><li>Sort twenty station items into: immerse-disinfect / spray-disinfect / single-use discard / launder — and defend each sort.</li></ol><h3>Worked example</h3><p>Worked example — the 3-minute dip. An apprentice drops shears into the jar between clients and pulls them at 3 minutes because the next client is seated. The label requires 10 minutes of wet contact. What actually happened: the shears were cleaned and wetted with disinfectant, and the organisms the label promises to kill at 10 minutes were given 3. Legally and microbiologically, the shears were not disinfected — but they were presented to the next client as if they were, which is worse than an honest delay. The fix is workflow, not speed: carry two shear sets and rotate, so a set is always completing its contact time while you work. Professionals engineer the wait out of the system instead of cutting the contact time.</p><h3>Safety and scope</h3><p>Never immerse a used disposable blade to 'disinfect' it for reuse — blades are single-use and go to the sharps container. Never mix disinfectant chemicals together (bleach plus ammonia or acids produces toxic gas), never top up old solution, and never shorten contact time. If the label and a habit disagree, the label wins and the habit changes.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The correct order of the tool protocol is:",
+        "choices": [
+          "Immerse, then clean, then store open",
+          "Clean first, immerse for the full contact time, rinse/dry per label, store closed and dry",
+          "Spray and use immediately",
+          "Sterilise everything in the jar"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cleaning precedes disinfection; storage is closed and dry.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A standard barbicide-type jar solution is typically mixed at:",
+        "choices": [
+          "2 fl oz concentrate per 32 fl oz water, 10-minute contact",
+          "1 capful per sink, no timing",
+          "Equal parts concentrate and water",
+          "2 fl oz per gallon, 1-minute contact"
+        ],
+        "answerIndex": 0,
+        "rationale": "Jar solutions commonly run 2 fl oz per quart with a 10-minute wet contact time — the label governs.",
+        "type": "recall"
+      },
+      {
+        "prompt": "CALCULATION: Your quat concentrate's label directs 2 fl oz per gallon. You are mixing a half-gallon spray bottle. You need:",
+        "choices": [
+          "2 fl oz",
+          "1 fl oz",
+          "4 fl oz",
+          "½ fl oz"
+        ],
+        "answerIndex": 1,
+        "rationale": "Half a gallon takes half the dose: 1 fl oz.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Porous items such as wooden sticks and nail files are:",
+        "choices": [
+          "Disinfected by immersion",
+          "Sterilised in the autoclave",
+          "Single-use — they cannot be disinfected and are discarded after one client",
+          "Used until they wear out"
+        ],
+        "answerIndex": 2,
+        "rationale": "Porous items cannot be disinfected; one client, then discard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Blood-spill cleanup solution is:",
+        "choices": [
+          "The daily jar solution",
+          "Fresh ~1:10 bleach solution (about 1½ cups per gallon), mixed daily",
+          "Plain water and soap",
+          "Undiluted quat concentrate"
+        ],
+        "answerIndex": 1,
+        "rationale": "Blood spills take fresh 1:10 bleach (or an EPA-registered product labelled for bloodborne cleanup).",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: The jar solution turned cloudy mid-morning with hair visible in it. You:",
+        "choices": [
+          "Fish out the hair and continue",
+          "Replace the solution now — cloudy or soiled solution is changed immediately, not at day's end",
+          "Add extra concentrate",
+          "Strain it through a towel"
+        ],
+        "answerIndex": 1,
+        "rationale": "Solution is changed daily and immediately when cloudy, soiled or diluted.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

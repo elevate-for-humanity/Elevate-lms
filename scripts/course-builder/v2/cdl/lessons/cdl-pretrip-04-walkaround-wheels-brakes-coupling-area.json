@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-pretrip-04-walkaround-wheels-brakes-coupling-area",
+  "moduleSlug": "cdl-vehicle-systems-pretrip",
+  "title": "Pre-Trip III: Walk-Around — Sides, Wheels, Brakes, and Rear",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Vehicle Systems & Pre-Trip Inspection",
+  "objectives": [
+    "Inspect sides, doors, mirrors, fuel system, exhaust, and frame for security and leaks",
+    "Check drive and trailer wheels, tires, brakes, drums, chambers, and slack adjusters at every position",
+    "Inspect the rear of the trailer: doors, lights, underride guard, and mud flaps"
+  ],
+  "keyTerms": [
+    {
+      "term": "Brake drum / rotor",
+      "definition": "The friction surface the shoes or pads press against. Cracks, heavy scoring, or oil contamination are defects; drums must not have cracks extending to the outer edge."
+    },
+    {
+      "term": "Brake chamber",
+      "definition": "The canister converting air pressure into pushrod force. It must be securely mounted, not dented or leaking, with the hose connected and not chafed."
+    },
+    {
+      "term": "Pushrod stroke",
+      "definition": "How far the pushrod travels when brakes apply. Beyond the legal limit for the chamber size (for example, 2 inches on a standard 30 chamber) the brake is out of adjustment and defective."
+    },
+    {
+      "term": "Underride guard (ICC bar)",
+      "definition": "The rear bumper structure that stops a car from sliding under the trailer. It must be securely mounted and not bent or broken."
+    },
+    {
+      "term": "Fuel system check",
+      "definition": "Tanks securely mounted, caps tight, no leaks anywhere in tanks, lines, or crossover — a fuel leak is an out-of-service condition."
+    },
+    {
+      "term": "Exhaust system",
+      "definition": "Must be secure with no leaks, no parts contacting wiring or fuel lines, and no soot trails announcing a crack — exhaust leaks can put carbon monoxide in the cab."
+    }
+  ],
+  "contentHtml": "<p>With the front and cab done, walk the vehicle the way freight and weather attack it: down the driver's side, around the rear, and back up the passenger side, checking the same families of items at every position so nothing depends on your memory of which side you are on. Doors latch, mirrors are secure, steps and grab handles are solid, and the frame shows no cracks, no illegal welds, and no bent or sagging crossmembers.</p><p><strong>Fuel, exhaust, and batteries</strong> live along the side. Fuel tanks: mounted tight, straps sound, cap on and sealing, and — the disqualifier — no leak anywhere, tank, line, or fitting. Diesel on the ground is a fire, environmental, and out-of-service problem in one puddle. The exhaust must run secure and leak-free from manifold to stack, touching nothing it can melt or ignite; soot streaks at a joint are a leak drawn in black. Battery boxes: batteries secure, cables tight and not corroded through, box cover latched. Air tanks along the frame get a glance now and a drain later — water and oil in the tanks are Lesson 5's topic, but a hanging tank strap is found here.</p><p><strong>At every wheel position</strong> the pattern repeats: tire (inflation by gauge or thump-and-compare, tread at least 2/32 inch outside the steers, no cuts to cord, no bulges, duals not touching each other and matched in size), rim (no cracks, no illegal welds, no elongated bolt holes), lug nuts (all present, tight, no rust trails), hub (oil or grease at level, seal not leaking), and behind the wheel the brake: drum or rotor without disqualifying cracks, chamber mounted and not leaking, hoses connected and not chafed, slack adjuster at a proper angle, and pushrod stroke within limit when brakes are applied — the applied-stroke check is done with a helper or at the skills test with the examiner's procedure. Suspension at each position repeats the front lesson: springs or air bags intact, U-bolts tight, shocks mounted, torque rods connected.</p><p><strong>The rear</strong> closes the walk: trailer doors latched and sealed as required, hinges sound, lights and reflectors clean and correct in color, the underride guard straight and secure, mud flaps present where required and not dragging, license plate and lighting in place, and the area behind the trailer clear before anyone backs. On the tractor, the rear of the cab shows air and electrical lines stowed or connected correctly, the catwalk secure, and the fifth-wheel area — which gets its own full treatment in the coupling lesson — free of debris. Finish the walk standing where you started, having touched every side. A walk-around you can do in your sleep is a walk-around you will actually do at 4 a.m. in February; that is the standard being built.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A pushrod stroke measures beyond the legal limit for its chamber. The brake is considered what?",
+        "choices": [
+          "Fine if the pedal feels firm",
+          "Out of adjustment and defective",
+          "Only a problem on the steer axle",
+          "A maintenance note for next month"
+        ],
+        "answerIndex": 1,
+        "rationale": "Excess stroke means the brake cannot develop full force — a defect and an out-of-service contributor.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which finding is by itself an out-of-service condition?",
+        "choices": [
+          "A dusty fuel cap",
+          "An active fuel leak",
+          "One missing mud flap reflector",
+          "A scratched door"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fuel leaks are out-of-service conditions; the vehicle does not move until repaired.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Dual tires are defective when they do what?",
+        "choices": [
+          "Are the same size",
+          "Touch each other or are mismatched in size",
+          "Are inflated equally",
+          "Have matching tread patterns"
+        ],
+        "answerIndex": 1,
+        "rationale": "Duals must not touch and must be matched; contact destroys both tires.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Soot streaks at an exhaust joint tell you what?",
+        "choices": [
+          "The engine runs rich only",
+          "There is an exhaust leak at that joint",
+          "The stack needs polishing",
+          "Nothing — soot is normal everywhere"
+        ],
+        "answerIndex": 1,
+        "rationale": "Soot outside the pipe traces escaping exhaust — a leak that can admit carbon monoxide.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Minimum tread depth for drive and trailer tires is what?",
+        "choices": [
+          "4/32 inch",
+          "3/32 inch",
+          "2/32 inch",
+          "No minimum"
+        ],
+        "answerIndex": 2,
+        "rationale": "Non-steer positions require at least 2/32 inch; steers require 4/32.",
+        "type": "recall"
+      }
+    ]
+  }
+}

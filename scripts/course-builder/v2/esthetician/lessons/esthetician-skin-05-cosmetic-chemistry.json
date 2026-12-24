@@ -1,0 +1,105 @@
+{
+  "slug": "esthetician-skin-05-cosmetic-chemistry",
+  "moduleSlug": "skin-types-conditions-product-selection",
+  "title": "Cosmetic Chemistry Essentials: pH, Ingredients, and Product Forms",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "Skin Types, Conditions & Product Selection",
+  "objectives": [
+    "Use the pH scale quantitatively — including what a 1-unit and 2-unit difference mean for skin products",
+    "Identify ingredient categories by function: humectants, emollients, occlusives, surfactants, exfoliating acids",
+    "Read an ingredient list in INCI order and extract the planning facts a consultation needs"
+  ],
+  "keyTerms": [
+    {
+      "term": "pH",
+      "definition": "A 0–14 logarithmic scale of acidity; skin surface is about 4.5–5.5, each unit is a tenfold change in acidity."
+    },
+    {
+      "term": "AHA (alpha hydroxy acid)",
+      "definition": "Water-soluble exfoliating acids such as glycolic and lactic acid, working mainly at the surface."
+    },
+    {
+      "term": "BHA (beta hydroxy acid)",
+      "definition": "Oil-soluble salicylic acid, able to work inside the follicle — the acne-care exfoliant."
+    },
+    {
+      "term": "Surfactant",
+      "definition": "A cleansing agent that lifts oil and debris so they rinse away; harsh surfactants strip barrier lipids."
+    },
+    {
+      "term": "Occlusive",
+      "definition": "An ingredient that seals the surface to reduce water loss, such as petrolatum or silicones."
+    },
+    {
+      "term": "INCI",
+      "definition": "The standardized ingredient-naming system; ingredients are listed in descending order of concentration down to 1%."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Chemistry in this course is arithmetic plus categories. The pH scale is logarithmic: a product at pH 3 is ten times more acidic than one at pH 4 and one hundred times more than one at pH 5. That is why peel strengths are never compared by percentage alone — a 30% glycolic product at pH 3.0 is a different instrument from a 30% product buffered to pH 4.0 — and why you never improvise with pH: you follow the manufacturer's stated pH, percentage, and timing for the exact product in your hand. Skin's own surface sits at 4.5–5.5, so daily-use products should live near that range, and professional exfoliants below it are timed, monitored, and removed or neutralized exactly as their protocol directs.</p><h2>In Depth</h2><p>Read labels by function. Humectants (glycerin, hyaluronic acid, urea) pull water in. Emollients (squalane, fatty alcohols, plant oils) smooth and soften. Occlusives (petrolatum, dimethicone) seal. Surfactants cleanse — gentle syndets at skin pH versus harsh alkaline soaps is the daily decision from the histology lesson. Exfoliating acids divide by solubility: AHAs work on the surface for texture and pigment patterns; BHA (salicylic) enters the oily follicle, which is why it anchors acne home care. Preservatives and fragrance round out most lists — and fragrance is the most common cosmetic allergen category, which is why sensitive-skin plans default to fragrance-free. INCI lists run in descending concentration to 1%, so the first five ingredients are most of what the product is.</p><h2>Procedure and Practice Sequence</h2><ol><li>Compute: product A is pH 3.0, product B is pH 5.0. How many times more acidic is A? (10 × 10 = 100 times.)</li><li>Sort eight ingredients into humectant / emollient / occlusive / surfactant / acid categories from their names and functions in this lesson.</li><li>From a sample INCI list, identify the first five ingredients, the exfoliating acid if any, and whether fragrance appears.</li><li>Explain to a practice client why two '30% glycolic' products can behave differently, using pH and buffering in two sentences.</li></ol><h2>Safety, Scope, and Correction</h2><p>Never mix, dilute, layer, or re-time professional chemicals from general knowledge. Percentages and pH on a retail label do not convert a retail product into a professional protocol, and borrowing one system's timing for another system is how burns happen.</p><h2>Worked Example</h2><p>A client brings a 30% glycolic home product she bought online and asks you to 'use it like the spa one.' You explain the pH-and-buffering problem — the same percentage can be far more aggressive unbuffered — decline to use her product in service, and offer the facility's protocol product whose pH, timing, and neutralization you are trained on.</p><h2>Supervised Practice</h2><p>Complete the pH calculation, the ingredient sort, and the INCI extraction for a product your trainer supplies. All three are checked before you proceed.</p><h2>Key Terms Review</h2><ul><li><strong>pH</strong> — A 0–14 logarithmic scale of acidity; skin surface is about 4.5–5.5, each unit is a tenfold change in acidity.</li><li><strong>AHA (alpha hydroxy acid)</strong> — Water-soluble exfoliating acids such as glycolic and lactic acid, working mainly at the surface.</li><li><strong>BHA (beta hydroxy acid)</strong> — Oil-soluble salicylic acid, able to work inside the follicle — the acne-care exfoliant.</li><li><strong>Surfactant</strong> — A cleansing agent that lifts oil and debris so they rinse away; harsh surfactants strip barrier lipids.</li><li><strong>Occlusive</strong> — An ingredient that seals the surface to reduce water loss, such as petrolatum or silicones.</li><li><strong>INCI</strong> — The standardized ingredient-naming system; ingredients are listed in descending order of concentration down to 1%.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Product A is pH 3.0 and product B is pH 5.0. A is how many times more acidic?",
+        "choices": [
+          "2 times",
+          "10 times",
+          "20 times",
+          "100 times"
+        ],
+        "answerIndex": 3,
+        "rationale": "Each pH unit is tenfold; two units is 10 × 10 = 100.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The exfoliating acid that works inside oily follicles is:",
+        "choices": [
+          "Citric acid",
+          "Salicylic acid (BHA)",
+          "Glycolic acid",
+          "Lactic acid"
+        ],
+        "answerIndex": 1,
+        "rationale": "BHA is oil-soluble and enters the follicle; AHAs are water-soluble surface workers.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Two products both say '30% glycolic' but behave differently mainly because of:",
+        "choices": [
+          "Bottle size",
+          "Fragrance choice",
+          "pH and buffering differences",
+          "Label color"
+        ],
+        "answerIndex": 2,
+        "rationale": "Percentage without pH does not define aggressiveness.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement correctly defines \"pH\"?",
+        "choices": [
+          "A cleansing agent that lifts oil and debris so they rinse away; harsh surfactants strip barrier lipids.",
+          "A 0–14 logarithmic scale of acidity; skin surface is about 4.5–5.5, each unit is a tenfold change in acidity.",
+          "Water-soluble exfoliating acids such as glycolic and lactic acid, working mainly at the surface.",
+          "Oil-soluble salicylic acid, able to work inside the follicle — the acne-care exfoliant."
+        ],
+        "answerIndex": 1,
+        "rationale": "pH: A 0–14 logarithmic scale of acidity; skin surface is about 4.5–5.5, each unit is a tenfold change in acidity.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"AHA (alpha hydroxy acid)\"?",
+        "choices": [
+          "Water-soluble exfoliating acids such as glycolic and lactic acid, working mainly at the surface.",
+          "A 0–14 logarithmic scale of acidity; skin surface is about 4.5–5.5, each unit is a tenfold change in acidity.",
+          "Oil-soluble salicylic acid, able to work inside the follicle — the acne-care exfoliant.",
+          "A cleansing agent that lifts oil and debris so they rinse away; harsh surfactants strip barrier lipids."
+        ],
+        "answerIndex": 0,
+        "rationale": "AHA (alpha hydroxy acid): Water-soluble exfoliating acids such as glycolic and lactic acid, working mainly at the surface.",
+        "type": "recall"
+      }
+    ]
+  }
+}

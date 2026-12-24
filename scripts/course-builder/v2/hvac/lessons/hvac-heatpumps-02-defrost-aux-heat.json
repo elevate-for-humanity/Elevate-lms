@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-heatpumps-02-defrost-aux-heat",
+  "moduleSlug": "hvac-heat-pumps-defrost-systems",
+  "title": "Defrost Systems, Balance Point, and Auxiliary Heat Control",
+  "type": "lesson",
+  "durationMinutes": 270,
+  "hourCategory": "Heat Pumps & Defrost Systems",
+  "objectives": [
+    "Explain why the outdoor coil frosts in heating, and walk the defrost sequence step by step including what the auxiliary strips do during it",
+    "Distinguish time-temperature from demand defrost controls and state the typical initiation and termination settings",
+    "Set the balance point and aux-heat staging so strips supplement rather than substitute, and diagnose the common defrost failures"
+  ],
+  "keyTerms": [
+    {
+      "term": "Defrost cycle",
+      "definition": "A temporary reversal to cooling mode that sends hot discharge gas to the outdoor coil to melt frost, while auxiliary heat tempers the cold air the indoor coil briefly produces."
+    },
+    {
+      "term": "Defrost initiation / termination",
+      "definition": "Typical controls start defrost on a timer (30/60/90 minutes of run) with the coil sensor below ~30°F, and terminate when the coil sensor reaches roughly 50–70°F or a maximum time (often 10 minutes) expires."
+    },
+    {
+      "term": "Demand defrost",
+      "definition": "Controls that initiate defrost only when measured performance (coil vs outdoor temperature difference) shows frost is actually hurting capacity — fewer, necessary defrosts."
+    },
+    {
+      "term": "Auxiliary heat staging",
+      "definition": "Strip heat brought on in stages by outdoor temperature (lockout/staging thermostats or board logic) and by indoor demand, sized to carry the house alone at design temperature."
+    },
+    {
+      "term": "Emergency heat",
+      "definition": "The thermostat mode that locks out the compressor entirely and runs strips only — for compressor failure, at COP 1.0 prices."
+    },
+    {
+      "term": "Frost physics",
+      "definition": "In heating, the outdoor coil runs 10–20°F colder than the outdoor air; air below ~45°F with moisture frosts it, worst near 25–35°F with high humidity."
+    }
+  ],
+  "contentHtml": "<p>Frost is arithmetic, not malfunction. In heating, the outdoor coil is the evaporator and runs 10–20°F colder than the air passing through it; whenever that air is below roughly 45°F and carries moisture — worst in the 25–35°F band on damp days — the coil surface sits below freezing and below the dew point, and frost grows. Frost is insulation plus blockage: capacity falls off a cliff as it thickens. So the machine periodically DEFROSTS: the reversing valve flips to cooling, the outdoor fan stops (so the heat stays in the coil), discharge gas melts the frost off in a cloud of steam that has panicked a thousand homeowners, and — the part customers feel — the indoor coil is briefly an evaporator making cold air, which is why AUXILIARY STRIPS energize during defrost to temper the supply air. A defrost every so often on a frosty morning is health. The failures are in the frequency, the termination, and the strips.</p><p>Controls come in two philosophies. TIME-TEMPERATURE boards initiate defrost when the coil sensor is cold (below ~30°F) AND a run-time interval has elapsed — boards commonly offer 30, 60, or 90-minute pins, with 60 or 90 suiting most climates (30 wastes energy defrosting a clean coil on every cold day). Termination happens when the coil sensor warms to roughly 50–70°F (frost gone, coil clear) or a maximum time — often 10 minutes — forces an end. DEMAND defrost measures the actual penalty (the spread between outdoor air and coil temperature grows as frost insulates) and defrosts only when frost is truly costing capacity; it is the better control and the direction the industry moved. Diagnosis follows the sequence: a coil entombed in ice with no defrosts points to the sensor (out of calibration or fallen off its tube), the board's timer, or the valve that will not shift; defrosts that never terminate point to the sensor again or a charge/airflow problem keeping the coil cold; constant steam clouds on a mild day point to a sensor reading a cold spot that is not the coil.</p><p>Balance-point control is where heat pumps make or lose their owners' money. The strips should be staged: locked out above an outdoor temperature where the pump carries the house alone (set by the measured balance point, often 30–35°F), staged in steps below it, and fully available at design temperature — and available during defrost regardless. The expensive faults are control faults: an outdoor thermostat mis-set so strips run at 45°F (the pump idles while COP-1 heat does the work — the 'my heat pump costs more than my old furnace' call), a thermostat whose aux logic fires strips on every 2-degree recovery from setback (teach the customer: heat pumps and deep setbacks do not mix; a 2°F maximum setback or none), and emergency heat left on for weeks after a repair. Emergency heat is a bridge, priced at strip rates; leaving a customer on it silently is a billing injury.</p><p>Your defrost field kit is small: eyes (is there frost, and how much), a thermometer on the coil sensor's tube, the board's test pins (most boards let you force a defrost by shorting test pins or speeding the timer — know the board in front of you), and the patience to watch one full cycle: valve shift (the whoosh), fan stop, steam, termination click, strips off, normal heating resumed. Log the outdoor temperature and the cycle's duration; a defrost that terminates in 90 seconds on a frosted coil is as broken as one that never starts.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "During defrost, the auxiliary strips energize primarily to:",
+        "choices": [
+          "Melt the outdoor coil",
+          "Temper the cold air the indoor coil produces while the system is temporarily in cooling mode",
+          "Raise head pressure",
+          "Charge the battery backup"
+        ],
+        "answerIndex": 1,
+        "rationale": "Defrost reverses the cycle; strips keep supply air from feeling cold indoors.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A typical time-temperature defrost terminates when:",
+        "choices": [
+          "The thermostat is satisfied",
+          "The coil sensor reaches roughly 50–70°F, or a maximum time (often ~10 minutes) expires",
+          "The outdoor fan restarts",
+          "The customer resets it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Termination is by coil temperature or time cap — both protect against endless defrost.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Defrost intervals pinned at 30 minutes in a climate suited to 90 cause:",
+        "choices": [
+          "Better efficiency",
+          "Wasted energy defrosting clean coils and more strip run-time",
+          "Compressor damage",
+          "No effect"
+        ],
+        "answerIndex": 1,
+        "rationale": "Unnecessary defrosts spend energy twice: melting nothing and running strips.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A coil is entombed in ice and the system never defrosts. The suspect list starts with:",
+        "choices": [
+          "The compressor",
+          "The defrost sensor (calibration/placement), board timer, and the reversing valve's ability to shift",
+          "The indoor filter only",
+          "The line-set insulation"
+        ],
+        "answerIndex": 1,
+        "rationale": "No-defrost faults live in the initiation chain: sense, decide, shift.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A customer's winter bills doubled after being told to use a 10°F nighttime setback. The mechanism is:",
+        "choices": [
+          "Heat pumps love setbacks",
+          "Morning recovery fires auxiliary strips (COP 1.0) to climb 10 degrees, erasing the pump's efficiency advantage",
+          "The defrost board failed",
+          "The meter misreads heat pumps"
+        ],
+        "answerIndex": 1,
+        "rationale": "Deep setbacks plus aggressive aux logic = strip-priced recovery every morning.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

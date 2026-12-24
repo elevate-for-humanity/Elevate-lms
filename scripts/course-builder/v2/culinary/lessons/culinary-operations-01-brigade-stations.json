@@ -1,0 +1,105 @@
+{
+  "slug": "culinary-operations-01-brigade-stations",
+  "moduleSlug": "culinary-kitchen-operations",
+  "title": "The Kitchen Brigade and Station Setup",
+  "type": "lesson",
+  "durationMinutes": 1800,
+  "hourCategory": "Kitchen Operations, Stations & Service",
+  "objectives": [
+    "Name the classic brigade roles and map them to a modern kitchen's stations",
+    "Set a station completely: equipment, mise en place, backups and sanitation, verified against a checklist",
+    "Run a station hand-off between shifts without information loss"
+  ],
+  "keyTerms": [
+    {
+      "term": "Brigade de cuisine",
+      "definition": "Escoffier's hierarchy — executive chef, sous chef, chef de partie (station chef), commis, apprentice — organized so every dish has an owner."
+    },
+    {
+      "term": "Chef de partie",
+      "definition": "The cook responsible for one station (saucier, garde manger, pâtissier, poissonnier, rôtisseur in the classic scheme)."
+    },
+    {
+      "term": "Expediter (expo)",
+      "definition": "The role at the pass that coordinates firing, checks plates against tickets and controls the flow to the dining room — the kitchen's air-traffic control."
+    },
+    {
+      "term": "Station mise en place",
+      "definition": "The complete, station-specific setup: tools, ingredients prepped to par, backups within reach, towels, sanitizer and labels."
+    },
+    {
+      "term": "Par level",
+      "definition": "The quantity of a prepped item that must be on hand at service start, set from forecast covers and the item's prep time."
+    },
+    {
+      "term": "86",
+      "definition": "Kitchen shorthand for an item that is out — '86 the halibut' — called loudly and early so servers stop selling what the kitchen cannot produce."
+    }
+  ],
+  "contentHtml": "<p>A kitchen is a system for turning tickets into plates under time pressure, and the brigade is its operating system. Escoffier's structure survives because the problem survives: someone must own the sauces (saucier), the fish (poissonnier), the roasts (rôtisseur), the cold kitchen (garde manger) and the pastry (pâtissier), someone must run the whole (sous chef, under the executive chef), and someone must stand at the pass where it all converges — the expediter, who fires courses, checks every plate against its ticket and is the only voice the dining room hears from the kitchen. Modern kitchens compress the titles — a line cook may run two classic stations — but the ownership principle is unchanged: every item on every ticket has a named owner, and every station is set to a standard before service, not improvised during it. Station setup is a checklist discipline: equipment in place and working, ingredients prepped to par levels set from the forecast, backups within the station (not across the kitchen), sanitizer bucket at tested concentration, towels placed, labels on everything, and the station's lowboy or reach-in organized so the first item needed is the first item touched. The shift hand-off is where stations succeed or fail silently: pars, 86s, VIP notes, equipment faults and prep in progress are spoken and written, never assumed — the incoming cook reads the station, not the outgoing cook's memory.</p><h3>Scope and supervision</h3><p>Work in this lesson is performed in a supervised kitchen lab with an instructor present. Treat every time, temperature, and dimension in this lesson as a working standard you will be measured against with a thermometer, a ruler, a scale, and a clock — not as trivia. A passing quiz score shows you know the standard; the signed station log shows you met it with your hands. Both are required, and neither substitutes for the other. When you are unsure whether a product is safe or a cut is to size, the professional move is to ask before service, never after.</p><h3>Procedure — step by step</h3><ol><li>Walk the station with the setup checklist before service: equipment, smallwares, sanitizer at concentration, towels, and the firing tools of the station (tongs, spatulas, thermometers) in their places.</li><li>Build mise en place to par: forecast covers × per-cover usage, plus a stated buffer, minus what is on hand — the arithmetic is written on the prep list, not estimated at the shelf.</li><li>Organize storage by use order and ticket frequency: first-needed at the front, raw proteins below ready-to-eat even inside the station&#x27;s own lowboy, everything labeled with name and date.</li><li>Set backups within the station: a second pan of the high-volume prep, backup protein portioned, and the station&#x27;s &#x27;in the weeds&#x27; plan — what gets 86&#x27;d first, what the expo must know.</li><li>Run the pre-service check with the expo: pars confirmed, 86 list current, specials and allergen notes reviewed, ticket printer or KDS tested, first-fire items identified.</li><li>During service, keep the station as you found it: work clean in small cycles — cook, plate, wipe, reset — so the station never degrades faster than it is restored.</li><li>Hand off in writing and aloud: pars remaining, 86s, items in progress, equipment issues, and anything the next shift would otherwise discover by failing.</li></ol><h3>The numbers that govern this work</h3><p>Station arithmetic: par = forecast covers × usage per cover + buffer − on hand. Example: sauté station, forecast 90 covers, chicken entrée forecast at 35 percent of covers ≈ 32 orders, portion 6 ounces — par is 32 portions (12 pounds EP) plus a buffer of 4 portions, minus portions already prepped. Ticket-time standards the expo manages: appetizers 8–12 minutes, entrées 15–20 in a training kitchen's service, desserts 5–8 — a ticket aging past standard is called out by name, not discovered at the pass. Communication numbers: an 86 is called the moment the count reaches zero — not when a ticket arrives for it — and a station falling more than two tickets behind calls for help early; the brigade's rule is that a drowning station that calls is professional, and one that hides is a service failure. Sanitizer at the station is tested at setup and changed at least every four hours or when the strip says so, whichever comes first.</p><h3>Common errors and how a chef corrects them</h3><p>The setup errors are omissions with alibis: the par that was 'probably enough' (the forecast arithmetic takes ninety seconds), the backup stored across the kitchen behind another station's service, the sanitizer mixed at open and never tested. In service, the signature failure is the silent station — no call-backs, no 86 called, tickets quietly aging — which converts a recoverable problem into a dining-room failure; the brigade's communication standards exist precisely because silence feels safer than it is. Hand-off errors are the most expensive per word: an unrecorded equipment fault or a prep left mid-process without a note costs the next shift a service. The program's rule is written and spoken, every shift, no exceptions for 'slow days' — slow days are when the habit is built.</p><h3>Supervised lab assignment</h3><p>In the supervised lab you will set the sauté and garde manger stations from checklists against a forecast, run the pre-service expo check, work a simulated service with injected 86s and equipment faults, and complete a written hand-off that the incoming student crew must execute without asking you a single question — the hand-off is graded by their success. All checklists and logs are signed off by the instructor.</p><p>Before you leave the station, complete the workbook section for The Kitchen Brigade and Station Setup, record every temperature, weight, and time the assignment asks for, and present the station log to your instructor for sign-off. Work that is not logged did not happen; work that is not signed was not verified.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Par for an item is computed as:",
+        "choices": [
+          "Whatever fit in the container last time",
+          "Forecast covers × usage per cover + buffer − on hand",
+          "Double yesterday's usage",
+          "The same for every item"
+        ],
+        "answerIndex": 1,
+        "rationale": "Par is arithmetic from the forecast, written on the prep list — not an estimate at the shelf.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The expediter's job is to:",
+        "choices": [
+          "Cook the fastest station",
+          "Coordinate firing, check every plate against its ticket and control flow at the pass",
+          "Take orders from guests",
+          "Wash dishes during service"
+        ],
+        "answerIndex": 1,
+        "rationale": "Expo is the convergence point: fire, verify, communicate. Every plate is checked against the ticket there.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your station's halibut count reaches zero at 7:15 p.m. You call '86 halibut':",
+        "choices": [
+          "When the next halibut ticket arrives",
+          "Immediately — the moment the count reaches zero, so servers stop selling it",
+          "At the end of service",
+          "Only if the expo asks"
+        ],
+        "answerIndex": 1,
+        "rationale": "An 86 is called at zero, loudly and early. Selling what cannot be produced is the failure.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A station falling behind should:",
+        "choices": [
+          "Work silently and faster",
+          "Call for help early — a drowning station that calls is professional; one that hides fails the service",
+          "Stop taking tickets",
+          "Skip plating checks"
+        ],
+        "answerIndex": 1,
+        "rationale": "Early calls are the brigade's standard; silence converts a recoverable problem into a dining-room failure.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A correct shift hand-off includes:",
+        "choices": [
+          "Only the 86 list",
+          "Pars remaining, 86s, items in progress, equipment issues — written and spoken, verified by the incoming cook reading the station",
+          "Nothing if it was a slow day",
+          "A verbal 'all good'"
+        ],
+        "answerIndex": 1,
+        "rationale": "Written and spoken, every shift. The incoming crew executes from the hand-off without questions — that is the test.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

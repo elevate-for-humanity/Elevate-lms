@@ -1,0 +1,165 @@
+{
+  "slug": "bk6-checkpoint",
+  "moduleSlug": "bk-m06-bank-rec",
+  "title": "Checkpoint: Bank Reconciliation & Cash Controls",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Bank Reconciliation & Cash Controls",
+  "objectives": [
+    "Demonstrate mastery of the core procedures in Bank Reconciliation & Cash Controls",
+    "Apply the module's calculations accurately to restated figures",
+    "Identify the module's characteristic errors and their corrections"
+  ],
+  "keyTerms": [
+    {
+      "term": "Bank reconciliation",
+      "definition": "The monthly proof that the bank's record of an account and the business's books agree after accounting for timing differences."
+    },
+    {
+      "term": "Outstanding check",
+      "definition": "A check recorded in the books that the bank has not yet paid; subtracted from the bank balance."
+    },
+    {
+      "term": "Deposit in transit",
+      "definition": "A deposit recorded in the books that the bank has not yet credited; added to the bank balance."
+    },
+    {
+      "term": "Adjusted balance",
+      "definition": "Bank balance plus deposits in transit minus outstanding checks; must equal the adjusted book balance."
+    },
+    {
+      "term": "NSF check",
+      "definition": "A customer check returned for nonsufficient funds; the bank reverses the deposit and charges a fee."
+    },
+    {
+      "term": "Bank error / book error",
+      "definition": "Mistakes by the bank (corrected by the bank) versus mistakes in the books (corrected by journal entry)."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers <strong>Bank Reconciliation & Cash Controls</strong>. It draws ten questions from the module's lessons \u2014 the worked examples, the procedures, and the error patterns \u2014 and it is the gate you pass before the next module builds on this material. Answer from the arithmetic and the rules, not from recognition: several questions restate the module's numbers in new combinations, so a memorized answer pattern will not carry you. If you miss a question, the rationale names the lesson concept to revisit; rework that concept's worked example with different numbers before retaking the checkpoint, because the next module assumes this material is settled \u2014 journals assume the equation, payroll assumes debits and credits, and the close assumes reconciliations. A checkpoint score shows readiness to proceed with the course. It does not by itself establish practical competence on live books; that evidence comes from the workbook drills, the simulations, and reviewed real-world practice.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Bank balance $11,842.16, deposits in transit $1,375.00, outstanding checks $1,585.74. Adjusted bank balance is:",
+        "choices": [
+          "$13,217.16",
+          "$11,631.42",
+          "$10,256.42",
+          "$11,842.16"
+        ],
+        "answerIndex": 1,
+        "rationale": "$11,842.16 + $1,375.00 \u2212 $1,585.74 = $11,631.42.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A customer's $420 check is returned NSF. The book entry is:",
+        "choices": [
+          "Debit Bad Debt Expense $420; Credit Cash $420",
+          "Debit Accounts Receivable $420; Credit Cash $420",
+          "Debit Cash $420; Credit Revenue $420",
+          "No entry; the bank handles it"
+        ],
+        "answerIndex": 1,
+        "rationale": "The receivable reopens \u2014 the customer owes the money again.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which reconciliation item produces NO journal entry?",
+        "choices": [
+          "Service charge",
+          "Interest earned",
+          "Deposit in transit",
+          "NSF fee"
+        ],
+        "answerIndex": 2,
+        "rationale": "Deposits in transit are timing items on the bank side only.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A payment of $540 was recorded as $450. To correct the book balance you:",
+        "choices": [
+          "Add $90 to the bank side",
+          "Debit the expense/payable $90 and credit Cash $90",
+          "Credit Cash $540 again",
+          "Ignore a $90 difference"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cash was under-credited by $90; the correcting entry credits Cash $90 more.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A check has been outstanding for six months. The correct response is:",
+        "choices": [
+          "Leave it; it will clear eventually",
+          "Investigate it as a probable lost or duplicate payment and resolve it with an entry if voided",
+          "Delete it from the books",
+          "Add it back to the bank balance twice"
+        ],
+        "answerIndex": 1,
+        "rationale": "Stale outstanding items are exceptions to investigate, not timing differences.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A $200 imprest petty cash fund holds vouchers totaling $118.75 and cash of $79.25. The reimbursement check is:",
+        "choices": [
+          "$118.75",
+          "$120.75",
+          "$81.25",
+          "$200.00"
+        ],
+        "answerIndex": 1,
+        "rationale": "Reimburse vouchers $118.75 plus the $2.00 shortage = $120.75, restoring the fund to $200.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The $2.00 shortage in the petty cash count is recorded to:",
+        "choices": [
+          "The custodian's wages",
+          "Cash Over/Short, openly, where its pattern can be monitored",
+          "Miscellaneous income",
+          "It is ignored as immaterial in all cases"
+        ],
+        "answerIndex": 1,
+        "rationale": "Shortages are recorded in the Cash Over/Short account, never hidden.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Lapping is best described as:",
+        "choices": [
+          "Depositing receipts a day late",
+          "Covering a stolen payment with a later payment from a different customer, rolling the shortage forward",
+          "Counting petty cash monthly",
+          "Paying a bill twice"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lapping rolls a theft forward by misapplying later receipts.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which control most directly breaks a lapping scheme?",
+        "choices": [
+          "A larger petty cash fund",
+          "Comparing bank deposit slips to the payment-posting report and rotating posting duties",
+          "Weekly staff meetings",
+          "Numbered invoices"
+        ],
+        "answerIndex": 1,
+        "rationale": "The deposit is real; the posting is where lapping hides, so the two are compared by different hands.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why should the bank reconciler not also sign checks?",
+        "choices": [
+          "It is illegal in all states",
+          "That combination could create payments and then reconcile away the evidence",
+          "Reconciliation requires a CPA",
+          "Checks require two signatures by law"
+        ],
+        "answerIndex": 1,
+        "rationale": "Separating payment authority from reconciliation prevents concealment.",
+        "type": "recall"
+      }
+    ]
+  }
+}

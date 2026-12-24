@@ -1,0 +1,105 @@
+{
+  "slug": "esthetician-facial-06-room-lab-sim",
+  "moduleSlug": "facial-techniques-equipment",
+  "title": "SIMULATION: Treatment Room Turnover and Contamination Control Lab",
+  "type": "simulation",
+  "durationMinutes": 350,
+  "hourCategory": "Facial Techniques & Equipment Usage",
+  "objectives": [
+    "Execute a complete treatment-room turnover between clients within the disinfection contact time",
+    "Make correct keep / disinfect / discard decisions for every item class in the room",
+    "Respond to a simulated blood-exposure and a cracked-surface finding using the exposure procedure"
+  ],
+  "keyTerms": [
+    {
+      "term": "Room turnover",
+      "definition": "The full between-client reset: strip, clean, disinfect, reset with clean linens and verified implements."
+    },
+    {
+      "term": "Contact time",
+      "definition": "The minutes a disinfectant must remain wet on a surface to work — the label's figure, commonly around 10 minutes for salon disinfectants."
+    },
+    {
+      "term": "Single-use item",
+      "definition": "An item designed for one client and discarded: cotton, applicators, wax sticks, files, gloves."
+    },
+    {
+      "term": "Exposure incident",
+      "definition": "Contact with blood or body fluid, handled by the facility's OSHA exposure-control procedure."
+    },
+    {
+      "term": "Nonporous surface",
+      "definition": "A surface that can be cleaned and disinfected; cracked or porous surfaces that cannot must be removed from service."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>This simulation (scenario-sim, simId esthetician-treatment-room-lab) replays the highest-risk minutes of the treatment day: the turnover between clients. The scenario presents a room after a facial with waxing — used linens, implements in mixed states, a disinfectant clock to respect, a small blood spot from a nicked brow area, and a cracked treatment-bed surface. Every decision is scored against the same rules the live room enforces: single-use items are discarded, never 'cleaned for reuse'; reusable implements are cleaned then disinfected or sterilized per their class; surfaces stay wet for the label contact time (plan on roughly 10 minutes for typical salon disinfectants and read your actual label); linens go to the soiled stream; and anything that cannot be cleaned — cracked, porous, torn — leaves service.</p><h2>In Depth</h2><p>The two incident branches teach the judgment the old course's first lessons carried. Blood exposure: stop, glove, clean and disinfect the area with an EPA-registered product appropriate for bloodborne pathogens, dispose of contaminated disposables as required, wash hands, and record the incident per the facility exposure plan — the procedure from the Methods &amp; Safety module, executed here under time pressure. Cracked surface: a bed covering that can no longer be disinfected is not wiped harder; it is removed from service and reported, because a surface that cannot be disinfected cannot be made safe by effort. The simulation ends only when the room is verifiably ready: clean linens, implements accounted for, disinfectant clock honored, incident documented.</p><h2>Procedure and Practice Sequence</h2><ol><li>Complete the simulation and record your score, the decisions you missed, and the rule behind each miss.</li><li>Write the turnover sequence as a timed checklist: strip and sort (2 min), clean surfaces, apply disinfectant and start the contact-time clock, reset implements and linens after the clock, final check.</li><li>Sort 10 room items into discard / disinfect / sterilize-or-autoclave-per-class / remove-from-service.</li><li>Write the blood-exposure response in order, from stop-and-glove to incident record.</li></ol><h2>Safety, Scope, and Correction</h2><p>A simulation pass rehearses the decision; the live room is where your trainer verifies the performance. The standard transfers exactly: if you would not pass it in the sim, do not do it on a client.</p><h2>Worked Example</h2><p>In the scenario, a trainee wipes the bed dry after 2 minutes 'to keep the schedule.' The correct branch waits out the label contact time and uses those minutes for implement processing and linen reset — the schedule bends around disinfection, never the reverse.</p><h2>Supervised Practice</h2><p>Complete the simulation, produce the timed turnover checklist and the item sort, and perform a live turnover in the training room for trainer sign-off against the same checklist.</p><h2>Key Terms Review</h2><ul><li><strong>Room turnover</strong> — The full between-client reset: strip, clean, disinfect, reset with clean linens and verified implements.</li><li><strong>Contact time</strong> — The minutes a disinfectant must remain wet on a surface to work — the label's figure, commonly around 10 minutes for salon disinfectants.</li><li><strong>Single-use item</strong> — An item designed for one client and discarded: cotton, applicators, wax sticks, files, gloves.</li><li><strong>Exposure incident</strong> — Contact with blood or body fluid, handled by the facility's OSHA exposure-control procedure.</li><li><strong>Nonporous surface</strong> — A surface that can be cleaned and disinfected; cracked or porous surfaces that cannot must be removed from service.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Disinfectant has been on the bed for 2 of its 10 label minutes and the next client arrives. You should:",
+        "choices": [
+          "Keep the surface wet for the full contact time and adjust the schedule",
+          "Wipe it dry and proceed",
+          "Add a towel barrier and proceed",
+          "Spray once more and wipe immediately"
+        ],
+        "answerIndex": 0,
+        "rationale": "Contact time is the product's mechanism; wiping early voids the disinfection.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A cracked treatment-bed surface should be:",
+        "choices": [
+          "Used only for facials",
+          "Removed from service and reported, because it cannot be disinfected",
+          "Disinfected twice as long",
+          "Covered with a clean sheet"
+        ],
+        "answerIndex": 1,
+        "rationale": "Surfaces that cannot be cleaned cannot be made safe by effort.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In a blood-exposure incident, the first actions are:",
+        "choices": [
+          "Stop, glove, then clean and disinfect with an appropriate EPA-registered product and follow the exposure plan",
+          "Finish the service quickly",
+          "Wipe with a dry towel and continue",
+          "Send the client home immediately without cleanup"
+        ],
+        "answerIndex": 0,
+        "rationale": "Gloves and the exposure procedure come before everything else.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Room turnover\"?",
+        "choices": [
+          "An item designed for one client and discarded: cotton, applicators, wax sticks, files, gloves.",
+          "Contact with blood or body fluid, handled by the facility's OSHA exposure-control procedure.",
+          "The full between-client reset: strip, clean, disinfect, reset with clean linens and verified implements.",
+          "The minutes a disinfectant must remain wet on a surface to work — the label's figure, commonly around 10 minutes for salon disinfectants."
+        ],
+        "answerIndex": 2,
+        "rationale": "Room turnover: The full between-client reset: strip, clean, disinfect, reset with clean linens and verified implements.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Contact time\"?",
+        "choices": [
+          "The full between-client reset: strip, clean, disinfect, reset with clean linens and verified implements.",
+          "An item designed for one client and discarded: cotton, applicators, wax sticks, files, gloves.",
+          "Contact with blood or body fluid, handled by the facility's OSHA exposure-control procedure.",
+          "The minutes a disinfectant must remain wet on a surface to work — the label's figure, commonly around 10 minutes for salon disinfectants."
+        ],
+        "answerIndex": 3,
+        "rationale": "Contact time: The minutes a disinfectant must remain wet on a surface to work — the label's figure, commonly around 10 minutes for salon disinfectants.",
+        "type": "recall"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "scenario-sim",
+    "simId": "esthetician-treatment-room-lab"
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "welding-fab-01-measurement-layout",
+  "moduleSlug": "fabrication-fitup-shop-math",
+  "title": "Measurement, Layout Tools, and Fabrication Math in Practice",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "objectives": [
+    "Use tapes, squares, combination sets, and scribers to layout tolerances a welder can hold",
+    "Compute bend/setback basics, hole patterns on bolt circles, and diagonal checks",
+    "Apply kerf and shrinkage allowances to cut lengths for welded assemblies"
+  ],
+  "keyTerms": [
+    {
+      "term": "Combination square / framing square",
+      "definition": "Layout instruments for 90°/45° lines, depth, and squareness checks; the framing square's tables also give rafter and brace lengths."
+    },
+    {
+      "term": "Bolt circle",
+      "definition": "The circle on which hole centers lie; chord spacing for n holes = bolt-circle diameter × sin(180°/n)."
+    },
+    {
+      "term": "Diagonal check",
+      "definition": "Equal diagonals prove a rectangle is square; the field-expedient squareness test for frames and fit-ups."
+    },
+    {
+      "term": "Weld shrinkage allowance",
+      "definition": "Transverse shrinkage on a butt joint in 3/8-in. plate runs roughly 1/16 in.; fillet welds pull angles closed by 1–3° — fabricators preset or over-length accordingly."
+    },
+    {
+      "term": "3-4-5 triangle",
+      "definition": "The layout method for a true right angle at any scale (6-8-10 ft for large work) from the Pythagorean theorem."
+    },
+    {
+      "term": "Center-to-center vs. edge dimensioning",
+      "definition": "Hole patterns dimensioned center-to-center must be converted when laying out from an edge — half the hole diameter rides on every conversion."
+    }
+  ],
+  "contentHtml": "<p>Module 2 taught print math; this module puts it on steel at production scale, with the allowances and checks that separate layout from wishful thinking.</p>\n<p><strong>Precision habits.</strong> Measure from a common datum edge, not from the last mark (chained tape errors compound); scribe lines, do not soapstone the critical ones (a soapstone line is 1/16 in. wide — the tolerance you are trying to hold); center-punch hole centers before drilling; and verify every layout with an independent check — the diagonal, the overall, or the 3-4-5 — before cutting. The two-measurement rule from Module 2's lab (compute twice, differently) applies to every number in this lesson.</p>\n<p><strong>Bolt circles.</strong> Six holes on an 8-in. bolt circle: adjacent hole spacing (chord) = D × sin(180°/n) = 8 × sin(30°) = 8 × 0.5 = <strong>4.00 in.</strong> Four holes on a 10-in. circle: 10 × sin(45°) = 7.07 in. Lay out by stepping dividers around the scribed circle and always close the loop — the last step must land exactly on the first punch mark; if it does not, the error is distributed by re-stepping at a corrected divider setting, never by moving one hole.</p>\n<p><strong>Shrinkage — the allowance beginners forget.</strong> Welds contract as they cool. A transverse butt weld on 3/8-in. plate pulls the joint together by roughly <strong>1/16 in.</strong> (more with more passes); a T-fillet pulls the vertical member toward the weld by 1–3° per side welded. Fabricators compensate: cut the overall length long by the expected shrinkage (or weld and then trim to final dimension — the professional preference where possible), preset T-joints a degree or two against the pull, and sequence welds (alternate sides, backstep) to balance contraction. Worked example: a frame's two side rails are joined by three butt welds across the width; expected total transverse pull ≈ 3 × 1/16 = 3/16 in. — the rails are cut 3/16 long overall and the final trim happens after welding, or the frame finishes 3/16 short and the anchor bolts miss.</p>\n<p><strong>Angles and miters.</strong> A 45° miter on 2-in. square tube: the cut length across the diagonal face = 2 / cos(45°) = 2.83 in. of blade travel — and the long-point dimension, not the short point, is what the cut list must carry. Brace lengths come from Pythagoras directly: a brace spanning 36 in. horizontally and 24 in. vertically runs √(36² + 24²) = √1872 = <strong>43.3 in.</strong> between centers, before end preparations are deducted.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Six holes on an 8-in. bolt circle have adjacent spacing of:",
+        "choices": [
+          "2.00 in.",
+          "4.00 in.",
+          "5.66 in.",
+          "8.00 in."
+        ],
+        "answerIndex": 1,
+        "rationale": "Chord = D × sin(180°/6) = 8 × 0.5 = 4.00 in.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A brace spans 36 in. by 24 in. Its center-to-center length is:",
+        "choices": [
+          "60 in.",
+          "43.3 in.",
+          "30 in.",
+          "45 in."
+        ],
+        "answerIndex": 1,
+        "rationale": "√(36² + 24²) = √1872 ≈ 43.3 in.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Three butt welds across a frame will pull total transverse shrinkage of about:",
+        "choices": [
+          "Nothing measurable",
+          "3/16 in. (≈1/16 per joint) — allow for it or trim after welding",
+          "1 inch",
+          "1/32 in."
+        ],
+        "answerIndex": 1,
+        "rationale": "Shrinkage accumulates per joint; professional practice cuts long and trims after welding.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Critical layout lines should be scribed rather than soapstoned because:",
+        "choices": [
+          "Soapstone is banned",
+          "A soapstone line is ~1/16 in. wide — as wide as the tolerance being held",
+          "Scribers are cheaper",
+          "Soapstone contaminates welds"
+        ],
+        "answerIndex": 1,
+        "rationale": "Line width is measurement error; scribed lines are precise.",
+        "type": "recall"
+      },
+      {
+        "prompt": "When stepping holes around a bolt circle, the loop must close on the first mark; if it does not, you:",
+        "choices": [
+          "Move the last hole to fit",
+          "Re-step all holes at a corrected divider setting, distributing the error",
+          "Drill anyway",
+          "Start a new circle"
+        ],
+        "answerIndex": 1,
+        "rationale": "Errors are distributed by re-stepping, never dumped into one hole.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "Fabrication, Fit-Up & Shop Math"
+}

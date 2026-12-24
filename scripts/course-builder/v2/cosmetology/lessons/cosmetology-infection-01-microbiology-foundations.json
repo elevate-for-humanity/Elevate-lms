@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-infection-01-microbiology-foundations",
+  "moduleSlug": "cosmetology-infection-control-safety",
+  "title": "Microbiology Foundations: Bacteria, Viruses, Fungi and Parasites",
+  "type": "lesson",
+  "durationMinutes": 200,
+  "hourCategory": "Infection Control & Safety",
+  "objectives": [
+    "Classify pathogenic and nonpathogenic bacteria and name the three basic bacterial shapes",
+    "Explain how viruses, fungi and parasites differ from bacteria in structure and in how they are controlled in the salon",
+    "Describe the chain of infection and identify the salon practice that breaks each link"
+  ],
+  "keyTerms": [
+    {
+      "term": "Pathogen",
+      "definition": "A microorganism capable of causing disease in a host."
+    },
+    {
+      "term": "Nonpathogenic bacteria",
+      "definition": "Harmless bacteria that do not cause disease; most bacteria are in this group and some are beneficial."
+    },
+    {
+      "term": "Cocci, bacilli, spirilla",
+      "definition": "The three shapes of bacteria: round (cocci), rod-shaped (bacilli) and spiral (spirilla). Staphylococci grow in clusters and cause boils and MRSA skin infections."
+    },
+    {
+      "term": "Virus",
+      "definition": "A submicroscopic particle that must invade a living host cell to reproduce; controlled in the salon by disinfection, single-use items and standard precautions, not by antibiotics."
+    },
+    {
+      "term": "Fungi",
+      "definition": "Plant-like organisms including molds and yeasts; tinea (ringworm) infections of the scalp and feet are fungal and are a reason to defer service and refer out."
+    },
+    {
+      "term": "Chain of infection",
+      "definition": "The sequence — infectious agent, reservoir, exit, transmission, entry, susceptible host — that must be complete for infection to spread; breaking any link prevents infection."
+    }
+  ],
+  "contentHtml": "<h2>Microbiology Foundations: Bacteria, Viruses, Fungi and Parasites</h2><p>Cosmetology is hands-on work on skin, hair and nails, inches from small nicks, hangnails and broken skin. That is why infection control is the first subject in this course and the subject the Indiana theory examination returns to again and again. Everything in this module rests on one foundation: knowing what the organisms are, where they live, and exactly how they move from one person to the next.</p><p>Bacteria are single-celled microorganisms found almost everywhere, including on healthy skin. Most are nonpathogenic and harmless. The pathogenic minority cause disease. By shape, bacteria are cocci (round), bacilli (rod-shaped, the most common) and spirilla (spiral). Cocci that grow in pus-forming clusters are staphylococci — the group behind boils, some food poisoning and MRSA. Bacilli include the organisms behind tetanus and tuberculosis. Some bacteria form spores: a dormant, highly resistant stage that ordinary disinfection may not kill, which is one reason cleaning before disinfecting matters and why label directions govern every product decision.</p><p>Viruses are far smaller than bacteria and are not complete cells: a protein coat around genetic material that must invade a living cell to reproduce. Hepatitis B, hepatitis C, HIV, influenza and the common cold are viral. Viruses are not treated with antibiotics, and in the salon they are controlled by barrier discipline — gloves for exposure-prone tasks, single-use items that are thrown away after one client, and EPA-registered disinfectants used at full label contact time. Fungi include molds, mildews and yeasts; tinea capitis (scalp ringworm) and tinea pedis (athlete's foot) are fungal, contagious, and a reason to stop, not serve: a client with a suspected tinea infection is referred to a medical professional, because a cosmetologist observes and refers — she does not diagnose or treat. Parasites such as head lice and scabies mites live on or in the body; a client with live head lice cannot be served until the infestation is treated and cleared.</p><p>Infection spreads through a chain: an infectious agent leaves a reservoir (a person, a contaminated implement, a surface), exits, is transmitted — by direct contact, by a contaminated object, or through the air — enters a new host through broken skin, eyes, nose or mouth, and finds a susceptible host. Every salon rule in this course breaks a named link. Hand washing breaks transmission. Disinfection at full contact time destroys the agent in the reservoir. Single-use disposal removes the reservoir entirely. Covering your own cuts and never working over a client's broken skin protects the entry point. When you can name which link a rule breaks, you can reason about a situation you have never seen before — which is exactly what the state theory examination asks you to do.</p><h3>Procedure — work through it in this order</h3><ol><li>Wash hands with soap and water for at least 20 seconds before and after every client, after handling chemicals, and after touching any contaminated surface.</li><li>Inspect the client's scalp, skin and nails under good light before draping; look for lice, tinea patches, open sores, or inflammation.</li><li>If you find a contagious condition — live lice, suspected tinea, an open or oozing lesion — stop before the service begins, explain factually what you observed, and refer the client to a medical professional.</li><li>Set out only cleaned and disinfected implements, in a closed clean container; anything that touched a client goes to the dirty-implement flow, never back into the clean supply.</li><li>Record any deferred service and the reason in the client record, in factual, non-diagnostic language.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A client has a round, scaly patch on the scalp with broken hairs. You recognize the pattern associated with tinea capitis. What is the correct action?",
+        "choices": [
+          "Proceed with the shampoo service using extra disinfectant afterward",
+          "Defer the service, explain what you observed in factual language, and refer the client to a medical professional",
+          "Apply an antifungal product from the retail shelf and continue",
+          "Serve the client last in the day so tools can soak overnight"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tinea is a contagious fungal infection. Cosmetologists observe and refer; they do not diagnose, treat, or serve through a suspected contagious condition.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which pairing of bacterial shape and example is correct?",
+        "choices": [
+          "Bacilli — round clusters that cause boils",
+          "Spirilla — rod-shaped and the most common form",
+          "Cocci — round; staphylococci grow in clusters and can cause MRSA",
+          "Cocci — spiral-shaped organisms"
+        ],
+        "answerIndex": 2,
+        "rationale": "Cocci are round, bacilli are rod-shaped, spirilla are spiral. Staphylococci are cocci that grow in clusters.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why do antibiotics play no role in controlling viral risk in the salon?",
+        "choices": [
+          "Viruses are too small to matter in a salon",
+          "Viruses are not living cells and are not killed by antibiotics; control is by disinfection, single-use items and barrier precautions",
+          "Antibiotics are illegal in Indiana salons",
+          "Viruses only spread through the air"
+        ],
+        "answerIndex": 1,
+        "rationale": "Viruses must invade a host cell to reproduce and do not respond to antibiotics. Salon control is environmental and behavioral.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Hand washing between clients primarily breaks which link of the chain of infection?",
+        "choices": [
+          "The reservoir",
+          "Transmission",
+          "The susceptible host",
+          "The infectious agent's shape"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hand washing removes organisms from the vehicle — your hands — that would carry them to the next client: the transmission link.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A new apprentice says a client with live head lice can be served if she wears gloves and disinfects the cape afterward. What is wrong with that plan?",
+        "choices": [
+          "Nothing — gloves make the service acceptable",
+          "Head lice is a parasitic infestation; the client cannot be served until treated and cleared, regardless of gloves",
+          "The only problem is the cape; a disposable cape fixes it",
+          "Lice only matter for child clients"
+        ],
+        "answerIndex": 1,
+        "rationale": "A client with a parasitic infestation is not served. The service is deferred until the infestation is treated and cleared.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

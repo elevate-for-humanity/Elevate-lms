@@ -1,0 +1,145 @@
+{
+  "key": "culinary",
+  "newSlug": "culinary-v2-20261224",
+  "title": "Culinary Apprenticeship",
+  "programSlug": "culinary-apprenticeship",
+  "oldCourseSlugs": [
+    "culinary-apprenticeship"
+  ],
+  "requiredHours": 1000,
+  "hoursBasis": "Program total 1000h (platform programs table)",
+  "modules": [
+    {
+      "slug": "culinary-food-safety-sanitation",
+      "title": "Food Safety & Sanitation (ServSafe)",
+      "subjectHours": 80,
+      "lessonSlugs": [
+        "culinary-food-safety-01-pathogens-contamination",
+        "culinary-food-safety-02-temperature-control-lab",
+        "culinary-food-safety-03-hygiene-cleaning-sanitizing",
+        "culinary-food-safety-sanitation-checkpoint"
+      ]
+    },
+    {
+      "slug": "culinary-knife-skills-fundamentals",
+      "title": "Knife Skills & Kitchen Fundamentals",
+      "subjectHours": 90,
+      "lessonSlugs": [
+        "culinary-knife-skills-01-grips-safety-handling",
+        "culinary-knife-skills-02-classic-cuts-dimensions",
+        "culinary-knife-skills-03-sharpening-mise-en-place",
+        "culinary-knife-skills-fundamentals-checkpoint"
+      ]
+    },
+    {
+      "slug": "culinary-stocks-soups-sauces",
+      "title": "Stocks, Soups & Sauces",
+      "subjectHours": 90,
+      "lessonSlugs": [
+        "culinary-stocks-soups-sauces-01-stocks",
+        "culinary-stocks-soups-sauces-02-soups",
+        "culinary-stocks-soups-sauces-03-mother-sauces",
+        "culinary-stocks-soups-sauces-checkpoint"
+      ]
+    },
+    {
+      "slug": "culinary-cooking-methods",
+      "title": "Cooking Methods: Dry Heat, Moist Heat, Combination",
+      "subjectHours": 120,
+      "lessonSlugs": [
+        "culinary-cooking-methods-01-dry-heat",
+        "culinary-cooking-methods-02-moist-heat",
+        "culinary-cooking-methods-03-combination-frying",
+        "culinary-cooking-methods-checkpoint"
+      ]
+    },
+    {
+      "slug": "culinary-proteins",
+      "title": "Proteins: Meat, Poultry, Seafood",
+      "subjectHours": 120,
+      "lessonSlugs": [
+        "culinary-proteins-01-meat",
+        "culinary-proteins-02-poultry",
+        "culinary-proteins-03-seafood",
+        "culinary-proteins-checkpoint"
+      ]
+    },
+    {
+      "slug": "culinary-vegetables-grains-pasta-legumes",
+      "title": "Vegetables, Grains, Pasta & Legumes",
+      "subjectHours": 80,
+      "lessonSlugs": [
+        "culinary-veg-grains-01-vegetables",
+        "culinary-veg-grains-02-grains-pasta",
+        "culinary-veg-grains-03-legumes-plant-proteins",
+        "culinary-vegetables-grains-pasta-legumes-checkpoint"
+      ]
+    },
+    {
+      "slug": "culinary-breakfast-garde-manger",
+      "title": "Breakfast & Garde Manger",
+      "subjectHours": 70,
+      "lessonSlugs": [
+        "culinary-breakfast-garde-01-eggs-breakfast",
+        "culinary-breakfast-garde-02-salads-dressings-sandwiches",
+        "culinary-breakfast-garde-03-charcuterie-cold-appetizers",
+        "culinary-breakfast-garde-manger-checkpoint"
+      ]
+    },
+    {
+      "slug": "culinary-baking-pastry",
+      "title": "Baking & Pastry Fundamentals",
+      "subjectHours": 100,
+      "lessonSlugs": [
+        "culinary-baking-01-bakers-percentages-breads",
+        "culinary-baking-02-cakes-cookies-pastry-doughs",
+        "culinary-baking-03-custards-creams-plated-desserts",
+        "culinary-baking-pastry-checkpoint"
+      ]
+    },
+    {
+      "slug": "culinary-menu-costing-math",
+      "title": "Menu Planning, Costing & Kitchen Math",
+      "subjectHours": 60,
+      "lessonSlugs": [
+        "culinary-costing-01-yield-ap-ep",
+        "culinary-costing-02-recipe-conversion",
+        "culinary-costing-03-menu-planning-pricing",
+        "culinary-menu-costing-math-checkpoint"
+      ]
+    },
+    {
+      "slug": "culinary-kitchen-operations",
+      "title": "Kitchen Operations, Stations & Service",
+      "subjectHours": 110,
+      "lessonSlugs": [
+        "culinary-operations-01-brigade-stations",
+        "culinary-operations-02-service-execution",
+        "culinary-operations-03-receiving-storage-inventory",
+        "culinary-kitchen-operations-checkpoint"
+      ]
+    },
+    {
+      "slug": "culinary-world-cuisines-dietary",
+      "title": "World Cuisines & Dietary Practice",
+      "subjectHours": 50,
+      "lessonSlugs": [
+        "culinary-world-01-europe-asia",
+        "culinary-world-02-americas-africa-middle-east",
+        "culinary-world-03-dietary-allergen",
+        "culinary-world-cuisines-dietary-checkpoint"
+      ]
+    },
+    {
+      "slug": "culinary-professional-development",
+      "title": "Professional Development & Certification Review",
+      "subjectHours": 30,
+      "lessonSlugs": [
+        "culinary-professional-01-career-portfolio",
+        "culinary-professional-02-servsafe-review",
+        "culinary-professional-development-checkpoint",
+        "culinary-final-examination"
+      ]
+    }
+  ]
+}

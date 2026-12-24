@@ -1,0 +1,617 @@
+{
+ "slug": "esthetician-final-exam",
+ "moduleSlug": "state-licensing-exam-preparation",
+ "title": "Esthetician Apprenticeship \u2014 Final Examination",
+ "type": "exam",
+ "durationMinutes": 180,
+ "hourCategory": "State Licensing Exam Preparation",
+ "objectives": [
+  "Demonstrate integrated knowledge across all nine RTI subjects",
+  "Apply safety, scope, and referral rules to unfamiliar situations",
+  "Show readiness to sit the Indiana licensing examination process"
+ ],
+ "keyTerms": [
+  {
+   "term": "Final examination",
+   "definition": "The course's comprehensive assessment: 48 questions sampled across all nine modules, roughly proportional to module hours, with no lesson quiz question reused verbatim."
+  },
+  {
+   "term": "Passing score",
+   "definition": "80% on this examination."
+  },
+  {
+   "term": "Scope of practice",
+   "definition": "The services Indiana law permits an esthetician to perform."
+  },
+  {
+   "term": "Referral",
+   "definition": "Directing a client to medical personnel for findings outside cosmetic scope."
+  },
+  {
+   "term": "Documentation",
+   "definition": "Dated, factual recording of consultations, services, reactions, and referrals."
+  }
+ ],
+ "contentHtml": "<h2>Final Examination Instructions</h2><p>This examination samples all nine modules of the Esthetician Apprenticeship v2 course, roughly in proportion to their registered hours: the three 60-hour subjects carry the most questions, the 40-hour subjects next, and the 10-hour subjects the fewest. No question is copied verbatim from a lesson quiz. Answer every question; safety questions resolve toward the most protective in-scope action, and scope questions resolve toward referral and documentation. Passing is 80%. Passing this examination does not establish practical competence and does not confer a license: practical sign-off remains your trainer's direct observation, and licensure remains the Indiana Professional Licensing Agency's decision on its own requirements.</p>",
+ "quiz": {
+  "passingScore": 80,
+  "questions": [
+   {
+    "prompt": "Licensing examination review: \"Esthetics\" is best described as which of the following?",
+    "choices": [
+     "An ingredient that attracts water to the skin surface; honey, used since antiquity, is a natural example.",
+     "The branch of cosmetology devoted to skin health, skin care treatments, makeup, and hair removal.",
+     "A plant-based dye used since ancient Egypt to color skin, hair, and nails.",
+     "A dark mineral pigment used in ancient Egypt to line the eyes, an early form of eye makeup."
+    ],
+    "answerIndex": 1,
+    "rationale": "Esthetics: The branch of cosmetology devoted to skin health, skin care treatments, makeup, and hair removal.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Confidentiality\" is best described as which of the following?",
+    "choices": [
+     "The branch of cosmetology devoted to skin health, skin care treatments, makeup, and hair removal.",
+     "A plant-based dye used since ancient Egypt to color skin, hair, and nails.",
+     "A dark mineral pigment used in ancient Egypt to line the eyes, an early form of eye makeup.",
+     "The duty to keep client information, records, and conversations private except as the client authorizes or law requires."
+    ],
+    "answerIndex": 3,
+    "rationale": "Confidentiality: The duty to keep client information, records, and conversations private except as the client authorizes or law requires.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Cell\" is best described as which of the following?",
+    "choices": [
+     "The main epidermal cell; it produces keratin and migrates from the basal layer to the surface over roughly 28 days in young adults, longer with age.",
+     "A basal-layer cell that produces melanin pigment and transfers it to surrounding keratinocytes.",
+     "A group of similar cells performing one function; the four types are epithelial, connective, muscle, and nervous.",
+     "The smallest living unit of the body; skin is built from specialized cells including keratinocytes and melanocytes."
+    ],
+    "answerIndex": 3,
+    "rationale": "Cell: The smallest living unit of the body; skin is built from specialized cells including keratinocytes and melanocytes.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Stratum basale\" is best described as which of the following?",
+    "choices": [
+     "The main epidermal cell; it produces keratin and migrates from the basal layer to the surface over roughly 28 days in young adults, longer with age.",
+     "A basal-layer cell that produces melanin pigment and transfers it to surrounding keratinocytes.",
+     "The deepest epidermal layer, where mitosis occurs and melanocytes sit.",
+     "The smallest living unit of the body; skin is built from specialized cells including keratinocytes and melanocytes."
+    ],
+    "answerIndex": 2,
+    "rationale": "Stratum basale: The deepest epidermal layer, where mitosis occurs and melanocytes sit.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Sebaceous gland\" is best described as which of the following?",
+    "choices": [
+     "The main epidermal cell; it produces keratin and migrates from the basal layer to the surface over roughly 28 days in young adults, longer with age.",
+     "A basal-layer cell that produces melanin pigment and transfers it to surrounding keratinocytes.",
+     "An oil gland opening into a hair follicle; its sebum lubricates skin and hair and feeds the acid mantle.",
+     "The smallest living unit of the body; skin is built from specialized cells including keratinocytes and melanocytes."
+    ],
+    "answerIndex": 2,
+    "rationale": "Sebaceous gland: An oil gland opening into a hair follicle; its sebum lubricates skin and hair and feeds the acid mantle.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Frontal bone\" is best described as which of the following?",
+    "choices": [
+     "A basal-layer cell that produces melanin pigment and transfers it to surrounding keratinocytes.",
+     "The forehead bone; a firm landmark where massage pressure can be moderate and even.",
+     "The smallest living unit of the body; skin is built from specialized cells including keratinocytes and melanocytes.",
+     "The main epidermal cell; it produces keratin and migrates from the basal layer to the surface over roughly 28 days in young adults, longer with age."
+    ],
+    "answerIndex": 1,
+    "rationale": "Frontal bone: The forehead bone; a firm landmark where massage pressure can be moderate and even.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Platysma\" is best described as which of the following?",
+    "choices": [
+     "The main epidermal cell; it produces keratin and migrates from the basal layer to the surface over roughly 28 days in young adults, longer with age.",
+     "A basal-layer cell that produces melanin pigment and transfers it to surrounding keratinocytes.",
+     "The thin neck muscle sheet running from chest to jaw; neck strokes follow its downward fiber direction and avoid the throat's front center.",
+     "The smallest living unit of the body; skin is built from specialized cells including keratinocytes and melanocytes."
+    ],
+    "answerIndex": 2,
+    "rationale": "Platysma: The thin neck muscle sheet running from chest to jaw; neck strokes follow its downward fiber direction and avoid the throat's front center.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Erythema\" is best described as which of the following?",
+    "choices": [
+     "The main epidermal cell; it produces keratin and migrates from the basal layer to the surface over roughly 28 days in young adults, longer with age.",
+     "A basal-layer cell that produces melanin pigment and transfers it to surrounding keratinocytes.",
+     "Redness from increased surface blood flow \u2014 expected briefly after stimulation, a warning sign when it is intense or lasting.",
+     "The smallest living unit of the body; skin is built from specialized cells including keratinocytes and melanocytes."
+    ],
+    "answerIndex": 2,
+    "rationale": "Erythema: Redness from increased surface blood flow \u2014 expected briefly after stimulation, a warning sign when it is intense or lasting.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Hormonal acne\" is best described as which of the following?",
+    "choices": [
+     "A basal-layer cell that produces melanin pigment and transfers it to surrounding keratinocytes.",
+     "Adult acne patterned along the jaw and chin, often cyclical, that frequently needs medical management alongside cosmetic care.",
+     "The smallest living unit of the body; skin is built from specialized cells including keratinocytes and melanocytes.",
+     "The main epidermal cell; it produces keratin and migrates from the basal layer to the surface over roughly 28 days in young adults, longer with age."
+    ],
+    "answerIndex": 1,
+    "rationale": "Hormonal acne: Adult acne patterned along the jaw and chin, often cyclical, that frequently needs medical management alongside cosmetic care.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Trigger\" is best described as which of the following?",
+    "choices": [
+     "A basal-layer cell that produces melanin pigment and transfers it to surrounding keratinocytes.",
+     "A factor that predictably flares a condition: heat, sun, alcohol, spicy food, and stress are classic rosacea triggers.",
+     "The smallest living unit of the body; skin is built from specialized cells including keratinocytes and melanocytes.",
+     "The main epidermal cell; it produces keratin and migrates from the basal layer to the surface over roughly 28 days in young adults, longer with age."
+    ],
+    "answerIndex": 1,
+    "rationale": "Trigger: A factor that predictably flares a condition: heat, sun, alcohol, spicy food, and stress are classic rosacea triggers.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Referral\" is best described as which of the following?",
+    "choices": [
+     "The smallest living unit of the body; skin is built from specialized cells including keratinocytes and melanocytes.",
+     "The main epidermal cell; it produces keratin and migrates from the basal layer to the surface over roughly 28 days in young adults, longer with age.",
+     "A basal-layer cell that produces melanin pigment and transfers it to surrounding keratinocytes.",
+     "Directing a client to medical personnel for findings outside cosmetic scope (competency L); documented in neutral, factual terms."
+    ],
+    "answerIndex": 3,
+    "rationale": "Referral: Directing a client to medical personnel for findings outside cosmetic scope (competency L); documented in neutral, factual terms.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Fitzpatrick scale\" is best described as which of the following?",
+    "choices": [
+     "A person's genetically determined baseline skin color, as distinct from facultative color acquired by tanning.",
+     "The UV exposure that produces visible redness; lower in types I\u2013II, higher in types V\u2013VI.",
+     "A I\u2013VI classification of skin by its response to UV \u2014 burning and tanning behavior \u2014 used to predict pigment and sensitivity risk.",
+     "A classification by sebum output and barrier behavior: normal, dry, oily, combination, and sensitive presentations."
+    ],
+    "answerIndex": 2,
+    "rationale": "Fitzpatrick scale: A I\u2013VI classification of skin by its response to UV \u2014 burning and tanning behavior \u2014 used to predict pigment and sensitivity risk.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Magnifying lamp (mag lamp)\" is best described as which of the following?",
+    "choices": [
+     "A person's genetically determined baseline skin color, as distinct from facultative color acquired by tanning.",
+     "A lamp with a magnifying lens (commonly 3\u20135 diopter) used to examine skin closely during analysis and extraction.",
+     "A I\u2013VI classification of skin by its response to UV \u2014 burning and tanning behavior \u2014 used to predict pigment and sensitivity risk.",
+     "A classification by sebum output and barrier behavior: normal, dry, oily, combination, and sensitive presentations."
+    ],
+    "answerIndex": 1,
+    "rationale": "Magnifying lamp (mag lamp): A lamp with a magnifying lens (commonly 3\u20135 diopter) used to examine skin closely during analysis and extraction.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Contraindication\" is best described as which of the following?",
+    "choices": [
+     "A person's genetically determined baseline skin color, as distinct from facultative color acquired by tanning.",
+     "A condition or factor that makes a service unsafe (absolute) or requires modification (relative).",
+     "A I\u2013VI classification of skin by its response to UV \u2014 burning and tanning behavior \u2014 used to predict pigment and sensitivity risk.",
+     "A classification by sebum output and barrier behavior: normal, dry, oily, combination, and sensitive presentations."
+    ],
+    "answerIndex": 1,
+    "rationale": "Contraindication: A condition or factor that makes a service unsafe (absolute) or requires modification (relative).",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Dehydration\" is best described as which of the following?",
+    "choices": [
+     "A I\u2013VI classification of skin by its response to UV \u2014 burning and tanning behavior \u2014 used to predict pigment and sensitivity risk.",
+     "A classification by sebum output and barrier behavior: normal, dry, oily, combination, and sensitive presentations.",
+     "A person's genetically determined baseline skin color, as distinct from facultative color acquired by tanning.",
+     "A water-deficiency condition that can affect any skin type, including oily skin; shows as fine surface lines, tightness, and dullness."
+    ],
+    "answerIndex": 3,
+    "rationale": "Dehydration: A water-deficiency condition that can affect any skin type, including oily skin; shows as fine surface lines, tightness, and dullness.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"pH\" is best described as which of the following?",
+    "choices": [
+     "A classification by sebum output and barrier behavior: normal, dry, oily, combination, and sensitive presentations.",
+     "A person's genetically determined baseline skin color, as distinct from facultative color acquired by tanning.",
+     "A 0\u201314 logarithmic scale of acidity; skin surface is about 4.5\u20135.5, each unit is a tenfold change in acidity.",
+     "A I\u2013VI classification of skin by its response to UV \u2014 burning and tanning behavior \u2014 used to predict pigment and sensitivity risk."
+    ],
+    "answerIndex": 2,
+    "rationale": "pH: A 0\u201314 logarithmic scale of acidity; skin surface is about 4.5\u20135.5, each unit is a tenfold change in acidity.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"INCI\" is best described as which of the following?",
+    "choices": [
+     "A I\u2013VI classification of skin by its response to UV \u2014 burning and tanning behavior \u2014 used to predict pigment and sensitivity risk.",
+     "A classification by sebum output and barrier behavior: normal, dry, oily, combination, and sensitive presentations.",
+     "A person's genetically determined baseline skin color, as distinct from facultative color acquired by tanning.",
+     "The standardized ingredient-naming system; ingredients are listed in descending order of concentration down to 1%."
+    ],
+    "answerIndex": 3,
+    "rationale": "INCI: The standardized ingredient-naming system; ingredients are listed in descending order of concentration down to 1%.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Layering order\" is best described as which of the following?",
+    "choices": [
+     "The application sequence \u2014 thinnest to thickest, water-based before oil-based, sunscreen last in the morning.",
+     "A I\u2013VI classification of skin by its response to UV \u2014 burning and tanning behavior \u2014 used to predict pigment and sensitivity risk.",
+     "A classification by sebum output and barrier behavior: normal, dry, oily, combination, and sensitive presentations.",
+     "A person's genetically determined baseline skin color, as distinct from facultative color acquired by tanning."
+    ],
+    "answerIndex": 0,
+    "rationale": "Layering order: The application sequence \u2014 thinnest to thickest, water-based before oil-based, sunscreen last in the morning.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Regimen card\" is best described as which of the following?",
+    "choices": [
+     "The take-home written summary of the plan, including what to stop and when to call.",
+     "A I\u2013VI classification of skin by its response to UV \u2014 burning and tanning behavior \u2014 used to predict pigment and sensitivity risk.",
+     "A classification by sebum output and barrier behavior: normal, dry, oily, combination, and sensitive presentations.",
+     "A person's genetically determined baseline skin color, as distinct from facultative color acquired by tanning."
+    ],
+    "answerIndex": 0,
+    "rationale": "Regimen card: The take-home written summary of the plan, including what to stop and when to call.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Active stacking\" is best described as which of the following?",
+    "choices": [
+     "Layering multiple potent actives at once \u2014 the most common cause of self-inflicted barrier damage in home care.",
+     "A I\u2013VI classification of skin by its response to UV \u2014 burning and tanning behavior \u2014 used to predict pigment and sensitivity risk.",
+     "A classification by sebum output and barrier behavior: normal, dry, oily, combination, and sensitive presentations.",
+     "A person's genetically determined baseline skin color, as distinct from facultative color acquired by tanning."
+    ],
+    "answerIndex": 0,
+    "rationale": "Active stacking: Layering multiple potent actives at once \u2014 the most common cause of self-inflicted barrier damage in home care.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Double cleanse\" is best described as which of the following?",
+    "choices": [
+     "The service design chosen from analysis findings \u2014 products, steps, timing \u2014 recorded before the service begins.",
+     "The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime.",
+     "The client's home guidance for the hours and days after a service, including what to avoid and for how long.",
+     "A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type."
+    ],
+    "answerIndex": 3,
+    "rationale": "Double cleanse: A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Draping\" is best described as which of the following?",
+    "choices": [
+     "The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime.",
+     "Arranging towels and coverings to protect the client's clothing and hair and to keep her warm and modest during treatment.",
+     "A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type.",
+     "The service design chosen from analysis findings \u2014 products, steps, timing \u2014 recorded before the service begins."
+    ],
+    "answerIndex": 1,
+    "rationale": "Draping: Arranging towels and coverings to protect the client's clothing and hair and to keep her warm and modest during treatment.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Facial steamer\" is best described as which of the following?",
+    "choices": [
+     "The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime.",
+     "A device producing warm vapor that softens surface debris and warms skin; typically used at about 45\u201360 cm (roughly 18 inches or per manufacturer) for about 8\u201312 minutes.",
+     "A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type.",
+     "The service design chosen from analysis findings \u2014 products, steps, timing \u2014 recorded before the service begins."
+    ],
+    "answerIndex": 1,
+    "rationale": "Facial steamer: A device producing warm vapor that softens surface debris and warms skin; typically used at about 45\u201360 cm (roughly 18 inches or per manufacturer) for about 8\u201312 minutes.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Effleurage\" is best described as which of the following?",
+    "choices": [
+     "The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime.",
+     "Long, gliding strokes used to begin, connect, and end massage areas; the movement that applies product and reads tension.",
+     "A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type.",
+     "The service design chosen from analysis findings \u2014 products, steps, timing \u2014 recorded before the service begins."
+    ],
+    "answerIndex": 1,
+    "rationale": "Effleurage: Long, gliding strokes used to begin, connect, and end massage areas; the movement that applies product and reads tension.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Alginate (setting) mask\" is best described as which of the following?",
+    "choices": [
+     "The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime.",
+     "A rubberizing mask mixed with water to a working consistency, applied thickly, setting in about 10\u201315 minutes and peeled off in one piece.",
+     "A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type.",
+     "The service design chosen from analysis findings \u2014 products, steps, timing \u2014 recorded before the service begins."
+    ],
+    "answerIndex": 1,
+    "rationale": "Alginate (setting) mask: A rubberizing mask mixed with water to a working consistency, applied thickly, setting in about 10\u201315 minutes and peeled off in one piece.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Room turnover\" is best described as which of the following?",
+    "choices": [
+     "The service design chosen from analysis findings \u2014 products, steps, timing \u2014 recorded before the service begins.",
+     "The closing product sequence: toner or essence as used, serum, moisturizer, eye care, lip care, and SPF for daytime.",
+     "The full between-client reset: strip, clean, disinfect, reset with clean linens and verified implements.",
+     "A two-stage cleanse: first an oil-based or makeup-removing pass, then a water-based cleanser matched to skin type."
+    ],
+    "answerIndex": 2,
+    "rationale": "Room turnover: The full between-client reset: strip, clean, disinfect, reset with clean linens and verified implements.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Pathogen\" is best described as which of the following?",
+    "choices": [
+     "The sequence \u2014 infectious agent, reservoir, exit, transmission, entry, susceptible host \u2014 that an infection needs; breaking any link prevents it.",
+     "A bacterium living on skin that can infect breaks in it; the reason broken skin defers services.",
+     "Fungal infections named by site (tinea pedis, tinea capitis); contagious and a deferral finding.",
+     "A microorganism capable of causing disease; most microbes are nonpathogenic and harmless."
+    ],
+    "answerIndex": 3,
+    "rationale": "Pathogen: A microorganism capable of causing disease; most microbes are nonpathogenic and harmless.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Bloodborne pathogen\" is best described as which of the following?",
+    "choices": [
+     "The sequence \u2014 infectious agent, reservoir, exit, transmission, entry, susceptible host \u2014 that an infection needs; breaking any link prevents it.",
+     "A bacterium living on skin that can infect breaks in it; the reason broken skin defers services.",
+     "A disease-causing organism carried in blood, principally hepatitis B and HIV in salon exposure planning.",
+     "A microorganism capable of causing disease; most microbes are nonpathogenic and harmless."
+    ],
+    "answerIndex": 2,
+    "rationale": "Bloodborne pathogen: A disease-causing organism carried in blood, principally hepatitis B and HIV in salon exposure planning.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Autoclave\" is best described as which of the following?",
+    "choices": [
+     "A steam-under-pressure sterilizer; a typical cycle runs about 121\u00b0C (250\u00b0F) at 15 psi for 15\u201330 minutes per the device's instructions.",
+     "A microorganism capable of causing disease; most microbes are nonpathogenic and harmless.",
+     "The sequence \u2014 infectious agent, reservoir, exit, transmission, entry, susceptible host \u2014 that an infection needs; breaking any link prevents it.",
+     "A bacterium living on skin that can infect breaks in it; the reason broken skin defers services."
+    ],
+    "answerIndex": 0,
+    "rationale": "Autoclave: A steam-under-pressure sterilizer; a typical cycle runs about 121\u00b0C (250\u00b0F) at 15 psi for 15\u201330 minutes per the device's instructions.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Sharps container\" is best described as which of the following?",
+    "choices": [
+     "The sequence \u2014 infectious agent, reservoir, exit, transmission, entry, susceptible host \u2014 that an infection needs; breaking any link prevents it.",
+     "A bacterium living on skin that can infect breaks in it; the reason broken skin defers services.",
+     "A puncture-resistant, labeled container for contaminated sharps; never overfilled past its line (about \u00be full).",
+     "A microorganism capable of causing disease; most microbes are nonpathogenic and harmless."
+    ],
+    "answerIndex": 2,
+    "rationale": "Sharps container: A puncture-resistant, labeled container for contaminated sharps; never overfilled past its line (about \u00be full).",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"No double-dipping\" is best described as which of the following?",
+    "choices": [
+     "A microorganism capable of causing disease; most microbes are nonpathogenic and harmless.",
+     "The sequence \u2014 infectious agent, reservoir, exit, transmission, entry, susceptible host \u2014 that an infection needs; breaking any link prevents it.",
+     "A bacterium living on skin that can infect breaks in it; the reason broken skin defers services.",
+     "The rule that a wax applicator touches the wax pot once; a used applicator never re-enters the pot."
+    ],
+    "answerIndex": 3,
+    "rationale": "No double-dipping: The rule that a wax applicator touches the wax pot once; a used applicator never re-enters the pot.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Neutralization\" is best described as which of the following?",
+    "choices": [
+     "A microorganism capable of causing disease; most microbes are nonpathogenic and harmless.",
+     "The sequence \u2014 infectious agent, reservoir, exit, transmission, entry, susceptible host \u2014 that an infection needs; breaking any link prevents it.",
+     "A bacterium living on skin that can infect breaks in it; the reason broken skin defers services.",
+     "The protocol step that stops acid activity \u2014 required by some systems, water-removal for others; the manufacturer's method for that product governs."
+    ],
+    "answerIndex": 3,
+    "rationale": "Neutralization: The protocol step that stops acid activity \u2014 required by some systems, water-removal for others; the manufacturer's method for that product governs.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Color wheel\" is best described as which of the following?",
+    "choices": [
+     "Using the opposite hue to neutralize an unwanted tone: green over redness, peach/orange over blue-brown darkness, lavender over sallowness.",
+     "The circular arrangement of hues used to predict relationships: complementary colors sit opposite and neutralize each other.",
+     "The skin's underlying color cast \u2014 warm (golden), cool (pink), neutral, or olive \u2014 which does not change with tanning.",
+     "How light or deep a skin tone is, matched by foundation level; independent of undertone."
+    ],
+    "answerIndex": 1,
+    "rationale": "Color wheel: The circular arrangement of hues used to predict relationships: complementary colors sit opposite and neutralize each other.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Value\" is best described as which of the following?",
+    "choices": [
+     "The skin's underlying color cast \u2014 warm (golden), cool (pink), neutral, or olive \u2014 which does not change with tanning.",
+     "How light or deep a skin tone is, matched by foundation level; independent of undertone.",
+     "The lightness or darkness of a color; contour and highlight are value manipulation.",
+     "The circular arrangement of hues used to predict relationships: complementary colors sit opposite and neutralize each other."
+    ],
+    "answerIndex": 2,
+    "rationale": "Value: The lightness or darkness of a color; contour and highlight are value manipulation.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Flashback\" is best described as which of the following?",
+    "choices": [
+     "The white cast some SPF or silica-heavy products show in flash photography; checked before photo events.",
+     "The circular arrangement of hues used to predict relationships: complementary colors sit opposite and neutralize each other.",
+     "The skin's underlying color cast \u2014 warm (golden), cool (pink), neutral, or olive \u2014 which does not change with tanning.",
+     "How light or deep a skin tone is, matched by foundation level; independent of undertone."
+    ],
+    "answerIndex": 0,
+    "rationale": "Flashback: The white cast some SPF or silica-heavy products show in flash photography; checked before photo events.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Strip lashes\" is best described as which of the following?",
+    "choices": [
+     "A full lash band applied with adhesive for one-day wear; adhesive is patch-checked and lashes are single-client.",
+     "The circular arrangement of hues used to predict relationships: complementary colors sit opposite and neutralize each other.",
+     "The skin's underlying color cast \u2014 warm (golden), cool (pink), neutral, or olive \u2014 which does not change with tanning.",
+     "How light or deep a skin tone is, matched by foundation level; independent of undertone."
+    ],
+    "answerIndex": 0,
+    "rationale": "Strip lashes: A full lash band applied with adhesive for one-day wear; adhesive is patch-checked and lashes are single-client.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Highlight\" is best described as which of the following?",
+    "choices": [
+     "The skin's underlying color cast \u2014 warm (golden), cool (pink), neutral, or olive \u2014 which does not change with tanning.",
+     "How light or deep a skin tone is, matched by foundation level; independent of undertone.",
+     "A lighter value placed where light naturally lands \u2014 cheekbone tops, brow bone, cupid's bow.",
+     "The circular arrangement of hues used to predict relationships: complementary colors sit opposite and neutralize each other."
+    ],
+    "answerIndex": 2,
+    "rationale": "Highlight: A lighter value placed where light naturally lands \u2014 cheekbone tops, brow bone, cupid's bow.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Trial session\" is best described as which of the following?",
+    "choices": [
+     "The circular arrangement of hues used to predict relationships: complementary colors sit opposite and neutralize each other.",
+     "The skin's underlying color cast \u2014 warm (golden), cool (pink), neutral, or olive \u2014 which does not change with tanning.",
+     "How light or deep a skin tone is, matched by foundation level; independent of undertone.",
+     "A full rehearsal application before an event, documented with products, shades, and photos so the look is reproducible."
+    ],
+    "answerIndex": 3,
+    "rationale": "Trial session: A full rehearsal application before an event, documented with products, shades, and photos so the look is reproducible.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Touch-up kit\" is best described as which of the following?",
+    "choices": [
+     "The skin's underlying color cast \u2014 warm (golden), cool (pink), neutral, or olive \u2014 which does not change with tanning.",
+     "How light or deep a skin tone is, matched by foundation level; independent of undertone.",
+     "The small set given to the client for the event day: blotting papers, lip color, and powder for self-maintenance.",
+     "The circular arrangement of hues used to predict relationships: complementary colors sit opposite and neutralize each other."
+    ],
+    "answerIndex": 2,
+    "rationale": "Touch-up kit: The small set given to the client for the event day: blotting papers, lip color, and powder for self-maintenance.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Half-face demonstration\" is best described as which of the following?",
+    "choices": [
+     "Teaching by applying to one side while the client mirrors on the other, the classic makeup-lesson method.",
+     "The circular arrangement of hues used to predict relationships: complementary colors sit opposite and neutralize each other.",
+     "The skin's underlying color cast \u2014 warm (golden), cool (pink), neutral, or olive \u2014 which does not change with tanning.",
+     "How light or deep a skin tone is, matched by foundation level; independent of undertone."
+    ],
+    "answerIndex": 0,
+    "rationale": "Half-face demonstration: Teaching by applying to one side while the client mirrors on the other, the classic makeup-lesson method.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Brush care\" is best described as which of the following?",
+    "choices": [
+     "The circular arrangement of hues used to predict relationships: complementary colors sit opposite and neutralize each other.",
+     "The skin's underlying color cast \u2014 warm (golden), cool (pink), neutral, or olive \u2014 which does not change with tanning.",
+     "How light or deep a skin tone is, matched by foundation level; independent of undertone.",
+     "Washing brushes with brush cleanser or gentle soap, reshaping, and drying flat; frequency rises with cream-product use."
+    ],
+    "answerIndex": 3,
+    "rationale": "Brush care: Washing brushes with brush cleanser or gentle soap, reshaping, and drying flat; frequency rises with cream-product use.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Depth-matched correction\" is best described as which of the following?",
+    "choices": [
+     "The skin's underlying color cast \u2014 warm (golden), cool (pink), neutral, or olive \u2014 which does not change with tanning.",
+     "How light or deep a skin tone is, matched by foundation level; independent of undertone.",
+     "Deepening corrector hues as skin depth increases: peach on lighter skin, orange on deeper skin, red-orange at the deepest range.",
+     "The circular arrangement of hues used to predict relationships: complementary colors sit opposite and neutralize each other."
+    ],
+    "answerIndex": 2,
+    "rationale": "Depth-matched correction: Deepening corrector hues as skin depth increases: peach on lighter skin, orange on deeper skin, red-orange at the deepest range.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Indiana Professional Licensing Agency (PLA)\" is best described as which of the following?",
+    "choices": [
+     "The state agency administering professional licenses, including esthetician licenses, under its boards.",
+     "The Indiana board overseeing cosmetology and esthetician licensure and rules (820 IAC).",
+     "The education, examination, age, and application conditions Indiana sets for an esthetician license \u2014 verified from current PLA sources.",
+     "Finishing the RAPIDS program's competencies and 300 RTI hours; a program record, distinct from the state license."
+    ],
+    "answerIndex": 0,
+    "rationale": "Indiana Professional Licensing Agency (PLA): The state agency administering professional licenses, including esthetician licenses, under its boards.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Facility license\" is best described as which of the following?",
+    "choices": [
+     "The establishment's own authorization, separate from individual licenses, with its own sanitation and operation rules.",
+     "The state agency administering professional licenses, including esthetician licenses, under its boards.",
+     "The Indiana board overseeing cosmetology and esthetician licensure and rules (820 IAC).",
+     "The education, examination, age, and application conditions Indiana sets for an esthetician license \u2014 verified from current PLA sources."
+    ],
+    "answerIndex": 0,
+    "rationale": "Facility license: The establishment's own authorization, separate from individual licenses, with its own sanitation and operation rules.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"Turnover buffer\" is best described as which of the following?",
+    "choices": [
+     "Setting a price from product cost, time, overhead share, and wage \u2014 a calculation, not a guess.",
+     "The stock level at which an item is reordered so it arrives before stock runs out.",
+     "Professional-use product stock, costed into service pricing separately from retail stock.",
+     "The minutes between appointments reserved for room reset and disinfection contact time; bookings that omit it create unsafe shortcuts."
+    ],
+    "answerIndex": 3,
+    "rationale": "Turnover buffer: The minutes between appointments reserved for room reset and disinfection contact time; bookings that omit it create unsafe shortcuts.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: An EPA-registered disinfectant label states a 10-minute contact time. Which practice meets the standard?",
+    "choices": [
+     "Wipe the implement dry after 2 minutes if the room is needed for the next client.",
+     "Keep the implement fully immersed and visibly wet for the full 10 minutes, after pre-cleaning, then rinse if the label requires it and store it dry and covered.",
+     "Spray the implement once and return it to the clean tray while it is still damp.",
+     "Add hot water to the solution to cut the contact time in half."
+    ],
+    "answerIndex": 1,
+    "rationale": "Contact time is the label's tested kill time: the surface must stay visibly wet for the full stated time, after pre-cleaning, or disinfection has not occurred.",
+    "type": "scenario"
+   },
+   {
+    "prompt": "Licensing examination review: \"Content map\" is best described as which of the following?",
+    "choices": [
+     "Time per question: total minutes divided by question count, checked at fixed intervals during the exam.",
+     "Removing two implausible options to raise the odds on the remaining pair \u2014 the core multiple-choice skill.",
+     "Allocating study time in proportion to both subject weight and personal error rate, not preference.",
+     "The alignment of exam subject areas to the course modules that taught them, used to weight study time."
+    ],
+    "answerIndex": 3,
+    "rationale": "Content map: The alignment of exam subject areas to the course modules that taught them, used to weight study time.",
+    "type": "recall"
+   },
+   {
+    "prompt": "Licensing examination review: \"High-yield review\" is best described as which of the following?",
+    "choices": [
+     "Focused restudy of the content most weighted on the exam and most consequential in practice.",
+     "The alignment of exam subject areas to the course modules that taught them, used to weight study time.",
+     "Time per question: total minutes divided by question count, checked at fixed intervals during the exam.",
+     "Removing two implausible options to raise the odds on the remaining pair \u2014 the core multiple-choice skill."
+    ],
+    "answerIndex": 0,
+    "rationale": "High-yield review: Focused restudy of the content most weighted on the exam and most consequential in practice.",
+    "type": "recall"
+   }
+  ]
+ }
+}

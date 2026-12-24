@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-epa-02-type-i",
+  "moduleSlug": "hvac-epa-608-certification-preparation",
+  "title": "EPA 608 Type I: Small Appliances",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "EPA 608 Certification Preparation",
+  "objectives": [
+    "Define a small appliance (factory-sealed, 5 lb or less of refrigerant) and state which products qualify",
+    "State the recovery requirements for small appliances: 90% with a working compressor, 80% with a non-working compressor, using equipment made after November 15, 1993",
+    "Describe service on sealed systems — piercing valves, process tubes, and why small-appliance work still prohibits venting"
+  ],
+  "keyTerms": [
+    {
+      "term": "Small appliance",
+      "definition": "A product manufactured, charged, and hermetically sealed in a factory with 5 lb or less of refrigerant: refrigerators, freezers, window ACs, water coolers, dehumidifiers."
+    },
+    {
+      "term": "Recovery efficiency (Type I)",
+      "definition": "Technicians must recover 90% of the refrigerant if the appliance's compressor is operating, 80% if it is not, using recovery equipment manufactured after November 15, 1993."
+    },
+    {
+      "term": "System-dependent equipment",
+      "definition": "Recovery devices that rely on the appliance's own compressor or pressure to push refrigerant out; allowed for small appliances only."
+    },
+    {
+      "term": "Self-contained equipment",
+      "definition": "Recovery machines with their own compressor/pump (active recovery); required for Type II and III work."
+    },
+    {
+      "term": "Piercing valve",
+      "definition": "A saddle or clamp valve that taps a sealed system for service; a temporary access that should be replaced with a permanent fitting or the line pinched and soldered after service."
+    },
+    {
+      "term": "Process tube",
+      "definition": "The factory charging stub on a sealed system, pinched off after charging; the service access point on many small appliances."
+    }
+  ],
+  "contentHtml": "<p>Type I covers the sealed world: refrigerators, freezers, window air conditioners, vending machines, water coolers, and dehumidifiers — any product that was manufactured, fully charged, and hermetically sealed at the factory with FIVE pounds of refrigerant or less. That definition is the exam's first Type I trap: a 4 lb split system installed in the field is NOT a small appliance, because it was not factory-sealed as a unit; it is Type II territory. If it came in a box, sealed, at 5 lb or under, it is Type I.</p><p>Recovery numbers for Type I are the ones to memorize cold. Using recovery or recycling equipment manufactured after November 15, 1993, you must recover 90% of the refrigerant when the appliance's compressor is operating, and 80% when it is not. (Equipment made before that date: 80% either way.) The logic is physical: a running compressor helps push refrigerant to your recovery device; a dead one leaves more behind in oil and low spots. Small appliances are also the one place SYSTEM-DEPENDENT (passive) recovery equipment is allowed — devices that use the appliance's own compressor or the pressure difference to move refrigerant. The moment you cross into Type II appliances, self-contained (active) equipment is required.</p><p>Sealed-system service has its own craft. Access is through a piercing valve clamped on the line or through the process tube; a piercing valve is temporary by design — after service, the correct finish is a permanent access fitting or pinching and soldering the tube, because saddle valves leak as their gaskets age. Before opening any sealed system, identify the refrigerant from the nameplate (small appliances have carried R-12, R-134a, R-22 in window units, R-600a isobutane in many modern refrigerators — a flammable hydrocarbon, which changes your ventilation and ignition discipline entirely). And the rule that never changes with size: venting a 'tiny' refrigerator charge is still venting. Five pounds of R-12 vented from a dorm fridge is exactly the release the law was written about.</p><p>Disposal closes the loop. When a small appliance is scrapped, the final person in the disposal chain must be able to show the refrigerant was recovered — signed statements and records travel with the appliance, and scrapyards may require proof before accepting it. Your recovery log (date, appliance, refrigerant, amount) is both an exam answer and a legal document. Type I looks like the 'easy' certification; the exam grades it like the law reads it: sealed, small, and fully regulated.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which product is a Type I small appliance?",
+        "choices": [
+          "A 4 lb field-installed split system",
+          "A factory-sealed refrigerator charged with 4.5 lb",
+          "A 6 lb packaged rooftop unit",
+          "A chiller with 5 lb in one circuit installed on site"
+        ],
+        "answerIndex": 1,
+        "rationale": "Small appliance = manufactured, charged, and hermetically sealed in the factory at 5 lb or less.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Recovering from a small appliance whose compressor does NOT run, with post-November 15, 1993 equipment, you must recover at least:",
+        "choices": [
+          "90%",
+          "80%",
+          "70%",
+          "100%"
+        ],
+        "answerIndex": 1,
+        "rationale": "90% with a working compressor, 80% without, on modern equipment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "System-dependent (passive) recovery equipment is permitted for:",
+        "choices": [
+          "All appliance types",
+          "Small appliances only",
+          "Low-pressure chillers",
+          "No appliances"
+        ],
+        "answerIndex": 1,
+        "rationale": "Passive recovery is a Type I allowance; Type II and III require self-contained equipment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A piercing valve left as the permanent access on a repaired refrigerator is:",
+        "choices": [
+          "Best practice",
+          "A temporary access that should be replaced with a permanent fitting or pinched and soldered — saddle valves leak as gaskets age",
+          "Required by the EPA",
+          "Fine if it does not leak today"
+        ],
+        "answerIndex": 1,
+        "rationale": "Piercing valves are service access, not a permanent finish.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A modern refrigerator nameplated R-600a changes your work because R-600a is:",
+        "choices": [
+          "An ozone-depleting CFC",
+          "A flammable hydrocarbon refrigerant requiring ignition and ventilation discipline",
+          "A high-pressure gas needing Type III",
+          "Exempt from all recovery rules"
+        ],
+        "answerIndex": 1,
+        "rationale": "R-600a (isobutane) is flammable; recovery rules still fully apply.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

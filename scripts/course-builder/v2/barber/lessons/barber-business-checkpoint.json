@@ -1,0 +1,161 @@
+{
+  "slug": "barber-business-checkpoint",
+  "moduleSlug": "barber-business-practices",
+  "title": "Checkpoint: Business Practices",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Business Practices",
+  "objectives": [
+    "Demonstrate retained understanding of pricing and reconciliation, booking/records/retail, and employment models, taxes and marketing",
+    "Identify and repair the weakest topic in this module before proceeding",
+    "Score at least 80% to confirm module readiness"
+  ],
+  "keyTerms": [
+    {
+      "term": "checkpoint",
+      "definition": "A module-closing assessment of at least 10 questions drawn from the module's lessons; the pass mark is 80%."
+    },
+    {
+      "term": "error log",
+      "definition": "The record of missed questions with the correct fact and the reason for each miss, used to target review."
+    },
+    {
+      "term": "readiness",
+      "definition": "The state of being able to state and apply a module's core numbers and procedures without notes."
+    },
+    {
+      "term": "pass mark",
+      "definition": "Checkpoints in this course require 80% to confirm module readiness."
+    },
+    {
+      "term": "spaced review",
+      "definition": "Revisiting material at expanding intervals (1 day, 3 days, 1 week) to consolidate memory."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint closes the module on pricing and reconciliation, booking/records/retail, and employment models, taxes and marketing. It is not new instruction; it is verification. Answer from knowledge, not from the lesson text — the point is to discover, cheaply and now, which facts and procedures are not yet yours, while the module that teaches them is still open in front of you.</p><p>When you finish, process every miss through the error log: write the correct fact, name the reason (didn't know it, misread, or fell for a distractor), and schedule the repair before you start the next module. A checkpoint score below 80% means the module is not finished, whatever the calendar says — re-study the missed topics and retake. Competency sign-off by your mentor later in the program assumes this knowledge is present; the checkpoint is where you make that assumption true.</p><p>Before you begin, take two minutes to prime your memory honestly: close the lessons and write down, from memory alone, the five numbers or procedures from this module you would least want to be asked about in front of a client. Those five are your personal risk list for pricing and reconciliation, booking/records/retail, and employment models, taxes and marketing. Students consistently find that two or three of their five appear in the questions they miss — which is precisely the diagnostic value of attempting the list first. After scoring, compare your risk list with your actual misses: where they match, you have located a known weakness and the repair is straightforward re-study; where a miss surprises you, the gap was invisible to you, and that topic deserves the deepest repair of all, because you would have carried it into the licensing examination — and into the shop — without ever knowing it was there.</p><h3>The procedure</h3><ol><li>Complete all questions in one sitting, without notes.</li><li>Score the checkpoint and enter every miss into the error log with its fact and reason.</li><li>Re-study the lessons behind your misses and note the page-level facts you had wrong.</li><li>Retake if below 80%; proceed only when the module's core numbers can be stated from memory.</li></ol><h3>Worked example</h3><p>Worked example — using a checkpoint honestly. A student scores 7 of 10 (70%) with all three misses in one topic. That is not a failed module; it is a located repair: one topic, one lesson re-read, one retake. The student who guesses to 8 of 10 and moves on carries three invisible gaps into the state examination, where they will be found at full price. Checkpoints are cheap places to be wrong; use them that way.</p><h3>Safety and scope</h3><p>Checkpoint honesty is professional honesty in miniature: no notes, no assistance, no inflated self-report. The score is information for you and your mentor — falsifying it falsifies the record your training decisions rest on.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "CALCULATION: Float $40, cash services recorded $185, drawer counts $225. The close is:",
+        "choices": [
+          "Short $40",
+          "Exact: 40 + 185 = 225",
+          "Over $15",
+          "Cannot be judged"
+        ],
+        "answerIndex": 1,
+        "rationale": "Expected drawer = float + cash services = $225. Exact.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A price is built from:",
+        "choices": [
+          "The shop across the street",
+          "Time × target rate + product cost + overhead share",
+          "The client's apparent wealth",
+          "Tradition"
+        ],
+        "answerIndex": 1,
+        "rationale": "Prices are built from costs and time.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A discrepancy at close is handled by:",
+        "choices": [
+          "Editing a record",
+          "Recount, receipt check, and factual documentation",
+          "Ignoring small amounts",
+          "Tomorrow's float"
+        ],
+        "answerIndex": 1,
+        "rationale": "Document; never force a match.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The booking buffer contains:",
+        "choices": [
+          "Nothing — dead time",
+          "The disinfection reset, station cleaning and the card entry (typically 5–10 minutes)",
+          "The barber's break only",
+          "Advertising time"
+        ],
+        "answerIndex": 1,
+        "rationale": "Buffers hold the reset that back-to-back books steal.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Retail margin on a $20 product costing $11 is:",
+        "choices": [
+          "$9 (45%)",
+          "$11",
+          "$20",
+          "$31"
+        ],
+        "answerIndex": 0,
+        "rationale": "20 − 11 = 9; 9/20 = 45%.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "At $200 rent vs 50% commission, renting wins above weekly revenue of:",
+        "choices": [
+          "$200",
+          "$400",
+          "$800",
+          "$2,000"
+        ],
+        "answerIndex": 1,
+        "rationale": "Revenue − 200 > revenue/2 when revenue > $400.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Tips are:",
+        "choices": [
+          "Tax-free",
+          "Taxable income to report",
+          "Shop property",
+          "Only counted in cash"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tips are taxable in both models.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A compliant product endorsement post:",
+        "choices": [
+          "Hides free products",
+          "Discloses material connections and makes truthful claims",
+          "Uses purchased reviews",
+          "Retouches results"
+        ],
+        "answerIndex": 1,
+        "rationale": "FTC basics: truthful claims, disclosed connections.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Self-employment tax is:",
+        "choices": [
+          "7.65%",
+          "15.3% of net earnings",
+          "Paid by the landlord",
+          "Optional"
+        ],
+        "answerIndex": 1,
+        "rationale": "Both halves: 15.3%.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: A no-show policy is waived for friends but charged to others. This is:",
+        "choices": [
+          "Good business",
+          "Selective application — a policy applied unequally becomes a grievance",
+          "Required",
+          "Harmless"
+        ],
+        "answerIndex": 1,
+        "rationale": "Uniform application is what makes a policy defensible.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

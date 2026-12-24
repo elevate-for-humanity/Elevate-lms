@@ -1,0 +1,105 @@
+{
+  "slug": "emt-02-neuro-musculoskeletal",
+  "moduleSlug": "emt-anatomy-physiology",
+  "title": "Nervous, Musculoskeletal, and Integumentary Systems",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Anatomy, Physiology & Medical Terminology",
+  "objectives": [
+    "Describe the divisions of the nervous system and the functions of the cerebrum, cerebellum, and brainstem.",
+    "Classify bones and joints relevant to splinting and describe the structure of the spine.",
+    "Explain the three functions of skin that matter in emergency care: protection, temperature regulation, and sensation."
+  ],
+  "keyTerms": [
+    {
+      "term": "Central nervous system",
+      "definition": "The brain and spinal cord; the peripheral nervous system is all nerves outside them."
+    },
+    {
+      "term": "Brainstem",
+      "definition": "The midbrain, pons, and medulla \u2014 controlling breathing, heart rate, blood pressure, and consciousness at the most basic level."
+    },
+    {
+      "term": "Autonomic nervous system",
+      "definition": "The involuntary division controlling heart rate, vessel tone, and digestion, split into sympathetic ('fight or flight') and parasympathetic ('rest and digest') branches."
+    },
+    {
+      "term": "Cerebrospinal fluid",
+      "definition": "The fluid cushioning the brain and cord, produced in the ventricles; adult volume is about 150 mL."
+    },
+    {
+      "term": "Joint",
+      "definition": "Where two bones meet; classified as immovable (skull sutures), slightly movable (vertebrae), or freely movable (hinge, ball-and-socket)."
+    },
+    {
+      "term": "Integumentary system",
+      "definition": "The skin and its structures; the body's largest organ system, regulating temperature and barring infection."
+    }
+  ],
+  "contentHtml": "<p>The nervous system is the command network whose failures you will read as altered mental status, unequal pupils, and posturing. The musculoskeletal system is the frame you will splint. The skin is the surface where shock, fever, and poisoning announce themselves. This lesson covers all three.</p>\n<p><strong>Nervous system.</strong> The central nervous system is the brain and spinal cord. The <em>cerebrum</em> \u2014 the large, folded upper brain \u2014 handles thought, memory, voluntary movement, and the senses, divided into right and left hemispheres and four lobes per side. The <em>cerebellum</em>, beneath the back of the cerebrum, coordinates balance and fine movement; its injury shows as staggering gait and slurred, uncoordinated speech. The <em>brainstem</em> (midbrain, pons, medulla) is the survival core: it drives respiration, heart rate, blood pressure, swallowing, and arousal. Brainstem failure is the physiology behind the deepest coma and the abnormal breathing patterns of Module 4. The cord carries signals through 33 vertebrae \u2014 7 cervical, 12 thoracic, 5 lumbar, 5 sacral (fused), and 4 coccygeal (fused) \u2014 and a cord injury stops everything below the lesion, which is why neurogenic shock (Module 6) presents with warm skin and a slow pulse, the opposite of bleeding. The peripheral nerves split into voluntary (somatic) and involuntary (autonomic) divisions. The autonomic system's sympathetic branch is the accelerator \u2014 adrenaline, racing heart, clamped vessels, dilated pupils \u2014 and the parasympathetic is the brake, acting mainly through the vagus nerve. Nearly every compensation pattern in this course is the sympathetic branch doing its job.</p>\n<p><strong>Musculoskeletal system.</strong> The adult skeleton has 206 bones. Long bones (femur, humerus) act as levers and make blood cells in their marrow \u2014 a femur fracture can bleed 1,000\u20131,500 mL into the thigh, and a pelvis 2,000 mL or more, which is why orthopedic injuries are also hemorrhage problems. Muscles come in three types: skeletal (voluntary), smooth (organs and vessels), and cardiac. Joints range from fused skull sutures to the hinge of the knee and the ball-and-socket of the hip and shoulder \u2014 the shoulder's mobility is exactly why it dislocates more than any other joint. Tendons connect muscle to bone; ligaments connect bone to bone; cartilage cushions the meeting surfaces.</p>\n<p><strong>Integumentary system.</strong> Skin has three layers \u2014 epidermis, dermis (vessels, nerves, sweat glands, hair follicles), and subcutaneous fat \u2014 and three EMS-critical jobs. It is a barrier: unbroken skin is your patient's first infection defense, and every burn or wound is a breach. It regulates temperature: vessels dilate to dump heat and constrict to save it, and sweating can shed over a liter per hour in heat stress \u2014 the physiology behind Module 7's environmental emergencies. And it reports: color, temperature, and moisture are a perfusion readout you can take with the back of your hand. Pale, cool, clammy skin is sympathetic compensation written on the surface; hot, dry skin in a collapsed athlete is a thermostat that has failed. Read the skin on every patient, every time.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The part of the brain that drives respiration and basic arousal is the:",
+        "choices": [
+          "Cerebrum",
+          "Cerebellum",
+          "Brainstem",
+          "Thalamus"
+        ],
+        "answerIndex": 2,
+        "rationale": "The brainstem (midbrain, pons, medulla) controls breathing, heart rate, blood pressure, and consciousness.",
+        "type": "recall"
+      },
+      {
+        "prompt": "How many cervical vertebrae are there?",
+        "choices": [
+          "5",
+          "7",
+          "12",
+          "33"
+        ],
+        "answerIndex": 1,
+        "rationale": "7 cervical, 12 thoracic, 5 lumbar, 5 sacral, 4 coccygeal = 33 vertebrae.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A fractured femur can bleed approximately how much into the thigh?",
+        "choices": [
+          "100\u2013200 mL",
+          "250\u2013500 mL",
+          "1,000\u20131,500 mL",
+          "Over 4,000 mL"
+        ],
+        "answerIndex": 2,
+        "rationale": "A closed femur fracture can lose 1,000\u20131,500 mL into the thigh compartment; the pelvis can lose 2,000 mL or more.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Pale, cool, clammy skin in an injured patient reflects:",
+        "choices": [
+          "Parasympathetic activation",
+          "Sympathetic compensation shunting blood from the skin",
+          "Normal thermoregulation",
+          "A skin infection"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sympathetic vasoconstriction diverts blood to vital organs, leaving skin pale, cool, and sweaty \u2014 a classic early shock sign.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The autonomic nervous system's 'fight or flight' branch is the:",
+        "choices": [
+          "Parasympathetic",
+          "Somatic",
+          "Sympathetic",
+          "Enteric"
+        ],
+        "answerIndex": 2,
+        "rationale": "The sympathetic branch raises heart rate, constricts vessels, and dilates pupils and airways under stress.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "slug": "hvac-safety-checkpoint",
+  "moduleSlug": "hvac-safety-tools-trade-math",
+  "title": "Checkpoint: Safety, Tools & Trade Math",
+  "type": "checkpoint",
+  "durationMinutes": 240,
+  "hourCategory": "HVAC Safety, Tools & Trade Math",
+  "objectives": [
+    "Demonstrate recall and application of the module's safety sequence, tool identification, and trade-math skills",
+    "Score at least 80% to proceed; review any missed topic in the module lessons before retaking",
+    "Identify which module lesson to restudy for each missed question before retaking the checkpoint"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A module gate of at least 10 questions drawn from the whole module; 80% is required to proceed."
+    },
+    {
+      "term": "Remediation",
+      "definition": "Returning to the specific lesson a missed question came from before retaking the checkpoint."
+    },
+    {
+      "term": "Live-dead-live",
+      "definition": "The prove-test-prove meter method that brackets every zero-voltage verification."
+    },
+    {
+      "term": "Stored energy",
+      "definition": "Capacitor charge, refrigerant pressure, and heat that remain after shutdown and must be released or allowed to dissipate."
+    },
+    {
+      "term": "Hierarchy of controls",
+      "definition": "Elimination, substitution, engineering, administrative, PPE — the order controls are chosen in."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers the whole Safety, Tools & Trade Math module: the lockout/tagout sequence and live-dead-live verification, PPE matched to refrigerant and electrical hazards, the OSHA hazard-inspection method and hierarchy of controls, manifold and meter identification and traps, and the fraction, area, and temperature arithmetic of the trade. Answer from the module's numbers and procedures. A score below 80% sends you back to the lesson behind each missed question — that is the design, not a punishment.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "What must happen immediately BEFORE and AFTER testing equipment terminals for voltage?",
+        "choices": [
+          "Nothing; one test is enough",
+          "The meter is proven on a known live source both times",
+          "The disconnect is re-closed",
+          "The capacitor is shorted with a screwdriver"
+        ],
+        "answerIndex": 1,
+        "rationale": "Live-dead-live: prove, test, prove again.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Liquid R-410A boils at approximately what temperature at atmospheric pressure?",
+        "choices": [
+          "32°F",
+          "0°F",
+          "-51°F",
+          "100°F"
+        ],
+        "answerIndex": 2,
+        "rationale": "About -51°F — the reason glasses and gloves precede any hose work.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The yellow center hose of a manifold set connects to:",
+        "choices": [
+          "The suction port",
+          "The liquid port",
+          "The recovery machine, vacuum pump, or cylinder, depending on the operation",
+          "Nothing; it stays capped always"
+        ],
+        "answerIndex": 2,
+        "rationale": "Yellow is the utility hose; its destination changes with the task.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which is an engineering control?",
+        "choices": [
+          "A warning sign",
+          "A machine guard or GFCI protection",
+          "A toolbox talk",
+          "Safety glasses"
+        ],
+        "answerIndex": 1,
+        "rationale": "Guards and GFCIs physically isolate people from the hazard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A capacitor rated 35 µF measures 30 µF. Percent below rating is about:",
+        "choices": [
+          "5%",
+          "14% — replace it",
+          "30%",
+          "It is over rating"
+        ],
+        "answerIndex": 1,
+        "rationale": "(35−30)/35 ≈ 14%, beyond the ~10% replacement threshold.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "1/4 + 3/8 equals:",
+        "choices": [
+          "4/12",
+          "5/8",
+          "7/8",
+          "1/2"
+        ],
+        "answerIndex": 1,
+        "rationale": "2/8 + 3/8 = 5/8.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A 12-inch round duct has a cross-sectional area of about:",
+        "choices": [
+          "113 in²",
+          "38 in²",
+          "75 in²",
+          "144 in²"
+        ],
+        "answerIndex": 0,
+        "rationale": "π × 6² = 113.1 in².",
+        "type": "calculation"
+      },
+      {
+        "prompt": "75°F converted to Celsius is about:",
+        "choices": [
+          "24°C",
+          "32°C",
+          "43°C",
+          "59°C"
+        ],
+        "answerIndex": 0,
+        "rationale": "(75−32) × 5/9 = 43 × 5/9 ≈ 23.9°C.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Stored energy that must be released before service includes:",
+        "choices": [
+          "Only the breaker",
+          "Capacitor charge, refrigerant pressure, and heat",
+          "The thermostat setting",
+          "The customer's expectations"
+        ],
+        "answerIndex": 1,
+        "rationale": "Capacitors, pressure, and hot surfaces all store energy after shutdown.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which hazard is controlled FIRST in a mechanical room?",
+        "choices": [
+          "Missing SDS binder",
+          "Energized damaged wiring in standing water",
+          "A faded ladder label",
+          "Clutter near the door"
+        ],
+        "answerIndex": 1,
+        "rationale": "Immediate electrocution risk outranks documentation and housekeeping.",
+        "type": "recall"
+      }
+    ]
+  }
+}

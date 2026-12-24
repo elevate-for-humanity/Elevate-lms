@@ -1,0 +1,109 @@
+{
+  "slug": "hvac-safety-02-osha-hazard-inspection-sim",
+  "moduleSlug": "hvac-safety-tools-trade-math",
+  "title": "Simulation: OSHA Hazard Inspection Lab",
+  "type": "simulation",
+  "durationMinutes": 180,
+  "hourCategory": "HVAC Safety, Tools & Trade Math",
+  "objectives": [
+    "Walk a work space systematically and identify electrical, chemical, fall, and machine hazards before work begins",
+    "Rank identified hazards by risk and choose the correct reporting order",
+    "Select controls using the hierarchy of controls — elimination and engineering controls before PPE — and state why running an unguarded machine is never acceptable"
+  ],
+  "keyTerms": [
+    {
+      "term": "Hierarchy of controls",
+      "definition": "The ranked order for reducing risk: elimination, substitution, engineering controls, administrative controls, and PPE last."
+    },
+    {
+      "term": "Hazard recognition",
+      "definition": "The disciplined scan of a space for energy sources and conditions that can injure: electrical, chemical, mechanical, fall, and atmospheric."
+    },
+    {
+      "term": "Engineering control",
+      "definition": "A physical change that isolates people from a hazard, such as a machine guard, a GFCI, or ventilation."
+    },
+    {
+      "term": "Administrative control",
+      "definition": "A work-practice rule such as lockout/tagout, a permit, or a two-person rule that reduces exposure."
+    },
+    {
+      "term": "Near miss",
+      "definition": "An event that could have caused injury but did not; reporting it lets the hazard be fixed before someone is hurt."
+    },
+    {
+      "term": "Competent person",
+      "definition": "The person on site able to identify hazards and authorized to stop work and correct them."
+    }
+  ],
+  "contentHtml": "<p>Before any HVAC job starts, somebody has to actually look at the space. Mechanical rooms hide frayed cords, open junction boxes, refrigerant cylinders stored unsecured, ladders with cracked rails, and water standing where you need to kneel and test 240 volts. This simulation puts you in that walkthrough. You will inspect a work space scene by scene, name each hazard you find, rank the hazards by the harm they can do, and choose the control that fits the hierarchy of controls. The lab scores your decisions the way a safety officer would: the most dangerous condition gets reported and controlled first, and some choices fail the exercise outright.</p><p>Work the hierarchy from the top. Elimination removes the hazard entirely — de-energizing a circuit instead of working it live. Substitution swaps a caustic coil cleaner for a milder detergent. Engineering controls change the physical setup: a guard back on a rotating shaft, a GFCI receptacle in a wet mechanical room, ventilation running before refrigerant work in a low space where gas can pool and displace oxygen. Administrative controls are the rules layer — lockout/tagout, hot-work permits, the two-person rule for live testing. PPE is the last line, not the first: glasses, gloves, and hearing protection protect you when the higher controls cannot remove the hazard. Choosing PPE for a hazard that an engineering control could eliminate is a wrong answer in this lab and on a real job.</p><p>Ranking is the second skill. A severed cord on a running pump and an unguarded rotating shaft can kill today; a cluttered walkway causes the fall that breaks a wrist next week; a missing SDS is a paperwork gap that becomes an emergency only when the chemical is spilled. Report and control in risk order, and never let a customer, a schedule, or a supervisor talk you into running equipment with a guard removed — in this simulation that choice hard-fails the attempt, because in the field it is how fingers and lives are lost. If you are the competent person on site, you have both the duty and the authority to stop the job.</p><p>A note on what this simulation proves: it proves you can recognize and rank hazards in a presented scene and choose sound controls. It does not certify you as an OSHA competent person, and it does not replace your employer's safety program or a real site inspection. Carry the method, not just the score: scan, name, rank, control from the top of the hierarchy down, and stop work when a control cannot be put in place.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which control sits at the TOP of the hierarchy of controls?",
+        "choices": [
+          "PPE",
+          "Administrative controls",
+          "Elimination of the hazard",
+          "Warning signs"
+        ],
+        "answerIndex": 2,
+        "rationale": "Elimination removes the hazard entirely and outranks every control that merely reduces exposure; PPE is last.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A pump in a mechanical room is missing its shaft guard. The customer wants the system running tonight. What is the correct action?",
+        "choices": [
+          "Run it and warn everyone to be careful",
+          "Run it only at low speed",
+          "Do not run the unguarded machine; tag it out and replace the guard first",
+          "Stand next to it while it runs"
+        ],
+        "answerIndex": 2,
+        "rationale": "Running an unguarded machine is never acceptable — it hard-fails this lab and is a stop-work condition in the field.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Refrigerant work is planned in a low, enclosed mechanical room. Which control addresses the oxygen-displacement risk at the highest level?",
+        "choices": [
+          "A dust mask",
+          "Mechanical ventilation running in the space before and during the work",
+          "Working faster",
+          "A warning sign on the door"
+        ],
+        "answerIndex": 1,
+        "rationale": "Ventilation is an engineering control that changes the physical environment; a dust mask does nothing against oxygen displacement.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which hazard do you report and control FIRST?",
+        "choices": [
+          "A missing SDS binder",
+          "A cluttered walkway",
+          "A severed cord on an energized pump sitting in standing water",
+          "A ladder with a faded label"
+        ],
+        "answerIndex": 2,
+        "rationale": "Energized damaged wiring in water is an immediate electrocution risk and outranks housekeeping and paperwork hazards.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Choosing PPE for a hazard that an available engineering control would eliminate is:",
+        "choices": [
+          "The fastest correct choice",
+          "A wrong answer — controls are selected from the top of the hierarchy down",
+          "Required by OSHA",
+          "Fine if the PPE is new"
+        ],
+        "answerIndex": 1,
+        "rationale": "PPE is the last line of defense. Where a higher control is available, it is selected first.",
+        "type": "recall"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "scenario-sim",
+    "simId": "osha-hazard-inspection-lab"
+  }
+}

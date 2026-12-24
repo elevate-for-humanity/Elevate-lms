@@ -1,0 +1,102 @@
+{
+  "slug": "cna-11-bp-pain",
+  "moduleSlug": "cna-vital-signs",
+  "title": "Blood Pressure and Pain: Measurement Without Guessing",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Vital Signs & Measurement",
+  "objectives": [
+    "Explain the key principles of blood pressure and pain: measurement without guessing in your own words",
+    "Perform the step sequence for blood-pressure technique, cuff sizing, and pain reporting in the correct order without omitting a safety step",
+    "State the numeric standards, ranges, or thresholds that govern blood-pressure technique, cuff sizing, and pain reporting and act on values outside them",
+    "Identify changes in this topic area that must be reported to the charge nurse, and report them with facts and times"
+  ],
+  "keyTerms": [
+    {
+      "term": "Systolic pressure",
+      "definition": "Pressure in the arteries when the heart contracts — the top number."
+    },
+    {
+      "term": "Diastolic pressure",
+      "definition": "Pressure when the heart relaxes between beats — the bottom number."
+    },
+    {
+      "term": "Korotkoff sounds",
+      "definition": "The sounds heard through the stethoscope that mark systolic and diastolic pressures."
+    },
+    {
+      "term": "Hypertension / hypotension",
+      "definition": "Persistently high blood pressure (≥130/80) / abnormally low pressure (often <90/60 with symptoms)."
+    },
+    {
+      "term": "Orthostatic hypotension",
+      "definition": "A drop in blood pressure on standing that causes dizziness and fall risk."
+    }
+  ],
+  "contentHtml": "<h2>Blood Pressure and Pain: Measurement Without Guessing</h2><p>Blood pressure is recorded as systolic over diastolic — the pressure when the heart contracts over the pressure when it relaxes. A normal adult reading is under 120/80 mmHg; 120–129 and under 80 is &#x27;elevated&#x27;; 130/80 and above is hypertension range; under 90/60 may be hypotension, especially with dizziness. Cuff size decides accuracy: the bladder should encircle about 80% of the arm&#x27;s circumference — a cuff too small reads falsely high, too large reads falsely low. Measure on the arm the care plan specifies, never on an arm with an IV, a dialysis fistula, or the side of a mastectomy.</p><h3>Procedure — step by step</h3><ol><li>Rest the resident 5 minutes; arm bare, supported at heart level, feet flat.</li><li>Select the cuff whose bladder covers about 80% of the arm circumference.</li><li>Palpate the brachial pulse, inflate 20–30 mmHg past its disappearance.</li><li>Deflate at 2–3 mmHg per second; note first sound (systolic) and disappearance (diastolic).</li><li>Wait 1–2 minutes before any repeat on the same arm.</li><li>Ask about pain with location and a 0–10 rating; report new or severe (≥7) pain at once.</li><li>Record both numbers, arm used, position, and time.</li></ol><p>Technique: resident seated or lying, arm supported at heart level, feet flat, no talking, after 5 minutes of rest and 30 minutes without caffeine or smoking. Place the cuff on bare skin (never over a sleeve), 1 inch above the elbow crease, inflate 20–30 mmHg above the point where the pulse disappears, and deflate at 2–3 mmHg per second. The first sound (Korotkoff) is systolic; the point sounds disappear is diastolic. Pain is the fifth vital sign: ask location, onset, and intensity on a 0–10 scale (or the faces scale when a resident cannot use numbers), and report new pain, chest pain, or pain rated 7 or higher immediately. You report and document pain — you never medicate it.</p><h3>Scope and reporting</h3><p>Work only inside CNA scope on the tasks in this lesson: observe carefully, record exactly what you saw and measured, and report changes to the charge nurse promptly. A quiz score in this lesson shows knowledge of the material; it does not by itself establish hands-on competence. Practical skills in this program are verified in person, under a licensed instructor, in lab and clinical practicum. When a situation in this lesson's topic falls outside your training — a value far outside range, a resident whose condition has suddenly changed, a task you have not been signed off to perform — stop, keep the resident safe, and get the nurse. That judgment, repeated every shift, is what safe CNA practice is built on.</p><h3>Common errors to avoid</h3><ul><li>Taking BP over a rolled sleeve — fabric adds pressure and falsifies the reading.</li><li>Deflating the cuff as fast as possible — you will blow past both numbers.</li><li>Rounding every reading to 120/80 from memory — record what you heard, always.</li></ul><p>Document your work on the same shift, in the resident's record, using facts and measurements rather than opinions: what you did, what you observed, the amounts and values involved, and who you reported to, with times. If it was not charted, it was not done — and charting care you did not give is falsification. Close every encounter the same way: resident safe and comfortable, belongings and call light within reach, bed in its lowest position, and your hands washed before the next resident.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A reading of 138/86 mmHg falls in which range?",
+        "choices": [
+          "Hypertension range (stage 1 begins at 130/80)",
+          "Normal",
+          "Elevated only",
+          "Hypotension"
+        ],
+        "answerIndex": 0,
+        "rationale": "Under current guidelines, 130/80 and above is hypertension range; normal is under 120/80.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Using a cuff that is too small for a large arm causes the reading to be…",
+        "choices": [
+          "Falsely high",
+          "Falsely low",
+          "Unaffected",
+          "Impossible to hear"
+        ],
+        "answerIndex": 0,
+        "rationale": "A too-small cuff must be over-inflated to compress the artery, inflating the result.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which arm must NOT be used for blood pressure?",
+        "choices": [
+          "The arm with a dialysis fistula",
+          "The resident's non-dominant arm",
+          "The left arm, ever",
+          "An arm with a watch on it"
+        ],
+        "answerIndex": 0,
+        "rationale": "A fistula is the resident's dialysis lifeline; pressure can damage it. Also avoid IV arms and the mastectomy side.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A resident rates new knee pain '8 out of 10' after a walk. You should…",
+        "choices": [
+          "Report it to the nurse now and document location, rating, and what preceded it",
+          "Offer an extra pillow and check tomorrow",
+          "Give the resident an aspirin from your pocket",
+          "Chart the rating without reporting"
+        ],
+        "answerIndex": 0,
+        "rationale": "New pain at 7 or above is reported promptly; CNAs never administer medication.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Deflation rate during a manual blood pressure should be…",
+        "choices": [
+          "2–3 mmHg per second",
+          "As fast as the valve allows",
+          "10 mmHg per second",
+          "One minute per reading"
+        ],
+        "answerIndex": 0,
+        "rationale": "Slow, steady deflation lets you catch the first and last Korotkoff sounds accurately.",
+        "type": "recall"
+      }
+    ]
+  }
+}

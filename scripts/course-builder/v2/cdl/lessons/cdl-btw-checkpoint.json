@@ -1,0 +1,161 @@
+{
+  "slug": "cdl-btw-checkpoint",
+  "moduleSlug": "cdl-behind-the-wheel",
+  "title": "Checkpoint: Behind-the-Wheel Proficiency Review",
+  "type": "checkpoint",
+  "durationMinutes": 240,
+  "hourCategory": "Behind-the-Wheel Range & Public Road",
+  "objectives": [
+    "Review BTW proficiency evidence — range, inspection, coupling, and road — with the instructor before exam scheduling",
+    "State the proficiency and readiness standards the BTW record must meet",
+    "Identify any skill requiring an additional session before test scheduling"
+  ],
+  "keyTerms": [
+    {
+      "term": "Proficiency sheet",
+      "definition": "The instructor-signed record of each BTW skill demonstrated to standard. It, not this checkpoint quiz, is the BTW assessment."
+    },
+    {
+      "term": "Readiness gate",
+      "definition": "Consecutive passing mock tests plus complete proficiency sign-offs."
+    },
+    {
+      "term": "Honesty standard",
+      "definition": "A checkpoint quiz does not establish practical competence; only observed performance does."
+    },
+    {
+      "term": "Attempt count",
+      "definition": "The number of observed attempts a proficiency required; recorded honestly on the proficiency sheet."
+    },
+    {
+      "term": "Ordinary-day standard",
+      "definition": "Readiness defined as passing performance on an average day, not a best day."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint is a review conference, not a test of driving. Its written questions verify that you understand the standards your BTW performance was graded against — maneuver rubrics, coupling proofs, road-test scoring, and readiness gates — and its real work happens in the review itself: you and your instructor go through the proficiency sheet line by line, confirm every sign-off is present and honestly earned, and name any skill that needs one more session before the state test is scheduled. Be plain about the principle this program has repeated since Lesson 1: <strong>no quiz in this course establishes practical competence</strong>. The BTW hours were earned in the vehicle, under observation, or they were not earned at all — and this checkpoint exists to make sure the record says exactly what happened.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "What document is the actual assessment record for behind-the-wheel skills?",
+        "choices": [
+          "This checkpoint quiz",
+          "The instructor-signed proficiency sheet from observed performance",
+          "The student's workbook alone",
+          "The ELD record"
+        ],
+        "answerIndex": 1,
+        "rationale": "Observed, signed performance is the assessment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A student aces every written quiz but cannot yet alley-dock to standard. The correct program action is what?",
+        "choices": [
+          "Schedule the state test — knowledge compensates",
+          "More range sessions until the maneuver is demonstrated to standard; the test is not scheduled on quiz scores",
+          "Waive the maneuver",
+          "Substitute a simulator"
+        ],
+        "answerIndex": 1,
+        "rationale": "BTW proficiency gates the test date.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Automatic failures on the state road test include what?",
+        "choices": [
+          "One wide turn",
+          "A moving violation or an unsafe act, such as causing another driver to take evasive action",
+          "Using a pull-up",
+          "A late signal, once"
+        ],
+        "answerIndex": 1,
+        "rationale": "Violations and unsafe acts end tests.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The tug test plus which other proofs complete the coupling standard?",
+        "choices": [
+          "Horn and lights",
+          "Flashlight jaw inspection and handle/latch confirmation",
+          "A second tug only",
+          "A mirror check"
+        ],
+        "answerIndex": 1,
+        "rationale": "Visual + handle + tug.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Readiness for the state skills test requires what combination?",
+        "choices": [
+          "Confidence and attendance",
+          "Complete proficiency sign-offs plus consecutive passing mock tests",
+          "A perfect checkpoint score",
+          "The instructor's availability"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sign-offs plus repeatability.",
+        "type": "recall"
+      },
+      {
+        "prompt": "GOAL during a skills-test maneuver is best described as what?",
+        "choices": [
+          "Prohibited",
+          "Permitted within test rules and expected whenever the picture is incomplete",
+          "An automatic failure",
+          "Only for instructors"
+        ],
+        "answerIndex": 1,
+        "rationale": "Get out and look beats guessing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "If a proficiency was signed in error, the honest correction is what?",
+        "choices": [
+          "Leave it — paperwork is done",
+          "Strike it, re-demonstrate the skill, and re-sign with the true date",
+          "Backdate additional practice",
+          "Ignore it unless asked"
+        ],
+        "answerIndex": 1,
+        "rationale": "Records must say what happened.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Brake-check areas before grades are used on road sessions to practice what?",
+        "choices": [
+          "Skipping the descent check",
+          "The pre-descent routine: brakes checked, gear selected before the grade",
+          "Speed runs",
+          "Rest only"
+        ],
+        "answerIndex": 1,
+        "rationale": "The Module 7 routine, performed live.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The BTW hours in this program total how many, and how are they earned?",
+        "choices": [
+          "40, online with quizzes",
+          "40, supervised in person on range and public road",
+          "20, at the student's pace",
+          "Unlimited, self-reported"
+        ],
+        "answerIndex": 1,
+        "rationale": "40 supervised in-person hours.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The purpose of this checkpoint conference is what?",
+        "choices": [
+          "To replace the state test",
+          "To verify the proficiency record line by line and name any skill needing another session before scheduling",
+          "To celebrate completion regardless of record",
+          "To assign homework"
+        ],
+        "answerIndex": 1,
+        "rationale": "Verify the record; name the gaps.",
+        "type": "recall"
+      }
+    ]
+  }
+}

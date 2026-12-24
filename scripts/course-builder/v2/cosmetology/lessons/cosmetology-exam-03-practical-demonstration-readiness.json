@@ -1,0 +1,101 @@
+{
+  "slug": "cosmetology-exam-03-practical-demonstration-readiness",
+  "moduleSlug": "cosmetology-state-board-exam-prep",
+  "title": "Program Practical Demonstration Readiness",
+  "type": "lesson",
+  "durationMinutes": 100,
+  "hourCategory": "State Board Exam Preparation",
+  "objectives": [
+    "Describe what the program-level practical demonstration is and is not, and how it is evaluated",
+    "Prepare a demonstration kit and station to the infection-control standard of Module 1",
+    "Perform demonstration services in the evaluated order with narration of safety steps"
+  ],
+  "keyTerms": [
+    {
+      "term": "Program practical demonstration",
+      "definition": "The hands-on final demonstration administered within the training program as part of completion: the candidate performs core services on a model or mannequin under instructor observation against a rubric."
+    },
+    {
+      "term": "Instructor rubric",
+      "definition": "The observed / needs practice / not observed checklist by which hands-on performance is signed off — the document a quiz can never substitute for."
+    },
+    {
+      "term": "Kit discipline",
+      "definition": "A demonstration kit packed clean: disinfected implements in closed containers, single-use items sealed, products labeled — inspected as part of the performance, because setup is a competency."
+    },
+    {
+      "term": "Narration of safety steps",
+      "definition": "Stating safety-critical actions aloud as they are performed (hand washing, disinfection verification, patch-test status) so the observer can credit what cannot be seen."
+    },
+    {
+      "term": "Self-review against the rubric",
+      "definition": "The candidate's own observed / needs-practice / not-observed grading of a rehearsal, done before the instructor's — the readiness habit."
+    }
+  ],
+  "contentHtml": "<h2>Program Practical Demonstration Readiness</h2><p>This lesson prepares the other examination — the one that is not the state's. Your program's final practical demonstration is administered in the training setting, by your instructors, as part of completing the program: you perform core services — drawn from the course's practical core of sanitation setup, haircutting, a chemical service sequence, and finishing work — on a model or mannequin, under observation, against a rubric of observed / needs practice / not observed. It decides training completion. It is not administered by PSI, it is not scored by the state, and passing it is not the license — just as the state theory examination, which does decide the license, contains no hands-on performance at all. Holding the two apart, which Module 9 and the previous lessons established, is what lets you prepare each one correctly.</p><p>Preparation is substantially Module 1 performed in public. The kit is packed as an infection-control argument: implements cleaned and disinfected and stored in closed clean containers, single-use items sealed and sufficient in number, towels clean, products labeled, waste and sharps handling planned. The station is set in service order (Module 4's simulation discipline), the model is draped and consulted as a client would be — the demonstration grades the consultation and analysis narration too, because in practice those are performances, and an observer can only credit what is shown or said. Hence the narration rule: safety steps that happen inside containers and clocks — 'these implements completed a ten-minute disinfection at 1:64,' 'the patch test on file was negative at 48 hours' — are stated aloud as they are relied on.</p><p>Performance order follows the rubric's logic rather than personal preference: sanitation setup first, then the service sequence in its taught order, with timing discipline visible — a candidate who narrates a test curl, checks a clock and adjusts is demonstrating the judgment the rubric exists to catch. Errors are handled as they are handled in the salon: a dropped implement is removed from service and replaced from the clean supply without comment or drama, because that is the correct professional act and the rubric rewards it. The demonstration ends as services end — model checked in the mirror, station broken down to standard, waste disposed of correctly. Nothing in this lesson can rehearse your hands for you; that is what supervised practice hours are for. What it ensures is that on demonstration day, your hands are the only variable left.</p><h3>Procedure — work through it in this order</h3><ol><li>Pack the kit as an infection-control argument: disinfected implements in closed containers, sealed single-use stock, clean linens, labeled products.</li><li>Set the station in service order; drape and consult the model as a client, narrating analysis findings and the plan.</li><li>Narrate safety steps aloud as they are relied on — disinfection times and ratios, patch-test status, timing checks.</li><li>Perform services in the rubric's order; replace any dropped implement from clean supply without breaking sequence.</li><li>Finish with the mirror check, correct breakdown and disposal, and a completed self-review against the rubric categories.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The program practical demonstration is best described as:",
+        "choices": [
+          "The state's hands-on licensing examination",
+          "A training-completion demonstration administered in the program setting and scored by instructors against a rubric — separate from the state theory examination",
+          "An optional showcase",
+          "A job interview"
+        ],
+        "answerIndex": 1,
+        "rationale": "Program demonstration = completion evidence, instructor-scored. State licensure = theory examination. Different events, different bodies.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During the demonstration an implement drops to the floor. The rubric-rewarded action is:",
+        "choices": [
+          "Pick it up, wipe it, and continue quietly",
+          "Remove it from service and replace it from the clean, disinfected supply — the Module 1 rule, performed without drama",
+          "Finish the service with it and disinfect later",
+          "Stop the demonstration entirely"
+        ],
+        "answerIndex": 1,
+        "rationale": "Dropped = contaminated = replaced. The correct act, calmly performed, is what observation credits.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Narration of safety steps during the demonstration exists because:",
+        "choices": [
+          "Instructors enjoy commentary",
+          "An observer can only credit what is shown or said — disinfection history and patch-test status must be stated to be evaluated",
+          "It fills silence",
+          "It is required by the state"
+        ],
+        "answerIndex": 1,
+        "rationale": "Invisible steps must be narrated to be assessed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A demonstration kit is inspected as part of the performance because:",
+        "choices": [
+          "Appearance is everything",
+          "Setup is itself a competency — disinfected storage, sealed single-use stock and labeled products are Module 1 in physical form",
+          "Kits are graded on cost",
+          "It is not inspected"
+        ],
+        "answerIndex": 1,
+        "rationale": "The kit is infection control made visible; its state is evidence of practice.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement about the two completion events is correct?",
+        "choices": [
+          "Passing the program demonstration issues the license",
+          "Passing the state theory examination completes the training program",
+          "Each event decides its own outcome: the demonstration completes training; the theory examination (after PLA authorization) leads to licensure — neither substitutes for the other",
+          "Only one of them is required"
+        ],
+        "answerIndex": 2,
+        "rationale": "Two events, two decisions, no substitution in either direction.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "cosmetology-business-04-salon-client-simulation",
+  "moduleSlug": "cosmetology-business-professional-client-care",
+  "title": "Simulation: Salon Client Lab — Consultation to Checkout",
+  "type": "simulation",
+  "durationMinutes": 100,
+  "hourCategory": "Business, Professional Development & Client Care",
+  "objectives": [
+    "Run a complete simulated client visit: consultation, analysis, service decision, records and rebooking",
+    "Handle a mid-service complication using scope, safety and communication rules from across the course",
+    "Close a visit with teach-back aftercare, an honest record and a rebooking plan"
+  ],
+  "keyTerms": [
+    {
+      "term": "Simulated client visit",
+      "definition": "A scenario rehearsal of the full appointment arc — greeting, consultation, analysis, plan, service decisions, complication, checkout — scored on decisions, not on simulated hand skills."
+    },
+    {
+      "term": "Complication handling",
+      "definition": "The mid-service event (a reaction report, a result drifting off-plan, a disclosure that changes the service) and the disciplined response: stop, assess, communicate, adjust or refer, record."
+    },
+    {
+      "term": "Rebooking interval",
+      "definition": "The return timing the service itself dictates — retouch at 4–6 weeks by growth rate, for example — offered specifically, not as a vague 'come back soon.'"
+    },
+    {
+      "term": "Disclosure pivot",
+      "definition": "The consultation moment when a client revelation (a box relaxer, an allergy) rewrites the booked service — the simulation's core event."
+    },
+    {
+      "term": "Service-dictated interval",
+      "definition": "A rebooking time derived from the service's own arithmetic, such as the 4–6 week retouch window set by half-inch monthly growth."
+    }
+  ],
+  "contentHtml": "<h2>Simulation: Salon Client Lab — Consultation to Checkout</h2><p>This simulation runs the whole appointment the way a client experiences it — as one continuous visit in which every module you have studied either appears or is conspicuously missing. It opens at the door: greeting, consultation in the six territories, analysis stated in observation language, a plan agreed with price and time attached. It proceeds through service decisions that pull on the whole course — a formulation from Module 5, a technique from Module 4, a safety rule from Module 1 — and somewhere in the middle it will hand you a complication, because real appointments do: a scalp that starts to tingle, a result drifting warmer than the plan, a disclosure ('I used a box relaxer last month, does that matter?') that rewrites the chemistry of the day.</p><p>The scoring follows the course's values. Stopping to assess beats pushing through on schedule. A plain-language explanation beats a technical fog. A service redesigned around a disclosure beats the original service performed beautifully on hair that could not support it. And the visit is not over at the rinse: aftercare is taught back, the record is written honestly — including the complication and what was done about it — the home-care prescription is matched to the service actually performed (which may not be the service originally booked), and the rebooking is offered at the interval the service dictates, with the reason attached: 'Your retouch is due in five weeks, before the new growth passes the half-inch that's easy to keep clean.'</p><p>A simulation cannot certify your hands, and it does not pretend to. What it certifies is the decision chain — consult, analyze, plan, execute, adapt, document, rebook — performed in order under mild pressure, which is the part of professional practice that transfers to every client you will ever sit in your chair, including the ones whose appointments refuse to follow the plan.</p><h3>Procedure — work through it in this order</h3><ol><li>Run the consultation in the six territories; state the analysis; agree service, price and time before beginning.</li><li>Make each service decision from the relevant module's rule and say the rule (internally) as you choose.</li><li>At the complication: stop, assess, communicate in plain language, adjust or refer, and note what will be recorded.</li><li>Close with teach-back aftercare and a home-care prescription matched to the service actually performed.</li><li>Write the complete record and offer the rebooking at the service-dictated interval, with the reason stated.</li></ol><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Mid-color, your simulated client says her scalp is 'tingling a lot more than last time.' The scored response is:",
+        "choices": [
+          "Reassure her that tingling is normal and continue",
+          "Stop and assess: inspect the scalp, ask focused questions, and rinse and refer if signs point to a reaction — the report outranks the timer",
+          "Speed up application to finish sooner",
+          "Apply a barrier cream over the color"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sensory reports during chemical services are assessed, never waved through — Module 2's nerve lesson at work.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "During consultation the client discloses a box hydroxide relaxer two months ago; she is booked for a thio perm. The simulation's correct path is:",
+        "choices": [
+          "Proceed — two months is long enough",
+          "Redesign the visit: hydroxide-relaxed hair cannot receive thio chemistry; offer the services that remain safe and explain the compatibility rule",
+          "Do the perm on the new growth only",
+          "Use a mild lotion"
+        ],
+        "answerIndex": 1,
+        "rationale": "Compatibility is absolute: the visit is redesigned around the disclosure, which is why consultation asks.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The rebooking offer at checkout should be:",
+        "choices": [
+          "'Come back whenever it grows out.'",
+          "A specific interval tied to the service — e.g., retouch in about five weeks, before new growth passes the easy-application zone — with the reason stated",
+          "As soon as possible, to keep the chair full",
+          "Only if the client asks"
+        ],
+        "answerIndex": 1,
+        "rationale": "Intervals come from the service's own arithmetic (growth ~1/2 inch/month), stated with its reason.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The complication and your response to it belong in the client record because:",
+        "choices": [
+          "They do not — records are for formulas only",
+          "The record is the next visit's starting point and the factual account if the event is ever questioned",
+          "Only compliments are recorded",
+          "Insurance requires drama"
+        ],
+        "answerIndex": 1,
+        "rationale": "Complications, honestly recorded, are continuity and protection — not admissions to hide.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Aftercare teach-back at checkout verifies:",
+        "choices": [
+          "That the client liked the salon",
+          "That the client can restate the care routine in her own words — gaps are retaught before she leaves",
+          "That she will buy products",
+          "Nothing in particular"
+        ],
+        "answerIndex": 1,
+        "rationale": "Teach-back closes the communication loop the consultation opened.",
+        "type": "recall"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "scenario-sim",
+    "simId": "cosmetology-salon-client-lab"
+  }
+}

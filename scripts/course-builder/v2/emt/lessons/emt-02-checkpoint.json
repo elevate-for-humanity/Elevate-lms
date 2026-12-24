@@ -1,0 +1,185 @@
+{
+  "slug": "emt-02-checkpoint",
+  "moduleSlug": "emt-anatomy-physiology",
+  "title": "Module 2 Checkpoint: Anatomy, Physiology, and Terminology",
+  "type": "checkpoint",
+  "durationMinutes": 240,
+  "hourCategory": "Anatomy, Physiology & Medical Terminology",
+  "objectives": [
+    "Demonstrate mastery of body systems, cardiovascular and respiratory physiology, and medical terminology from Module 2.",
+    "Compute cardiac output from heart rate and stroke volume and interpret the result against normal values.",
+    "Decode and construct medical terms from prefixes, roots, and suffixes, and place organs by cavity and quadrant."
+  ],
+  "keyTerms": [
+    {
+      "term": "Mediastinum",
+      "definition": "The central compartment of the thoracic cavity containing the heart, great vessels, trachea, and esophagus."
+    },
+    {
+      "term": "Pulse pressure",
+      "definition": "Systolic minus diastolic pressure; narrowing pulse pressure is an early sign of compensated shock."
+    },
+    {
+      "term": "Tidal volume",
+      "definition": "The volume of air moved in one breath, about 500 mL in a resting adult."
+    },
+    {
+      "term": "Quadrant",
+      "definition": "One of four abdominal regions divided by lines through the umbilicus, used to localize findings."
+    },
+    {
+      "term": "Anatomical position",
+      "definition": "Standing erect, facing forward, arms at the sides with palms forward \u2014 the reference for all directional terms."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint verifies Module 2: the body map, the pump-and-bellows physiology, and the language used to describe both. Expect to trace blood through the heart, run the cardiac output equation in both directions, place organs in their cavities and quadrants, explain compensation as sympathetic physiology, and decode and encode medical terms. These facts are the operating system for every assessment skill that follows \u2014 vital signs in Module 4 are this physiology with numbers attached. Answer precisely; in this module, a wrong word is a wrong location, and a wrong location is a wrong treatment.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The correct path of blood through the heart is:",
+        "choices": [
+          "Vena cava \u2192 left atrium \u2192 left ventricle \u2192 aorta",
+          "Vena cava \u2192 right atrium \u2192 right ventricle \u2192 pulmonary artery",
+          "Pulmonary vein \u2192 right atrium \u2192 aorta",
+          "Aorta \u2192 right ventricle \u2192 lungs"
+        ],
+        "answerIndex": 1,
+        "rationale": "Systemic venous blood enters the right atrium, then the right ventricle, then the pulmonary arteries to the lungs.",
+        "type": "recall"
+      },
+      {
+        "prompt": "HR 96 \u00d7 SV 60 mL gives a cardiac output of:",
+        "choices": [
+          "1.6 L/min",
+          "5.76 L/min",
+          "9.6 L/min",
+          "576 mL/min"
+        ],
+        "answerIndex": 1,
+        "rationale": "96 \u00d7 60 = 5,760 mL/min = 5.76 L/min.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "An adult's total blood volume is approximately:",
+        "choices": [
+          "2 L",
+          "5 L (about 70 mL/kg)",
+          "8 L",
+          "12 L"
+        ],
+        "answerIndex": 1,
+        "rationale": "About 70 mL/kg, roughly 5 L in an average adult.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The spleen is located in the:",
+        "choices": [
+          "Right upper quadrant",
+          "Left upper quadrant",
+          "Right lower quadrant",
+          "Left lower quadrant"
+        ],
+        "answerIndex": 1,
+        "rationale": "The spleen sits in the left upper quadrant, under the left rib cage.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Normal blood pH range is:",
+        "choices": [
+          "6.80\u20137.10",
+          "7.00\u20137.30",
+          "7.35\u20137.45",
+          "7.50\u20137.80"
+        ],
+        "answerIndex": 2,
+        "rationale": "Arterial pH is tightly held between 7.35 and 7.45.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which structure coordinates balance and fine motor control?",
+        "choices": [
+          "Cerebrum",
+          "Cerebellum",
+          "Brainstem",
+          "Spinal cord"
+        ],
+        "answerIndex": 1,
+        "rationale": "The cerebellum coordinates balance and fine movement.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The sympathetic nervous system, when activated, causes:",
+        "choices": [
+          "Slowed heart rate and dilated vessels",
+          "Raised heart rate and constricted vessels",
+          "Increased digestion",
+          "Constricted pupils"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sympathetic activation: tachycardia, vasoconstriction, bronchodilation, dilated pupils.",
+        "type": "recall"
+      },
+      {
+        "prompt": "'Bilateral' means:",
+        "choices": [
+          "On the midline",
+          "On both sides",
+          "On one side only",
+          "Above and below"
+        ],
+        "answerIndex": 1,
+        "rationale": "Bilateral = both sides of the body.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The suffix '-emia' refers to a condition of the:",
+        "choices": [
+          "Urine",
+          "Blood",
+          "Lungs",
+          "Bones"
+        ],
+        "answerIndex": 1,
+        "rationale": "-emia denotes a blood condition, as in hypoglycemia or bacteremia.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A patient sits bolt upright at 90\u00b0 to breathe. This position is:",
+        "choices": [
+          "Semi-Fowler's",
+          "High-Fowler's",
+          "Trendelenburg",
+          "Prone"
+        ],
+        "answerIndex": 1,
+        "rationale": "Near 90\u00b0 upright is high-Fowler's; about 45\u00b0 is semi-Fowler's.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Ventilation is best defined as:",
+        "choices": [
+          "Gas exchange in the alveoli",
+          "The mechanical movement of air in and out of the lungs",
+          "Oxygen use by the cells",
+          "Blood flow through the capillaries"
+        ],
+        "answerIndex": 1,
+        "rationale": "Ventilation is the mechanical bellows action; exchange and cellular use are respiration in its other senses.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which finding is compensation, not decompensation?",
+        "choices": [
+          "Falling blood pressure",
+          "Altered mental status from poor perfusion",
+          "Heart rate 118 with maintained blood pressure",
+          "Absent radial pulse"
+        ],
+        "answerIndex": 2,
+        "rationale": "A rising heart rate defending a maintained pressure is compensation; falling pressure and lost pulses mark decompensation.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

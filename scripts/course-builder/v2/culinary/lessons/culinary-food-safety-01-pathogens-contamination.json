@@ -1,0 +1,105 @@
+{
+  "slug": "culinary-food-safety-01-pathogens-contamination",
+  "moduleSlug": "culinary-food-safety-sanitation",
+  "title": "Pathogens, Contamination and the Flow of Food",
+  "type": "lesson",
+  "durationMinutes": 1500,
+  "hourCategory": "Food Safety & Sanitation (ServSafe)",
+  "objectives": [
+    "Name the four types of pathogens and the conditions bacteria need to grow (FAT TOM)",
+    "Trace the flow of food from receiving to service and mark every point where contamination can enter",
+    "Apply cross-contamination controls — separation, board color discipline and handwashing — during a supervised prep session"
+  ],
+  "keyTerms": [
+    {
+      "term": "Pathogen",
+      "definition": "A microorganism that causes illness; in food service the four types are bacteria, viruses, parasites and fungi."
+    },
+    {
+      "term": "Cross-contamination",
+      "definition": "The transfer of pathogens from one surface or food to another — for example, using the same board for raw chicken and ready-to-eat lettuce."
+    },
+    {
+      "term": "FAT TOM",
+      "definition": "The six conditions bacteria need to grow: Food, Acidity, Time, Temperature, Oxygen and Moisture."
+    },
+    {
+      "term": "Ready-to-eat food",
+      "definition": "Food that can be eaten without further preparation or cooking, such as salads, fruit and cooked items; it must never contact bare hands."
+    },
+    {
+      "term": "TCS food",
+      "definition": "Food requiring Time/Temperature Control for Safety — milk, eggs, meat, poultry, seafood, cooked rice and cut melons among them."
+    },
+    {
+      "term": "Carrier",
+      "definition": "A person who carries a pathogen and can pass it to food or surfaces without showing symptoms themselves."
+    }
+  ],
+  "contentHtml": "<p>Most foodborne illness is not caused by bad ingredients; it is caused by good ingredients handled badly. In this lesson you learn what actually makes people sick — bacteria, viruses, parasites and fungi — and the route food travels through a kitchen, because contamination can enter at every single step of that route: purchasing, receiving, storing, preparing, cooking, holding, cooling, reheating and serving. ServSafe calls this the flow of food, and a professional cook can walk it in both directions, naming the hazard at each step and the control that stops it. Bacteria are the working enemy: given food, mild acidity, time, the temperature danger zone, oxygen and moisture — FAT TOM — a single bacterium can multiply into millions in a few hours, doubling roughly every 20 minutes in ideal conditions. Viruses such as norovirus need almost no dose to infect and travel on hands, which is why handwashing and the no-bare-hand rule for ready-to-eat food are non-negotiable. Parasites arrive inside fish and game and are controlled by correct freezing and cooking. Fungi — yeasts and molds — mostly spoil food, but some molds produce toxins that cooking cannot destroy, so moldy food is discarded, never trimmed and served, with the narrow exception of hard cheeses and firm vegetables where a one-inch margin is the ServSafe standard.</p><h3>Scope and supervision</h3><p>Work in this lesson is performed in a supervised kitchen lab with an instructor present. Treat every time, temperature, and dimension in this lesson as a working standard you will be measured against with a thermometer, a ruler, a scale, and a clock — not as trivia. A passing quiz score shows you know the standard; the signed station log shows you met it with your hands. Both are required, and neither substitutes for the other. When you are unsure whether a product is safe or a cut is to size, the professional move is to ask before service, never after.</p><h3>Procedure — step by step</h3><ol><li>Wash hands for 20 seconds — wet, soap, scrub including under nails, rinse, dry with a single-use towel — before touching any food, and rewash after touching raw protein, the face or hair, the trash, or money.</li><li>Walk the flow of food for the day&#x27;s menu and list, at each step, the hazard and its control before prep begins.</li><li>Separate raw proteins from ready-to-eat food in storage and at the board: poultry lowest in the cooler, then ground meats, then whole cuts, then seafood, then ready-to-eat food on top.</li><li>Assign boards by color discipline and never move a board from raw product to ready-to-eat food without washing, rinsing and sanitizing it first.</li><li>Keep ready-to-eat food behind a barrier: gloves or utensils, never bare hands, and change gloves between tasks and at least every four hours of continuous use.</li><li>Check deliveries on arrival: reject swollen cans, off-odors, and TCS food arriving above 41°F, and log the rejection instead of arguing with the driver.</li><li>Label everything that leaves its original container with the product name and use-by date, and store chemicals below and away from food, never in food containers.</li></ol><h3>The numbers that govern this work</h3><p>The temperature danger zone is 41°F to 135°F: bacteria grow fastest between 70°F and 125°F inside it. TCS food may spend no more than four cumulative hours in the zone before it must be discarded — not re-chilled, not cooked off, discarded. Cold TCS food is received and held at 41°F or lower; hot food is held at 135°F or higher. Sanitizer concentrations you will mix and test daily: chlorine 50–99 ppm in water between 75°F and 100°F, quaternary ammonium (quat) at the manufacturer's stated ppm — commonly 200 ppm — and iodine 12.5–25 ppm. A three-compartment sink runs wash, rinse, sanitize, air-dry; never towel-dry a sanitized surface, because the towel recontaminates it.</p><h3>Common errors and how a chef corrects them</h3><p>The classic errors are quiet ones: the same tongs walking from raw burgers to the cooked platter, a cook wiping hands on a side towel instead of washing, gloves worn for an entire shift as if they were skin, and a cutting board flipped over and called clean. Each is corrected the same way — stop the task, discard or rewash what was touched, wash hands, and restart the step cleanly. A second family of errors is storage order: raw chicken stored above the salad greens because the shelf was closer. Gravity moves juices down; storage order exists because of gravity. When you see it, move the product, sanitize the shelf, and tell the instructor — correcting a cooler is a professional act, not snitching.</p><h3>Supervised lab assignment</h3><p>In the supervised lab you will receive a mixed delivery, inspect it against the receiving standards in this lesson, store it in correct order, and then prep a raw-protein item and a ready-to-eat item at the same station without cross-contamination. Your instructor will swab-check your board change, watch your handwashing, and quiz you on FAT TOM while you work. Record every receiving temperature, every rejection and its reason, and your storage order in the station log for sign-off.</p><p>Before you leave the station, complete the workbook section for Pathogens, Contamination and the Flow of Food, record every temperature, weight, and time the assignment asks for, and present the station log to your instructor for sign-off. Work that is not logged did not happen; work that is not signed was not verified.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A cook uses the same board for raw chicken, then — without washing it — slices tomatoes for salad. What has occurred?",
+        "choices": [
+          "Cross-contamination",
+          "Caramelization",
+          "Carryover cooking",
+          "Cross-contact with allergens"
+        ],
+        "answerIndex": 0,
+        "rationale": "Pathogens from the raw poultry transfer to a ready-to-eat food that receives no further cooking — textbook cross-contamination.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which set lists the six conditions bacteria need to grow?",
+        "choices": [
+          "Food, Acidity, Time, Temperature, Oxygen, Moisture",
+          "Fat, Acid, Thyme, Toasting, Oil, Milk",
+          "Food, Air, Thawing, Tempering, Ovens, Marinade",
+          "Freezing, Acid, Time, Touch, Odor, Mold"
+        ],
+        "answerIndex": 0,
+        "rationale": "FAT TOM: Food, Acidity, Time, Temperature, Oxygen, Moisture.",
+        "type": "recall"
+      },
+      {
+        "prompt": "TCS food has sat in the danger zone for a cumulative total of just over four hours. The correct action is to:",
+        "choices": [
+          "Cook it thoroughly to kill bacteria",
+          "Chill it quickly and use it first tomorrow",
+          "Discard it",
+          "Freeze it immediately"
+        ],
+        "answerIndex": 2,
+        "rationale": "After four hours in the danger zone the food is discarded; some bacteria produce heat-stable toxins cooking cannot fix.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "In cooler storage order, from top shelf to bottom, the correct sequence is:",
+        "choices": [
+          "Poultry, ground meat, seafood, ready-to-eat",
+          "Ready-to-eat, seafood, whole cuts, ground meats, poultry",
+          "Ground meats, poultry, ready-to-eat, seafood",
+          "Seafood, ready-to-eat, poultry, ground meats"
+        ],
+        "answerIndex": 1,
+        "rationale": "Ready-to-eat on top, then seafood, whole cuts, ground meats, and poultry — the highest cook temperature — on the bottom.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why is bare-hand contact prohibited with ready-to-eat food even after handwashing?",
+        "choices": [
+          "Gloves look more professional",
+          "Viruses such as norovirus can remain on hands and need a very small dose to infect",
+          "Handwashing removes natural oils the food needs",
+          "It is only a rule for managers"
+        ],
+        "answerIndex": 1,
+        "rationale": "Handwashing reduces but cannot eliminate viruses; a barrier — gloves or utensils — is required for ready-to-eat food.",
+        "type": "recall"
+      }
+    ]
+  }
+}

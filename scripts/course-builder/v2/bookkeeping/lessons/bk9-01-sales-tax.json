@@ -1,0 +1,105 @@
+{
+  "slug": "bk9-01-sales-tax",
+  "moduleSlug": "bk-m09-compliance",
+  "title": "Sales Tax: Collecting, Recording, and Remitting What Is Never Your Money",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Sales Tax, 1099s & Compliance Basics",
+  "objectives": [
+    "Record sales tax collected as a liability at the moment of sale",
+    "Compute tax due for a filing period net of taxable and exempt sales",
+    "Reconcile the sales tax liability account before filing the return"
+  ],
+  "keyTerms": [
+    {
+      "term": "Sales tax payable",
+      "definition": "The liability account holding tax collected from customers until it is remitted to the state."
+    },
+    {
+      "term": "Nexus",
+      "definition": "The connection to a state (physical presence or economic thresholds) that obliges a business to collect its sales tax."
+    },
+    {
+      "term": "Taxable sale",
+      "definition": "A sale of goods or services that the state's law subjects to sales tax; many services are exempt in many states \u2014 the state's list governs."
+    },
+    {
+      "term": "Exempt sale",
+      "definition": "A sale not subject to tax, including sales to exempt organizations and, in most states, sales for resale with a valid certificate."
+    },
+    {
+      "term": "Resale certificate",
+      "definition": "The buyer's document claiming a purchase is for resale; the seller keeps it on file to justify not collecting tax."
+    },
+    {
+      "term": "Filing frequency",
+      "definition": "How often returns and payments are due \u2014 monthly, quarterly, or annually \u2014 assigned by the state based on volume."
+    }
+  ],
+  "contentHtml": "<p>Sales tax is the purest trust money in bookkeeping: the business collects it from the customer as the state's agent and holds it as a liability until remittance. It is never revenue, and the day it is treated as revenue \u2014 spent as if it were the business's money \u2014 a debt to the state begins compounding with penalties. Record it at the moment of sale, in its own liability account, split from the revenue it rode in on. Rates, taxable categories, and filing frequency are set by the state (and sometimes the county or city), and they change; the bookkeeper's duty is to verify the current rate and the current list of taxable items for the business's locations, and to keep exemption and resale certificates on file for every sale on which tax was not collected.</p><h3>How it works</h3><p>Work a sale and a filing period. A retailer sells $1,240 of taxable goods in a jurisdiction with a 7% rate. The invoice shows merchandise $1,240 and tax $86.80 (7% \u00d7 $1,240), total $1,326.80. Entry: debit Cash or Receivables $1,326.80, credit Sales Revenue $1,240, credit Sales Tax Payable $86.80. Notice revenue is $1,240, not $1,326.80 \u2014 booking the gross as revenue overstates income by the tax on every sale, all year. For the month: total sales $18,940, of which $2,315 were exempt sales to a reseller with a certificate on file. Taxable sales = $18,940 \u2212 $2,315 = $16,625. Tax due = $16,625 \u00d7 7% = $1,163.75. Before filing, reconcile: the sales tax payable account should have grown by exactly the tax collected per the sales records; if the account shows $1,201.10, the $37.35 difference is investigated \u2014 usually a sale coded taxable in one place and exempt in another \u2014 before the return is filed, not after the state writes.</p><h3>Worked example \u2014 follow the numbers</h3><p>Know the failure economics. If the business collected $1,163.75 and remits late, the state assesses penalty and interest on money that was never the business's to use; if the business failed to collect tax on taxable sales, the state bills the business for the uncollected tax itself \u2014 the customers are not chased, the seller is. That asymmetry is why the taxable/exempt decision at the point of sale matters more than any later correction. When in doubt about whether an item or service is taxable, the bookkeeper's move is to check the state's published guidance or ask the state's taxpayer line and document the answer with its date \u2014 not to guess in whichever direction is cheaper this month.</p><h3>Procedure</h3><ol><li>Split tax from revenue on every sale entry; never book the tax-inclusive total as income.</li><li>Keep a current rate table and taxable-items list for every jurisdiction the business sells into.</li><li>File resale and exemption certificates for every untaxed sale, by customer.</li><li>Reconcile the sales tax payable account to the period's sales records before filing.</li><li>Remit on the assigned schedule even when cash is tight \u2014 it is the state's money, not a credit line.</li></ol><h3>Common errors and how to catch them</h3><p>The commonest sales tax error is mechanical: POS or invoicing settings that apply tax to exempt services or skip tax on taxable goods, running silently for months. Sample the settings against the state's list quarterly. The second error is paying the return from the liability account without reconciling it, so an over-collection (tax charged on an exempt item) is remitted to the state instead of refunded to the customer, or an under-collection stays hidden until an audit prices it. The liability account is a control account: its movement must equal tax collected, and its balance must equal tax owed, every single period.</p><p><strong>Scope and honesty:</strong> this lesson teaches the bookkeeping procedure and the arithmetic behind it. Passing the quiz shows you understand the procedure on paper; it does not by itself establish practical competence on a live set of books. Competence is proven when you complete the workbook drills and the module simulations accurately, with source documents, under the same rules you would follow for a real client or employer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A $1,240 taxable sale at 7% is recorded with revenue of:",
+        "choices": [
+          "$1,326.80",
+          "$1,240, with $86.80 credited to Sales Tax Payable",
+          "$1,153.20",
+          "$86.80"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tax collected is a liability, split from the $1,240 of revenue.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Monthly sales are $18,940 including $2,315 of exempt resale sales. Tax due at 7% is:",
+        "choices": [
+          "$1,325.80",
+          "$1,163.75",
+          "$162.05",
+          "$1,163.75 plus the exempt tax"
+        ],
+        "answerIndex": 1,
+        "rationale": "($18,940 \u2212 $2,315) \u00d7 7% = $16,625 \u00d7 0.07 = $1,163.75.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "The business failed to collect tax on taxable sales. The state will bill:",
+        "choices": [
+          "Each customer individually",
+          "The business, for the uncollected tax",
+          "No one; uncollected tax is forgiven",
+          "The bookkeeper personally in all cases"
+        ],
+        "answerIndex": 1,
+        "rationale": "The seller is liable for tax it should have collected.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Sales Tax Payable shows $1,201.10 but sales records support $1,163.75 collected. Before filing you should:",
+        "choices": [
+          "Remit $1,201.10 and move on",
+          "Investigate the $37.35 difference \u2014 usually a taxable/exempt coding conflict \u2014 then file",
+          "Remit $1,163.75 and delete the difference",
+          "Carry the difference to next year"
+        ],
+        "answerIndex": 1,
+        "rationale": "The liability account is a control account and must reconcile before filing.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A sale is made without collecting tax because the buyer claims resale status. The seller must keep:",
+        "choices": [
+          "Nothing; the claim is enough",
+          "The buyer's valid resale certificate on file",
+          "A verbal note",
+          "The buyer's tax return"
+        ],
+        "answerIndex": 1,
+        "rationale": "The certificate is the seller's evidence justifying non-collection.",
+        "type": "recall"
+      }
+    ]
+  }
+}

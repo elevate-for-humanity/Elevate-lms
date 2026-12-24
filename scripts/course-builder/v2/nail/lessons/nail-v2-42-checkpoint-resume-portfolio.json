@@ -1,0 +1,161 @@
+{
+  "slug": "nail-v2-42-checkpoint-resume-portfolio",
+  "moduleSlug": "nail-v2-m11-resume-portfolio",
+  "title": "Checkpoint: Resume Building & Portfolio Development",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Resume Building & Portfolio Development",
+  "objectives": [
+    "Verify resume structure, honest quantification and portfolio standards",
+    "Verify document tailoring by audience",
+    "Verify consent and labeling rules for images"
+  ],
+  "keyTerms": [
+    {
+      "term": "Working interview / practical",
+      "definition": "A hiring evaluation where the candidate performs services \u2014 the test every resume claim must survive."
+    },
+    {
+      "term": "Trajectory",
+      "definition": "Visible improvement across dated work \u2014 evidence of coachability owners value."
+    },
+    {
+      "term": "Caption data",
+      "definition": "Brief factual notes (system, timing, wear) that turn a photo into evidence."
+    },
+    {
+      "term": "Evidence audit",
+      "definition": "Checking every resume and portfolio claim against its source record before submission."
+    },
+    {
+      "term": "Tailoring",
+      "definition": "Re-weighting the same truthful evidence for a specific reader: employer, landlord or specialist client."
+    }
+  ],
+  "contentHtml": "<p>Checkpoint anchors: resume leads with license + registered completion; competencies in service language with systems named; numbers from records only; tailored per application type; references asked and briefed. Portfolio: consistent light/background/angles, organized by family and date, consented images, light correction only, honest labels, curated to the best work with visible progression.</p><p><strong>How to use this checkpoint.</strong> Treat it as the audit checklist for the two documents you are about to finish, not as an abstract test. For each question, locate the matching element in your own resume or portfolio as you answer: the summary line, the quantified claim, the consent record, the labeled practice work. A correct answer next to a document that does not embody it is a miss that matters \u2014 fix the document, not just the answer. Your mentor review, booked as the workbook section directs, is the second pass of the same audit with professional eyes.</p>\n<p><strong>Why this module sits where it sits.</strong> Resume and portfolio come near the end of the course because they are built from the course: every checkpoint score, every competency, every photographed set is raw material. Students who treated their records casually in Module 9 discover the cost here, in claims they cannot evidence. Students who kept records find this module almost clerical \u2014 assemble, tailor, audit, submit. That contrast is the lesson, and it generalizes to your whole career: the professional who documents as she goes never has to reconstruct under pressure.</p><p>A final practical note on using the finished documents. Apply with the tailored version, interview with the portfolio open, and bring printed copies even when you applied digitally \u2014 a surprising number of salon owners decide at a table, not at a screen. After each interview, log what you were asked and what you wished you had documented; that log is next quarter's update list for both documents and the beginning of your professional development record. The resume and portfolio you submit this season are version one of instruments you will maintain for decades; build them so that updating is easy, and the maintenance habit this module really teaches will have been installed.</p>\n<p>And one encouragement the checkpoint cannot test: every technician you admire once submitted a first resume with an apprentice's thin record on it. What made the difference was never the thickness of the first version \u2014 it was the trajectory the documents showed and the honesty with which they showed it. You have both, if you have done this module's work as directed. Submit with confidence.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A resume claim of 'expert in hard gel' by a new graduate is best replaced with:",
+        "choices": [
+          "Nothing \u2014 confidence matters",
+          "Evidence language: systems trained, competencies completed, services performed with counts from records",
+          "A longer adjective list",
+          "A brand logo"
+        ],
+        "answerIndex": 1,
+        "rationale": "Evidence survives practicals; adjectives do not.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The profile shot in a portfolio proves:",
+        "choices": [
+          "Color accuracy",
+          "Structural skill \u2014 apex and C-curve",
+          "Speed",
+          "Retail skill"
+        ],
+        "answerIndex": 1,
+        "rationale": "Profile is the structure angle.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Consent for a regular client's photos, given verbally months ago, covers new photos:",
+        "choices": [
+          "Forever",
+          "Consent should be written and current for the use made of the images",
+          "If she still comes in",
+          "For print only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Written, current consent for the actual use.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Two versions of a resume for employee vs. rental roles differ mainly in:",
+        "choices": [
+          "The applicant's name",
+          "Section emphasis: reliability/range vs. clientele/professionalism",
+          "Font",
+          "Length only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tailoring re-weights evidence for the reader's risk.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Before/after pairs are persuasive because they show:",
+        "choices": [
+          "Photography skill only",
+          "The transformation and the judgment that produced it",
+          "The salon's decor",
+          "Product brands"
+        ],
+        "answerIndex": 1,
+        "rationale": "Arrival condition \u2192 result is the honest advertisement.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A portfolio with 200 uncurated photos signals:",
+        "choices": [
+          "Dedication",
+          "Volume over judgment \u2014 curation is part of the skill",
+          "Senior status",
+          "Nothing either way"
+        ],
+        "answerIndex": 1,
+        "rationale": "Twenty excellent, organized images out-interview two hundred mixed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The mentor reference should be:",
+        "choices": [
+          "Surprised by the call",
+          "Asked in advance and briefed on the role",
+          "A family member instead",
+          "Listed with a home address"
+        ],
+        "answerIndex": 1,
+        "rationale": "Asked and briefed references help; surprised ones do not.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Caption 'this set at its 3-week fill' adds:",
+        "choices": [
+          "Clutter",
+          "Wear evidence \u2014 durability proof owners value",
+          "A legal risk",
+          "Nothing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Wear checks convert photos into durability evidence.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Deleting all early work from the portfolio removes:",
+        "choices": [
+          "Embarrassment only",
+          "Your trajectory \u2014 evidence of coachability and growth",
+          "Nothing important",
+          "ATS keywords"
+        ],
+        "answerIndex": 1,
+        "rationale": "Progression is persuasive; keep honest early work in sequence.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The resume and portfolio share one rule with client records:",
+        "choices": [
+          "They are optional",
+          "They must be truthful and traceable to real evidence",
+          "They are marketing, exempt from accuracy",
+          "They belong to the salon"
+        ],
+        "answerIndex": 1,
+        "rationale": "All three are truth-telling instruments.",
+        "type": "recall"
+      }
+    ]
+  }
+}

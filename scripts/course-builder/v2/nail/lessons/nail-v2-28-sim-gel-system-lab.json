@@ -1,0 +1,105 @@
+{
+  "slug": "nail-v2-28-sim-gel-system-lab",
+  "moduleSlug": "nail-v2-m07-nail-art-specialty-services",
+  "title": "Simulation: Gel System Lab \u2014 Selection, Cure Timing & Safe Removal",
+  "type": "simulation",
+  "durationMinutes": 180,
+  "hourCategory": "Nail Art & Specialty Services",
+  "objectives": [
+    "Select the correct gel system for client scenarios (hard, soft, gel polish, polygel)",
+    "Set cure times by product, layer and lamp, and diagnose under-cure from scenario evidence",
+    "Choose safe removal sequences for soak-off and file-off systems"
+  ],
+  "keyTerms": [
+    {
+      "term": "System selection",
+      "definition": "Matching gel type to the client's length, lifestyle and removal tolerance."
+    },
+    {
+      "term": "Cure timing",
+      "definition": "Applying the manufacturer's time for the specific product, layer thickness and lamp in use."
+    },
+    {
+      "term": "Under-cure diagnosis",
+      "definition": "Reading signs \u2014 gumminess, color wipe-off, wrinkling, early breakdown \u2014 back to their curing cause."
+    },
+    {
+      "term": "Removal sequence",
+      "definition": "The ordered steps: assess, break seal or file bulk, soak/push or refine, assess plate, condition."
+    },
+    {
+      "term": "Lamp geometry",
+      "definition": "The physical placement of diodes in a lamp; angles that leave thumbs or sidewalls under-exposed unless cured separately."
+    }
+  ],
+  "contentHtml": "<p>This simulation drills the three gel decisions from the previous lesson until they are reflexes.</p>\n<p><strong>Selection scenarios</strong> present clients \u2014 a nurse who cannot wear length but wants three-week color (gel polish or soft builder at natural length), a client hard on her hands who wants long extensions (hard gel), a client who soaks off monthly and dislikes filing dust (soak-off systems only) \u2014 and ask which system serves her. The deciding variables are always the same: length needed, wear demands, removal method the client tolerates, and the natural plate's condition.</p>\n<p><strong>Cure-timing scenarios</strong> give you a product, a layer and a lamp, and ask for the time \u2014 then show you the result of getting it wrong: the wrinkled dark-red layer cured too fast in too thick a coat, the gummy builder layer from a lamp whose diodes have faded, the thumb that never cured because of its angle in the lamp. Diagnose from evidence, not from the clock alone.</p>\n<p><strong>Removal scenarios</strong> sequence the safe path: break the seal, wraps on for 10\u201315 minutes, gentle push, re-wrap the stubborn nail \u2014 and present the tempting wrong moves (prying, scraping, filing through to plate) as choices with consequences you can see.</p>\n<p>As with every simulation in this program: it scores decisions. Bead-and-brush gel skill is built on practice hands and signed off by your mentor's observation. What the simulation can do \u2014 and does well \u2014 is make your selection, timing and removal logic automatic before a client's nails are attached to your choices.</p><p>Prepare for the lab the way you would prepare a station. Have the gel lesson's numbers in front of you on the first pass \u2014 family removal methods, LED cure ranges, lamp wattage and wavelength, soak-off timing \u2014 and treat the scenarios as open-book diagnosis practice. On the second pass, close the notes: the point of the lab is to move those numbers from the page into your reflexes, because at a real table, mid-service, there is no pause button while a client's hand is in the lamp. Notice, as you work, how often the correct answer is a number rather than an opinion. That is the design of this program's gel training, and it mirrors the trade itself: gel rewards technicians who measure and punishes technicians who estimate.</p>\n<p>One scenario family deserves special attention because it is the one with health consequences: under-cure. Every time the simulation shows you a gummy layer, a color-stained pad or a wrinkled surface, translate it into the real sentence \u2014 'uncured product contacted skin' \u2014 and let that sentence choose your answer. Speed will tempt you in the lab exactly as it will in the salon. The lab is where you learn what speed costs.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A nurse wants three-week color at natural length with minimal filing at removal. Best system:",
+        "choices": [
+          "Hard gel extensions",
+          "Gel polish or soft builder gel at natural length",
+          "Acrylic sculpted long",
+          "Dip with tips"
+        ],
+        "answerIndex": 1,
+        "rationale": "Natural length + soak-off removal + long wear = gel polish/soft gel.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A dark red gel polish layer wrinkled in the lamp. Cause and fix:",
+        "choices": [
+          "Lamp too cold; cure longer next time",
+          "Layer too thick and dark pigment slows cure \u2014 apply thinner coats and use the label's longer cure",
+          "Too much base coat",
+          "Client moved"
+        ],
+        "answerIndex": 1,
+        "rationale": "Dark colors + thick layers wrinkle: thin coats, full label cure.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Builder gel stays gummy in a lamp that worked last month. First suspect:",
+        "choices": [
+          "The gel expired yesterday",
+          "Faded diode output or lamp/product wavelength mismatch",
+          "Room temperature",
+          "Client's hand position only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Output fades before visible failure; verify lamp condition and match.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "During soak-off removal, one nail resists after 15 minutes. You:",
+        "choices": [
+          "Pry it off with a metal pusher",
+          "Re-wrap it for 5 more minutes and push gently again",
+          "File through it to the plate",
+          "Send the client home with it on"
+        ],
+        "answerIndex": 1,
+        "rationale": "Re-wrap, never pry \u2014 prying removes plate layers.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A client who is hard on her hands wants long, strong extensions and accepts file-off removal. System:",
+        "choices": [
+          "Gel polish",
+          "Soft gel only",
+          "Hard gel",
+          "Wraps only"
+        ],
+        "answerIndex": 2,
+        "rationale": "Hard gel: strongest, file-off, built for length and hard wear.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "scenario-sim",
+    "simId": "nail-gel-system-lab"
+  }
+}

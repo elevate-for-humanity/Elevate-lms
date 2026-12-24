@@ -1,0 +1,165 @@
+{
+  "slug": "ai-v2-m8-checkpoint",
+  "moduleSlug": "capstone",
+  "title": "Checkpoint: Capstone Readiness Review",
+  "type": "checkpoint",
+  "durationMinutes": 60,
+  "hourCategory": "Capstone Project & Portfolio",
+  "objectives": [
+    "Demonstrate retained understanding of every lesson in this module",
+    "Apply module concepts to new scenarios, not only recall definitions",
+    "Identify personal gaps to revisit before continuing"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A scored review covering one full module; the passing score is 80%."
+    },
+    {
+      "term": "Mastery",
+      "definition": "Demonstrated ability to apply a concept to a new case, not merely recognise a definition."
+    },
+    {
+      "term": "Remediation",
+      "definition": "Re-studying the specific lesson tied to each missed question before retaking."
+    },
+    {
+      "term": "Golden set",
+      "definition": "The fixed evaluation set used across this course to judge changes honestly."
+    },
+    {
+      "term": "Governing metric",
+      "definition": "The metric chosen from error costs that decides whether a system passes."
+    },
+    {
+      "term": "Evidence",
+      "definition": "Artefacts \u2014 runs, counts, logs \u2014 that support a claim; assertions without artefacts are not evidence."
+    }
+  ],
+  "contentHtml": "<p><p>This short checkpoint confirms readiness to submit the capstone: the brief and rubric, the evidence pack's contents, the demonstration's shape, and the portfolio standard. It is taken with your evidence pack open \u2014 the questions check that the pack exists and that you can navigate it.</p></p><p><p>Passing is 80%. A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which artefact proves the evaluation discipline, specifically?",
+        "choices": [
+          "The slide deck",
+          "The golden set (\u226550 cases) with results reported with denominators and the error analysis it produced",
+          "The code's length",
+          "The system card's logo"
+        ],
+        "answerIndex": 1,
+        "rationale": "Golden set plus results plus error analysis is the evaluation evidence.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The demonstration's abstention probe tests\u2026",
+        "choices": [
+          "The reviewer's patience",
+          "That the safe path is a designed feature: honest abstention with a routed next step",
+          "The model's creativity",
+          "Network speed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Safe failure, demonstrated proudly.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A criterion at zero on the rubric means\u2026",
+        "choices": [
+          "A small deduction",
+          "Failure regardless of total \u2014 passing requires 70/100 with no criterion at zero",
+          "An automatic retake of one lesson",
+          "Nothing, if the demo dazzles"
+        ],
+        "answerIndex": 1,
+        "rationale": "70 points and no zero criterion: both conditions bind.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Self-scoring before submission is\u2026",
+        "choices": [
+          "Optional polish",
+          "A required step: score per criterion with justification, remediate the weakest, then submit",
+          "Done by the reviewer only",
+          "A formality with no effect"
+        ],
+        "answerIndex": 1,
+        "rationale": "Self-score, remediate the weakest criterion, submit.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The system card in the evidence pack must be consistent with\u2026",
+        "choices": [
+          "The marketing page",
+          "The system as actually built \u2014 limits, data, and results as measured",
+          "The original proposal",
+          "The provider's documentation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Documentation describes the built system, not the planned one.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Cost per successful task appears in the rubric as\u2026",
+        "choices": [
+          "A disqualifier if high",
+          "The fifth discipline earning the top band: ledger-based honest unit cost",
+          "A finance-only concern",
+          "Irrelevant to engineering"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cost accounting is the top-band differentiator.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your golden set passes at 96% but has only 22 cases. Status against the brief?",
+        "choices": [
+          "Passing \u2014 rate is high",
+          "Not compliant: the brief requires \u226550 cases; the rate's denominator is part of the standard",
+          "Compliant if cases are hard",
+          "Add 28 copies of existing cases"
+        ],
+        "answerIndex": 1,
+        "rationale": "\u226550 distinct cases; denominators are part of every claim.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The design note's scope paragraph exists to\u2026",
+        "choices": [
+          "Impress reviewers with ambition",
+          "Fix what the system does and does not do, so scope creep is visible and gradable as a design failure",
+          "Satisfy a formatting rule",
+          "Replace the system card"
+        ],
+        "answerIndex": 1,
+        "rationale": "Scope fixed in advance governs the build.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In the walkthrough, 'what would you do next?' is answered from\u2026",
+        "choices": [
+          "A wish list of fashionable tools",
+          "The ranked backlog produced by your error analysis \u2014 the next clusters by frequency \u00d7 severity",
+          "The provider's roadmap",
+          "Whatever the reviewer suggests"
+        ],
+        "answerIndex": 1,
+        "rationale": "Next work is ranked by measured failure, not fashion.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The portfolio rule for an indefensible claim is\u2026",
+        "choices": [
+          "Soften its wording",
+          "Cut it \u2014 smaller and true beats larger and hopeful",
+          "Add a disclaimer",
+          "Move it to the appendix"
+        ],
+        "answerIndex": 1,
+        "rationale": "The honesty standard applies to your career artefacts too.",
+        "type": "recall"
+      }
+    ]
+  }
+}

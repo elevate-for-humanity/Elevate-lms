@@ -1,0 +1,165 @@
+{
+  "slug": "culinary-menu-costing-math-checkpoint",
+  "moduleSlug": "culinary-menu-costing-math",
+  "title": "Menu Planning, Costing & Kitchen Math — Module Checkpoint",
+  "type": "checkpoint",
+  "durationMinutes": 600,
+  "hourCategory": "Menu Planning, Costing & Kitchen Math",
+  "objectives": [
+    "Demonstrate consolidated command of Menu Planning, Costing & Kitchen Math across all of the module's lessons",
+    "Apply the module's temperatures, dimensions, ratios and standards under checkpoint conditions",
+    "Identify personal gaps in this module and record a correction plan in the station log"
+  ],
+  "keyTerms": [
+    {
+      "term": "AP (as purchased)",
+      "definition": "The product as it arrives — whole, untrimmed — and its price per pound or unit as invoiced."
+    },
+    {
+      "term": "EP (edible portion)",
+      "definition": "The usable product after trimming, peeling, boning or cooking loss — the portion that can actually be served."
+    },
+    {
+      "term": "Yield percentage",
+      "definition": "EP weight divided by AP weight, times 100 — the single number that converts AP price into true cost."
+    },
+    {
+      "term": "EP cost",
+      "definition": "AP price divided by yield percentage (as a decimal): what a usable pound actually costs."
+    },
+    {
+      "term": "Food-cost percentage",
+      "definition": "Plate cost divided by menu price, times 100 — the industry's central ratio, commonly targeted at 28–35 percent for a full-service plate."
+    },
+    {
+      "term": "Plate (portion) cost",
+      "definition": "The summed EP cost of every component on the plate, including garnish, oil, seasoning and bread service allocations."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint closes the Menu Planning, Costing & Kitchen Math module. It is taken under supervised conditions and draws on every lesson in the module; a passing score is 80 percent, and any missed standard is re-studied and re-checked with the instructor before the next module's lab work begins. The checkpoint does not replace the instructor's in-person sign-off on your station logs — it verifies the knowledge those sign-offs rest on.</p><p>Module review: Yield, AP vs EP and Food Cost: Nobody serves an as-purchased pound. A pound of whole carrots becomes about 12–13 ounces of peeled, trimmed carrot; a pound of bone-in chicken becomes meat, bones for stock, and trim; and the menu price must be built on . Recipe Conversion and Scaling: A recipe that works for 8 portions and fails for 80 was not scaled; it was multiplied carelessly. The mechanical heart of conversion is one division: conversion factor = desired yield ÷ original yield. A recipe yielding . Menu Planning and Pricing Psychology: A menu is a production plan disguised as a poem. Every item on it loads a station, consumes a yield-tested ingredient, and returns a contribution margin, and the planning discipline is to see all three at once. Balance i.</p><p>Before you begin, rebuild the module's key numbers from memory — temperatures, dimensions, ratios and times — and compare them against your station log. Answer from the standards, show calculation work where a question asks for it, and record your result and your correction plan in the workbook section for this checkpoint.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Menu Planning, Costing & Kitchen Math checkpoint: Which term is defined as follows? \"Placing a premium item so mid-priced items read as reasonable by comparison — a layout and pricing technique, never a license to misdescribe.\"",
+        "choices": [
+          "Station balance",
+          "Price anchoring",
+          "Contribution margin",
+          "Seasoning scale caution"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Price anchoring in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Menu Planning, Costing & Kitchen Math checkpoint: Which term is defined as follows? \"Distributing menu items across stations (grill, sauté, garde manger, oven) so no single station carries the whole service.\"",
+        "choices": [
+          "Contribution margin",
+          "Station balance",
+          "Menu engineering",
+          "Leavening caution"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Station balance in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Menu Planning, Costing & Kitchen Math checkpoint: Which term is defined as follows? \"Chemical leaveners scale close to linearly by weight, but very large batches may need small adjustments verified by test bakes.\"",
+        "choices": [
+          "Yield percentage",
+          "Leavening caution",
+          "Seasoning scale caution",
+          "Truth in menu"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Leavening caution in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Menu Planning, Costing & Kitchen Math checkpoint: Which term is defined as follows? \"EP weight divided by AP weight, times 100 — the single number that converts AP price into true cost.\"",
+        "choices": [
+          "Pan capacity scaling",
+          "Contribution margin",
+          "Seasoning scale caution",
+          "Yield percentage"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Yield percentage in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Menu Planning, Costing & Kitchen Math checkpoint: Which term is defined as follows? \"Menu and verbal disclosure of the major allergens (the FDA's nine, including sesame) present in a dish, with cross-contact honesty.\"",
+        "choices": [
+          "Truth in menu",
+          "Food-cost percentage",
+          "Allergen declaration",
+          "EP (edible portion)"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Allergen declaration in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Menu Planning, Costing & Kitchen Math checkpoint: Which term is defined as follows? \"Analyzing each item's popularity and margin to classify it as a star (high/high), plowhorse (popular, low margin), puzzle (high margin, unpopular) or dog (low/low) and acting on the classification.\"",
+        "choices": [
+          "Menu engineering",
+          "Contribution margin",
+          "Truth in menu",
+          "AP (as purchased)"
+        ],
+        "answerIndex": 0,
+        "rationale": "The definition given is the standard definition of Menu engineering in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Menu Planning, Costing & Kitchen Math checkpoint: Which term is defined as follows? \"Menu price minus plate cost — the dollars an item contributes per sale, distinct from its food-cost percentage.\"",
+        "choices": [
+          "Seasoning scale caution",
+          "Leavening caution",
+          "Station balance",
+          "Contribution margin"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Contribution margin in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Menu Planning, Costing & Kitchen Math checkpoint: Which term is defined as follows? \"The legal and ethical standard that descriptions match what is served — species, origin claims, preparation and price accuracy.\"",
+        "choices": [
+          "AP (as purchased)",
+          "Contribution margin",
+          "Truth in menu",
+          "Seasoning scale caution"
+        ],
+        "answerIndex": 2,
+        "rationale": "The definition given is the standard definition of Truth in menu in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Menu Planning, Costing & Kitchen Math checkpoint: Which term is defined as follows? \"Salt and strong spices scale less than linearly in practice; scale fully, then taste and adjust — large-batch seasoning is verified by tasting, not assumed.\"",
+        "choices": [
+          "Station balance",
+          "EP (edible portion)",
+          "Leavening caution",
+          "Seasoning scale caution"
+        ],
+        "answerIndex": 3,
+        "rationale": "The definition given is the standard definition of Seasoning scale caution in this program.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Menu Planning, Costing & Kitchen Math checkpoint: Which term is defined as follows? \"Desired yield divided by original yield; every ingredient quantity is multiplied by the CF.\"",
+        "choices": [
+          "Pan capacity scaling",
+          "Conversion factor (CF)",
+          "Standardized recipe",
+          "Scaling by weight"
+        ],
+        "answerIndex": 1,
+        "rationale": "The definition given is the standard definition of Conversion factor (CF) in this program.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-orientation-02-cdl-classes-endorsements",
+  "moduleSlug": "cdl-orientation",
+  "title": "CDL Classes, Endorsements, and Restrictions",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "Orientation, CDL Requirements & the ELDT Rule",
+  "objectives": [
+    "Distinguish Class A, Class B, and Class C licenses by vehicle weight and combination rules",
+    "Identify the endorsements a driver may add and the extra testing each one requires",
+    "Explain common restrictions, including the air-brake and automatic-transmission restrictions, and how they limit employment"
+  ],
+  "keyTerms": [
+    {
+      "term": "Gross Vehicle Weight Rating (GVWR)",
+      "definition": "The maximum loaded weight a vehicle is rated for by its manufacturer. CDL class is determined by GVWR and gross combination weight rating, not by what the vehicle happens to weigh on a given day."
+    },
+    {
+      "term": "Gross Combination Weight Rating (GCWR)",
+      "definition": "The maximum loaded weight of a power unit plus its towed unit(s) combined, as rated by the manufacturer."
+    },
+    {
+      "term": "Endorsement",
+      "definition": "An added authorization on a CDL — such as H (hazmat), N (tank), P (passenger), S (school bus), T (doubles/triples), or X (tank + hazmat) — each requiring additional knowledge testing and, for P and S, a skills test."
+    },
+    {
+      "term": "Restriction",
+      "definition": "A limit printed on the license. Common examples: L (no air-brake vehicles), E (no manual-transmission vehicles), O (no tractor-trailer), and corrective-lens or medical-variance restrictions."
+    },
+    {
+      "term": "Class A CDL",
+      "definition": "Required for a combination vehicle with GCWR over 26,000 lbs where the towed unit's GVWR exceeds 10,000 lbs — the classic tractor-trailer license."
+    },
+    {
+      "term": "Class B CDL",
+      "definition": "Required for a single vehicle over 26,000 lbs GVWR, or such a vehicle towing a unit of 10,000 lbs GVWR or less — straight trucks, dump trucks, and buses."
+    }
+  ],
+  "contentHtml": "<p>Your license class is set by weight ratings and vehicle configuration — not by what a job posting calls the truck. Learn the boundaries cold, because driving a vehicle your license does not cover is driving without a valid license, with your career and your employer's operating authority on the line.</p><p><strong>Class A</strong> covers combination vehicles with a gross combination weight rating over 26,000 pounds, provided the towed unit's GVWR is more than 10,000 pounds. A tractor rated at 52,000 lbs GCWR pulling a trailer rated at 40,000 lbs GVWR is Class A work. <strong>Class B</strong> covers a single vehicle with GVWR over 26,000 pounds — a straight truck, a dump truck, a transit bus — and such a vehicle towing a trailer of 10,000 lbs GVWR or less. <strong>Class C</strong> covers vehicles at or under those weights that are placarded for hazardous materials or designed to carry 16 or more people including the driver. A Class A license also authorizes Class B and Class C vehicles (with the right endorsements), which is why this program trains to Class A as the primary target: it is the broadest license and the one most freight employers require.</p><p><strong>Endorsements</strong> add authority on top of the class. T authorizes doubles and triples. N authorizes tank vehicles. H authorizes placarded hazardous materials and requires a TSA security threat assessment and fingerprinting. X combines N and H. P authorizes passengers and S authorizes school buses; both require a skills test in the right vehicle type, and S adds background checks and state requirements. Each endorsement has its own knowledge test at the BMV, and each one widens the work you can legally accept. Hazmat deserves a warning: the endorsement is valuable, but it makes you responsible for shipping papers, placards, and segregation rules that carry serious penalties when ignored.</p><p><strong>Restrictions</strong> subtract authority, and two matter enormously to new drivers. If you take your skills test in a vehicle without air brakes, you receive the <strong>L restriction</strong> and may never drive an air-brake vehicle — which excludes most Class A equipment. If you test in an automatic transmission, you receive the <strong>E restriction</strong> and may not drive a manual-transmission CMV; many fleets still run manuals, so this program trains and tests you in a manual so no E restriction attaches. Test in a tractor-trailer with a pintle or short trailer and you may draw the <strong>O restriction</strong> (no tractor-trailer). The lesson: test in equipment that represents the work you want, because the license you earn is exactly the license the test vehicle describes.</p><p>Age and domicile rules sit underneath all of this. You may hold a CDL at 18 for intrastate (in-state only) commerce, but federal rules require 21 for interstate commerce and for hazmat. You must be domiciled in the state that issues your license, hold only one license, and notify your employer and the state of violations and suspensions within the required windows. One license, one record: every violation in any vehicle follows the CDL.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A tractor with a GCWR of 52,000 lbs pulls a trailer rated 36,000 lbs GVWR. Which license class is required?",
+        "choices": [
+          "Class B",
+          "Class C",
+          "Class A",
+          "No CDL needed"
+        ],
+        "answerIndex": 2,
+        "rationale": "Combination over 26,000 lbs GCWR with a towed unit over 10,000 lbs GVWR is Class A.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "What does the E restriction mean?",
+        "choices": [
+          "The driver may not drive a vehicle with a manual transmission",
+          "The driver may not drive at night",
+          "The driver may not haul hazmat",
+          "The driver must wear corrective lenses"
+        ],
+        "answerIndex": 0,
+        "rationale": "Testing in an automatic earns the E restriction: no manual-transmission CMVs.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which endorsement combination is shown as X on the license?",
+        "choices": [
+          "Passenger + school bus",
+          "Tank + hazmat (N + H)",
+          "Doubles/triples + tank",
+          "Air brakes + hazmat"
+        ],
+        "answerIndex": 1,
+        "rationale": "X is the combined tank (N) and hazardous materials (H) endorsement.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A driver tests in a straight truck with hydraulic brakes and wants a job driving an air-brake tractor-trailer. What blocks him?",
+        "choices": [
+          "Nothing — Class B covers it",
+          "He holds the wrong class and an air-brake (L) restriction; he must upgrade and test in a representative vehicle",
+          "Only his age",
+          "Only his medical card"
+        ],
+        "answerIndex": 1,
+        "rationale": "A straight-truck test earns Class B with an L restriction. Class A air-brake work requires testing in a Class A air-brake vehicle.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "What is the minimum age for interstate commerce driving under a CDL?",
+        "choices": [
+          "18",
+          "19",
+          "21",
+          "25"
+        ],
+        "answerIndex": 2,
+        "rationale": "Interstate commerce and hazmat require the driver to be at least 21; 18–20 is intrastate only.",
+        "type": "recall"
+      }
+    ]
+  }
+}

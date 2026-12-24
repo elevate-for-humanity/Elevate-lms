@@ -1,0 +1,113 @@
+{
+  "slug": "nail-v2-20-complete-basic-manicure",
+  "moduleSlug": "nail-v2-m06-manicure-pedicure-techniques",
+  "title": "The Complete Basic Manicure: Full Procedure, Start to Finish",
+  "type": "lesson",
+  "durationMinutes": 300,
+  "hourCategory": "Manicure & Pedicure Techniques",
+  "objectives": [
+    "Perform the complete basic manicure in correct sequence, including soak, cuticle care, shaping and polish",
+    "Apply polish-removal (competency G) and base/color/top application (competency I) technique with numbers",
+    "Finish with buffing/powdered-polish option (competency K) and hand massage basics"
+  ],
+  "keyTerms": [
+    {
+      "term": "Basic manicure",
+      "definition": "The foundational service: consultation, removal, shaping, soak, cuticle care, buffing, massage and polish or natural finish."
+    },
+    {
+      "term": "Three-stroke polish method",
+      "definition": "Applying color in a center stroke then two side strokes, sealing the free edge, for even coverage."
+    },
+    {
+      "term": "Flash time",
+      "definition": "The brief solvent-evaporation pause between thin coats that prevents bubbling and dragging."
+    },
+    {
+      "term": "Soak discipline",
+      "definition": "Warm water, brief duration (about 3\u20135 minutes): enough to soften cuticle, not enough to waterlog the plate."
+    },
+    {
+      "term": "Sealing the free edge",
+      "definition": "Wrapping polish across the tip edge of the nail to delay tip wear and chipping."
+    }
+  ],
+  "contentHtml": "<p>Here is the flagship service, complete, in the order professionals perform it. This lesson carries competencies B, C, G, H, I and K \u2014 read it as one continuous procedure.</p>\n<ol>\n<li><strong>Consult and inspect</strong> (previous lesson). Wash hands \u2014 yours and the client's.</li>\n<li><strong>Remove existing polish (G).</strong> Saturate a cotton pad with remover, press it on the nail 5\u201310 seconds to dissolve, then pull toward the free edge in one motion. Rubbing back and forth grinds pigment into the cuticle and surrounding skin. Acetone remover is faster on enhancements and glitter; non-acetone is gentler for natural-nail polish changes. Work over a towel; remover dissolves finishes and some plastics.</li>\n<li><strong>Shape the free edge (H)</strong> with a 240-grit file while the nail is dry \u2014 a wet nail files unevenly and splits more easily. Choose the shape with the client (square, squoval, round, oval, almond for longer nails) mirroring the cuticle line.</li>\n<li><strong>Soak (C)</strong> \u2014 warm water with a gentle soak product, fingertips only, about 3\u20135 minutes: enough to soften cuticle. Longer soaks waterlog the plate (it swells and later shrinks, loosening polish) and over-soften skin.</li>\n<li><strong>Cuticle care (B).</strong> Apply cuticle remover/softener per label, then with a pusher at a low angle, small circular motions, lift the dead cuticle from the plate. Wipe away the lifted tissue. Nippers touch only a hangnail's dead strip. The living eponychium is never cut \u2014 this is the step where scope is won or lost.</li>\n<li><strong>Cleanse and refine.</strong> Brush the nails clean, rinse the soak residue (residue blocks polish adhesion), dry thoroughly, and gently refine the surface only if needed \u2014 a 240+ buffer, a few strokes, stop at smooth (K option: a powdered polish/buffing finish for a natural shine service follows the same restraint).</li>\n<li><strong>Massage</strong> (taught fully in the massage lesson) \u2014 lotion, hand and forearm, 3\u20135 minutes in a basic manicure.</li>\n<li><strong>Prepare for polish.</strong> Remove every trace of lotion and oil from the plate with a lint-free wipe and cleanser/dehydrator \u2014 polish over oil peels within days.</li>\n<li><strong>Polish (I).</strong> Base coat: one thin coat, seal the free edge. Color: two thin coats using the three-stroke method (center, left, right), sealing the edge each coat, with a short flash pause between coats \u2014 thin coats dry harder and chip less than one thick coat. Top coat: one coat, sealed edge, covering the color completely. Total lacquer dry-to-serviceable is roughly 15\u201330 minutes depending on product; tell the client the truth about it.</li>\n<li><strong>Close:</strong> home-care advice, rebooking (natural-nail clients: 1\u20132 weeks), record the service.</li>\n</ol>\n<p>Timing for a practiced basic manicure with polish: 30\u201345 minutes. A trainee's honest 60 minutes done in sequence beats a rushed 30 that skips the soak discipline and the plate prep \u2014 speed is a result of repetitions, not of omitted steps.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Polish is removed correctly by:",
+        "choices": [
+          "Rubbing the pad back and forth vigorously",
+          "Pressing a saturated pad 5\u201310 seconds, then pulling toward the free edge in one motion",
+          "Scraping with a metal pusher",
+          "Soaking nails in remover for 20 minutes"
+        ],
+        "answerIndex": 1,
+        "rationale": "Press-and-pull dissolves then lifts; rubbing grinds pigment into skin and cuticle.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Shaping is done on a dry nail before soaking because:",
+        "choices": [
+          "Dry nails are prettier",
+          "A wet, waterlogged plate files unevenly and splits more easily",
+          "The file lasts longer",
+          "Soaking is optional anyway"
+        ],
+        "answerIndex": 1,
+        "rationale": "Shape dry; soak after shaping, briefly.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The correct soak for cuticle softening is about:",
+        "choices": [
+          "15\u201320 minutes",
+          "3\u20135 minutes in warm water, fingertips only",
+          "30 seconds in hot water",
+          "As long as the client enjoys it"
+        ],
+        "answerIndex": 1,
+        "rationale": "3\u20135 minutes softens cuticle without waterlogging the plate.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Polish peels within two days of a manicure. The most likely step failure was:",
+        "choices": [
+          "Top coat brand",
+          "Lotion/oil left on the plate before base coat",
+          "Color choice",
+          "Massage length"
+        ],
+        "answerIndex": 1,
+        "rationale": "Plate prep \u2014 removing all oil/lotion before base coat \u2014 is the adhesion step most often skipped.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The three-stroke method is:",
+        "choices": [
+          "Three coats of color",
+          "Center stroke, then two side strokes, sealing the free edge",
+          "Three files used in order",
+          "Three minutes between coats"
+        ],
+        "answerIndex": 1,
+        "rationale": "Center + two sides + sealed edge gives even coverage and wear.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Two thin color coats beat one thick coat because thin coats:",
+        "choices": [
+          "Use less product",
+          "Dry harder and chip less",
+          "Look darker",
+          "Need no top coat"
+        ],
+        "answerIndex": 1,
+        "rationale": "Thick coats skin over and stay soft underneath; thin coats cure through.",
+        "type": "recall"
+      }
+    ]
+  }
+}

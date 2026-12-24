@@ -1,0 +1,185 @@
+{
+  "slug": "emt-07-checkpoint",
+  "moduleSlug": "emt-medical-emergencies",
+  "title": "Module 7 Checkpoint: Medical Emergencies",
+  "type": "checkpoint",
+  "durationMinutes": 300,
+  "hourCategory": "Medical Emergencies",
+  "objectives": [
+    "Demonstrate mastery of cardiac, respiratory, neurologic, metabolic, allergic, toxicologic, and environmental emergencies from Module 7.",
+    "Match the major medical emergencies to their signature presentations and first EMT actions.",
+    "Identify the EMT-reversible causes hidden inside mixed medical presentations and act on them in sequence."
+  ],
+  "keyTerms": [
+    {
+      "term": "STEMI",
+      "definition": "ST-elevation myocardial infarction \u2014 the 12-lead diagnosis that activates the catheterization lab; field notification starts the clock."
+    },
+    {
+      "term": "Orthopnea",
+      "definition": "Dyspnea when lying flat, relieved by sitting up \u2014 a signature of left heart failure, measured in pillows."
+    },
+    {
+      "term": "Febrile seizure",
+      "definition": "A seizure with fever in a child 6 months to 5 years, usually brief and self-limited; first or prolonged episodes are evaluated in hospital."
+    },
+    {
+      "term": "Biphasic reaction",
+      "definition": "Recurrence of anaphylaxis hours after apparent resolution \u2014 the reason every anaphylaxis patient is transported."
+    },
+    {
+      "term": "Melena",
+      "definition": "Black, tarry stool from digested blood \u2014 an upper GI bleeding sign."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint verifies Module 7, the largest module in the course. Expect pattern-matching under pressure: the chest pain that is a dissection, the wheeze that is failure, the stroke that is a glucose of 48, the headache that is carbon monoxide. Expect also the dose questions \u2014 aspirin, nitro checks, epinephrine, glucose \u2014 because medical emergencies are where the Module 5 formulary earns its keep. Work each case the way the course taught it: pattern first, reversible causes hunted, EMT interventions in sequence, destination and notification decided early.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A 59-year-old has 40 minutes of crushing chest pain, is pale and diaphoretic, BP 118/76. EMT care is:",
+        "choices": [
+          "Walk him to the unit, then aspirin",
+          "Rest, aspirin chewed, nitro assist with checks, AED at his side, early notification",
+          "Oxygen at 15 L/min regardless of saturation, then reassess in 30 minutes",
+          "Oral glucose first"
+        ],
+        "answerIndex": 1,
+        "rationale": "Classic ACS care: no exertion, early chewed aspirin, protocol nitro with safety checks, arrest readiness, early alert.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which patient most needs immediate assisted ventilation?",
+        "choices": [
+          "Asthmatic, speaking full sentences, SpO\u2082 95%",
+          "COPD patient, drowsy, rate falling to 8, SpO\u2082 91% on oxygen",
+          "Anxious patient, rate 28, tingling fingers, SpO\u2082 100%",
+          "Pneumonia patient, rate 22, SpO\u2082 93%"
+        ],
+        "answerIndex": 1,
+        "rationale": "Falling rate with drowsiness is ventilatory failure \u2014 the saturation is the last thing to go.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The Cincinnati stroke scale tests:",
+        "choices": [
+          "Grip strength, gait, pupils",
+          "Facial droop, arm drift, speech",
+          "Glucose, temperature, pressure",
+          "Balance only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Face, arm, speech \u2014 any one positive is a stroke alert (BE-FAST adds balance and eyes).",
+        "type": "recall"
+      },
+      {
+        "prompt": "A patient seizes for 7 continuous minutes. This is ___ and EMT priorities are ___:",
+        "choices": [
+          "A normal seizure; wait it out",
+          "Status epilepticus; oxygen, ventilatory support, ALS, rapid transport",
+          "A febrile seizure; cool the patient",
+          "Postictal state; give glucose by mouth"
+        ],
+        "answerIndex": 1,
+        "rationale": "Over 5 minutes = status epilepticus. Airway, oxygen, ALS benzodiazepines, speed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Glucose of 55 mg/dL, patient confused but swallowing well. Treatment:",
+        "choices": [
+          "Nothing by mouth ever in altered patients",
+          "15 g oral glucose and recheck in 10\u201315 minutes",
+          "His own insulin",
+          "Naloxone"
+        ],
+        "answerIndex": 1,
+        "rationale": "Conscious and swallowing = oral glucose territory. Recheck and repeat per protocol.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "After epinephrine, an anaphylaxis patient feels 'completely fine' and refuses transport. Your strongest argument is:",
+        "choices": [
+          "The hospital has better food",
+          "Biphasic reactions can recur hours later and kill; transport is required",
+          "The epinephrine will cause a heart attack",
+          "Refusal is illegal"
+        ],
+        "answerIndex": 1,
+        "rationale": "Biphasic recurrence is the evidence-based reason every anaphylaxis patient goes to hospital.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Pinpoint pupils, coma, and a respiratory rate of 4 indicate the ___ toxidrome; first action is ___:",
+        "choices": [
+          "Sympathomimetic; sedation",
+          "Opioid; ventilate with the BVM",
+          "Cholinergic; atropine by EMT",
+          "Anticholinergic; cooling"
+        ],
+        "answerIndex": 1,
+        "rationale": "Opioid triad. Ventilation precedes and accompanies naloxone.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Heat stroke is differentiated from heat exhaustion primarily by:",
+        "choices": [
+          "The amount of sweating",
+          "Altered mental status with core temperature above ~104\u00b0F",
+          "Muscle cramps",
+          "Nausea"
+        ],
+        "answerIndex": 1,
+        "rationale": "Mentation plus extreme temperature defines heat stroke \u2014 a cooling emergency.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Coffee-ground vomit and black tarry stools indicate:",
+        "choices": [
+          "Lower GI bleeding",
+          "Upper GI bleeding",
+          "Food poisoning",
+          "Liver failure only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Digested blood \u2014 coffee grounds and melena \u2014 marks an upper GI source.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A dialysis patient is severely dyspneic with crackles after missing two sessions. You should also remember:",
+        "choices": [
+          "Take BP on the fistula arm for accuracy",
+          "Never use the fistula arm for BP; ask when he last dialyzed; treat the pulmonary edema picture",
+          "Give oral fluids",
+          "Apply a tourniquet to the fistula"
+        ],
+        "answerIndex": 1,
+        "rationale": "Missed dialysis = fluid overload and potassium risk. The fistula arm is protected; history includes last dialysis.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "DKA's breathing pattern is:",
+        "choices": [
+          "Slow and shallow",
+          "Deep and rapid (Kussmaul) to blow off acid",
+          "Cheyne-Stokes",
+          "Apneic"
+        ],
+        "answerIndex": 1,
+        "rationale": "Kussmaul respirations compensate for metabolic acidosis by exhaling CO\u2082.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The 'E' in BE-FAST refers to:",
+        "choices": [
+          "Ears",
+          "Eyes \u2014 vision changes",
+          "Energy",
+          "Epigastrics"
+        ],
+        "answerIndex": 1,
+        "rationale": "BE-FAST: Balance, Eyes, Face, Arm, Speech, Time.",
+        "type": "recall"
+      }
+    ]
+  }
+}

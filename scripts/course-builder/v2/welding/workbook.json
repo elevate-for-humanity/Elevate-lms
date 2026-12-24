@@ -1,0 +1,1206 @@
+{
+  "title": "Welding Foundations Workbook v2",
+  "slug": "welding-workbook-v2",
+  "sections": [
+    {
+      "sectionNumber": 1,
+      "title": "OSHA Welding Safety Fundamentals and Shop Rules",
+      "unit": "Welding Safety & PPE (OSHA, Fumes, Electrical)",
+      "pdfPage": 1,
+      "lessonSlug": "welding-safety-01-osha-shop-fundamentals",
+      "teaching": "Welding safety is governed by specific, checkable numbers, not by confidence. OSHA's hot-work framework (29 CFR 1910 Subpart Q) sets the distances and times you will use daily: combustibles moved or shielded at 35 feet, a fire watch during the work and for 30 minutes after, cylinders chained upright with oxygen separated from fuel gas by 20 feet or a rated barrier, and confined-space entry only when oxygen reads 19.5–23.5% and flammables are under 10% of the LEL. In this program every booth follows the same sequence — inspect, clear, shield, permit, weld, watch — and every injury, flash burn, and near miss is reported the same shift. Learn the sequence as a habit now; on a job site it is what stands between a routine weld and a fire nobody saw starting on the other side of a wall.",
+      "prompts": {
+        "explain": "Explain, using the 35-foot rule and the far-side conduction hazard, why a welder must inspect the other side of a steel wall before welding a bracket on it, and name two things the fire watch does after the arc stops.",
+        "checklist": [
+          "Walk the booth and confirm no combustibles within 35 feet or shielded",
+          "Extinguisher present, charged, and inspected",
+          "Fire watch assigned and briefed on the 30-minute post-work watch",
+          "Cylinders chained upright with caps on idle bottles",
+          "Leads and hoses routed off walkways or ramped"
+        ],
+        "practice": "In the shop, lay out a mock hot-work zone: measure and mark a 35-foot radius from a booth, list every combustible inside it, and write the corrective action (move, shield, or fire watch) for each one. Have your instructor check the list.",
+        "scenario": "Your foreman says the crew is behind schedule and the fire watch can leave as soon as the last bead is laid because 'nothing has ever caught here.' Using the 30-minute rule and how smoldering fires behave, write the response you would give."
+      }
+    },
+    {
+      "sectionNumber": 2,
+      "title": "PPE: Helmets, Shade Numbers, Clothing, and Gloves",
+      "unit": "Welding Safety & PPE (OSHA, Fumes, Electrical)",
+      "pdfPage": 2,
+      "lessonSlug": "welding-safety-02-ppe-eye-face-protection",
+      "teaching": "PPE selection in welding is a table lookup, not a preference. OSHA 1910.133 Table I-2 ties minimum filter shade to process and amperage — shade 10 for SMAW and GMAW at 60–160A, shade 12 at 160–250A, shade 8 for GTAW under 60A, shade 5 for medium oxy-fuel cutting — and going darker than you can see through is its own hazard because it pulls your face into the fume plume. The rest of the kit follows the same logic: cotton, wool, or FR clothing because synthetics melt into skin; leather gauntlets for stick and flux-core, lighter gloves for TIG dexterity; pants over boot tops with no cuffs to catch slag; and a two-minute inspection — lens held to the light, cover lens clear, gloves flexed — before every shift. Screens protect everyone else in the shop, and the 'Cover!' call protects the person walking past your booth.",
+      "prompts": {
+        "explain": "Explain why the minimum shade for SMAW rises from 10 to 12 to 14 as amperage climbs from 60–160A to 250–550A, and describe the hazard created by choosing a shade far darker than the table requires.",
+        "checklist": [
+          "Helmet lens checked against light for cracks and edge leaks",
+          "Cover lens clear and free of spatter pits",
+          "Correct shade selected for today's process and amperage",
+          "Gloves flexed and checked for holes; correct glove type for the process",
+          "No synthetics, no pant cuffs, pockets emptied of lighters"
+        ],
+        "practice": "Set up three stations — SMAW at 200A, GTAW at 90A, oxy-fuel cutting 2-inch plate — and for each, write the minimum shade, glove type, and one clothing check. Compare your answers against the OSHA table posted in the booth.",
+        "scenario": "A classmate says his shade-14 lens 'must be safest' for 90-amp TIG work and complains he cannot see the puddle and keeps leaning closer to the joint. Explain the two problems with his setup and what shade the table calls for."
+      }
+    },
+    {
+      "sectionNumber": 3,
+      "title": "Welding Fumes, Ventilation, and Respiratory Protection",
+      "unit": "Welding Safety & PPE (OSHA, Fumes, Electrical)",
+      "pdfPage": 3,
+      "lessonSlug": "welding-safety-03-fumes-ventilation-respiratory",
+      "teaching": "Fume control is a hierarchy you operate, not a poster you read. Know your metals: mild steel gives iron oxide and manganese (nervous-system toxin, ACGIH respirable TLV 0.02 mg/m³); stainless adds hexavalent chromium under its own OSHA standard (PEL 5 µg/m³); galvanized steel gives zinc oxide and metal fume fever; and coatings or chlorinated degreaser residue can be worse than any of them — arc UV turns chlorinated vapor into phosgene. Your controls, in order: strip or test unknown coatings, position the extraction arm 12–18 inches from the arc so fume moves away from your face at 100 feet per minute or better, keep your head out of the rising plume, and use a fit-tested P100 respirator when the task requires one under 1910.134. If the extraction stops, the arc stops.",
+      "prompts": {
+        "explain": "Explain why two welders doing the same SMAW procedure — one on mild steel, one on stainless — face different exposure limits and monitoring requirements, naming the contaminant that drives the difference.",
+        "checklist": [
+          "Extraction arm positioned 12–18 inches from the arc, flow verified",
+          "Base metal and coating identified before striking an arc",
+          "Coatings stripped back at least 4 inches from the weld zone when required",
+          "Respirator fit-checked; no facial hair breaking the seal",
+          "Head position planned to stay out of the fume plume"
+        ],
+        "practice": "In your booth, position the extraction arm for a flat-plate weld, then use a strip of tissue or the shop's smoke tube to trace where the fume actually travels. Adjust the arm until the plume is captured without crossing your breathing zone, and record the final distance from the arc.",
+        "scenario": "A coworker strips galvanized brackets all week and jokes about 'Monday fever' — chills and aches after every shift. Explain what is happening to him, why the pattern repeats weekly, and the two controls that should change."
+      }
+    },
+    {
+      "sectionNumber": 4,
+      "title": "Electrical Safety, Grounding, and Fire Prevention in the Booth",
+      "unit": "Welding Safety & PPE (OSHA, Fumes, Electrical)",
+      "pdfPage": 4,
+      "lessonSlug": "welding-safety-04-electrical-fire",
+      "teaching": "Electrical safety in welding comes down to controlling the return path and respecting open-circuit voltage. A stick machine sits at 50–80 volts with no arc struck, and wet skin can pass lethal current at a fraction of that — so holders and cables are inspected, taped splices are rejected, gloves and clothing stay dry, and in wet or conductive confined work you use a voltage-reduction device with an attendant at the disconnect. The work lead clamps to clean, bright metal on the part itself, close to the weld: return current that wanders through chains, bearings, or building steel arcs at every poor contact and damages whatever it crosses. Duty cycle (60% at 250A means 6 minutes in 10) protects the machine's insulation, which is tomorrow's shock protection. And when something does burn, class decides the agent — ABC dry chemical or CO₂ for the Class C electrical fires a booth can produce, PASS technique, back to the exit.",
+      "prompts": {
+        "explain": "Explain why a welder can be electrocuted by a machine 'that is only at 70 volts,' covering skin resistance when wet and where the current path runs, and name two controls this program uses for wet or conductive confined work.",
+        "checklist": [
+          "Stinger insulation and cables inspected; no taped splices in service",
+          "Work lead clamped to clean bright metal on the part, close to the weld",
+          "Gloves and clothing dry; dry standing surface on conductive decks",
+          "Duty cycle for today's amperage known before starting",
+          "Correct extinguisher class identified and within reach"
+        ],
+        "practice": "Trace the full welding circuit in your booth from machine terminal to electrode and back: list every connection, clean and re-seat the work-lead clamp on bright metal, and write down the machine's duty cycle at the amperage you will run today.",
+        "scenario": "You find a coworker has clamped the work lead to a chain hoist because the part is 'too awkward to reach,' and current is returning through the chain. Explain the specific failure that could happen later under load, and how you would re-rig the return path."
+      }
+    },
+    {
+      "sectionNumber": 5,
+      "title": "Simulation: OSHA Hazard Inspection Lab",
+      "unit": "Welding Safety & PPE (OSHA, Fumes, Electrical)",
+      "pdfPage": 5,
+      "lessonSlug": "welding-safety-05-osha-hazard-inspection-sim",
+      "teaching": "Hazard inspection is a skill with a method: scan overhead, eye level, floor, then storage, in that order every time, so you find the hazard you were not expecting. Each finding gets classified — imminent danger stops work on the spot under your stop-work authority, serious items are corrected before the next arc, and housekeeping items are logged and fixed the same shift — and each finding names the rule it breaks, from cylinder separation under 1910.253(b)(4) to confined-space oxygen limits. The simulation you just ran compressed a shop's worth of these decisions into one exercise; the habit it is building is the one that matters on the job, where the 'findings' are a frayed stinger, a parked extraction arm, and a fire watch that quietly left early. Verify fixes by re-inspecting them, and log near misses with the same seriousness as injuries — they are the same event with a luckier ending.",
+      "prompts": {
+        "explain": "Explain the difference between an imminent-danger finding and a serious finding using one welding-shop example of each, and state exactly what stop-work authority lets any worker do about the first kind.",
+        "checklist": [
+          "Scan completed in order: overhead, eye level, floor, storage",
+          "Every finding classified: imminent danger / serious / housekeeping",
+          "Rule or standard named for each finding",
+          "Imminent dangers stopped before any other work continued",
+          "Corrections verified by re-inspection, near misses logged"
+        ],
+        "practice": "Do a real walk-through inspection of the training shop with the module checklist: record at least five findings with their classifications and the rule each one traces to, then verify one correction by re-inspecting it.",
+        "scenario": "Your inspection finds the fire watch left 10 minutes into the 30-minute post-work watch because 'the metal looked cold.' Classify the finding, state the rule, and write what you would say and log."
+      }
+    },
+    {
+      "sectionNumber": 6,
+      "title": "Supervised Shop Lab: Safety Practicum and Booth Qualification",
+      "unit": "Welding Safety & PPE (OSHA, Fumes, Electrical)",
+      "pdfPage": 6,
+      "lessonSlug": "welding-safety-06-supervised-shop-safety-practicum",
+      "teaching": "The safety practicum converts the module's rules into observed, signed-off performance — the only form in which safety competence counts in this program. You built a compliant booth from an empty bay (35-foot clearance, extraction placed, extinguisher staged, cylinders chained), qualified on PPE by selecting shades from the OSHA table for two process/amperage pairs and rejecting planted defective gear, ran a machine pre-use inspection that caught and tagged a planted electrical defect, and stood a real fire watch through the full 30-minute post-work period to permit close-out. None of this is completable online: the instructor's sign-off is the record, and a missed imminent-danger item repeats the station. That standard mirrors the job site, where the same miss is not a repeat station but an injury report.",
+      "prompts": {
+        "explain": "Explain why this program requires instructor sign-off rather than self-reported completion for lab safety stations, using the frayed-stinger defect as your example of what self-reporting would miss.",
+        "checklist": [
+          "Booth built to checklist and re-inspected after corrections",
+          "PPE selected from the shade table for both assigned processes",
+          "All planted defects found, removed from service, and tagged",
+          "Full fire watch served including 30-minute post-work period",
+          "Permit closed out and booth returned to housekeeping standard"
+        ],
+        "practice": "Write your personal pre-shift routine — the exact order in which you will inspect PPE, machine, leads, booth, and ventilation — based on the station sequence you performed, in the order you actually did it.",
+        "scenario": "A classmate argues the practicum is 'just safety theater' because he has welded at home for years without a permit or fire watch. Write the response that connects two practicum stations to specific incidents they exist to prevent."
+      }
+    },
+    {
+      "sectionNumber": 7,
+      "title": "Checkpoint: Welding Safety & PPE",
+      "unit": "Welding Safety & PPE (OSHA, Fumes, Electrical)",
+      "pdfPage": 7,
+      "lessonSlug": "welding-safety-checkpoint",
+      "teaching": "This checkpoint verified the safety numbers and judgments that gate every later module: 35 feet and 30 minutes for hot work, shade by process and amperage from the OSHA table, hexavalent chromium and manganese as the fume hazards that drive ventilation, extraction at 100 feet per minute away from the breathing zone, duty-cycle arithmetic, cylinder separation, and the classification of hazards into stop-work, correct-before-welding, and log-and-fix. If any question exposed a gap, the remediation path points at the exact lesson — use it before the SMAW lab, where these rules stop being test answers and become the conditions of your first real arc. Safety knowledge in this program is not a hurdle before the real course; it is the first trade skill, assessed like one.",
+      "prompts": {
+        "explain": "Explain which single checkpoint topic you would drill into a brand-new hire first — the 35-foot/30-minute hot-work pair, shade selection, or fume control — and defend the choice with the injury each one prevents.",
+        "checklist": [
+          "Can state the 35-foot and 30-minute rules without notes",
+          "Can read a shade from the OSHA table for any process/amperage pair",
+          "Can name the fume hazard for mild steel, stainless, and galvanized work",
+          "Can compute duty-cycle minutes for any rating",
+          "Can classify a hazard as imminent danger, serious, or housekeeping"
+        ],
+        "practice": "Write out, from memory, the complete pre-arc safety sequence for your booth in numbered steps; then compare it line by line against the module lessons and note anything you missed.",
+        "scenario": "On a checkpoint re-attempt, a student misses the confined-space oxygen question twice, answering 'close enough' both times. Explain why the instructor treats this specific miss differently from a missed shade number."
+      }
+    },
+    {
+      "sectionNumber": 8,
+      "title": "Print Reading: Lines, Views, Dimensions, and Tolerances",
+      "unit": "Blueprint Reading, Weld Symbols & Metallurgy Basics",
+      "pdfPage": 8,
+      "lessonSlug": "welding-blueprint-01-print-reading",
+      "teaching": "Print reading is the welder's literacy. This lesson covered the line alphabet (object, hidden, center, dimension, section, break, phantom), how orthographic views transfer features between front, top, and side, and the discipline of starting every print at the title block — part name, scale, material, general tolerance, revision — before studying welds. The arithmetic is daily bread: fractions to decimals (3/16 = 0.1875), feet-inches to decimal inches (2'-7 3/8 in. = 31.375 in.), and layout chains like a hole pattern landing at 2.25 + 3 × 4.75 = 16.5 inches. Tolerances are contractual: ±1/16 means a part 1/8 over is rework, not 'close.' Every fabrication and fit-up lesson later in this program assumes you can pull exact numbers off a sheet and trust — but verify — them.",
+      "prompts": {
+        "explain": "Explain how a hidden line and a center line each change what you do at fit-up, using a bolted flange plate as your example, and state where on the print you confirm the hole size before drilling.",
+        "checklist": [
+          "Title block read first: part, scale, material, tolerance note, revision",
+          "Views identified and features traced between them",
+          "Fractions converted to decimals without a chart",
+          "Layout chain arithmetic double-checked before cutting",
+          "General tolerance applied to every untoleranced dimension"
+        ],
+        "practice": "Take a shop print (or the sample in the booth) and write out: the material and thickness of each part, the three most important dimensions with their tolerances, and one layout chain computed two different ways to check yourself.",
+        "scenario": "A print shows a gusset at 6 1/16 in. long; your cut piece measures 6 3/16 in. The general tolerance is ±1/16. A coworker says 'one sixteenth over the tolerance, nobody will measure.' Give the disposition and the reason tolerance discipline matters at fit-up."
+      }
+    },
+    {
+      "sectionNumber": 9,
+      "title": "Weld Symbols: AWS A2.4 Reading and Application",
+      "unit": "Blueprint Reading, Weld Symbols & Metallurgy Basics",
+      "pdfPage": 9,
+      "lessonSlug": "welding-blueprint-02-weld-symbols",
+      "teaching": "Weld symbols compress an entire joint instruction into a few marks, and every mark has a fixed meaning under AWS A2.4. The reference line divides the world: below it is the arrow side, above it the other side. The fillet triangle's vertical leg always sits left; size goes left of the symbol, length (or length-pitch like 4-12, meaning 4-inch segments on 12-inch centers) goes right; no length means full-length. Groove symbols carry their geometry inside the symbol — root opening in the opening, angle alongside, depth to the left — and supplementary marks add the weld-all-around circle, the field-weld flag, contour, and finish letters, while the tail carries process and WPS references. The expensive errors are positional: a weld built on the wrong side, or a bevel cut on the wrong member because the broken arrow was ignored. When symbol and steel disagree, the welder stops and resolves it before striking an arc.",
+      "prompts": {
+        "explain": "Explain the arrow side / other side convention to a new hire using a double-fillet T-joint, and describe exactly what the two triangles' positions on the reference line instruct.",
+        "checklist": [
+          "Reference line, arrow, and tail identified on any symbol",
+          "Arrow side vs. other side determined before layout",
+          "Fillet size read from the left, length-pitch from the right",
+          "Field-weld flag and all-around circle recognized",
+          "Broken-arrow member identified for bevel preparations"
+        ],
+        "practice": "Draw (or copy from the booth chart) six symbols — continuous fillet, intermittent fillet, single-V groove with root opening, bevel groove with broken arrow, fillet with flush contour and grind finish, and a field weld — and write the full plain-language instruction each one gives.",
+        "scenario": "A print shows a 1/4 fillet symbol above the reference line only, but the fitter has tacked the joint expecting the weld on the arrow side where access is easy. The far side is awkward to reach. What do you do, and what does the symbol actually require?"
+      }
+    },
+    {
+      "sectionNumber": 10,
+      "title": "Joint Designs, Terminology, and Weld Anatomy",
+      "unit": "Blueprint Reading, Weld Symbols & Metallurgy Basics",
+      "pdfPage": 10,
+      "lessonSlug": "welding-blueprint-03-joint-designs",
+      "teaching": "Joint design is where print reading becomes metal. The five joints — butt, tee, lap, corner, edge — host groove, fillet, and plug welds, and the anatomy terms are inspection language: root, toe, face, leg, and the throat, which at 0.707 × leg is the dimension that actually carries load (a 3/8 fillet = 0.265 throat). Preparation follows thickness and access: square grooves to about 1/4 inch, single-V or bevel through mid-thickness, double-V past roughly 3/4 inch to halve weld metal and balance shrinkage, U and J where volume savings justify machining. Groove angle, root face, and root opening work as a system — the standard SMAW single-V package on 3/8 plate (60° included angle, 1/16–1/8 root face, 1/16–3/32 opening) exists because changing any one value breaks the others. Positions 1–4 with G/F suffixes, and 5G/6G for pipe, name every orientation you will train and test in.",
+      "prompts": {
+        "explain": "Explain why an inspector gauges fillet legs but calculates strength from the throat, and compute the throat of a 5/16-in. equal-leg fillet as part of your answer.",
+        "checklist": [
+          "Five joint types identified on sight",
+          "Root, toe, face, leg, and throat pointed out on a real weld",
+          "Throat computed as 0.707 × leg without a chart",
+          "Preparation matched to thickness for three given plates",
+          "Position designations 1G–4G, 5G, 6G stated correctly"
+        ],
+        "practice": "Collect or sketch one example of each joint type from the shop's sample rack; for each, record the joint, the weld type, and measure and record a fillet leg and its computed throat where applicable.",
+        "scenario": "A fitter preps a 1-in. plate butt joint as a single-V from one side 'to save time.' Explain the two costs of that choice — weld-metal volume/distortion and access/fusion — and what preparation you would specify instead."
+      }
+    },
+    {
+      "sectionNumber": 11,
+      "title": "Metallurgy Basics: Steel, the Heat-Affected Zone, and Cracking",
+      "unit": "Blueprint Reading, Weld Symbols & Metallurgy Basics",
+      "pdfPage": 11,
+      "lessonSlug": "welding-blueprint-04-metallurgy-basics",
+      "teaching": "Metallurgy explains the 'why' behind half the rules in this program. The heat-affected zone — base metal that never melted but was heated past transformation — can cool into hard, brittle martensite and become the most crack-prone part of the joint. Carbon equivalent (CE = C + Mn/6 + (Cr+Mo+V)/5 + (Ni+Cu)/15) predicts that risk from chemistry: below about 0.40 steel welds readily, 0.40–0.60 calls for preheat and low-hydrogen practice, above 0.60 demands a qualified procedure. Hydrogen-induced cracking needs hydrogen, a hard microstructure, and restraint stress together — and it is delayed up to 48 hours, which is why damp electrodes, skipped preheat, and rigid thick joints are treated as one combined hazard, and why critical inspection waits. Identify the metal before you weld it; unknown steel treated as A36 is how HAZ cracks get built in.",
+      "prompts": {
+        "explain": "Explain the three-legged stool of hydrogen-induced cracking and name the specific shop control that removes each leg, including where electrode storage (Module 3) fits in.",
+        "checklist": [
+          "HAZ located and described on a cross-section sketch",
+          "CE computed correctly for a given chemistry",
+          "Preheat band chosen from a CE value",
+          "Three HIC conditions and their controls listed",
+          "Interpass temperature purpose stated for stainless vs. carbon steel"
+        ],
+        "practice": "Using the mill certs in the shop (or the samples provided), compute the CE of two steels on the rack, state the welding precautions each requires, and record both on the material tags.",
+        "scenario": "A welder skips preheat on a CE 0.55 shaft repair because 'it's just a small weld,' using E7018 from an open can that sat out all weekend. Count the HIC legs he has assembled and predict when the crack will likely appear."
+      }
+    },
+    {
+      "sectionNumber": 12,
+      "title": "Shop Math for Prints: Measurement, Layout, and Material Estimating",
+      "unit": "Blueprint Reading, Weld Symbols & Metallurgy Basics",
+      "pdfPage": 12,
+      "lessonSlug": "welding-blueprint-05-shop-math-prints",
+      "teaching": "Four calculations run a welder's day: closing a layout chain against the overall dimension before cutting (3 + 5.5 + 5.5 + 4 must equal the 18-inch overall), plate weight at 40.8 lb per square foot per inch of thickness (a 4×8 sheet of 3/8 plate is about 490 lb — a rigging decision, not trivia), weld metal from fillet area (½ × leg², so a 1/4 fillet deposits about 0.107 lb per foot), and consumables from efficiency (SMAW deposits roughly 65% of electrode weight, the rest is stub and spatter). Kerf and a 5–10% scrap allowance finish the estimate. These numbers decide material orders, crane calls, and job bids; the habit being built is to run them on paper first and check them a second way, because steel is unforgiving of arithmetic done after the cut.",
+      "prompts": {
+        "explain": "Explain why chained dimensions must always be closed against the overall dimension, and describe the two different failures (misread print vs. print error) the check can reveal.",
+        "checklist": [
+          "Layout chains closed against overall dimensions",
+          "Plate weight computed with the 40.8 factor",
+          "Fillet weld metal estimated from ½ × leg²",
+          "Electrode order adjusted for process efficiency",
+          "Kerf and scrap allowance included in cut lists"
+        ],
+        "practice": "Estimate the material for a 24 × 36 in. tabletop of 1/4-in. plate with four 30-in. legs of 2×2×1/4 angle: compute plate weight, angle weight, total with 10% scrap, and the deposited weld metal for the leg fillets (1/4 in., 8 in. of weld per leg).",
+        "scenario": "An estimator forgets kerf on a run of twenty 12-in. parts cut separately with a 1/8-in. kerf torch. How much short is the last part's stock, and how does nesting parts on shared cut lines change the answer?"
+      }
+    },
+    {
+      "sectionNumber": 13,
+      "title": "Supervised Shop Lab: Print-to-Part Layout and Fit-Up",
+      "unit": "Blueprint Reading, Weld Symbols & Metallurgy Basics",
+      "pdfPage": 13,
+      "lessonSlug": "welding-blueprint-06-supervised-print-to-part-lab",
+      "teaching": "This lab fused the module into one supervised performance: read the print and its symbols aloud, close the math, lay out the steel, cut and bevel it, fit it to ±1/16 with a verified root opening, and read every dimension back against the print — with an instructor gate between stages, because an error caught at layout costs minutes and the same error caught after welding costs the part. The assembly you fitted is the one you will weld in the process labs, which is deliberate: fit-up quality decides weld quality before the arc is ever struck. Diagonal checks for squareness, shim-verified root openings, and sound tacks are not lab rituals; they are the production habits that separate weldments that pass inspection from weldments that get cut apart.",
+      "prompts": {
+        "explain": "Explain the stage-gate logic of this lab — why symbol reading, math, and layout are each verified before the next stage begins — using the cost difference between a layout error and a welded error.",
+        "checklist": [
+          "All weld symbols read aloud correctly in plain language",
+          "Cut list closed against overall dimensions and initialed",
+          "Layout verified (square, diagonals, center punches) before cutting",
+          "Groove angle, root face, and root opening measured, not eyeballed",
+          "Final dimensional read-back completed and assembly tagged"
+        ],
+        "practice": "Write the fit-up inspection you will perform on any joint handed to you from now on: the five measurements you will take, the tool for each, and the tolerance you will hold them to.",
+        "scenario": "In the lab, a student's fit-up passed every linear dimension but the frame rocked on the table and one diagonal was 3/16 longer than the other. Explain what the diagonal check caught that the tape measurements did not."
+      }
+    },
+    {
+      "sectionNumber": 14,
+      "title": "Checkpoint: Blueprint Reading, Symbols & Metallurgy",
+      "unit": "Blueprint Reading, Weld Symbols & Metallurgy Basics",
+      "pdfPage": 14,
+      "lessonSlug": "welding-blueprint-checkpoint",
+      "teaching": "This checkpoint verified the reading and reasoning layer of the trade: print lines and views, conversions and layout chains that close, the full A2.4 symbol grammar (side, size, length-pitch, contour, tail), joint anatomy with throat = 0.707 × leg, preparation matched to thickness, weight and weld-metal arithmetic, and the metallurgy of carbon equivalent, preheat bands, and three-condition hydrogen cracking. These are the skills that decide whether the welds in the coming process modules are the welds the print ordered. Any miss routes back to its lesson for remediation — symbol and CE errors in particular are not allowed to ride forward, because in the shop they become wrong joints and cracked HAZs rather than wrong answers.",
+      "prompts": {
+        "explain": "Explain which checkpoint topic — symbols, layout math, or carbon equivalent — carries the highest cost when gotten wrong in production, and support the ranking with the failure each error produces.",
+        "checklist": [
+          "Conversions and chain math done without a chart",
+          "Complete symbols decoded including side and pitch",
+          "Throat computed for any equal-leg fillet",
+          "Preparation selected correctly for a given thickness",
+          "CE band and its precautions stated for a given value"
+        ],
+        "practice": "From memory, write the full plain-language reading of this symbol set: a 3/8 fillet below the line marked 2-6, a single-V groove above the line with 1/8 root opening, and a tail reading 'TYP — WPS-04.' Then check yourself against the A2.4 chart.",
+        "scenario": "A student passes the checkpoint but confesses he still guesses arrow side vs. other side 'by feel.' Explain why the instructor holds his lab sign-off until that specific skill is demonstrated, even with a passing score."
+      }
+    },
+    {
+      "sectionNumber": 15,
+      "title": "SMAW Principles: Arc, Machines, and Polarity",
+      "unit": "SMAW (Stick) Theory & Lab",
+      "pdfPage": 15,
+      "lessonSlug": "welding-smaw-01-principles-machines-polarity",
+      "teaching": "SMAW works because the flux coating is a chemical system, not a wrapper: it generates shielding gas, lays a slag blanket that protects and shapes the cooling bead, deoxidizes the puddle, and stabilizes the arc — which is why a bead that sheds its own slag usually ran right. Polarity decides where the heat goes: DCEP for deep penetration and E7018, DCEN for shallow penetration on thin stock, AC as the cure for magnetic arc blow (after shortening the arc and moving the work lead). The welder's controls are CLAP — current, arc length (≈ core diameter), angle (10–15° drag), and pace — and the machine type matters: constant-current for stick and TIG, constant-voltage for wire feed. Setup is a fixed sequence ending with a test plate, because two minutes on scrap is cheaper than one bad joint.",
+      "prompts": {
+        "explain": "Explain the four jobs of the flux coating and connect each one to a defect that appears when that job fails (for example, what shows up when shielding fails).",
+        "checklist": [
+          "Polarity confirmed for the electrode in use",
+          "Work lead on clean metal near the joint",
+          "Amperage set inside the electrode's published range",
+          "Arc length held at core diameter on the test plate",
+          "Test bead run and read before touching the joint"
+        ],
+        "practice": "On a test plate, run three beads with E7018 1/8 in. at 90A, 120A, and 150A on DCEP; record bead width, slag release, and spatter for each, and state which setting you would carry to a joint and why.",
+        "scenario": "A classmate's DC welds keep veering off the joint line near the ends of long seams, leaving one side unfused. Diagnose the phenomenon and give him the ordered list of fixes you would try before changing electrodes."
+      }
+    },
+    {
+      "sectionNumber": 16,
+      "title": "Electrodes: AWS Classification, Selection, and Storage",
+      "unit": "SMAW (Stick) Theory & Lab",
+      "pdfPage": 16,
+      "lessonSlug": "welding-smaw-02-electrodes-selection-storage",
+      "teaching": "The electrode stamp is a specification: E7018 reads electrode, 70,000 psi tensile, all positions, low-hydrogen iron-powder coating for AC/DCEP — with suffixes adding impact toughness and hydrogen limits like H4. Selection follows the joint: E6010's digging, fast-freeze arc for open roots and pipe; E7018's dense low-hydrogen metal for structural code work; E6011 when only AC is available; E6013's soft arc for sheet; heavy iron-powder rods for flat production fillets. Diameter follows thickness and position — vertical and overhead cap at 5/32 inch because gravity caps puddle size. And E7018's low-hydrogen promise survives only with storage discipline: sealed cans, a 250–300°F holding oven, roughly 4-hour floor exposure, and manufacturer rebake or scrap after moisture exposure. The rod oven is a metallurgy control, not a cupboard.",
+      "prompts": {
+        "explain": "Explain, digit by digit, what E7018-1 H4 promises that plain E6010 does not, and name the two job situations in this program where each rod is the correct first choice.",
+        "checklist": [
+          "Electrode classification decoded before striking an arc",
+          "Diameter checked against member thickness and position",
+          "E7018 drawn from the holding oven, not the bench",
+          "Exposure time of low-hydrogen rods tracked",
+          "E6010 stored cool/dry, never in the hot oven"
+        ],
+        "practice": "Inventory the shop's electrode stock: list each classification present, decode it in writing, note its storage location and condition, and flag anything stored wrong with the corrective action.",
+        "scenario": "A foreman hands you E7018 that 'only got a little damp' for a CE 0.55 repair and says rebaking wastes an hour. Walk through what you do and the metallurgical reason, referencing hydrogen cracking's three conditions."
+      }
+    },
+    {
+      "sectionNumber": 17,
+      "title": "Amperage Settings: Worked Examples and Bead Reading",
+      "unit": "SMAW (Stick) Theory & Lab",
+      "pdfPage": 17,
+      "lessonSlug": "welding-smaw-03-amperage-settings-worked",
+      "teaching": "Amperage is chosen from the electrode's published range — E7018 1/8 in. at 90–150A is this program's reference setting — bracketed by the 30–40A-per-1/32-in. rule of thumb and then proven on a test plate. The bead reports the setting honestly: narrow, ropey, and high-crowned with trapped slag means cold (add about 10A); wide and flat with undercut toes and heavy spatter means hot (drop 10A). Adjust one variable at a time in 10-amp steps, derate 10–15% for vertical and overhead work, and read the puddle live — oval, wetting the toes, with a steady keyhole on open roots. The final settings go on the coupon log every time. Settings discipline is what makes your tenth coupon match your first, and it is the habit every later process module reuses with voltage and wire-feed speed in place of amperage.",
+      "prompts": {
+        "explain": "Explain how you would arrive at a starting amperage for E6010 5/32 in. using both the rule of thumb and the published range, and state the first bead symptom that would make you move up or down by 10A.",
+        "checklist": [
+          "Starting amperage taken from the published range for rod and diameter",
+          "Test bead run and read before welding the joint",
+          "Adjustments made one variable at a time, ~10A steps",
+          "Position derating applied for vertical/overhead",
+          "Final settings recorded on the coupon log"
+        ],
+        "practice": "Run the three-bead comparison on 3/8 plate (E7018 1/8 at 95A, 125A, 150A), photograph or sketch each bead profile, label the defects in the cold and hot beads, and record your chosen production setting.",
+        "scenario": "A student's vertical-up fillet keeps sagging and undercutting even at the flat-position setting that 'worked yesterday.' Explain which variable changed (position), the direction and size of the correction, and why the flat setting was never the right reference."
+      }
+    },
+    {
+      "sectionNumber": 18,
+      "title": "SMAW Technique: Stringers, Weaves, and Flat/Horizontal Joints",
+      "unit": "SMAW (Stick) Theory & Lab",
+      "pdfPage": 18,
+      "lessonSlug": "welding-smaw-04-technique-flat-horizontal",
+      "teaching": "SMAW technique is four variables held steady: arc length at core diameter, 10–15° of drag ('if there's slag, you drag'), a work angle that bisects the joint, and travel speed that keeps the puddle an honest oval. Stringers are the foundation — ten in a row within 1/16 inch of width is this program's flat-plate standard — and weaving is a limited tool: pause at the toes, cross the middle quickly, and stay near 3× core diameter wide, stacking stringers when in doubt. Multi-pass joints are sequenced (root centered, then low, then high on a three-pass fillet), and between every pass the slag comes off to bright metal, because buried slag is a defect you are choosing to hide. Horizontal work adds gravity: aim slightly up, stack from the bottom, and guard the top toe, where undercut lives.",
+      "prompts": {
+        "explain": "Explain why 'if there's slag, you drag' is a physics rule rather than a slogan — what happens to the slag and the shielding when a SMAW electrode is pushed instead of dragged.",
+        "checklist": [
+          "Arc length held at core diameter through the full bead",
+          "Drag angle 10–15°; work angle bisecting the joint",
+          "Weave width within ~3× core diameter, pauses at the toes",
+          "Every pass chipped and brushed to bright metal",
+          "Horizontal beads stacked bottom-up, top toe checked"
+        ],
+        "practice": "Run a pad of ten stringers with 1/8 E7018 at your Module 3 setting; measure each bead's width, record the spread, chip and inspect the toes, and note the two corrections that tightened your consistency most.",
+        "scenario": "A student's three-pass fillet fails a bend test with a dark line of inclusion between pass one and two, though the surface looked perfect. Reconstruct the most likely technique error and the exact point in the sequence where it happened."
+      }
+    },
+    {
+      "sectionNumber": 19,
+      "title": "Supervised Shop Lab: SMAW Flat and Horizontal Coupons",
+      "unit": "SMAW (Stick) Theory & Lab",
+      "pdfPage": 19,
+      "lessonSlug": "welding-smaw-05-supervised-lab-flat-horizontal",
+      "teaching": "This lab turned SMAW theory into inspected evidence: bead plates to a width-consistency standard, 1F fillets gauged for leg size, a 1G V-groove with a controlled root, and the horizontal pair (2F/2G) where gravity starts charging rent. Every coupon carries a log — electrode, storage, polarity, amperage per pass, cleaning, result — because a coupon without a record is scrap, and every failure was cut open and diagnosed in writing rather than discarded. The visual standard you were held to (no cracks at any size, undercut ≤1/32 inch, reinforcement ≤1/8 inch, legs within −0/+1/16) is the same standard Module 8 formalizes from AWS D1.1. Keep the log habit sacred: in production, your settings record is what separates a welder's opinion from a welder's evidence.",
+      "prompts": {
+        "explain": "Explain why the coupon log is treated as part of the weld itself in this program — what questions can a complete log answer six months later that the coupon alone cannot?",
+        "checklist": [
+          "Every coupon logged with electrode, polarity, and amperage per pass",
+          "Interpass cleaning verified between passes",
+          "Fillet legs checked with a gauge, not by eye",
+          "Failed coupons cut, diagnosed, and documented",
+          "Instructor sign-off obtained per coupon series"
+        ],
+        "practice": "Review your coupon log for this lab and write a one-page self-assessment: your most repeated defect, the setting or technique variable behind it, and the specific drill you will run in the next lab to correct it.",
+        "scenario": "Two students weld identical 1G coupons; one's log shows amperage drifting from 125A to 145A across fill passes with no note, the other's shows a deliberate 10A increase with a bead observation. Explain what each log tells an instructor about the welder behind it."
+      }
+    },
+    {
+      "sectionNumber": 20,
+      "title": "SMAW Technique: Vertical-Up and Overhead Positions",
+      "unit": "SMAW (Stick) Theory & Lab",
+      "pdfPage": 20,
+      "lessonSlug": "welding-smaw-06-technique-vertical-overhead",
+      "teaching": "Vertical and overhead welding are the same physics with gravity collecting a tax. Vertical-up pays it with the shelf technique — small weaves or stringers frozen into ledges, pauses at the toes, amperage 10–15% under flat (1/8 E7018 at 100–120A) — while vertical-down, for all its speed, buries slag and skims penetration and is barred from structural code work unless a WPS names it. Overhead pays with surface tension alone: low-end amperage, the shortest arc you can hold, stringers instead of weaves, and your body beside the drip line in full leathers. Crater discipline tightens out of position because shrinkage cracks form where puddles end unfed. The through-line of this lesson: when the puddle misbehaves, shrink it — less heat, tighter pattern, shorter arc — in that order, before changing anything else.",
+      "prompts": {
+        "explain": "Explain the shelf technique in vertical-up welding — how frozen metal supports liquid metal — and why the same geometry makes vertical-down prone to slag inclusions even when the surface looks acceptable.",
+        "checklist": [
+          "Amperage derated 10–15% from flat settings",
+          "Weave pauses at the toes, quick across the center",
+          "Arc kept short; puddle kept small and teardrop-shaped",
+          "Overhead body positioned beside the drip line, full leathers",
+          "Every crater filled or ground before restart"
+        ],
+        "practice": "On a vertical plate, run three E7018 stringers at 100A, 110A, and 120A; record sag, toe fill, and profile for each, and select your vertical setting with the reasoning written out.",
+        "scenario": "A student insists on welding a structural T-joint vertical-down 'because it looks smoother and it's twice as fast.' Give the two metallurgical/mechanical objections and state the only circumstance in which downhill is legitimate."
+      }
+    },
+    {
+      "sectionNumber": 21,
+      "title": "Supervised Shop Lab: SMAW Vertical, Overhead, and Pipe Introduction",
+      "unit": "SMAW (Stick) Theory & Lab",
+      "pdfPage": 21,
+      "lessonSlug": "welding-smaw-07-supervised-lab-vertical-overhead-pipe",
+      "teaching": "This 40-hour lab is where SMAW becomes a trade skill instead of a topic: vertical-up fillets and grooves built on the shelf technique, overhead coupons welded on surface tension and discipline, an E6010 open root with a controlled keyhole, and a full-circumference 5G pipe coupon that strings every position into one joint. The standards did not soften for position — same visual criteria, same logs, plus root quality judged from inside the pipe. Instructor stops mid-pass are the method, not a verdict; each correction is logged with what changed. Note the honest boundary the lab keeps: the pipe work here is 5G awareness and fundamentals. It prepares you for Module 10's certification preparation, but it is not itself a welder qualification, and no one should represent it as one.",
+      "prompts": {
+        "explain": "Explain how welding a 5G coupon differs from welding the same joint as separate 1G, 3G, and 4G plates — what transitions between clock positions demand that flat coupons never teach?",
+        "checklist": [
+          "Vertical and overhead coupons passed visual inspection",
+          "E6010 root pass with steady keyhole, no blow-through or icicles",
+          "Full 5G circumference completed with logged transitions",
+          "Every instructor correction logged with the change made",
+          "Overhead PPE and drip-line discipline observed throughout"
+        ],
+        "practice": "Write your position playbook from this lab: for flat, vertical-up, overhead, and the 5G bottom (6 o'clock), record your amperage, arc length strategy, and the defect you fought most in each — with the fix that worked.",
+        "scenario": "A graduate of this lab is asked by a small shop to 'just run' a 6G qualification test for a piping job next week. Using the lab's scope honestly, explain what this lab did and did not qualify him to do."
+      }
+    },
+    {
+      "sectionNumber": 22,
+      "title": "Simulation: Weld Booth Lab — SMAW Setup and Bead Diagnosis",
+      "unit": "SMAW (Stick) Theory & Lab",
+      "pdfPage": 22,
+      "lessonSlug": "welding-smaw-08-weld-booth-sim",
+      "teaching": "The weld booth simulation drilled the decision layer of SMAW: choosing electrode, polarity, and amperage for a stated joint; setting up in the scored order (leads and polarity, amperage, test bead, joint); and diagnosing beads by signature — cold and ropey, hot and undercut, porous from a long arc — changing one variable at a time in 10-amp steps until the bead came right. Its scenarios run on the module's real numbers, including the 10–15% position derate, so the windows you found are the windows the booth will give you. Keep its place in the program straight: the simulation sharpens judgment cheaply and safely, but competence is proven on coupons under an instructor's eye, and your signed lab record — not a simulation score — is what Module 10 and any employer will ask about.",
+      "prompts": {
+        "explain": "Explain the one-variable rule in bead diagnosis: why does changing amperage, arc length, and travel speed simultaneously destroy the information the next bead would have given you?",
+        "checklist": [
+          "Setup performed in order: leads/polarity, amperage, test bead, joint",
+          "Bead signatures matched to causes before adjusting",
+          "Adjustments made singly, in ~10A steps",
+          "Position derating applied in overhead/vertical scenarios",
+          "Simulation vs. coupon roles stated correctly"
+        ],
+        "practice": "List the three bead signatures you missed most often in the simulation, the cause of each, and the first correction — then check the list against your lab coupon log for the same patterns.",
+        "scenario": "A classmate with a top simulation score tells a shop owner he is 'basically certified' in SMAW. Write the honest correction, distinguishing decision knowledge, manual skill, and formal qualification."
+      }
+    },
+    {
+      "sectionNumber": 23,
+      "title": "Checkpoint: SMAW (Stick) Theory & Lab",
+      "unit": "SMAW (Stick) Theory & Lab",
+      "pdfPage": 23,
+      "lessonSlug": "welding-smaw-checkpoint",
+      "teaching": "This checkpoint verified the knowledge half of the SMAW module: flux functions and polarity, electrode classification and the storage discipline that keeps E7018 low-hydrogen, amperage windows (90–150A for 1/8 E7018; 130–200A for 5/32), bead-signature diagnosis with one-variable corrections, drag technique and pass sequencing, vertical-up shelf method and overhead stringer control, and the 5G/6G pipe picture. The practical half — your signed coupon series — stands separately in your lab record, and both halves must be complete before the module counts as finished. If any topic missed, remediate from its lesson before moving to GMAW: wire-feed welding changes the controls, but the judgment about heat, puddles, and defects carries straight over.",
+      "prompts": {
+        "explain": "Explain why the module requires both a written checkpoint and signed coupons — what failure would result from certifying either one alone as proof of SMAW competence?",
+        "checklist": [
+          "Electrode classifications decoded without reference",
+          "Amperage ranges stated for 3/32, 1/8, and 5/32 E7018",
+          "Bead signatures diagnosed with single-variable fixes",
+          "Vertical-up and overhead methods described with settings",
+          "5G and 6G positions distinguished correctly"
+        ],
+        "practice": "Write a self-diagnosis: pick your weakest checkpoint topic, restudy its lesson, and produce a one-page teaching summary of it good enough to explain to the next cohort — including one worked numbers example.",
+        "scenario": "A student aces this checkpoint but his 3G coupon fails visual twice. The instructor will not advance him to GMAW lab until the coupon passes. Explain why that decision protects both the student and the program's credential."
+      }
+    },
+    {
+      "sectionNumber": 24,
+      "title": "GMAW Principles and Metal Transfer Modes",
+      "unit": "GMAW (MIG) Theory & Lab",
+      "pdfPage": 24,
+      "lessonSlug": "welding-gmaw-01-principles-transfer-modes",
+      "teaching": "GMAW trades the stick welder's amperage dial for a paired control: on a constant-voltage machine, voltage sets arc length and wire-feed speed sets amperage — reverse that pairing in your head and every setting in this module will fight you. The transfer modes are four different tools sharing one gun: short-circuit (20–200 shorts per second, low heat, thin work and roots, with a lack-of-fusion watch on thick plate), globular (a spattery zone to pass through), spray (argon-rich gas and current above the ~165–180A transition for 0.035 wire, flat/horizontal only), and pulsed spray (spray behavior at position-friendly average heat). Gas choice enables the mode — C25 for short-circuit steel, 90/10-class mixes for spray, straight argon for aluminum — at 20–30 CFH, where excess flow turbulates air into the shield instead of protecting it.",
+      "prompts": {
+        "explain": "Explain the voltage/WFS pairing on a CV machine to a stick welder: if his GMAW bead is too cold and ropey, which control does he reach for first, and what does the other control actually change?",
+        "checklist": [
+          "Transfer mode named for any gas/current combination",
+          "Voltage ↔ arc length, WFS ↔ amperage stated without hesitation",
+          "Spray gas requirement (≥80% argon) known",
+          "Short-circuit lack-of-fusion risk on thick plate understood",
+          "Flow range 20–30 CFH and the turbulence limit known"
+        ],
+        "practice": "For three jobs — 20-gauge auto panel, 3/8-in. plate flat production fillet, 1/4-in. vertical fillet — select a transfer mode and gas for each and write the defense of each choice in two sentences.",
+        "scenario": "A welder tries to run spray transfer with C25 gas and cannot get out of a spattery globular mess at any setting. Explain the gas-physics reason and the two changes that will actually get him into spray."
+      }
+    },
+    {
+      "sectionNumber": 25,
+      "title": "GMAW Wire, Gas, and Settings: Voltage and Wire-Feed Worked Examples",
+      "unit": "GMAW (MIG) Theory & Lab",
+      "pdfPage": 25,
+      "lessonSlug": "welding-gmaw-02-wire-gas-settings",
+      "teaching": "GMAW setup is four numbers chosen as a system. Wire: ER70S-6 in 0.035 inch is the program standard, with 0.023 for sheet and 0.045 for heavy deposition. Settings start from the chart — short-circuit on 1/8-inch steel at 18–19 volts, 190–230 in./min WFS, C25 at 25 CFH, 3/8-inch stickout; spray on 3/8 plate at 26–28 volts and 380–450 in./min on 90/10 gas — and are then tuned by ear and eye: the steady crackle of a correct short-arc, stubbing when wire outruns voltage, burnback when voltage outruns wire. Feeding hardware (roll groove matched to wire, sane tension, sound liner, round contact tip) and the DCEP polarity check come before dial-turning, because most 'setting problems' in a school shop are actually a machine left in flux-core polarity or a tip worn oval. One variable at a time, in small steps, verified on a test plate: the same discipline as SMAW, with new dials.",
+      "prompts": {
+        "explain": "Explain why 'check polarity before touching the dials' is the first troubleshooting step when a GMAW machine that welded fine yesterday runs harsh and cold today, and name two other hardware causes with the same symptoms.",
+        "checklist": [
+          "Wire diameter matched to material thickness and current range",
+          "Starting voltage/WFS taken from the chart, not memory alone",
+          "Gas type matched to transfer mode; flow 20–30 CFH (steel short-arc)",
+          "Stickout held at 3/8 in. (short-arc) / 1/2–3/4 in. (spray)",
+          "Drive rolls, liner, and tip inspected before blaming settings"
+        ],
+        "practice": "Set up for short-circuit on 1/8-in. steel from a cold machine: record polarity, gas, flow, voltage, WFS, and stickout; run test beads adjusting one variable at a time until the arc crackles steadily, and log every change you made.",
+        "scenario": "A student cranks gas to 45 CFH to cure porosity and the porosity gets worse. Explain the fluid mechanics of what he did and give the correct diagnostic sequence for porosity on a GMAW job."
+      }
+    },
+    {
+      "sectionNumber": 26,
+      "title": "GMAW Technique: Gun Angle, Travel, and Fusion Discipline",
+      "unit": "GMAW (MIG) Theory & Lab",
+      "pdfPage": 26,
+      "lessonSlug": "welding-gmaw-03-technique",
+      "teaching": "GMAW technique reverses the stick welder's instincts: push the gun at 10–15° forehand instead of dragging, because the gas shield and arc force must lead the puddle — and reserve dragging for flux-core, where slag returns. The process's signature betrayal is cold lap: a beautiful, smooth bead that never fused, produced when the arc rides inside the puddle instead of on its leading edge, when weaves run wide, or when short-arc heat meets plate too thick for it. The defenses are positional discipline (work angle bisecting the joint, stickout pinned at 3/8 inch because stickout drift is amperage drift), travel matched to wet-out (about 10–14 in./min for a one-pass 1/4 fillet), and interpass housekeeping — silicon islands brushed off, craters remelted, starts ground. Appearance is not evidence in GMAW; fusion is, and Module 8's bend tests will grade the difference.",
+      "prompts": {
+        "explain": "Explain why GMAW pushes while SMAW drags, in terms of what each process must protect the puddle from — and state the process in Module 5 where the rule flips back, with the reason.",
+        "checklist": [
+          "Push angle 10–15° held consistently",
+          "Arc riding the leading edge of the puddle",
+          "Stickout steady at 3/8 in. (short-arc)",
+          "Silicon islands removed between passes",
+          "Travel speed matched to toe wet-out"
+        ],
+        "practice": "Weld two identical 1/4-in. fillets, one deliberately with the arc riding mid-puddle and one with leading-edge discipline; break-test or section both with your instructor and record the difference in fusion at the toes.",
+        "scenario": "A production welder's MIG fillets pass visual all week but a random bend test peels one open at the toe. Reconstruct the technique cause and write the three-point correction you would coach."
+      }
+    },
+    {
+      "sectionNumber": 27,
+      "title": "Supervised Shop Lab: GMAW Short-Circuit Plate Series",
+      "unit": "GMAW (MIG) Theory & Lab",
+      "pdfPage": 27,
+      "lessonSlug": "welding-gmaw-04-supervised-lab-short-circuit",
+      "teaching": "This lab built GMAW from the machine outward: cold setups against the clock until wire, rolls, polarity, gas, and chart settings became fluent, then fillet and groove coupons in flat and horizontal, thin-sheet work on 0.023 wire, and — the lesson with teeth — break tests that fracture fillets open and grade the fusion visual inspection cannot see. The 3/8-inch groove was assigned deliberately at short-arc's limit so you could feel lack-of-fusion risk argue for spray or flux-core; that argument continues in Module 5. Logs in this module record voltage, wire-feed speed, gas flow, and stickout for every coupon, and porosity entries name a diagnosed cause, because in wire welding the settings are the technique and the record is how the next diagnosis gets faster.",
+      "prompts": {
+        "explain": "Explain why GMAW coupons in this program are break-tested while SMAW coupons are primarily bend- and visual-tested — what does each process hide, and where does it hide it?",
+        "checklist": [
+          "Cold setup completed unaided in under 15 minutes",
+          "Voltage/WFS/flow/stickout logged per coupon",
+          "Break-test fracture faces read and recorded",
+          "Porosity entries name a cause and correction",
+          "Fillet legs gauged; visual criteria met"
+        ],
+        "practice": "Write your GMAW troubleshooting card from this lab's experience: five symptoms (stubbing, burnback, porosity, cold lap, excess spatter), each with its most likely cause in this shop and the first fix you verified.",
+        "scenario": "A student's groove coupon looks flawless but the break test shows an unfused line at one toe for the full length. His settings match the chart exactly. Explain which non-setting variable most likely caused it and how the lab's leading-edge drill addresses it."
+      }
+    },
+    {
+      "sectionNumber": 28,
+      "title": "Spray and Pulsed Transfer; GMAW Aluminum Introduction",
+      "unit": "GMAW (MIG) Theory & Lab",
+      "pdfPage": 28,
+      "lessonSlug": "welding-gmaw-05-spray-pulsed-aluminum-intro",
+      "teaching": "Spray transfer announces itself — the crackle dies into a hiss above the transition current on argon-rich gas — and it converts GMAW into a high-deposition, deep-fusion process confined to flat and horizontal work by its own fluid puddle. Pulsed spray disciplines that energy: one droplet per current pulse, spray-quality fusion at averages low enough for position work and thinner stock, with synergic programs and trim replacing raw number pairs. Aluminum then changes the supporting rules rather than the arc: straight argon at higher flow, spool or push-pull feeding because soft wire will not survive a long liner, U-groove rolls and generous tips, fanatical cleaning against a 3,700°F oxide, and a fast, committed travel. Treat this lesson as literacy — the production depth for aluminum belongs to GTAW in Module 6 — but the transfer-mode judgment (which mode, which gas, which position) is now a permanent part of your process selection.",
+      "prompts": {
+        "explain": "Explain how pulsed transfer can deliver spray-mode droplets at an average current below the conventional transition current, and name two production situations where that capability changes the process choice.",
+        "checklist": [
+          "Spray transition recognized by sound and arc behavior",
+          "Spray settings window stated for 0.035 wire on 90/10",
+          "Synergic program and trim roles explained",
+          "Aluminum feeding solutions and their reason known",
+          "Aluminum gas, flow, and cleaning requirements stated"
+        ],
+        "practice": "Write the process-selection matrix for a 3/8-in. plate groove in (a) flat, (b) vertical-up: choose short-arc, spray, or pulsed for each, with gas and starting settings, and defend both choices in terms of fusion and puddle control.",
+        "scenario": "A shop buys a pulsed machine and a welder announces 'spray is obsolete now.' Give the balanced verdict: where pulsed genuinely replaces spray, and where plain spray on a simple CV machine remains the right tool."
+      }
+    },
+    {
+      "sectionNumber": 29,
+      "title": "Supervised Shop Lab: GMAW Positions, Spray, and Pulsed Coupons",
+      "unit": "GMAW (MIG) Theory & Lab",
+      "pdfPage": 29,
+      "lessonSlug": "welding-gmaw-06-supervised-lab-positions",
+      "teaching": "This lab completed the GMAW picture: vertical and overhead coupons where short-arc and pulsed transfer earn their keep, a measured spray-versus-short-arc comparison on the same 3/8-inch groove (pass counts and arc times in the log, not impressions), and an aluminum familiarization coupon that taught feeding, dedicated-tool cleaning, and travel pace on a spool gun. The remediation block is part of the design — the module does not close over a failed coupon — because wire processes hide their failures inside good-looking beads, and the fracture face is the only honest report. Your log now holds a personal settings atlas across modes and positions; it is the reference your FCAW and GTAW modules will be compared against, and the seed of the parameter judgment Module 10's certification prep will test.",
+      "prompts": {
+        "explain": "Explain why the module forces a spray/short-arc comparison on the identical joint instead of simply teaching both — what does the side-by-side log entry prove that two separate coupons cannot?",
+        "checklist": [
+          "Vertical and overhead coupons passed visual and fracture checks",
+          "Spray comparison logged with pass counts and arc times",
+          "Aluminum coupon completed with correct gas, rolls, and cleaning",
+          "All earlier failures remediated to a pass",
+          "Heat-input defects (sag, bluing) diagnosed in the log when they occurred"
+        ],
+        "practice": "Build your one-page GMAW settings atlas from the lab log: for each mode (short-arc, spray, pulsed) and position you welded, record wire, gas, voltage, WFS, and your one-line verdict on puddle behavior.",
+        "scenario": "A supervisor wants vertical-up grooves run in spray transfer 'for the deposition rate.' Using puddle physics from this lab, explain why the request fails and which mode you would run instead — with settings."
+      }
+    },
+    {
+      "sectionNumber": 30,
+      "title": "Checkpoint: GMAW (MIG) Theory & Lab",
+      "unit": "GMAW (MIG) Theory & Lab",
+      "pdfPage": 30,
+      "lessonSlug": "welding-gmaw-checkpoint",
+      "teaching": "This checkpoint verified GMAW's control logic and judgment: voltage as arc length and wire-feed speed as amperage on a CV machine; the four transfer modes with their gases and position limits (no spray on CO₂, no spray out of position, pulsed as the bridge); chart-true starting settings and the sound-based tuning that follows them; feeding hardware and the DCEP check; push technique with leading-edge discipline against cold lap; and aluminum's argon, flow, and feeding rules. As with SMAW, the written checkpoint is half the module — the signed, break-tested coupon series is the other half. Remediate any miss from its lesson before FCAW begins, because flux-core will deliberately recombine everything: wire feeding from this module, slag discipline from SMAW.",
+      "prompts": {
+        "explain": "Explain the diagnostic chain you would run on a GMAW station producing porous, spattery beads at chart settings — ordered from the checks that cost nothing (polarity, gas, flow) to the ones that cost parts (tips, liners, rolls).",
+        "checklist": [
+          "CV pairing (voltage/WFS) explained without notes",
+          "Transfer mode + gas selected correctly for three given jobs",
+          "Chart settings stated for short-arc and spray on 0.035 wire",
+          "Cold-lap causes and defenses listed",
+          "Aluminum gas/flow/feeding requirements stated"
+        ],
+        "practice": "Write your GMAW pre-flight checklist — the exact sequence from wire loading to test bead — as you would tape it to the machine, with the setting values for 1/8-in. short-arc filled in.",
+        "scenario": "A student argues the checkpoint is redundant because 'the machine has a chart on the door.' Give two situations from this module where the chart alone produces a bad weld and judgment has to intervene."
+      }
+    },
+    {
+      "sectionNumber": 31,
+      "title": "FCAW Principles: Self-Shielded vs. Dual-Shield Wire",
+      "unit": "FCAW Theory & Lab",
+      "pdfPage": 31,
+      "lessonSlug": "welding-fcaw-01-principles-self-vs-dual-shield",
+      "teaching": "FCAW is one feeder running two distinct processes. Self-shielded wire (E71T-8, E71T-11) carries its whole shield in the flux core, runs DCEN, shrugs off wind, and owns field and erection work. Dual-shield wire (E71T-1 class) adds bottled gas over the flux, runs DCEP, and delivers the shop's highest practical deposition — 8 to 15 lb/hr — with deep penetration on plate. Both leave a full slag system demanding SMAW-grade interpass cleaning, both drag instead of push, and both run longer stickout (about 3/4 inch) than solid-wire GMAW because the flux needs the extension's preheat. The selection logic is environmental and economic: wind and no-gas logistics point to FCAW-S; joint volume and deposition economics point to FCAW-G; and the polarity difference between them is the module's most reliable setup trap.",
+      "prompts": {
+        "explain": "Explain why FCAW-S and FCAW-G, running on the same machine with similar wire, use opposite polarities — and why that makes polarity the first check when a flux-core arc misbehaves after a process change.",
+        "checklist": [
+          "FCAW-S vs. FCAW-G distinguished by shield source and polarity",
+          "E71T-1 classification decoded",
+          "Deposition comparison vs. SMAW/GMAW stated",
+          "Drag technique and 3/4-in. stickout known",
+          "Slag and fume obligations of FCAW listed"
+        ],
+        "practice": "For three jobs — windy rooftop structural repair, indoor 1/2-in. plate production fillets, 16-gauge ductwork — choose FCAW-S, FCAW-G, GMAW, or SMAW and defend each choice on environment and joint volume.",
+        "scenario": "A crew switches a feeder from solid wire to E71T-8 self-shielded and the first beads are porous and worm-tracked. Walk the polarity-and-setup diagnosis in the order you would perform it."
+      }
+    },
+    {
+      "sectionNumber": 32,
+      "title": "FCAW Wire, Settings, and Feeding: Worked Examples",
+      "unit": "FCAW Theory & Lab",
+      "pdfPage": 32,
+      "lessonSlug": "welding-fcaw-02-wire-settings",
+      "teaching": "FCAW settings are wire-specific, so the module anchors two reference windows: dual-shield 0.045 E71T-1 at about 26V and 300 ipm on DCEP with C25 at 35 CFH and 3/4-inch stickout, and self-shielded 0.045 E71T-8 at about 19V and 150 ipm on DCEN with 3/4–1 inch of stickout and no gas at all. Around those anchors, the diagnostics rhyme with GMAW — voltage shapes the bead, WFS sets the current — with FCAW additions: worm tracks flagging high voltage or damp self-shielded wire, stickout treated as part of the flux chemistry rather than a comfort choice, knurled rolls and stall-tested tension because a crushed tube feeds like a broken promise, and spool storage held to the same moisture discipline as low-hydrogen stick electrodes. Learn the two windows cold; the lab will make you prove them in both directions.",
+      "prompts": {
+        "explain": "Explain why stickout on self-shielded FCAW is a chemistry variable and not just an electrical one — what does the long extension do for the flux before the wire ever reaches the arc?",
+        "checklist": [
+          "Both reference windows (T-1 and T-8) stated from memory",
+          "Polarity matched to wire family before arc start",
+          "Knurled rolls fitted; tension set by the stall test",
+          "Worm-track cause and correction known",
+          "Spools stored dry and bagged until mounting"
+        ],
+        "practice": "Set up the feeder twice — once for E71T-1 dual shield, once for E71T-8 self-shielded — recording every change you make (rolls, polarity, gas, starting settings) as a two-column changeover checklist.",
+        "scenario": "A welder complains his self-shielded beads 'look like a caterpillar walked through them' (worm tracks) though the wire is new and dry. Give the setting correction, the step size, and the verification you would run."
+      }
+    },
+    {
+      "sectionNumber": 33,
+      "title": "FCAW Technique and Slag Management",
+      "unit": "FCAW Theory & Lab",
+      "pdfPage": 33,
+      "lessonSlug": "welding-fcaw-03-technique-slag",
+      "teaching": "FCAW technique is SMAW's slag discipline executed at wire-feed speed: drag at 10–20°, stickout pinned because the long extension is part of the process chemistry, travel steady, and passes laid flat and overlapping so each one remelts the previous toe instead of bridging a valley. The module's central warning is that FCAW inclusions are manufactured at cleaning time, not welding time — slag left in a toe line or burnished shiny by a wire wheel gets sealed in by the next pass and surfaces only under the bend tester or the X-ray. Chip first, brush second, check the toes under raking light, grind the starts and craters. Oversized heroic passes are the other trap: beyond the wire's design width they cool slowly, trap their own edges, and overheat the HAZ. Two honest passes beat one heroic one, at any feed speed.",
+      "prompts": {
+        "explain": "Explain how a slag inclusion is 'manufactured at cleaning time' — trace the full sequence from a burnished toe line to a radiograph rejection two passes later.",
+        "checklist": [
+          "Drag angle and stickout held to wire spec",
+          "Chip-then-brush cleaning to bright metal at the toes",
+          "Passes flat/overlapping; no valleys left for slag",
+          "Starts, stops, and craters ground before restart",
+          "Toes inspected under raking light between passes"
+        ],
+        "practice": "Weld a two-pass fillet twice — once with full chip-and-brush cleaning, once with a quick wire-wheel pass only — then section or break both with your instructor and photograph the difference at the toe line.",
+        "scenario": "A fast welder lays single passes nearly 1/2 inch wide in a vertical joint to 'save a pass' and his coupons keep failing on inclusions at the bead edges. Connect his pass size to the failure and specify the correction."
+      }
+    },
+    {
+      "sectionNumber": 34,
+      "title": "Supervised Shop Lab: FCAW Structural Plate Series",
+      "unit": "FCAW Theory & Lab",
+      "pdfPage": 34,
+      "lessonSlug": "welding-fcaw-04-supervised-lab",
+      "teaching": "This lab made the FCAW case in metal: dual-shield fillets and grooves at production pace with the pass-and-time comparison against your GMAW log, a vertical groove candidate for bend testing, self-shielded coupons on reversed polarity, and the wind exercise — gas-shielded beads going porous in moving air while the self-shielded bead welded on, indifferent. That single demonstration is worth the module's lectures on process selection. The lab's hard rule also deserves remembering: bridged slag found at sectioning sends the cleaning procedure, not just the coupon, back for correction — because in flux processes the defect is almost always manufactured between passes. Your log now spans three processes on identical joints; Module 10's certification planning will draw directly on those comparisons.",
+      "prompts": {
+        "explain": "Explain what the wind exercise proves about shielding that no classroom description fully conveys, and state the two job conditions that should immediately move a process decision toward FCAW-S.",
+        "checklist": [
+          "Dual-shield fillet break passed (root fusion, no inclusions)",
+          "Groove productivity comparison logged vs. GMAW",
+          "Vertical groove completed at derated settings",
+          "Self-shielded series run on DCEN without polarity errors",
+          "Wind exercise evidence recorded in the log"
+        ],
+        "practice": "Write your FCAW field card: for E71T-1 and E71T-8, the starting settings, polarity, stickout, and the two defects you personally produced in this lab with their verified corrections.",
+        "scenario": "A contractor plans to run dual-shield FCAW on an exposed bridge deck in November 'because the deposition rate is better.' Using the wind exercise evidence, write the objection and the alternative you would propose."
+      }
+    },
+    {
+      "sectionNumber": 35,
+      "title": "Checkpoint: FCAW Theory & Lab",
+      "unit": "FCAW Theory & Lab",
+      "pdfPage": 35,
+      "lessonSlug": "welding-fcaw-checkpoint",
+      "teaching": "This checkpoint verified the flux-core module: the two families and their opposite polarities, E71T-1 and E71T-8 reference windows, tubular-wire feeding without crushing, spool moisture discipline, drag technique with process-length stickout, and the cleaning standard that keeps slag out of the joint's interior. FCAW is where many students first feel like production welders — the deposition is real — and where the program's insistence on procedure over heroics matters most, because the process buries its mistakes enthusiastically. Remediate any miss from its lesson; GTAW next inverts everything again (no slag, no spatter, both hands and a foot), and the contrast is instructive only if the FCAW standard is secure.",
+      "prompts": {
+        "explain": "Explain the full selection logic among SMAW, GMAW, and FCAW for a 1/2-in. plate job that is (a) indoors on a positioner, (b) outdoors on a scaffold in October wind — naming the deciding variable in each case.",
+        "checklist": [
+          "FCAW families and polarities stated without notes",
+          "Both setting windows recalled (T-1 and T-8)",
+          "Feeding and storage rules for tubular wire listed",
+          "Slag-cleaning standard described step by step",
+          "Process selection defended for wind and for deposition"
+        ],
+        "practice": "Write the FCAW changeover procedure for a shared shop feeder: the complete checklist for going from solid-wire GMAW to dual-shield FCAW and back, in the order you would perform it.",
+        "scenario": "A checkpoint answer claims FCAW 'has no real disadvantages versus GMAW.' Correct it with the three costs this module documented — slag labor, fume load, and wire cost — and where each one bites."
+      }
+    },
+    {
+      "sectionNumber": 36,
+      "title": "GTAW Principles, Equipment, and Tungsten Selection",
+      "unit": "GTAW (TIG) Theory & Lab",
+      "pdfPage": 36,
+      "lessonSlug": "welding-gtaw-01-principles-tungsten",
+      "teaching": "GTAW separates the arc from the filler, and that separation is the process: a non-consumable tungsten (2% lanthanated or ceriated for most modern work, sized to the current — 3/32 inch covering roughly 120–250A) carries a gas-shielded arc while your other hand feeds rod and your foot meters current. DCEN serves steel and stainless; AC serves aluminum because its electrode-positive half-cycle strips oxide while the negative half penetrates, with balance (65–75% EN typical) and frequency as the inverter-era controls. Tungsten preparation is a graded skill in itself: ground lengthwise on a dedicated wheel, tapered with a small flat for DC, and cut back without argument when dipped — a contaminated tip wanders and seeds inclusions. No slag, no spatter, no hiding: GTAW shows you your technique in real time, which is why it is taught after the forgiving processes.",
+      "prompts": {
+        "explain": "Explain the division of labor in GTAW — tungsten, filler hand, foot pedal, gas — and why that division makes the process simultaneously the most controllable and the least forgiving in the shop.",
+        "checklist": [
+          "Tungsten type and diameter selected for metal and current",
+          "Tip ground lengthwise on the dedicated wheel",
+          "AC balance and frequency purposes stated for aluminum",
+          "HF start used; dipped tungsten cut back and reground",
+          "Post-flow set to protect tungsten and bead"
+        ],
+        "practice": "Prepare three tungstens — a DC point, an AC prep, and a deliberately dipped one you then restore — and record for each the diameter, grind, and intended current range on the shop's tungsten log.",
+        "scenario": "A welder's aluminum beads show a wide frosted etch zone and a melting, balling tungsten at only 150A. Using AC balance, explain what the machine is spending its cycle on and the adjustment that fixes both symptoms."
+      }
+    },
+    {
+      "sectionNumber": 37,
+      "title": "GTAW Gas, Cups, Filler Selection, and Settings",
+      "unit": "GTAW (TIG) Theory & Lab",
+      "pdfPage": 37,
+      "lessonSlug": "welding-gtaw-02-gas-filler-settings",
+      "teaching": "GTAW's pre-arc decisions are its quality system: argon at 15–20 CFH for steel and 20–30 for aluminum through a gas-lens cup sized in 16ths (#8 = 1/2 inch); filler matched to base metal (ER70S-2 for steel roots, 308L for 304 stainless, 309L for dissimilar joints, 4043 or 5356 for aluminum by alloy family); and machine amperage set by the 1-amp-per-0.001-inch rule — about 125A for 1/8-inch steel, 10–15% less for stainless, more on AC aluminum — then actually welded by pedal, tapering in and out. The stainless back-purge rule stands apart as non-negotiable: an unpurged root sugars, and no cap pass, however pretty, redeems it. When a TIG bead misbehaves, this lesson's order of suspicion — gas coverage first, filler and cleanliness second, amperage third — will find the cause faster than any dial-first troubleshooting.",
+      "prompts": {
+        "explain": "Explain the back-purge requirement for stainless roots: what 'sugaring' is chemically, why a beautiful cap cannot compensate for it, and the purge setup steps you would use on a 2-inch stainless pipe root.",
+        "checklist": [
+          "Gas, cup, and lens matched to metal and joint access",
+          "Filler classification matched to base metal from the chart",
+          "Amperage set by the thickness rule and adjusted by metal",
+          "Purge planned for any exposed stainless root",
+          "Rod diameter matched to joint size"
+        ],
+        "practice": "Build the settings card for three TIG jobs — 1/16-in. steel sheet butt, 1/8-in. 304 stainless fillet (purged root), 1/4-in. 6061 aluminum butt — with tungsten, cup, gas/flow, filler, and machine amperage for each.",
+        "scenario": "A student's stainless beads come out blue-gray and his tungsten is gray and eroded, at textbook amperage. Walk the gas-coverage diagnosis in order before anyone touches the current dial."
+      }
+    },
+    {
+      "sectionNumber": 38,
+      "title": "GTAW Technique: Torch, Filler, and Puddle Control on Steel",
+      "unit": "GTAW (TIG) Theory & Lab",
+      "pdfPage": 38,
+      "lessonSlug": "welding-gtaw-03-technique-steel",
+      "teaching": "GTAW technique coordinates four things at once: a torch at 10–15° with an arc gap of about one tungsten diameter, a filler rod entering the puddle's leading edge at a low angle and never leaving the gas shield while hot, a foot that tapers current in and out, and eyes that read both joint edges melting before each dab. The rhythm — establish the puddle, dip, advance a rod diameter, dip — runs at 4–6 in./min on 1/8-inch steel, and the process punishes hurry with oxidized, undercut beads. Starts taper in, stops taper out with filler until the crater vanishes under post-flow, and walking the cup converts hand steadiness into geometry for pipe roots. Faults speak a TIG dialect: dipped tungsten, black contamination specks, wandering arcs from bad grinds, porosity from coverage — each with a named first response that is never 'more current.'",
+      "prompts": {
+        "explain": "Explain why the filler rod must stay inside the gas shield's fringe between dabs even though it is not in the arc — what happens to the rod end in air, and where does that damage appear in the finished bead?",
+        "checklist": [
+          "Torch and filler angles set before striking the arc",
+          "Dab rhythm steady; both joint edges seen melting",
+          "Rod kept in the shield between dabs",
+          "Crater tapered out and post-flow held",
+          "Dipped tungsten stopped for, cut back, and reground"
+        ],
+        "practice": "Run the coordination drills dry (no arc): torch advance with pedal taper, then dab rhythm on a cold plate, then combine at the bench with the arc on scrap — record how many dips per inch your bead shows and what changed when the rhythm steadied.",
+        "scenario": "A student's TIG beads are narrow, dark, and undercut though his amperage matches the chart and his tungsten is fresh. His travel speed is double the lesson's guidance. Explain why speed alone produces all three symptoms."
+      }
+    },
+    {
+      "sectionNumber": 39,
+      "title": "Supervised Shop Lab: GTAW Steel Plate and Purged Stainless Root",
+      "unit": "GTAW (TIG) Theory & Lab",
+      "pdfPage": 39,
+      "lessonSlug": "welding-gtaw-04-supervised-lab-steel",
+      "teaching": "This lab established GTAW on ferrous metal: fusion-bead drills to a 1/32-inch width standard, sheet butts without burn-through, plate fillets and a groove, a graded tungsten-recovery procedure, and the purged stainless root whose back side — bright and smooth or sugared and failed — grades the preparation more than the hand. The color discipline on stainless (straw to light gold passes; blue-gray gets a written diagnosis) and the cleanliness gate (no joint reaches the arc dirty) are the habits that separate TIG welders from TIG owners of equipment. Your log's tungsten record — types, diameters, grinds, contamination events — is part of the evidence: in this process, electrode management is a visible proxy for the welder's overall discipline, and instructors and employers both read it that way.",
+      "prompts": {
+        "explain": "Explain why the purged-root exercise grades the purge procedure rather than only the finished root — what does re-doing the procedure (not just the weld) teach that a simple re-weld would not?",
+        "checklist": [
+          "Bead width consistency within 1/32 in. demonstrated",
+          "Sheet butts completed without burn-through",
+          "Tungsten recovery procedure executed to standard",
+          "Purged root bright on the back side",
+          "Cleanliness gate observed for every coupon"
+        ],
+        "practice": "Write your stainless procedure card from this lab: joint prep, purge setup and verification, tungsten/filler/gas selections, root technique, and the color criteria you will accept on cap and root.",
+        "scenario": "A student's stainless caps are consistently dark blue though his roots (purged) are perfect and his amperage is mid-chart. His travel speed is very slow 'to be careful.' Explain the heat-input mechanism and the counterintuitive correction."
+      }
+    },
+    {
+      "sectionNumber": 40,
+      "title": "GTAW Aluminum and Stainless: AC Technique and Heat Control",
+      "unit": "GTAW (TIG) Theory & Lab",
+      "pdfPage": 40,
+      "lessonSlug": "welding-gtaw-05-aluminum-stainless",
+      "teaching": "Aluminum and stainless invert steel's lessons in opposite directions. Aluminum hides its temperature (no color before collapse under a 3,700°F oxide skin), drinks heat at the start and floods with it later, and cracks its craters by default — answered by fanatical cleaning, EN-weighted AC balance, brisk travel, generous filler, and tapered, fed stops. Stainless shows its temperature too late: heat piles up at one-third of steel's conductivity, sensitizing the 800–1,500°F band and burning off the chromium its corrosion resistance depends on — answered by derated amperage, a 350°F interpass cap verified with a temp stick, L-grade fillers, and heat input computed (amps × volts × 60 ÷ speed) rather than felt. On both metals the bead is a lab report — etch width, color, crater condition — and this lesson's standard is reading it accurately enough to name the variable before the instructor does.",
+      "prompts": {
+        "explain": "Explain why slow, careful travel — a virtue on steel — becomes a defect generator on both aluminum and stainless, through two different mechanisms (heat soak/collapse vs. sensitization/heat input).",
+        "checklist": [
+          "AC balance/frequency set by thickness and joint",
+          "Aluminum cleaned with dedicated tools immediately before welding",
+          "Heat input computed for a stainless pass and checked against a cap",
+          "Interpass verified ≤350°F on stainless",
+          "Aluminum craters tapered and fed at every stop"
+        ],
+        "practice": "Produce your two-metal settings card: for 1/8-in. 6061 aluminum and 1/8-in. 304 stainless, record tungsten, balance/frequency (aluminum), gas/cup, filler, amperage, and your travel-speed target — with the failure each setting is tuned to avoid.",
+        "scenario": "An aluminum bead shows a narrow etch zone, a bright profile, and a star crack in the final crater. Everything is right except one habit. Name it and the correction."
+      }
+    },
+    {
+      "sectionNumber": 41,
+      "title": "Supervised Shop Lab: GTAW Aluminum and Stainless Coupons",
+      "unit": "GTAW (TIG) Theory & Lab",
+      "pdfPage": 41,
+      "lessonSlug": "welding-gtaw-06-supervised-lab-aluminum-stainless",
+      "teaching": "This lab closed GTAW with the two metals that report their own evidence. Aluminum coupons were graded on etch-zone width, bead brightness, and a binary crater standard; the fault clinic reversed the classroom — bead evidence first, variable second — because that is the order a working welder meets problems in. Stainless coupons carried a per-pass interpass log under the 350°F cap and a color standard, and the thin-sheet exercise graded the heat-management reasoning (chill bars, skip sequence, measured distortion) alongside the weld. The two-metal log discipline — balance/frequency recorded for aluminum, interpass for stainless — completes the module's argument: in GTAW, preparation and parameters are not preliminaries to quality; they are most of it, and the bead is simply where they become visible.",
+      "prompts": {
+        "explain": "Explain the fault-clinic method — diagnosing from bead evidence before learning the variable — and why it trains a different (and more employable) skill than setting-correction drills where the fault is announced.",
+        "checklist": [
+          "Aluminum coupons free of crater cracks, etch even and narrow",
+          "Fault clinic diagnoses made from evidence first",
+          "Stainless interpass log complete and within cap",
+          "Thin-sheet distortion measured and written up",
+          "Mixed review set passed in both metals"
+        ],
+        "practice": "Assemble your GTAW evidence atlas: for each of six bead faults across the two metals (wide etch, sugared root, dark stainless cap, crater crack, porosity, tungsten balling), record the visual signature, the cause, and the first correction.",
+        "scenario": "A welder's aluminum fillets are bright and well-profiled but roughly one crater in three cracks, always on the second bead of a joint. Connect the pattern to his restart habit and specify the fix."
+      }
+    },
+    {
+      "sectionNumber": 42,
+      "title": "Checkpoint: GTAW (TIG) Theory & Lab",
+      "unit": "GTAW (TIG) Theory & Lab",
+      "pdfPage": 42,
+      "lessonSlug": "welding-gtaw-checkpoint",
+      "teaching": "This checkpoint verified GTAW's knowledge system: tungsten types, sizes, and lengthwise preparation; DCEN for steel versus AC balance and frequency for aluminum; gas-lens cups and flows; filler matching from ER70S-2 through 309L to the aluminum pair; the 1-amp-per-0.001-inch setting rule; dab and crater technique; back purging; and the two-metal disciplines — aluminum's crater and cleaning management, stainless's heat-input arithmetic and 350°F interpass cap. The practical half stands in your signed coupon record across steel, stainless, and aluminum. Cutting and inspection come next, and they will ask a different question of everything you have welded so far: not 'can you make it?' but 'can you prove it is good — and fix it when it is not?'",
+      "prompts": {
+        "explain": "Explain why GTAW's checkpoint weights evidence-reading (etch, color, crater, tungsten condition) as heavily as settings recall — what does that weighting predict about how TIG welders actually fail in production?",
+        "checklist": [
+          "Tungsten selection and prep described for DC and AC",
+          "Settings card produced for steel, stainless, aluminum",
+          "Heat input computed and compared to a cap",
+          "Purge requirement and sugaring explained",
+          "Crater and dab technique stated step by step"
+        ],
+        "practice": "Write your GTAW troubleshooting flow as a decision list: starting from five bead symptoms, branch to first checks in the gas → tungsten → filler/cleanliness → settings order this module teaches.",
+        "scenario": "A student passes the written checkpoint but repeatedly dips his tungsten and welds on without stopping. Explain why the instructor treats this habit — not any knowledge gap — as the barrier to his lab sign-off."
+      }
+    },
+    {
+      "sectionNumber": 43,
+      "title": "Oxy-Fuel Cutting: Equipment, Setup, and Safety",
+      "unit": "Oxy-Fuel & Plasma Cutting",
+      "pdfPage": 43,
+      "lessonSlug": "welding-cutting-01-oxyfuel-setup-safety",
+      "teaching": "Oxy-fuel cutting is oxidation with a steering wheel: preheat to the 1,600°F kindling point, then let the oxygen jet burn the steel and blow out the slag. The safety system around it is layered — crack the valves before regulators, right-hand oxygen and left-hand fuel threads, check valves and flashback arrestors at the torch, oxygen opened fully and slowly, acetylene opened a turn at most with its wrench on the stem, acetylene pressure never past the 15-psi red line, leak solution on every joint, striker-only lighting, and the fuel-first shutdown. Backfire (a pop at the tip) and flashback (flame in the hose — squeal, heat, smoke) are different events with different responses, and confusing them is how small events become cylinder events. These sequences are performed identically every setup in the lab; there is no experienced-welder exemption from leak tests.",
+      "prompts": {
+        "explain": "Explain the difference between a backfire and a flashback — location, sound, danger, and response — and name the two devices that keep the second from becoming a cylinder explosion.",
+        "checklist": [
+          "Outfit assembled in sequence with arrestors/check valves verified",
+          "Valves cracked before regulators fitted; threads matched by hand",
+          "Acetylene ≤15 psi; valve opened ≤1 turn, wrench on stem",
+          "Every joint leak-tested with solution",
+          "Striker-only lighting; fuel-first shutdown sequence known"
+        ],
+        "practice": "Write the complete setup and shutdown checklist for the shop's oxy-fuel station as a laminated-card draft, in performance order, including the leak test and the end-of-shift regulator bleed-down.",
+        "scenario": "A coworker removes a flashback arrestor because 'it chokes the gas' and lights his torch with a cigarette lighter. Count the violations and give the correction for each, in the order you would address them."
+      }
+    },
+    {
+      "sectionNumber": 44,
+      "title": "Cutting Tips, Pressures, and Technique: Worked Settings",
+      "unit": "Oxy-Fuel & Plasma Cutting",
+      "pdfPage": 44,
+      "lessonSlug": "welding-cutting-02-tips-pressures-technique",
+      "teaching": "Cutting settings are a chart discipline: thickness picks the tip (0 for 1/4 inch, 1 for 1/2, 2 for 1 inch, 3 for 2 inch in the representative acetylene chart), the tip picks the pressures (cutting oxygen from the high 20s to ~60 psi across that range, fuel steady at 3–6 psi), and the cut face grades the execution — near-vertical drag lines for correct speed, hard-slanted lines for too fast, a melted wavy top edge for too slow, bottom slag for a technique or pressure fault. Piercing protects the tip by raising it and easing the oxygen open; tip cleaners are used straight and by size because a reamed orifice ruins both tip and cut. And the process boundary is chemical: oxy-fuel cannot cut stainless or aluminum, whose oxides refuse the oxidation reaction — which is precisely the territory the next lesson's plasma process owns.",
+      "prompts": {
+        "explain": "Explain how to read a finished cut face like a report card: match drag-line slant, top-edge condition, and bottom slag to the three travel/pressure faults they diagnose.",
+        "checklist": [
+          "Tip selected from the chart for the plate thickness",
+          "Pressures set flowing, per chart, fuel ≤15 psi",
+          "Preheat to cherry red before opening cutting oxygen",
+          "Drag lines checked on the first cut and speed corrected",
+          "Tip cleaned only with proper cleaners, straight and by size"
+        ],
+        "practice": "Cut three coupons from 1/2-in. plate at slow, correct, and fast travel speeds (same tip and pressures); label each face with its diagnosis and file them as your personal cut-quality reference set.",
+        "scenario": "A student's cuts on 1-in. plate keep failing to sever at the bottom though his top edge looks clean. His tip is a #1 'because it was already in the torch.' Give the chart-based correction and the drag-line evidence that supports it."
+      }
+    },
+    {
+      "sectionNumber": 45,
+      "title": "Plasma Arc Cutting: Setup, Consumables, and Technique",
+      "unit": "Oxy-Fuel & Plasma Cutting",
+      "pdfPage": 45,
+      "lessonSlug": "welding-cutting-03-plasma",
+      "teaching": "Plasma cutting trades oxy-fuel's chemistry for temperature: a constricted arc's 20,000°F jet melts any conductive metal, which is why stainless and aluminum — immune to oxidation cutting — are plasma's home ground. The working system is amperage matched to thickness (30A for 16-gauge up to a 65A machine's limit near 3/4 inch), dry air at spec pressure, and above all consumables: a worn nozzle's oval orifice writes bevel and dross into every cut regardless of settings, so diagnosis starts there. Dross reads like drag lines do — hard and tight means too fast, heavy and crumbly means too slow — and the ratings discipline (production and pierce numbers, not the severance headline) keeps jobs inside the machine's honest capacity. Safety shifts back to the electrical family: full arc shades, hearing protection, and doubled fume respect for coated stock.",
+      "prompts": {
+        "explain": "Explain why plasma cut quality is 'a consumables story before it is a settings story,' using the worn-nozzle bevel as your example, and give the inspection you would perform before blaming a machine.",
+        "checklist": [
+          "Amperage matched to thickness from the chart",
+          "Air verified dry and at spec pressure",
+          "Nozzle orifice round; electrode insert within wear limit",
+          "Dross type read and speed corrected accordingly",
+          "Full arc PPE and hearing protection worn"
+        ],
+        "practice": "Run a consumables experiment: cut two identical 1/4-in. coupons, one with a fresh nozzle/electrode pair and one with the shop's worn set; measure kerf and bevel on both and record the consumable condition beside each result.",
+        "scenario": "A buyer is quoted a plasma machine that 'cuts 1-inch steel' (severance rating) for daily 3/4-in. production work. Using the three ratings, explain why the purchase is undersized and what specification he should buy against."
+      }
+    },
+    {
+      "sectionNumber": 46,
+      "title": "Supervised Shop Lab: Cutting, Piercing, and Gouging Practicum",
+      "unit": "Oxy-Fuel & Plasma Cutting",
+      "pdfPage": 46,
+      "lessonSlug": "welding-cutting-04-supervised-lab",
+      "teaching": "This lab certified the cutting hands the rest of the program depends on: oxy-fuel outfits assembled, leak-tested, and shut down unaided in sequence; straight and guided cuts to ±1/16 inch with faces the student diagnosed before the instructor spoke; pierces and circles with tip discipline; bevels gauge-checked because they become another welder's groove; and gouging work — back-gouging to verified sound metal and washing a lug flush without wounding the parent plate — that Module 8's repair welding will build on. The flashback protocol (stop, inspect, document) was treated as a professional artifact rather than a disciplinary event, which is exactly how a good shop treats it. Cutting is welding's other half: every joint you will ever weld starts as someone's cut, and now that someone is you.",
+      "prompts": {
+        "explain": "Explain why the lab grades the setup/shutdown sequence as a station in itself, separate from cut quality — what class of accident lives in the sequence rather than in the cutting?",
+        "checklist": [
+          "Outfit setup/shutdown performed unaided, in order, twice",
+          "Cuts held to ±1/16 in. with faces self-diagnosed",
+          "Pierces completed without tip damage",
+          "Bevels verified by gauge to the specified angle",
+          "Back-gouge verified to sound metal"
+        ],
+        "practice": "Assemble your cutting reference set from this lab: one face each for correct, too-fast, and too-slow oxy-fuel cuts and one plasma pair (fresh vs. worn nozzle), each labeled with its diagnosis and the variable that produced it.",
+        "scenario": "A welder back-gouges 'until it looks about right' and the second-side weld later fails radiography with a line of root defects. Trace the causal chain from his gouging standard to the X-ray."
+      }
+    },
+    {
+      "sectionNumber": 47,
+      "title": "Checkpoint: Oxy-Fuel & Plasma Cutting",
+      "unit": "Oxy-Fuel & Plasma Cutting",
+      "pdfPage": 47,
+      "lessonSlug": "welding-cutting-checkpoint",
+      "teaching": "This checkpoint verified the cutting module: the oxidation principle and 1,600°F kindling point, the outfit safety sequence (15-psi acetylene ceiling, valve discipline, striker-only lighting, arrestors, flashback response), tip-and-pressure chart fluency, drag-line and dross diagnosis, piercing and gouging standards, and plasma's consumables-first troubleshooting with its three thickness ratings. Cutting is the program's connective skill — it prepares every joint, opens every repair, and sizes every piece of stock — and its safety sequence is the one place where a skipped step can escalate beyond the workstation. Remediate any miss from its lesson; inspection and repair come next, where your cuts and welds alike will be judged against code criteria.",
+      "prompts": {
+        "explain": "Explain why cutting safety concentrates on the setup sequence (valves, pressures, arrestors, leak tests) rather than on the moment of cutting itself — where do oxy-fuel accidents actually begin?",
+        "checklist": [
+          "Acetylene 15-psi limit and valve discipline stated",
+          "Tip/pressure pairs recalled for 1/4, 1/2, and 1-in. plate",
+          "Drag-line and dross diagnoses matched to faults",
+          "Flashback vs. backfire responses distinguished",
+          "Plasma ratings (production/pierce/sever) explained"
+        ],
+        "practice": "Write the one-page cutting-station card: setup sequence, shutdown sequence, the acetylene chart for tips 0–3, and the five cut-face diagnoses with their corrections.",
+        "scenario": "A student sets acetylene to 20 psi 'for a faster preheat' on 2-in. plate and sees no immediate problem. Explain the hazard he has created and why 'nothing happened' is not evidence of safety."
+      }
+    },
+    {
+      "sectionNumber": 48,
+      "title": "Visual Inspection: Procedure, Gauges, and Acceptance Thinking",
+      "unit": "Weld Inspection, Defects & Repair",
+      "pdfPage": 48,
+      "lessonSlug": "welding-inspection-01-visual-gauges",
+      "teaching": "Visual inspection is a procedure, not a glance: before welding (joint geometry, cleanliness, fit-up, hi-lo, preheat verified by temp stick), during welding (settings against the WPS, pass sequence, interpass cleaning, the root inspected before it is buried), and after welding (cleaned weld under raking light, legs gauged, reinforcement and undercut measured, cracks and arc strikes hunted with magnification). Its intellectual core is the discontinuity/defect distinction — measurements are facts, and only a named acceptance standard converts them into judgments: 'undercut 0.040 in., exceeds the 1/32-in. limit, disposition: repair.' Every coupon grade in this program has used that sentence structure. Inspectors are made by this discipline of measure-cite-record, and it is available to any welder willing to slow down at the three phases where defects are still cheap.",
+      "prompts": {
+        "explain": "Explain the three phases of visual inspection and give one defect that each phase is uniquely positioned to catch — including the phase where catching it costs almost nothing.",
+        "checklist": [
+          "Fit-up measured (root opening, hi-lo) before welding",
+          "Root inspected before burial on groove joints",
+          "Fillet legs and throat gauged, not eyeballed",
+          "Undercut and reinforcement measured against a named limit",
+          "Findings recorded as measurement + standard + disposition"
+        ],
+        "practice": "Inspect one of your own earlier coupons as if it were a stranger's: write the full VT report — measurements, standards cited, dispositions — then compare it against the grade it originally received and note any finding you missed the first time.",
+        "scenario": "A welder protests a rejected arc strike: 'It's not even in the weld.' Explain, using hardenability and crack initiation, why the code treats a stray strike on CE 0.55 steel as a defect rather than a cosmetic mark."
+      }
+    },
+    {
+      "sectionNumber": 49,
+      "title": "Defect Atlas: Causes and Corrective Settings",
+      "unit": "Weld Inspection, Defects & Repair",
+      "pdfPage": 49,
+      "lessonSlug": "welding-inspection-02-defects-causes-corrections",
+      "teaching": "The defect atlas pairs every flaw with its variable: porosity with shielding and cleanliness, slag inclusion with cleaning and pass geometry, lack of fusion with heat, angle, and the leading edge, undercut with excess heat and missing toe pauses, overlap with cold flow instead of fusion, and cracks with their three families — crater (unfed ends), hot (freezing profile and chemistry), and hydrogen (the delayed triad of gas, hard microstructure, and restraint). The diagnostic order matters as much as the pairs: identify precisely, name the variable, change one thing, verify on a test coupon, log the pair. The cautionary pattern running through the lesson is defect trading — curing a cold bead with raw amperage until it undercuts — which is what happens when step one (identify) is skipped. In the lab that follows, you will meet these defects in your own coupons, cut them open, and repair them properly.",
+      "prompts": {
+        "explain": "Explain the concept of 'defect trading' with two examples from the atlas where the naive correction for one defect manufactures another, and state the diagnostic habit that prevents it.",
+        "checklist": [
+          "Each defect named with its primary variable pair",
+          "Porosity diagnosed shielding-first, not amperage-first",
+          "Fracture faces read: glassy (slag) vs. clean line (LOF)",
+          "Crack family identified by timing and location",
+          "Corrections verified on test coupons and logged"
+        ],
+        "practice": "Build your defect wall chart: for the six atlas defects, write appearance, top three causes, first correction, and the module where you first produced or prevented each one.",
+        "scenario": "An inspector finds toe cracks appearing two days after a rush repair on a restrained CE 0.58 joint; the welder used E7018 from a freshly opened can but skipped the specified 250°F preheat 'because the can was new.' Reconstruct which triad legs remained standing and the repair plan."
+      }
+    },
+    {
+      "sectionNumber": 50,
+      "title": "NDT Overview and Code Acceptance (AWS D1.1 Awareness)",
+      "unit": "Weld Inspection, Defects & Repair",
+      "pdfPage": 50,
+      "lessonSlug": "welding-inspection-03-ndt-codes-acceptance",
+      "teaching": "Beyond the surface, four methods divide the work: penetrant for surface cracks on anything (and the only cheap option on non-magnetic aluminum and stainless), magnetic particle for fast crack detection in carbon steel, ultrasonics for immediate internal-flaw sizing without radiation, and radiography for a photographic internal record at radiation-safety cost — with the destructive bend test standing apart as interrogation rather than imaging. The governing insight is that acceptance is service-dependent: AWS D1.1 tightens undercut and porosity limits for cyclic loading and transverse tension, so 'it passed' is meaningless without the standard and category. The welder's duties inside that system are WPS compliance, traceability, and absolute honesty about known defects — repair is an honorable production step, concealment is the one career-ending act, because every NDT method exists to find what someone hoped would stay buried.",
+      "prompts": {
+        "explain": "Explain why a welder who knows what UT and RT can find welds differently even when no inspection is scheduled — connect method capability to in-process choices like interpass cleaning.",
+        "checklist": [
+          "PT/MT/UT/RT matched to defect type and material",
+          "Bend-test acceptance (1/8-in. rule) stated",
+          "Static vs. cyclic acceptance difference explained",
+          "WPS/inspection pairing understood",
+          "Traceability and no-concealment duties stated"
+        ],
+        "practice": "For three weldments — aluminum fuel tank (crack check), structural column splice (internal check), stainless pipe root (surface + record) — select the NDT method(s) and defend each selection on physics and practicality.",
+        "scenario": "A shop proposes skipping scheduled MT on a cyclically loaded repair 'because the visual looked great and MT found nothing last time.' Write the objection using acceptance categories and what MT sees that VT cannot."
+      }
+    },
+    {
+      "sectionNumber": 51,
+      "title": "Supervised Shop Lab: Bend Testing, Defect Excavation, and Repair Welding",
+      "unit": "Weld Inspection, Defects & Repair",
+      "pdfPage": 51,
+      "lessonSlug": "welding-inspection-04-supervised-lab-bend-repair",
+      "teaching": "This lab closed the loop the whole program has been building toward: coupons from the SMAW, FCAW, and GMAW modules were cut into bend specimens and bent to the 1/8-inch acceptance rule; failures were sectioned so the originating defect could be named from its fracture face; defects were excavated by gouging and grinding to verified sound metal in weldable shapes; repairs were welded under the original procedure and re-inspected to the original standard. The failure-analysis write-up — defect, location, cause variable, correction — is the artifact that turns a failed coupon from a verdict into training. Repair done this way (find, excavate, verify, re-weld, re-inspect, document) is not an admission of defeat; it is a standard production process, and the only version of it that has no place in a professional record is the undocumented one.",
+      "prompts": {
+        "explain": "Explain why excavation verification is the step on which the entire repair loop stands or falls — what does a repair over an unverified excavation actually accomplish metallurgically?",
+        "checklist": [
+          "Bend specimens prepared and oriented correctly",
+          "Bend results read against the 1/8-in. rule",
+          "Failure analyses written from sectioned faces",
+          "Excavations verified to sound metal before re-welding",
+          "Repairs re-inspected to the original standard"
+        ],
+        "practice": "Write the complete file for one tested coupon from this lab: original settings log summary, bend outcome, defect identification (if any), repair record, and re-inspection result — as a single professional document.",
+        "scenario": "A production welder discovers his own slag inclusion on MT, gouges and rewelds it on his own initiative, and tells no one. The weld passes final inspection. Using this lab's standard, evaluate his conduct precisely — what did he do right, and what did he still do wrong?"
+      }
+    },
+    {
+      "sectionNumber": 52,
+      "title": "Checkpoint: Weld Inspection, Defects & Repair",
+      "unit": "Weld Inspection, Defects & Repair",
+      "pdfPage": 52,
+      "lessonSlug": "welding-inspection-checkpoint",
+      "teaching": "This checkpoint verified the inspection module: VT as a three-phase measured procedure, the discontinuity/defect distinction governed by named standards, the six-defect atlas with its variable pairs and crack families, NDT selection by physics and material, D1.1's service-dependent acceptance and 1/8-inch bend rule, and the repair loop with verification at its center. You now hold both sides of the trade's contract — making welds and judging them — which is the point at which a welder becomes professionally trustworthy: your own work gets inspected by the same standard whether or not an inspector is present. Fabrication and certification preparation remain; both will draw on this module's discipline in every joint.",
+      "prompts": {
+        "explain": "Explain why this program teaches inspection to welders rather than only to inspectors — how does holding the acceptance standard change the way a welder sets up, welds, and cleans?",
+        "checklist": [
+          "VT phases and gauge uses stated",
+          "Six defects paired with causes and corrections",
+          "Crack families distinguished by timing/location",
+          "NDT methods matched to material and defect",
+          "Repair loop recited with its verification step"
+        ],
+        "practice": "Write a complete VT report on a coupon of your choosing from your lab record, in the measure-cite-disposition format, including at least one finding that requires a disposition decision.",
+        "scenario": "A welder argues that knowing the bend-test limit (1/8 in.) tempts welders to 'aim for barely passing.' Answer him using the difference between acceptance criteria and production targets."
+      }
+    },
+    {
+      "sectionNumber": 53,
+      "title": "Measurement, Layout Tools, and Fabrication Math in Practice",
+      "unit": "Fabrication, Fit-Up & Shop Math",
+      "pdfPage": 53,
+      "lessonSlug": "welding-fab-01-measurement-layout",
+      "teaching": "Fabrication math is print math with consequences added: datums instead of chained tape marks, scribed lines instead of 1/16-inch-wide soapstone on precision work, and an independent check — diagonal, overall, or 3-4-5 — before any cut. The bolt-circle chord formula (D × sin(180°/n)) and plain Pythagoras handle most field geometry, from a 4.00-inch spacing on an 8-inch six-hole circle to a 43.3-inch brace. The lesson's signature content is shrinkage: roughly 1/16 inch of transverse pull per butt weld and 1–3° of angular pull per fillet side, compensated by cutting long and trimming after welding, presetting against the pull, and sequencing welds to balance contraction. Welders who ignore shrinkage build accurate parts that assemble into inaccurate structures; fabricators plan for the steel to move and arrange for it to move to the right dimension.",
+      "prompts": {
+        "explain": "Explain why cutting long and trimming after welding is professionally preferred over calculating shrinkage exactly — what uncertainty in the shrinkage estimate makes the trim strategy safer?",
+        "checklist": [
+          "Layouts taken from a common datum",
+          "Bolt-circle chords computed and loops closed",
+          "Shrinkage allowance applied or trim-after-weld planned",
+          "Diagonals/3-4-5 verification before cutting",
+          "Miter long-point dimensions carried on the cut list"
+        ],
+        "practice": "Lay out a six-hole pattern on a 10-in. bolt circle (compute the chord first), step it with dividers, close the loop, and record the closure error and how you corrected it.",
+        "scenario": "A frame welded from perfectly cut parts finishes 3/16 in. short and racked 2° out of square. Reconstruct the two ignored allowances and write the fabrication plan that would have prevented both."
+      }
+    },
+    {
+      "sectionNumber": 54,
+      "title": "Fit-Up Tolerances, Tack Strategy, and Simple Jigs",
+      "unit": "Fabrication, Fit-Up & Shop Math",
+      "pdfPage": 54,
+      "lessonSlug": "welding-fab-02-fitup-tolerances-jigs",
+      "teaching": "Fit-up is a tolerance system managed with intent: root openings aimed at the middle of the WPS range, hi-lo held before it becomes a root trap, and out-of-tolerance parts reworked or escalated rather than forced. Tacks are structural welds placed by strategy — center-out or alternating so shrinkage closes symmetrically, sized to hold, feathered where they will be welded over — and the assembly is re-measured after tacking because tacking moves things. Jigs, strongbacks, and preset convert distortion from a surprise into a plan, balanced against the opposite failure: restraint so total that expansion stress cracks the joint or springs it on release. Over everything stands the gap rule: an oversize root opening is re-fit, never bridged with buried metal — the falsified root is the one fit-up sin the trade does not forgive, because it counterfeits exactly what no inspector can later see.",
+      "prompts": {
+        "explain": "Explain the difference between restraining distortion and restraining expansion, and give one shop practice that accomplishes the first while permitting the second.",
+        "checklist": [
+          "Root opening set mid-range and verified at stations",
+          "Tack size, spacing, and sequence planned for the joint",
+          "Assembly re-measured after tacking",
+          "Preset/strongbacks used against a named distortion",
+          "Oversize gaps re-fit, never bridged"
+        ],
+        "practice": "Design the fit-up plan for a 48-in. butt seam in 3/8 plate: tack size/spacing/sequence, root-opening checks, strongback placement, and weld sequence — written as numbered shop instructions.",
+        "scenario": "An inspector finds a buried electrode core bridging a root gap in a delivered weldment. Explain why the disposition is cut-out-and-repair of the full joint rather than acceptance of the (passing) cap appearance."
+      }
+    },
+    {
+      "sectionNumber": 55,
+      "title": "Supervised Shop Lab: Fabrication Project — Sawhorse-Style Work Table Frame",
+      "unit": "Fabrication, Fit-Up & Shop Math",
+      "pdfPage": 55,
+      "lessonSlug": "welding-fab-03-supervised-fabrication-project",
+      "teaching": "The fabrication project compressed the trade into one deliverable: a cut list carrying kerf and shrinkage allowances, a weld list read off the print's symbols, a written sequence that treats distortion as a scheduled force (alternating sides, backstepping, a mid-weld dimensional check while correction is still cheap), preset legs that let shrinkage finish the squaring, and a closing VT self-inspection whose findings — including any repair run through the Module 8 loop — are documented rather than smoothed over. The grading philosophy is the lesson: a square frame with no record is a lucky artifact, while a documented mid-course correction is professional work, because employers are buying the repeatable process, not the single outcome. Keep the project file; it is the template for every job packet you will ever produce.",
+      "prompts": {
+        "explain": "Explain the grading philosophy of this lab — why a documented correction outranks an undocumented perfect outcome — in terms of what an employer is actually purchasing when they hire a fabricator.",
+        "checklist": [
+          "Cut list carried kerf and shrinkage allowances",
+          "Weld sequence written before welding began",
+          "Mid-weld dimensional check performed and acted on",
+          "Finished frame within tolerance (diagonals, rock test)",
+          "Self-inspection report written with dispositions"
+        ],
+        "practice": "Write the job packet template from your project file: the sections a production fabrication record should contain, in order, with the one-line purpose of each.",
+        "scenario": "A student's frame comes out perfect but he skipped the mid-weld check and cannot say what sequence he used ('I just welded it'). The instructor still requires the full record reconstructed honestly. Explain what he can and cannot truthfully write, and why the distinction matters."
+      }
+    },
+    {
+      "sectionNumber": 56,
+      "title": "Checkpoint: Fabrication, Fit-Up & Shop Math",
+      "unit": "Fabrication, Fit-Up & Shop Math",
+      "pdfPage": 56,
+      "lessonSlug": "welding-fab-checkpoint",
+      "teaching": "This checkpoint verified the fabrication module: chord and brace arithmetic, datum-based layout with independent verification, shrinkage magnitudes (≈1/16 inch per butt joint, degrees per fillet side) and their compensations, mid-range fit-up discipline with post-tack re-measurement, tack sequencing and feathering, preset and the restraint balance, and tolerance-stack thinking. Fabrication is the module where welding becomes construction — where the question stops being 'is this bead sound?' and becomes 'does the assembly come out true, documented, and repeatable?' One module remains: certification preparation, which gathers every standard you have been held to and points it at the AWS test that the outside world recognizes.",
+      "prompts": {
+        "explain": "Explain tolerance stack to a new fabricator using a four-part assembly, and show why aiming every part at the middle of its tolerance — not merely inside it — is what makes the last part fit.",
+        "checklist": [
+          "Bolt-circle and Pythagorean math done unaided",
+          "Shrinkage allowances stated per joint type",
+          "Post-tack verification sequence recited",
+          "Preset and backstep purposes explained",
+          "Gap rule stated without exception"
+        ],
+        "practice": "Write the fit-up and distortion-control plan for a two-bay rectangular frame (four butt joints, eight fillets): allowances, tack plan, sequence, checks, and the correction available at each stage.",
+        "scenario": "A fabricator's assemblies fit 'most of the time' and he reworks the rest with a come-along and a bigger hammer. Diagnose his missing discipline using tolerance stack and mid-range aiming."
+      }
+    },
+    {
+      "sectionNumber": 57,
+      "title": "AWS D1.1 Awareness: Codes, WPS, and Welder Qualification",
+      "unit": "AWS Certification Preparation (D1.1 Awareness + Test Coupons)",
+      "pdfPage": 57,
+      "lessonSlug": "welding-aws-01-d11-wps-qualification",
+      "teaching": "AWS qualification is a three-document system with the welder at the end of the chain: the WPS states the recipe, the PQR proves the recipe by destructive testing (or Clause 3 prequalification vouches for it within strict limits), and the welder performance qualification proves the person — a prescribed coupon, visual inspection, and guided bends, qualifying bounded ranges of process, position, and thickness, and lapsing without six-month continuity. This course's honest position inside that system is preparation: the positions trained (3G/4G emphasis), the bend standards applied in Module 8, and the logged coupon record are a truthful preview of test day, not a substitute for it. Representing the difference accurately — to employers and to yourself — is itself part of professional qualification, and it is the standard this program's completers are known by.",
+      "prompts": {
+        "explain": "Explain the WPS → PQR → welder-qualification chain to an employer in plain language, including what prequalification changes and what it does not.",
+        "checklist": [
+          "WPS, PQR, and WPQR roles distinguished",
+          "Prequalified envelope concept stated",
+          "Qualification limits (process/position/thickness) listed",
+          "Continuity (6-month) rule known",
+          "Course-vs-certification boundary stated honestly"
+        ],
+        "practice": "Draft your qualification plan: the test(s) you will attempt first (process, positions, plate thickness), the ranges each would qualify, and the continuity practice you will maintain afterward.",
+        "scenario": "A graduate tells a hiring manager he is 'AWS certified through my school.' Write the accurate sentence he should use instead, and explain why the accurate sentence is also the stronger one."
+      }
+    },
+    {
+      "sectionNumber": 58,
+      "title": "Supervised Shop Lab: Certification-Style Test Coupons",
+      "unit": "AWS Certification Preparation (D1.1 Awareness + Test Coupons)",
+      "pdfPage": 58,
+      "lessonSlug": "welding-aws-02-supervised-test-coupons",
+      "teaching": "The test-coupon lab rehearsed the real qualification event under its real constraints: a WPS issued, fit-up owned and verified by the candidate, welding without coaching in the 3G and 4G positions that anchor D1.1 plate qualification, submission as-welded for visual inspection, and dispositions recorded like a test facility records them — pass forward to bend specimens, or failure analysis and a training-and-retest path. Its value is precisely its honesty about what it is: a rehearsal whose pass is strong evidence of readiness and whose failure is cheap information, neither of which is the administered credential itself. Students who internalize test conditions here — self-verification, parameter discipline, no rescue coming — walk into real test days as into familiar rooms.",
+      "prompts": {
+        "explain": "Explain why removing coaching is the feature that makes this rehearsal valid — what would a coached 'pass' actually prove, and what would it cost the student at a real test facility?",
+        "checklist": [
+          "Fit-up verified and corrected before welding",
+          "WPS parameter ranges held throughout both coupons",
+          "Coupons submitted as-welded, slag removed, ID stamped",
+          "Disposition received and recorded without dispute",
+          "Retest path understood if applicable"
+        ],
+        "practice": "Write your test-day routine from this rehearsal: the fit-up checks, the parameter confirmations, the in-weld self-checks, and the submission steps — as a one-page personal protocol.",
+        "scenario": "A student fails the 4G rehearsal on undercut, having passed 4G coupons in practice with coaching. Analyze what the rehearsal revealed that practice concealed, and design his two-week remediation."
+      }
+    },
+    {
+      "sectionNumber": 59,
+      "title": "Checkpoint: AWS Certification Preparation",
+      "unit": "AWS Certification Preparation (D1.1 Awareness + Test Coupons)",
+      "pdfPage": 59,
+      "lessonSlug": "welding-aws-checkpoint",
+      "teaching": "This checkpoint verified the qualification system's map: WPS as recipe, PQR as tested proof, Clause 3 prequalification as a bounded envelope, welder qualification as a bounded and perishable personal credential (process, position, thickness — and a six-month continuity clock), and test protocol as a discipline of self-verification without rescue. It also verified the module's ethical through-line: a completer's claim to employers is specific and documented — training hours, a logged and bend-tested coupon record, readiness to test — and never inflates preparation into certification. The final exam follows, sampling all ten modules; passing it, together with your complete lab record, closes the 576-hour program.",
+      "prompts": {
+        "explain": "Explain continuity to a newly qualified welder: what must he do, what must his employer record, and what exactly happens to his qualification if he spends eight months on fitting work without welding?",
+        "checklist": [
+          "Document chain (WPS/PQR/WPQR) explained",
+          "Qualification ranges and limits stated",
+          "Continuity rule and employer log understood",
+          "Test protocol steps recited in order",
+          "Honest-claim language drafted"
+        ],
+        "practice": "Write your employer-facing qualification summary (five lines maximum): training, coupon record, positions and processes, bend-test evidence, and test readiness — every claim checkable against your program file.",
+        "scenario": "An employer offers to list a new hire as 'AWS D1.1 certified' on a bid because he completed a course like this one. Explain the risk the employer is accepting and the wording that removes it."
+      }
+    },
+    {
+      "sectionNumber": 60,
+      "title": "Final Exam: Welding Foundations Comprehensive",
+      "unit": "AWS Certification Preparation (D1.1 Awareness + Test Coupons)",
+      "pdfPage": 60,
+      "lessonSlug": "welding-final-exam",
+      "teaching": "The final exam closed the program's knowledge arc with 40 fresh questions sampled across all ten modules in proportion to their hours — from the 30-minute fire watch to carbon equivalent, from E7018's storage oven to spray transfer's argon threshold, from AC balance to the 1/8-inch bend rule and the six-month continuity clock. Together with the signed lab record and module checkpoints, it completes the 576-hour course. What it deliberately does not do is confer AWS certification: that credential lives at an administered qualification test, and the accuracy of that distinction — in your own representation of your training — is the program's final lesson and its graduates' professional signature.",
+      "prompts": {
+        "explain": "Explain how the exam's proportional sampling (8 SMAW, 7 GMAW, 6 GTAW, and so on) mirrors the program's hour allocation, and what that design says about what the credential claims you know best.",
+        "checklist": [
+          "All module checkpoints passed before sitting the exam",
+          "Lab record complete with instructor sign-offs",
+          "Exam questions answered without reference materials",
+          "Score and any remediation domains recorded",
+          "Course-vs-certification boundary restated in the completion file"
+        ],
+        "practice": "Write your post-program development plan: the qualification test(s) you will attempt, the practice coupons you will run in the month before, and the continuity habits you will keep afterward.",
+        "scenario": "An employer asks a completer, 'So you're certified now?' Write the completer's complete honest answer — what the 576 hours and this exam do establish, and the one remaining step to AWS qualification."
+      }
+    }
+  ]
+}

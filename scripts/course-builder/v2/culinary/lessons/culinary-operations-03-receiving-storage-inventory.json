@@ -1,0 +1,105 @@
+{
+  "slug": "culinary-operations-03-receiving-storage-inventory",
+  "moduleSlug": "culinary-kitchen-operations",
+  "title": "Receiving, Storage and Inventory Control",
+  "type": "lesson",
+  "durationMinutes": 1800,
+  "hourCategory": "Kitchen Operations, Stations & Service",
+  "objectives": [
+    "Receive deliveries against the invoice and the quality standards, rejecting what fails",
+    "Store by FIFO with correct cooler order, labeling and temperature verification",
+    "Take a physical inventory, compute usage and food-cost variance, and write a par-based order"
+  ],
+  "keyTerms": [
+    {
+      "term": "FIFO",
+      "definition": "First in, first out — stock rotation that uses the oldest product first, enforced by dating and shelf arrangement."
+    },
+    {
+      "term": "Receiving standards",
+      "definition": "The acceptance checks at the dock: temperature, quality, quantity, price and specification against the purchase order and invoice."
+    },
+    {
+      "term": "Inventory (physical)",
+      "definition": "The counted and valued stock on hand at period end; beginning inventory plus purchases minus ending inventory equals usage (cost of goods sold)."
+    },
+    {
+      "term": "Cost of goods sold (COGS)",
+      "definition": "Beginning inventory + purchases − ending inventory — the period's actual food usage in dollars."
+    },
+    {
+      "term": "Variance",
+      "definition": "The gap between theoretical usage (what sales say should have been used) and actual usage — the number that exposes waste, theft, portion drift and costing errors."
+    },
+    {
+      "term": "Order guide / par sheet",
+      "definition": "The standing document listing every item, its par, the on-hand count and the computed order quantity."
+    }
+  ],
+  "contentHtml": "<p>Money leaks at the back door before it ever reaches the stove. Receiving is a verification act: the delivery is checked against the purchase order and invoice for quantity, price and specification; temperatures are probed (cold TCS at 41°F or below, frozen solid, hot food at 135°F or above); quality is inspected — the fish standards from the seafood module, produce by condition, cans undented on seams, packaging intact — and anything failing is rejected on the spot and credited on the invoice, because a rejection argued after the driver leaves is usually a loss. Storage converts a good delivery into a durable one: everything labeled with name and use-by date, raw proteins in the cooler order (ready-to-eat top, then seafood, whole cuts, ground meats, poultry at the bottom), chemicals never with food, and FIFO enforced physically — new stock behind or below the old, so the hand meets the oldest first. Inventory is the period's truth-telling: two people count everything, value it at current invoice prices, and the COGS equation — beginning inventory plus purchases minus ending inventory — states what the kitchen actually used. Compared against theoretical usage (sales mix × standardized recipe costs), the variance is the diagnostic: a protein variance beyond a couple of points has a cause — portion drift, waste, unrecorded transfers, theft, or a costing error — and the manager's job is to find which one, with evidence, before adjusting anything.</p><h3>Scope and supervision</h3><p>This is supervised, in-person kitchen training. The reading and quiz in this lesson prepare you for the lab; they do not, by themselves, establish cooking competence and they never replace the instructor sign-off on your station log. Your program chef instructor watches the actual work — grip, temperature, timing, taste — and signs only what was demonstrated in the kitchen, in person, to standard. If a step here conflicts with what your instructor demonstrates on the day, stop and ask: the instructor in the room governs the lab, and this text governs the theory you are tested on.</p><h3>Procedure — step by step</h3><ol><li>Receive on a clean, cleared dock area with the purchase order in hand: check quantity, specification and price line by line against the invoice before signing anything.</li><li>Probe temperatures on TCS items and inspect quality at the door; reject failures immediately, note the rejection and credit on the invoice, and log it.</li><li>Move accepted product to storage at once — perishables are never staged on the dock — into labeled, dated positions following cooler order and FIFO placement (new behind old).</li><li>Verify storage temperatures after loading: cooler at 41°F or below, freezer at 0°F or below, dry storage cool, dark and off the floor (at least 6 inches) and away from walls.</li><li>Count inventory in pairs, one calling and one writing, valuing at current prices; compute COGS and the variance against theoretical usage for the period.</li><li>Investigate variance by category with evidence: re-run a yield test, weigh portions at the station, review waste logs and transfer records before concluding anything.</li><li>Write the order from the par sheet: order quantity = par − on hand + forecast adjustment, checked against storage capacity and the delivery schedule — never from memory at the supplier&#x27;s deadline.</li></ol><h3>The numbers that govern this work</h3><p>The working equations: COGS = beginning inventory + purchases − ending inventory. Example: beginning $4,200, purchases $9,600, ending $3,800 — COGS is $10,000. Against food sales of $32,000, the period food-cost is 31.25 percent. Theoretical usage comes from the sales mix: if 400 salmon portions sold at a standardized EP cost of $3.85, theoretical salmon usage is $1,540; an actual usage of $1,710 is a $170 (about 11 percent) variance on that item — a number that demands the portion scale and the waste log, not an accusation. Storage numbers: dry goods at least 6 inches off the floor; cooler 41°F or below (many kitchens run 34–38°F for margin); freezer 0°F or below; cooked and ready-to-eat food above all raw proteins, always. Shelf lives used in this program: raw ground meats 1–2 days, whole cuts 3–5, poultry 1–2, seafood 1–2, cooked foods and leftovers 3–4 days (the Food Code allows up to 7 days for properly cooled cooked TCS held at 41°F — this program trains to the tighter, safer house standard and labels accordingly).</p><h3>Common errors and how a chef corrects them</h3><p>Receiving errors are courtesy errors: signing first and checking later, accepting a warm delivery 'because we need it' (need is exactly when standards matter — a rejected item is credited; an accepted warm item is a hazard you paid for). Storage errors are geometry errors: new stock in front, poultry above the salad, unlabeled containers aging into mysteries — every one a FIFO or cooler-order failure that the labeling discipline exists to prevent. Inventory errors are arithmetic and honesty errors: one-person counts, valuing at last year's prices, and 'adjusting' the count to match the expected number — a falsified inventory destroys the variance signal that protects the business, and in this program it is treated as a integrity violation, not a math mistake. Variance itself is not an accusation; it is a question with a number attached, answered by yield tests, portion checks and logs.</p><h3>Supervised lab assignment</h3><p>In the supervised lab you will receive a staged delivery containing planted defects — temperature abuse, short counts, a spec substitution and a damaged case — then store it correctly, count a full training-kitchen inventory in pairs, compute COGS and variance from provided sales data, and write the next order from the par sheet. Findings and calculations are recorded for instructor sign-off.</p><p>Before you leave the station, complete the workbook section for Receiving, Storage and Inventory Control, record every temperature, weight, and time the assignment asks for, and present the station log to your instructor for sign-off. Work that is not logged did not happen; work that is not signed was not verified.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Beginning inventory $4,200, purchases $9,600, ending inventory $3,800. COGS is:",
+        "choices": [
+          "$9,600",
+          "$10,000 (4,200 + 9,600 − 3,800)",
+          "$17,600",
+          "$3,800"
+        ],
+        "answerIndex": 1,
+        "rationale": "COGS = beginning + purchases − ending = $10,000. Against $32,000 in food sales that is a 31.25% period food cost.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A delivery of milk arrives at 48°F and the kitchen is short on milk. Correct action:",
+        "choices": [
+          "Accept it — need justifies it",
+          "Reject it at the door, note the rejection and credit on the invoice, and log it",
+          "Accept and use it first",
+          "Accept and freeze it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cold TCS is accepted at 41°F or below. A rejection is credited; an accepted warm delivery is a hazard you paid for.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "FIFO is enforced by:",
+        "choices": [
+          "A sign on the cooler door",
+          "Dating everything and placing new stock behind or below the old, so the oldest is used first",
+          "Using the newest product while it is freshest",
+          "Counting inventory monthly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Rotation is physical arrangement plus dates, not intention.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Salmon theoretical usage is $1,540 but actual is $1,710. The manager's next step is:",
+        "choices": [
+          "Accuse the fish cook of theft",
+          "Investigate with evidence — portion weights at the station, yield test, waste log, transfers — before concluding",
+          "Raise the menu price immediately",
+          "Adjust the inventory count"
+        ],
+        "answerIndex": 1,
+        "rationale": "Variance is a question with a number attached. Evidence first: portions, yields, waste, records.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Dry storage requires goods to be kept:",
+        "choices": [
+          "On the floor in a cool corner",
+          "At least 6 inches off the floor, away from walls, cool and dark, with chemicals stored separately",
+          "Under the dish sink",
+          "Anywhere with space"
+        ],
+        "answerIndex": 1,
+        "rationale": "Six inches off the floor, chemicals never with food, cooler order and labels throughout.",
+        "type": "recall"
+      }
+    ]
+  }
+}

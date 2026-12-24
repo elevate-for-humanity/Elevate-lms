@@ -1,0 +1,105 @@
+{
+  "slug": "tax-v2-credits-03-earned-income-tax-credit",
+  "moduleSlug": "tax-credits",
+  "title": "Earned Income Tax Credit: Eligibility, Investment Limits, and the No-Qualifying-Child Rules",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Tax Credits (CTC, EITC, AOTC, Premium Tax Credit)",
+  "objectives": [
+    "Run the EIC's universal tests: earned income, AGI limits, filing status, residency, and the investment income cap",
+    "Apply the qualifying child rules for the EIC, including the age, residency, and relationship tests and tie-breakers",
+    "Apply the rules for workers without a qualifying child (age band, residency, and dependency bars) using season-verified figures"
+  ],
+  "keyTerms": [
+    {
+      "term": "Earned income",
+      "definition": "Wages, salaries, tips, and net self-employment earnings; investment and unearned income do not count toward the EIC."
+    },
+    {
+      "term": "Investment income limit",
+      "definition": "A cap on interest, dividends, capital gains, and similar income above which the EIC is barred entirely; the amount is indexed — verify for the season."
+    },
+    {
+      "term": "Qualifying child (EIC)",
+      "definition": "Must meet relationship, age, and residency tests for the EIC; unlike dependency, the support test does not apply, and the child must live with the taxpayer in the United States more than half the year."
+    },
+    {
+      "term": "Tie-breaker (EIC)",
+      "definition": "When a child could be claimed by two people, only one may claim the EIC for that child; if no parent claims, a non-parent needs higher AGI than any parent."
+    },
+    {
+      "term": "Worker without a qualifying child",
+      "definition": "May claim the EIC within an age band and other tests set by law; verify the current age band and income limits for the season."
+    },
+    {
+      "term": "Form 8862",
+      "definition": "Information to claim certain credits after disallowance; required when a prior EIC claim was denied or reduced for a reason other than math error."
+    }
+  ],
+  "contentHtml": "<p>The earned income credit is the largest refundable credit most of this program's clients will ever claim, and the most examined. Its architecture is a series of gates, all of which must pass. The taxpayer (and spouse, if filing jointly) needs earned income and AGI under the season's limits for the number of qualifying children; the filing status cannot be married filing separately except under the narrow separated-spouse rule; everyone claimed needs an SSN valid for employment issued by the due date; the taxpayer must live in the United States more than half the year; and investment income must stay under the indexed cap — a cliff, not a phase-out: one dollar over and the credit is zero. The credit rises with earnings, plateaus, and phases out, which is why two clients with the same wages can receive very different credits depending on AGI from other income.</p><p>For the EIC, a qualifying child must meet relationship, age, and residency tests — but notably not a support test — and can be claimed for the EIC by only one taxpayer. When a child lives with both a parent and a grandparent and the parent does not claim, the grandparent may claim only if the grandparent's AGI exceeds the parent's; preparers get this wrong constantly, and it is a named due-diligence failure. Workers without a qualifying child face their own band: they must be at least the minimum age and under the maximum age set by law for the season (verify the current band), must live in the U.S. more than half the year, and cannot be anyone's dependent or qualifying child. Every one of these facts belongs in the interview notes — Module 7 turns them into the Form 8867 record.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>Confirm SSNs (valid for employment, issued by the due date) for the taxpayer, spouse, and each child claimed.</li><li>Total earned income and AGI and compare both against the season's EIC limits for the household size.</li><li>Total investment income and compare it against the season's cap before promising any credit.</li><li>Run relationship, age, and residency tests per child; resolve tie-breakers and record who else could claim.</li><li>For childless claims, verify the age band, U.S. residency, and that the client is not a dependent or qualifying child of another.</li><li>Ask about prior disallowance and complete Form 8862 analysis when required.</li></ol><p><strong>Worked example.</strong> A grandmother, mother, and 5-year-old all live together all year. The mother's AGI is $22,000; the grandmother's is $31,000. The mother chooses not to claim the child. The grandmother may claim the child for the EIC only because her AGI is higher than the parent's — if the grandmother earned $18,000 instead, she could not claim the child for the EIC even though the child is her qualifying child for other purposes. That single rule is responsible for a large share of EIC disallowances, and it is decided by two AGI figures the preparer must actually ask for.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: Run the EIC's universal tests: earned income, AGI limits, filing status, residency, and the investment income cap; Apply the qualifying child rules for the EIC, including the age, residency, and relationship tests and tie-breakers; Apply the rules for workers without a qualifying child (age band, residency, and dependency bars) using season-verified figures. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Earned income — Wages, salaries, tips, and net self-employment earnings; investment and unearned income do not count toward the EIC.; Investment income limit — A cap on interest, dividends, capital gains, and similar income above which the EIC is barred entirely; the amount is indexed — verify for the season.; Qualifying child (EIC) — Must meet relationship, age, and residency tests for the EIC; unlike dependency, the support test does not apply, and the child must live with the taxpayer in the United States more than half the year.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>Professional boundary: when a fact pattern exceeds the material taught here — a complex entity, a multi-state business, a contested examination — the correct professional act is to say so, document the referral, and bring in a credentialed practitioner whose scope covers it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Investment income $1 over the season's EIC cap results in:",
+        "choices": [
+          "No EIC at all — the cap is a cliff",
+          "A slightly smaller EIC",
+          "The EIC computed without the excess dollar",
+          "A penalty only"
+        ],
+        "answerIndex": 0,
+        "rationale": "Exceeding the investment income limit bars the credit entirely.",
+        "type": "recall"
+      },
+      {
+        "prompt": "For the EIC, a qualifying child must meet which set of tests?",
+        "choices": [
+          "Relationship, age, and residency — no support test",
+          "Relationship, age, residency, and support",
+          "Only the residency test",
+          "The qualifying relative tests"
+        ],
+        "answerIndex": 0,
+        "rationale": "The EIC drops the support test used for dependency.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A parent does not claim the child; a co-residing grandparent with LOWER AGI than the parent wants the EIC. Result:",
+        "choices": [
+          "The grandparent cannot claim the child for the EIC",
+          "The grandparent can claim freely",
+          "First to file wins",
+          "The child claims himself"
+        ],
+        "answerIndex": 0,
+        "rationale": "A non-parent needs higher AGI than any parent when no parent claims.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which filing status generally bars the EIC?",
+        "choices": [
+          "Married filing separately, apart from the narrow separated-spouse exception",
+          "Head of household",
+          "Single",
+          "Qualifying surviving spouse"
+        ],
+        "answerIndex": 0,
+        "rationale": "MFS is generally ineligible for the EIC.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A childless worker must, among other tests, fall within:",
+        "choices": [
+          "The age band set by law for the season and live in the U.S. more than half the year",
+          "Any age at all",
+          "Only ages 25-65 in every year by memory, with no need to verify",
+          "A homeowner test"
+        ],
+        "answerIndex": 0,
+        "rationale": "Childless EIC has age and residency gates; verify the current band.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

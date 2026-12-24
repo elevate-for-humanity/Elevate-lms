@@ -1,0 +1,161 @@
+{
+  "slug": "cosmetology-infection-05-checkpoint",
+  "moduleSlug": "cosmetology-infection-control-safety",
+  "title": "Checkpoint: Infection Control & Safety",
+  "type": "checkpoint",
+  "durationMinutes": 120,
+  "hourCategory": "Infection Control & Safety",
+  "objectives": [
+    "Verify mastery of microbiology, disinfection levels, blood-exposure procedure, OSHA standards and emergency response before continuing",
+    "Apply module rules to new salon scenarios rather than reciting definitions",
+    "Distinguish the module's governing sequences from their reversed or shortened distractors under time pressure"
+  ],
+  "keyTerms": [
+    {
+      "term": "Tuberculocidal disinfectant",
+      "definition": "An EPA-registered disinfectant proven effective against tuberculosis-type organisms, used as the benchmark for blood-contact disinfection."
+    },
+    {
+      "term": "Single-use item",
+      "definition": "An item designed for one client and discarded — files, buffers, cotton, neck strips, toe separators."
+    },
+    {
+      "term": "Immersion",
+      "definition": "Complete submersion of a cleaned implement in disinfectant for the full label contact time."
+    },
+    {
+      "term": "Standard precautions (checkpoint sense)",
+      "definition": "The rule that every client's blood and body fluids are treated as potentially infectious, so procedure never varies by perceived risk."
+    },
+    {
+      "term": "Contact-time discipline",
+      "definition": "Keeping a surface visibly wet for the full label minutes; a dried surface restarts the clock."
+    }
+  ],
+  "contentHtml": "<h2>Checkpoint: Infection Control & Safety</h2><p>This checkpoint verifies the whole of Module 1 before you build technique on top of it. Infection control is not a unit you pass and leave behind: every later module — cutting, color, perms, facials, nails — assumes the habits built here, and the Indiana theory examination samples this subject across the whole test, not in one block. Work each question by reasoning from the rule, not by pattern-matching a phrase you remember. If a scenario offers you a shortcut — a solution that 'still smells strong,' a counter that 'looks clean,' a service continued around a small bleed — the shortcut is the wrong answer, and the disciplined sequence is the right one.</p><p>Review the load-bearing numbers before you begin: 20 seconds of hand washing; 1:64 quat dilution (2 ounces per gallon, 0.5 ounce per quart); 10 minutes of wet contact time for a standard quat solution; 15 minutes of eye flushing; disinfection — not sterilization — as the implement standard; porous items discarded, never disinfected. Review the load-bearing sequences: clean before disinfect; stop–glove–bandage–disinfect–dispose–wash–log for blood; recline–loosen–elevate–monitor for fainting; 911 first for swelling with breathing difficulty. A score below 80 means returning to the lesson that covers the missed rule before moving on — that is what the checkpoint is for.</p><h3>Guided review — work these aloud before you begin</h3><p>Start with the organisms: name the three bacterial shapes and one disease for each, then sort hepatitis B, tinea pedis and head lice into virus, fungus and parasite, stating the salon response to each. Move to the levels: explain, as if to a new coworker, why cleaning precedes disinfection, why a dried surface restarts the contact-time clock, and why a porous file can never join the disinfected implements. Recite the dilution arithmetic without paper — a gallon, a half-gallon and a quart at 1:64 — and the contact, hand-washing and eye-flush times in one breath: ten minutes, twenty seconds, fifteen minutes. Then run the blood sequence on an imaginary nick at the chair: stop, glove, bandage, disinfect, dispose, wash, log — and name the OSHA standard standing behind the sequence and the one standing behind the SDS binder. Finish with the emergencies: the fainting script, the eye-splash script, and the sentence that turns swelling-plus-wheezing into a 911 call. Any step you cannot produce aloud, in order, is a lesson to reopen before this checkpoint's grade means anything — the checkpoint tests recall under mild pressure precisely because the salon will test it under real pressure, with a client in the chair and a clock running.</p><p><strong>Scope and sign-off honesty:</strong> this lesson teaches the knowledge, numbers and sequence behind the service. Passing its quiz does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A solution is mixed at 1:64. How many ounces of concentrate go into a half-gallon (64 oz) batch?",
+        "choices": [
+          "0.5 oz",
+          "1 oz",
+          "2 oz",
+          "4 oz"
+        ],
+        "answerIndex": 1,
+        "rationale": "64 ÷ 64 = 1 ounce.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Which organism group includes tinea capitis and tinea pedis?",
+        "choices": [
+          "Bacteria",
+          "Viruses",
+          "Fungi",
+          "Parasites"
+        ],
+        "answerIndex": 2,
+        "rationale": "Tinea infections are fungal.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An implement falls on the floor mid-service. The correct handling is:",
+        "choices": [
+          "Wipe it on the cape and continue",
+          "Remove it from service; it must be cleaned and disinfected again before any client use",
+          "Rinse it under water and continue",
+          "Place it in the clean container since it was disinfected earlier"
+        ],
+        "answerIndex": 1,
+        "rationale": "A dropped implement is contaminated; the full clean-then-disinfect cycle restarts.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The disinfectant level required for salon implements in Indiana is:",
+        "choices": [
+          "Sanitizing",
+          "Sterilization by autoclave",
+          "Cleaning followed by disinfection with an EPA-registered product",
+          "Soap and water alone"
+        ],
+        "answerIndex": 2,
+        "rationale": "Cleaning plus disinfection is the implement standard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which SDS section tells you the protective equipment a chemical requires?",
+        "choices": [
+          "Section 4",
+          "Section 8",
+          "Section 11",
+          "Section 16"
+        ],
+        "answerIndex": 1,
+        "rationale": "Section 8 covers exposure controls and personal protection.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client discloses she has hepatitis C and asks if she can still receive services. The professional response is:",
+        "choices": [
+          "Refuse all services",
+          "Serve her with the same standard precautions used for every client; her disclosure does not change infection-control procedure",
+          "Use double disinfectant time on her tools only",
+          "Require a doctor's note before any service"
+        ],
+        "answerIndex": 1,
+        "rationale": "Standard precautions apply identically to every client; status never changes the procedure.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why is a UV cabinet not a disinfecting device?",
+        "choices": [
+          "It is too slow",
+          "It is a dry storage cabinet for already-disinfected implements; it does not disinfect or sterilize",
+          "It only works on metal",
+          "It uses the wrong light color"
+        ],
+        "answerIndex": 1,
+        "rationale": "UV cabinets store clean implements; they perform no decontamination.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During a pedicure, a client's toe bleeds. Which item used on that client must be discarded rather than disinfected?",
+        "choices": [
+          "The metal foot file with a nonporous handle",
+          "The porous pumice stone",
+          "The stainless cuticle nipper",
+          "The nonporous foot basin"
+        ],
+        "answerIndex": 1,
+        "rationale": "Porous items cannot be disinfected; the pumice stone is single-use and discarded.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "What makes a disinfectant acceptable for blood-contact cleanup?",
+        "choices": [
+          "A pleasant fragrance",
+          "EPA registration with effectiveness against bloodborne pathogens, used at full label contact time",
+          "Any household cleaner with bleach scent",
+          "A blue color indicating strength"
+        ],
+        "answerIndex": 1,
+        "rationale": "Blood cleanup requires an EPA-registered product effective against bloodborne pathogens at full contact time.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The chain of infection is broken at the 'entry' link by:",
+        "choices": [
+          "Disinfecting the shampoo bowl",
+          "Never working over broken skin and covering your own cuts",
+          "Dating the disinfectant jar",
+          "Storing implements in a closed container"
+        ],
+        "answerIndex": 1,
+        "rationale": "Protecting broken skin — yours and the client's — closes the entry portal.",
+        "type": "recall"
+      }
+    ]
+  }
+}

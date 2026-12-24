@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-exam-01-strategy",
+  "moduleSlug": "state-licensing-exam-preparation",
+  "title": "Licensing Exam Strategy and Content Map",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "State Licensing Exam Preparation",
+  "objectives": [
+    "Map the licensing examination's content areas back to this course's nine RTI subjects",
+    "Build a study plan weighted by subject hours and personal weak areas",
+    "Apply test-taking mechanics: pacing, elimination, and question dissection"
+  ],
+  "keyTerms": [
+    {
+      "term": "Content map",
+      "definition": "The alignment of exam subject areas to the course modules that taught them, used to weight study time."
+    },
+    {
+      "term": "Pacing",
+      "definition": "Time per question: total minutes divided by question count, checked at fixed intervals during the exam."
+    },
+    {
+      "term": "Elimination",
+      "definition": "Removing two implausible options to raise the odds on the remaining pair — the core multiple-choice skill."
+    },
+    {
+      "term": "Weak-area weighting",
+      "definition": "Allocating study time in proportion to both subject weight and personal error rate, not preference."
+    },
+    {
+      "term": "Study plan",
+      "definition": "The weighted schedule of review time across subjects, built from RTI hours and personal checkpoint error rates."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Exam preparation is a logistics problem with a knowledge core. Start from the map: this course's nine subjects are your content areas, weighted by their RTI hours — Anatomy, Physiology &amp; Skin Disorders (60), Skin Types &amp; Product Selection (60), and Makeup (60) dominate; Facial Techniques and Methods &amp; Safety carry 40 each; History, Law, Business, and this module carry 10 each. A study plan that spends equal time on all nine misprices the exam. Weight by hours first, then by your checkpoint error rates: the subject where you are weakest gets the next study block, not the subject you enjoy.</p><h2>In Depth</h2><p>Mechanics decide borderline outcomes. Pacing: divide the exam's total minutes by its questions to get your per-question budget (for illustration, 120 minutes over 100 questions is 1.2 minutes each — check your clock every 25 questions against a quarter of the time). Dissection: read the stem for its actual ask (best, first, except), eliminate two options, choose between the survivors, mark and move rather than stall. Safety questions resolve toward the most protective in-scope action; scope questions resolve toward referral and documentation. Answer every question — a blank is a certain zero, an educated elimination is a coin you have weighted.</p><h2>Procedure and Practice Sequence</h2><ol><li>Build your weighted study plan: allocate 20 study hours across the nine subjects by RTI weight, then move 2 hours to your weakest checkpoint subject and show both allocations.</li><li>Compute pacing for a 100-question, 120-minute exam (1.2 min/question) and your 25-question checkpoint times (30, 60, 90 minutes).</li><li>Dissect three sample stems: underline the ask, eliminate two options in writing, justify the survivor.</li><li>List your three weakest subjects from checkpoint scores and the module lessons you will restudy for each.</li></ol><h2>Safety, Scope, and Correction</h2><p>Cramming the night before trades sleep for recall and loses both. The plan's last 24 hours are review-light and sleep-full — a licensing exam is a performance, and you prepare for it like one.</p><h2>Worked Example</h2><p>A student plans equal study time for all nine subjects and all of it in the final weekend. You rebuild her plan: hours weighted 60-60-60 first, her two weakest checkpoints given the moved hours, practice sets spread over two weeks, and the last evening kept for rest.</p><h2>Supervised Practice</h2><p>Produce the weighted study plan with both allocations, the pacing computation, and the three dissected stems. Trainer checks the arithmetic and the weighting logic.</p><h2>Key Terms Review</h2><ul><li><strong>Content map</strong> — The alignment of exam subject areas to the course modules that taught them, used to weight study time.</li><li><strong>Pacing</strong> — Time per question: total minutes divided by question count, checked at fixed intervals during the exam.</li><li><strong>Elimination</strong> — Removing two implausible options to raise the odds on the remaining pair — the core multiple-choice skill.</li><li><strong>Weak-area weighting</strong> — Allocating study time in proportion to both subject weight and personal error rate, not preference.</li><li><strong>Study plan</strong> — The weighted schedule of review time across subjects, built from RTI hours and personal checkpoint error rates.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A 100-question exam allows 120 minutes. Your per-question budget is:",
+        "choices": [
+          "1 minute",
+          "2 minutes",
+          "0.8 minutes",
+          "1.2 minutes"
+        ],
+        "answerIndex": 3,
+        "rationale": "120 ÷ 100 = 1.2 minutes per question.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Study time should be allocated first by:",
+        "choices": [
+          "Alphabetical order",
+          "RTI subject weight, then adjusted toward your weakest areas",
+          "Equal time for every subject",
+          "Preference for favorite topics"
+        ],
+        "answerIndex": 1,
+        "rationale": "Weight by hours, then by personal error rate.",
+        "type": "recall"
+      },
+      {
+        "prompt": "On a safety question you cannot fully resolve, choose the option that:",
+        "choices": [
+          "Uses the strongest product",
+          "Is most protective and within scope",
+          "Is fastest",
+          "The client would prefer"
+        ],
+        "answerIndex": 1,
+        "rationale": "Safety items resolve toward protection and scope.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Content map\"?",
+        "choices": [
+          "The alignment of exam subject areas to the course modules that taught them, used to weight study time.",
+          "Time per question: total minutes divided by question count, checked at fixed intervals during the exam.",
+          "Removing two implausible options to raise the odds on the remaining pair — the core multiple-choice skill.",
+          "Allocating study time in proportion to both subject weight and personal error rate, not preference."
+        ],
+        "answerIndex": 0,
+        "rationale": "Content map: The alignment of exam subject areas to the course modules that taught them, used to weight study time.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Pacing\"?",
+        "choices": [
+          "The alignment of exam subject areas to the course modules that taught them, used to weight study time.",
+          "Removing two implausible options to raise the odds on the remaining pair — the core multiple-choice skill.",
+          "Allocating study time in proportion to both subject weight and personal error rate, not preference.",
+          "Time per question: total minutes divided by question count, checked at fixed intervals during the exam."
+        ],
+        "answerIndex": 3,
+        "rationale": "Pacing: Time per question: total minutes divided by question count, checked at fixed intervals during the exam.",
+        "type": "recall"
+      }
+    ]
+  }
+}

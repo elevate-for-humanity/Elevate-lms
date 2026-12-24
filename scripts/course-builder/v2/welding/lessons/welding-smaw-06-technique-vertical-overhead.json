@@ -1,0 +1,105 @@
+{
+  "slug": "welding-smaw-06-technique-vertical-overhead",
+  "moduleSlug": "smaw-stick",
+  "title": "SMAW Technique: Vertical-Up and Overhead Positions",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "objectives": [
+    "Explain why vertical-up is the code position and when vertical-down is permitted",
+    "Apply the vertical-up weave/shelf technique and overhead stringer control with derated amperage",
+    "Manage puddle behavior against gravity using angle, pause, and heat control"
+  ],
+  "keyTerms": [
+    {
+      "term": "Vertical-up (3G/3F up)",
+      "definition": "Welding progressing upward; the puddle is supported by a shelf of freezing metal — the strong, code-standard direction."
+    },
+    {
+      "term": "Vertical-down (downhill)",
+      "definition": "Welding progressing downward; faster but risks shallow penetration and slag entrapment — permitted only where the WPS allows (e.g., some pipeline work with E6010)."
+    },
+    {
+      "term": "Shelf technique",
+      "definition": "Building each weave step on the frozen edge of the previous step so the puddle always rests on solid metal."
+    },
+    {
+      "term": "Overhead (4G/4F)",
+      "definition": "Welding from beneath the joint; requires lower amperage, short arc, and small stringers so surface tension holds the puddle."
+    },
+    {
+      "term": "Whipping (E6010)",
+      "definition": "A forehand stepping motion used with cellulosic rods to control the keyhole and let the puddle freeze on root passes."
+    },
+    {
+      "term": "Crater control",
+      "definition": "Pausing or backing up at bead ends to fill the crater; unfilled craters crack and are rejectable."
+    }
+  ],
+  "contentHtml": "<p>Out-of-position welding is puddle management against gravity. The physics does not change — the puddle still needs to wet both sides and freeze where you put it — but gravity now drains it continuously, so the welder's tools become smaller puddles, faster freezing, and mechanical support from already-frozen metal.</p>\n<p><strong>Vertical-up is the standard</strong> because the weld builds on a <strong>shelf</strong>: each step of the weave or each stringer freezes into a ledge that supports the next. Technique for a vertical-up fillet or groove with E7018 1/8 in. at 100–120A (10–15% below flat): use a slight weave (triangle or side-to-side pattern), <strong>pause at the toes</strong> until they fill, cross the center quickly, and keep the arc short — a long arc in vertical sprays metal out of the joint. The puddle should look like a small, controlled teardrop, not a waterfall. If metal sags or drips, the puddle is too big: drop amperage 5–10A, tighten the weave, or shorten the arc before blaming the rod.</p>\n<p><strong>Vertical-down</strong> runs fast and looks easy, which is exactly its danger: the puddle outruns fusion, slag runs ahead and gets buried, and penetration is shallow. It is prohibited for most structural code work and allowed only where a WPS specifically permits it (pipeline E6010 work is the classic exception, where trained downhill technique with a whipping motion is a qualified skill of its own). In this program: vertical means up, unless your instructor is teaching the pipeline exception by name.</p>\n<p><strong>Overhead (4F/4G)</strong> is flat welding upside down with three adjustments: amperage at the low end of the range (1/8 E7018 ≈ 100–115A), the <strong>shortest arc you can hold</strong> (surface tension and arc force are all that keep the metal up), and stringers instead of weaves — small beads, stacked. Keep the electrode nearly perpendicular with a slight drag, keep your body <em>beside</em> the drip line, never under it, and button up: overhead is where the bandana, leathers, and no-cuffs rules earn their keep, because every spark falls on you.</p>\n<p><strong>Crater discipline</strong> matters more out of position: at every stop, pause and back-step slightly to fill the crater, or grind the crater before restarting. Crater cracks (star cracks) form in the shrinkage of an unfilled crater and are rejectable anywhere they appear. Finish every bead like an inspector is watching — in the next lab, one is.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Vertical-up is the code-standard direction primarily because:",
+        "choices": [
+          "It is faster",
+          "Each step freezes into a shelf that supports the puddle, giving full fusion and penetration",
+          "It uses less electrode",
+          "It needs no cleaning"
+        ],
+        "answerIndex": 1,
+        "rationale": "The shelf effect of vertical-up gives controlled fusion; vertical-down risks slag entrapment and shallow penetration.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Vertical-up E7018 1/8 in. amperage, given a 125A flat setting, should be about:",
+        "choices": [
+          "140A",
+          "100–120A",
+          "80A",
+          "125A exactly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Out-of-position settings run 10–15% below flat: roughly 100–120A.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Metal is sagging and dripping in a vertical-up pass. Correct first responses are:",
+        "choices": [
+          "Raise amperage and weave wider",
+          "Drop amperage 5–10A, tighten the weave, shorten the arc",
+          "Switch to vertical-down",
+          "Lengthen the arc to spread heat"
+        ],
+        "answerIndex": 1,
+        "rationale": "A sagging puddle is an oversize puddle: less heat, tighter pattern, shorter arc.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Overhead technique differs from flat mainly by:",
+        "choices": [
+          "Higher amperage and wide weaves",
+          "Low-end amperage, very short arc, and small stringers",
+          "Pushing the electrode",
+          "No PPE changes"
+        ],
+        "answerIndex": 1,
+        "rationale": "Overhead relies on surface tension: small puddles, short arc, stringers — plus full spark protection.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An unfilled crater at a bead stop risks:",
+        "choices": [
+          "Nothing",
+          "Crater (star) cracks from shrinkage — a rejectable defect",
+          "Better tie-in",
+          "Less slag"
+        ],
+        "answerIndex": 1,
+        "rationale": "Craters concentrate shrinkage stress and crack; fill or grind every crater.",
+        "type": "recall"
+      }
+    ]
+  },
+  "hourCategory": "SMAW (Stick) Theory & Lab"
+}

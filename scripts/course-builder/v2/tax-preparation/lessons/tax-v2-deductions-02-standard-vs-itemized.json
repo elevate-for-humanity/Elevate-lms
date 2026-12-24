@@ -1,0 +1,105 @@
+{
+  "slug": "tax-v2-deductions-02-standard-vs-itemized",
+  "moduleSlug": "adjustments-deductions-and-standard-deduction",
+  "title": "Standard Deduction vs. Itemizing: Making the Larger Number Win Honestly",
+  "type": "lesson",
+  "durationMinutes": 240,
+  "hourCategory": "Adjustments, Deductions & the Standard Deduction",
+  "objectives": [
+    "State the standard deduction structure by filing status, with additional amounts for age 65+ and blindness, labeled as season-verified figures",
+    "Total the main Schedule A categories: medical (over the AGI floor), SALT (capped), mortgage interest, and charitable gifts",
+    "Decide standard vs. itemized from documented totals and explain bunching across years"
+  ],
+  "keyTerms": [
+    {
+      "term": "Standard deduction",
+      "definition": "A fixed amount subtracted from AGI that varies by filing status, with extra amounts for taxpayers (and spouses) age 65 or older or blind; amounts are set annually in the IRS inflation release — verify for the current filing season."
+    },
+    {
+      "term": "Itemized deductions",
+      "definition": "Actual deductible expenses listed on Schedule A, claimed only when their total exceeds the standard deduction."
+    },
+    {
+      "term": "SALT cap",
+      "definition": "The cap on state and local tax deductions on Schedule A, set by statute — verify the amount in force for the current filing season."
+    },
+    {
+      "term": "Medical expense floor",
+      "definition": "Only medical expenses above 7.5% of AGI are deductible on Schedule A."
+    },
+    {
+      "term": "Bunching",
+      "definition": "Concentrating deductible expenses (such as charitable gifts) into one year so itemizing beats the standard deduction that year."
+    },
+    {
+      "term": "Additional amount",
+      "definition": "The extra standard deduction for being 65 or older or blind, per person and per condition, set in the annual release."
+    }
+  ],
+  "contentHtml": "<p>The standard deduction is deliberately large, and for most clients it wins — the preparer's job is to prove which side wins with documents, not to assume. Amounts are set for each filing season in the IRS annual inflation-adjustment release (recent releases are published each fall as a revenue procedure), and they differ by filing status, with additional amounts for each spouse who is 65 or older or blind. In this course every dollar figure for the standard deduction is taught as an example and labeled that way: before any live return is prepared, the preparer verifies the current season's amounts against that IRS release. What does not change is the structure — base amount by status, plus additional amounts, and for a dependent, a limited standard deduction tied to earned income.</p><p>Itemizing is an evidence exercise across four big buckets. Medical expenses count only above 7.5% of AGI, so a client with $60,000 AGI needs more than $4,500 of unreimbursed medical costs before the first deductible dollar appears. State and local taxes are capped at the statutory SALT amount in force for the season — verify it, because legislation has changed this figure. Home mortgage interest is limited to acquisition debt within the statutory loan cap, and charitable contributions need written acknowledgments for gifts of $250 or more and stricter substantiation as amounts rise. When a client's itemized total lands just under the standard deduction year after year, bunching — doubling charitable gifts into one year and taking the standard deduction the next — can lawfully raise the two-year total deduction. The preparer shows the client both years' math before recommending it.</p><p><strong>Procedure — work it in this order:</strong></p><ol><li>Verify the current season's standard deduction amounts (by status, plus age/blindness additions) against the IRS annual inflation release and note the source in the workpapers.</li><li>Ask for the four Schedule A buckets with documents: medical totals, property and income/sales taxes, mortgage interest (Form 1098), and charitable records.</li><li>Apply the medical floor (7.5% of AGI) and the SALT cap before totaling.</li><li>Compare the itemized total with the standard deduction and claim the larger; keep the losing worksheet in the file.</li><li>For near-miss clients, model a bunching plan across two years and show both outcomes.</li></ol><p><strong>Worked example.</strong> Example figures for illustration: a married couple, both under 65, has an example standard deduction of $30,000. Their itemized total: SALT capped at the season's cap (example $10,000), mortgage interest $11,000, charitable gifts $6,000, medical $2,000 against a floor of $5,250 (7.5% of $70,000 AGI) so $0 counts. Itemized total $27,000 — the standard deduction wins by $3,000. If they bunch two years of charitable gifts ($12,000) into one year, itemizing wins that year at $33,000 and they take the standard deduction the next — a lawful $3,000 gain across the cycle.</p><p><strong>Applying the lesson.</strong> The objectives of this lesson are practiced, not just read: State the standard deduction structure by filing status, with additional amounts for age 65+ and blindness, labeled as season-verified figures; Total the main Schedule A categories: medical (over the AGI floor), SALT (capped), mortgage interest, and charitable gifts; Decide standard vs. itemized from documented totals and explain bunching across years. In practice each objective is proven the same way — the learner states the governing rule, names the document that establishes the fact, performs the computation or interview step in the order taught above, and records the result in the workpapers where a reviewer can re-perform it. The vocabulary is part of the skill: Standard deduction — A fixed amount subtracted from AGI that varies by filing status, with extra amounts for taxpayers (and spouses) age 65 or older or blind; amounts are set annually in the IRS inflation release — verify for the current filing season.; Itemized deductions — Actual deductible expenses listed on Schedule A, claimed only when their total exceeds the standard deduction.; SALT cap — The cap on state and local tax deductions on Schedule A, set by statute — verify the amount in force for the current filing season.. A preparer who can define these terms in plain language to a client, without notes, is ready to use them on a return; a preparer who cannot is not, whatever the quiz score says.</p><p><strong>Common errors this lesson exists to prevent.</strong> Working too fast past the intake facts and discovering them at review; accepting a client's summary of a document instead of the document itself; letting software defaults stand in for a rule the preparer was responsible for checking; and treating last year's treatment of an item as evidence for this year. Each of those errors has the same cure, and it is the procedure above: facts from documents, rules from current sources, computations in the form's own order, and a written record of every judgment that mattered. When the correct treatment is genuinely uncertain, the file should show the question, the sources consulted, and the position taken — an uncertain answer documented honestly is professional work; a certain answer invented is not.</p><p>A note in this program's standing honesty: completing a lesson or passing its quiz measures knowledge of the rules taught here. It does not by itself establish practical competence, confer any credential, or authorize independent practice — those require the PTIN, the credentials, and the supervised experience the law and the practice require.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Where does a preparer verify this season's standard deduction amounts?",
+        "choices": [
+          "The IRS annual inflation-adjustment release for the filing season",
+          "Last year's return",
+          "A social media tax page",
+          "The client's estimate"
+        ],
+        "answerIndex": 0,
+        "rationale": "Season figures come from the IRS annual release.",
+        "type": "recall"
+      },
+      {
+        "prompt": "AGI is $80,000 and unreimbursed medical expenses are $7,000. How much is deductible on Schedule A before other limits?",
+        "choices": [
+          "$1,000 — only the amount above 7.5% of AGI ($6,000)",
+          "$7,000",
+          "$0",
+          "$6,000"
+        ],
+        "answerIndex": 0,
+        "rationale": "$7,000 − (0.075 × $80,000 = $6,000) = $1,000.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A single gift of $300 cash to a charity requires, for substantiation:",
+        "choices": [
+          "A written acknowledgment from the charity",
+          "Only a bank statement in all cases",
+          "Nothing",
+          "A filed Form 8283 in every case"
+        ],
+        "answerIndex": 0,
+        "rationale": "Gifts of $250 or more require a contemporaneous written acknowledgment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client's itemized total is $1,200 below the standard deduction every year, driven by steady charitable giving. A lawful strategy to discuss is:",
+        "choices": [
+          "Bunching two years of gifts into one year so itemizing wins that year",
+          "Backdating gift receipts",
+          "Claiming both standard and itemized",
+          "Moving gifts to a relative's return"
+        ],
+        "answerIndex": 0,
+        "rationale": "Bunching concentrates deductions into a year where they exceed the standard deduction.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Additional standard deduction amounts apply for:",
+        "choices": [
+          "Age 65 or older and blindness, per qualifying person and condition",
+          "Each dependent claimed",
+          "Homeownership",
+          "Charitable giving"
+        ],
+        "answerIndex": 0,
+        "rationale": "Age and blindness add amounts; dependents and homeownership do not.",
+        "type": "recall"
+      }
+    ]
+  }
+}

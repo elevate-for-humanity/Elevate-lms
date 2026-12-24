@@ -1,0 +1,105 @@
+{
+  "slug": "bk6-03-credit-card-rec-and-error-correction",
+  "moduleSlug": "bk-m06-bank-rec",
+  "title": "Reconciling Credit Cards and Correcting Errors Without Breaking the Audit Trail",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "Bank Reconciliation & Cash Controls",
+  "objectives": [
+    "Reconcile a credit card account to its statement like a bank account",
+    "Correct posting errors with reversing and correcting entries",
+    "Distinguish errors that affect the trial balance from those that do not"
+  ],
+  "keyTerms": [
+    {
+      "term": "Credit card reconciliation",
+      "definition": "Matching every charge and payment on the card statement to the card's liability account in the books."
+    },
+    {
+      "term": "Correcting entry",
+      "definition": "A new journal entry that fixes a prior error while leaving the original entry visible."
+    },
+    {
+      "term": "Reversing entry",
+      "definition": "An entry that exactly undoes a prior entry, used before re-recording it correctly."
+    },
+    {
+      "term": "Error of principle",
+      "definition": "Posting to the wrong type of account, e.g., debiting an asset for an expense; the trial balance still balances."
+    },
+    {
+      "term": "Compensating error",
+      "definition": "Two errors that cancel each other, leaving the trial balance balanced but accounts wrong."
+    },
+    {
+      "term": "Audit trail",
+      "definition": "The unbroken chain from financial statement figure back to source document."
+    }
+  ],
+  "contentHtml": "<p>A credit card account is a bank account running in reverse: charges increase what the business owes, payments decrease it, and it reconciles to a statement exactly like checking. Reconcile it monthly, charge by charge. A charge on the statement that is not in the books is either an unrecorded business cost (record it, with its receipt) or a personal or fraudulent charge (remove it from the business books and pursue it) \u2014 but it is never ignored, because an unreconciled card quietly becomes a second, unaudited set of books. Interest and late fees on the statement are real expenses of the business's payment habits and are recorded as such; seeing them monthly, in their own account, is often what finally convinces an owner to pay the card in full.</p><h3>How it works</h3><p>Correct errors by adding truth, never by erasing it. Case one: a $720 equipment repair was debited to Equipment (an asset) instead of Repairs Expense \u2014 an error of principle; the trial balance balanced, but profit is overstated and assets are inflated. Correcting entry: debit Repairs Expense $720, credit Equipment $720, with a memo naming the original entry. Case two: a $1,150 customer receipt was recorded as $1,510 \u2014 a transposition (difference $360, and $360 \u00f7 9 = 40, confirming the pattern). Cash and Receivables are both overstated by $360. Correcting entry: debit Accounts Receivable $360 is wrong \u2014 think: the original entry debited Cash $1,510 and credited Receivables $1,510, so cash is $360 too high and receivables $360 too low. Correction: debit Accounts Receivable $360, credit Cash $360. Prove it against the source document (the check itself says $1,150) before posting, and memo both entries with the document reference.</p><h3>Worked example \u2014 follow the numbers</h3><p>Know which errors the trial balance catches. It catches: a one-sided posting, unequal debits and credits, and a balance carried at the wrong amount. It does not catch: a complete omission, a duplicated entry, an error of principle, a compensating pair, or posting to the wrong customer or vendor. That is why error correction is a diagnostic skill, not a formatting one. When profit 'looks wrong' but everything balances, hunt the invisible classes: search for duplicate amounts, compare the expense accounts to prior-year patterns for the error of principle, and sample postings back to source documents. The books are a claim about reality; the documents are reality's evidence, and every correction should end with the two agreeing.</p><h3>Procedure</h3><ol><li>Reconcile every credit card monthly to its statement, charge by charge.</li><li>Record statement interest and fees to their own expense account.</li><li>Correct errors with new entries that reference the original entry and the source document.</li><li>Never delete or edit a posted entry to fix it; preserve the audit trail.</li><li>When totals balance but results look wrong, hunt omissions, duplicates, and errors of principle.</li></ol><h3>Common errors and how to catch them</h3><p>The unforgivable correction is the silent edit: changing a posted amount in place so the books agree with reality but no one can see what changed or why. Auditors, lenders, and the next bookkeeper all depend on the trail. The second failure is netting a correction against an unrelated account to 'keep it simple' \u2014 a $360 cash correction buried in office expenses corrupts two accounts to fix one. Corrections take one extra minute to do openly; reconstructions take days, and sometimes cannot be done at all.</p><p><strong>Scope and honesty:</strong> this lesson teaches the bookkeeping procedure and the arithmetic behind it. Passing the quiz shows you understand the procedure on paper; it does not by itself establish practical competence on a live set of books. Competence is proven when you complete the workbook drills and the module simulations accurately, with source documents, under the same rules you would follow for a real client or employer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A $720 repair was debited to Equipment instead of Repairs Expense. The correcting entry is:",
+        "choices": [
+          "Debit Equipment $720; Credit Cash $720",
+          "Debit Repairs Expense $720; Credit Equipment $720",
+          "Delete the original entry",
+          "Debit Repairs Expense $720; Credit Cash $720"
+        ],
+        "answerIndex": 1,
+        "rationale": "Move the amount from the asset account to the expense account, leaving both entries visible.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A receipt of $1,150 was recorded as $1,510. The difference of $360 is divisible by 9, indicating:",
+        "choices": [
+          "An omission",
+          "A transposition error",
+          "A duplicate entry",
+          "An error of principle"
+        ],
+        "answerIndex": 1,
+        "rationale": "Transposition differences are always divisible by 9.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Which error does a trial balance NOT detect?",
+        "choices": [
+          "A one-sided posting",
+          "Unequal debits and credits",
+          "A complete omission of a transaction",
+          "A balance carried at the wrong amount"
+        ],
+        "answerIndex": 2,
+        "rationale": "An omitted transaction removes equal debits and credits, so the balance still foots.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A charge appears on the card statement but not in the books. Correct handling is:",
+        "choices": [
+          "Ignore it until next month",
+          "Identify it: record it with its receipt if it is a business cost, or remove and pursue it if personal or fraudulent",
+          "Post it to Miscellaneous without documentation",
+          "Pay it and delete the statement"
+        ],
+        "answerIndex": 1,
+        "rationale": "Every statement charge is either recorded with evidence or investigated \u2014 never ignored.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Why are posted entries never edited in place to fix an error?",
+        "choices": [
+          "Software forbids it",
+          "Editing destroys the audit trail that auditors, lenders, and successors rely on",
+          "It changes the date",
+          "It affects the bank balance"
+        ],
+        "answerIndex": 1,
+        "rationale": "Corrections are new entries so the change, and its reason, remain visible.",
+        "type": "recall"
+      }
+    ]
+  }
+}

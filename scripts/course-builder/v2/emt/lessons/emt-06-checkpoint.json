@@ -1,0 +1,185 @@
+{
+  "slug": "emt-06-checkpoint",
+  "moduleSlug": "emt-shock-bls",
+  "title": "Module 6 Checkpoint: Shock and Resuscitation",
+  "type": "checkpoint",
+  "durationMinutes": 210,
+  "hourCategory": "Shock, Resuscitation & BLS",
+  "objectives": [
+    "Demonstrate mastery of shock classification and staging, CPR parameters by age, and AED operation from Module 6.",
+    "State CPR rate, depth, and ratio for adults, children, and infants without hesitation.",
+    "Stage shock from trended vital signs and classify it by mechanism \u2014 pump, fluid, container, or obstruction."
+  ],
+  "keyTerms": [
+    {
+      "term": "Compensatory response",
+      "definition": "The sympathetic activation \u2014 tachycardia, vasoconstriction, shunting \u2014 that defends blood pressure in early shock."
+    },
+    {
+      "term": "Mean arterial pressure",
+      "definition": "The average arterial pressure across the cardiac cycle; organs generally need a MAP near 65 mmHg or better to perfuse."
+    },
+    {
+      "term": "Defibrillation energy",
+      "definition": "AEDs deliver manufacturer-set biphasic doses (typically 120\u2013200 J adult); the EMT's job is pad contact and clearing, not dose selection."
+    },
+    {
+      "term": "Witnessed arrest",
+      "definition": "An arrest seen or heard by responders or bystanders \u2014 associated with better outcomes and immediate defibrillation priority."
+    },
+    {
+      "term": "Termination of resuscitation",
+      "definition": "Ending efforts under protocol criteria and medical direction; pronouncement of death is a physician function."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint verifies Module 6: shock seen early and classified correctly, CPR performed to measurable standards, and the AED integrated into a disciplined arrest. The questions mix the arithmetic of perfusion \u2014 blood volumes, compression depths, survival decay per minute \u2014 with the judgment calls of staging and special situations. These two topics share one theme: time is tissue, and the EMT's therapies are the early ones. Answer as the responder who acts in the compensated stage and compresses in the first minute, not the one who documents the decline.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which set of findings is compensated shock?",
+        "choices": [
+          "BP 78/40, unresponsive",
+          "Pulse 126, cool clammy skin, BP 110/82, anxious",
+          "Pulse 48, warm dry skin after cord injury (neurogenic \u2014 a special case)",
+          "Absent radial pulse, mottling"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tachycardia, narrowed pulse pressure, and sympathetic skin signs with maintained pressure = compensation.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Cardiogenic shock differs from hypovolemic shock in the field mainly by:",
+        "choices": [
+          "A slower heart rate always",
+          "Signs of fluid backup \u2014 crackles and distended neck veins \u2014 with a failing pump",
+          "Warm dry skin",
+          "A history of vomiting"
+        ],
+        "answerIndex": 1,
+        "rationale": "Pump failure backs fluid up: pulmonary crackles and JVD accompany the cool, clammy low-output picture.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Adult compression depth and rate are:",
+        "choices": [
+          "1.5 in at 80/min",
+          "2\u20132.4 in at 100\u2013120/min",
+          "2.5\u20133 in at 100/min",
+          "1 in at 120\u2013140/min"
+        ],
+        "answerIndex": 1,
+        "rationale": "Adult standard: 2\u20132.4 inches, 100\u2013120 per minute, full recoil.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Survival from VF falls by roughly ___ per minute without CPR and defibrillation:",
+        "choices": [
+          "1\u20132%",
+          "7\u201310%",
+          "25%",
+          "50%"
+        ],
+        "answerIndex": 1,
+        "rationale": "About 7\u201310% per minute \u2014 the arithmetic behind immediate bystander CPR and early AED use.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A septic shock patient early in the course often presents with:",
+        "choices": [
+          "Cold, pale, clammy skin",
+          "Warm, flushed skin and a bounding pulse",
+          "Bradycardia and dry skin",
+          "No fever history ever"
+        ],
+        "answerIndex": 1,
+        "rationale": "Early distributive (septic) shock is 'warm shock' \u2014 vasodilation with fever and bounding pulses, before late cold shock develops.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "During two-rescuer infant CPR, compressions are delivered:",
+        "choices": [
+          "With the heel of one hand",
+          "With two fingers or the two-thumb encircling technique at 15:2",
+          "At 30:2 with one finger",
+          "Only by machine"
+        ],
+        "answerIndex": 1,
+        "rationale": "Infants: two fingers (one rescuer) or two-thumb encircling (two rescuers), 15:2 with two rescuers.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An AED advises 'no shock' for a pulseless, apneic patient. The rhythm is likely PEA or asystole, and treatment is:",
+        "choices": [
+          "Charge the AED manually",
+          "High-quality CPR and a search for reversible causes",
+          "Stop resuscitation",
+          "Give a shock anyway"
+        ],
+        "answerIndex": 1,
+        "rationale": "Non-shockable rhythms get compressions and cause treatment \u2014 never a shock.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Keeping a shock patient warm matters because hypothermia:",
+        "choices": [
+          "Is only a comfort issue",
+          "Worsens bleeding and resuscitation outcomes",
+          "Raises blood pressure helpfully",
+          "Prevents infection"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cold impairs clotting and worsens the trauma/shock spiral \u2014 cover the patient, including the head.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A child in shock will typically:",
+        "choices": [
+          "Drop blood pressure early, as adults do",
+          "Maintain blood pressure by compensation until rapid, late collapse",
+          "Show bradycardia first",
+          "Never show tachycardia"
+        ],
+        "answerIndex": 1,
+        "rationale": "Children compensate long and crash fast; hypotension in a child is a late, ominous sign.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Left uterine displacement in pregnant arrest is performed because:",
+        "choices": [
+          "It improves pad placement",
+          "The gravid uterus compresses the vena cava and strangles venous return when supine",
+          "It speeds delivery by EMTs",
+          "It is a comfort measure"
+        ],
+        "answerIndex": 1,
+        "rationale": "Relieving aortocaval compression restores preload during CPR.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The EMT may terminate resuscitation when:",
+        "choices": [
+          "The crew is tired",
+          "Protocol criteria are met \u2014 e.g., obvious death, valid DNR, or medical-direction order",
+          "The family asks the crew to stop in all cases",
+          "After exactly 10 minutes everywhere"
+        ],
+        "answerIndex": 1,
+        "rationale": "Termination follows protocol and medical direction; fatigue and elapsed time alone are not criteria.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Pulse pressure of a patient with BP 100/84 is ___, suggesting ___:",
+        "choices": [
+          "184; hypertension",
+          "16 mmHg; narrowed \u2014 compensation for falling stroke volume",
+          "84; normal",
+          "16 mmHg; widened \u2014 head injury"
+        ],
+        "answerIndex": 1,
+        "rationale": "100 \u2212 84 = 16 mmHg, a narrowed pulse pressure consistent with sympathetic compensation.",
+        "type": "calculation"
+      }
+    ]
+  }
+}

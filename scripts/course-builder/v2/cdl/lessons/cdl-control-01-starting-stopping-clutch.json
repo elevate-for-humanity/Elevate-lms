@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-control-01-starting-stopping-clutch",
+  "moduleSlug": "cdl-basic-control-shifting",
+  "title": "Starting, Stopping, and Clutch Control",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Basic Vehicle Control & Shifting",
+  "objectives": [
+    "Start the vehicle safely: pre-start checks, neutral, parking brake, clutch, and start-up sweep",
+    "Explain clutch engagement, friction point, and why riding the clutch and coasting in neutral are prohibited habits",
+    "Stop smoothly using service brakes with proper downshifting and brake management on grades"
+  ],
+  "keyTerms": [
+    {
+      "term": "Friction point",
+      "definition": "The clutch-pedal position where the clutch begins to transmit power. Smooth starts come from pausing at the friction point, not dumping the pedal."
+    },
+    {
+      "term": "Double-clutching",
+      "definition": "The manual-transmission technique: clutch to neutral, release, match engine rpm to road speed, clutch again into gear. Required knowledge for the skills test in a manual vehicle."
+    },
+    {
+      "term": "Coasting",
+      "definition": "Rolling with the clutch disengaged or the transmission in neutral. Illegal and dangerous — the driver has surrendered engine braking and immediate power."
+    },
+    {
+      "term": "Engine braking",
+      "definition": "Using the engine's compression (and a retarder/engine brake where equipped) to hold speed, saving service brakes for stops and checks."
+    },
+    {
+      "term": "Brake fade",
+      "definition": "Loss of braking power when drums and shoes overheat from dragging or overuse — the reason snub braking and gear selection rule on grades."
+    },
+    {
+      "term": "Snub braking",
+      "definition": "On a long downgrade: apply brakes firmly to drop speed about 5 mph below your safe speed, release, and repeat — instead of riding the brakes lightly."
+    }
+  ],
+  "contentHtml": "<p>Control begins before motion. The start sequence is a ritual: parking brake set, transmission in neutral, clutch fully down, then start, then the gauge sweep from Module 2. A truck that lurches at start-up was started in gear by a driver who skipped the ritual — and on a skills test, that is the exam ending early. Build the ritual now, while the consequences are embarrassment instead of damage.</p><p><strong>The clutch</strong> is a friction device, and smoothness is friction management. To start a loaded combination on level ground: clutch down, select the starting gear appropriate to load (lower when heavy or on any grade), ease the pedal up to the friction point and pause there while the truck begins to roll, then release fully and add light throttle. Two habits are drilled out from day one. <em>Riding the clutch</em> — resting a foot on the pedal or holding it half-engaged — burns the clutch and can leave you without drive when you need it. <em>Coasting</em> — clutch down or neutral while moving — is prohibited on the test and illegal on the road: with the driveline disconnected you have no engine braking, no instant power to escape a developing problem, and on a downgrade, a runaway in progress. The truck stays in gear, under power or engine braking, whenever its wheels are turning.</p><p><strong>Stopping</strong> is planned deceleration, not an event. Look ahead, lift off the throttle early, let engine braking work, downshift as speed falls to keep the engine in its working range, and apply the service brakes in one smooth, increasing application to a stop without a final lurch — passengers and cargo both grade you on the last three feet. On any grade, the gear does the holding: select the gear for a downgrade <em>before</em> the descent — the old rule says use the same gear going down that you would need going up — and control speed with snub braking: firm applications that cut about 5 mph, then full release to let the brakes cool. Light, continuous dragging overheats drums until the shoes no longer grip — brake fade — and a faded brake on a 6% grade with 40,000 lbs behind you is the emergency Module 7 trains you to survive and this lesson trains you never to create.</p><p>Stopping distances and traffic gaps get their full mathematics in Module 4, but the control habit starts here: every stop begins 12–15 seconds of vision ahead of the truck, not at the bumper of the car in front. In the range sessions of Module 10 you will repeat starts and stops until the clutch work is unconscious; this lesson's job is to make sure the technique you repeat is the correct one.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The correct start sequence includes which steps in order?",
+        "choices": [
+          "Start in gear, then check gauges",
+          "Parking brake set, neutral, clutch down, start, gauge sweep",
+          "Clutch out, throttle first, then start",
+          "Neutral is optional with an experienced driver"
+        ],
+        "answerIndex": 1,
+        "rationale": "Neutral, brake set, clutch in, start, then verify gauges.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why is coasting in neutral prohibited?",
+        "choices": [
+          "It saves too much fuel",
+          "It removes engine braking and immediate power, and on grades can become a runaway",
+          "It wears the tires",
+          "It is only a problem in winter"
+        ],
+        "answerIndex": 1,
+        "rationale": "A disconnected driveline means no engine braking and no escape power.",
+        "type": "recall"
+      },
+      {
+        "prompt": "On a long downgrade, snub braking means what?",
+        "choices": [
+          "Riding the brakes lightly the whole way down",
+          "Firm applications to drop about 5 mph below safe speed, then release and let brakes cool, repeating as needed",
+          "Using only the trailer hand brake",
+          "Turning the engine off"
+        ],
+        "answerIndex": 1,
+        "rationale": "Snub braking manages heat; dragging creates fade.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Brake fade is caused by what?",
+        "choices": [
+          "Cold brakes",
+          "Overheated drums and shoes from overuse, reducing friction",
+          "Too much air pressure",
+          "New brake linings"
+        ],
+        "answerIndex": 1,
+        "rationale": "Heat is the enemy: faded brakes lose grip precisely when needed most.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The gear-selection rule for a downgrade is what?",
+        "choices": [
+          "One gear higher than climbing",
+          "The same gear you would need to climb the grade, chosen before descending",
+          "Neutral with strong brakes",
+          "The highest gear that holds 45 mph"
+        ],
+        "answerIndex": 1,
+        "rationale": "Gear down before the descent; it is too late once speed builds.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

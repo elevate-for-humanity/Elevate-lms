@@ -1,0 +1,105 @@
+{
+  "slug": "ai-v2-15-workflow-lab-simulation",
+  "moduleSlug": "agents-automation",
+  "title": "Simulation Lab: AI Engineering Workflow Decisions",
+  "type": "simulation",
+  "durationMinutes": 360,
+  "hourCategory": "Agents, Tooling & Workflow Automation",
+  "simulation": {
+    "simulator": "scenario-sim",
+    "simId": "ai-engineering-workflow-lab"
+  },
+  "objectives": [
+    "Apply the course's evaluation and reliability discipline to branching workplace scenarios in the workflow lab simulator",
+    "Choose autonomy levels, validation gates, and human checkpoints for simulated workflow designs and defend each choice",
+    "Recognise scenario patterns \u2014 leakage, unvalidated output, missing abstention \u2014 inside unfamiliar stories"
+  ],
+  "keyTerms": [
+    {
+      "term": "Scenario simulation",
+      "definition": "A branching decision exercise: each choice routes the scenario and is scored against the professional standard taught in this course, with feedback per decision."
+    },
+    {
+      "term": "Autonomy level",
+      "definition": "How much a workflow may do without a human: suggest, draft for approval, act with audit, or act autonomously. Set per step, by risk and reversibility."
+    },
+    {
+      "term": "Human checkpoint",
+      "definition": "A designed pause where a person reviews and approves before the workflow proceeds \u2014 placed before irreversible or high-cost steps."
+    },
+    {
+      "term": "Decision audit trail",
+      "definition": "The record of what the workflow did, on what inputs, under which approvals \u2014 the evidence that makes automation governable."
+    },
+    {
+      "term": "Guardrail",
+      "definition": "A hard constraint enforced in code (validation, allowlists, budgets) rather than requested in a prompt. Prompts advise; guardrails enforce."
+    }
+  ],
+  "contentHtml": "<p>This lesson is a working lab, run inside the AI Engineering Workflow Lab scenario simulator. The scenarios put you in the seat this course has been training: an engineer handed a plausible workflow design \u2014 some of it sound, some of it carrying the exact defects Modules 1\u20135 named \u2014 and asked to decide. Ship or hold? Automate or checkpoint? Trust the metric or demand the confusion matrix? Each decision routes the scenario, and the feedback explains the professional reasoning, including when a tempting answer is wrong.</p><p>Work the lab with the course's checklists in hand, because the scenarios are built from them. Evaluation questions resolve by the Module 3 procedure: which set tuned, which set testified, what the error costs make governing. Retrieval scenarios resolve by the Module 5 split: was the chunk present, and did the answer honour it? Reliability scenarios resolve by the Module 4 chain: where does validation live, what does the fallback ladder look like, and is any irreversible action reachable by unvalidated output? If a scenario feels unfamiliar, the unfamiliarity is the story's clothing \u2014 the underlying decision is one you have already made in a lab.</p><p>Three habits will carry you through both the simulation and the workplace it rehearses. First, name the stage before choosing the fix: most wrong options in the lab are right fixes aimed at the wrong stage. Second, follow the money and the irreversibility: a wrong draft is cheap, a wrong sent email, payment, or deletion is not, and checkpoint placement follows that gradient exactly. Third, distrust any number presented without its denominator, its dataset, or its confusion matrix \u2014 the scenarios will offer you several beautiful numbers, and the professional move is to ask what they are made of before admiring them.</p><p>After the simulation, the quiz below checks the same standards in direct form, and your workbook section asks you to debrief two decisions: one you got right for the right reason, and one the feedback corrected. That debrief \u2014 not the simulator score \u2014 is the artefact your capstone portfolio will cite, because engineering judgement is demonstrated by reasoning you can show, not by a score you can screenshot.</p><ol><li>Open the workflow lab and complete every scenario branch offered; do not stop at the first ending.</li><li>For each decision, say the owning stage aloud (data, retrieval, generation, validation, automation design) before choosing.</li><li>Note the two decisions the workbook debrief asks for while they are fresh.</li><li>Finish with the quiz; the simulation score and the quiz score are recorded separately.</li></ol><p>A passing quiz score shows you understand the ideas in this lesson; it does not by itself establish practical competence. Competence is shown in the labs, the workbook evidence, and the reviewed capstone, where a human reviewer checks real working output.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In a scenario, a workflow auto-sends customer emails from unvalidated LLM drafts. The professional objection?",
+        "choices": [
+          "Email is old technology",
+          "An irreversible action is reachable by unvalidated output; insert validation plus a human checkpoint before the send, or constrain the send to pre-approved templates",
+          "The model should be larger",
+          "Emails should stream"
+        ],
+        "answerIndex": 1,
+        "rationale": "Irreversible actions sit behind validation and checkpoints \u2014 the Module 4/6 rule.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A scenario dashboard shows '98% quality' with no denominator or dataset named. Your move?",
+        "choices": [
+          "Accept \u2014 98% is high",
+          "Ask what the number is made of: which set, how many cases, which metric \u2014 before treating it as evidence",
+          "Round it to 100%",
+          "Compare it to last month's 97%"
+        ],
+        "answerIndex": 1,
+        "rationale": "Numbers without denominators and datasets are decoration.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A scenario's RAG assistant invents a policy the sources do not contain. First diagnostic?",
+        "choices": [
+          "Rewrite the system prompt",
+          "Check the log: was the right chunk retrieved? Absent chunk = retrieval fix; present chunk = grounded-generation fix",
+          "Raise the chunk size",
+          "Blame the embedding model"
+        ],
+        "answerIndex": 1,
+        "rationale": "Name the stage before choosing the fix.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Where does a human checkpoint belong in an invoice-payment workflow?",
+        "choices": [
+          "At data entry",
+          "Immediately before the payment itself \u2014 the irreversible, money-moving step \u2014 with the extracted and validated fields presented for approval",
+          "After the payment, in a weekly report",
+          "Nowhere \u2014 checkpoints slow automation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Checkpoints sit on the irreversibility gradient, before the step that cannot be undone.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A scenario offers a guardrail implemented as a prompt sentence ('never reveal customer data') for a system holding real customer data. Assessment?",
+        "choices": [
+          "Sufficient \u2014 models follow instructions",
+          "Insufficient as the only control: prompts advise, guardrails enforce \u2014 enforce in code (output filtering, allowlists, data minimisation) and treat the prompt as one layer",
+          "Remove the prompt sentence",
+          "Add the sentence in capitals"
+        ],
+        "answerIndex": 1,
+        "rationale": "Module 7 builds the full posture; the lab tests whether you reach for code, not adjectives.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

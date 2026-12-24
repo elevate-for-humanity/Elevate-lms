@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-heatpumps-03-inverter-mini-splits",
+  "moduleSlug": "hvac-heat-pumps-defrost-systems",
+  "title": "Inverter and Ductless Mini-Split Systems",
+  "type": "lesson",
+  "durationMinutes": 270,
+  "hourCategory": "Heat Pumps & Defrost Systems",
+  "objectives": [
+    "Explain how an inverter-driven compressor varies capacity continuously and why that changes comfort, efficiency, and sizing tolerance",
+    "Install a ductless system to its specifics: flare connections, condensate management, line-set limits, and evacuation discipline",
+    "Diagnose inverter systems by their error codes, communication wiring, and DC bus evidence rather than by contactor-era habits"
+  ],
+  "keyTerms": [
+    {
+      "term": "Inverter drive",
+      "definition": "Electronics that convert incoming AC to DC and back to variable-frequency AC, letting the compressor run at any speed in a range instead of on/off — capacity follows the load."
+    },
+    {
+      "term": "Turndown",
+      "definition": "The lowest capacity a variable system can sustain (often 20–30% of rating); deep turndown means long, quiet, dehumidifying runs at part load."
+    },
+    {
+      "term": "Flare connection",
+      "definition": "The ductless standard mechanical joint: a 45° flare on the copper, a flare nut, correct torque, and a leak test — no brazing at the indoor head in most designs."
+    },
+    {
+      "term": "Communication wiring",
+      "definition": "Mini-splits link indoor and outdoor units with power plus a data/communication conductor; polarity and shielding errors present as communication faults, not 'bad boards' by default."
+    },
+    {
+      "term": "Cold-climate (hyper-heat) models",
+      "definition": "Enhanced vapor-injection designs that hold useful capacity to −5°F and below, changing the balance-point math of Module 7."
+    },
+    {
+      "term": "Condensate discipline (ductless)",
+      "definition": "Wall heads drain by gravity or pump; a sagging drain line grows algae and overflows into the wall — the ductless callback king."
+    }
+  ],
+  "contentHtml": "<p>The inverter changes the machine's personality. A conventional compressor is a light switch — full capacity or off — and every lesson so far about short cycling is really about that switch. An inverter drive rectifies incoming AC to DC, then synthesizes variable-frequency AC so the compressor runs at the speed the load actually needs: 30% on a mild afternoon, 110% for a hard pull-down. The results compound: capacity matches load so run times stretch (and with them, dehumidification), soft starts end the lights-dimming inrush, part-load efficiency climbs because heat exchangers are effectively oversized at low speed, and rated efficiencies (SEER2 figures in the 18–22 range, HSPF2 values that shame older equipment) become plausible. Cold-climate variants add vapor injection to hold capacity down to −5°F and beyond, moving the balance point low enough that auxiliary heat becomes a rarity in an Indianapolis winter rather than a weekly event — the Module 7 economics, rewritten by better machinery.</p><p>Installation has its own rulebook. Indoor heads mount on a level bracket with service clearance; line sets route through a sleeved wall penetration pitched slightly down to the outside; connections at the head are FLARES — a clean 45° flare, deburred, with the nut torqued to the manufacturer's specification (a torque table exists for each size; an under-torqued flare is a slow leak and an over-torqued one is a cracked flare, and both are found at the 2 a.m. low-charge call). Many manufacturers forbid brazing at the head and pre-charge the outdoor unit for a stated line length, with per-foot adjustments beyond it exactly as in the installation module. Evacuation discipline is unchanged and non-negotiable — below 500 microns with a decay test — and arguably more critical: small charges (some systems hold under 3 lb total) mean a few ounces of loss is a double-digit percentage of the whole charge, and POE oil in these systems is the same hygroscopic chemistry from the refrigeration module.</p><p>Diagnosis runs on different evidence. There is no contactor to chatter; instead there are error codes on the head's display or the board's LEDs, a DC bus to measure (the drive's capacitor bank holds a charge after shutdown — discharge discipline from the safety module applies, and boards are handled by their edges because the electronics are the expensive part), and communication wiring whose polarity, shielding, and routing (away from high-voltage runs) decide whether the units can talk. The method, however, does not change: interview, visual (a ductless head's filter screens clog invisibly and strangle airflow — the first check on every weak-performance call), then measurements in order. Refrigerant-side faults still read in superheat and subcooling; capacity complaints still start with airflow — a wall head blowing across a room obeys the same physics as a duct, with its own version of the dirty-filter disguise.</p><p>Set customer expectations with the same honesty as the rest of the course: a ductless head conditions the space it can 'see' — closed doors make closed climates — condensate drains need their slope and their occasional cleaning, filters need monthly rinsing (a homeowner task you must teach, not assume), and a multi-zone system with one outdoor unit shares capacity among heads, so simultaneous peak demands divide the total. Sold and installed with those truths attached, mini-splits are among the most satisfying systems in the trade; sold as magic, they generate the same callbacks as everything else.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "An inverter compressor's core advantage is:",
+        "choices": [
+          "It needs no refrigerant",
+          "It varies speed continuously to match load — longer runs, better dehumoridification, higher part-load efficiency, soft starts",
+          "It never defrosts",
+          "It uses no oil"
+        ],
+        "answerIndex": 1,
+        "rationale": "Capacity follows load instead of cycling around it.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Flare connections at a ductless head fail in service most often from:",
+        "choices": [
+          "The wrong refrigerant",
+          "Torque errors — under-torqued leaks, over-torqued cracked flares — and poor flare quality",
+          "Sunlight",
+          "The remote control"
+        ],
+        "answerIndex": 1,
+        "rationale": "Flare craft is torque plus a clean 45° face.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A small-charge mini-split loses 6 ounces. Why is that a bigger deal than on a 9 lb split system?",
+        "choices": [
+          "It is not",
+          "Six ounces is a double-digit percentage of a small total charge — capacity and oil return suffer proportionally",
+          "Mini-splits cannot be recharged",
+          "The scale cannot read ounces"
+        ],
+        "answerIndex": 1,
+        "rationale": "Percentage of charge is what the system feels.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A communication fault between head and outdoor unit starts with checking:",
+        "choices": [
+          "The compressor windings",
+          "Wiring polarity, connections, shielding, and routing of the communication conductors",
+          "The refrigerant charge",
+          "The remote batteries only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Communication faults are usually wiring before they are boards.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The first check on a weak-performing ductless head is:",
+        "choices": [
+          "The DC bus",
+          "Its filter screens — they clog invisibly and strangle airflow",
+          "The flare torque",
+          "The error-code history"
+        ],
+        "answerIndex": 1,
+        "rationale": "Airflow first applies to wall heads too.",
+        "type": "recall"
+      }
+    ]
+  }
+}

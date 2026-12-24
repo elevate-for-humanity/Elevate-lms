@@ -1,0 +1,105 @@
+{
+  "slug": "bk2-02-journal-entries-worked",
+  "moduleSlug": "bk-m02-recording",
+  "title": "Writing Journal Entries: Eight Transactions, Fully Worked",
+  "type": "lesson",
+  "durationMinutes": 420,
+  "hourCategory": "Recording Transactions: Journals, Ledgers & the Trial Balance",
+  "objectives": [
+    "Write complete journal entries \u2014 accounts, debits, credits, amounts \u2014 from source documents",
+    "Record sales on account, purchases on account, and partial payments correctly",
+    "Include a short factual memo line on every entry"
+  ],
+  "keyTerms": [
+    {
+      "term": "Journal",
+      "definition": "The chronological record of transactions, showing debits and credits before they are posted to accounts."
+    },
+    {
+      "term": "Journal entry",
+      "definition": "One transaction's full debit-and-credit record with date, accounts, amounts, and explanation."
+    },
+    {
+      "term": "Source document",
+      "definition": "The evidence behind an entry: invoice, receipt, bill, bank deposit slip, or payroll register."
+    },
+    {
+      "term": "Posting",
+      "definition": "Transferring journal amounts into the individual ledger accounts."
+    },
+    {
+      "term": "Compound entry",
+      "definition": "An entry with more than two lines, such as a purchase paid partly in cash and partly on credit."
+    },
+    {
+      "term": "Memo line",
+      "definition": "The brief factual explanation under an entry identifying the document and purpose."
+    }
+  ],
+  "contentHtml": "<p>A journal entry is a translation: you read a source document and restate it in debit-and-credit language. The discipline is always the same \u2014 what did the business get, what did it give up or come to owe, and what are the exact amounts on the document? Dates come from the document, not from the day you happen to do the books. Amounts come from the document total, never from memory. In this lesson you write eight complete entries for one business in one week, including the entries beginners most often reverse: a sale on account and a purchase paid partly in cash. By the end, entry-writing should feel mechanical \u2014 that is the point. Judgment goes into classification; the format never changes.</p><h3>How it works</h3><p>Monday: the business performs $2,400 of services on account for a customer, invoice #1042. Debit Accounts Receivable $2,400; credit Service Revenue $2,400. Tuesday: it buys $875 of supplies on account from a vendor, bill #778. Debit Supplies $875; credit Accounts Payable $875. Wednesday: it pays the vendor $500 toward bill #778. Debit Accounts Payable $500; credit Cash $500 \u2014 note the payable is debited because paying reduces a liability, and no expense is recorded because the expense was not yet incurred; the supplies are still an asset. Thursday: it collects $1,500 from the Monday customer. Debit Cash $1,500; credit Accounts Receivable $1,500. Revenue is NOT credited again \u2014 it was earned and recorded Monday. Crediting revenue twice is the single most common duplicate-income error in small-business books, and it comes from recording the collection instead of the earning.</p><h3>Worked example \u2014 follow the numbers</h3><p>Friday brings a compound entry: equipment costing $3,250 is bought with $1,250 cash and $2,000 on a store credit account. Debit Equipment $3,250; credit Cash $1,250; credit Accounts Payable $2,000. Debits $3,250 equal credits $1,250 + $2,000 = $3,250. Saturday: the owner contributes a personally owned laptop valued at $900 to the business. Debit Equipment $900; credit Owner Contributions $900 \u2014 no cash moved, but the equation changed, so an entry is required, supported by a memo stating the agreed value. Sunday: $210 of the supplies are counted as used. Debit Supplies Expense $210; credit Supplies $210, leaving a supplies asset of $875 \u2212 $210 = $665, which should match the physical count on the shelf. If it does not, the count \u2014 not the books \u2014 is investigated first.</p><h3>Procedure</h3><ol><li>Read the source document fully: date, parties, amounts, terms.</li><li>Decide what the business received and what it gave or owes; name the accounts.</li><li>Assign debits and credits using each account's normal balance.</li><li>Verify debits equal credits, then add the memo line with the document number.</li><li>Post to the ledger the same day; never let journal pages accumulate unposted.</li></ol><h3>Common errors and how to catch them</h3><p>Watch for the reversed sale: debiting revenue and crediting receivables when collecting payment, which both understates income and creates a negative receivable. Watch also for dating entries on the entry date instead of the document date \u2014 a bill dated January 31 entered as February 2 moves an expense into the wrong month and breaks accrual reporting. Finally, never net amounts: a $500 payment on an $875 bill is a $500 entry, not an edit of the original entry. Original entries are never altered; corrections are new entries, so the audit trail survives.</p><p><strong>Scope and honesty:</strong> this lesson teaches the bookkeeping procedure and the arithmetic behind it. Passing the quiz shows you understand the procedure on paper; it does not by itself establish practical competence on a live set of books. Competence is proven when you complete the workbook drills and the module simulations accurately, with source documents, under the same rules you would follow for a real client or employer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A customer pays $1,500 on an invoice recorded last week. The correct entry is:",
+        "choices": [
+          "Debit Cash $1,500; Credit Service Revenue $1,500",
+          "Debit Cash $1,500; Credit Accounts Receivable $1,500",
+          "Debit Service Revenue $1,500; Credit Cash $1,500",
+          "Debit Accounts Receivable $1,500; Credit Cash $1,500"
+        ],
+        "answerIndex": 1,
+        "rationale": "Revenue was recorded when earned; collection converts receivable to cash.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Equipment of $3,250 is bought with $1,250 cash and the rest on account. The credits are:",
+        "choices": [
+          "Cash $3,250 only",
+          "Cash $1,250 and Accounts Payable $2,000",
+          "Accounts Payable $3,250 only",
+          "Cash $2,000 and Accounts Payable $1,250"
+        ],
+        "answerIndex": 1,
+        "rationale": "Credits must equal the $3,250 debit: $1,250 cash paid plus $2,000 owed.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Why is the original $875 supplies entry never edited when $500 is paid?",
+        "choices": [
+          "Editing is against the law",
+          "Corrections and payments are separate entries so the audit trail shows what actually happened",
+          "Software cannot edit entries",
+          "The vendor forbids it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Payments and corrections are new entries; the original record stands for auditability.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Supplies bought for $875; $210 used. The supplies asset balance is:",
+        "choices": [
+          "$875",
+          "$665",
+          "$210",
+          "$1,085"
+        ],
+        "answerIndex": 1,
+        "rationale": "$875 \u2212 $210 = $665, which should match the physical count.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "An owner contributes a $900 laptop to the business. The entry is:",
+        "choices": [
+          "Debit Cash $900; Credit Revenue $900",
+          "Debit Equipment $900; Credit Owner Contributions $900",
+          "No entry \u2014 no cash moved",
+          "Debit Owner Draws $900; Credit Equipment $900"
+        ],
+        "answerIndex": 1,
+        "rationale": "Non-cash contributions change the equation and require an entry at agreed value.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

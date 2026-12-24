@@ -1,0 +1,105 @@
+{
+  "slug": "emt-09-behavioral-special",
+  "moduleSlug": "emt-special-populations",
+  "title": "Behavioral Emergencies and Patients with Special Challenges",
+  "type": "lesson",
+  "durationMinutes": 120,
+  "hourCategory": "Special Populations",
+  "objectives": [
+    "Assess behavioral emergencies for medical causes before attributing behavior to psychiatric illness.",
+    "Apply de-escalation communication and safe restraint principles within legal limits.",
+    "Adapt care for patients with sensory, cognitive, and physical challenges, including service animals and assistive devices."
+  ],
+  "keyTerms": [
+    {
+      "term": "Behavioral emergency",
+      "definition": "Behavior that is dangerous to the patient or others or that interferes with care \u2014 a presentation with medical, traumatic, toxic, and psychiatric causes."
+    },
+    {
+      "term": "De-escalation",
+      "definition": "The verbal and environmental techniques \u2014 calm voice, space, choices, reduced stimulation \u2014 that lower agitation without force."
+    },
+    {
+      "term": "Excited delirium (agitated delirium)",
+      "definition": "Severe agitation with hyperthermia, superhuman-seeming strength, and metabolic collapse risk \u2014 a medical emergency requiring ALS sedation and rapid transport, not prolonged physical restraint."
+    },
+    {
+      "term": "Restraint principles",
+      "definition": "Restraint is a last resort for safety, applied with adequate personnel, never prone with weight on the back, never hobble-style, with continuous monitoring and documentation."
+    },
+    {
+      "term": "Service animal",
+      "definition": "A trained dog (by ADA definition) that works for a person with a disability \u2014 it stays with the patient whenever possible and is not a pet."
+    },
+    {
+      "term": "Developmental disability",
+      "definition": "A lifelong cognitive or adaptive difference (e.g., Down syndrome, autism) requiring adapted communication \u2014 concrete language, routine, caregiver involvement \u2014 not reduced respect."
+    }
+  ],
+  "contentHtml": "<p>Behavioral calls test the discipline of Module 7: behavior is a symptom. This lesson teaches the medical-first rule, the talk-down craft, the law and safety of restraint, and respectful care for patients whose challenges are lifelong rather than acute.</p>\n<p><strong>Medical first, always.</strong> The agitated, hallucinating, or violent patient has a differential before he has a diagnosis: hypoxia, hypoglycemia, head injury, stroke, seizure and postictal states, infection and sepsis, overdose and withdrawal, and metabolic chaos (Module 7's AEIOU-TIPS again). The checks are the same and they come first whenever safety permits: glucose, SpO\u2082, pupils, temperature, trauma survey. The 'psychiatric' patient who is actually septic or hypoglycemic is a recurring EMS tragedy \u2014 do not let a history of mental illness, or a police officer's summary, close your differential. Suicide risk assessment is direct and unembarrassed: ask plainly whether the patient is thinking of harming themselves, whether there is a plan, and whether means are at hand; a stated plan with means is a patient who is never left alone and is transported for evaluation under your state's emergency detention law, with law enforcement as your legal instrument \u2014 know your state's process before you need it.</p>\n<p><strong>De-escalation craft.</strong> One voice talks (yours), at a distance that respects the patient's space (an arm's length plus), with exits preserved for both of you. Introduce yourself, state your purpose ('I'm here to help you feel safer'), offer bounded choices ('Would you like to sit in the ambulance or on the porch while we talk?'), lower the stimulation (radios down, bystanders back, lights softened), and never lie, threaten, or promise what you cannot deliver. Watch hands, exits, and improvised weapons the way you watch a trauma scene \u2014 scene safety (Module 1) outranks therapeutic rapport. Agitation that escalates despite talk, with hyperthermia, profuse sweating, and imperviousness to pain, suggests agitated delirium: a metabolic emergency in which prolonged prone restraint and struggle can kill; the correct move is ALS sedation, cooling, and rapid transport, with any restraint applied supine, monitored, and for the shortest possible time.</p>\n<p><strong>Restraint \u2014 the legal and physical rules.</strong> Restraint requires a safety justification, adequate personnel (the classic minimum is one per limb plus one for the head/communication), soft restraints or approved devices, and a position that never compromises breathing: never prone with hands and feet tied together behind (hobble), never weight on the back, never anything over the neck or face. A restrained patient is monitored continuously \u2014 airway, breathing, circulation in restrained limbs \u2014 and the indication, methods, times, and monitoring are documented in detail. Restraint is a medical intervention with a legal shadow; treat its paperwork accordingly. Spitting patients get a surgical mask or spit hood per protocol \u2014 never a covering that obstructs breathing or your view of it.</p>\n<p><strong>Patients with special challenges.</strong> The principles are respect plus logistics. Deaf patients: face them, write or type, use their interpreter or family as they direct; hearing aids go with the patient. Blind patients: narrate every touch before it happens, describe the environment, and let them hold your arm rather than being pulled. Service animals stay with their handlers (the ADA protects this; arrange transport for the dog or a follow plan \u2014 never separate casually). Patients with developmental disabilities: concrete, short sentences; one question at a time; the caregiver as historian and comfort; beware the atlantoaxial instability of Down syndrome during airway and spine work. Patients with autism: reduce sensory load (lights, sirens, touch without warning), preserve routines and comfort objects, and accept stimming as self-regulation rather than defiance. Tracheostomies, home ventilators, feeding tubes, dialysis shunts, and colostomies each carry the Module-appropriate rule: the patient and family are the equipment experts \u2014 ask, and let them teach you their device before you improvise around it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Before attributing agitation to psychiatric illness, the EMT must first consider:",
+        "choices": [
+          "Whether police are present",
+          "Medical causes \u2014 glucose, oxygen, head injury, infection, overdose/withdrawal",
+          "The patient's insurance",
+          "Whether the family is embarrassed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Behavior is a symptom. The AEIOU-TIPS differential precedes any psychiatric attribution.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which restraint practice is forbidden?",
+        "choices": [
+          "Soft restraints with continuous monitoring",
+          "Prone restraint with hands and feet tied together behind the back (hobble position)",
+          "One rescuer assigned to monitor the airway",
+          "Documenting indication, method, and times"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hobble/prone restraint with weight compromises ventilation and has killed patients. Supine, monitored, shortest time possible.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A patient states a specific suicide plan with means available. You should:",
+        "choices": [
+          "Leave him with family and clear the scene",
+          "Never leave him alone; transport for evaluation using your state's emergency detention process with law enforcement support",
+          "Promise secrecy to keep rapport",
+          "Ask him to sign a refusal"
+        ],
+        "answerIndex": 1,
+        "rationale": "A plan with means is an imminent-risk patient: continuous observation, detention process, transport for evaluation.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Severe agitation with hyperthermia and resistance to pain suggests agitated delirium, whose field priority is:",
+        "choices": [
+          "Prolonged physical restraint until exhaustion",
+          "ALS sedation, cooling, and rapid transport \u2014 a metabolic emergency",
+          "Oral glucose only",
+          "A quiet room and time"
+        ],
+        "answerIndex": 1,
+        "rationale": "Agitated delirium kills by metabolic collapse; sedation and transport, not a wrestling match, are the treatment.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Care for a patient with a service dog requires:",
+        "choices": [
+          "Separating the dog at the scene in all cases",
+          "Keeping the dog with the patient whenever possible and arranging its transport or follow plan",
+          "Refusing transport with the dog aboard",
+          "Treating the dog as a pet that must stay home"
+        ],
+        "answerIndex": 1,
+        "rationale": "Service animals are medical equipment under the ADA, not pets; separation is a last resort with a plan.",
+        "type": "recall"
+      }
+    ]
+  }
+}

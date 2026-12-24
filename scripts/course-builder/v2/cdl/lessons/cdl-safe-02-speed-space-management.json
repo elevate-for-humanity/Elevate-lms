@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-safe-02-speed-space-management",
+  "moduleSlug": "cdl-safe-driving-hazard-perception",
+  "title": "Speed and Space Management",
+  "type": "lesson",
+  "durationMinutes": 180,
+  "hourCategory": "Safe Driving Practices & Hazard Perception",
+  "objectives": [
+    "Choose a safe speed from the four factors: road, traffic, weather/visibility, and vehicle/load condition",
+    "Apply following-distance rules by length and speed and extend them for conditions",
+    "Manage space to the sides and behind, including stopping position at intersections and lane choice"
+  ],
+  "keyTerms": [
+    {
+      "term": "Total stopping distance",
+      "definition": "Perception distance + reaction distance + brake lag distance + braking distance. Each grows with speed; braking distance grows with the square of speed."
+    },
+    {
+      "term": "Following distance rule",
+      "definition": "Under 40 mph: one second per 10 feet of vehicle length. Over 40 mph: add one second. Add more for weather, darkness, or fatigue."
+    },
+    {
+      "term": "Space manager's lane choice",
+      "definition": "The lane with the best visibility, the fewest conflicts, and an escape route — often the center lane on a multi-lane road."
+    },
+    {
+      "term": "Stopping position",
+      "definition": "Stop where you can see the rear tires of the vehicle ahead touching the pavement — that gap is your escape if you are struck from behind."
+    },
+    {
+      "term": "Speed for conditions",
+      "definition": "The legal limit is a ceiling, not a target. Safe speed is the speed at which you can stop within the distance you can see and control."
+    },
+    {
+      "term": "Hydroplaning",
+      "definition": "Tires riding on water instead of road, possible in standing water at speeds as low as about 30 mph with worn tires or low pressure — steering and braking are lost until speed falls."
+    }
+  ],
+  "contentHtml": "<p>Speed management is not obeying a sign; it is matching energy to information. A loaded combination at 65 mph carries enormous kinetic energy, and that energy rises with the <em>square</em> of speed: double the speed, quadruple the energy your brakes must burn and the distance your tires need. The four inputs to every speed decision are the road (surface, curvature, grade), the traffic (density, behavior, conflict points), the conditions (light, weather, visibility), and the vehicle (load, brakes, tires). The posted limit answers none of them; it merely caps the answer.</p><p><strong>Space ahead</strong> is quantified in Module 4's next lesson, but the rule lives here: under 40 mph, one second of following distance for every 10 feet of vehicle length; over 40 mph, add a second; in rain, darkness, or any degraded condition, add more — many professional fleets teach doubling in rain. Measure it the driver's way: when the vehicle ahead passes a fixed object, count 'one-thousand-one…' until your front bumper reaches the same object. If you cannot finish the count, you are borrowing safety from the driver ahead, and he did not agree to lend it. When a car fills your gap — and it will — rebuild it by easing off, not by braking sharply or defending the space: the gap is yours to manage, not to win.</p><p><strong>Space beside and behind.</strong> Choose lanes for escape options: on a three-lane road the center lane keeps a lane on each side and avoids merging traffic at ramps; in town, the lane with fewer parked cars and driveways wins. Avoid traveling in packs — a cluster of vehicles removes every escape route at once. When stopping, stop where you can see the rear tires of the vehicle ahead on the pavement; that cushion lets you pull forward or around if the vehicle behind cannot stop. And manage the space behind you as a signal problem: brake early and gently to wake up the driver behind, keep your foot on the brake at stops so your lights stay lit, and never back without the Module 3 discipline, because behind is the one direction you cannot continuously watch.</p><p><strong>Curves and grades</strong> compress all of this. Enter a curve at a speed you could stop from within your sight distance around it — banked advisory speeds for trucks are set for cars' physics, so take them as ceilings and subtract for load height: a high center of gravity rolls a truck at speeds the tires would happily grip. On downgrades, Module 3's gear and snub-braking rules set your speed; on upgrades, momentum is a resource — plan passes and lane changes before the grade spends it. Speed and space are one subject: speed spends space, and the professional driver's craft is never to be overdrawn.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Doubling speed from 30 to 60 mph multiplies braking energy and braking distance by about what?",
+        "choices": [
+          "Two times",
+          "Three times",
+          "Four times",
+          "Eight times"
+        ],
+        "answerIndex": 2,
+        "rationale": "Kinetic energy and braking distance grow with the square of speed: 2² = 4.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Rain begins on the interstate. Following distance should do what?",
+        "choices": [
+          "Stay the same — rain only affects visibility",
+          "Increase substantially, commonly doubling, with speed reduced",
+          "Decrease to stay with traffic",
+          "Be measured in car lengths instead"
+        ],
+        "answerIndex": 1,
+        "rationale": "Wet roads lengthen braking and invite hydroplaning; double the gap and slow down.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The correct stopping position behind another vehicle is where you can see what?",
+        "choices": [
+          "Its roof",
+          "Its rear tires touching the pavement",
+          "Its license plate only",
+          "Nothing — pull up close"
+        ],
+        "answerIndex": 1,
+        "rationale": "Seeing the rear tires on the pavement preserves an escape gap.",
+        "type": "recall"
+      },
+      {
+        "prompt": "On a three-lane highway, the preferred cruising lane for a combination is usually which, and why?",
+        "choices": [
+          "Left — fastest",
+          "Center — escape lanes on both sides and clear of ramp merges",
+          "Right — always, regardless",
+          "Whichever is emptiest at the moment"
+        ],
+        "answerIndex": 1,
+        "rationale": "The center lane maximizes options and avoids merge conflicts.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A truck advisory speed plaque on a curve reads 35 mph. For a high-center-of-gravity load, that number is what?",
+        "choices": [
+          "A guaranteed safe speed",
+          "A ceiling to reduce further for your load",
+          "A minimum",
+          "Only for cars"
+        ],
+        "answerIndex": 1,
+        "rationale": "Advisory speeds assume favorable conditions; tall loads roll before tires slide.",
+        "type": "recall"
+      }
+    ]
+  }
+}

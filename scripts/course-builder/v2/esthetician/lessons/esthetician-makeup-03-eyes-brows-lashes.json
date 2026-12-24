@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-makeup-03-eyes-brows-lashes",
+  "moduleSlug": "makeup-fundamentals",
+  "title": "Eye Makeup, Brows, and Lash Services",
+  "type": "lesson",
+  "durationMinutes": 410,
+  "hourCategory": "Makeup Fundamentals",
+  "objectives": [
+    "Shape brows by measurement — start, arch, tail — and by the client's natural structure",
+    "Apply eye makeup hygienically with correct tool discipline and product placement",
+    "State the readiness, screening, and hygiene rules for lash and brow tinting (competency T) and lash application"
+  ],
+  "keyTerms": [
+    {
+      "term": "Brow mapping",
+      "definition": "Measuring brow start (aligned to the nose edge), arch (through the iris edge), and tail (nose-to-outer-eye line) against the client's own features."
+    },
+    {
+      "term": "Tightlining",
+      "definition": "Liner placed at the lash base to define the eye without a visible line above the lashes."
+    },
+    {
+      "term": "Strip lashes",
+      "definition": "A full lash band applied with adhesive for one-day wear; adhesive is patch-checked and lashes are single-client."
+    },
+    {
+      "term": "Lash/brow tint",
+      "definition": "A dye service for lashes and brows using products made for the eye area (competency T); scalp hair dye is never substituted."
+    },
+    {
+      "term": "Ophthalmic safety",
+      "definition": "The eye-area rules: no product not intended for eyes, no service over irritation or infection, immediate flushing for product in the eye."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Brows frame every other decision, and mapping makes them repeatable: the start aligns roughly with the inner eye/nose edge, the highest arch point falls over the outer iris edge, and the tail ends along the line from nose edge to outer eye corner — adjusted to the client's own bone structure, never traced from a stencil of someone else's face. Product follows hair: powder for soft fill, pencil for hair strokes, pomade for definition, each in a shade at or one step lighter than the brow hair for a natural read. Eye makeup hygiene is absolute: pencils sharpened (which shaves a clean surface), wands never double-dipped into mascara (use disposables), shadows applied with clean brushes, and nothing shared between clients without disinfection.</p><h2>In Depth</h2><p>Competency T — tint eyelashes and eyebrows — is taught as readiness plus protocol discipline. Use only products manufactured for the eye area; scalp dye near eyes is a known injury mechanism and is never substituted. Screen first: no service over eye irritation, infection, recent eye surgery, or a positive patch/allergy history for the system; patch test per the manufacturer's instructions and timing. Protect the skin around the eye, time the product exactly per its protocol, remove completely, and flush immediately with water if product enters the eye. False lashes follow the same hygiene: single-client strips or clusters, adhesive patch-checked, removed gently with the adhesive's remover — never pulled.</p><h2>Procedure and Practice Sequence</h2><ol><li>Map a practice client's brows with the three measurements and record the adjustments to her natural structure.</li><li>Demonstrate the three hygiene rules on your kit: sharpen a pencil, use a disposable mascara wand, show disinfected brushes.</li><li>Write the tint screening checklist: eye irritation/infection, recent eye surgery, allergy history, patch test per manufacturer — with the defer decision for each positive.</li><li>State the eye-flush response and when tinting is deferred outright.</li></ol><h2>Safety, Scope, and Correction</h2><p>The eye area has the thinnest skin and the least forgiving anatomy in your scope. Any doubt — irritation, infection, an unclear allergy history — defers the service. A tint can be rebooked; an eye injury cannot be undone.</p><h2>Worked Example</h2><p>A client requests a lash tint the day before her wedding and reports her eyes 'have been itchy all week.' You defer the tint — itchy eyes are a screening failure and the timing leaves no room for a reaction — offer a mascara-and-lash-curl alternative for the day, and document the deferral and its reason.</p><h2>Supervised Practice</h2><p>Complete the brow map, kit hygiene demonstration, and tint screening checklist for trainer review; recite the deferral findings from memory.</p><h2>Key Terms Review</h2><ul><li><strong>Brow mapping</strong> — Measuring brow start (aligned to the nose edge), arch (through the iris edge), and tail (nose-to-outer-eye line) against the client's own features.</li><li><strong>Tightlining</strong> — Liner placed at the lash base to define the eye without a visible line above the lashes.</li><li><strong>Strip lashes</strong> — A full lash band applied with adhesive for one-day wear; adhesive is patch-checked and lashes are single-client.</li><li><strong>Lash/brow tint</strong> — A dye service for lashes and brows using products made for the eye area (competency T); scalp hair dye is never substituted.</li><li><strong>Ophthalmic safety</strong> — The eye-area rules: no product not intended for eyes, no service over irritation or infection, immediate flushing for product in the eye.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Scalp hair dye for a lash tint is:",
+        "choices": [
+          "The professional standard",
+          "Never substituted — only eye-area products are used",
+          "Acceptable at half strength",
+          "Acceptable with a waiver"
+        ],
+        "answerIndex": 1,
+        "rationale": "Scalp dye near eyes is a known injury mechanism.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client with itchy, irritated eyes requests a lash tint today. You should:",
+        "choices": [
+          "Patch test and tint in the same visit regardless",
+          "Defer the tint, offer a non-tint alternative, and document",
+          "Tint only the brows and proceed with lashes too",
+          "Tint quickly with less product"
+        ],
+        "answerIndex": 1,
+        "rationale": "Irritated eyes fail the tint screen; the service is deferred.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Brow mapping measures start, arch, and tail against:",
+        "choices": [
+          "A universal stencil",
+          "The client's old photos only",
+          "Wherever looks fashionable",
+          "The client's own nose and eye landmarks"
+        ],
+        "answerIndex": 3,
+        "rationale": "Mapping is individualized measurement, not tracing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Brow mapping\"?",
+        "choices": [
+          "A full lash band applied with adhesive for one-day wear; adhesive is patch-checked and lashes are single-client.",
+          "A dye service for lashes and brows using products made for the eye area (competency T); scalp hair dye is never substituted.",
+          "Measuring brow start (aligned to the nose edge), arch (through the iris edge), and tail (nose-to-outer-eye line) against the client's own features.",
+          "Liner placed at the lash base to define the eye without a visible line above the lashes."
+        ],
+        "answerIndex": 2,
+        "rationale": "Brow mapping: Measuring brow start (aligned to the nose edge), arch (through the iris edge), and tail (nose-to-outer-eye line) against the client's own features.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Tightlining\"?",
+        "choices": [
+          "A dye service for lashes and brows using products made for the eye area (competency T); scalp hair dye is never substituted.",
+          "Liner placed at the lash base to define the eye without a visible line above the lashes.",
+          "Measuring brow start (aligned to the nose edge), arch (through the iris edge), and tail (nose-to-outer-eye line) against the client's own features.",
+          "A full lash band applied with adhesive for one-day wear; adhesive is patch-checked and lashes are single-client."
+        ],
+        "answerIndex": 1,
+        "rationale": "Tightlining: Liner placed at the lash base to define the eye without a visible line above the lashes.",
+        "type": "recall"
+      }
+    ]
+  }
+}

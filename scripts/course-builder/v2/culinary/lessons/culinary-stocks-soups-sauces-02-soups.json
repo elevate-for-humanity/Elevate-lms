@@ -1,0 +1,105 @@
+{
+  "slug": "culinary-stocks-soups-sauces-02-soups",
+  "moduleSlug": "culinary-stocks-soups-sauces",
+  "title": "Soups: Clear, Thickened and Cream",
+  "type": "lesson",
+  "durationMinutes": 1500,
+  "hourCategory": "Stocks, Soups & Sauces",
+  "objectives": [
+    "Classify soups — clear, broth, consommé, purée, cream, bisque, chowder — and state how each is built",
+    "Clarify a consommé with a raft and finish a cream soup without breaking it",
+    "Season and adjust a soup at service: salt, acid and consistency checked in that order"
+  ],
+  "keyTerms": [
+    {
+      "term": "Consommé",
+      "definition": "A perfectly clear, intensely flavored soup made by clarifying stock with a raft of ground meat, egg white and mirepoix."
+    },
+    {
+      "term": "Raft",
+      "definition": "The floating mat of coagulated protein and vegetables that filters a consommé as it simmers; it must never be boiled or broken carelessly."
+    },
+    {
+      "term": "Purée soup",
+      "definition": "A soup thickened by puréeing its main ingredient — legumes, squash, potato — rather than by a roux or starch slurry."
+    },
+    {
+      "term": "Bisque",
+      "definition": "A rich shellfish soup, classically thickened with rice and finished with cream, built on shellfish stock and shells."
+    },
+    {
+      "term": "Liaison",
+      "definition": "A mixture of egg yolks and cream used to enrich and lightly thicken a soup or sauce, added off heat so it never curdles."
+    },
+    {
+      "term": "Chowder",
+      "definition": "A hearty, chunky soup — classically with potatoes and dairy, as in New England clam chowder — served unstrained."
+    }
+  ],
+  "contentHtml": "<p>Soup is where stock becomes a dish, and the families are defined by how they are built and thickened. Clear soups — broths and consommés — depend on the stock itself; a consommé is clarified stock, and its raft of ground lean meat, egg whites, mirepoix and tomato (the acid helps the raft form) rises as the liquid simmers, trapping particles, and is drawn up through a hole in the raft so the liquid stays still and clear. Thickened soups take their body from a roux, from a puréed main ingredient — split pea, lentil, squash — or from a starch. Cream soups are built on a velouté or béchamel base with the main ingredient's purée, finished with cream, and held below a simmer because dairy breaks under hard heat. Bisques extract flavor from shells; chowders stay chunky and rustic. Across all families the finishing discipline is identical: adjust consistency first, then salt, then acid — a squeeze of lemon or a dash of vinegar wakes up a soup that salt alone cannot fix — and taste with a clean spoon, every time, because a used tasting spoon is a contamination route, not a shortcut.</p><h3>Scope and supervision</h3><p>Nothing in this program certifies you to cook for the public on the strength of an online lesson. Competencies in this course are signed off in person, at the station, by the program chef instructor, after repeated supervised practice. This lesson gives you the language, the numbers, and the sequence so your lab time is spent cooking instead of guessing. Read it before the lab, bring your station log, and expect to be corrected — correction at the bench is how cooks are made, and it is recorded as progress, not failure.</p><h3>Procedure — step by step</h3><ol><li>Choose the family first and build to it: clear soups need flawless stock; purée soups need the main ingredient cooked to full softness before blending.</li><li>For consommé, combine cold stock with the clarification mixture, bring it up slowly, stirring only until the raft begins to form — then stop stirring entirely.</li><li>Simmer the consommé gently 1–1 1/2 hours, drawing liquid over the raft through its hole; never let it boil, and strain through cheesecloth without pressing.</li><li>For cream soups, sweat the aromatics, add stock and main ingredient, simmer until tender, purée smooth, then finish with cream off a hard simmer and hold below 180°F for service.</li><li>Thicken deliberately: roux cooked into the base, or a cornstarch slurry at roughly 1 tablespoon starch to 1 tablespoon cold water per cup of liquid, added at a simmer and cooked 1–2 minutes to clear the starch taste.</li><li>Finish in order — consistency, salt, acid — tasting with a clean spoon each time, and hold hot soups at 135°F or above, checking the temperature on the line.</li><li>Garnish as a component, not an afterthought: the garnish is seasoned, hot where the soup is hot, and added at service so it keeps its texture.</li></ol><h3>The numbers that govern this work</h3><p>Consommé clarification runs about 1 pound of lean ground meat and 3–4 egg whites per gallon of stock, simmered 60–90 minutes. A roux thickens by ratio: as a working guide, 1 1/2–2 ounces of roux (equal parts fat and flour by weight) per quart gives a medium body for soups and sauces. Cream soups finish at roughly 10–20 percent cream by volume and are held at 135–180°F — hot enough for safety, below the simmer that breaks them. Purée soups made from legumes continue to thicken as they stand; the service adjustment is hot stock, added by the ladle, never cold water, which dulls flavor. Cooling and storage follow the same two-stage law as stocks, in shallow pans, because a deep pot of pea soup is a danger-zone incubator.</p><h3>Common errors and how a chef corrects them</h3><p>The broken raft is the classic consommé failure — one boil or one careless stir and the clarification is finished; the soup can still be served as a broth, honestly renamed, but it will not be a consommé. Cream soups break from two causes: boiling after the cream goes in, and acid added directly to hot dairy; temper the liaison or cream with hot soup first and keep the pot below a simmer. The seasoning error is salting early and often — soups reduce and concentrate on the line, so the standard is to season fully only at finishing. And the silent error is the double-dipped tasting spoon; the correction is a ramekin of clean spoons at the station, used once each, no exceptions during service.</p><h3>Supervised lab assignment</h3><p>In the supervised lab you will clarify one gallon of stock into consommé, build a purée soup and a cream soup from the same base vegetables, and finish all three to service standard — consistency, salt, acid — for instructor tasting. Your log records raft time, finishing adjustments and holding temperatures for sign-off.</p><p>Before you leave the station, complete the workbook section for Soups: Clear, Thickened and Cream, record every temperature, weight, and time the assignment asks for, and present the station log to your instructor for sign-off. Work that is not logged did not happen; work that is not signed was not verified.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The raft in a consommé is:",
+        "choices": [
+          "A garnish floated at service",
+          "The coagulated protein-and-vegetable mat that filters the stock as it simmers",
+          "A type of pasta",
+          "The fat cap removed after chilling"
+        ],
+        "answerIndex": 1,
+        "rationale": "Egg white, ground meat and mirepoix coagulate into a raft that traps particles; the liquid must simmer gently and never boil.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your cream soup boils hard for two minutes after the cream is added. The likely result is:",
+        "choices": [
+          "A thicker, richer soup",
+          "A broken, grainy soup — dairy separates under hard heat",
+          "No change",
+          "A safer soup"
+        ],
+        "answerIndex": 1,
+        "rationale": "Finish cream soups off a hard simmer and hold below about 180°F; boiling breaks the emulsion.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Finishing adjustments to a soup are made in what order?",
+        "choices": [
+          "Salt, acid, consistency",
+          "Acid, salt, consistency",
+          "Consistency, salt, then acid",
+          "Any order works"
+        ],
+        "answerIndex": 2,
+        "rationale": "Set the body first, then salt, then brighten with acid — acid often fixes what extra salt cannot.",
+        "type": "recall"
+      },
+      {
+        "prompt": "How much roux gives a medium body to one quart of soup?",
+        "choices": [
+          "About 1/2 ounce",
+          "About 1 1/2–2 ounces of roux (equal fat and flour by weight)",
+          "About 6 ounces",
+          "Roux cannot thicken soup"
+        ],
+        "answerIndex": 1,
+        "rationale": "Working guide: 1.5–2 oz roux per quart for medium body; adjust by reduction and ingredient purée as well.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A legume purée soup has thickened too much on the holding line. Correct adjustment:",
+        "choices": [
+          "Cold water, stirred in",
+          "Hot stock, added gradually until the consistency is right",
+          "More roux",
+          "A liaison of yolks"
+        ],
+        "answerIndex": 1,
+        "rationale": "Thin with hot stock to preserve flavor and temperature; cold water dulls both.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

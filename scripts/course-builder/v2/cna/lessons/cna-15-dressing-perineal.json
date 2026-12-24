@@ -1,0 +1,102 @@
+{
+  "slug": "cna-15-dressing-perineal",
+  "moduleSlug": "cna-personal-care",
+  "title": "Dressing, Undressing, and Incontinence Care",
+  "type": "lesson",
+  "durationMinutes": 210,
+  "hourCategory": "Personal Care Skills",
+  "objectives": [
+    "Explain the key principles of dressing, undressing, and incontinence care in your own words",
+    "Perform the step sequence for dressing the weak side and incontinence skin protection in the correct order without omitting a safety step",
+    "State the numeric standards, ranges, or thresholds that govern dressing the weak side and incontinence skin protection and act on values outside them",
+    "Identify changes in this topic area that must be reported to the charge nurse, and report them with facts and times"
+  ],
+  "keyTerms": [
+    {
+      "term": "Affected (weak) side",
+      "definition": "The side weakened by stroke or injury — dressed first, undressed last."
+    },
+    {
+      "term": "Incontinence-associated dermatitis",
+      "definition": "Skin inflammation and breakdown caused by prolonged contact with urine or stool."
+    },
+    {
+      "term": "Barrier cream",
+      "definition": "A protective ointment applied to intact skin to shield it from moisture."
+    },
+    {
+      "term": "Contracture",
+      "definition": "Permanent shortening of a muscle or joint limiting movement — never forced."
+    },
+    {
+      "term": "Brief",
+      "definition": "The correct term for an adult incontinence product — never 'diaper.'"
+    }
+  ],
+  "contentHtml": "<h2>Dressing, Undressing, and Incontinence Care</h2><p>Dressing protects dignity and independence: lay out choices, dress the weak or affected side first when putting clothing ON (the garment goes over the weak limb first so the strong side does the reaching), and undress the weak side LAST (remove from the strong side first). Support every joint, never force a contracted limb through a sleeve, and roll a resident gently for pants when standing is unsafe. Incontinence care is skin care: urine and stool left on skin cause incontinence-associated dermatitis within hours. Clean the perineal area after every episode, pat dry, apply barrier cream per care plan, and put on a dry brief — checking at least every 2 hours for residents who cannot tell you.</p><h3>Procedure — step by step</h3><ol><li>Offer clothing choices; dress the weak side first, undress the weak side last.</li><li>Support joints and move slowly with contracted limbs — never force range.</li><li>Change a wet or soiled brief promptly; never leave a resident sitting in urine or stool.</li><li>Clean perineal skin front to back, wash, rinse, and pat completely dry.</li><li>Apply barrier cream per care plan to intact skin at risk.</li><li>Check incontinent residents at least every 2 hours and after meals.</li><li>Report new incontinence, skin redness or breakdown, and unusual stool character.</li></ol><p>Never call a brief a &#x27;diaper&#x27; — language is dignity. Use the resident&#x27;s name, explain each step, and keep the resident covered except the area you are cleaning. For a bowel episode, remove the bulk with toilet tissue or wipes, then wash with soap and water or perineal cleanser, front to back, rinse, and dry before barrier cream. Note and report stool character (formed, loose, watery, black, bloody) and any skin redness or open areas. A resident who is newly incontinent — previously continent — gets reported: new incontinence can signal infection, medication effects, or declining mobility, not laziness.</p><h3>Scope and reporting</h3><p>Work only inside CNA scope on the tasks in this lesson: observe carefully, record exactly what you saw and measured, and report changes to the charge nurse promptly. A quiz score in this lesson shows knowledge of the material; it does not by itself establish hands-on competence. Practical skills in this program are verified in person, under a licensed instructor, in lab and clinical practicum. When a situation in this lesson's topic falls outside your training — a value far outside range, a resident whose condition has suddenly changed, a task you have not been signed off to perform — stop, keep the resident safe, and get the nurse. That judgment, repeated every shift, is what safe CNA practice is built on.</p><h3>Common errors to avoid</h3><ul><li>Calling the brief a &#x27;diaper&#x27; within the resident&#x27;s hearing — infantilizing language harms dignity.</li><li>Leaving barrier cream off because the skin &#x27;looks fine&#x27; — prevention is the point of the cream.</li><li>Forcing a contracted arm into a sleeve — pain and injury; adapt the garment instead.</li></ul><p>Document your work on the same shift, in the resident's record, using facts and measurements rather than opinions: what you did, what you observed, the amounts and values involved, and who you reported to, with times. If it was not charted, it was not done — and charting care you did not give is falsification. Close every encounter the same way: resident safe and comfortable, belongings and call light within reach, bed in its lowest position, and your hands washed before the next resident.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Putting a shirt on a resident with a weak left arm, you dress…",
+        "choices": [
+          "The left (weak) arm first, then the right",
+          "The right arm first so she can help",
+          "Both arms at once",
+          "Whichever side faces you"
+        ],
+        "answerIndex": 0,
+        "rationale": "Weak side first when dressing: the strong arm does the reaching to finish.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A brief check schedule for a resident who cannot report wetness is at least…",
+        "choices": [
+          "Every 2 hours",
+          "Once a shift",
+          "Every 6 hours",
+          "Only when odor is noticed"
+        ],
+        "answerIndex": 0,
+        "rationale": "Prolonged moisture causes dermatitis; 2-hour checks are the standard minimum.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A previously continent resident has been incontinent three times today. You should…",
+        "choices": [
+          "Report the change to the nurse — new incontinence can signal infection or decline",
+          "Start a toileting schedule on your own and say nothing",
+          "Restrict her fluids so there is less urine",
+          "Chart 'resident becoming lazy'"
+        ],
+        "answerIndex": 0,
+        "rationale": "A change from baseline is a clinical observation and is reported, not judged.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Correct skin care after an incontinence episode is…",
+        "choices": [
+          "Wash, rinse, pat dry, apply barrier cream per plan, then a dry brief",
+          "Powder heavily and re-brief",
+          "Air-dry for an hour in bed",
+          "Wipe with dry tissue only"
+        ],
+        "answerIndex": 0,
+        "rationale": "Moisture removal plus a barrier protects skin; powder cakes and worsens friction.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A resident's stool is black and tarry. This is…",
+        "choices": [
+          "Reported to the nurse immediately — it can indicate digested blood",
+          "Normal after eating spinach, always",
+          "Charted without reporting",
+          "A sign to give a laxative"
+        ],
+        "answerIndex": 0,
+        "rationale": "Black, tarry stool (melena) may mean upper-GI bleeding and is an urgent report.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

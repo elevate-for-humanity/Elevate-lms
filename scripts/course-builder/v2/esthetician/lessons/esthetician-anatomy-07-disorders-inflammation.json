@@ -1,0 +1,105 @@
+{
+  "slug": "esthetician-anatomy-07-disorders-inflammation",
+  "moduleSlug": "anatomy-physiology-skin-disorders",
+  "title": "Skin Disorders I: Acne, Rosacea, and Inflammatory Conditions",
+  "type": "lesson",
+  "durationMinutes": 390,
+  "hourCategory": "Anatomy, Physiology & Skin Disorders",
+  "objectives": [
+    "Grade acne presentations descriptively (comedonal through inflammatory) and match each to cosmetic care or referral",
+    "Recognize rosacea's pattern and list its common triggers and service modifications",
+    "Distinguish eczema and contact dermatitis presentations and state when each defers a service"
+  ],
+  "keyTerms": [
+    {
+      "term": "Acne vulgaris",
+      "definition": "A follicular disorder of sebum, corneocyte plugging, bacteria (Cutibacterium acnes), and inflammation."
+    },
+    {
+      "term": "Acne grade",
+      "definition": "A descriptive scale from Grade I (comedones, few papules) to Grade IV (severe inflammatory, cystic, widespread) used to plan care and referral."
+    },
+    {
+      "term": "Rosacea",
+      "definition": "A chronic facial condition of flushing, persistent redness, visible vessels, and sometimes papules, concentrated on the central face."
+    },
+    {
+      "term": "Eczema (dermatitis)",
+      "definition": "Inflamed, itchy, barrier-disrupted skin; atopic and contact forms are common."
+    },
+    {
+      "term": "Contact dermatitis",
+      "definition": "Inflammation caused by an irritant or an allergy to something touching the skin — including a product you applied."
+    },
+    {
+      "term": "Trigger",
+      "definition": "A factor that predictably flares a condition: heat, sun, alcohol, spicy food, and stress are classic rosacea triggers."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Acne is a four-factor follicular disease: excess sebum, sticky corneocytes plugging the follicle, C. acnes bacteria, and inflammation. Grade it descriptively before you plan. Grade I is mostly comedones with a few papules — squarely cosmetic territory with conservative extraction. Grade II adds more papules and pustules across wider areas. Grade III is widespread inflammation; Grade IV brings nodules and cysts. Grades III–IV, acne that scars, and acne that fails consistent care belong with a dermatologist, with your role shifting to barrier support and strict non-extraction of deep lesions. Squeezing inflamed lesions drives inflammation deeper and manufactures the scars clients fear most.</p><h2>In Depth</h2><p>Rosacea mimics acne but is a different condition: central-face flushing, persistent erythema, telangiectasia, and papules without comedones — the absence of blackheads is a diagnostic clue you can observe and document. Its triggers are individual but patterned: heat, sun, hot drinks, alcohol, spicy food, and stress top the list, so service modifications follow — lukewarm water, no aggressive steam, no gritty exfoliation, fragrance-free barrier products, and meticulous sun protection advice. Eczema and contact dermatitis present as itchy, inflamed, barrier-broken skin; an active flare defers treatment over the area, and a reaction that began with your product means stop, remove, document the product and timing, and advise medical care if it spreads or involves eyes or breathing.</p><h2>Procedure and Practice Sequence</h2><ol><li>Sort six photo descriptions into acne grades I–IV and mark each cosmetic-care or refer.</li><li>For a rosacea-pattern client, write the five service modifications from this lesson as a treatment-plan note.</li><li>A client's cheeks flush and sting 10 minutes after a new mask. Sequence your response: remove product, cool gently, assess, document product and timing, advise on warning signs.</li><li>State the comedone clue: papules with no comedones and central flushing point away from acne and toward a rosacea pattern — document and refer rather than extract.</li></ol><h2>Safety, Scope, and Correction</h2><p>Inflamed skin is not an extraction field. The discipline that protects clients is boring and absolute: comedones only, uninflamed only, conservative pressure only — and any presentation you cannot confidently place gets deferred and referred, not experimented on.</p><h2>Worked Example</h2><p>A teenager presents with deep, painful nodules across the jaw and early pitting. You grade the presentation descriptively as severe inflammatory acne, perform no extraction, keep the service gentle and barrier-focused, and recommend dermatology care promptly because scarring risk — not cosmetic technique — is now the main issue.</p><h2>Supervised Practice</h2><p>Complete the six-case grading sort and the rosacea modification note; then write the reaction-response sequence for the mask scenario. Trainer checks grades and the sequence order.</p><h2>Key Terms Review</h2><ul><li><strong>Acne vulgaris</strong> — A follicular disorder of sebum, corneocyte plugging, bacteria (Cutibacterium acnes), and inflammation.</li><li><strong>Acne grade</strong> — A descriptive scale from Grade I (comedones, few papules) to Grade IV (severe inflammatory, cystic, widespread) used to plan care and referral.</li><li><strong>Rosacea</strong> — A chronic facial condition of flushing, persistent redness, visible vessels, and sometimes papules, concentrated on the central face.</li><li><strong>Eczema (dermatitis)</strong> — Inflamed, itchy, barrier-disrupted skin; atopic and contact forms are common.</li><li><strong>Contact dermatitis</strong> — Inflammation caused by an irritant or an allergy to something touching the skin — including a product you applied.</li><li><strong>Trigger</strong> — A factor that predictably flares a condition: heat, sun, alcohol, spicy food, and stress are classic rosacea triggers.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which finding points toward a rosacea pattern rather than acne?",
+        "choices": [
+          "Blackheads on the nose",
+          "Central flushing and papules with no comedones",
+          "Many open comedones",
+          "Oily T-zone only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Rosacea characteristically lacks comedones; acne is defined by them.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A client has widespread inflamed acne with nodules and early scarring. Your plan:",
+        "choices": [
+          "Extract the largest nodules carefully",
+          "Apply the strongest peel available",
+          "Promise clearance in six sessions",
+          "No extraction of deep lesions, gentle barrier-focused care, prompt dermatology referral"
+        ],
+        "answerIndex": 3,
+        "rationale": "Severe inflammatory acne is medical territory; scarring risk drives urgency.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Ten minutes after a new mask, a client's skin burns and blotches spread. First action:",
+        "choices": [
+          "Leave it to finish the timed protocol",
+          "Add a second soothing mask on top",
+          "Rinse at the end of the service as planned",
+          "Remove the product immediately and assess the reaction"
+        ],
+        "answerIndex": 3,
+        "rationale": "A spreading reaction outranks the protocol clock; remove first, then assess and document.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Acne vulgaris\"?",
+        "choices": [
+          "A follicular disorder of sebum, corneocyte plugging, bacteria (Cutibacterium acnes), and inflammation.",
+          "A descriptive scale from Grade I (comedones, few papules) to Grade IV (severe inflammatory, cystic, widespread) used to plan care and referral.",
+          "A chronic facial condition of flushing, persistent redness, visible vessels, and sometimes papules, concentrated on the central face.",
+          "Inflamed, itchy, barrier-disrupted skin; atopic and contact forms are common."
+        ],
+        "answerIndex": 0,
+        "rationale": "Acne vulgaris: A follicular disorder of sebum, corneocyte plugging, bacteria (Cutibacterium acnes), and inflammation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Acne grade\"?",
+        "choices": [
+          "A descriptive scale from Grade I (comedones, few papules) to Grade IV (severe inflammatory, cystic, widespread) used to plan care and referral.",
+          "A follicular disorder of sebum, corneocyte plugging, bacteria (Cutibacterium acnes), and inflammation.",
+          "A chronic facial condition of flushing, persistent redness, visible vessels, and sometimes papules, concentrated on the central face.",
+          "Inflamed, itchy, barrier-disrupted skin; atopic and contact forms are common."
+        ],
+        "answerIndex": 0,
+        "rationale": "Acne grade: A descriptive scale from Grade I (comedones, few papules) to Grade IV (severe inflammatory, cystic, widespread) used to plan care and referral.",
+        "type": "recall"
+      }
+    ]
+  }
+}

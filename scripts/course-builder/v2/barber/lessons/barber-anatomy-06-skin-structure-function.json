@@ -1,0 +1,117 @@
+{
+  "slug": "barber-anatomy-06-skin-structure-function",
+  "moduleSlug": "barber-anatomy-physiology",
+  "title": "Skin Structure and Function: Epidermis, Dermis and What Your Tools Actually Touch",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "hourCategory": "Anatomy, Physiology & Skin/Nail Disorders",
+  "objectives": [
+    "Describe the layers of the epidermis and dermis and the structures each contains (glands, follicles, nerves, vessels)",
+    "State the skin's six functions and connect each to a barbering decision",
+    "Explain skin types and the barrier function, including how over-exfoliation and harsh chemicals damage it"
+  ],
+  "keyTerms": [
+    {
+      "term": "epidermis",
+      "definition": "The thin outer skin layer with no blood vessels; its cells are born in the basal layer and shed from the surface in a cycle of roughly 28 days in young adults."
+    },
+    {
+      "term": "dermis",
+      "definition": "The thick living layer beneath the epidermis containing collagen, elastin, vessels, nerves, glands and follicles — the layer that gives skin strength and sensation."
+    },
+    {
+      "term": "subcutaneous layer (hypodermis)",
+      "definition": "The fat and connective layer under the dermis that cushions and insulates; not a true skin layer but part of every deep-pressure decision."
+    },
+    {
+      "term": "sebaceous gland",
+      "definition": "The oil gland attached to follicles that secretes sebum; overactive glands mean oily skin and scalp, underactive mean dry."
+    },
+    {
+      "term": "sweat glands (sudoriferous)",
+      "definition": "Eccrine glands cool the body through sweat; apocrine glands in the underarm/groin activate at puberty. Both matter to hygiene and product choice."
+    },
+    {
+      "term": "acid mantle / barrier",
+      "definition": "The skin surface film (pH about 4.5–5.5) of sebum and sweat that protects against microbes and water loss; harsh alkaline products strip it."
+    }
+  ],
+  "contentHtml": "<p>Skin is the largest organ of the body — roughly 16% of body weight — and every barber service is performed on it or through it. Its outer layer, the epidermis, is thin (about 0.1 mm on the eyelids, up to 1.5 mm on palms) and has no blood supply of its own. New cells are born in its deepest basal layer and travel outward, flattening and hardening, until they shed from the surface — a full journey of about 28 days in a young adult, slower with age. When you shave, you are planing the top of this conveyor belt: the stratum corneum. That is why shaving exfoliates, why skin is briefly more sensitive afterward, and why repeated aggressive passes injure living layers that were never meant to be exposed.</p><p>Beneath lies the dermis, the working layer: collagen for strength, elastin for snap, blood vessels that flush and feed, nerve endings that report, sweat glands that cool, sebaceous glands that oil, and the follicles from which every hair you cut grows. The dermis is what a nick reaches when it bleeds — the epidermis alone cannot bleed. Aging, sun and smoking degrade dermal collagen, which is why older skin tears under tape-like friction and bruises under pressure that younger skin ignores: your stroke pressure is a dermis decision.</p><p>The skin performs six functions — protection, sensation, heat regulation, excretion, secretion and absorption — and each one has a chair-side consequence. Protection depends on the acid mantle, the surface film at pH roughly 4.5–5.5: a strongly alkaline product (many traditional soaps sit at pH 9–10) strips it, leaving skin tight, reactive and open to microbes until the film rebuilds over hours. Absorption is real but selective — it is why chemical services can irritate or sensitise, and why patch tests and timing rules in Module 3 are chemistry, not caution theatre. Read skin before you work on it: oily (active sebaceous glands, shine, larger pores), dry (tight, flaking, small pores), combination, or sensitive (reactive, easily reddened) — and let the reading set product and pressure.</p><h3>The procedure</h3><ol><li>Label a skin cross-section diagram: epidermis layers, dermis structures (vessel, nerve, sebaceous gland, sweat gland, follicle), and the subcutaneous layer.</li><li>Write the six skin functions and one service decision each function changes.</li><li>Test two cleansers with pH strips and record results against the acid mantle range of 4.5–5.5; state which you would use on a sensitive client and why.</li><li>Classify three practice clients (photos or descriptions) as oily, dry, combination or sensitive, naming the visible evidence for each call.</li><li>Explain to a partner, in client language, why skin is more sensitive right after a shave (stratum corneum removal) and what aftercare follows.</li></ol><h3>Worked example</h3><p>Worked example — the tight, stinging face. A client says every shave leaves his face 'on fire' for a day. The skin reading: fair, easily reddened skin (sensitive type), a cleanser at home testing pH 9.5, and a habit of three against-the-grain passes. The plan attacks all three layers of cause: a pH-balanced pre-shave cleanser, a single with-grain pass plus one cross-grain pass instead of three against, and a fragrance-free, alcohol-free post-shave balm. Two weeks later the client reports a comfortable shave. No product 'cured' anything — the barrier stopped being stripped, and the planing stopped at the layer it was meant to touch.</p><h3>Safety and scope</h3><p>You work on the epidermis and influence the dermis; you never treat either. Broken, inflamed or infected skin is not serviced over — it is deferred and referred. Respect the barrier: match product pH to skin, limit passes, and treat post-shave sensitivity as information about your technique, not the client's toughness.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A nick bleeds, which tells you the blade reached the:",
+        "choices": [
+          "Stratum corneum",
+          "Dermis, where the blood vessels are",
+          "Subcutaneous fat only",
+          "Basal layer only"
+        ],
+        "answerIndex": 1,
+        "rationale": "The epidermis has no blood supply; bleeding means the dermis was reached.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The epidermal renewal cycle in a young adult is approximately:",
+        "choices": [
+          "7 days",
+          "14 days",
+          "28 days",
+          "90 days"
+        ],
+        "answerIndex": 2,
+        "rationale": "Surface cells are born in the basal layer and shed in about 28 days (slower with age).",
+        "type": "recall"
+      },
+      {
+        "prompt": "The acid mantle's pH range is approximately:",
+        "choices": [
+          "2.0–3.0",
+          "4.5–5.5",
+          "7.0 exactly",
+          "9.0–10.0"
+        ],
+        "answerIndex": 1,
+        "rationale": "The skin surface film sits at about pH 4.5–5.5; alkaline products strip it.",
+        "type": "recall"
+      },
+      {
+        "prompt": "CALCULATION: A traditional soap tests at pH 9.5 and skin surface is pH 5.0. Each pH unit is a 10× difference in acidity. The soap is how many times more alkaline than the skin surface?",
+        "choices": [
+          "About 4.5×",
+          "About 45×",
+          "About 31,600× (10^4.5)",
+          "About 450×"
+        ],
+        "answerIndex": 2,
+        "rationale": "Difference = 4.5 units → 10^4.5 ≈ 31,600 times. This is why alkaline cleansers strip the barrier.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Which skin function explains why patch tests matter before chemical services?",
+        "choices": [
+          "Excretion",
+          "Absorption — skin takes up substances selectively, so sensitisation is possible",
+          "Secretion",
+          "Heat regulation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Absorption means chemicals can penetrate and sensitise; patch/strand tests exist because of it.",
+        "type": "recall"
+      },
+      {
+        "prompt": "SCENARIO: An older client's skin tears slightly when you remove a cape clip's tape-like grip and bruises under normal pressure. The anatomy-based adjustment is:",
+        "choices": [
+          "No adjustment — older clients exaggerate",
+          "Reduce friction and pressure: dermal collagen loss makes older skin fragile",
+          "Press firmer to finish faster",
+          "Use more exfoliation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Aging degrades dermal collagen/elastin; older skin needs lighter pressure and less friction.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

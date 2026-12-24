@@ -1,0 +1,105 @@
+{
+  "slug": "hvac-heating-02-combustion-co-safety",
+  "moduleSlug": "hvac-heating-systems-gas-oil-electric",
+  "title": "Combustion, Venting, and Carbon Monoxide Safety",
+  "type": "lesson",
+  "durationMinutes": 280,
+  "hourCategory": "Heating Systems: Gas, Oil & Electric",
+  "objectives": [
+    "State the combustion triangle for gas burners and the products of complete versus incomplete combustion",
+    "Measure and interpret combustion with an analyzer: O2/CO2, stack temperature, and air-free CO, and state the action levels",
+    "Recognize CO poisoning symptoms and the technician's response protocol, and identify the venting defects that spill flue gas into a home"
+  ],
+  "keyTerms": [
+    {
+      "term": "Complete combustion",
+      "definition": "Fuel + sufficient oxygen → CO2 + water vapor + heat. Incomplete combustion produces carbon monoxide, soot, and aldehydes."
+    },
+    {
+      "term": "Carbon monoxide (CO)",
+      "definition": "A colorless, odorless gas that binds hemoglobin ~240 times more strongly than oxygen; symptoms progress from headache to confusion to death."
+    },
+    {
+      "term": "Air-free CO",
+      "definition": "CO concentration corrected to zero excess oxygen; the combustion-quality figure compared against limits (a common action level is 400 ppm air-free in the flue, with stable, low readings expected from a healthy appliance)."
+    },
+    {
+      "term": "Excess air",
+      "definition": "Air beyond stoichiometric need; too little makes CO and soot, too much wastes heat up the flue and cools the flame."
+    },
+    {
+      "term": "Backdrafting / spillage",
+      "definition": "Flue gas entering the room instead of the vent, from negative pressure, blocked venting, or a failed inducer — checked at the draft hood after 5 minutes of operation."
+    },
+    {
+      "term": "Heat exchanger breach",
+      "definition": "A crack or hole that can let flue gas into the airstream and blower pressure into the flame — condemned on confirmation, never monitored 'one more season.'"
+    }
+  ],
+  "contentHtml": "<p>Combustion is chemistry with a body count, so learn it exactly. Natural gas (mostly methane, CH4) burns completely as CH4 + 2O2 → CO2 + 2H2O when it has enough air, a clean burner, and proper mixing. Starve any leg of the triangle — fuel, oxygen, ignition/mixing — and combustion goes incomplete: carbon monoxide, soot, and unburned hydrocarbons. CO is the killer because it is undetectable by human senses and binds hemoglobin roughly 240 times more readily than oxygen: blood chooses CO over O2 every time. Symptoms track exposure: headache and dizziness around 200 ppm sustained, nausea and impaired judgment as levels climb, unconsciousness and death in the 1,000+ ppm range within hours — and impaired judgment means victims rarely save themselves. Your personal CO monitor is not optional equipment on heating calls; it is the sense organ you were not born with.</p><p>The combustion analyzer turns opinion into evidence. On a running, warmed-up appliance you sample undiluted flue gas and read: oxygen (typical residential gas equipment runs roughly 4–9% O2, reflecting healthy excess air), stack temperature (high readings waste fuel and can signal a fouled exchanger; condensing equipment runs low by design), and CO — reported AIR-FREE, corrected for dilution, because raw ppm can be diluted into looking innocent. A healthy modern gas appliance typically produces low, STABLE air-free CO (tens of ppm); readings climbing past roughly 100–200 ppm demand investigation, and 400 ppm air-free is a widely used action ceiling — shut it down, find the cause (sooted or misaligned burners, blocked venting, cracked exchanger, wrong manifold pressure, inadequate combustion air). A reading that RISES during the run is worse than a steady one: something is fouling as it heats.</p><p>Venting defects are the delivery mechanism for most CO incidents. The checklist on every heating call: vent connectors pitched up toward the chimney (¼ inch per foot), no sags or separations, proper clearances to combustibles, chimney or flue unobstructed (a bird nest or collapsed liner is a classic), and the spillage test — after 5 minutes of operation, flue gas must not spill at the draft hood of an atmospherically vented appliance, checked with a mirror or smoke at the hood relief opening. The depressurization trap from the ventilation module returns here: kitchen exhausts, bath fans, and dryers can pull a tight house negative enough to reverse a marginal flue, which is why a CO complaint is investigated with the house in its worst-case configuration — all exhausts running, interior doors positioned for maximum effect — not on a mild, quiet morning.</p><p>The heat exchanger is the wall between fire and family. A confirmed crack or breach condemns the furnace or the exchanger — full stop. Evidence includes analyzer CO that tracks blower operation, flame disturbance when the blower starts (flames rolling or wavering as airstream pressure pushes through a breach), visible cracks on inspection, and soot patterns. What you never do: 'watch it,' seal it, or let price pressure negotiate with carbon monoxide. If you find dangerous CO levels or a breached exchanger, the protocol is shut down, tag out, ventilate if needed, inform the occupants plainly, and document — your notes may be the record that matters later. This is the lesson where the trade's ethics and its physics are the same sentence.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "CO is especially dangerous because it:",
+        "choices": [
+          "Smells like rotten eggs",
+          "Is colorless and odorless and binds hemoglobin about 240× more strongly than oxygen",
+          "Is heavier than air and pools visibly",
+          "Causes immediate skin burns"
+        ],
+        "answerIndex": 1,
+        "rationale": "No warning senses, and blood prefers CO to oxygen.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Air-free CO in a furnace flue reads 450 ppm and rising. Action:",
+        "choices": [
+          "Note it and schedule a yearly check",
+          "Shut the appliance down and find the cause — it exceeds the ~400 ppm air-free action ceiling",
+          "Open a window and leave it running",
+          "Reduce manifold pressure blindly"
+        ],
+        "answerIndex": 1,
+        "rationale": "400 ppm air-free is the action ceiling; a rising trend is itself an alarm.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The spillage test on an atmospheric appliance is performed:",
+        "choices": [
+          "Immediately at ignition",
+          "After about 5 minutes of operation, checking for flue gas spilling at the draft hood",
+          "Only in summer",
+          "With the blower off only"
+        ],
+        "answerIndex": 1,
+        "rationale": "The flue must establish draft; spillage is checked at the hood after warm-up.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Flames that roll and waver the moment the blower starts suggest:",
+        "choices": [
+          "A dirty filter",
+          "A breached heat exchanger letting airstream pressure disturb the flame — investigate as a condemnation-level finding",
+          "Normal turbulence",
+          "Low manifold pressure only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Blower-synchronized flame disturbance is a classic exchanger-breach sign.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A CO investigation should be run with the house in what configuration?",
+        "choices": [
+          "Quiet, all exhausts off, windows open",
+          "Worst case: exhaust fans and dryer running, doors set for maximum depressurization",
+          "Only the furnace running, everything else sealed",
+          "Configuration does not matter"
+        ],
+        "answerIndex": 1,
+        "rationale": "Backdrafting appears under worst-case depressurization, not on a calm morning.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "slug": "welding-cutting-checkpoint",
+  "moduleSlug": "cutting",
+  "title": "Checkpoint: Oxy-Fuel & Plasma Cutting",
+  "type": "checkpoint",
+  "durationMinutes": 240,
+  "objectives": [
+    "Demonstrate mastery of cutting setup, safety, settings, and quality diagnosis",
+    "Match tips, pressures, and plasma ratings to thickness and material",
+    "Distinguish backfire from flashback and state both responses"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A module mastery assessment; 80% or better is required to proceed."
+    },
+    {
+      "term": "Mastery",
+      "definition": "Demonstrated command of the module's rules and numbers."
+    },
+    {
+      "term": "Remediation",
+      "definition": "Targeted re-study of missed topics, then a re-attempt."
+    },
+    {
+      "term": "Cut-face diagnosis",
+      "definition": "Reading drag lines, dross, and edge condition to name the fault."
+    },
+    {
+      "term": "Process boundary",
+      "definition": "Knowing which cutting process a metal/thickness demands."
+    }
+  ],
+  "contentHtml": "<p>Checkpoint for Module 7: oxy-fuel outfit safety and sequence (15-psi acetylene limit, valve discipline, flashback response), tip/pressure charts, drag-line diagnosis, piercing and gouging purpose, and plasma settings, consumables, dross reading, and ratings. Ten questions, 80% to pass; lab sign-offs remain separate.</p><p><strong>Scope honesty:</strong> reading, quizzes, and simulations in this LMS build knowledge and judgment. They do not by themselves establish practical welding competence. Hands-on welds in this program are performed in person, in a supervised shop lab, and are signed off by your instructor only after your actual coupons pass visual and bend inspection.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Steel's kindling temperature for oxy-fuel cutting is about:",
+        "choices": [
+          "800°F",
+          "1,600°F",
+          "2,800°F",
+          "500°F"
+        ],
+        "answerIndex": 1,
+        "rationale": "Bright cherry red, ~1,600°F, is where iron burns in the oxygen jet.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Fuel gas is lit with:",
+        "choices": [
+          "A lighter kept in the pocket",
+          "A friction striker only",
+          "A match",
+          "Another torch"
+        ],
+        "answerIndex": 1,
+        "rationale": "Striker only — and lighters are banned from welding clothing pockets entirely.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Tip for 1-in. plate (acetylene chart) is:",
+        "choices": [
+          "Tip 0",
+          "Tip 1",
+          "Tip 2",
+          "Tip 5"
+        ],
+        "answerIndex": 2,
+        "rationale": "1-in. plate pairs with a #2 tip at ~40–50 psi cutting oxygen.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Plasma dross that is heavy, bubbly, and chips off easily means:",
+        "choices": [
+          "Too fast",
+          "Too slow",
+          "Worn nozzle only",
+          "Perfect speed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Low-speed dross is the too-slow signature.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The oxygen cylinder valve is opened:",
+        "choices": [
+          "1/4 turn",
+          "Slowly, all the way, so the valve seats and seals",
+          "As fast as possible",
+          "Never — the regulator controls it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Oxygen valves seal at full open; acetylene is the 3/4–1-turn valve.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A plasma machine's headline thickness is usually its ____ rating.",
+        "choices": [
+          "Production",
+          "Pierce",
+          "Severance",
+          "Duty"
+        ],
+        "answerIndex": 2,
+        "rationale": "Severance (maximum, rough) is the marketing number; buy by production/pierce.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Check valves and arrestors exist to:",
+        "choices": [
+          "Increase pressure",
+          "Stop reverse gas flow and flame travel (flashback protection)",
+          "Filter the gas",
+          "Cool the torch"
+        ],
+        "answerIndex": 1,
+        "rationale": "They are the flashback firewall between torch and cylinders.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Bottom slag welded tight to an oxy-fuel cut suggests:",
+        "choices": [
+          "Correct speed",
+          "Travel too slow or standoff/pressures off",
+          "Tip too big only",
+          "Plate too clean"
+        ],
+        "answerIndex": 1,
+        "rationale": "Adherent bottom slag is a speed/height/pressure fault.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Plasma air must be ____ above all.",
+        "choices": [
+          "Oily for lubrication",
+          "Dry — moisture destroys consumables and defects the cut",
+          "Heated",
+          "Pure oxygen"
+        ],
+        "answerIndex": 1,
+        "rationale": "Dry air is a plasma system requirement.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Back-gouging stops at:",
+        "choices": [
+          "A fixed depth",
+          "Sound metal, verified",
+          "Half thickness always",
+          "The welder's discretion"
+        ],
+        "answerIndex": 1,
+        "rationale": "Gouge until the defect is gone and sound metal is proven.",
+        "type": "scenario"
+      }
+    ]
+  },
+  "hourCategory": "Oxy-Fuel & Plasma Cutting"
+}

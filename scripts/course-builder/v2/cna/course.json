@@ -1,0 +1,140 @@
+{
+  "key": "cna",
+  "newSlug": "cna-v2-20261224",
+  "title": "Certified Nursing Assistant (CNA)",
+  "programSlug": "cna",
+  "oldCourseSlugs": [
+    "cna-training-evening"
+  ],
+  "requiredHours": 105,
+  "hoursBasis": "Indiana CNA 105-hour program (platform programs table total_hours = 105)",
+  "modules": [
+    {
+      "slug": "cna-role-rights",
+      "title": "Role of the CNA, Communication & Resident Rights",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "cna-01-role-scope",
+        "cna-02-communication",
+        "cna-03-resident-rights",
+        "cna-role-rights-checkpoint"
+      ]
+    },
+    {
+      "slug": "cna-infection-safety",
+      "title": "Infection Control & Safety",
+      "subjectHours": 12,
+      "lessonSlugs": [
+        "cna-04-hand-hygiene-ppe",
+        "cna-05-precautions",
+        "cna-06-safety-emergencies",
+        "cna-infection-safety-checkpoint"
+      ]
+    },
+    {
+      "slug": "cna-anatomy",
+      "title": "Anatomy, Body Systems & Common Conditions",
+      "subjectHours": 12,
+      "lessonSlugs": [
+        "cna-07-body-systems-1",
+        "cna-08-body-systems-2",
+        "cna-09-body-systems-3",
+        "cna-anatomy-checkpoint"
+      ]
+    },
+    {
+      "slug": "cna-vital-signs",
+      "title": "Vital Signs & Measurement",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "cna-10-tpr",
+        "cna-11-bp-pain",
+        "cna-12-height-weight",
+        "cna-vital-signs-checkpoint"
+      ]
+    },
+    {
+      "slug": "cna-personal-care",
+      "title": "Personal Care Skills",
+      "subjectHours": 14,
+      "lessonSlugs": [
+        "cna-13-bathing",
+        "cna-14-oral-grooming",
+        "cna-15-dressing-perineal",
+        "cna-16-bedmaking",
+        "cna-personal-care-checkpoint"
+      ]
+    },
+    {
+      "slug": "cna-nutrition",
+      "title": "Nutrition, Hydration & Elimination",
+      "subjectHours": 10,
+      "lessonSlugs": [
+        "cna-17-nutrition",
+        "cna-18-intake-output",
+        "cna-19-elimination",
+        "cna-nutrition-checkpoint"
+      ]
+    },
+    {
+      "slug": "cna-mobility",
+      "title": "Mobility, Transfers & Positioning",
+      "subjectHours": 12,
+      "lessonSlugs": [
+        "cna-20-body-mechanics",
+        "cna-21-transfers",
+        "cna-22-positioning",
+        "cna-mobility-checkpoint"
+      ]
+    },
+    {
+      "slug": "cna-restorative",
+      "title": "Restorative Care & Range of Motion",
+      "subjectHours": 6,
+      "lessonSlugs": [
+        "cna-23-rom",
+        "cna-24-restorative",
+        "cna-restorative-checkpoint"
+      ]
+    },
+    {
+      "slug": "cna-dementia",
+      "title": "Dementia & Alzheimer's Care",
+      "subjectHours": 6,
+      "lessonSlugs": [
+        "cna-25-dementia-communication",
+        "cna-26-dementia-behaviors",
+        "cna-dementia-checkpoint"
+      ]
+    },
+    {
+      "slug": "cna-end-of-life",
+      "title": "End-of-Life Care",
+      "subjectHours": 3,
+      "lessonSlugs": [
+        "cna-27-end-of-life",
+        "cna-end-of-life-checkpoint"
+      ]
+    },
+    {
+      "slug": "cna-clinical-practicum",
+      "title": "Clinical Practicum (supervised, in-person)",
+      "subjectHours": 6,
+      "lessonSlugs": [
+        "cna-28-resident-care-lab",
+        "cna-29-clinical-practicum",
+        "cna-clinical-practicum-checkpoint"
+      ]
+    },
+    {
+      "slug": "cna-exam-prep",
+      "title": "State Exam Preparation",
+      "subjectHours": 4,
+      "lessonSlugs": [
+        "cna-30-exam-prep",
+        "cna-exam-prep-checkpoint",
+        "cna-final-exam"
+      ]
+    }
+  ]
+}

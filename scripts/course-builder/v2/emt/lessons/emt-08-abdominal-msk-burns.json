@@ -1,0 +1,105 @@
+{
+  "slug": "emt-08-abdominal-msk-burns",
+  "moduleSlug": "emt-trauma",
+  "title": "Abdominal, Musculoskeletal, and Burn Emergencies",
+  "type": "lesson",
+  "durationMinutes": 260,
+  "hourCategory": "Trauma Emergencies",
+  "objectives": [
+    "Assess abdominal trauma and manage evisceration, impalement, and pelvic fracture with binder application per protocol.",
+    "Splint musculoskeletal injuries with PMS checks, including traction splinting principles for midshaft femur fractures.",
+    "Classify burns by depth and extent using the rule of nines, and deliver field burn care with hypothermia protection."
+  ],
+  "keyTerms": [
+    {
+      "term": "Evisceration",
+      "definition": "Protrusion of abdominal organs through a wound \u2014 covered with moist sterile dressing, never replaced."
+    },
+    {
+      "term": "Pelvic binder",
+      "definition": "A circumferential compression device at the level of the greater trochanters that closes an open-book pelvic fracture and reduces internal bleeding space."
+    },
+    {
+      "term": "Traction splint",
+      "definition": "A device applying longitudinal traction to a midshaft femur fracture, reducing pain, bleeding, and tissue damage; contraindicated with hip, knee, ankle, or pelvic injury on that side."
+    },
+    {
+      "term": "PMS check",
+      "definition": "Pulse, motor function, and sensation distal to an injury \u2014 assessed before and after splinting and at every reassessment."
+    },
+    {
+      "term": "Rule of nines",
+      "definition": "The burn-size estimate: head 9%, each arm 9%, anterior trunk 18%, posterior trunk 18%, each leg 18%, perineum 1% in adults (modified in children: head 18%, each leg 13.5%)."
+    },
+    {
+      "term": "Partial- vs full-thickness burns",
+      "definition": "Partial-thickness (second-degree) burns blister and are painful; full-thickness (third-degree) burns are dry, leathery or charred, and insensate in the center because nerves are destroyed."
+    }
+  ],
+  "contentHtml": "<p>This lesson covers the body's remaining trauma territories: the abdomen that hides its bleeding, the limbs that need splinting, and the burns that need arithmetic.</p>\n<p><strong>Abdomen and pelvis.</strong> Blunt abdominal trauma injures the solid organs (spleen and liver \u2014 they bleed) and the hollow organs (bowel \u2014 it spills and infects). Signs are late and quiet: tenderness, guarding, rigidity, distention, seat-belt bruising. Your exam is gentle and your suspicion is generous; the treatment is Module 6 shock care at speed. Evisceration is covered with a saline-moistened sterile dressing plus an outer cover to hold heat and moisture \u2014 organs are never pushed back. Impaled abdominal objects are stabilized (Module 8, second lesson). The fractured pelvis is a volume emergency: the pelvis can hold 2,000 mL or more of blood, the bone ends keep tearing vessels with movement, and the exam is one gentle compression \u2014 or none if the diagnosis is already made by mechanism and instability. A <em>pelvic binder</em> (or a sheet per protocol) is applied at the level of the greater trochanters \u2014 not the waist \u2014 and the patient is moved as a unit thereafter. Genitourinary injuries: control external bleeding with pressure, never insert anything into the urinary tract, and treat amputated or avulsed genital tissue like other tissue \u2014 moist, bagged, cool, transported.</p>\n<p><strong>Musculoskeletal.</strong> Splinting goals: stop bleeding, reduce pain, prevent further injury, and reduce internal bleeding by stabilizing the fracture. Rules: check PMS before and after, splint the joint above and below a bone injury (the bone above and below a joint injury), pad rigid splints, realign a deformed long bone with gentle traction only per protocol (and stop at resistance or neurovascular compromise), and splint in the position found when joints are involved and perfusion is intact. An angulated fracture with no distal pulse earns one gentle realignment attempt per protocol \u2014 perfusion outranks cosmetics. The <em>traction splint</em> serves the isolated midshaft femur fracture: it counters the thigh muscles' spasm, cutting the compartment the bleeding fills (recall the 1,000\u20131,500 mL figure) \u2014 contraindicated with pelvic, hip, knee, or ankle injury on that side or partial amputation. Dislocations are splinted as found; the shoulder and patella that 'always pop out' still get splinted and transported, not reduced by EMTs. Sprains and strains get RICE principles (rest, ice, compression, elevation) after fracture is reasonably excluded by exam \u2014 when in doubt, splint it: the x-ray sorts what the roadside cannot.</p>\n<p><strong>Burns \u2014 depth, size, care.</strong> Depth: superficial (first-degree \u2014 red, painful, no blisters, like sunburn), partial-thickness (second-degree \u2014 blistered, moist, very painful), full-thickness (third-degree \u2014 dry, white or charred, leathery, and painless in the center where nerves died; the painful rim is the partial-thickness margin). Size uses the <em>rule of nines</em> (adult): head and neck 9%, each arm 9%, anterior trunk 18%, posterior trunk 18%, each leg 18%, perineum 1% \u2014 totaling 100%. Worked example: a patient burned on the anterior trunk (18%), the entire right arm (9%), and the front of the left leg (half of 18% = 9%) has 18 + 9 + 9 = <strong>36% TBSA</strong>. Children's proportions differ \u2014 head 18%, each leg 13.5% \u2014 and the patient's palm (including fingers) is about 1% for scattered areas. Critical burns (burn-center criteria) include partial-thickness over 10% TBSA, full-thickness burns, burns of face, hands, feet, genitalia, or major joints, electrical and chemical burns, inhalation injury, and burns in the very young, old, or medically complex. Field care: stop the burning (smoldering clothing off, jewelry off before swelling), cool small burns with cool (not cold) water, cover with dry sterile dressings or a burn sheet, and then fight the burn patient's real field enemy \u2014 hypothermia from lost skin: cover, warm the unit, minimize exposure. Airway burns declare themselves with singed nasal hairs, soot in the mouth, hoarseness, and a history of fire in an enclosed space: that airway swells shut on a schedule, so it earns high-flow oxygen, ALS, and the fastest transport you have. Chemical burns are brushed dry first (powders), then flushed copiously; electrical burns hide deep damage and arrhythmias behind small skin wounds \u2014 monitor and transport.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Using the rule of nines, burns to the posterior trunk and the entire left leg total:",
+        "choices": [
+          "27%",
+          "36%",
+          "45%",
+          "18%"
+        ],
+        "answerIndex": 1,
+        "rationale": "Posterior trunk 18% + one leg 18% = 36% TBSA.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "A burn that is dry, leathery, charred, and painless in its center is:",
+        "choices": [
+          "Superficial",
+          "Partial-thickness",
+          "Full-thickness",
+          "A first-degree burn"
+        ],
+        "answerIndex": 2,
+        "rationale": "Full-thickness burns destroy nerves, so the center is insensate; the painful margin is partial-thickness.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A pelvic binder is applied at the level of the:",
+        "choices": [
+          "Waist",
+          "Iliac crests",
+          "Greater trochanters",
+          "Knees"
+        ],
+        "answerIndex": 2,
+        "rationale": "Trochanter-level placement closes the pelvic ring where it hinges; waist placement does not.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A traction splint is contraindicated when the patient also has:",
+        "choices": [
+          "A midshaft femur fracture with severe pain",
+          "A suspected pelvic fracture or knee injury on the same side",
+          "Distal pulse present",
+          "A closed fracture"
+        ],
+        "answerIndex": 1,
+        "rationale": "Traction requires an isolated midshaft femur injury \u2014 pelvis, hip, knee, ankle injuries or partial amputation on that side forbid it.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "An evisceration is dressed with:",
+        "choices": [
+          "Dry gauze and firm pressure to push organs back",
+          "A saline-moistened sterile dressing covered to retain heat and moisture; organs are never replaced",
+          "Nothing; leave it open to air",
+          "A tourniquet above the wound"
+        ],
+        "answerIndex": 1,
+        "rationale": "Moist, covered, untouched \u2014 eviscerated organs are never pushed back into the abdomen.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "slug": "cna-26-dementia-behaviors",
+  "moduleSlug": "cna-dementia",
+  "title": "Dementia Behaviors, Wandering, and Safety Without Restraints",
+  "type": "lesson",
+  "durationMinutes": 150,
+  "hourCategory": "Dementia & Alzheimer's Care",
+  "objectives": [
+    "Explain the key principles of dementia behaviors, wandering, and safety without restraints in your own words",
+    "Perform the step sequence for behavior-as-communication and restraint-free dementia safety in the correct order without omitting a safety step",
+    "State the numeric standards, ranges, or thresholds that govern behavior-as-communication and restraint-free dementia safety and act on values outside them",
+    "Identify changes in this topic area that must be reported to the charge nurse, and report them with facts and times"
+  ],
+  "keyTerms": [
+    {
+      "term": "Catastrophic reaction",
+      "definition": "Sudden, overwhelming distress out of proportion to the trigger, common in dementia during care tasks."
+    },
+    {
+      "term": "Exit-seeking",
+      "definition": "Repeated attempts to leave a secured area — a supervision and reporting priority."
+    },
+    {
+      "term": "Wandering",
+      "definition": "Walking without an apparent destination; safe when the environment is safe."
+    },
+    {
+      "term": "Hoarding / rummaging",
+      "definition": "Collecting or searching through items — a need for occupation and control."
+    },
+    {
+      "term": "Behavior as communication",
+      "definition": "The principle that dementia behaviors express unmet needs or distress."
+    }
+  ],
+  "contentHtml": "<h2>Dementia Behaviors, Wandering, and Safety Without Restraints</h2><p>Behavior is communication. Agitation, resistance to care, wandering, hoarding, and calling out almost always have a cause you can find: pain, hunger, thirst, a full bladder, constipation, fear, noise, boredom, or a caregiver rushing. Work the checklist before you label the behavior: offer the toilet, food, fluids, a position change, a quieter space. Catastrophic reactions — sudden overwhelming distress, often during bathing or dressing — mean STOP: back off, lower demands, try again later or with a different approach or caregiver. Safety comes from environment and supervision, never from tying a resident down: secured exits per facility policy, safe walking paths, identification, and frequent observation for exit-seeking residents.</p><h3>Procedure — step by step</h3><ol><li>Treat behavior as a message: check pain, toilet, hunger, thirst, constipation, fear, noise.</li><li>Approach calmly, explain each step, and keep demands one at a time.</li><li>At signs of a catastrophic reaction, stop the task and reduce stimulation.</li><li>Provide safe walking routes and occupation (sorting drawer, folding towels).</li><li>Observe exit-seeking residents frequently; know the facility&#x27;s missing-resident procedure.</li><li>Never restrain, strike back, or withhold care in response to behavior.</li><li>Document triggers and successful calming strategies for the team.</li></ol><p>Wandering is not always a problem: a resident walking a safe loop is exercising. It becomes a report when the resident is exit-seeking, entering others&#x27; rooms, or walking despite exhaustion or injury. Rummaging and hoarding reflect a need for control and occupation — provide a drawer of safe items to sort. During personal care, explain each step before you do it, keep the resident covered, and watch for the escalation ladder: anxiety → verbal agitation → physical resistance. Intervene at anxiety, not at resistance. If a resident strikes out during care, step back, keep everyone safe, and report — never strike back, restrain, or &#x27;teach a lesson&#x27; by withholding care. Document the trigger you found and what calmed the resident; that note is gold for the next shift.</p><h3>Scope and reporting</h3><p>Work only inside CNA scope on the tasks in this lesson: observe carefully, record exactly what you saw and measured, and report changes to the charge nurse promptly. A quiz score in this lesson shows knowledge of the material; it does not by itself establish hands-on competence. Practical skills in this program are verified in person, under a licensed instructor, in lab and clinical practicum. When a situation in this lesson's topic falls outside your training — a value far outside range, a resident whose condition has suddenly changed, a task you have not been signed off to perform — stop, keep the resident safe, and get the nurse. That judgment, repeated every shift, is what safe CNA practice is built on.</p><h3>Common errors to avoid</h3><ul><li>Restraining a wandering resident in a chair with a locked tray — prohibited and dangerous.</li><li>Continuing a bath through escalating distress because &#x27;we started it.&#x27;</li><li>Taking a struck blow personally and responding in kind — step back and report, always.</li></ul><p>Document your work on the same shift, in the resident's record, using facts and measurements rather than opinions: what you did, what you observed, the amounts and values involved, and who you reported to, with times. If it was not charted, it was not done — and charting care you did not give is falsification. Close every encounter the same way: resident safe and comfortable, belongings and call light within reach, bed in its lowest position, and your hands washed before the next resident.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A resident becomes agitated and pushes your hands away during a bath. First step is to…",
+        "choices": [
+          "Stop, step back, reduce demands, and check basic needs before trying again later",
+          "Call two coworkers to hold her arms",
+          "Finish quickly since she is already upset",
+          "Scold her for pushing"
+        ],
+        "answerIndex": 0,
+        "rationale": "Escalating through resistance causes catastrophic reactions; stopping and reassessing is the intervention.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Before labeling a resident 'agitated,' the CNA works through…",
+        "choices": [
+          "Pain, toileting, hunger, thirst, constipation, fear, and noise",
+          "Whether the family visited",
+          "The weather",
+          "Nothing — agitation is just dementia"
+        ],
+        "answerIndex": 0,
+        "rationale": "Most behaviors have a findable, fixable cause.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A resident walks the hall loop steadily for 20 minutes, calm and safe. This is…",
+        "choices": [
+          "Healthy wandering in a safe environment — observe, offer fluids and rest, no intervention needed",
+          "Exit-seeking requiring restraint",
+          "A fall waiting to happen — seat him by force",
+          "Ignored completely"
+        ],
+        "answerIndex": 0,
+        "rationale": "Safe wandering is exercise; supervision and hydration are the response.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A resident is discovered missing from the unit. You…",
+        "choices": [
+          "Alert the nurse and follow the facility's missing-resident procedure immediately, including searching nearby areas",
+          "Finish your rounds, then mention it",
+          "Assume she is visiting another floor",
+          "Wait an hour — she usually comes back"
+        ],
+        "answerIndex": 0,
+        "rationale": "Missing residents are an emergency procedure, not a wait-and-see.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The most useful documentation after a behavior episode is…",
+        "choices": [
+          "The suspected trigger and what calmed the resident",
+          "'Resident was bad today.'",
+          "Only the time it happened",
+          "Nothing — behaviors are not charted"
+        ],
+        "answerIndex": 0,
+        "rationale": "Trigger-and-response notes let the whole team prevent the next episode.",
+        "type": "recall"
+      }
+    ]
+  }
+}

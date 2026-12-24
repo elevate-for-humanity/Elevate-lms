@@ -1,0 +1,113 @@
+{
+  "slug": "nail-v2-44-comprehensive-final-review",
+  "moduleSlug": "nail-v2-m12-final-review-practical",
+  "title": "Comprehensive Final Review: Science, Safety & Systems",
+  "type": "lesson",
+  "durationMinutes": 720,
+  "hourCategory": "Final Review & Virtual Practical Demonstration",
+  "objectives": [
+    "Integrate the course's science core: anatomy numbers, infection-control numbers, chemistry and cure numbers",
+    "Rehearse cross-module judgment: findings that change services across sanitation, anatomy and systems",
+    "Identify and close personal weak spots before the final exam and practical demonstration"
+  ],
+  "keyTerms": [
+    {
+      "term": "Integration",
+      "definition": "Using knowledge from several modules in one decision \u2014 the level the final exam and real clients test."
+    },
+    {
+      "term": "Number anchors",
+      "definition": "The course's load-bearing figures: growth rates, contact times, dilutions, grits, cure times, speeds, temperatures."
+    },
+    {
+      "term": "Weak-spot log",
+      "definition": "Your personal record of missed topics by module, converted into a study plan."
+    },
+    {
+      "term": "Cross-module finding",
+      "definition": "A single observation (e.g., a diabetic client with a lifted, discolored nail) that triggers rules from several modules at once."
+    },
+    {
+      "term": "Study map",
+      "definition": "The plan built from checkpoint history that assigns re-study by module rather than by page order."
+    }
+  ],
+  "contentHtml": "<p>This review lesson is the course folded into one sitting. Work it actively: cover the answers in your notes and produce each anchor before checking.</p>\n<p><strong>The number anchors, by family.</strong> Growth: fingernails ~3 mm/month (replace 4\u20136 months), toenails ~1 mm/month (12\u201318 months). Sanitation: handwash 20 seconds; HBV survives \u22657 days on dry surfaces; autoclave 121\u00b0C at 15 psi per manufacturer; quat 2 oz/gallon = 1:64 (0.5 oz per quart); immersion contact time commonly 10 minutes; HBV vaccine offered free within 10 working days; sharps replaced at the fill line (~\u00be). Tools: grits 80/100 enhancement-only, 180 refine, 240 natural-nail standard, 400+ finish. Services: manicure soak 3\u20135 minutes; pedicure water 96\u2013101\u00b0F, soak 5\u201310 minutes (diabetic ~5, lukewarm); polish two thin coats, three-stroke, sealed edges. Systems: acrylic bead \u22481.5:1, apex ~1 mm at stress / 0.5 mm edge, skin margin 0.5\u20131 mm; gel LED cures 30\u201360 s polish / ~60 s builder, lamps 36\u201348W at 365\u2013405 nm, soak-off removal 10\u201315 minutes; dip activator set 2\u20133 minutes, removal 15\u201320; e-file carbide 15,000\u201325,000 RPM, diamond cuticle 3,000\u20138,000. Business: fills at 2\u20133 weeks, pedicure rebook 4\u20136 weeks, reset buffer 10 minutes, self-employment tax 15.3%.</p>\n<p><strong>Cross-module judgment drills</strong> \u2014 talk each through aloud:</p>\n<ol>\n<li>A diabetic pedicure client has a lifted great-toenail enhancement with a green shadow. (Modules 4 + 6 + 7: remove carefully or defer, assess, diabetic threshold \u2014 refer; no soak-and-cover.)</li>\n<li>Your gel clients' sets peel at day 4 across three clients in a week. (Modules 7 + 10: under-cure pattern \u2014 lamp check, layer thickness, plate prep; recovery sequence for each client.)</li>\n<li>A walk-in demands cuticle 'trimming' and her folds are red and swollen. (Modules 4 + 6: paronychia presentation \u2014 no service on the digits, referral conversation.)</li>\n<li>The salon's dip jar, unlabeled bottles and a skipped foot-bath cycle on a busy Saturday. (Module 3: every one is a stop-and-fix, in the moment, regardless of the book.)</li>\n</ol>\n<p><strong>Close your weak spots.</strong> Your checkpoint history in this course is a map: any module where you scored under 90% gets one re-read of its checkpoint lesson and one re-run of its workbook practice before the final exam. The final exam samples all twelve modules roughly by their hours \u2014 sanitation and specialty systems carry the most questions because they carry the most hours and the most risk. Study like the exam is built, because it is.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A diabetic client presents a lifted toenail enhancement with a green shadow. Integrated response:",
+        "choices": [
+          "Soak it off and apply a fresh set",
+          "Gentle removal/assessment with diabetic caution and referral \u2014 no covering, low threshold",
+          "Polish over it dark",
+          "File it thin and wrap it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lift + discoloration + diabetes = assess and refer; never seal over.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Three gel clients peel at day 4 in one week. First investigation:",
+        "choices": [
+          "Client home care lectures",
+          "Under-cure causes: lamp output/match, layer thickness, plate prep",
+          "New polish brand",
+          "Shorter cure times"
+        ],
+        "answerIndex": 1,
+        "rationale": "A pattern across clients is a system cause \u2014 cure and prep first.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which anchor set is correct?",
+        "choices": [
+          "Fingernail growth 1 mm/month; toenail 3 mm/month",
+          "Fingernail ~3 mm/month; toenail ~1 mm/month",
+          "Both 5 mm/month",
+          "Growth is not measurable"
+        ],
+        "answerIndex": 1,
+        "rationale": "Fingers 3, toes 1 \u2014 the service-calendar numbers.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "Red, swollen folds on a walk-in requesting cuticle trimming:",
+        "choices": [
+          "Trim gently",
+          "No service on those digits; describe and refer (paronychia presentation)",
+          "Soak until calm, then trim",
+          "Apply cuticle remover and proceed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Inflamed folds are a disease presentation: defer and refer.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A busy Saturday reveals a shared dip jar in use and an unlabeled bottle. Correct action:",
+        "choices": [
+          "Fix both after the rush",
+          "Stop and fix both in the moment \u2014 sanitation rules do not queue behind the book",
+          "Ignore the jar, fix the bottle",
+          "Delegate to the newest apprentice silently"
+        ],
+        "answerIndex": 1,
+        "rationale": "Contamination controls are immediate, not end-of-day tasks.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The final exam samples modules:",
+        "choices": [
+          "Equally regardless of hours",
+          "Roughly proportional to module hours, with sanitation and systems weighted most",
+          "Only the last three modules",
+          "Only business topics"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sampling follows the outline's hours and risk.",
+        "type": "recall"
+      }
+    ]
+  }
+}

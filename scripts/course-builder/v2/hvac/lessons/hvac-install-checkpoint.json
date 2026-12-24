@@ -1,0 +1,161 @@
+{
+  "slug": "hvac-install-checkpoint",
+  "moduleSlug": "hvac-system-installation-start-up",
+  "title": "Checkpoint: System Installation & Start-Up",
+  "type": "checkpoint",
+  "durationMinutes": 240,
+  "hourCategory": "System Installation & Start-Up",
+  "objectives": [
+    "Demonstrate sizing, line-set, brazing, evacuation, and commissioning fluency across the module",
+    "Score at least 80%; review the lesson behind any missed question before retaking",
+    "State the start-up proof sequence in order and the instrument that proves each step"
+  ],
+  "keyTerms": [
+    {
+      "term": "Checkpoint",
+      "definition": "A module gate of at least 10 questions drawn from the whole module; 80% is required to proceed."
+    },
+    {
+      "term": "Proof sequence",
+      "definition": "Tightness, dryness, weight, trim, record — the start-up order that cannot be rearranged."
+    },
+    {
+      "term": "Decay test",
+      "definition": "The isolated micron hold that separates a tight, dry system from moisture (leveling rise) and leaks (endless rise)."
+    },
+    {
+      "term": "Expanded ratings",
+      "definition": "The manufacturer's capacity table at real design conditions, used instead of nominal tonnage."
+    },
+    {
+      "term": "Commissioning record",
+      "definition": "The measured start-up evidence set filed with the install."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers the System Installation & Start-Up module: Manual J sizing and design temperatures, oversizing consequences, placement and clearances, line-set sizing and charge adjustment, nitrogen-purge brazing, pressure testing, evacuation and decay-test interpretation, weigh-in charging and method-matched trimming, and the commissioning record. Below 80%, return to the lesson behind each miss and retake.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Manual J sizes from:",
+        "choices": [
+          "Square footage alone",
+          "Construction, glass, orientation, infiltration, ducts, and internal gains, room by room",
+          "The old unit's tonnage",
+          "The customer's preference"
+        ],
+        "answerIndex": 1,
+        "rationale": "The house as built, not as guessed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Oversizing most damages comfort by:",
+        "choices": [
+          "Running too long",
+          "Short cycling that leaves indoor humidity high",
+          "Using too little energy",
+          "Cooling too evenly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Short runs under-dehumidify.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Brazing nitrogen flow is:",
+        "choices": [
+          "2–5 CFH",
+          "25 CFH",
+          "Unregulated",
+          "Unnecessary"
+        ],
+        "answerIndex": 0,
+        "rationale": "A whisper prevents scale.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Line-set overage charge is calculated from:",
+        "choices": [
+          "Suction-line length only",
+          "The manufacturer's per-foot adjustment beyond the factory-charged length",
+          "A universal 1 oz/ft",
+          "The tonnage"
+        ],
+        "answerIndex": 1,
+        "rationale": "Per-foot, per the manufacturer.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Evacuation target is:",
+        "choices": [
+          "29 inHg on the manifold",
+          "Below 500 microns at the system, holding on decay test",
+          "15 minutes of pump time",
+          "Any reading under 1,000 microns at the pump"
+        ],
+        "answerIndex": 1,
+        "rationale": "Microns at the system, proven by the hold.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A decay rise that levels at a few thousand microns means:",
+        "choices": [
+          "Leak",
+          "Moisture — sweep and re-evacuate",
+          "Ready to charge",
+          "Bad pump oil only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Leveling = water vapor pressure.",
+        "type": "recall"
+      },
+      {
+        "prompt": "TXV systems are trimmed by:",
+        "choices": [
+          "Superheat chart",
+          "Subcooling to the nameplate target",
+          "Suction pressure",
+          "Discharge temperature"
+        ],
+        "answerIndex": 1,
+        "rationale": "TXV: subcooling. Piston: superheat.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Draw-through coils need drain traps because of:",
+        "choices": [
+          "Positive pressure",
+          "Negative pressure at the coil holding water in the pan",
+          "Code aesthetics",
+          "Warm air"
+        ],
+        "answerIndex": 1,
+        "rationale": "Negative pressure defeats untrapped drains.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Commissioning must include:",
+        "choices": [
+          "Only a thermostat check",
+          "TESP/CFM, split, amps vs nameplate, final charge values, drainage, and all modes",
+          "A sales pitch",
+          "Photos only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Measured performance is the record.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A winter heat-pump start-up should:",
+        "choices": [
+          "Claim charge is final for summer",
+          "Note that cooling-mode charge verification is scheduled/needed when conditions allow",
+          "Overcharge slightly for summer",
+          "Skip evacuation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Honest paperwork beats false precision.",
+        "type": "recall"
+      }
+    ]
+  }
+}

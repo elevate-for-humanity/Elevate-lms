@@ -1,0 +1,101 @@
+{
+  "slug": "esthetician-makeup-05-occasions",
+  "moduleSlug": "makeup-fundamentals",
+  "title": "Makeup for Occasions: Bridal, Photographic, Mature, and Corrective",
+  "type": "lesson",
+  "durationMinutes": 330,
+  "hourCategory": "Makeup Fundamentals",
+  "objectives": [
+    "Design occasion makeup by its viewing conditions — distance, lighting, photography, duration",
+    "Run a bridal trial process with documentation that reproduces the look on the day",
+    "Adapt technique for mature skin and for corrective goals within cosmetic scope"
+  ],
+  "keyTerms": [
+    {
+      "term": "Trial session",
+      "definition": "A full rehearsal application before an event, documented with products, shades, and photos so the look is reproducible."
+    },
+    {
+      "term": "Long-wear design",
+      "definition": "Building makeup in thin, set layers rated for the event's hours, heat, and emotion."
+    },
+    {
+      "term": "Corrective makeup",
+      "definition": "Cosmetic techniques that minimize the appearance of discoloration or asymmetry; it camouflages, it does not treat."
+    },
+    {
+      "term": "Photo finish check",
+      "definition": "Reviewing the completed makeup in the lighting and camera conditions it will be seen in, including flash."
+    },
+    {
+      "term": "Touch-up kit",
+      "definition": "The small set given to the client for the event day: blotting papers, lip color, and powder for self-maintenance."
+    }
+  ],
+  "contentHtml": "<h2>Overview</h2><p>Occasion makeup is engineering for conditions. Bridal makeup must survive 8–12 hours, tears, hugs, heat, and flash photography: thin set layers, waterproof eye products, the flashback check from the complexion lesson, and a touch-up kit (blotting papers, lip color, powder) assembled for the client. Photographic makeup runs slightly stronger in value and color because cameras flatten both, and it is always reviewed on camera before the client leaves. Corrective work — minimizing the appearance of birthmarks, vitiligo contrast, or post-procedure discoloration with the client's physician's clearance where relevant — uses the color-correction system at full strength and is documented as camouflage, with honest language about what makeup can and cannot do.</p><h2>In Depth</h2><p>The trial is the professional structure that makes event day calm: a full application days or weeks ahead, every product and shade recorded, photographs in the expected lighting, wear feedback from the client ('how did it look at hour six?'), and adjustments written into the plan. Mature-skin occasion work follows the complexion lesson — hydration-forward prep, cream products, restraint with powder and shimmer on texture — because celebration photographs are unforgiving of product settled into lines. Time planning is part of the service: a bridal party of five at 45 minutes each is 3 hours 45 minutes of application before buffers, and the schedule you quote includes the buffer.</p><h2>Procedure and Practice Sequence</h2><ol><li>Plan a bridal party schedule: 5 clients × 45 minutes + a 30-minute buffer = total time to quote (4 hours 15 minutes).</li><li>Document a trial: product list, shades, placement notes, photo in expected light, and the client's hour-six feedback line.</li><li>Adapt a full-face design for a mature client: name four substitutions from a standard design and why.</li><li>Write the honest corrective-makeup sentence: what camouflage can do (minimize appearance) and cannot do (change the skin itself).</li></ol><h2>Safety, Scope, and Correction</h2><p>Never experiment on the event day. Anything untested — a new product, a new lash adhesive, a stronger contour — belongs to the trial, where failure is information instead of a ruined photograph.</p><h2>Worked Example</h2><p>A bride wants to switch to a new foundation brand on her wedding morning because a friend recommended it. You decline the swap, cite the trial record — the tested foundation, its shade, its 8-hour wear feedback — and offer the friend's brand a trial of its own after the wedding.</p><h2>Supervised Practice</h2><p>Produce the bridal schedule math, a complete trial documentation sheet, and the mature-skin adaptation list. Trainer checks the documentation for reproducibility.</p><h2>Key Terms Review</h2><ul><li><strong>Trial session</strong> — A full rehearsal application before an event, documented with products, shades, and photos so the look is reproducible.</li><li><strong>Long-wear design</strong> — Building makeup in thin, set layers rated for the event's hours, heat, and emotion.</li><li><strong>Corrective makeup</strong> — Cosmetic techniques that minimize the appearance of discoloration or asymmetry; it camouflages, it does not treat.</li><li><strong>Photo finish check</strong> — Reviewing the completed makeup in the lighting and camera conditions it will be seen in, including flash.</li><li><strong>Touch-up kit</strong> — The small set given to the client for the event day: blotting papers, lip color, and powder for self-maintenance.</li></ul><p><em>Passing this lesson's quiz does not establish practical competence. Practical sign-off requires your trainer's direct observation of the live skill.</em></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A bridal party of 5 at 45 minutes each, plus a 30-minute buffer, totals:",
+        "choices": [
+          "5 hours",
+          "3 hours",
+          "4 hours 15 minutes",
+          "3 hours 45 minutes"
+        ],
+        "answerIndex": 2,
+        "rationale": "5 × 45 = 225 minutes = 3 h 45 min; plus 30 minutes buffer = 4 h 15 min.",
+        "type": "calculation"
+      },
+      {
+        "prompt": "On the event morning, a client wants an untested new foundation. You should:",
+        "choices": [
+          "Decline and use the trialed, documented foundation",
+          "Try it — weddings need flexibility",
+          "Mix it with the trialed one",
+          "Test it on the jaw during the ceremony"
+        ],
+        "answerIndex": 0,
+        "rationale": "Event day executes the trial; experiments belong to the trial session.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Corrective makeup's honest promise is to:",
+        "choices": [
+          "Guarantee invisibility",
+          "Minimize the appearance of discoloration",
+          "Remove the discoloration",
+          "Treat the underlying condition"
+        ],
+        "answerIndex": 1,
+        "rationale": "Camouflage changes appearance, not skin.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Trial session\"?",
+        "choices": [
+          "A full rehearsal application before an event, documented with products, shades, and photos so the look is reproducible.",
+          "Building makeup in thin, set layers rated for the event's hours, heat, and emotion.",
+          "Cosmetic techniques that minimize the appearance of discoloration or asymmetry; it camouflages, it does not treat.",
+          "Reviewing the completed makeup in the lighting and camera conditions it will be seen in, including flash."
+        ],
+        "answerIndex": 0,
+        "rationale": "Trial session: A full rehearsal application before an event, documented with products, shades, and photos so the look is reproducible.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which statement correctly defines \"Long-wear design\"?",
+        "choices": [
+          "Cosmetic techniques that minimize the appearance of discoloration or asymmetry; it camouflages, it does not treat.",
+          "Reviewing the completed makeup in the lighting and camera conditions it will be seen in, including flash.",
+          "Building makeup in thin, set layers rated for the event's hours, heat, and emotion.",
+          "A full rehearsal application before an event, documented with products, shades, and photos so the look is reproducible."
+        ],
+        "answerIndex": 2,
+        "rationale": "Long-wear design: Building makeup in thin, set layers rated for the event's hours, heat, and emotion.",
+        "type": "recall"
+      }
+    ]
+  }
+}

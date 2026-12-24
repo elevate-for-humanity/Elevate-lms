@@ -1,0 +1,113 @@
+{
+  "slug": "nail-v2-43-licensing-exam-preparation",
+  "moduleSlug": "nail-v2-m12-final-review-practical",
+  "title": "State Licensing Exam Preparation: Indiana Law, Scope & the Written Examination",
+  "type": "lesson",
+  "durationMinutes": 600,
+  "hourCategory": "Final Review & Virtual Practical Demonstration",
+  "objectives": [
+    "State the Indiana manicurist licensure pathway and how the registered apprenticeship satisfies training requirements",
+    "Review the law and scope content the written exam tests: sanitation rules, prohibited acts, scope boundaries",
+    "Apply an exam study system: question discipline, elimination method, timed practice"
+  ],
+  "keyTerms": [
+    {
+      "term": "Indiana manicurist license",
+      "definition": "The state license to practice nail technology for pay, issued by the Professional Licensing Agency under the State Board of Cosmetology and Barber Examiners."
+    },
+    {
+      "term": "School-route hours",
+      "definition": "The conventional training route for manicurist licensure in Indiana is 450 hours at a licensed school; the registered apprenticeship is the approved work-based route \u2014 completion is governed by the signed standard."
+    },
+    {
+      "term": "Written (theory) examination",
+      "definition": "The state-contracted vendor-administered exam covering sanitation, anatomy, chemistry, services, law and scope; verify the current vendor, format and passing score in the PLA's current candidate information."
+    },
+    {
+      "term": "Prohibited acts",
+      "definition": "Practicing without a license, working outside scope (cutting living tissue, treating disease), using prohibited products such as MMA, and unsanitary practice."
+    },
+    {
+      "term": "License renewal",
+      "definition": "The periodic renewal of the license on the state's cycle, the licensee's personal responsibility."
+    }
+  ],
+  "contentHtml": "<p>This subject carries the exam-prep hours of the signed outline (the outline's 'Final Review' block) and the law content Module 3 introduced. Consolidate the law first.</p>\n<p><strong>The pathway.</strong> Indiana licenses manicurists through the Professional Licensing Agency under the State Board of Cosmetology and Barber Examiners. The conventional route is 450 hours at a licensed cosmetology school followed by the state written examination. Your route \u2014 the registered apprenticeship \u2014 substitutes the signed standard: 19 competencies and 210 hours of related instruction with supervised on-the-job learning, after which you apply for licensure and sit the same examination. Apprenticeship completion and licensure are two different finish lines; this program walks you to both, and confusing them (working for pay as 'basically licensed' before the license issues) is itself a violation.</p>\n<p><strong>What the written exam tests, by weight of consequence:</strong> sanitation and infection control (the largest safety block \u2014 Module 3 is your study core), nail anatomy and disorders/diseases (Module 4), chemistry and product knowledge (Modules 5\u20137), service procedures (Module 6), and Indiana law and scope. Scope questions are the profession's favorites because they are unambiguous: cutting living tissue \u2014 prohibited; treating or diagnosing disease \u2014 prohibited; MMA monomer \u2014 prohibited; working on infected tissue \u2014 prohibited; practicing before licensure \u2014 prohibited. When a law question offers you a sympathetic exception ('the client insisted,' 'it was only once'), the exception is the trap.</p>\n<p><strong>Study system.</strong> Work in timed blocks with real questions (the checkpoints in this course are your first bank). For each question: read the stem fully, answer before reading options when you can, eliminate the two options that violate a rule or a number, and choose between the survivors on the taught standard \u2014 not on salon folklore. Track misses by module, not by count: five misses in sanitation is a re-study assignment; five misses scattered is review. In the final two weeks, sit at least two full timed practice exams under exam conditions (no phone, no pauses), and review every miss against the lesson it came from. Verify the current exam vendor, registration process, ID requirements and passing score from the PLA's current candidate information before you book \u2014 those administrative facts change, and arriving wrong is an unforced error.</p>\n<p>One honesty note to close: passing the written exam proves knowledge on a day. Your license then obligates you to the standard every day \u2014 the exam is the floor of the profession, and this course has aimed you above it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The conventional Indiana school route for manicurist licensure requires:",
+        "choices": [
+          "200 hours",
+          "450 hours at a licensed school, then the state written exam",
+          "1,500 hours",
+          "No examination"
+        ],
+        "answerIndex": 1,
+        "rationale": "450 school hours is the conventional route; the apprenticeship is the approved work-based route to the same exam.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Apprenticeship completion and licensure are:",
+        "choices": [
+          "The same event",
+          "Two different finish lines \u2014 completion qualifies you to apply and sit the exam; the license issues from the state",
+          "Interchangeable terms",
+          "Both issued by RAPIDS"
+        ],
+        "answerIndex": 1,
+        "rationale": "RAPIDS registers the apprenticeship; the PLA issues the license.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An exam question offers a sympathetic exception to a scope rule ('the client insisted you cut the living cuticle'). The exception is:",
+        "choices": [
+          "Correct \u2014 client autonomy governs",
+          "The trap \u2014 scope rules do not bend to client requests",
+          "Correct if documented",
+          "Correct for regulars"
+        ],
+        "answerIndex": 1,
+        "rationale": "Scope prohibitions are absolute on the exam and in practice.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Your timed practice shows five misses, all in sanitation. The study response is:",
+        "choices": [
+          "More random questions",
+          "Re-study the sanitation module, then re-test that block",
+          "Focus on nail art instead",
+          "Ignore \u2014 sanitation is minor"
+        ],
+        "answerIndex": 1,
+        "rationale": "Misses tracked by module convert directly into study assignments.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Before booking the exam, administrative facts (vendor, ID, passing score) should be verified from:",
+        "choices": [
+          "A classmate",
+          "The PLA's current candidate information",
+          "Social media",
+          "Last year's notes"
+        ],
+        "answerIndex": 1,
+        "rationale": "Administrative facts change; verify from the current PLA source.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Working for pay on clients before your license issues, after completing the apprenticeship, is:",
+        "choices": [
+          "Fine \u2014 you're trained",
+          "Practicing without a license until the license is actually issued",
+          "Allowed at home only",
+          "Allowed under a mentor's license anywhere"
+        ],
+        "answerIndex": 1,
+        "rationale": "Trained is not licensed; the license must issue before paid practice outside the apprenticeship's terms.",
+        "type": "recall"
+      }
+    ]
+  }
+}

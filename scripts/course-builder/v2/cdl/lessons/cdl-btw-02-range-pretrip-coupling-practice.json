@@ -1,0 +1,105 @@
+{
+  "slug": "cdl-btw-02-range-pretrip-coupling-practice",
+  "moduleSlug": "cdl-behind-the-wheel",
+  "title": "BTW Range II: Pre-Trip, Coupling, and Vehicle Control (Supervised, In-Person)",
+  "type": "lesson",
+  "durationMinutes": 480,
+  "hourCategory": "Behind-the-Wheel Range & Public Road",
+  "objectives": [
+    "Perform the complete spoken pre-trip inspection on the training vehicle within the test's expectations, in sequence, without prompts",
+    "Couple and uncouple safely, executing the three proofs of coupling and the full trailer inspection",
+    "Demonstrate starting, stopping, shifting, and turning proficiency on the range course"
+  ],
+  "keyTerms": [
+    {
+      "term": "Proficiency demonstration",
+      "definition": "The instructor-observed performance of a skill to the published standard. Reading about the pre-trip is preparation; the demonstration is the assessment."
+    },
+    {
+      "term": "Uncoupling sequence",
+      "definition": "Lower landing gear, disconnect lines and store them, release fifth wheel, pull out slowly, and secure the trailer — the reverse discipline of coupling."
+    },
+    {
+      "term": "Chocking",
+      "definition": "Blocking wheels to prevent movement during coupling, uncoupling, and loading where required."
+    },
+    {
+      "term": "Test-paced inspection",
+      "definition": "The pre-trip performed at the speed and completeness the state examiner will see — practiced until sequence errors disappear under mild time pressure."
+    },
+    {
+      "term": "Defect injection",
+      "definition": "The instructor plants defects (a cut strap, a loose lug, a leaking hub) for the student to find — the range version of real inspection stakes."
+    },
+    {
+      "term": "Verbalization standard",
+      "definition": "Name it, touch it, state its condition and what you ruled out — the Module 2 sentence pattern, performed live."
+    }
+  ],
+  "contentHtml": "SUPERVISED IN-PERSON PRACTICE: This lesson is taught and assessed behind the wheel, on the range or the public road, with a qualified instructor in the vehicle. The reading below prepares you for the session; it does not complete it. No behind-the-wheel hour in this program is earned online, and no proficiency is signed off from a quiz. <p>This lesson converts Module 2 from knowledge into performance. Across eight supervised hours you will run the full pre-trip — engine compartment, front, in-cab, walk-around, air brake test, coupling and trailer — on the actual training equipment, aloud, in sequence, until the sequence survives distraction, weather, and an instructor asking questions mid-inspection. Expect <strong>defect injection</strong>: your instructor will plant faults between runs, and your grade is the finds. A planted cut strap or a backed-off lug nut found is a lesson; missed, it is a better one, and both are cheaper here than at a scale house.</p><p><strong>Coupling and uncoupling</strong> get their own repetitions: approach and alignment, the hookup, the three proofs (flashlight jaw check, handle and latch, tug test), lines and gear, and the trailer charge-and-listen — then the full reverse for uncoupling, ending with the trailer secured, gear down and cranked correctly, lines stored, and wheels chocked where the situation requires. The standard is boring reliability: the same steps, in the same order, at the same care level, on the tenth repetition as on the first, because coupling failures do not happen to drivers on their first hookup of the day — they happen on the rushed fifth.</p><p><strong>Vehicle control</strong> on the range knits Module 3 into the sessions: start rituals, clutch work at low speed, the shift pattern through the range gears, turning with offtrack awareness around the cone course, and stops graded on the final three feet. Your instructor signs each proficiency as it is demonstrated to standard on consecutive attempts. Nothing in this lesson is signed from the classroom, and nothing is signed from a single good run.</p><p>Come to these sessions with your workbook, your Module 2 sequence cards, and your questions written down. The range rewards the prepared: students who can recite the air brake numbers cold spend their range hours building skill instead of re-learning facts, and finish this lesson with hours left for the maneuvers that actually need the time.</p><p>One range convention deserves its own paragraph: <strong>the cold start</strong>. At least twice in this lesson, your session will begin with no warm-up and no review — you will walk to the truck and perform the full inspection or the coupling sequence exactly as the state examiner will meet you: cold. Cold starts are where sequence discipline proves itself, because there is no momentum of practice to carry you past a gap. Your instructor logs cold-start results separately on the proficiency sheet; when your cold performance matches your warmed performance, the skill is no longer something you do — it is something you have.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Defect injection on the range serves what purpose?",
+        "choices": [
+          "Entertainment",
+          "It tests whether the inspection actually finds faults, at stakes lower than a scale house",
+          "It replaces the pre-trip",
+          "It is a hazing ritual"
+        ],
+        "answerIndex": 1,
+        "rationale": "Planted faults verify that inspection is detection, not recitation.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The three proofs of coupling, performed live, are what?",
+        "choices": [
+          "Sound, speed, smell",
+          "Flashlight jaw check, handle fully in and latched, tug test against the trailer brakes",
+          "Two tug tests",
+          "A mirror check and a horn test"
+        ],
+        "answerIndex": 1,
+        "rationale": "Visual, handle, tug — in that order.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Uncoupling ends with the trailer in what state?",
+        "choices": [
+          "Gear up, lines connected",
+          "Gear down and bearing weight, lines disconnected and stored, wheels chocked where required",
+          "Brakes released",
+          "Doors open"
+        ],
+        "answerIndex": 1,
+        "rationale": "The trailer is left secured and supported.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Proficiency sign-off requires what evidence?",
+        "choices": [
+          "A passed online quiz",
+          "Instructor-observed performance to standard on consecutive attempts",
+          "Attendance alone",
+          "The student's self-report"
+        ],
+        "answerIndex": 1,
+        "rationale": "BTW sign-off is observed performance, repeated.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Mid-inspection, your instructor asks an unrelated question and you lose your place. The professional recovery is what?",
+        "choices": [
+          "Skip ahead to save time",
+          "Return to the start of the current section and redo it in sequence",
+          "Declare the inspection complete",
+          "Guess which items remain"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sequence discipline: restart the section, never guess.",
+        "type": "recall"
+      }
+    ]
+  }
+}

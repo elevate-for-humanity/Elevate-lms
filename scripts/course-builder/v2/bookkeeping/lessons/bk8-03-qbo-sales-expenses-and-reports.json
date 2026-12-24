@@ -1,0 +1,105 @@
+{
+  "slug": "bk8-03-qbo-sales-expenses-and-reports",
+  "moduleSlug": "bk-m08-quickbooks",
+  "title": "Daily QBO Workflow: Sales Forms, Expense Forms, and Reading the Standard Reports",
+  "type": "lesson",
+  "durationMinutes": 360,
+  "hourCategory": "QuickBooks Online Workflow (setup, banking feeds, month-end close)",
+  "objectives": [
+    "Choose the correct QBO form \u2014 invoice, sales receipt, credit memo, bill, expense, check \u2014 for each transaction",
+    "Trace how each form posts to accounts without writing journal entries",
+    "Read the QBO P&L, balance sheet, and A/R aging and tie them to the ledger"
+  ],
+  "keyTerms": [
+    {
+      "term": "Invoice (QBO form)",
+      "definition": "Creates a receivable and records revenue; used when payment comes later."
+    },
+    {
+      "term": "Sales receipt (QBO form)",
+      "definition": "Records revenue and payment together; used when payment is immediate."
+    },
+    {
+      "term": "Receive payment (QBO form)",
+      "definition": "Applies a customer's payment to open invoices; it does not record revenue."
+    },
+    {
+      "term": "Bill / Pay bills (QBO forms)",
+      "definition": "Bill records the payable and the cost; Pay Bills records the payment against open bills."
+    },
+    {
+      "term": "Expense (QBO form)",
+      "definition": "Records a cost already paid by card, ACH, or cash at the time of purchase."
+    },
+    {
+      "term": "Audit log",
+      "definition": "QBO's record of who created, edited, or deleted each transaction and when."
+    }
+  ],
+  "contentHtml": "<p>QBO replaces journal entries with forms, but the accounting underneath is unchanged \u2014 each form is a pre-built journal entry wearing a friendlier face. The bookkeeper's skill is choosing the form whose hidden entry matches the transaction. Invoice: debit Receivables, credit Revenue \u2014 payment later. Sales Receipt: debit Cash or Undeposited Funds, credit Revenue \u2014 payment now. Receive Payment: debit Cash or Undeposited Funds, credit Receivables \u2014 it records NO revenue, and using it as the first step for a new sale strands income off the books entirely. Bill: debit Expense or Asset, credit Payables. Pay Bills: debit Payables, credit Cash. Expense form: debit Expense or Asset, credit the card or bank account that paid. Choose by asking the two questions from Module 2: has the earning happened, and has the cash moved? The form follows the answers.</p><h3>How it works</h3><p>Trace a week of forms to the reports. Monday: invoice #1042 for $2,400 \u2014 revenue and receivables rise. Wednesday: the customer pays $1,500 via Receive Payment against #1042 \u2014 receivables fall to $900 open, undeposited funds rise $1,500, revenue does not move. Thursday: deposit the $1,500 \u2014 undeposited funds clear to the bank account. Friday: a $875 vendor bill is entered (expense and payables rise), and a $210 fuel purchase on the card is entered as an Expense form (fuel expense and card liability rise). The P&L for the week shows revenue $2,400 and expenses $875 + $210 = $1,085. The balance sheet shows receivables $900, payables $875, card liability $210. If any report disagrees with that trace, a form was misused \u2014 most often a Receive Payment recorded as income, or an Expense form used where a Bill belonged, erasing the payable.</p><h3>Worked example \u2014 follow the numbers</h3><p>Use the audit log as your memory. QBO records who created, changed, or deleted every transaction. When a previously reconciled month stops reconciling, the cause is almost always a transaction in that month that was edited or deleted after the reconciliation \u2014 and the audit log names it, with the user and the timestamp. This is why the rule from Module 6 survives the move to software: corrections are new entries (a credit memo, a journal entry with a memo), not silent edits, and in QBO the closing-date password exists precisely to stop well-meaning edits to finished periods. Set the closing date at every month end. A bookkeeper who protects closed periods protects every report ever issued from those periods.</p><h3>Procedure</h3><ol><li>Decide the form from the two questions: has it been earned/incurred, and has cash moved?</li><li>Never use Receive Payment to record a sale; never use the Expense form for a cost that will be paid later.</li><li>Deposit undeposited funds in QBO on the same grouping as the physical bank deposit.</li><li>After posting, read the affected report and trace one transaction end to end.</li><li>Set the QBO closing date at month end and investigate audit-log changes to closed periods.</li></ol><h3>Common errors and how to catch them</h3><p>The form error that does the most damage is the duplicate-income pair: an invoice is created, then the payment is recorded as a Sales Receipt instead of Receive Payment \u2014 revenue is counted twice and the invoice stays open to be 'paid' again. The second is deleting a reconciled transaction to fix a typo, which unbalances a closed reconciliation and cannot be undone quietly; void or correct with entries instead. The third is backdating forms into a closed period after reports were issued to the bank \u2014 the closing date lock exists because a lender's copy and the current file must tell the same story.</p><p><strong>Scope and honesty:</strong> this lesson teaches the bookkeeping procedure and the arithmetic behind it. Passing the quiz shows you understand the procedure on paper; it does not by itself establish practical competence on a live set of books. Competence is proven when you complete the workbook drills and the module simulations accurately, with source documents, under the same rules you would follow for a real client or employer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A customer pays $1,500 against an existing invoice. The correct QBO form is:",
+        "choices": [
+          "Sales Receipt",
+          "Receive Payment",
+          "Invoice",
+          "Credit Memo"
+        ],
+        "answerIndex": 1,
+        "rationale": "Receive Payment applies cash to the open invoice and records no new revenue.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A vendor cost is received today but will be paid next month. The correct QBO form is:",
+        "choices": [
+          "Expense",
+          "Check",
+          "Bill",
+          "Sales Receipt"
+        ],
+        "answerIndex": 2,
+        "rationale": "A Bill records the cost and the payable; Pay Bills will settle it later.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Revenue was recorded by invoice Monday; the payment is ALSO recorded as a sales receipt Wednesday. The result is:",
+        "choices": [
+          "Correct double documentation",
+          "Revenue counted twice and the invoice left open",
+          "Receivables correctly cleared",
+          "No effect on reports"
+        ],
+        "answerIndex": 1,
+        "rationale": "The payment must be a Receive Payment against the invoice, not a second sale.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A closed month suddenly fails to reconcile. The first place to look is:",
+        "choices": [
+          "The bank's website",
+          "The QBO audit log for edits or deletions in that month",
+          "The chart of accounts",
+          "The customer's file"
+        ],
+        "answerIndex": 1,
+        "rationale": "Post-reconciliation edits are the usual cause, and the audit log identifies them.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The QBO closing date should be set:",
+        "choices": [
+          "Once, at setup",
+          "At every month end, after the close is complete",
+          "Never; periods stay open",
+          "Only at year end"
+        ],
+        "answerIndex": 1,
+        "rationale": "Locking each closed period protects issued reports from silent change.",
+        "type": "recall"
+      }
+    ]
+  }
+}

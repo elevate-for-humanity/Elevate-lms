@@ -1,0 +1,161 @@
+{
+  "slug": "cdl-health-checkpoint",
+  "moduleSlug": "cdl-health-wellness-rights",
+  "title": "Checkpoint: Health, Wellness & Driver Rights",
+  "type": "checkpoint",
+  "durationMinutes": 60,
+  "hourCategory": "Health, Wellness & Whistleblower/Coercion Rules",
+  "objectives": [
+    "Confirm medical, testing, and protection rules",
+    "State the medical certification standards and renewal duties",
+    "Describe the testing program's thresholds, windows, and return-to-duty path"
+  ],
+  "keyTerms": [
+    {
+      "term": "0.04",
+      "definition": "The alcohol concentration that prohibits safety-sensitive work."
+    },
+    {
+      "term": "390.13",
+      "definition": "The coercion prohibition."
+    },
+    {
+      "term": "31105",
+      "definition": "The STAA whistleblower statute."
+    },
+    {
+      "term": "Prohibited status",
+      "definition": "The Clearinghouse state after a verified violation: no safety-sensitive work until return-to-duty completes."
+    },
+    {
+      "term": "Documentation habit",
+      "definition": "Same-day written records that make rights and rules enforceable in practice."
+    }
+  ],
+  "contentHtml": "<p>This checkpoint covers Module 8: medical certification maintenance and the 140/90 and 24-month standards, apnea, hypertension, and insulin-treated diabetes under 391.46, medication impairment, the Part 382/40 testing program (0.04, the 4-hour rule, testing occasions, post-accident windows, refusal consequences, the Clearinghouse and SAP-led return to duty), and the driver's legal protections under the STAA and the coercion rule at 390.13. Score at least 80%. These are the rules that protect your body, your record, and your right to refuse — know them before you need them.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A full-term (24-month) medical card requires blood pressure at or below what?",
+        "choices": [
+          "120/80",
+          "140/90",
+          "150/95",
+          "No standard"
+        ],
+        "answerIndex": 1,
+        "rationale": "140/90.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Insulin-treated diabetes certification is handled how since 2018?",
+        "choices": [
+          "Permanently disqualifying",
+          "Through the treating clinician's ITDM assessment when control standards are met",
+          "By state waiver only",
+          "Only for intrastate"
+        ],
+        "answerIndex": 1,
+        "rationale": "391.46 clinician-assessment route.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An alcohol test result of 0.03 results in what?",
+        "choices": [
+          "A violation and Clearinghouse report",
+          "Removal from safety-sensitive duty for 24 hours",
+          "Nothing",
+          "A one-year disqualification"
+        ],
+        "answerIndex": 1,
+        "rationale": "0.02–0.039 = 24-hour removal; 0.04+ is the violation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Random testing minimum annual rates (federal) are what?",
+        "choices": [
+          "25% drugs, 25% alcohol",
+          "50% drugs, 10% alcohol",
+          "10% drugs, 50% alcohol",
+          "100% both"
+        ],
+        "answerIndex": 1,
+        "rationale": "50% drug / 10% alcohol of the driver pool.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Post-accident alcohol testing window is how long?",
+        "choices": [
+          "2 hours",
+          "8 hours",
+          "32 hours",
+          "24 hours"
+        ],
+        "answerIndex": 1,
+        "rationale": "Alcohol 8 hours; drugs 32.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A verified positive is recorded in what system, visible to carriers?",
+        "choices": [
+          "The driver's state file only",
+          "The FMCSA Clearinghouse",
+          "The carrier's internal notes",
+          "Nowhere"
+        ],
+        "answerIndex": 1,
+        "rationale": "Clearinghouse — queried pre-employment and annually.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Who leads the return-to-duty process?",
+        "choices": [
+          "The MRO",
+          "A DOT-qualified SAP",
+          "The dispatcher",
+          "The driver's lawyer"
+        ],
+        "answerIndex": 1,
+        "rationale": "The Substance Abuse Professional.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Coercion complaints about a shipper's threats are filed through what?",
+        "choices": [
+          "They cannot be filed — shippers are exempt",
+          "FMCSA's National Consumer Complaint Database",
+          "The receiver's office",
+          "Social media"
+        ],
+        "answerIndex": 1,
+        "rationale": "NCCDB; shippers are covered by 390.13.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The STAA protects a driver who refuses based on what?",
+        "choices": [
+          "A preference for day shifts",
+          "An actual safety-rule violation or a reasonable apprehension of serious injury",
+          "Seniority",
+          "A union vote"
+        ],
+        "answerIndex": 1,
+        "rationale": "Rule violation or reasonable apprehension.",
+        "type": "recall"
+      },
+      {
+        "prompt": "OSHA's deadline for a STAA retaliation complaint is what?",
+        "choices": [
+          "30 days",
+          "90 days",
+          "180 days",
+          "2 years"
+        ],
+        "answerIndex": 2,
+        "rationale": "180 days from the retaliation.",
+        "type": "recall"
+      }
+    ]
+  }
+}

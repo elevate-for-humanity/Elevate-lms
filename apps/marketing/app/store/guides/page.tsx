@@ -24,14 +24,11 @@ const GUIDES = [
     description:
       'Most workforce organizations lose funding opportunities not because they lack programs, but because their documentation, governance, and audit trail are not ready when a funder asks. This guide walks through exactly what auditors and grant reviewers look for — and how to have it ready before they ask.',
     href: '/store/guides/capital-readiness',
-    price: '$297',
-    originalPrice: '$497',
-    badge: 'Best Seller',
-    badgeColor: 'bg-brand-blue-600',
+    price: '$39',
     image: '/images/pages/store-guides-capital-hero.jpg',
     imageAlt: 'Compliance audit dashboard showing documentation readiness',
     features: [
-      '150+ page practical guide',
+      '10-chapter practical guide',
       'Audit preparation checklists',
       'Compliance documentation templates',
       'Funding source directory',

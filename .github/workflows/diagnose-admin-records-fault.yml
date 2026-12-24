@@ -1,0 +1,49 @@
+name: Diagnose Admin records fault
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+id-token: <redacted>
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 8
+    steps:
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Serving revision and Supabase env binding names (no values)
+        run: |
+          gcloud run services describe elevate-admin-migration --project=elegant-racer-299721 --region=us-central1 \
+            --format='value(status.latestReadyRevisionName,traffic.revisionName,traffic.percent)' || true
+          echo "--- env entries mentioning SUPABASE (names + secret refs only) ---"
+          gcloud run services describe elevate-admin-migration --project=elegant-racer-299721 --region=us-central1 \
+            --format=json | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)
+          spec=d['spec']['template']['spec']
+          for c in spec.get('containers',[]):
+              for e in c.get('env',[]):
+                  n=e.get('name','')
+                  if 'SUPABASE' in n or 'SERVICE_ROLE' in n:
+                      src='literal' if 'value' in e else ('secret:'+e.get('valueFrom',{}).get('secretKeyRef',{}).get('name','?') if 'valueFrom' in e else 'unknown')
+                      print(n, '->', src)
+          "
+      - name: Recent Admin error logs
+        run: |
+          FILTER='resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-admin-migration" AND severity>=ERROR'
+          gcloud logging read "$FILTER" --project=elegant-racer-299721 --freshness=3d --limit=30 \
+            --format='value(timestamp,resource.labels.revision_name,textPayload,jsonPayload.message,jsonPayload.error)' | cut -c1-600 | tee /tmp/admin-errors.log
+          echo "=== matching entries: $(grep -c . /tmp/admin-errors.log || true)"
+      - name: Named failure strings
+        run: |
+          for term in ROLE_LOOKUP_UNAVAILABLE SUPABASE_SERVICE_ROLE_KEY AUTHORIZED_ADMIN_DATA PGRST "Invalid API key" JWT AUTH_VERIFICATION_UNAVAILABLE; do
+            echo "--- term: $term ---"
+            FILTER="resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"elevate-admin-migration\" AND (textPayload:\"$term\" OR jsonPayload.message:\"$term\")"
+            gcloud logging read "$FILTER" --project=elegant-racer-299721 --freshness=3d --limit=5 \
+              --format='value(timestamp,textPayload,jsonPayload.message)' | cut -c1-400
+          done

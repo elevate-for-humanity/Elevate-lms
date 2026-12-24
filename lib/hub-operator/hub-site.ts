@@ -461,7 +461,13 @@ export async function provisionHubSite(
     siteConfig: config,
     ownerUserId: operatorUserId,
   });
-  if (!provisioned.ok) throw new Error(provisioned.error);
+  if (!provisioned.ok) {
+    throw new Error(
+      'error' in provisioned && typeof provisioned.error === 'string'
+        ? provisioned.error
+        : 'The hub website could not be provisioned.',
+    );
+  }
 
   const { data: site, error: siteError } = await db
     .from('user_websites')

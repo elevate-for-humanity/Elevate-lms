@@ -45,10 +45,12 @@ export interface OperatorContext {
 export async function resolveOperatorContext(
   viewAsParam?: string | null,
 ): Promise<OperatorContext | null> {
+  // requireRole redirects or throws for anyone outside the allowed roles;
+  // a resolved AuthResult is authorized by construction.
   const auth = await requireRole([...OPERATOR_DASHBOARD_ROLES]);
-  if (!auth.authorized || !auth.profile) return null;
+  if (!auth.profile) return null;
 
-  const callerRoles = auth.roles ?? [];
+  const callerRoles = auth.effectiveRoles ?? [];
   const isGrantAdmin = callerRoles.some((role) =>
     (OPERATOR_GRANT_ADMIN_ROLES as readonly string[]).includes(role),
   );

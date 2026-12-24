@@ -768,7 +768,7 @@ const storeRpcContractsCheck = `(select count(*)=5 and bool_and(
       and not has_function_privilege('authenticated',p.oid,'execute')
       and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=expected.body_hash)
     from (values
-      ('public.settle_paid_implementation_order(uuid)','772a0b3458b720d307f8fb9af8ef24ff6094c09b9be576b7340084e6bf32939e'),
+      ('public.settle_paid_implementation_order(uuid)','ff763073b3a7ee6602387b51c405468332e9277962e268bd48b1dfc0737e9f42'),
       ('public.complete_paid_store_order(uuid,uuid)','8921da533a0781b4e0a0618be0c527d2ad0121ee6530b4700592bc2363aea128'),
       ('public.save_admin_store_product(uuid,text,text,text,text[],jsonb)','97a4becea01276833284b9ab2d6b5e6a1280fe948ea31781a9a8e606d441c793'),
       ('public.schedule_paid_store_subscription(uuid)','3606ad655e18e3fc3ca91323b2590ad5acd2610455d6243b051f5808f8932eac'),

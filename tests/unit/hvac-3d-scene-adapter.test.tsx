@@ -225,6 +225,7 @@ describe('Hvac3dTaskPlayer with a real library scene through the adapter', () =>
       />,
     );
     expect(await screen.findByText('Find the low-side gauge')).toBeTruthy();
+    await waitFor(() => expect(pin(container, 'low-gauge')).toBeTruthy());
     fireEvent.click(pin(container, 'low-gauge'));
     expect(await screen.findByText('Connect the leak detector')).toBeTruthy();
 

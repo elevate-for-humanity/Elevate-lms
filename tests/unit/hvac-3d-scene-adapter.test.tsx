@@ -225,6 +225,10 @@ describe('Hvac3dTaskPlayer with a real library scene through the adapter', () =>
       />,
     );
     expect(await screen.findByText('Find the low-side gauge')).toBeTruthy();
+    // The task text can commit before the scene canvas mounts its pins on a
+    // loaded runner; the sibling exercise test below already waits for the
+    // canvas for exactly this reason.
+    await waitFor(() => expect(container.querySelector('[data-testid="r3f-canvas"]')).toBeTruthy());
     fireEvent.click(pin(container, 'low-gauge'));
     expect(await screen.findByText('Connect the leak detector')).toBeTruthy();
 

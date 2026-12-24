@@ -210,6 +210,59 @@ async function _POST(req: Request) {
       body.fundingType || body.funding_type || body.fundingInterest || body.fundingSource || null;
     body.zip = body.zip || body.zipCode || body.postalCode || '';
 
+    // ── INTENT GATE (owner directive, Dec 24, 2026 — register Section 14) ──
+    // This authority is the STUDENT door, and it is the only door that may
+    // write type='student'. The record type comes from the confirmed intent
+    // only — it is never a silent default. A submission that declares a
+    // non-student intent (or carries a business program interest / business
+    // source) is rejected here and re-routed to its own door, BEFORE any
+    // payment or deposit logic runs: a business is never re-stamped as a
+    // student, and never enters the student financial-aid loop. (The six
+    // mis-stamped business rows dispositioned Dec 24, 2026 — e.g. Adam
+    // Kriech, Kountry Kutz — came through exactly this missing gate.)
+    const declaredIntent = String(
+      body.applicationType || body.application_type || body.intent || '',
+    )
+      .trim()
+      .toLowerCase();
+    const declaredSource = String(body.source || '').trim().toLowerCase();
+    const declaredInterest = String(body.programInterest || body.program || '')
+      .trim()
+      .toLowerCase();
+    const intentRedirects: Record<string, string> = {
+      employer: '/apply/employer',
+      host_shop: '/partners/host-shop/apply',
+      host: '/partners/host-shop/apply',
+      partner: '/apply/employer',
+      program_holder: '/apply/program-holder',
+      holder: '/apply/program-holder',
+    };
+    let rerouteTo: string | null = null;
+    if (declaredSource === 'employer-application') rerouteTo = '/apply/employer';
+    else if (declaredSource === 'program-holder-application') rerouteTo = '/apply/program-holder';
+    else if (declaredInterest === 'employer partnership') rerouteTo = '/apply/employer';
+    else if (declaredInterest === 'program holder') rerouteTo = '/apply/program-holder';
+    else if (
+      declaredIntent &&
+      !['student', 'inquiry', 'enrollment', 'learner'].includes(declaredIntent)
+    ) {
+      rerouteTo = intentRedirects[declaredIntent] || '/apply';
+    }
+    if (rerouteTo) {
+      return NextResponse.json(
+        {
+          error:
+            'This application form is for students. Businesses apply through their own application — nothing was submitted here, and no student record was created.',
+          code: 'INTENT_REROUTE',
+          redirect: rerouteTo,
+        },
+        { status: 409, headers: corsHeadersForOrigin(origin, allowedOrigins) },
+      );
+    }
+    // Past the gate, the confirmed intent IS student — the only type this
+    // authority may write, and the only intent a deposit may ever attach to.
+    const confirmedIntent = 'student' as const;
+
     const normalizedProgram = String(body.program || '')
       .trim()
       .toLowerCase();
@@ -370,7 +423,7 @@ async function _POST(req: Request) {
       );
     }
 
-    const requiresSelfPayPayment = requiresSelfPayProgramPayment(catalogResult.data, body.fundingType);
+    const requiresSelfPayPayment = requiresSelfPayProgramPayment(catalogResult.data, body.fundingType, confirmedIntent);
     const requestedFunding = String(body.fundingType || '').trim().toLowerCase();
     const healthcarePartner = getEnchantedHeartsProgram(program);
     if ((requestedFunding === 'agency_funding' && healthcarePartner?.programId !== catalogResult.data.id) ||
@@ -698,7 +751,9 @@ async function _POST(req: Request) {
       funding_type: fundingType,
       funding_eligibility_status: eligibilityStatus,
       reference_number: referenceNumber,
-      type: 'student',
+      // Type derives from the confirmed intent that passed the intent gate
+      // above — never a hardcoded stamp (register Section 14).
+      type: confirmedIntent,
       intake_stage: fullEnrollment ? 'enrollment' : 'inquiry',
       metadata: { full_application_submitted_at: fullEnrollment ? new Date().toISOString() : null,
         has_host_shop: body.hasHostShop || null, host_shop_name: body.hostShopName || null },

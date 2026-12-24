@@ -3,104 +3,21 @@
 import { useState, useRef, useEffect } from 'react';
 import { X, Send, Minimize2, Maximize2, Scissors } from 'lucide-react';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import {
+  answerBarberQuestion,
+  classifyBarberIntent,
+  BARBER_INTENT_QUESTION,
+  type BarberIntent,
+} from '@/lib/assistant/barber-intent';
 
 interface Message {
   role: 'user' | 'assistant';
   content: string;
 }
 
-const BARBER_WELCOME = `Hi! I'm here to answer your questions about the Barber Apprenticeship program. 
+const BARBER_WELCOME = `Hi! I can answer questions about the Barber Apprenticeship — for future students and for shop owners who want to host apprentices.
 
-I can help you with:
-• Program requirements (2,000 hours)
-• Pricing & payment plans
-• How to get started
-
-What would you like to know?`;
-
-const BARBER_FAQ: Record<string, string> = {
-  // Program basics
-  'hours': `The Barber Apprenticeship requires **2,000 hours** of training:
-• On-the-job training (OJT) at a licensed barbershop
-• Related instruction (Prestige Elevation Barber Curriculum on Elevate LMS)
-
-At 40 hours/week, this takes about 50 weeks (12-15 months).
-At 30 hours/week, it takes about 67 weeks (15-18 months).`,
-
-  'cost|price|tuition|fee': `**Program Cost: $4,980**
-
-• Deposit: $600 - due at enrollment
-• Remaining Balance: $4,380 - paid weekly
-
-Weekly payment examples:
-• 40 hrs/week: ~$87.60/week for 50 weeks
-• 30 hrs/week: ~$65.37/week for 67 weeks
-
-Payment plans are available. Contact us with any questions about payment.`,
-
-  'wioa|wrg|funding|free|financial aid': `This is a **fee-based program** ($4,980 total).
-
-**Payment Options:**
-• Pay in full: $4,980 (card or bank transfer)
-• Affirm/Klarna/Afterpay: Split into payments (terms set by lender)
-• Deposit + weekly: $600 deposit, then weekly payments until complete
-
-Payment is collected after your enrollment is approved.
-
-Ready to get started? Apply at /forms/barber-apprenticeship-inquiry`,
-
-  'requirements|qualify|eligible': `**Basic Requirements:**
-• 18+ years old
-• High school diploma or GED
-• Valid government ID
-• Pass background check
-• Professional attitude
-
-**No prior experience needed!** We train you from the basics.
-
-You'll also need a host barbershop for your OJT hours. We can help match you with a partner shop.`,
-
-  'license|state board|certification': `After completing 2,000 hours, you'll be eligible to take the **Indiana State Board Barber Exam**.
-
-Upon passing, you receive your **Indiana Barber License**, allowing you to work as a licensed barber anywhere in Indiana.
-
-We provide state board prep as part of the program.`,
-
-  'shop|barbershop|where|location': `Training takes place at **licensed partner barbershops** in the Indianapolis area.
-
-We'll help match you with a shop based on:
-• Your location
-• Your schedule
-• Shop availability
-
-Already have a shop in mind? They can apply to become a partner training site.`,
-
-  'start|begin|enroll|apply': `**Ready to start?** Here's how:
-
-1. Apply at /forms/barber-apprenticeship-inquiry
-2. Speak with an enrollment advisor
-3. Complete enrollment paperwork
-4. Choose your payment plan
-5. Get matched with a partner shop
-6. Start training!
-
-Payment is collected after your enrollment is approved.
-
-Questions? Contact us: ${PLATFORM_DEFAULTS.mainPhone}`,
-
-  'schedule|hours per week|part time|full time': `You choose your schedule with your host shop:
-
-• **Full-time (40 hrs/week)**: ~12-15 months to complete
-• **Part-time (25-30 hrs/week)**: ~18-24 months to complete
-
-Most apprentices work during regular shop hours. Your weekly payment amount is based on your schedule.`,
-
-  'pay|earn|wage|salary': `Yes, you **earn while you learn**!
-
-As a registered apprentice, you are a W-2 employee of your host shop. Your compensation is set by your employer and must meet or exceed applicable minimum wage laws — the platform does not set or suggest pay rates.
-
-After licensure, barbers typically earn $35,000–$65,000+/year depending on location, clientele, and whether you rent a chair or own a shop.`,
-};
+Tell me what you'd like to know, and whether you're asking as a student or as a shop.`;
 
 export default function BarberChatAssistant() {
   const [isOpen, setIsOpen] = useState(false);
@@ -110,85 +27,100 @@ export default function BarberChatAssistant() {
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  
+  // Intent is classified BEFORE any FAQ answer (register Section 14). Until
+  // the asker's intent is known, the assistant asks the one intent question —
+  // it never guesses a bank, so a shop owner can never be handed the student
+  // financial-aid loop by a keyword collision.
+  const [intent, setIntent] = useState<BarberIntent>('unknown');
+  const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const findAnswer = (question: string): string | null => {
-    const q = question.toLowerCase();
-    
-    for (const [keywords, answer] of Object.entries(BARBER_FAQ)) {
-      const keywordList = keywords.split('|');
-      if (keywordList.some(kw => q.includes(kw))) {
-        return answer;
-      }
-    }
-    return null;
-  };
+  const pushAssistant = (content: string) =>
+    setMessages((prev) => [...prev, { role: 'assistant', content }]);
 
-  const handleSend = async () => {
-    if (!input.trim() || isLoading) return;
-
-    const userMessage = input.trim();
-    setInput('');
-    setMessages(prev => [...prev, { role: 'user', content: userMessage }]);
-    setIsLoading(true);
-
-    // Check FAQ first
-    const faqAnswer = findAnswer(userMessage);
-    
+  const answerWithIntent = async (confirmed: BarberIntent, question: string) => {
+    const faqAnswer = answerBarberQuestion(confirmed, question);
     if (faqAnswer) {
       setTimeout(() => {
-        setMessages(prev => [...prev, { role: 'assistant', content: faqAnswer }]);
+        pushAssistant(faqAnswer);
         setIsLoading(false);
-      }, 500);
+      }, 400);
       return;
     }
-
-    // Fall back to AI
+    // Fall back to AI — WITH the confirmed intent attached, so the model
+    // answers the person in their own role.
     try {
       const response = await fetch('/api/chat/avatar-assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          message: userMessage,
+          message: question,
           context: 'barber',
+          intent: confirmed,
           history: messages.slice(-6),
         }),
       });
-
       const data = await response.json();
-
       if (data.error) {
-        setMessages(prev => [...prev, {
-          role: 'assistant',
-          content: `I'm not sure about that. For specific questions, please contact us at ${PLATFORM_DEFAULTS.mainPhone} or email our contact form.`,
-        }]);
+        pushAssistant(
+          `I'm not sure about that. For specific questions, please contact us at ${PLATFORM_DEFAULTS.mainPhone} or email our contact form.`,
+        );
       } else {
-        setMessages(prev => [...prev, {
-          role: 'assistant',
-          content: data.message,
-        }]);
+        pushAssistant(data.message);
       }
     } catch {
-      setMessages(prev => [...prev, {
-        role: 'assistant',
-        content: `I'm having trouble connecting. Please try again or contact us at ${PLATFORM_DEFAULTS.mainPhone}.`,
-      }]);
+      pushAssistant(
+        `I'm having trouble connecting. Please try again or contact us at ${PLATFORM_DEFAULTS.mainPhone}.`,
+      );
     } finally {
       setIsLoading(false);
     }
   };
 
+  const handleSend = async (raw?: string) => {
+    const userMessage = (raw ?? input).trim();
+    if (!userMessage || isLoading) return;
+
+    setInput('');
+    setMessages((prev) => [...prev, { role: 'user', content: userMessage }]);
+    setIsLoading(true);
+
+    // A strong role signal in any message (re)classifies intent — including a
+    // person correcting us mid-conversation.
+    const signaled = classifyBarberIntent(userMessage);
+    let effective = intent;
+    if (signaled !== 'unknown') {
+      effective = signaled;
+      if (signaled !== intent) setIntent(signaled);
+    }
+
+    if (effective === 'unknown') {
+      // No intent yet: ask the one question and hold theirs for the answer.
+      setPendingQuestion(userMessage);
+      setTimeout(() => {
+        pushAssistant(BARBER_INTENT_QUESTION);
+        setIsLoading(false);
+      }, 300);
+      return;
+    }
+
+    const question = pendingQuestion ?? userMessage;
+    if (pendingQuestion) setPendingQuestion(null);
+    await answerWithIntent(effective, question);
+  };
+
   // Quick action buttons
   const quickActions = [
-    { label: "Program Cost", query: 'How much does it cost?' },
-    { label: 'Payment Plans', query: 'What payment plans are available?' },
-    { label: 'Requirements', query: 'What are the requirements?' },
-    { label: 'How to Start', query: 'How do I get started?' },
+    { label: 'Program Cost', query: 'How much does it cost as a student?' },
+    { label: 'Payment Plans', query: 'What payment plans are available for students?' },
+    { label: 'Requirements', query: 'What are the student requirements?' },
+    { label: 'How to Start', query: 'I want to become a barber — how do I get started?' },
+    { label: 'For Shop Owners', query: 'I own a barbershop — how does hosting apprentices work?' },
   ];
 
   if (!isOpen) {
@@ -280,10 +212,7 @@ export default function BarberChatAssistant() {
                 {quickActions.map((action, i) => (
                   <button
                     key={i}
-                    onClick={() => {
-                      setInput(action.query);
-                      setTimeout(() => handleSend(), 100);
-                    }}
+                    onClick={() => void handleSend(action.query)}
                     className="text-xs px-3 py-1.5 bg-brand-blue-50 text-brand-blue-700 rounded-full hover:bg-brand-blue-100 transition"
                   >
                     {action.label}
@@ -298,7 +227,7 @@ export default function BarberChatAssistant() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                handleSend();
+                void handleSend();
               }}
               className="flex gap-2"
             >

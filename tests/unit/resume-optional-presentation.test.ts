@@ -11,6 +11,7 @@ const grantChecklist = readFileSync('components/learner/GrantFundedChecklist.tsx
 const completionTasks = readFileSync('components/learner/StudentCompletionTasks.tsx', 'utf8');
 const workspace = readFileSync('lib/learner/workspace.ts', 'utf8');
 const resumeBuilderPage = readFileSync('apps/lms/app/lms/(app)/resume-builder/page.tsx', 'utf8');
+const careerReadContext = readFileSync('lib/career/read-context.ts', 'utf8');
 
 describe('resume builder stays optional, never a requirement', () => {
   it('keeps the résumé out of the grant-funded required steps', () => {
@@ -59,7 +60,10 @@ describe('resume builder stays optional, never a requirement', () => {
   });
 
   it('keeps the builder itself available to students', () => {
-    expect(resumeBuilderPage).toContain("'student'");
+    // The page loads through careerReadContext (#3455 completed-learner
+    // career access), whose role gate is where student availability lives.
+    expect(resumeBuilderPage).toContain('careerReadContext');
+    expect(careerReadContext).toContain("'student'");
     expect(resumeBuilderPage).toContain("from('resumes')");
     expect(resumeBuilderPage).toContain('ResumeBuilderPage');
   });

@@ -10,7 +10,10 @@ let insert: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   vi.clearAllMocks();
   insert = vi.fn(async () => ({ error: null }));
-  mocks.admin.mockResolvedValue({ from: vi.fn(() => ({ insert })) });
+  // The lead route also reads the site name for the owner lead alert
+  // (notifyTenantSiteLead) after inserting; the mock db serves that chain.
+  const selectChain = { eq: () => ({ maybeSingle: async () => ({ data: { site_name: 'Resolved Site' } }) }) };
+  mocks.admin.mockResolvedValue({ from: vi.fn(() => ({ insert, select: () => selectChain })) });
   mocks.tenant.mockResolvedValue({ websiteId: 'resolved-site', ownerUserId: 'owner', externalBackend: null, host: 'www.elevateforhumanity.org' });
 });
 describe('provider rate intake', () => {

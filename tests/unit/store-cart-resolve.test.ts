@@ -15,8 +15,14 @@ describe('resolveCartAddParam', () => {
   });
 
   it('resolves workbook slugs from catalog', () => {
-    const product = resolveCartAddParam('hvac-technician-workbook');
-    expect(product?.slug).toBe('hvac-technician-workbook');
+    const product = resolveCartAddParam('prestige-elevation-barbering-workbook');
+    expect(product?.slug).toBe('prestige-elevation-barbering-workbook');
+  });
+
+  it('fails closed on out-of-stock legacy entries (store audit F1)', () => {
+    // lib/store/products carries the legacy HVAC workbook at inStock:false;
+    // a ?add= link must not put a not-for-sale product in the cart.
+    expect(resolveCartAddParam('hvac-technician-workbook')).toBeNull();
   });
 
   it('parses individual cart product ids', () => {

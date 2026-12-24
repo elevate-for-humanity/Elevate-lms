@@ -9,9 +9,13 @@ vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from
 } }) }));
 import { runGuardrailEvaluation } from '@/lib/governance/guardrail-engine';
 beforeEach(() => { state.failed = ''; state.writes.mockClear(); state.email.mockClear(); });
-it('reports unconfigured metrics instead of substituting perfect scores or enforcing missing evidence', async () => {
+it('skips unconfigured metrics without substituting perfect scores or enforcing missing evidence', async () => {
+  // Schedules cure (aa58e1926, Dec 24, 2026): a policy whose metric has no
+  // configured evidence source is unevaluable, not an evaluation error —
+  // listing it as an error poisoned the daily guardrail cron. It is logged
+  // and skipped; real evidence failures still surface as errors (below).
   const result = await runGuardrailEvaluation({ dryRun: true });
-  expect(result.errors.some(error => error.includes('no configured evidence source'))).toBe(true);
+  expect(result.errors.some(error => error.includes('no configured evidence source'))).toBe(false);
   expect(result.violations).toEqual([]);
   expect(state.writes).not.toHaveBeenCalled();
   expect(state.email).not.toHaveBeenCalled();

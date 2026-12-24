@@ -1,7 +1,7 @@
 import {beforeEach,expect,it,vi} from 'vitest';
 const h=vi.hoisted(()=>({original:'original-repair' as string|null,upsert:vi.fn(),lookupError:null as Error|null}));
 vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:()=>{
- const q:any={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,maybeSingle:async()=>({data:h.original?{id:h.original}:null,error:h.lookupError}),then:(resolve:any)=>Promise.resolve(resolve({data:h.original?[{id:h.original,status:'queued'}]:[],error:h.lookupError})),upsert:(row:any)=>{h.upsert(row);return {select:()=>({maybeSingle:async()=>({data:{id:'new-repair'},error:null})})};}};return q;
+ const q:any={select:()=>q,eq:()=>q,neq:()=>q,order:()=>q,limit:()=>q,maybeSingle:async()=>({data:h.original?{id:h.original}:null,error:h.lookupError}),then:(resolve:any)=>Promise.resolve(resolve({data:h.original?[{id:h.original,status:'queued'}]:[],error:h.lookupError})),upsert:(row:any)=>{h.upsert(row);return {select:()=>({maybeSingle:async()=>({data:{id:'new-repair'},error:null})})};}};return q;
 }})}));
 vi.mock('@/lib/devstudio/github-token',()=>({getGitHubHeaders:async()=>({})}));
 import {enqueueParisRepair} from '@/lib/ai/runtime/code-repair';

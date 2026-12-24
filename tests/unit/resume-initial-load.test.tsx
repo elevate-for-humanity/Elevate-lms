@@ -6,6 +6,11 @@ const mocks = vi.hoisted(() => ({ createClient: vi.fn(), getUser: vi.fn(), read:
 vi.mock('@/lib/auth/require-role', () => ({ requireRole: async () => ({ user: { id: 'learner' } }) }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: mocks.createClient }));
 vi.mock('@/lib/supabase/client', () => ({ createClient: mocks.createClient }));
+// The server page now loads through careerReadContext (#3455): mock its
+// session/preview seams and the admin client it requires.
+vi.mock('@/lib/auth/resolve-session', () => ({ getVerifiedUser: async () => ({ status: 'ok', user: { id: 'learner' } }) }));
+vi.mock('@/lib/admin/portal-preview', () => ({ resolvePortalPreviewSubject: async () => ({ previewing: false, userId: 'learner' }) }));
+vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => mocks.createClient() }));
 afterEach(cleanup);
 beforeEach(() => {
   vi.clearAllMocks();

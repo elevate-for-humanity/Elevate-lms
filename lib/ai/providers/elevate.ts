@@ -27,6 +27,52 @@ function configuredContextTokens(): number {
   return Math.max(2048, configured);
 }
 
+// Owned-CPU time fit. The CPU worker's calibrated planning rates — the same
+// constants and env overrides lib/devstudio/repair-inference-time-budget.mjs
+// budgets PARIS repair turns against (measured on the owned CPU worker;
+// live throughput has run below them, which the reserve below absorbs).
+// Profile (production paris_runtime_events, 2026-12-09→23): ai.chat on the
+// elevate provider completed 556 calls at avg 54.4s / p50 51.1s and failed
+// 20, nine of them at exactly the 270,020ms clamp — generations whose
+// prompt + completion could never fit the window, started anyway. At
+// ~27.5 prompt tokens/s and ~6.8 completion tokens/s, a generation-class
+// completion allowance is a time allowance: budget it against the same
+// window the fetch enforces, and refuse fast — before a slot is burned —
+// when even the minimum useful completion cannot fit. The worker does
+// not cancel a generation when its client disconnects, so a doomed turn
+// also orphans its slot until the watchdog kills it.
+export const ELEVATE_CPU_PREFILL_TOKENS_PER_SEC = 27.53802784239552;
+export const ELEVATE_CPU_DECODE_TOKENS_PER_SEC = 6.809623359731973;
+export const ELEVATE_MIN_USEFUL_COMPLETION_TOKENS = 384;
+// A request for at least this many completion tokens is a generation
+// (whole-artifact) request, the class the production profile shows dying
+// at the window: the website generator asks for 10,000.
+export const ELEVATE_GENERATION_CLASS_MIN_TOKENS = 4096;
+// Mirrors PARIS_TURN_SAFETY_RESERVE_MS in the repair time budget: the
+// admitted estimate must leave headroom under the hard deadline, because
+// an aborted owned-CPU generation is terminal for the caller.
+const TIME_FIT_RESERVE_MS = 45_000;
+
+function cpuRate(envName: string, fallback: number): number {
+  const configured = Number.parseFloat(process.env[envName] ?? '');
+  return Number.isFinite(configured) && configured > 0 ? configured : fallback;
+}
+
+/** Completion tokens whose decode, after this prompt's prefill, fits the
+ * owned-CPU request window at the calibrated planning rates. */
+export function elevateTimeFitCompletionTokens(input: {
+  promptTokens: number;
+  timeoutMs: number;
+}): number {
+  const prefillMs =
+    (input.promptTokens / cpuRate('PARIS_CPU_PREFILL_TOKENS_PER_SEC', ELEVATE_CPU_PREFILL_TOKENS_PER_SEC)) * 1000;
+  const usableMs = input.timeoutMs - prefillMs - TIME_FIT_RESERVE_MS;
+  if (usableMs <= 0) return 0;
+  return Math.floor(
+    (usableMs / 1000) * cpuRate('PARIS_CPU_DECODE_TOKENS_PER_SEC', ELEVATE_CPU_DECODE_TOKENS_PER_SEC),
+  );
+}
+
 /**
  * vLLM rejects requests when prompt + requested completion exceeds the served
  * model context window. Estimate conservatively and reserve a safety margin so
@@ -49,6 +95,46 @@ export function elevateCompletionBudget(options: ChatCompletionOptions): number 
 
   const requested = options.maxTokens ?? 4096;
   return Math.max(1, Math.min(requested, available));
+}
+
+/**
+ * The budget actually dispatched to the worker. elevateCompletionBudget
+ * above is the context-capacity contract other components probe to size
+ * their own requests (council synthesis, owned team review) — its
+ * semantics do not change. The dispatch budget additionally applies the
+ * owned-CPU time fit to generation-class requests (a caller asking for a
+ * whole artifact: >= 4096 completion tokens, also the default for an
+ * unspecified request): the allowance is clamped to what can decode
+ * inside the request window after this prompt's prefill, and when even
+ * the minimum useful completion cannot fit, the request is refused here
+ * — in ~0ms, before a worker slot is burned — with the named error.
+ * Smaller requests keep the context budget: their callers own their time
+ * admission (PARIS budgetRepairTurn defers oversized repair turns
+ * itself; chat completions stop far short of their allowance). The GPU
+ * tier decodes orders of magnitude faster; the fit is CPU-only (the
+ * repair time budget likewise skips GPU).
+ */
+export function elevateDispatchBudget(options: ChatCompletionOptions): number {
+  const contextBudget = elevateCompletionBudget(options);
+  const requested = options.maxTokens ?? 4096;
+  if (requested < ELEVATE_GENERATION_CLASS_MIN_TOKENS) return contextBudget;
+  if (resolveOwnedModelConnection().tier !== 'cpu') return contextBudget;
+  const promptCharacters = options.messages.reduce(
+    (total, message) => total + message.content.length,
+    0,
+  );
+  const estimatedPromptTokens =
+    Math.ceil(promptCharacters / 3) + options.messages.length * 12;
+  const fit = elevateTimeFitCompletionTokens({
+    promptTokens: estimatedPromptTokens,
+    timeoutMs: elevateRequestTimeoutMs(),
+  });
+  if (fit < ELEVATE_MIN_USEFUL_COMPLETION_TOKENS) {
+    throw new Error(
+      `ELEVATE_TURN_EXCEEDS_TIME_BUDGET: estimated prompt of ${estimatedPromptTokens} tokens leaves room for ${fit} completion tokens inside the ${elevateRequestTimeoutMs()}ms owned-CPU window at calibrated rates (minimum useful ${ELEVATE_MIN_USEFUL_COMPLETION_TOKENS}); split the generation into smaller turns or route it through the worker queue`,
+    );
+  }
+  return Math.max(1, Math.min(contextBudget, fit));
 }
 
 type OpenAIChatChoice = {
@@ -105,7 +191,7 @@ export class ElevateProvider implements AIProvider {
         model: SERVED_MODEL,
         messages: options.messages,
         temperature: options.temperature ?? 0.5,
-        max_tokens: elevateCompletionBudget(options),
+        max_tokens: elevateDispatchBudget(options),
         stream: true,
         ...(requestsJson(options) ? { response_format: { type: 'json_object' } } : {}),
       }),
@@ -169,7 +255,7 @@ export class ElevateProvider implements AIProvider {
         model: SERVED_MODEL,
         messages: options.messages,
         temperature: options.temperature ?? 0.5,
-        max_tokens: elevateCompletionBudget(options),
+        max_tokens: elevateDispatchBudget(options),
         ...(requestsJson(options) ? { response_format: { type: 'json_object' } } : {}),
       }),
       signal: options.signal

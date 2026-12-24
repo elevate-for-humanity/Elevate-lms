@@ -10,6 +10,7 @@ import {
   type CouncilAdvisorProvider,
 } from './council-advisors';
 import { PARIS_SYSTEM_IDENTITY } from './paris-identity';
+import { LONG_JOB_DEADLINE_MS } from './deadline-chain';
 import { ElevateProvider, elevateCompletionBudget } from './providers/elevate';
 import type { ChatMessage } from './types';
 
@@ -212,7 +213,7 @@ export async function runElevateCouncil(options: {
   maxTokens?: number;
   temperature?: number;
 }): Promise<ElevateCouncilResult> {
-  const deadline = AbortSignal.timeout(285_000);
+  const deadline = AbortSignal.timeout(LONG_JOB_DEADLINE_MS);
   const signal = options.signal ? AbortSignal.any([deadline, options.signal]) : deadline;
   signal.throwIfAborted();
   if (!new ElevateProvider().isAvailable())

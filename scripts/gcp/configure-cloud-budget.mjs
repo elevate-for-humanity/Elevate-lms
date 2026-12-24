@@ -41,6 +41,13 @@ const topics = read(['pubsub', 'topics', 'list']);
 let current = topics.find(t => t.name === topic);
 if (current && current.labels?.elevate_component !== 'cloud_budget') throw Error('Existing topic ownership requires review');
 if (!current) gc(['pubsub', 'topics', 'create', topic, '--labels=elevate_component=cloud_budget']);
+// Google's budget service identity must hold publisher on the topic or the
+// Budgets API refuses to attach the topic to a budget (the caller gets a
+// bare 403). Ensure the binding on every run so a fresh topic self-heals.
+const topicPolicy = read(['pubsub', 'topics', 'get-iam-policy', topic]);
+if (!topicPolicy.bindings?.some(b => b.role === 'roles/pubsub.publisher' && b.members?.includes('serviceAccount:billing-budget-alert@system.gserviceaccount.com'))) {
+  gc(['pubsub', 'topics', 'add-iam-policy-binding', topic, '--member=serviceAccount:billing-budget-alert@system.gserviceaccount.com', '--role=roles/pubsub.publisher']);
+}
 const subscriptions = read(['pubsub', 'subscriptions', 'list']);
 current = subscriptions.find(s => s.name === subscription);
 if (current && (current.topic !== topic || current.labels?.elevate_component !== 'cloud_budget' || current.pushConfig?.pushEndpoint)) throw Error('Existing subscription ownership requires review');

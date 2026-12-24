@@ -3,7 +3,20 @@
  * operation, so the recorded status is the commit result, not the stream's 200.
  */
 export const GENERATION_MEDIA_TYPE = 'application/x-ndjson';
-export const GENERATION_DEADLINE_MS = 240_000;
+/**
+ * Deadline chain for one website generation, sized so the layers agree:
+ * the owned-model provider allows a single request up to its 270s clamp
+ * (elevateRequestTimeoutMs in lib/ai/providers/elevate.ts), so the route
+ * deadline must sit ABOVE that clamp — at 240s the route aborted every
+ * generation while the provider was still inside its own configured
+ * timeout, and no website build could ever complete (see
+ * docs/repairs/website-generator-deadline-20261223.md). 285s keeps the
+ * deadline below the route's maxDuration of 300s with cleanup margin.
+ * A generation that needs more than the provider clamp itself still
+ * cannot finish inside one HTTP request; that case needs asynchronous
+ * generation, not a larger constant.
+ */
+export const GENERATION_DEADLINE_MS = 285_000;
 
 export function generationResponse(
   request: Request,

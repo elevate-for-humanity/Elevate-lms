@@ -22,8 +22,8 @@ concurrency:
   queue: max
 jobs:
   ci-complete:
-    if: github.event_name == 'workflow_run' && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository
-    runs-on: ubuntu-24.04
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: [self-hosted, elevate-critical]
     timeout-minutes: 5
     steps:
       # workflow_run is privileged: use trusted main only, never PR artifacts.
@@ -45,7 +45,7 @@ jobs:
       owner: ${{ steps.claim.outputs.owner }}
       paris_proof_required: ${{ steps.paris-scope.outputs.required || (steps.paris-scope.outcome == 'failure' && 'unknown') }}
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, elevate-critical]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -127,7 +127,7 @@ jobs:
       actions: write
       id-token: write
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, elevate-critical]
     timeout-minutes: 90
     outputs:
       studio_required: ${{ steps.studio_plan.outputs.required }}
@@ -184,7 +184,7 @@ jobs:
   course-source-compatible:
     needs: [schema, release]
     if: github.event_name == 'workflow_dispatch' && needs.release.outputs.course_required == 'false' && needs.release.outputs.course_approved_sha == github.sha
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, elevate-critical]
     timeout-minutes: 2
     permissions:
       contents: read
@@ -292,7 +292,7 @@ jobs:
   holder-writer-rollback:
     needs: [lms, marketing, marketing-acceptance]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.GOOGLE_RELEASE_HOLD != 'true'
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, elevate-critical]
     timeout-minutes: 15
     permissions:
       contents: read
@@ -332,7 +332,7 @@ jobs:
   marketing-reader:
     needs: [marketing]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, elevate-critical]
     timeout-minutes: 45
     permissions:
       contents: read
@@ -415,7 +415,7 @@ jobs:
     # response, since the lock may already exist. The script checks ownership.
     needs: [schema-admission, schema, release, course, course-source-compatible, studio-browser, studio-public-route, admin, marketing, lms, store, marketing-acceptance, marketing-reader, holder-writer-rollback, holder-receipt-protections, independent-cutover]
     if: ${{ always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.requested_sha == github.sha }}
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, elevate-critical]
     timeout-minutes: 5
     permissions:
       contents: write

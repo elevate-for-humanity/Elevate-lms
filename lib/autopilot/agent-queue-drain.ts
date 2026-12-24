@@ -14,6 +14,7 @@ import { recordLizzyFeedHealth, type LizzyFeedHealth } from '@/lib/ai/lizzy/feed
 import { recordParisFeedHealth, type ParisFeedHealth } from '@/lib/ai/paris/feed-health';
 import { recordQueueWatch, type QueueWatchVerdict } from '@/lib/ai/paris/queue-watch';
 import { recordCredentialHealth, type CredentialHealth } from '@/lib/ai/paris/credential-health';
+import { runMachineryGapWatch, type MachineryGapWatchSummary } from '@/lib/ai/paris/machinery-gaps';
 import { drainStudioSteps, type StudioStepDrainSummary } from '@/lib/devstudio/studio-step-drain';
 import {
   cancelRetiredProviderApprovals,
@@ -23,7 +24,8 @@ import {
 
 export type AgentQueueDrainStage =
   | 'lizzy' | 'ellie' | 'zora' | 'unified' | 'stale_recovery'
-  | 'studio_disposition' | 'studio_steps' | 'queue_watch' | 'credential_health';
+  | 'studio_disposition' | 'studio_steps' | 'queue_watch' | 'credential_health'
+  | 'machinery_gaps';
 
 export interface AgentQueueDrainStageError {
   stage: AgentQueueDrainStage;
@@ -61,6 +63,14 @@ export interface AgentQueueDrainResult {
    * a harmless GitHub App mint + read per cycle, recorded on PARIS's
    * heartbeat; healed failures stay silent, an unhealed one alarms. */
   credentialHealth?: (CredentialHealth & { recorded: boolean }) | null;
+  /** Machinery-gap watch (owner self-healing doctrine, Dec 24, 2026):
+   * censuses the refusal-less wall shapes (undispatched worker-created
+   * Studio runs; dependency-blocked repairs whose source error is a
+   * planner rejection), files each wall as ONE gap with its blocked
+   * work as dependents, enqueues the missing machinery as a PARIS
+   * build item, and re-tests landed walls against their dependents'
+   * real state — a gap closes only when the blocked work moves. */
+  machineryGaps?: (MachineryGapWatchSummary & { recorded: boolean }) | null;
   /** Studio backlog disposition (Dec 23, 2026): closes the historical
    * non-terminal studio_run_steps clusters with recorded reasons —
    * chat bookkeeping graphs, orphans under terminal runs,
@@ -119,7 +129,7 @@ export async function runAgentQueueDrain(
   const result: AgentQueueDrainResult = {
     lizzy: null, ellie: null, zora: null, unified: null, staleRecovered: null, feed: null,
     parisFeed: null, studioDisposition: null, studioSteps: null, errors: [],
-    queueWatch: null, credentialHealth: null,
+    queueWatch: null, credentialHealth: null, machineryGaps: null,
   };
 
   try {
@@ -220,6 +230,14 @@ export async function runAgentQueueDrain(
     result.credentialHealth = await recordCredentialHealth(db);
   } catch {
     result.credentialHealth = null;
+  }
+
+  try {
+    result.machineryGaps = await runMachineryGapWatch(db);
+  } catch {
+    // Same isolation as the watchdogs: a gap-watch failure is visible
+    // as a missing heartbeat on the next cycle, never a stranded drain.
+    result.machineryGaps = null;
   }
 
   return result;

@@ -1730,6 +1730,20 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
    if(retained.error)throw retained.error;
    if(!retained.data?.id)throw Error('PARIS_REPAIR_DISPOSITION_LOST_CAS');
   }
+  // Machinery-gap loop (owner doctrine, Dec 24, 2026): a dependency
+  // disposition whose source error is a machinery refusal — the
+  // source-reconciliation planner rejecting a revision shape — is not
+  // only this repair's wait; it is a wall holding every repair behind
+  // the same gate. File it as a machinery gap so the missing machinery
+  // itself becomes a build item. recordMachineryGap classifies first:
+  // a dependency error that is not a machinery wall files nothing.
+  // The filing must never strand the tick.
+  if(disposition==='dependency'){
+   try{
+    const {recordMachineryGap}=await import('@/lib/ai/paris/machinery-gaps');
+    await recordMachineryGap(db,{component:'planDraftSourceReconciliation',code:String(source.data.last_error??''),blockedWork:[{kind:'repair',id:candidate.id}]});
+   }catch{/* the gap loop is a safety net, never a tick dependency */}
+  }
   queueScan.courseEvidenceRejected++;
  }
  if(!pending)return {enabled:true,dispatched:0,reason:awaitingCurrentWorkflowEvidence?'CURRENT_WORKFLOW_EVIDENCE_PENDING':'NO_ELIGIBLE_REPAIR_IN_SCANNED_QUEUE',awaitingCurrentWorkflowEvidence,queueScan};

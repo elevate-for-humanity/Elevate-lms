@@ -111,7 +111,6 @@ export type PartnerProvider =
   | 'jri'
   | 'employindy'
   | 'nrf'
-  | 'milady'
   | null;
 
 export interface AttachedCourse {

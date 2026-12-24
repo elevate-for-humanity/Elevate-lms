@@ -55,11 +55,6 @@ const credentialPartners = [
     type: 'Certification Provider',
   },
   {
-    name: 'Milady',
-    description: 'Industry-standard curriculum and certification for cosmetology and beauty professionals.',
-    type: 'Curriculum Partner',
-  },
-  {
     name: 'National Retail Federation (NRF)',
     description: 'Customer service and retail industry certifications.',
     type: 'Certification Provider',

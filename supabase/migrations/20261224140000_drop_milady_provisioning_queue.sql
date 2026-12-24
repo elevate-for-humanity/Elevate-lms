@@ -1,0 +1,14 @@
+-- 20261224140000_drop_milady_provisioning_queue.sql
+-- Retire Milady (owner ruling, Dec 24, 2026): Elevate does not use Milady;
+-- beauty theory is delivered on Prestige Elevation's own curriculum in the
+-- Elevate LMS. The milady_provisioning_queue held 2 pending rows (Apr 2026)
+-- for one barber apprentice; Milady provisioning was
+-- never executed for him (program_enrollments.milady_enrolled_at NULL,
+-- applications.milady_status 'not_applicable', no external_course_access row),
+-- and his curriculum provisioning already lives in the owned path (active
+-- course_enrollments row in the Prestige Elevation Barber Curriculum under
+-- the Barber Apprenticeship program). The rows' full contents are preserved
+-- in ~/workspace/gate-train/milady-retirement-20261224.md before this drop.
+-- No live code reads or writes this table (verified on main, Dec 24, 2026);
+-- no inbound foreign keys, no dependent views.
+DROP TABLE IF EXISTS public.milady_provisioning_queue;

@@ -54,7 +54,7 @@ async function _POST(req: Request) {
     }
 
     // Update exam readiness on LMS theory completion
-    if (provider === 'Milady RISE' || provider === 'Elevate LMS') {
+    if (provider === 'Elevate LMS') {
       await supabase.from('exam_readiness').upsert({
         student_id: user.id,
         theory_complete: true,

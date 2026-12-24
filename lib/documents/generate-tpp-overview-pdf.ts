@@ -136,7 +136,7 @@ export async function generateTppOverviewPdf(): Promise<Uint8Array> {
    'individuals across Marion County and surrounding communities. Our model combines hands-on credential',
    'training, wraparound supportive services, and direct employer connections to achieve sustainable',
    'employment outcomes. We are an Indiana ETPL-listed provider, DOL Registered Apprenticeship Sponsor',
-   '(RAPIDS: 2025-IN-132301), ByBlack certified, Certiport CATC, CareerSafe OSHA provider, Milady partner,',
+   '(RAPIDS: 2025-IN-132301), ByBlack certified, Certiport CATC, CareerSafe OSHA provider,
    'NRF Rise Up provider, Job Ready Indy approved, WorkOne partner, and EmployIndy partner.',
   ].forEach((l, i) => t(l, ML + 10, y - 18 - i * 10.5, reg, 8, BLACK));
   y -= 100; y -= 6;
@@ -238,7 +238,6 @@ export async function generateTppOverviewPdf(): Promise<Uint8Array> {
     ['Certiport CATC',                        'Authorized Testing Center — administers Microsoft, CompTIA, Adobe, IC3, and QuickBooks exams.'],
     ['CareerSafe OSHA Provider',              'Authorized to deliver OSHA 10 and OSHA 30 safety training and issue OSHA cards.'],
     ['NRF Rise Up Provider',                  'National Retail Federation — authorized to deliver and certify Retail Industry Fundamentals, Customer Service & Sales, and Advanced Customer Service & Sales credentials.'],
-    ['Milady Partner',                        'Authorized Milady curriculum partner for Cosmetology, Esthetics, Barbering, and Nail Technology programs.'],
     ['ByBlack Certified',                     'Verified Black-owned business certification — ByBlack national registry.'],
 
     ['WIOA / WRG / JRI Approved',             'Approved provider under Workforce Innovation and Opportunity Act, Workforce Ready Grant, and Job Readiness Initiative.'],
@@ -299,7 +298,7 @@ export async function generateTppOverviewPdf(): Promise<Uint8Array> {
   y -= 4;
 
   subHdr('Founder Background');
-  para('Elizabeth Greene is a U.S. Army Veteran (Unit Supply Specialist, Honorably Discharged), IRS Enrolled Agent (EA) with active EFIN and PTIN, EPA 608 Certified Proctor, Indiana Substitute Teacher, Licensed Barber, DOL Registered Apprenticeship Sponsor, SAM.gov Registered Federal Government Contractor (CAGE: 0Q856), ByBlack Certified, EmployIndy Partner, WorkOne Partner, ETPL Provider, WIOA/WRG/JRI Approved, Job Ready Indy Partner, HSI Affiliate, CareerSafe OSHA Provider, Milady Partner, NRF Rise Up Provider, and Certiport CATC. She also operates Selfish Inc., a 501(c)(3) nonprofit providing VITA free tax preparation and community services to underserved Indianapolis residents. Her personal experience navigating workforce barriers as a veteran and community member directly informs Elevate\'s participant-centered program design.');
+  para('Elizabeth Greene is a U.S. Army Veteran (Unit Supply Specialist, Honorably Discharged), IRS Enrolled Agent (EA) with active EFIN and PTIN, EPA 608 Certified Proctor, Indiana Substitute Teacher, Licensed Barber, DOL Registered Apprenticeship Sponsor, SAM.gov Registered Federal Government Contractor (CAGE: 0Q856), ByBlack Certified, EmployIndy Partner, WorkOne Partner, ETPL Provider, WIOA/WRG/JRI Approved, Job Ready Indy Partner, HSI Affiliate, CareerSafe OSHA Provider, NRF Rise Up Provider, and Certiport CATC. She also operates Selfish Inc., a 501(c)(3) nonprofit providing VITA free tax preparation and community services to underserved Indianapolis residents. Her personal experience navigating workforce barriers as a veteran and community member directly informs Elevate\'s participant-centered program design.');
   y -= 4;
 
   subHdr('SNAP E&T Participants Served — Annual Projection (150 Participants)');
@@ -783,7 +782,7 @@ export async function generateTppOverviewPdf(): Promise<Uint8Array> {
       benefits: '$16,500',
       total: '$126,500',
       fte: '1.0',
-      bio: 'U.S. Army Veteran (Unit Supply Specialist). IRS Enrolled Agent (EA), EFIN and PTIN holder. Licensed Barber. Indiana Substitute Teacher. EPA 608 Certified Proctor. SAM.gov Registered Federal Government Contractor (CAGE: 0Q856). ByBlack Certified. DOL Registered Apprenticeship Sponsor. ETPL Provider. WIOA/WRG/JRI Approved. WorkOne Partner. EmployIndy Partner. Job Ready Indy Partner. HSI Affiliate. CareerSafe OSHA Provider. Milady Partner. NRF Rise Up Provider. Certiport CATC. Also operates Selfish Inc., a 501(c)(3) nonprofit providing VITA free tax preparation and community services.',
+      bio: 'U.S. Army Veteran (Unit Supply Specialist). IRS Enrolled Agent (EA), EFIN and PTIN holder. Licensed Barber. Indiana Substitute Teacher. EPA 608 Certified Proctor. SAM.gov Registered Federal Government Contractor (CAGE: 0Q856). ByBlack Certified. DOL Registered Apprenticeship Sponsor. ETPL Provider. WIOA/WRG/JRI Approved. WorkOne Partner. EmployIndy Partner. Job Ready Indy Partner. HSI Affiliate. CareerSafe OSHA Provider. NRF Rise Up Provider. Certiport CATC. Also operates Selfish Inc., a 501(c)(3) nonprofit providing VITA free tax preparation and community services.',
       responsibilities: 'Overall organizational leadership, FSSA/WIOA/EmployIndy relationship management, program strategy, compliance oversight, authorized representative for all state and federal contracts, SNAP E&T case management, participant enrollment documentation, Indiana Career Connect data entry, supportive services disbursement, quarterly performance reporting.',
     },
     {
@@ -794,7 +793,7 @@ export async function generateTppOverviewPdf(): Promise<Uint8Array> {
       total: '$78,200',
       fte: '1.0',
       bio: `Multi-licensed beauty professional holding Indiana Nail Technician License, Nail Instructor License, and Esthetician License. Oversees the nail program at Textures Institute of Cosmetology. Manages enrollment operations for ${PLATFORM_DEFAULTS.orgName}.`,
-      responsibilities: 'Manages all student enrollment processes, admissions intake, and enrollment documentation. Oversees all beauty industry programs: Cosmetology Apprenticeship, Nail Technician Apprenticeship, Esthetician, Barber Apprenticeship, and Beauty Career Educator. Coordinates with Textures Institute of Cosmetology and all beauty program holder partners. Manages Milady curriculum delivery and licensing exam preparation.',
+      responsibilities: 'Manages all student enrollment processes, admissions intake, and enrollment documentation. Oversees all beauty industry programs: Cosmetology Apprenticeship, Nail Technician Apprenticeship, Esthetician, Barber Apprenticeship, and Beauty Career Educator. Coordinates with Textures Institute of Cosmetology and all beauty program holder partners. Manages Prestige Elevation curriculum delivery and licensing exam preparation.',
     },
     {
       name: 'Dr. Carlina Wilkes',
@@ -993,7 +992,6 @@ export async function generateTppOverviewPdf(): Promise<Uint8Array> {
     ['Certiport CATC',                        'Active. Authorized Testing Center — Microsoft, CompTIA, Adobe, IC3, QuickBooks, NRF Rise Up exams administered on-site.'],
     ['CareerSafe OSHA Provider',              'Active. Authorized to deliver OSHA 10 and OSHA 30 and issue OSHA cards.'],
     ['NRF Rise Up Provider',                  'Active. Authorized to deliver and certify Retail Industry Fundamentals, Customer Service & Sales, and Advanced Customer Service & Sales.'],
-    ['Milady Partner',                        'Active. Authorized Milady curriculum partner for Cosmetology, Esthetics, Barbering, and Nail Technology.'],
     ['ByBlack Certified',                     'Active. Verified Black-owned business — ByBlack national registry.'],
 
     ['WIOA / WRG / JRI Approved',             'Active. Approved provider under Workforce Innovation and Opportunity Act, Workforce Ready Grant, and Job Readiness Initiative.'],
@@ -1199,7 +1197,6 @@ export async function generateTppOverviewPdf(): Promise<Uint8Array> {
     ['Certiport exam fees (CompTIA A+, IC3) — avg $200',    '$200 × 35 IT participants',       7000],
     ['EPA 608 exam fees — $20/participant',                  '$20 × 30 HVAC participants',       600],
     ['CDL road test & range fees',                          '$400 × 15 CDL participants',       6000],
-    ['Milady curriculum licensing (cosmetology/barbering)', '$400/year license',                 400],
     ['CareerSafe OSHA 10 course licenses',                  '$10/participant × 150',            1500],
     ['Clinical supply kits — CNA/Phlebotomy',               '$120 × 30 participants',           3600],
     ['HVAC tool kits (loaned to participants)',              '$350 × 15 participants',           5250],

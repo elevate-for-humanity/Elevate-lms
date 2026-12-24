@@ -282,7 +282,6 @@ export async function sendWelcomeEmail(params: {
   name: string;
   programName: string;
   dashboardUrl: string;
-  includesMilady?: boolean; // kept for call-site compatibility — ignored
 }) {
   const lmsSection = `
             <div style="background: #eff6ff; border: 1px solid #bfdbfe; padding: 20px; border-radius: 8px; margin: 20px 0;">

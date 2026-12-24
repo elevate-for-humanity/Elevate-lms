@@ -77,6 +77,12 @@ class FakeQuery implements PromiseLike<{ data: any; error: any }> {
     return this;
   }
 
+  not(column: string, _operator: string, value: unknown): this {
+    this.tags.push(`not:${column}`);
+    this.filters.push((row) => (resolveColumn(row, column) ?? null) !== value);
+    return this;
+  }
+
   in(column: string, values: unknown[]): this {
     this.tags.push(`in:${column}`);
     this.filters.push((row) => values.includes(resolveColumn(row, column)));

@@ -16,6 +16,9 @@ import { getPublicOrigin } from '@/lib/routing/public-origin';
 const STORE_ORIGIN = 'https://store.elevateforhumanity.org';
 import { recordStoreOrderFailure } from '@/lib/store/finalize-paypal-store-order';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
+import { enforceInvictaCartAgreement } from '@/lib/invicta/checkout-gate';
+import { invictaAgreementReference } from '@/lib/invicta/agreement';
+import { INVICTA_REFUND_POLICY_URL } from '@/lib/invicta/refund-policy';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -36,6 +39,7 @@ type CartProduct = {
   requires_shipping: boolean | null;
   track_inventory: boolean | null;
   inventory_quantity: number | null;
+  metadata?: Record<string, unknown> | null;
 };
 
 type CartRow = {
@@ -150,7 +154,7 @@ export async function POST(request: NextRequest) {
     const { data: resolvedProducts, error: productError } = await db
       .from('products')
       .select(
-        'id, slug, name, description, price, price_cents, currency, type, billing_type, recurring_interval, requires_approval, is_active, requires_shipping, track_inventory, inventory_quantity',
+        'id, slug, name, description, price, price_cents, currency, type, billing_type, recurring_interval, requires_approval, is_active, requires_shipping, track_inventory, inventory_quantity, metadata',
       )
       .in('slug', requestedSlugs);
 
@@ -186,7 +190,7 @@ export async function POST(request: NextRequest) {
       .select(
         `id, quantity, updated_at, product:products(
           id, slug, name, description, price, price_cents, currency, type, billing_type, recurring_interval, requires_approval,
-          is_active, requires_shipping, track_inventory, inventory_quantity
+          is_active, requires_shipping, track_inventory, inventory_quantity, metadata
         )`,
       )
       .eq('user_id', user?.id)
@@ -232,6 +236,29 @@ export async function POST(request: NextRequest) {
         { status: 409 },
       );
     }
+  }
+
+  // Invicta items (plans and credit packs) are delivered to an account
+  // wallet/subscription and require a recorded Invicta User Agreement
+  // acceptance before any payment session exists. Carts without Invicta
+  // items pass through untouched.
+  const invictaGate = await enforceInvictaCartAgreement(db, {
+    user: user ? { id: user.id, email: user.email } : null,
+    products: cart.map((row) => row.product ?? {}),
+    agreementAccepted: requestBody?.agreementAccepted,
+    signerName: typeof requestBody?.signerName === 'string' ? requestBody.signerName : null,
+    headers: request.headers,
+  });
+  if (!invictaGate.ok) {
+    return NextResponse.json(
+      {
+        error: invictaGate.error,
+        ...(invictaGate.status === 400
+          ? { ...invictaAgreementReference(), refundPolicyUrl: INVICTA_REFUND_POLICY_URL }
+          : {}),
+      },
+      { status: invictaGate.status },
+    );
   }
 
   const requiresShipping = cart.some(row => row.product && requiresCartShipping(row.product));
@@ -397,6 +424,9 @@ export async function POST(request: NextRequest) {
           orderId: pendingOrder.id,
           provider: 'paypal',
           confirmationUrl,
+          ...(invictaGate.hasInvictaItems
+            ? { ...invictaAgreementReference(), refundPolicyUrl: INVICTA_REFUND_POLICY_URL }
+            : {}),
         });
       }
       return NextResponse.redirect(paypal.approveUrl, 303);

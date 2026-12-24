@@ -5,6 +5,7 @@ import { logger } from '@/lib/logger';
 import { sendStoreOrderReceipt } from './order-receipt';
 import { recordStoreUsageEvent } from './usage-tracking';
 import type { PayPalCaptureSummary } from './paypal-checkout';
+import { fulfillInvictaStoreOrderItems } from '@/lib/invicta/fulfillment';
 
 type OrderSnapshotItem = {
   product_id: string;
@@ -84,6 +85,21 @@ async function grantPayPalStoreEntitlements(
       metadata: { order_id: order.id, product_id: item.product_id },
     });
   }
+  // Invicta items deliver to the credit wallet / app subscription, not to
+  // user_entitlements: credit packs grant ledger-backed credits and plan
+  // products activate the subscription with its monthly allowance. The
+  // grants are keyed by this order, so the idempotent re-grant path above
+  // (already-paid retries) heals a failed grant instead of double-granting.
+  const invictaFailures = await fulfillInvictaStoreOrderItems(db, {
+    userId: order.user_id,
+    orderId: order.id,
+    items: order.items.map((item) => ({
+      product_id: item.product_id,
+      slug: item.slug,
+      quantity: item.quantity,
+    })),
+  });
+  failures.push(...invictaFailures);
   return failures;
 }
 

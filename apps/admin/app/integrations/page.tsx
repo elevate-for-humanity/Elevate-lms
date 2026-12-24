@@ -114,17 +114,6 @@ const INTEGRATIONS: Integration[] = [
     docsUrl: 'https://app.sendgrid.com/settings/api_keys',
   },
   {
-    name: 'Stripe',
-    slug: 'stripe',
-    description:
-      'Payment processing for licensing, course purchases, and subscription billing. Eligible payment methods are selected dynamically from the live Stripe payment configuration.',
-    icon: CreditCard,
-    category: 'payments',
-    envVars: ['STRIPE_SECRET_KEY', 'NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY', 'STRIPE_WEBHOOK_SECRET'],
-    status: 'not_configured',
-    docsUrl: 'https://dashboard.stripe.com/apikeys',
-  },
-  {
     name: 'Affirm',
     slug: 'affirm',
     description:

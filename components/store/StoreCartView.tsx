@@ -24,6 +24,8 @@ import {
   isIndividualAppCartProduct,
   parseIndividualAppCartProduct,
 } from '@/lib/store/resolve-cart-add';
+import { INVICTA_PURCHASE_DISCLOSURE, INVICTA_REFUND_POLICY_URL } from '@/lib/invicta/refund-policy';
+import { INVICTA_USER_AGREEMENT_URL } from '@/lib/invicta/user-agreement';
 
 const shippingReturnKey = 'elevate-store-shipping-return';
 
@@ -43,6 +45,11 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
   const [buyerName, setBuyerName] = useState('');
   const [buyerEmail, setBuyerEmail] = useState('');
   const paymentProvider = 'paypal' as const;
+  const [agreementAccepted, setAgreementAccepted] = useState(false);
+  // Invicta items (plan subscriptions and credit packs) are delivered to an
+  // account and require the Invicta User Agreement at purchase time; the
+  // server re-validates from the product catalog before payment.
+  const hasInvictaItems = cart.items.some((item) => item.product.slug.startsWith('invicta-'));
   const [address, setAddress] = useState({ address: '', city: '', state: '', zip_code: '' });
   const showShipping = needsAddress || cart.items.some(item => item.product.digital === false);
   const addedParam = useRef<string | null>(null);
@@ -80,6 +87,10 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
 
   const checkout = async () => {
     if (!cart.items.length) return;
+    if (hasInvictaItems && !agreementAccepted) {
+      setMessage('Accept the Invicta User Agreement below to buy Invicta. Invicta purchases are non-refundable.');
+      return;
+    }
     const redirectToLogin = () => {
       window.location.href = storeSignInHref('/store/cart');
     };
@@ -121,6 +132,7 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           items,
+          ...(hasInvictaItems ? { agreementAccepted: true } : {}),
           ...(shippingAddress ? { shippingAddress } : {}),
           ...(buyerName.trim() || buyerEmail.trim()
             ? { buyerName: buyerName.trim(), buyerEmail: buyerEmail.trim() }
@@ -301,6 +313,32 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
                 installments, or BNPL are available.
               </p>
             </div>
+            {hasInvictaItems && (
+              <div className="mt-4 rounded-xl border border-slate-200 bg-white p-3 text-xs leading-5 text-slate-600">
+                <p className="font-bold text-slate-800">Invicta purchase terms</p>
+                <p className="mt-1">{INVICTA_PURCHASE_DISCLOSURE}</p>
+                <label className="mt-3 flex items-start gap-2 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={agreementAccepted}
+                    onChange={(event) => setAgreementAccepted(event.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    I agree to the{' '}
+                    <Link href={INVICTA_USER_AGREEMENT_URL} className="font-semibold underline" target="_blank">
+                      Invicta User Agreement
+                    </Link>{' '}
+                    and the{' '}
+                    <Link href={INVICTA_REFUND_POLICY_URL} className="font-semibold underline" target="_blank">
+                      Invicta Refund Policy
+                    </Link>
+                    . Invicta items are delivered to my account, so I must be signed in to
+                    check out.
+                  </span>
+                </label>
+              </div>
+            )}
             <button
               onClick={checkout}
               disabled={checkingOut}

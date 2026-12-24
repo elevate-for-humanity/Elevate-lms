@@ -34,6 +34,7 @@ import {
   verifyCanonicalStudioStep,
 } from '@/lib/devstudio/studio-run';
 import { restoreCheckpointGraph } from '@/lib/devstudio/studio-checkpoint-snapshot';
+import { authorizeInvictaStudioJob } from '@/lib/invicta/job-gate';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -265,6 +266,20 @@ export async function POST(req: NextRequest) {
       let plan: Plan | null = null;
       let canonicalRun: Awaited<ReturnType<typeof ensureCanonicalStudioRun>> | null = null;
       try {
+        // Invicta metering gate: a NEW studio job is created only for an
+        // entitled caller (active subscription or unexpired trial — an
+        // expired trial is shut off here) and its credit cost is debited
+        // through the ledger before any work runs. Resuming an existing
+        // plan is not a new job and is never re-charged. Platform admins
+        // bypass metering inside the gate.
+        if (!resumePlanId) {
+          const gate = await authorizeInvictaStudioJob(db, auth.id);
+          if (!gate.allowed) {
+            write(`${FAIL} ${gate.error}`);
+            write('', { checkpoint: { planId: '', taskId: '', status: 'failed' } });
+            return;
+          }
+        }
         const saved = resumePlanId ? await loadPlan(db, resumePlanId, auth.id, tenantId) : null;
         plan = saved?.plan ?? null;
         if (resumePlanId && !plan) {

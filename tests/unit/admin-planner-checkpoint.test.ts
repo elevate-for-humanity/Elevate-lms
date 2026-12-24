@@ -29,6 +29,10 @@ beforeEach(() => {
   mocks.taskStatus = 'completed'; mocks.taskError = null; mocks.attempts = 1; mocks.retry.mockReset(); mocks.sync.mockReset();
   mocks.prepare.mockImplementation(() => ({ id: 'plan', goal: 'Audit the Course Builder', status: 'pending', created_at: '', steps: [{ id: 's1', order: 1, title: 'Health', command: 'Check health', status: 'pending' }] }));
   mocks.admin.mockResolvedValue({ from: (table: string) => {
+    // The route's actor is a platform admin (apiRequireDevStudio above);
+    // the Invicta job gate reads the same fact from the profiles row and
+    // bypasses metering for admins, so the planner flow is unmetered here.
+    if (table === 'profiles') return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { role: 'admin' }, error: null }) }) }) };
     if (table === 'studio_runs') return { update: (value: unknown) => { mocks.runUpdate(value); return { eq: async () => ({ error: null }) }; } };
     if (table === 'ai_tasks') {
       const lookup = {

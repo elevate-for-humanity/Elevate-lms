@@ -542,6 +542,22 @@ export async function fulfillPaidBillingInvoice(
         : await db.from('user_entitlements').insert({ user_id: payload.user_id, product_id: payload.product_id, ...values });
       if (saved.error) throw new Error(saved.error.message);
     }
+    // Invicta plan renewals also extend the buyer's app subscription and
+    // grant the new month's credit allowance, keyed by this renewal
+    // invoice so a retried delivery never extends or grants twice.
+    if (payload.user_id && typeof payload.slug === 'string' && payload.slug.startsWith('invicta-')) {
+      const { getInvictaPlan } = await import('@/lib/invicta/plans');
+      const { activateInvictaSubscription } = await import('@/lib/invicta/fulfillment');
+      const plan = await getInvictaPlan(db, payload.slug);
+      if (plan) {
+        await activateInvictaSubscription(db, {
+          userId: payload.user_id,
+          planSlug: plan.slug,
+          periodStart: new Date(job.paid_at),
+          fulfillmentKey: `invicta-renewal:${job.billing_invoice_id}`,
+        });
+      }
+    }
     return;
   }
 

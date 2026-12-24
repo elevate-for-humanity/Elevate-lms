@@ -26,6 +26,12 @@ import {
   recordCheckoutAttemptOutcome,
   recordCheckoutAttemptStart,
 } from '@/lib/store/checkout-attempts';
+import { extractRequestMetadata } from '@/lib/legal/recordAgreementAcceptance';
+import {
+  invictaAgreementReference,
+  recordInvictaAgreementAcceptance,
+} from '@/lib/invicta/agreement';
+import { INVICTA_REFUND_POLICY_URL } from '@/lib/invicta/refund-policy';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -89,6 +95,30 @@ export async function POST(request: NextRequest) {
   }
 
   const admin = await requireAdminClient();
+  // A buyer who accepted the Invicta User Agreement in this checkout has
+  // that acceptance recorded through the clickwrap ledger before payment;
+  // the agreement + refund policy references ride every response below so
+  // the purchase surface can show them at purchase time.
+  if (body.agreementAccepted === true) {
+    const { ipAddress, userAgent } = extractRequestMetadata(request.headers);
+    const acceptance = await recordInvictaAgreementAcceptance(admin, {
+      userId: user.id,
+      userEmail: user.email,
+      userRole: 'customer',
+      signerName:
+        (typeof body.signerName === 'string' && body.signerName.trim()) ||
+        String(user.user_metadata?.full_name || user.email.split('@')[0]),
+      ipAddress,
+      userAgent,
+      context: 'platform_checkout',
+    });
+    if (!acceptance.success) {
+      return NextResponse.json(
+        { error: 'Your agreement acceptance could not be recorded. No payment was started.' },
+        { status: 500 },
+      );
+    }
+  }
   // From here the attempt is on record: every exit below (readiness,
   // workspace setup, billing authority, provider failure, success) writes
   // its outcome, so a Subscribe click can no longer vanish without a trace.
@@ -248,6 +278,8 @@ export async function POST(request: NextRequest) {
       providerSessionId: payment.providerSessionId,
       provider: 'paypal',
       amountCents: payment.totalCents,
+      ...invictaAgreementReference(),
+      refundPolicyUrl: INVICTA_REFUND_POLICY_URL,
     });
   } catch (error) {
     await recordCheckoutAttemptOutcome(admin, attemptRowId, 'failed', {

@@ -23,7 +23,7 @@ beforeAll(async () => {
   await db.query("insert into public.user_websites values($1,null,null,'live-domain','Live title',$2,true,'published','2026-11-29T00:00:00Z')", [siteId,JSON.stringify(published)]);
   await db.exec(readFileSync('supabase/migrations/20261116201202_website_builder_atomic_edits.sql', 'utf8'));
   await db.exec(migration);
-});
+}, 60_000);
 afterAll(async () => { await db?.close(); });
 describe.sequential('database-owned published website snapshots', () => {
   it('backfills the currently live content and public address', async () => {

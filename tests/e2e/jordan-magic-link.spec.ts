@@ -42,14 +42,18 @@ async function waitForLmsReady(page: Page): Promise<boolean> {
   return false;
 }
 
-async function gotoWithRestartTolerance(page: Page, url: string) {
+async function gotoWithRestartTolerance(
+  page: Page,
+  url: string,
+  waitUntil: 'domcontentloaded' | 'networkidle' = 'domcontentloaded',
+) {
   try {
-    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    return await page.goto(url, { waitUntil });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (!NAVIGATION_TRANSIENT_MESSAGE.test(message)) throw error;
     if (!(await waitForLmsReady(page))) throw error;
-    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    return await page.goto(url, { waitUntil });
   }
 }
 
@@ -101,26 +105,26 @@ test.describe('Disposable learner — magic-link student portal access', () => {
   });
 
   test('3. /learner/dashboard is accessible without redirect to /unauthorized', async ({ page }) => {
-    await page.goto(`${BASE}/learner/dashboard`, { waitUntil: 'domcontentloaded' });
+    await gotoWithRestartTolerance(page, `${BASE}/learner/dashboard`);
     expect(page.url()).not.toContain('/unauthorized');
     expect(page.url()).not.toContain('/login');
   });
 
   test('4. /learner/dashboard renders student content', async ({ page }) => {
-    await page.goto(`${BASE}/learner/dashboard`, { waitUntil: 'domcontentloaded' });
+    await gotoWithRestartTolerance(page, `${BASE}/learner/dashboard`);
     const body = await page.locator('body').textContent();
     expect(/dashboard|course|program|welcome|progress|enrollment|barber/i.test(body ?? ''))
       .toBe(true);
   });
 
   test('5. /lms/courses is accessible (no 5xx, no /unauthorized)', async ({ page }) => {
-    const res = await page.goto(`${BASE}/lms/courses`, { waitUntil: 'domcontentloaded' });
+    const res = await gotoWithRestartTolerance(page, `${BASE}/lms/courses`);
     expect(res?.status() ?? 200).toBeLessThan(500);
     expect(page.url()).not.toContain('/unauthorized');
   });
 
   test('6. /lms/programs is accessible (no 5xx, no /unauthorized)', async ({ page }) => {
-    const res = await page.goto(`${BASE}/lms/programs`, { waitUntil: 'domcontentloaded' });
+    const res = await gotoWithRestartTolerance(page, `${BASE}/lms/programs`);
     expect(res?.status() ?? 200).toBeLessThan(500);
     expect(page.url()).not.toContain('/unauthorized');
   });
@@ -130,7 +134,7 @@ test.describe('Disposable learner — magic-link student portal access', () => {
     page.on('response', res => {
       if (res.status() === 307 || res.status() === 302) redirectCount++;
     });
-    await page.goto(`${BASE}/lms/courses`, { waitUntil: 'networkidle' });
+    await gotoWithRestartTolerance(page, `${BASE}/lms/courses`, 'networkidle');
     expect(redirectCount, 'Redirect loop detected').toBeLessThan(5);
   });
 

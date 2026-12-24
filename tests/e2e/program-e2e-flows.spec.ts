@@ -14,15 +14,27 @@
 
 import { test, expect } from '@playwright/test';
 import { peerOrigin } from './helpers/app-origins';
+import { getWithRestartTolerance, gotoWithRetry } from '../helpers';
 
 const BASE = process.env.APP_URL?.replace(/\/+$/, '') || peerOrigin('marketing');
 const LMS = peerOrigin('lms');
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
+// Navigations and API GETs in this spec go through the shared
+// restart-tolerance helpers (tests/helpers.ts): this spec's 75 cases run
+// in the desktop shard where the marketing dev server's heap-threshold
+// restart lands late (playwright.config.ts, DEV_SERVER_HEAP_MB), and
+// bare gotos/GETs refused mid-restart failed tests before any assertion
+// — the failure mode documented across public-site.spec.ts and
+// program-holder.spec.ts. Only restart-transient transport errors earn
+// a wait-and-retry, after the origin answers /api/version again; every
+// assertion runs on the final response unchanged, and POST submissions
+// are never replayed.
+
 /** Assert a page loads without a server error (not 404 or 5xx). */
 async function expectPageOk(page: any, path: string) {
-  const res = await page.goto(`${BASE}${path}`);
+  const res = await gotoWithRetry(page, `${BASE}${path}`);
   const status = res?.status() ?? 200;
   expect(status, `${path} returned ${status}`).not.toBe(404);
   expect(status, `${path} server error`).toBeLessThan(500);
@@ -30,7 +42,7 @@ async function expectPageOk(page: any, path: string) {
 
 /** Assert an auth-gated page either renders content or redirects to /login. */
 async function expectAuthGated(page: any, path: string) {
-  await page.goto(`${BASE}${path}`);
+  await gotoWithRetry(page, `${BASE}${path}`);
   const url = page.url();
   const isOnLoginOrPage = url.includes('/login') || url.includes(path) || url.includes('/signin');
   expect(isOnLoginOrPage, `${path} should redirect to login or render — got ${url}`).toBe(true);
@@ -98,9 +110,16 @@ test.describe('Barber Apprenticeship — student flow', () => {
     await expect(page.locator('h1, h2').first()).toBeVisible();
   });
 
-  test('orientation page renders', async ({ page }) => {
-    await expectPageOk(page, '/programs/barber-apprenticeship/orientation');
-    await expect(page.locator('h1, h2').first()).toBeVisible();
+  test('orientation page is auth-gated', async ({ page }) => {
+    // The orientation route is apprentice-only: its page and layout both
+    // resolve the verified user and redirect anonymous visitors to
+    // /login, so a signed-out visitor never sees the orientation heading
+    // — the old assertion raced the login chain instead (marketing
+    // /login redirects cross-app to the LMS login, whose loading
+    // fallback renders no heading; shard 3/4 of run 51430129495 failed
+    // here with the response already OK). The contract for a signed-out
+    // visitor is the guard itself, as the payment-setup tests below pin.
+    await expectAuthGated(page, '/programs/barber-apprenticeship/orientation');
   });
 
   test('payment-setup page is auth-gated or renders payment form', async ({ page }) => {
@@ -112,7 +131,7 @@ test.describe('Barber Apprenticeship — student flow', () => {
   });
 
   test('enrollment status requires the owning learner session', async ({ page }) => {
-    await page.goto(`${BASE}/programs/barber-apprenticeship/enrollment-success`);
+    await gotoWithRetry(page, `${BASE}/programs/barber-apprenticeship/enrollment-success`);
     await page.waitForURL(/\/login\?/);
     const destination = new URL(page.url()).searchParams.get('redirect');
     expect(destination).toBe('/programs/barber-apprenticeship/enrollment-success');
@@ -133,7 +152,7 @@ test.describe('Beauty apprenticeships — canonical checkout handoff', () => {
 
   for (const { slug, label } of programs) {
     test(`${label} application preserves the paid-enrollment boundary`, async ({ page, request }) => {
-      const response = await page.goto(`${BASE}/programs/${slug}/apply`);
+      const response = await gotoWithRetry(page, `${BASE}/programs/${slug}/apply`);
       expect(response?.status() ?? 200).toBeLessThan(500);
 
       const enrollmentLink = page.getByRole('link', { name: /start enrollment application/i });
@@ -150,7 +169,7 @@ test.describe('Beauty apprenticeships — canonical checkout handoff', () => {
         enrollmentLink.click(),
       ]);
 
-      const pricing = await request.get(`${BASE}/api/programs/pricing?slug=${slug}`, {
+      const pricing = await getWithRestartTolerance(request, `${BASE}/api/programs/pricing?slug=${slug}`, {
         failOnStatusCode: false,
       });
       expect(pricing.status(), `${slug} pricing endpoint`).toBe(200);
@@ -162,42 +181,79 @@ test.describe('Beauty apprenticeships — canonical checkout handoff', () => {
 });
 
 
-test.describe('Beauty apprenticeship deposits — SSR, hydration and safe handoff', () => {
+test.describe('Beauty apprenticeship program pages — published pricing and full-payment handoff', () => {
+  // Since PR #3420 the public program pages offer exactly one payment
+  // action: pay the published tuition in full through PayPal. The deposit
+  // choice lives in the enrollment flow itself (the /enroll page's
+  // deposit calculator and funding gate), where the applicant's funding
+  // path is known — deposits are only asked of self-pay applicants. The
+  // unit suites barber-public-entry-consistency,
+  // public-installment-selection and
+  // program-payment-application-handoff-contract pin that behavior; the
+  // previous version of this describe still asserted the removed public
+  // deposit calculator and failed on all four program pages in run
+  // 51430129495 (shard 3/4, job 158920593454). Deposit coverage itself
+  // lives on the enroll page (canonical-application-flow.spec.ts). What
+  // this describe pins now: the canonical pricing contract, the
+  // server-rendered card's agreement with it, checkout staying locked
+  // until live pricing confirms, and the full-payment handoff.
   const programs = [
     { slug: 'barber-apprenticeship', tuition: 498000 },
     { slug: 'cosmetology-apprenticeship', tuition: 600000 },
     { slug: 'esthetician-apprenticeship', tuition: 600000 },
     { slug: 'nail-technician-apprenticeship', tuition: 600000 },
   ];
+  // Mirrors the calculator's own fmt (components/programs/
+  // PaymentPlanCalculator.tsx): whole dollars render without decimals.
+  const formatUSD = (cents: number) =>
+    new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    }).format(cents / 100);
 
   for (const { slug, tuition } of programs) {
-    test(`${slug}: the initial HTML and live calculator both agree with invoice pricing`, async ({ browser, page, request }) => {
+    test(`${slug}: the server-rendered card and the live calculator agree with canonical pricing`, async ({ browser, page, request }) => {
       const url = `${BASE}/programs/${slug}`;
-      const pricing = await request.get(`${BASE}/api/programs/pricing?slug=${slug}`);
+      const pricing = await getWithRestartTolerance(request, `${BASE}/api/programs/pricing?slug=${slug}`);
       expect(pricing.ok()).toBe(true);
       const actualPricing = await pricing.json();
       expect(actualPricing.program_slug).toBe(slug);
       expect(actualPricing.source).toBe('programs');
       expect(actualPricing.tuition_cents).toBe(tuition);
+      // The deposit terms stay in the canonical pricing contract because
+      // the enrollment flow's invoice path consumes them; they are not
+      // offered on the public program page.
       expect(actualPricing.deposit_min_cents).toBe(60000);
       expect(actualPricing.deposit_default_cents).toBe(60000);
 
-      // Next can stream SSR HTML in a hidden segment and reveal it using
-      // an inline script before the client bundle hydrates. A no-JS role
-      // lookup excludes that segment even though the server sent its input.
+      // Server-rendered agreement: the self-pay card is in the initial
+      // HTML with the published tuition, before any client code runs,
+      // and it carries no deposit calculator. Next streams SSR segments
+      // hidden and reveals them with an inline script, so in the no-JS
+      // context the card is attached but not yet visible — assert its
+      // presence and exact text here, and its visibility in the
+      // scripts-blocked context below (the distinction the previous
+      // version of this describe documented for the deposit input).
       const noScript = await browser.newContext({ javaScriptEnabled: false, serviceWorkers: 'block' });
       try {
         const ssrPage = await noScript.newPage();
-        const response = await ssrPage.goto(url, { waitUntil: 'domcontentloaded' });
+        const response = await gotoWithRetry(ssrPage, url);
         expect(response?.ok()).toBe(true);
-        await expect(ssrPage.getByLabel('Down payment calculator', { exact: true })).toHaveValue('600');
-        await expect(ssrPage.getByText('Due today:', { exact: false })).toContainText(/\$600(?:\.00)?$/);
+        await expect(ssrPage.getByText(`Published tuition: ${formatUSD(tuition)}`, { exact: false })).toHaveText(`Published tuition: ${formatUSD(tuition)}`);
+        // Role queries cannot see the unrevealed streamed segment (it is
+        // outside the accessibility tree until the reveal script runs),
+        // so the button's server-rendered presence is asserted at DOM
+        // level here and by role in the scripts-blocked context below.
+        await expect(ssrPage.locator('button', { hasText: 'Pay in full' })).toHaveCount(1);
+        await expect(ssrPage.getByText('Down payment calculator')).toHaveCount(0);
       } finally {
         await noScript.close();
       }
 
-      // Separately require the streamed server UI to be visible and accessible
-      // before hydration. Allow inline stream-reveal scripts, but block every
+      // Separately require the streamed server UI to be visible before
+      // hydration. Allow inline stream-reveal scripts, but block every
       // external script, including all Next client/hydration bundles.
       const preHydration = await browser.newContext({ serviceWorkers: 'block' });
       let blockedNextScripts = 0;
@@ -208,21 +264,18 @@ test.describe('Beauty apprenticeship deposits — SSR, hydration and safe handof
       });
       try {
         const ssrPage = await preHydration.newPage();
-        const response = await ssrPage.goto(url, { waitUntil: 'domcontentloaded' });
+        const response = await gotoWithRetry(ssrPage, url);
         expect(response?.ok()).toBe(true);
-        const input = ssrPage.getByRole('spinbutton', { name: 'Down payment calculator' });
-        const due = ssrPage.getByText('Due today:', { exact: false });
-        await expect(input).toBeVisible();
-        await expect(input).toHaveValue('600');
-        await expect(due).toBeVisible();
-        await expect(due).toContainText(/\$600(?:\.00)?$/);
+        await expect(ssrPage.getByText(`Published tuition: ${formatUSD(tuition)}`, { exact: false })).toBeVisible();
+        await expect(ssrPage.getByRole('button', { name: /Pay in full/ })).toBeVisible();
         expect(blockedNextScripts, 'Next hydration bundles must be intercepted').toBeGreaterThan(0);
       } finally {
         await preHydration.close();
       }
 
-      // Hold the actual pricing response until the hydrated input has been edited.
-      // The client must never replace the applicant's valid explicit selection.
+      // Live agreement: checkout stays locked until the live pricing
+      // fetch confirms, and the displayed tuition then follows the API —
+      // proven by answering with a perturbed tuition.
       let releasePricing: () => void = () => {};
       const pendingPricing = new Promise<void>(resolve => { releasePricing = resolve; });
       await page.route('**/api/programs/pricing?slug=*', async route => {
@@ -231,62 +284,45 @@ test.describe('Beauty apprenticeship deposits — SSR, hydration and safe handof
       });
       try {
         const pricingRequested = page.waitForRequest(r => new URL(r.url()).pathname === '/api/programs/pricing');
-        await page.goto(url, { waitUntil: 'domcontentloaded' });
+        await gotoWithRetry(page, url);
         await pricingRequested;
-        const input = page.getByRole('spinbutton', { name: 'Down payment calculator' });
-        const due = page.getByText('Due today:', { exact: false });
-        await expect(input).toHaveValue('600');
-        await input.fill('900.25');
-        await expect(due).toContainText('$900.25');
-        await expect(page.getByRole('button', { name: /Pay in full/ })).toBeDisabled();
-        await expect(page.getByRole('button', { name: /Deposit \+ payment plan/ })).toBeDisabled();
+        const payInFull = page.getByRole('button', { name: /Pay in full/ });
+        await expect(payInFull).toBeDisabled();
+        await expect(page.getByText('Confirming current tuition before checkout.', { exact: false })).toBeVisible();
+        await expect(page.getByRole('spinbutton', { name: 'Down payment calculator' })).toHaveCount(0);
         const pricingResponse = page.waitForResponse(r => new URL(r.url()).pathname === '/api/programs/pricing');
         releasePricing();
         await pricingResponse;
-        const refreshedBalance = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format((tuition + 10000 - 90025) / 100);
-        await expect(page.getByText('Remaining tuition:', { exact: false })).toContainText(refreshedBalance);
-        await expect(page.getByRole('button', { name: /Deposit \+ payment plan/ })).toBeEnabled();
-        await expect(input).toHaveValue('900.25');
-        await expect(due).toContainText('$900.25');
-
-        // A lower amount remains invalid. Clicking cannot begin checkout.
-        await input.fill('599.99');
-        await expect(page.getByRole('alert').filter({ hasText: /Choose a down payment between/ })).toBeVisible();
-        await page.getByRole('button', { name: /Deposit \+ payment plan/ }).click();
-        await expect(page).toHaveURL(url);
-        await input.fill('900.25');
-        await expect(due).toContainText('$900.25');
+        await expect(page.getByText(`Published tuition: ${formatUSD(tuition + 10000)}`, { exact: false })).toBeVisible();
+        await expect(payInFull).toBeEnabled();
 
         // Observe the actual navigation request, but stop before any enrollment or payment action.
         await page.route('**/enroll/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>QA intercepted enrollment handoff</body></html>' }));
         const handoff = page.waitForRequest(r => new URL(r.url()).pathname === `/enroll/${slug}`);
-        await page.getByRole('button', { name: /Deposit \+ payment plan/ }).click();
+        await payInFull.click();
         const destination = new URL((await handoff).url());
-        expect(destination.searchParams.get('payment_plan')).toBe('installments');
-        expect(destination.searchParams.get('down_payment')).toBe('900.25');
+        expect(destination.searchParams.get('payment_plan')).toBe('full');
+        expect(destination.searchParams.get('payment_method')).toBe('paypal');
       } finally {
         releasePricing();
       }
     });
   }
 
-  test('Nail payment calculator preserves the canonical amount when the pricing API fails', async ({ page }) => {
+  test('Nail payment card stays locked and recoverable when the pricing API fails', async ({ page }) => {
     await page.route('**/api/programs/pricing?slug=*', route => route.fulfill({
       status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Pricing temporarily unavailable.' }),
     }));
-    await page.goto(`${BASE}/programs/nail-technician-apprenticeship`, { waitUntil: 'domcontentloaded' });
+    await gotoWithRetry(page, `${BASE}/programs/nail-technician-apprenticeship`);
     await expect(page.getByText('Pricing temporarily unavailable.', { exact: true })).toBeVisible();
-    await expect(page.getByRole('spinbutton', { name: 'Down payment calculator' })).toHaveValue('600');
-    await expect(page.getByText('Due today:', { exact: false })).toContainText(/\$600(?:\.00)?$/);
     await expect(page.getByRole('button', { name: /Pay in full/ })).toBeDisabled();
-    await expect(page.getByRole('button', { name: /Deposit \+ payment plan/ })).toBeDisabled();
     await page.unroute('**/api/programs/pricing?slug=*');
     await page.route('**/api/programs/pricing?slug=*', route => route.fulfill({
       status: 200, contentType: 'application/json', body: JSON.stringify({ program_slug: 'nail-technician-apprenticeship', program_name: 'Nail Technician', tuition_cents: 600000, source: 'programs' }),
     }));
     await page.getByRole('button', { name: 'Retry pricing' }).click();
-    await expect(page.getByRole('button', { name: /Deposit \+ payment plan/ })).toBeEnabled();
-    await expect(page.getByRole('spinbutton', { name: 'Down payment calculator' })).toHaveValue('600');
+    await expect(page.getByRole('button', { name: /Pay in full/ })).toBeEnabled();
+    await expect(page.getByText(`Published tuition: ${formatUSD(600000)}`, { exact: false })).toBeVisible();
   });
 });
 
@@ -562,7 +598,7 @@ test.describe('Apprenticeship API — auth + validation', () => {
   });
 
   test('apprentice program-slug returns data or auth error', async ({ request }) => {
-    const res = await request.get(`${LMS}/api/apprentice/program-slug`, {
+    const res = await getWithRestartTolerance(request, `${LMS}/api/apprentice/program-slug`, {
       failOnStatusCode: false,
     });
     expect([200, 401, 403]).toContain(res.status());

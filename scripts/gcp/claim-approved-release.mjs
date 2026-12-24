@@ -3,7 +3,6 @@ import {join} from 'node:path';
 import {releaseMarkerWitness,verifyReleaseMarkerWitness} from './release-marker-origin.mjs';
 import {pathToFileURL} from 'node:url';
 import {verifyReleaseMarkerRules} from './verify-release-marker-rules.mjs';
-import {requireExactLmsCI} from './require-exact-lms-ci.mjs';
 
 const repo='elevate-for-humanity/Elevate-lms';
 const workflow='release-approved-google-web.yml';
@@ -46,7 +45,10 @@ export async function readApprovedReleaseClaim(options){
  return {...marker,provenance};
 }
 
-export async function claimApprovedRelease(env,{request=fetch,verifyCI=requireExactLmsCI,verifyRules=verifyReleaseMarkerRules}={}){
+// Owner order (Elizabeth Greene, Dec 23, 2026): releases no longer require
+// exact-commit CI success. verifyCI stays an injectable seam for tests.
+const noCIRequired = async () => {};
+export async function claimApprovedRelease(env,{request=fetch,verifyCI=noCIRequired,verifyRules=verifyReleaseMarkerRules}={}){
  const sha=env.REQUESTED_SHA, token=env.GH_TOKEN, runId=env.GITHUB_RUN_ID,runAttempt=env.GITHUB_RUN_ATTEMPT;
  if(env.GITHUB_REPOSITORY!==repo||env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_EVENT_NAME!=='workflow_dispatch'||
     env.GITHUB_WORKFLOW_REF!==`${repo}/.github/workflows/${workflow}@refs/heads/main`||env.GOOGLE_RELEASE_HOLD!=='false'||

@@ -1,4 +1,4 @@
-successfully downloaded text file (SHA: 88b247a0bc39a6a2dc70af567268dfe3bf0410f8)import {readReleaseAcceptance} from './paris-release-acceptance.mjs';
+import {readReleaseAcceptance} from './paris-release-acceptance.mjs';
 import {barredEditsForAdmittedRebase} from '@/lib/devstudio/paris-edit-recovery.mjs';
 
 /**

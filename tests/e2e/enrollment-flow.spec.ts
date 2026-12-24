@@ -1,7 +1,17 @@
 import { test, expect, type Page } from '@playwright/test';
 import { peerOrigin } from './helpers/app-origins';
+import { getWithRestartTolerance, gotoWithRetry } from '../helpers';
 
 const lmsOrigin = peerOrigin('lms');
+
+// Navigations and the link-check GET use the shared restart-tolerance
+// helpers (tests/helpers.ts): this spec runs in the desktop shard where
+// the dev servers' heap-threshold restarts land late (playwright.config.ts,
+// DEV_SERVER_HEAP_MB), and bare gotos refused mid-restart failed tests
+// before any assertion — the documented failure mode of public-site.spec.ts
+// and program-holder.spec.ts. Only restart-transient transport errors earn
+// a wait-and-retry after the origin answers again; assertions are unchanged
+// and form submissions are never replayed.
 
 async function dismissCookiePreferences(page: Page) {
   const close = page.getByRole('button', {
@@ -16,7 +26,7 @@ async function signInLearner(page: Page) {
   const password = process.env.E2E_LEARNER_PASSWORD;
   if (!email || !password) throw new Error('The isolated QA learner credentials are required');
 
-  await page.goto(lmsOrigin + '/login?redirect=%2Flms%2Fdashboard');
+  await gotoWithRetry(page, lmsOrigin + '/login?redirect=%2Flms%2Fdashboard');
   await page.getByLabel('Email address', { exact: true }).fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.locator('button[type="submit"]').click();
@@ -33,7 +43,7 @@ async function signInLearner(page: Page) {
 test.describe('Enrollment Flow - Complete Journey', () => {
   test.describe('Discovery Phase', () => {
     test('can browse programs from homepage', async ({ page }) => {
-      await page.goto('/');
+      await gotoWithRetry(page, '/');
       await dismissCookiePreferences(page);
 
       const programs = page
@@ -45,7 +55,7 @@ test.describe('Enrollment Flow - Complete Journey', () => {
     });
 
     test('can view program details', async ({ page }) => {
-      await page.goto('/programs/barber-apprenticeship');
+      await gotoWithRetry(page, '/programs/barber-apprenticeship');
 
       await expect(
         page.getByRole('heading', { level: 1, name: 'Learn the trade where the work happens.' }),
@@ -56,7 +66,7 @@ test.describe('Enrollment Flow - Complete Journey', () => {
     });
 
     test('programs page shows current training pathways', async ({ page }) => {
-      await page.goto('/programs');
+      await gotoWithRetry(page, '/programs');
 
       const main = page.getByRole('main');
       await expect(
@@ -73,7 +83,7 @@ test.describe('Enrollment Flow - Complete Journey', () => {
 
   test.describe('Application Phase', () => {
     test('can access application form', async ({ page }) => {
-      await page.goto('/apply/student/form?intent=inquiry');
+      await gotoWithRetry(page, '/apply/student/form?intent=inquiry');
 
       for (const name of ['First Name', 'Last Name', 'Email', 'Phone']) {
         await expect(page.getByRole('textbox', { name, exact: true })).toBeVisible();
@@ -81,7 +91,7 @@ test.describe('Enrollment Flow - Complete Journey', () => {
     });
 
     test('form validates required fields', async ({ page }) => {
-      await page.goto('/apply/student/form?intent=inquiry');
+      await gotoWithRetry(page, '/apply/student/form?intent=inquiry');
       await page.getByRole('button', { name: 'Continue', exact: true }).click();
 
       await expect(
@@ -90,7 +100,7 @@ test.describe('Enrollment Flow - Complete Journey', () => {
     });
 
     test('can fill out application form without submitting', async ({ page }) => {
-      await page.goto('/apply/student/form?intent=inquiry');
+      await gotoWithRetry(page, '/apply/student/form?intent=inquiry');
 
       await page.getByRole('textbox', { name: 'First Name', exact: true }).fill('Test');
       await page.getByRole('textbox', { name: 'Last Name', exact: true }).fill('User');
@@ -103,7 +113,7 @@ test.describe('Enrollment Flow - Complete Journey', () => {
 
   test.describe('Authentication Flow', () => {
     test('login page loads correctly', async ({ page }) => {
-      await page.goto(lmsOrigin + '/login');
+      await gotoWithRetry(page, lmsOrigin + '/login');
 
       await expect(page.getByLabel('Email address', { exact: true })).toBeVisible();
       await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
@@ -111,7 +121,7 @@ test.describe('Enrollment Flow - Complete Journey', () => {
     });
 
     test('signup page loads correctly', async ({ page }) => {
-      await page.goto(lmsOrigin + '/signup');
+      await gotoWithRetry(page, lmsOrigin + '/signup');
 
       await expect(page.getByRole('heading', { name: 'Create Your Account' })).toBeVisible();
       await expect(page.locator('input[type="email"]')).toBeVisible();
@@ -119,7 +129,7 @@ test.describe('Enrollment Flow - Complete Journey', () => {
     });
 
     test('redirects to login when accessing protected routes', async ({ page }) => {
-      await page.goto(lmsOrigin + '/lms/dashboard');
+      await gotoWithRetry(page, lmsOrigin + '/lms/dashboard');
 
       await expect(page).toHaveURL(/\/login(?:[?#].*)?$/);
     });
@@ -149,7 +159,7 @@ test.describe('Enrollment Flow - Complete Journey', () => {
     });
 
     test('approved learner can open courses directly', async ({ page }) => {
-      await page.goto(lmsOrigin + '/lms/courses');
+      await gotoWithRetry(page, lmsOrigin + '/lms/courses');
       await expect(page).toHaveURL(/\/lms\/courses(?:[?#].*)?$/);
       await expect(page.getByRole('heading', { name: 'My Courses', exact: true })).toBeVisible();
     });
@@ -157,7 +167,7 @@ test.describe('Enrollment Flow - Complete Journey', () => {
 
   test.describe('Payment and Funding', () => {
     test('tuition page shows the published HVAC amount', async ({ page }) => {
-      await page.goto('/tuition-fees');
+      await gotoWithRetry(page, '/tuition-fees');
 
       const hvac = page.getByRole('row', { name: /^HVAC Technician / });
       await expect(hvac.getByRole('cell', { name: 'HVAC Technician', exact: true })).toBeVisible();
@@ -165,7 +175,7 @@ test.describe('Enrollment Flow - Complete Journey', () => {
     });
 
     test('funding page links verified HVAC options to the program', async ({ page }) => {
-      await page.goto('/funding');
+      await gotoWithRetry(page, '/funding');
 
       const hvac = page.getByRole('article').filter({ hasText: 'HVAC Certification' });
       await expect(hvac.getByText('WIOA', { exact: true })).toBeVisible();
@@ -178,7 +188,7 @@ test.describe('Enrollment Flow - Complete Journey', () => {
 
   test.describe('Navigation Integrity', () => {
     test('header navigation works', async ({ page }) => {
-      await page.goto('/');
+      await gotoWithRetry(page, '/');
 
       const navigation = page.getByRole('navigation', { name: 'Main navigation' });
       await expect(
@@ -188,7 +198,7 @@ test.describe('Enrollment Flow - Complete Journey', () => {
     });
 
     test('footer navigation works', async ({ page }) => {
-      await page.goto('/');
+      await gotoWithRetry(page, '/');
 
       const footer = page.getByRole('contentinfo');
       await expect(footer.locator('a[href="/about"]').first()).toBeVisible();
@@ -196,7 +206,7 @@ test.describe('Enrollment Flow - Complete Journey', () => {
     });
 
     test('program page exposes canonical enrollment navigation', async ({ page }) => {
-      await page.goto('/programs/barber-apprenticeship');
+      await gotoWithRetry(page, '/programs/barber-apprenticeship');
 
       await expect(
         page.getByRole('link', { name: 'Apply for Barber Apprenticeship', exact: true }),
@@ -207,10 +217,10 @@ test.describe('Enrollment Flow - Complete Journey', () => {
     });
 
     test('canonical homepage links return non-error responses', async ({ page }) => {
-      await page.goto('/');
+      await gotoWithRetry(page, '/');
 
       for (const href of ['/programs', '/about', '/contact', '/funding']) {
-        const response = await page.request.get(href);
+        const response = await getWithRestartTolerance(page.request, href);
         expect(response.status(), href).toBeLessThan(400);
       }
     });
@@ -219,7 +229,7 @@ test.describe('Enrollment Flow - Complete Journey', () => {
   test.describe('Responsive Design', () => {
     test('mobile menu works', async ({ page }) => {
       await page.setViewportSize({ width: 375, height: 667 });
-      await page.goto('/');
+      await gotoWithRetry(page, '/');
       await dismissCookiePreferences(page);
 
       const menuButton = page.getByRole('button', { name: 'Open menu', exact: true });
@@ -233,7 +243,7 @@ test.describe('Enrollment Flow - Complete Journey', () => {
 
     test('content is readable on mobile', async ({ page }) => {
       await page.setViewportSize({ width: 375, height: 667 });
-      await page.goto('/');
+      await gotoWithRetry(page, '/');
 
       const bodyWidth = await page.locator('body').evaluate((element) => element.scrollWidth);
       expect(bodyWidth).toBeLessThanOrEqual(375);
@@ -242,7 +252,7 @@ test.describe('Enrollment Flow - Complete Journey', () => {
 
   test.describe('Error Handling', () => {
     test('404 page shows for invalid routes', async ({ page }) => {
-      const response = await page.goto('/this-page-does-not-exist-12345');
+      const response = await gotoWithRetry(page, '/this-page-does-not-exist-12345');
 
       expect(response?.status()).toBe(404);
       await expect(
@@ -254,7 +264,7 @@ test.describe('Enrollment Flow - Complete Journey', () => {
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
 
-      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      await gotoWithRetry(page, '/');
       await expect(
         page.getByRole('heading', { level: 1, name: 'Train for your next career.' }),
       ).toBeVisible();

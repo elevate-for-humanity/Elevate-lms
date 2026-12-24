@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
+import { gotoWithRetry } from '../helpers';
+import { waitForHydratedForm } from './helpers/form-hydration';
 
 /**
  * E2E tests for the Program Holder application (marketing app, :3000).
@@ -28,6 +30,13 @@ import { test, expect, type Page } from '@playwright/test';
  *   repeated here.
  */
 
+// Opening navigations use gotoWithRetry (tests/helpers.ts): in the
+// desktop shard these tests run in the window where the marketing dev
+// server's heap-threshold restart lands (see program-holder.spec.ts and
+// public-site.spec.ts), and a bare goto refused mid-restart failed the
+// test before any assertion. Only the navigation is retried, and only
+// on a restart-transient error after the server answers again; form
+// submissions are never replayed.
 const FORM = 'form:has(input[name="orgName"])';
 
 async function fillRequiredFields(page: Page, email: string) {
@@ -46,7 +55,15 @@ async function fillRequiredFields(page: Page, email: string) {
 
 test.describe('Program Holder application', () => {
   test('should submit program holder application', async ({ page }) => {
-    await page.goto('/apply/program-holder');
+    await gotoWithRetry(page, '/apply/program-holder');
+    // The form's submit handler and controlled state exist only after
+    // hydration: a click that lands earlier submits natively (no
+    // validation, no success state) and an early fill can be reset by
+    // the hydrating render. Shard 3/4 of run 51430129495 failed the
+    // submit and validation tests on exactly that cold-window race
+    // while the warm duplicate-contract tests passed; wait for the
+    // repo's hydration signal before touching the form.
+    await waitForHydratedForm(page.locator('input[name="orgName"]'));
 
     await fillRequiredFields(page, `ph-apply-${Date.now()}@example.com`);
 
@@ -64,7 +81,15 @@ test.describe('Program Holder application', () => {
   });
 
   test('should require a program type before submitting', async ({ page }) => {
-    await page.goto('/apply/program-holder');
+    await gotoWithRetry(page, '/apply/program-holder');
+    // The form's submit handler and controlled state exist only after
+    // hydration: a click that lands earlier submits natively (no
+    // validation, no success state) and an early fill can be reset by
+    // the hydrating render. Shard 3/4 of run 51430129495 failed the
+    // submit and validation tests on exactly that cold-window race
+    // while the warm duplicate-contract tests passed; wait for the
+    // repo's hydration signal before touching the form.
+    await waitForHydratedForm(page.locator('input[name="orgName"]'));
 
     await fillRequiredFields(page, `ph-apply-${Date.now()}@example.com`);
     await page.getByLabel(/I certify that I am authorized/i).check();
@@ -75,7 +100,15 @@ test.describe('Program Holder application', () => {
   });
 
   test('should require certification consent before submitting', async ({ page }) => {
-    await page.goto('/apply/program-holder');
+    await gotoWithRetry(page, '/apply/program-holder');
+    // The form's submit handler and controlled state exist only after
+    // hydration: a click that lands earlier submits natively (no
+    // validation, no success state) and an early fill can be reset by
+    // the hydrating render. Shard 3/4 of run 51430129495 failed the
+    // submit and validation tests on exactly that cold-window race
+    // while the warm duplicate-contract tests passed; wait for the
+    // repo's hydration signal before touching the form.
+    await waitForHydratedForm(page.locator('input[name="orgName"]'));
 
     await fillRequiredFields(page, `ph-apply-${Date.now()}@example.com`);
     await page.getByLabel('Healthcare Training', { exact: true }).check();
@@ -88,7 +121,15 @@ test.describe('Program Holder application', () => {
   });
 
   test('should block an empty submission with native required validation', async ({ page }) => {
-    await page.goto('/apply/program-holder');
+    await gotoWithRetry(page, '/apply/program-holder');
+    // The form's submit handler and controlled state exist only after
+    // hydration: a click that lands earlier submits natively (no
+    // validation, no success state) and an early fill can be reset by
+    // the hydrating render. Shard 3/4 of run 51430129495 failed the
+    // submit and validation tests on exactly that cold-window race
+    // while the warm duplicate-contract tests passed; wait for the
+    // repo's hydration signal before touching the form.
+    await waitForHydratedForm(page.locator('input[name="orgName"]'));
 
     await page.locator(FORM).getByRole('button', { name: 'Submit Program Holder Application' }).click();
 

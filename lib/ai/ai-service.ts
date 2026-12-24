@@ -99,6 +99,35 @@ function isTerminalProviderError(error: unknown): boolean {
   );
 }
 
+const PROVIDER_CREDENTIAL_KEYS: Readonly<Record<string, readonly string[]>> = {
+  elevate: ['ELEVATE_LLM_SECRET', 'ELEVATE_LLM_CPU_SECRET', 'ELEVATE_LLM_GPU_SECRET'],
+  openai: ['OPENAI_API_KEY'],
+  anthropic: ['ANTHROPIC_API_KEY'],
+  google: ['GOOGLE_API_KEY', 'GEMINI_API_KEY'],
+  gemini: ['GOOGLE_API_KEY', 'GEMINI_API_KEY'],
+  xai: ['XAI_API_KEY'],
+  groq: ['GROQ_API_KEY'],
+};
+
+/**
+ * Credential self-heal (owner's Dec 24 regime: detect → self-grant → act →
+ * verify → retry fresh, no human tap). A terminal credential failure may
+ * mean the canonical store rotated the credential after this process
+ * hydrated its env. Force one re-read of the canonical store; when any of
+ * the provider's credential values actually changed, the caller retries
+ * with the fresh value instead of quarantining the provider for the
+ * process lifetime. Bounded: at most one heal attempt per aiChat call,
+ * and only on credential-class failures.
+ */
+async function attemptCredentialSelfHeal(providerName: string): Promise<boolean> {
+  const keys = PROVIDER_CREDENTIAL_KEYS[providerName];
+  if (!keys?.length) return false;
+  const before = keys.map((key) => process.env[key]);
+  const { refreshSecrets } = await import('@/lib/secrets');
+  await refreshSecrets();
+  return keys.some((key, index) => process.env[key] !== before[index]);
+}
+
 function disableProviderForProcess(providerName: string, error: unknown): void {
   disabledChatProviders.add(providerName);
   logger.warn(
@@ -218,6 +247,7 @@ async function executeConfiguredChat(options: ChatCompletionOptions, provider: A
   if (provider.name !== 'elevate') requirePaidInferenceContext('ai-chat');
   const allowCircuitRecoveryWait = process.env.AI_CIRCUIT_RECOVERY_WAIT === '1';
   const passes = allowCircuitRecoveryWait ? 2 : 1;
+  let credentialHealAttempted = false;
 
   for (let pass = 0; pass < passes; pass += 1) {
     try {
@@ -271,6 +301,19 @@ async function executeConfiguredChat(options: ChatCompletionOptions, provider: A
       });
       return { ...result, provider: provider.name };
     } catch (error) {
+      if (isTerminalProviderError(error) && !credentialHealAttempted) {
+        credentialHealAttempted = true;
+        const healed = await attemptCredentialSelfHeal(provider.name).catch(() => false);
+        if (healed) {
+          logger.warn(
+            '[aiChat] provider credential rotated in the canonical store; retrying with the fresh value instead of quarantining',
+            { provider: provider.name },
+          );
+          provider = resolveConfiguredChatProvider(options);
+          pass -= 1; // the heal retry does not consume a recovery pass
+          continue;
+        }
+      }
       if (isTerminalProviderError(error)) disableProviderForProcess(provider.name, error);
       if (pass === 0 && allowCircuitRecoveryWait && error instanceof CircuitOpenError) {
         logger.warn(

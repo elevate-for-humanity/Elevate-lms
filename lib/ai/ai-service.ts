@@ -222,17 +222,21 @@ async function executeConfiguredChat(options: ChatCompletionOptions, provider: A
   for (let pass = 0; pass < passes; pass += 1) {
     try {
       const providerOptions = { ...options, provider: provider.name as AIProviderName };
-      const result = await withResilience(() => withLaminarSpan(
-        'ai.provider.chat',
-        { provider: provider.name },
-        () => provider.chat(providerOptions),
-        (response) => ({
-          model: /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}$/.test(response.model) ? response.model : undefined,
-          inputTokens: response.usage?.promptTokens,
-          outputTokens: response.usage?.completionTokens,
-          totalTokens: response.usage?.totalTokens,
-        }),
-      ), {
+      let attemptStartedAt = 0;
+      const result = await withResilience(() => {
+        attemptStartedAt = Date.now();
+        return withLaminarSpan(
+          'ai.provider.chat',
+          { provider: provider.name },
+          () => provider.chat(providerOptions),
+          (response) => ({
+            model: /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}$/.test(response.model) ? response.model : undefined,
+            inputTokens: response.usage?.promptTokens,
+            outputTokens: response.usage?.completionTokens,
+            totalTokens: response.usage?.totalTokens,
+          }),
+        );
+      }, {
         circuitBreaker: CircuitBreaker.for(`ai:${provider.name}`, {
           failureThreshold: 5,
           resetTimeoutMs: 30_000,
@@ -241,6 +245,24 @@ async function executeConfiguredChat(options: ChatCompletionOptions, provider: A
         baseDelayMs: 1000,
         label: `aiChat:${provider.name}`,
         shouldRetry: (err) => {
+          // An owned-CPU attempt that ran 30s+ before failing is never
+          // retried at this layer: the worker does not cancel a
+          // generation when its client disconnects, so the retry would
+          // re-pay the full prefill + decode while queueing behind its
+          // own orphaned generation on the two-slot worker (orphans are
+          // watchdog-killed only after 360s). Production profile
+          // (2026-12-09→23): failed elevate calls averaged 178.7s — the
+          // doubling class. Fast failures (cold worker, immediate 5xx)
+          // still retry; retry decisions for long owned turns belong to
+          // the job machinery above (PARIS checkpoints and deferrals,
+          // queue drains), which can see the whole job.
+          if (
+            provider.name === 'elevate' &&
+            attemptStartedAt > 0 &&
+            Date.now() - attemptStartedAt >= 30_000
+          ) {
+            return false;
+          }
           const msg = err instanceof Error ? err.message : String(err);
           return !/\b(400|401|403|404|408|429|504)\b/.test(msg) &&
             !/aborterror|timeouterror|aborted|timed out|timeout/i.test(msg) &&

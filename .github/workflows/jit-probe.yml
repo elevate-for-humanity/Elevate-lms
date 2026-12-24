@@ -1,0 +1,17 @@
+name: JIT Runner Probe
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    name: JIT probe (self-hosted critical lane)
+    runs-on: [self-hosted, elevate-critical]
+    timeout-minutes: 10
+    steps:
+      - name: Prove the lane
+        run: |
+          echo "jit-probe ok"
+          echo "host: $(hostname)"
+          echo "utc: $(date -u +%FT%TZ)"
+          echo "runner: ${{ runner.name }}"

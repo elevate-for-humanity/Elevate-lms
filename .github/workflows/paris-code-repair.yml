@@ -130,7 +130,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python - <<'PYCODE'
+          python3 - <<'PYCODE'
           import os,json,re,urllib.request,urllib.error
           from urllib.parse import urlsplit
           def positive(name,upper=7200):
@@ -338,7 +338,7 @@ jobs:
           ADMIN_URL: ${{ vars.PARIS_ADMIN_ORIGIN }}
           REPAIR_ID: ${{ inputs.repair_id }}
         run: |
-          python - <<'PY'
+          python3 - <<'PY'
           import json,os,re,time,urllib.request,urllib.parse,urllib.error
           from urllib.parse import urlsplit
           def required_int(name,upper):
@@ -463,7 +463,7 @@ jobs:
           BASE_SHA: ${{ needs.prepare.outputs.base }}
           PATCH_SHA: ${{ needs.prepare.outputs.sha }}
         run: |
-          python - <<'PY'
+          python3 - <<'PY'
           import os,re,subprocess,json
           changes=subprocess.check_output(['git','diff','--name-status',os.environ['BASE_SHA'],os.environ['PATCH_SHA']],text=True).splitlines()
           tests=[]
@@ -493,7 +493,7 @@ jobs:
           node "$RUNNER_TEMP/paris-deployment-validator.mjs" "$BASE_SHA" "$PATCH_SHA"
       - name: Run regression and shared PARIS checks
         run: |
-          python - <<'PY'
+          python3 - <<'PY'
           import json,subprocess
           tests=json.load(open('/tmp/paris-tests.json'))
           for args in [['pnpm','exec','vitest','run']+[p for p in tests if not p.endswith('.mjs')],['node','--test']+[p for p in tests if p.endswith('.mjs')]]:
@@ -516,7 +516,7 @@ jobs:
           PATCH_SHA: ${{ needs.prepare.outputs.sha }}
           REPAIR_ID: ${{ inputs.repair_id }}
         run: |
-          python - <<'PYCODE'
+          python3 - <<'PYCODE'
           import json,os
           open('/tmp/paris-validation.json','w').write(json.dumps({'sha':os.environ['PATCH_SHA'],'repairId':os.environ['REPAIR_ID'],'runId':os.environ['GITHUB_RUN_ID']}))
           PYCODE
@@ -543,7 +543,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPAIR_ID: ${{ inputs.repair_id }}
         run: |
-          python - <<'PY'
+          python3 - <<'PY'
           import os,json,urllib.request
           data=json.dumps({'phase':'publish','repairId':os.environ['REPAIR_ID'],'runId':int(os.environ['GITHUB_RUN_ID'])}).encode()
           req=urllib.request.Request(os.environ['PARIS_ADMIN_ORIGIN'].rstrip('/')+'/api/cron/paris-code-repair',data=data,headers={'Authorization':'Bearer '+os.environ['PARIS_ID_TOKEN'],'X-Paris-GitHub-Token':os.environ['GH_TOKEN'],'Content-Type':'application/json'})
@@ -563,7 +563,7 @@ jobs:
       - env:
           REPAIR_ID: ${{ inputs.repair_id }}
         run: |
-          python - <<'PY'
+          python3 - <<'PY'
           import os,json,urllib.request
           data=json.dumps({'phase':'failure','repairId':os.environ['REPAIR_ID'],'runId':int(os.environ['GITHUB_RUN_ID'])}).encode()
           req=urllib.request.Request(os.environ['PARIS_ADMIN_ORIGIN'].rstrip('/')+'/api/cron/paris-code-repair',data=data,headers={'Authorization':'Bearer '+os.environ['PARIS_ID_TOKEN'],'Content-Type':'application/json'})

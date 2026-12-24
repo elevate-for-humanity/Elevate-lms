@@ -75,7 +75,7 @@ export const NAV_ITEMS: NavItem[] = [
     { name: 'Rise Forward Foundation', href: '/rise-forward-foundation' },
   ] },
   { id: 'prestige-elevation', name: 'Prestige Elevation Hub', href: '/prestige-elevation', subItems: [
-    { name: 'Prestige Elevation Hub', href: '/prestige-elevation', isSectionLink: true },
+    { name: 'Visit the Hub', href: '/prestige-elevation', isSectionLink: true },
     { name: 'Book a Room', href: '/prestige-elevation/rooms' },
     { name: 'Book a Service', href: '/prestige-elevation/services' },
   ] },

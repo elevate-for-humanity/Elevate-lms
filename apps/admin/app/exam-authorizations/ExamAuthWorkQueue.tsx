@@ -400,10 +400,14 @@ function ScheduleForm({
   const [time, setTime] = useState('');
   const [center, setCenter] = useState('');
   const [confirmation, setConfirmation] = useState('');
+  const [selectionId, setSelectionId] = useState('');
 
   return (
     <div className="max-w-lg">
       <h4 className="text-sm font-medium text-slate-900 mb-3">Schedule Exam</h4>
+      <label className="mb-3 block text-sm">Student’s verified exam approval code
+        <input aria-label="Student exam approval code" value={selectionId} onChange={event => setSelectionId(event.target.value)} className="mt-1 min-h-11 w-full rounded border p-2" />
+      </label>
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="block text-xs text-slate-700 mb-1">Exam Date *</label>
@@ -448,6 +452,7 @@ function ScheduleForm({
         <button
           onClick={() =>
             onSubmit({
+              selection_id: selectionId,
               scheduled_date: date,
               scheduled_time: time,
               testing_center: center,

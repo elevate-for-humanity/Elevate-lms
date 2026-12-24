@@ -3,6 +3,7 @@ import { requireRole } from '@/lib/auth/require-role';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import TestingCenterClient from './TestingCenterClient';
+import ExamVerificationPanel from './ExamVerificationPanel';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 60;
@@ -68,6 +69,7 @@ export default async function TestingCenterPage() {
     <div className="min-h-screen bg-slate-50">
       <div className="max-w-7xl mx-auto px-4 py-8">
         <Breadcrumbs items={[{ label: 'Admin', href: '/dashboard' }, { label: 'Testing Center' }]} />
+        <ExamVerificationPanel />
         <TestingCenterClient
           bookings={allBookings}
           sessions={allSessions}

@@ -120,7 +120,7 @@ export const ELLIE_ACTION_REGISTRY: Record<EllieActionType, EllieActionDef> = {
   schedule_exam: {
     type: 'schedule_exam',
     label: 'Schedule Exam',
-    description: 'Create an exam booking at the testing center. Requires firstName, lastName, email, examType, and preferredDate.',
+    description: 'Schedule a verified examination through the atomic testing-center transaction. Requires the student userId, authorizationId, preferredDate, and the exact exam approval selectionId when not already bound. Missing enrollment, exam or voucher evidence must be reviewed in Testing Center first.',
     bulk: false,
     dangerLevel: 'low',
     executionPolicy: 'APPROVAL',

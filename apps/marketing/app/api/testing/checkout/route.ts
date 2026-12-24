@@ -1,6 +1,5 @@
-// PUBLIC ROUTE: server-authoritative testing checkout.
+// Verified-payer testing checkout; exact student/exam/product authority is database-owned.
 import { NextRequest, NextResponse } from 'next/server';
-import { getPublicExamAmountCents } from '@/lib/testing/exam-pricing';
 import { CERT_PROVIDERS } from '@/lib/testing/proctoring-capabilities';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { logger } from '@/lib/logger';
@@ -8,37 +7,20 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { MINIMUM_BOOKING_NOTICE_HOURS } from '@/lib/testing/booking-validation';
 import { createQuickBooksBillingProvider } from '@/lib/billing/providers/quickbooks';
 import type { BillingLineInput } from '@/lib/billing/contracts';
+import { requireUser } from '@/lib/intake/public-request';
+import { verifyExamCheckout } from '@/lib/testing/verified-exam-checkout';
 import { validTestingReference } from '@/lib/testing/booking-calendar';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
 
-function exactExamAmount(
-  providerKey: string,
-  examName: string,
-): { amountCents: number; displayName: string } | null {
-  const provider = CERT_PROVIDERS[providerKey];
-  if (!provider || provider.status !== 'active' || provider.publicVisible === false) return null;
-
-  const exam = provider.exams.find((entry) => {
-    const name = typeof entry === 'string' ? entry : entry.name;
-    return name.toLowerCase() === examName.trim().toLowerCase();
-  });
-
-  if (exam) {
-    const amountCents = getPublicExamAmountCents(provider, exam);
-    if (amountCents) return { amountCents, displayName: typeof exam === 'string' ? exam : exam.name };
-  }
-
-  return null;
-}
-
 export async function POST(request: NextRequest) {
   const rateLimited = await applyRateLimit(request, 'payment');
   if (rateLimited) return rateLimited;
 
   let body: {
+    selectionIds?: string[];
     examType?: string;
     examName?: string;
     bookingType?: 'individual' | 'organization';
@@ -56,7 +38,19 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 });
   }
 
-  const providerKey = body.examType?.trim() || '';
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 });
+
+  const { user, response: authResponse } = await requireUser();
+  if (!user) return authResponse;
+  const admin = await requireAdminClient();
+  let verified;
+  try { verified = await verifyExamCheckout(admin, body.selectionIds, user.id); }
+  catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'Exam verification failed.' }, { status: 422 }); }
+  if (body.examType !== verified.provider || body.examName !== verified.exam_name
+    || (body.participantCount !== undefined && Number(body.participantCount) !== verified.participant_count)) {
+    return NextResponse.json({ error: 'The exam or participant selection changed. Verify each participant again.' }, { status: 422 });
+  }
+  const providerKey = verified.provider;
   const provider = CERT_PROVIDERS[providerKey];
   if (!provider || provider.status !== 'active' || provider.publicVisible === false) {
     return NextResponse.json(
@@ -65,8 +59,11 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const examName = body.examName?.trim() || '';
-  const customerEmail = body.email?.trim().toLowerCase() || '';
+  const examName = verified.exam_name;
+  const customerEmail = user.email?.toLowerCase() || '';
+  if (body.email?.trim().toLowerCase() !== customerEmail || body.addOn === true) {
+    return NextResponse.json({ error: 'Use your verified payer email and an exam-only selection.' }, { status: 422 });
+  }
   const customerName = body.name?.trim() || '';
   const requestId = body.requestId?.trim() || '';
   if (!validTestingReference(requestId)) {
@@ -78,22 +75,10 @@ export async function POST(request: NextRequest) {
       { status: 400 },
     );
   }
-  const pricing = exactExamAmount(providerKey, examName);
-  if (!pricing) {
-    return NextResponse.json(
-      { error: 'Select a specific exam with a configured retail price before checkout.' },
-      { status: 422 },
-    );
-  }
-
-  const bookingType = body.bookingType === 'organization' ? 'organization' : 'individual';
-  const participantCount =
-    bookingType === 'organization'
-      ? Math.max(1, Math.min(100, Math.round(Number(body.participantCount || 1))))
-      : 1;
-
-  const addOnSelected =
-    body.addOn === true && bookingType === 'individual' && Boolean(provider.addOn);
+  const pricing = { amountCents: Number(verified.amount_cents), displayName: examName };
+  const participantCount = verified.participant_count;
+  const bookingType = participantCount > 1 ? 'organization' : 'individual';
+  const addOnSelected = false;
 
   const slotId = body.slotId?.trim() || '';
   if (!slotId) {
@@ -106,7 +91,6 @@ export async function POST(request: NextRequest) {
   const earliestStart = new Date(
     Date.now() + MINIMUM_BOOKING_NOTICE_HOURS * 60 * 60 * 1000,
   ).toISOString();
-  const admin = await requireAdminClient();
   const { data: slot, error: slotError } = await admin
     .from('testing_slots')
     .select('id, exam_type, start_time, capacity, booked_count, is_cancelled')
@@ -159,6 +143,8 @@ export async function POST(request: NextRequest) {
     const amountCents = pricing.amountCents * participantCount +
       (addOnSelected ? provider.addOn?.amountCents || 0 : 0);
     if (prior.data && (
+      JSON.stringify(prior.data.fulfillment_payload?.selection_ids) !== JSON.stringify(verified.selection_ids) ||
+      prior.data.fulfillment_payload?.payer_id !== user.id ||
       prior.data.fulfillment_payload?.slot_id !== slot.id ||
       prior.data.fulfillment_payload?.exam_name !== pricing.displayName ||
       prior.data.total_cents !== amountCents
@@ -168,7 +154,7 @@ export async function POST(request: NextRequest) {
     const invoice = await createQuickBooksBillingProvider(admin).createManualInvoice({
       idempotencyKey,
       customer: {
-        externalKey: `email:${customerEmail}`,
+        externalKey: `user:${user.id}`,
         displayName: customerName,
         email: customerEmail,
       },
@@ -178,6 +164,8 @@ export async function POST(request: NextRequest) {
       fulfillment: {
         type: 'testing_booking',
         payload: {
+          selection_ids: verified.selection_ids,
+          payer_id: user.id,
           exam_type: providerKey,
           exam_name: pricing.displayName,
           booking_type: bookingType,

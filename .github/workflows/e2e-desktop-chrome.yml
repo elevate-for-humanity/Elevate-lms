@@ -1,8 +1,10 @@
 name: E2E desktop-chrome
 
 # Runs the full monorepo browser suite (Marketing :3000, Admin :3001, LMS :3002)
-# on the desktop-chrome project. Playwright starts all three dev servers from
-# playwright.config.ts. Triage and required environment:
+# on the desktop-chrome project. Playwright starts all three app servers from
+# playwright.config.ts — in CI they serve the production build
+# (E2E_SERVE_MODE=production; the jobs below build first), not `next dev`.
+# Triage and required environment:
 # docs/audits/e2e-desktop-chrome-triage.md
 on:
   workflow_dispatch:
@@ -93,6 +95,10 @@ jobs:
       E2E_HOST_SHOP_EMAIL: ${{ secrets.E2E_HOST_SHOP_EMAIL }}
       E2E_HOST_SHOP_PASSWORD: ${{ secrets.E2E_HOST_SHOP_PASSWORD }}
       TEST_MODE: 'true'
+      # Serve the production build (built below) instead of `next dev`:
+      # the dev servers' memory-threshold self-restarts were the shard
+      # flake source. See playwright.config.ts (PRODUCTION_SERVE).
+      E2E_SERVE_MODE: production
     steps:
       - name: Record job start for the shard execution budget
         run: |
@@ -115,6 +121,24 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --strict-peer-dependencies=false
+      - name: Build applications for the production E2E serve
+        # Playwright serves these builds via each app's production entry
+        # (E2E_SERVE_MODE=production). Build inside this job so the
+        # job-level QA env (NEXT_PUBLIC_* from the isolated QA secrets)
+        # is what gets baked into the client bundles — the data target
+        # stays the isolated QA Supabase project, never production data.
+        run: pnpm run build:all
+      - name: Overlay shared public assets into each app
+        # The production images serve each app's public directory merged
+        # with the repo-root shared public library (Dockerfile.marketing
+        # / Dockerfile.lms / Dockerfile.admin all COPY root public/ over
+        # apps/<app>/public/). A bare build in a clean checkout lacks
+        # those files (e.g. images/logo.png), and pages 404 them — in dev
+        # mode the predev sync masks the gap. Mirror the image exactly.
+        run: |
+          for app in marketing admin lms; do
+            cp -r public/. "apps/$app/public/"
+          done
       - name: Verify isolated QA database and three-service E2E configuration
         run: node scripts/qa/verify-e2e-service-config.mjs --infrastructure-only
       - name: Verify Website Builder authorization with disposable QA sessions
@@ -420,6 +444,9 @@ jobs:
       E2E_HOST_SHOP_EMAIL: ${{ secrets.E2E_HOST_SHOP_EMAIL }}
       E2E_HOST_SHOP_PASSWORD: ${{ secrets.E2E_HOST_SHOP_PASSWORD }}
       TEST_MODE: 'true'
+      # Serve the production build (built below) instead of `next dev` —
+      # same flake root fix as the shard job. See playwright.config.ts.
+      E2E_SERVE_MODE: production
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v6
@@ -432,6 +459,17 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --strict-peer-dependencies=false
+      - name: Build applications for the production E2E serve
+        # Job-level QA env is what gets baked into the client bundles;
+        # the data target stays the isolated QA Supabase project.
+        run: pnpm run build:all
+      - name: Overlay shared public assets into each app
+        # Mirror the production images: root public/ merged over each
+        # app's public directory (see the shard job's note).
+        run: |
+          for app in marketing admin lms; do
+            cp -r public/. "apps/$app/public/"
+          done
       - name: Verify isolated QA database and three-service E2E configuration
         run: node scripts/qa/verify-e2e-service-config.mjs --infrastructure-only
       - name: Provision disposable Employer, Instructor, Staff, Case Manager and Admin QA identities

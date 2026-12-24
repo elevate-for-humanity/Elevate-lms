@@ -12,6 +12,8 @@ import { drainUnifiedTasks, type UnifiedDrainSummary, type UnifiedEngineDeps } f
 import { recoverStaleAiTasks } from '@/lib/devstudio/os/task-runner';
 import { recordLizzyFeedHealth, type LizzyFeedHealth } from '@/lib/ai/lizzy/feed-health';
 import { recordParisFeedHealth, type ParisFeedHealth } from '@/lib/ai/paris/feed-health';
+import { recordQueueWatch, type QueueWatchVerdict } from '@/lib/ai/paris/queue-watch';
+import { recordCredentialHealth, type CredentialHealth } from '@/lib/ai/paris/credential-health';
 import { drainStudioSteps, type StudioStepDrainSummary } from '@/lib/devstudio/studio-step-drain';
 import {
   cancelRetiredProviderApprovals,
@@ -21,7 +23,7 @@ import {
 
 export type AgentQueueDrainStage =
   | 'lizzy' | 'ellie' | 'zora' | 'unified' | 'stale_recovery'
-  | 'studio_disposition' | 'studio_steps';
+  | 'studio_disposition' | 'studio_steps' | 'queue_watch' | 'credential_health';
 
 export interface AgentQueueDrainStageError {
   stage: AgentQueueDrainStage;
@@ -49,6 +51,16 @@ export interface AgentQueueDrainResult {
    * reason as LIZZY's feed: a recording failure must not strand the
    * drains, and a stale verdict is a signal, not a drain error. */
   parisFeed?: (ParisFeedHealth & { recorded: boolean; refired: boolean }) | null;
+  /** Anti-queue watcher (owner regime, Dec 24, 2026): critical-workflow
+   * runs (tick + deploys) that sit queued past threshold are cancelled,
+   * re-dispatched, and — for tick jobs — re-woken on the JIT runner
+   * service; a live build lagging the main tip re-fires deployment
+   * coordination. Same isolation as the feed watchdogs. */
+  queueWatch?: (QueueWatchVerdict & { recorded: boolean; remedied: string[] }) | null;
+  /** Credential self-test (owner self-healing standard, Dec 24, 2026):
+   * a harmless GitHub App mint + read per cycle, recorded on PARIS's
+   * heartbeat; healed failures stay silent, an unhealed one alarms. */
+  credentialHealth?: (CredentialHealth & { recorded: boolean }) | null;
   /** Studio backlog disposition (Dec 23, 2026): closes the historical
    * non-terminal studio_run_steps clusters with recorded reasons —
    * chat bookkeeping graphs, orphans under terminal runs,
@@ -107,6 +119,7 @@ export async function runAgentQueueDrain(
   const result: AgentQueueDrainResult = {
     lizzy: null, ellie: null, zora: null, unified: null, staleRecovered: null, feed: null,
     parisFeed: null, studioDisposition: null, studioSteps: null, errors: [],
+    queueWatch: null, credentialHealth: null,
   };
 
   try {
@@ -193,6 +206,20 @@ export async function runAgentQueueDrain(
     // Same isolation as the LIZZY feed: the watchdog must never strand
     // the drains; a missing heartbeat is itself the staleness signal.
     result.parisFeed = null;
+  }
+
+  try {
+    result.queueWatch = await recordQueueWatch(db);
+  } catch {
+    // Same isolation: a watcher failure is visible as a missing
+    // heartbeat on the next cycle, never as a stranded drain.
+    result.queueWatch = null;
+  }
+
+  try {
+    result.credentialHealth = await recordCredentialHealth(db);
+  } catch {
+    result.credentialHealth = null;
   }
 
   return result;

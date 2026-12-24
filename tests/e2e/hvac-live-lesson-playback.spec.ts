@@ -90,6 +90,14 @@ test.describe('Authenticated live HVAC lesson media', () => {
     expect(response?.status(), 'Actual enrolled lesson navigation must succeed').toBe(200);
     expect(page.url()).not.toMatch(/\/(login|unauthorized)(?:\?|$)/);
 
+    const equipment = page.getByRole('region', { name: 'Chapter equipment exploration' });
+    await expect(equipment).toBeVisible({ timeout: 30_000 });
+    await expect(equipment.locator('[data-hvac-scene="split"] canvas')).toBeVisible({ timeout: 30_000 });
+    const part = equipment.locator('[data-part-id]').first();
+    await expect(part).toBeVisible();
+    await part.click();
+    await expect(equipment.getByText(/Selected part:/)).toBeVisible();
+
     const workspace = page.locator('[data-learning-workspace]').first();
     await expect(workspace).toBeVisible({ timeout: 30_000 });
     const video = workspace.locator('video').first();

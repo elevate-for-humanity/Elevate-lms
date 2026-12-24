@@ -1,8 +1,10 @@
+import { CareerSearchForm } from '@/components/career/CareerSearchForm';
 import { Metadata } from 'next';
 import Link from 'next/link';
 import { BriefcaseBusiness, ArrowRight } from 'lucide-react';
 import LiveJobPostings from '@/components/careers/LiveJobPostings';
 import CareerOneStopAttribution from '@/components/careers/CareerOneStopAttribution';
+import { readCareerSearchFilters } from '@/lib/careers/job-feed-filters';
 import { createClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -12,7 +14,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function LearnerJobsPage() {
+export default async function LearnerJobsPage({ searchParams }: {
+  searchParams: Promise<Record<string,string | string[] | undefined>>;
+}) {
+  const filters = readCareerSearchFilters(await searchParams);
   const supabase = await createClient();
   const { data: cdlProgram } = await supabase
     .from('programs')
@@ -48,7 +53,8 @@ export default async function LearnerJobsPage() {
           </div>
         </div>
       </section>
-      <LiveJobPostings limit={18} heading="Current Employer Opportunities" className="pt-8" detailBasePath="/lms/jobs" boardHref="/lms/jobs" employersBasePath="https://www.elevateforhumanity.org" />
+      <div className="mx-auto mt-6 max-w-5xl px-4"><CareerSearchForm filters={filters} action="/lms/jobs" /><Link href="/lms/career" className="mt-4 inline-flex font-bold text-blue-800 underline">Search local government jobs matching my skills</Link></div>
+      <LiveJobPostings filters={filters} showBoardLink={false} limit={18} heading="Current Employer Opportunities" className="pt-8" detailBasePath="/lms/jobs" boardHref="/lms/jobs" employersBasePath="https://www.elevateforhumanity.org" />
       <section className="px-4 pb-12 md:px-8">
         <div className="mx-auto max-w-5xl rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
           <p className="text-xs font-black uppercase tracking-[0.16em] text-brand-blue-700">CDL employment network</p>

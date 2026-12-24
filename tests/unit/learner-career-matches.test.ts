@@ -33,6 +33,7 @@ vi.mock('@/lib/supabase/admin', () => ({
 import { getLearnerCareerMatches } from '@/lib/learner/career-matches';
 const government = (id: string, title: string) => ({
   external_id: id,
+  location: 'Indianapolis, IN',
   title,
   description: 'EPA 608 refrigeration maintenance',
   application_url: `https://www.usajobs.gov/job/${id}`,
@@ -53,8 +54,8 @@ it('uses a newly uploaded pending credential to find work without claiming verif
     },
   ];
   state.live.mockResolvedValue([government('hvac', 'HVAC mechanic')]);
-  const matches = await getLearnerCareerMatches('learner-1');
-  expect(state.live).toHaveBeenCalledWith('HVAC technician', '', 32);
+  const matches = await getLearnerCareerMatches('learner-1', 8, 'Indianapolis, IN');
+  expect(state.live).toHaveBeenCalledWith('HVAC technician', 'Indianapolis, IN', 32, 25, { strictLocation: true });
   expect(matches).toHaveLength(1);
   expect(matches[0].eligibility).toBe('explore');
   expect(matches[0].reasons.join(' ')).not.toContain('Verified credential:');
@@ -93,8 +94,8 @@ it('combines live and cached jobs and deduplicates live/cache copies', async () 
       application_deadline: null,
     },
   ]);
-  const matches = await getLearnerCareerMatches('learner-1');
-  expect(state.live).toHaveBeenCalledWith('refrigeration', 'Indianapolis, IN', 32);
+  const matches = await getLearnerCareerMatches('learner-1', 8, 'Indianapolis, IN');
+  expect(state.live).toHaveBeenCalledWith('refrigeration', 'Indianapolis, IN', 32, 25, { strictLocation: true });
   expect(matches.map((m) => m.job.id)).toEqual(
     expect.arrayContaining(['government-one', 'government-two']),
   );
@@ -103,7 +104,7 @@ it('combines live and cached jobs and deduplicates live/cache copies', async () 
 it('uses saved resume credentials as interests without treating them as verified', async () => {
   state.rows.resumes = [{ resume_data: { certifications: [{ name: 'EPA 608' }] } }];
   state.live.mockResolvedValue([government('resume', 'HVAC technician')]);
-  const matches = await getLearnerCareerMatches('learner-1');
+  const matches = await getLearnerCareerMatches('learner-1', 8, 'Indianapolis, IN');
   expect(matches).toHaveLength(1);
   expect(matches[0].eligibility).toBe('explore');
 });
@@ -116,8 +117,8 @@ it('prioritizes an uploaded credential occupation over a different training prog
     },
   ];
   state.rows.program_enrollments = [{ program_slug: 'cosmetology', title: 'Cosmetology' }];
-  await getLearnerCareerMatches('learner-1');
-  expect(state.live).toHaveBeenCalledWith('HVAC technician', '', 32);
+  await getLearnerCareerMatches('learner-1', 8, 'Indianapolis, IN');
+  expect(state.live).toHaveBeenCalledWith('HVAC technician', 'Indianapolis, IN', 32, 25, { strictLocation: true });
 });
 
 it('retains a relevant cached copy when the live copy has no matching terms', async () => {
@@ -131,7 +132,7 @@ it('retains a relevant cached copy when the live copy has no matching terms', as
       description: 'HVAC installation',
     },
   ];
-  const matches = await getLearnerCareerMatches('learner-1');
+  const matches = await getLearnerCareerMatches('learner-1', 8, 'Indianapolis, IN');
   expect(matches).toHaveLength(1);
   expect(matches[0].job.title).toBe('HVAC Technician');
   expect(matches[0].score).toBeGreaterThan(0);
@@ -151,7 +152,7 @@ it.each(['live', 'cached'] as const)(
     };
     state.live.mockResolvedValue([stronger === 'live' ? high : low]);
     state.rows.government_job_feed = [stronger === 'cached' ? high : low];
-    const matches = await getLearnerCareerMatches('learner-1');
+    const matches = await getLearnerCareerMatches('learner-1', 8, 'Indianapolis, IN');
     expect(matches).toHaveLength(1);
     expect(matches[0].job.title).toBe(high.title);
   },
@@ -164,7 +165,7 @@ it('preserves distinct job identities that share a general application link', as
     { ...government('one', 'Refrigeration mechanic'), application_url },
     { ...government('two', 'Refrigeration apprentice'), application_url },
   ]);
-  const matches = await getLearnerCareerMatches('learner-1');
+  const matches = await getLearnerCareerMatches('learner-1', 8, 'Indianapolis, IN');
   expect(matches.map((match) => match.job.id)).toEqual(['government-one', 'government-two']);
 });
 
@@ -174,7 +175,7 @@ it('keeps different providers with the same external ID distinct', async () => {
   state.rows.government_job_feed = [
     { ...government('one', 'Refrigeration apprentice'), source: 'State jobs' },
   ];
-  const matches = await getLearnerCareerMatches('learner-1');
+  const matches = await getLearnerCareerMatches('learner-1', 8, 'Indianapolis, IN');
   expect(matches.map((match) => match.source)).toEqual(['USAJobs.gov', 'State jobs']);
 });
 
@@ -186,7 +187,7 @@ it('deduplicates before applying the requested limit and keeps live data on equa
     government('two', 'Refrigeration apprentice'),
     government('three', 'Refrigeration helper'),
   ];
-  const matches = await getLearnerCareerMatches('learner-1', 2);
+  const matches = await getLearnerCareerMatches('learner-1', 2, 'Indianapolis, IN');
   expect(matches.map((match) => match.job.id)).toEqual(['government-one', 'government-three']);
   expect(matches[0].job.title).toBe('Live refrigeration mechanic');
 });
@@ -204,8 +205,19 @@ it('does not let expired or unsafe copies displace an eligible cached listing', 
     },
   ]);
   state.rows.government_job_feed = [government('same', 'Eligible refrigeration mechanic')];
-  const matches = await getLearnerCareerMatches('learner-1');
+  const matches = await getLearnerCareerMatches('learner-1', 8, 'Indianapolis, IN');
   expect(matches).toHaveLength(1);
   expect(matches[0].job.title).toBe('Eligible refrigeration mechanic');
   expect(matches[0].applyUrl).toBe('https://www.usajobs.gov/job/same');
+});
+
+it('never mixes nationwide cached results into an explicitly local search',async()=>{
+  state.rows.government_job_feed = [{...government('far','HVAC mechanic'),location:'Phoenix, Arizona'},government('near','HVAC mechanic')];
+  const matches=await getLearnerCareerMatches('learner-1',8,'Indianapolis, IN');
+  expect(matches.map(m=>m.job.id)).toEqual(['government-near']);
+});
+it('asks for location instead of silently returning a national feed',async()=>{
+ state.rows.government_job_feed=[government('nation','HVAC mechanic')];
+ expect(await getLearnerCareerMatches('learner-1')).toEqual([]);
+ expect(state.live).not.toHaveBeenCalled();
 });

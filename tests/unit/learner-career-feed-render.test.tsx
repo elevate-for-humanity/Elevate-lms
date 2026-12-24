@@ -1,3 +1,4 @@
+vi.mock('@/lib/career/read-context',()=>({careerReadContext:async()=>({userId:'learner-1',previewing:false,db:{from:(table:string)=>({select:()=>({eq:()=>table==='student_credential_uploads'?Promise.resolve({count:0,error:null}):{limit:()=>({maybeSingle:async()=>({data:null,error:null})})}})})}})}));
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 

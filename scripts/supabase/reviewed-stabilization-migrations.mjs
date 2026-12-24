@@ -440,6 +440,22 @@ const dec24SupersonicRepairMigrations = Object.freeze([
   Object.freeze({version:'20261224110000',name:'supersonic_grant_layer_repair',sha256:'1308de0fd43cbcdffc696998ffddf0d967de4bc2dfefcb5e70ae2d45b1caf8a6'}),
   Object.freeze({version:'20261224113000',name:'audit_logs_actor_detach',sha256:'652e4bc2f73a4d75ed120f6561e175ccadda38b0706179bd38a1ae59fceea3e9'}),
 ]);
+// Dec 24, 2026 gate train: the PARIS cure migrations (pilot-defense
+// removal, terminal 'failed' status, machinery gaps), the Milady queue
+// drop, and the Milady column retirement (values archived verbatim
+// before the drop). All applied to production Dec 24, 2026 with their
+// schema_migrations ledger rows inserted in the same pass. Split in
+// two groups so the flat reviewed list stays in version order around
+// the Supersonic repair pair.
+const dec24GateTrainEarlyMigrations = Object.freeze([
+  Object.freeze({version:'20261223080000',name:'paris_pilot_defense_removed',sha256:'f38cd46cae0b31e478354b900cbf619f1d67253b4f716490aa6f6c294df0b6e8'}),
+  Object.freeze({version:'20261223120000',name:'paris_terminal_failed_status',sha256:'12593bf007e5951f3084bf3db0d6bfe0157b024351c5a859ed078d59db262357'}),
+]);
+const dec24GateTrainLateMigrations = Object.freeze([
+  Object.freeze({version:'20261224140000',name:'drop_milady_provisioning_queue',sha256:'3e41a78574c0d9939b2fa1e59dc9ef11e4f107e7d4301d5e1aba08dc1a5e3d42'}),
+  Object.freeze({version:'20261224150000',name:'paris_machinery_gaps',sha256:'86bd638971824dbcd5cd5b17c31846fe47435ef93d190f33f780a313cec580b6'}),
+  Object.freeze({version:'20261224160000',name:'milady_columns_retirement',sha256:'827a1fd8bc2140a00cba9c7badaef9c080f4c9595f44515860f0dbdd20eba297'}),
+]);
 
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
@@ -502,7 +518,9 @@ export const reviewedMigrations = Object.freeze([
   // carry the highest versions in the reviewed set, so the flat list appends
   // them last (the ordering contract requires version order).
   ...dec20CheckoutRepairMigrations,
+  ...dec24GateTrainEarlyMigrations,
   ...dec24SupersonicRepairMigrations,
+  ...dec24GateTrainLateMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

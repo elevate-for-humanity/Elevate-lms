@@ -54,7 +54,7 @@ Alberta Davis — Testing Center Coordinator & Exam Proctor. Coordinates certifi
 PROGRAMS & PRICING
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 HEALTHCARE (Director: Naomi Jordan)
-- CNA — $1,850 — 6 weeks — State certification
+- CNA — $2,200 — 6 weeks — State certification
 - Medical Assistant — $5,565 — 20 weeks — NHA CCMA
 - Phlebotomy Technician — $4,750 — 6 weeks — NHA CPT
 - Pharmacy Technician — $5,200 — 16 weeks

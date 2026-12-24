@@ -6,15 +6,18 @@
  *
  * Usage:
  *   export const POST = withRuntime(
- *     { secrets: ENV.STRIPE, rateLimit: 'payment' },
- *     async (req, ctx) => { const key = ctx.env.STRIPE_SECRET_KEY; ... }
+ *     { secrets: ENV.QUICKBOOKS, rateLimit: 'payment' },
+ *     async (req, ctx) => { const key = ctx.env.QB_CLIENT_SECRET; ... }
  *   );
+ *
+ * Billing providers are QuickBooks + PayPal only. Stripe was retired and
+ * erased Dec 24, 2026 (owner order) — do not re-add a Stripe group here;
+ * a group definition is wiring, and retired providers must not read as wiring.
  */
 
 export const ENV = {
-  STRIPE: ['STRIPE_SECRET_KEY'] as const,
-  STRIPE_WEBHOOK: ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'] as const,
-  STRIPE_TESTING_WEBHOOK: ['STRIPE_SECRET_KEY', 'STRIPE_TESTING_WEBHOOK_SECRET'] as const,
+  QUICKBOOKS: ['QB_CLIENT_ID', 'QB_CLIENT_SECRET'] as const,
+  PAYPAL: ['PAYPAL_CLIENT_ID', 'PAYPAL_CLIENT_SECRET'] as const,
   CALENDLY: ['CALENDLY_WEBHOOK_SECRET'] as const,
   CRON: ['CRON_SECRET'] as const,
   SENDGRID: ['SENDGRID_API_KEY'] as const,

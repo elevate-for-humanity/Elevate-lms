@@ -27,9 +27,9 @@ export const CNA: ProgramSchema = {
   cohortSize: '8–12 participants per cohort',
   fundingStatement:
     'This is a self-funded program. Government or grant funding is not currently offered for CNA enrollment. Contact enrollment for current tuition and payment options.',
-  selfPayCost: '$1,850',
-  regularPrice: '$2,500',
-  salePrice: '$1,850',
+  selfPayCost: '$2,200',
+  regularPrice: '$2,200',
+  salePrice: '$2,200',
   badge: 'Self-Funded',
   badgeColor: 'blue',
 

@@ -44,7 +44,7 @@ export async function getStatus(req: Request, res: Response) {
       config: {
         hasAwsAccess: !!worker.config.AWS_ACCESS_KEY_ID,
         hasSupabaseUrl: !!worker.config.VITE_SUPABASE_URL,
-        hasStripeKey: !!worker.config.VITE_STRIPE_PUBLISHABLE_KEY,
+        hasBillingProviderKey: !!(worker.config.QB_CLIENT_ID || worker.config.PAYPAL_CLIENT_ID),
         siteUrl: worker.config.VITE_SITE_URL || 'not set',
       },
     });

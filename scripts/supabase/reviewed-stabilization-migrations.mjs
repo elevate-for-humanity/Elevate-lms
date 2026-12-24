@@ -424,6 +424,22 @@ export const foldMigrations = Object.freeze([
   phoneMailStudioShellMigration, aiLanesDrainMigration,
   subscriptionsCleaningMigration, taxWorkspaceMigration,
 ]);
+// Dec 20, 2026 batch (PR #3420 full-payment checkout + PARIS repair phases),
+// registered Dec 24, 2026 — see the note at the tail of reviewedMigrations.
+const dec20CheckoutRepairMigrations = Object.freeze([
+  Object.freeze({version:'20261220130000',name:'paypal_full_payment_sessions',sha256:'a3ff94f3f887f6c125fd9d749066c3c2b134a634c56a626f5187505647991b8c'}),
+  Object.freeze({version:'20261220130400',name:'checkout_attempt_provider_session',sha256:'bba63c7697d2b370283b0546c070f7c7bb58636a834165fb69fd30d777fe46df'}),
+  Object.freeze({version:'20261220150000',name:'paris_repair_phase_jobs',sha256:'fe1a91c0eeb2359398d30475285a142a7f671aecc7ac07869bd64ed9d758f37d'}),
+]);
+// Dec 24, 2026: Supersonic grant-layer repair (grants under the #3476 AAL2
+// policy set + tax_return_events audit-insert repair + tax-documents bucket
+// AAL2 restrictive policy) and the audit-log actor detach (undeletable-user
+// collision fix). Both applied to production Dec 24, 2026 with their
+// schema_migrations ledger rows inserted in the same pass.
+const dec24SupersonicRepairMigrations = Object.freeze([
+  Object.freeze({version:'20261224110000',name:'supersonic_grant_layer_repair',sha256:'1308de0fd43cbcdffc696998ffddf0d967de4bc2dfefcb5e70ae2d45b1caf8a6'}),
+  Object.freeze({version:'20261224113000',name:'audit_logs_actor_detach',sha256:'652e4bc2f73a4d75ed120f6561e175ccadda38b0706179bd38a1ae59fceea3e9'}),
+]);
 
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
@@ -477,6 +493,16 @@ export const reviewedMigrations = Object.freeze([
   Object.freeze({version:'20261214122208',name:'silent_applications_inbox_copy',sha256:'fb3539d4be967693fb99014a4d7f3cec23cf0f355974789313e4aa6cb64746ed'}),
   restrictedSourceAdminGrantMigration,
   ...foldMigrations,
+  // Registered Dec 24, 2026 (P1 ledger reconciliation): the Dec 20 full-payment
+  // checkout + PARIS repair-phase batch. These migrations were applied to
+  // production Dec 24 (~10:07 UTC, Management API, version order, ledger rows
+  // inserted) after the preflight schema audit proved the code live and the
+  // schema missing; registering them here makes the reviewed set complete so
+  // the sanctioned apply path no longer treats the batch as invisible. They
+  // carry the highest versions in the reviewed set, so the flat list appends
+  // them last (the ordering contract requires version order).
+  ...dec20CheckoutRepairMigrations,
+  ...dec24SupersonicRepairMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

@@ -1,6 +1,7 @@
 import 'server-only';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { emailService } from '@/lib/notifications/email';
+import { fetchPlatformOwnerTenantId } from '@/lib/platform/platform-owner';
 import { isQaE2EIdentity } from '@/lib/qa/is-qa-e2e-identity';
 
 /**
@@ -13,7 +14,34 @@ import { isQaE2EIdentity } from '@/lib/qa/is-qa-e2e-identity';
  * never block or fail authentication.
  */
 
-const OWNER_ALERT_PROFILE_ID = '964dc85a-bce8-4e67-92eb-198ffafb2384';
+// The owner is resolved at runtime — platform-owner tenant first, then the
+// earliest owner/admin role profile — never a hardcoded profile UUID (the
+// previous literal would have silently routed alerts to nobody if the
+// profile were ever recreated). Resolution failure is logged and falls back
+// to the ADMIN_ALERT_EMAIL / ALERT_EMAIL_TO env chain in the caller.
+const OWNER_ROLES = ['owner', 'super_admin', 'platform_admin', 'admin'];
+
+async function resolveOwnerAlertEmail(db: {
+  from: (table: string) => any;
+}): Promise<string | null> {
+  const tenantId = await fetchPlatformOwnerTenantId().catch(() => null);
+  const attempts: Array<(query: any) => any> = [];
+  if (tenantId) {
+    attempts.push((q) => q.eq('tenant_id', tenantId).in('role', OWNER_ROLES));
+    attempts.push((q) => q.eq('tenant_id', tenantId).ilike('role', '%admin%'));
+  }
+  attempts.push((q) => q.in('role', OWNER_ROLES));
+  for (const apply of attempts) {
+    const { data } = await apply(
+      db.from('profiles').select('email').order('created_at', { ascending: true }).limit(1),
+    ).maybeSingle();
+    if (data?.email) return data.email as string;
+  }
+  console.warn(
+    '[portal-auth-notify] owner profile could not be resolved by tenant/role; using alert email env fallback',
+  );
+  return null;
+}
 
 export type PortalKind =
   | 'Admin'
@@ -74,13 +102,9 @@ export async function notifyPortalAuthEvent(input: {
     if (isQaE2EIdentity(input.email)) return;
 
     const db = await requireAdminClient();
-    const { data: owner } = await db
-      .from('profiles')
-      .select('email')
-      .eq('id', OWNER_ALERT_PROFILE_ID)
-      .maybeSingle();
+    const ownerEmail = await resolveOwnerAlertEmail(db);
     const to =
-      owner?.email || process.env.ADMIN_ALERT_EMAIL || process.env.ALERT_EMAIL_TO || '';
+      ownerEmail || process.env.ADMIN_ALERT_EMAIL || process.env.ALERT_EMAIL_TO || '';
     if (!to) return;
 
     let displayName = input.name?.trim() || input.email?.trim() || 'Portal user';

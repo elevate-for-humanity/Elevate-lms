@@ -1,4 +1,5 @@
 import { BNPL_PAYMENT_METHODS } from '@/lib/bnpl-config';
+import { PROGRAM_PRICING } from '@/lib/programs/program-pricing';
 
 /**
  * TUITION CONFIGURATION
@@ -51,10 +52,12 @@ export const PROGRAM_TUITION: ProgramTuition[] = [
   {
     programId: 'prog-cna',
     programName: 'CNA Training Program',
-    tuitionAmount: 1850,
+    // Owner ruling, Dec 24, 2026: CNA = $2,200 (single source:
+    // lib/programs/program-pricing.ts).
+    tuitionAmount: PROGRAM_PRICING['cna'].fullPrice ?? 2200,
     registrationFee: 150,
     internalPlan: {
-      minDownPayment: 500,
+      minDownPayment: 600,
       downPaymentPercent: 27,
       maxTermMonths: 4,
       monthlyPayment: 400, // ($2200 - $600) / 4
@@ -99,13 +102,15 @@ export const PROGRAM_TUITION: ProgramTuition[] = [
   {
     programId: 'prog-esthetics-apprentice',
     programName: 'Esthetics Apprenticeship',
-    tuitionAmount: 6000,
+    // Owner ruling, Dec 24, 2026: Esthetician = $6,000, $600 deposit +
+    // $100/week self-pay (single source: lib/programs/program-pricing.ts).
+    tuitionAmount: PROGRAM_PRICING['esthetician-apprenticeship'].fullPrice ?? 6000,
     registrationFee: 150,
     internalPlan: {
-      minDownPayment: 2100,
-      downPaymentPercent: 35,
+      minDownPayment: 600,
+      downPaymentPercent: 10,
       maxTermMonths: 6,
-      monthlyPayment: 650, // ($6000 - $2100) / 6
+      monthlyPayment: 900, // ($6000 - $600) / 6
     },
   },
 ];
@@ -467,7 +472,9 @@ export const TUITION_PRODUCTS: TuitionProduct[] = [
   {
     programId: 'prog-cna',
     programName: 'CNA Training Program',
-    totalTuition: 1850,
+    // Owner ruling, Dec 24, 2026: CNA = $2,200 (single source:
+    // lib/programs/program-pricing.ts).
+    totalTuition: PROGRAM_PRICING['cna'].fullPrice ?? 2200,
     registrationFee: 150,
     payInFull: {
       amount: 2200,
@@ -531,17 +538,19 @@ export const TUITION_PRODUCTS: TuitionProduct[] = [
   {
     programId: 'prog-esthetics-apprentice',
     programName: 'Esthetics Apprenticeship',
-    totalTuition: 6000,
+    // Owner ruling, Dec 24, 2026: Esthetician = $6,000, $600 deposit +
+    // $100/week self-pay (single source: lib/programs/program-pricing.ts).
+    totalTuition: PROGRAM_PRICING['esthetician-apprenticeship'].fullPrice ?? 6000,
     registrationFee: 150,
     payInFull: {
       amount: 6000,
       discount: 0,
     },
     installmentPlan: {
-      depositAmount: 2100,
-      weeklyAmount: 163, // ($6000 - $2100) / 24 weeks
-      numberOfWeeks: 24,
-      totalPayments: 24,
+      depositAmount: 600,
+      weeklyAmount: 100, // ($6000 - $600) / 54 weeks
+      numberOfWeeks: 54,
+      totalPayments: 54,
     },
   },
 ];

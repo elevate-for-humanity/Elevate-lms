@@ -35,7 +35,7 @@ const REGISTERED_REQUIREMENTS: Record<ProgramType, string> = {
 
 const PROGRAM_FEES: Record<ProgramType, number> = {
   barber: 4980,
-  'nail-technician': 2980,
+  'nail-technician': 6000,
   esthetician: 6000,
   cosmetology: 6000,
 };

@@ -9,6 +9,7 @@
 
 import { spawn } from 'node:child_process';
 import { getOpenAIClient, isOpenAIConfigured } from '@/lib/ai/openai-client';
+import { MODEL_DEFAULTS } from '@/lib/ai/model-defaults';
 import { logger } from '@/lib/logger';
 
 export const EDGE_TTS_VOICES = {
@@ -39,7 +40,7 @@ const OPENAI_VOICE_MAP: Record<
   'en-US-DavisNeural': 'echo',
 };
 
-export const DEFAULT_GEMINI_TTS_MODEL = 'gemini-2.5-flash-preview-tts';
+export const DEFAULT_GEMINI_TTS_MODEL = MODEL_DEFAULTS.geminiTts;
 export const DEFAULT_CLOUDFLARE_TTS_MODEL = '@cf/deepgram/aura-1';
 
 const CLOUDFLARE_SPEAKER_BY_INSTRUCTOR_VOICE: Record<EdgeTTSVoice, string> = {
@@ -372,7 +373,10 @@ async function generateGeminiNarration(text: string, instructorVoice: EdgeTTSVoi
 async function generateElevenLabsNarration(text: string): Promise<Buffer> {
   const apiKey = process.env.ELEVENLABS_API_KEY?.trim();
   if (!apiKey) throw new Error('ELEVENLABS_API_KEY not configured');
-  const voiceId = process.env.ELEVENLABS_VOICE_ID?.trim() || 'JBFqnCBsd6RMkjVDRZzb';
+  const voiceId = process.env.ELEVENLABS_VOICE_ID?.trim();
+  // Identity-bearing value: no silent default voice (Dec 24, 2026). A missing
+  // ELEVENLABS_VOICE_ID is a configuration exception, never a stranger's voice.
+  if (!voiceId) throw new Error('ELEVENLABS_VOICE_ID not configured');
   const response = await fetch(
     `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`,
     {
@@ -570,7 +574,7 @@ async function generateOpenAINarration(text: string, voice: EdgeTTSVoice): Promi
   const mappedVoice = OPENAI_VOICE_MAP[voice] ?? 'alloy';
   try {
     const response = await openai.audio.speech.create({
-      model: 'gpt-4o-mini-tts',
+      model: MODEL_DEFAULTS.openaiTts,
       voice: mappedVoice,
       input: text,
       instructions:

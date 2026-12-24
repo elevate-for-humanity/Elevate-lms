@@ -9,7 +9,9 @@
 export { resolveCourseId } from '@/lib/course-builder/schema';
 
 export const BARBER_PROGRAM_SLUG = 'barber-apprenticeship';
-export const BARBER_COURSE_ID = '3fb5ce19-1cde-434c-a8c6-f138d7d7aa17';
+// Single definition lives in lib/barber/pricing.ts (the pricing authority);
+// re-exported here so the two files can never diverge again.
+export { BARBER_COURSE_ID } from './pricing';
 
 /**
  * Competency keys for the five practical lessons that require instructor sign-off.

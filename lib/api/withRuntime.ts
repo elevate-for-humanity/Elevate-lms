@@ -9,12 +9,12 @@
  *   3. Auth boilerplate: every protected route repeats the same guard + check pattern.
  *
  * Usage — public route with rate limiting:
- *   export const GET = withRuntime({ secrets: ['STRIPE_SECRET_KEY'], rateLimit: 'public' },
- *     async (req, ctx) => { ... ctx.env.STRIPE_SECRET_KEY ... }
+ *   export const GET = withRuntime({ secrets: ['SENDGRID_API_KEY'], rateLimit: 'public' },
+ *     async (req, ctx) => { ... ctx.env.SENDGRID_API_KEY ... }
  *   );
  *
  * Usage — admin-only route:
- *   export const POST = withRuntime({ secrets: ['STRIPE_SECRET_KEY'], auth: 'admin' },
+ *   export const POST = withRuntime({ secrets: ['SENDGRID_API_KEY'], auth: 'admin' },
  *     async (req, ctx) => { ... ctx.user.id ... }
  *   );
  *

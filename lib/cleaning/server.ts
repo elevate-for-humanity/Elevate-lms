@@ -10,6 +10,15 @@ import { resolvePublishedTenantFromRequest } from '@/lib/tenant/resolve-public-t
 import { canManageHostedWebsite } from '@/lib/websites/can-manage-hosted-website';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { applyProviderRequestLimit } from './provider-rate-limit';
+/**
+ * The cleaning tenant site is identified by its subdomain — the stable,
+ * human-meaningful key. CLEANING_SITE is the UUID that subdomain resolves
+ * to (verified against production Dec 24, 2026). cleaningContext() loads
+ * the site BY SUBDOMAIN and asserts the resolved id matches CLEANING_SITE,
+ * so if the site is ever rebuilt under a new UUID the surface fails loud
+ * (503 + a logged drift error) instead of silently serving the wrong site.
+ */
+export const CLEANING_SITE_SUBDOMAIN = '2exclusive-platinum-cleaning';
 export const CLEANING_SITE = 'e0fcb1f1-33f8-4b2c-abeb-ec8e0a819231';
 export const CLEANING_URL = 'https://www.elevateforhumanity.org/sites/2exclusive-platinum-cleaning';
 export const serviceSchema = z.enum(['standard','deep','moveout','commercial','event','carpet','valet-trash']);
@@ -30,8 +39,12 @@ export async function cleaningContext(
     : await applyRateLimit(request, 'contact');
   if (limited) throw new CleaningError('Please wait before trying again.',429,undefined,limited.headers.get('Retry-After'));
   const db = await requireAdminClient();
-  const { data: site, error } = await db.from('user_websites').select('id,site_config,is_published').eq('id',CLEANING_SITE).maybeSingle();
+  const { data: site, error } = await db.from('user_websites').select('id,site_config,is_published').eq('subdomain',CLEANING_SITE_SUBDOMAIN).maybeSingle();
   if (error || !site?.is_published) throw new CleaningError('Cleaning website unavailable.',503);
+  if (site.id !== CLEANING_SITE) {
+    console.error('[cleaning] site resolution drift: subdomain', CLEANING_SITE_SUBDOMAIN, 'resolved to', site.id, 'but CLEANING_SITE is', CLEANING_SITE);
+    throw new CleaningError('Cleaning website unavailable.',503);
+  }
   if (!owner) {
     const tenant = await resolvePublishedTenantFromRequest(request);
     const published = await loadPublishedWebsiteSnapshot(db, { websiteId: CLEANING_SITE });

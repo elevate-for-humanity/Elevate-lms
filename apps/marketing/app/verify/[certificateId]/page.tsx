@@ -278,7 +278,7 @@ export default async function VerifyCertificatePage({
                 <div className="inline-block p-4 bg-white border-2 border-slate-200 rounded-lg">
                   <Image
                     src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
-                      `${process.env.NEXT_PUBLIC_SITE_URL || 'https://elevateforhumanity.com'}/verify/${normalizedCertificateId}`,
+                      `${PLATFORM_DEFAULTS.siteUrl}/verify/${normalizedCertificateId}`,
                     )}`}
                     alt="QR Code"
                     width={192}
@@ -305,12 +305,12 @@ export default async function VerifyCertificatePage({
                 <p>
                   <strong>Website:</strong>{' '}
                   <a
-                    href={process.env.NEXT_PUBLIC_SITE_URL || 'https://elevateforhumanity.com'}
+                    href={PLATFORM_DEFAULTS.siteUrl}
                     className="underline hover:text-brand-blue-900"
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    elevateforhumanity.com
+                    {PLATFORM_DEFAULTS.siteUrl.replace(/^https?:\/\//, '')}
                   </a>
                 </p>
               </div>

@@ -1,5 +1,6 @@
 import { HAIR_STYLIST_PROGRAM as HAIR_STYLIST } from '@/lib/apprenticeship/hair-stylist-program';
 import { getRegisteredProgramStandard } from '@/lib/apprenticeship/registered-program-contract';
+import { PROGRAM_PRICING } from '@/lib/programs/program-pricing';
 
 const BARBER_CONTRACT = getRegisteredProgramStandard('barber-apprenticeship');
 if (!BARBER_CONTRACT) throw new Error('REGISTERED_BARBER_CONTRACT_MISSING');
@@ -29,7 +30,9 @@ export const RAPIDS_CONFIG = {
       ...HAIR_STYLIST,
       state: 'IN',
       fundingType: 'self_pay',
-      tuition: 5980,
+      // Owner ruling, Dec 24, 2026: Cosmetology = $6,000 (single source:
+      // lib/programs/program-pricing.ts). The $5,980 that stood here is superseded.
+      tuition: PROGRAM_PRICING['cosmetology-apprenticeship'].fullPrice ?? 6000,
     },
     barber: {
       slug: BARBER_CONTRACT.programSlug,

@@ -47,7 +47,7 @@ async function _GET(request: Request) {
     const checks = {
       database: await checkDatabase(),
       redis: await checkRedis(),
-      stripe: checkStripe(),
+      billing: checkBillingProviders(),
       email: checkEmail(),
     };
 
@@ -71,7 +71,7 @@ async function _GET(request: Request) {
         checks: {
           database: { status: 'fail', connected: false },
           redis: { status: 'fail', connected: false },
-          stripe: { status: 'fail', configured: false },
+          billing: { status: 'fail', configured: false },
           email: { status: 'fail', configured: false },
         },
         metrics: {
@@ -125,11 +125,11 @@ async function checkRedis() {
   }
 }
 
-function checkStripe() {
+function checkBillingProviders() {
+  // Billing is QuickBooks + PayPal only (Stripe retired Dec 24, 2026).
   const configured = !!(
-    process.env.STRIPE_SECRET_KEY &&
-    process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY &&
-    process.env.STRIPE_WEBHOOK_SECRET
+    (process.env.QB_CLIENT_ID && process.env.QB_CLIENT_SECRET) ||
+    (process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET)
   );
   return { status: configured ? 'pass' : 'warn', configured };
 }

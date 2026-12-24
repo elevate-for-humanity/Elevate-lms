@@ -77,10 +77,7 @@ export async function hydrateUltimateProfileSources(
       if (!keys.length) return [];
       // Only approved authored drafts or the canonical published lesson may
       // supply instructional material. An arbitrary unapproved draft must not
-      // silently become "Authorized course content" on a worker resume —
-      // for course-defined profiles too: buildCourseProfile derives their
-      // competency identities from these lessons regardless of approval, but
-      // the lessons' content enters instructionalSources only once approved.
+      // silently become "Authorized course content" on a worker resume.
       const sourceApproved = lesson.approved === true ||
         (lesson.is_published === true && lesson.status === 'published');
       if (!sourceApproved) return [];

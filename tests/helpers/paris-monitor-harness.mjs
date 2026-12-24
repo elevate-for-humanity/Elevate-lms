@@ -3,7 +3,9 @@ import {readFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 
 const workflow=readFileSync(new URL('../../.github/workflows/paris-code-repair.yml',import.meta.url),'utf8');
-const block=workflow.match(/python - <<'PYCODE'\n([\s\S]*?)\n          PYCODE/)[1];
+const match=workflow.match(/python3 - <<'PYCODE'\n([\s\S]*?)\n          PYCODE/);
+assert.ok(match,'Monitor must execute its Python 3 source on the JIT runner');
+const block=match[1];
 const source=block.split('\n').map(line=>line.slice(10)).join('\n');
 
 // Run the actual monitor with isolated settings and intercepted external I/O.

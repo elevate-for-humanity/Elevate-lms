@@ -43,6 +43,15 @@ const domains = [
   ['osha-hazard-inspection-lab', 'workshop', 'hazard-storage'],
   ['welding-weld-booth-lab', 'welding', 'welding-booth'],
   ['ai-engineering-workflow-lab', 'engineering', 'ai-terminal'],
+  ['barber-chemical-texture-lab', 'barbershop', 'barber-tools'],
+  ['cosmetology-color-formulation-lab', 'salon', 'color-bench'],
+  ['esthetician-peel-protocol-lab', 'treatment', 'archive'],
+  ['nail-gel-system-lab', 'nail', 'nail-desk'],
+  ['emt-patient-assessment-lab', 'clinic', 'clinic-records'],
+  ['cna-resident-care-lab', 'clinic', 'service'],
+  ['cdl-pre-trip-inspection-lab', 'workshop', 'guarded-machine'],
+  ['culinary-food-safety-lab', 'workshop', 'hazard-storage'],
+  ['tax-preparation-practice-lab', 'accounting', 'clinic-records'],
 ] as const;
 
 afterEach(() => {
@@ -61,7 +70,8 @@ function mount(simId: string) {
 
 describe('authored scenarios gain the correct 3D task workspaces', () => {
   it('covers the current authored registry without treating unknown names as working labs', () => {
-    expect(Object.keys(SCENARIO_SIMULATIONS)).toHaveLength(11);
+    expect(Object.keys(SCENARIO_SIMULATIONS).sort()).toEqual([...domains.map(([id])=>id), 'bookkeeping-month-end-lab','business-operations-lab'].sort());
+    expect(scenarioStationModel('mix-ratio')).toBe('color-bench');
     for (const config of Object.values(SCENARIO_SIMULATIONS)) {
       const environment = scenarioEnvironment(config.simId);
       expect(environment, config.simId).not.toBeNull();

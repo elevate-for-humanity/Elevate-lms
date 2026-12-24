@@ -16,7 +16,10 @@ const engineer = readFileSync(new URL('../../lib/devstudio/paris-code-engineer.t
 const compiled = `const REPAIR_INFERENCE_TIMEOUT_MS=${REPAIR_INFERENCE_TIMEOUT_MS}; const REPAIR_MODEL_PROBE_TIMEOUT_MS=${REPAIR_MODEL_PROBE_TIMEOUT_MS};\n` + stripTypeScriptTypes(engineer).replace(/^import[\s\S]*?;\n/gm, '').replaceAll('export ', '');
 const blockedPath = new Function('AsyncLocalStorage', compiled + '\nreturn blockedPath;')(AsyncLocalStorage);
 const workflow = readFileSync(new URL('../../.github/workflows/paris-code-repair.yml', import.meta.url), 'utf8');
-const validator = workflow.split('      - name: Require an application patch and a new regression test')[1].split("          python - <<'PY'\n")[1].split('\n          PY')[0].split('\n').map(line => line.slice(10)).join('\n');
+const validationStep = workflow.split('      - name: Require an application patch and a new regression test')[1];
+const validationProgram = validationStep?.match(/python3 - <<'PY'\n([\s\S]*?)\n          PY/);
+assert.ok(validationProgram, 'Protected validation step must run its Python 3 source on the JIT runner');
+const validator = validationProgram[1].split('\n').map(line => line.slice(10)).join('\n');
 
 function validatePath(path) {
   const directory = mkdtempSync(join(tmpdir(), 'paris-deployment-test-'));

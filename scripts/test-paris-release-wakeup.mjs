@@ -4,9 +4,8 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const source=readFileSync(new URL('../.github/workflows/paris-code-repair.yml',import.meta.url),'utf8');
 const verifier=readFileSync(new URL('../.github/workflows/verify-paris-production-authorization.yml',import.meta.url),'utf8');
-// The monitor has its own concurrency block; the if predicate no longer
-// immediately follows the job key. Parse only the monitor job, fail closed
-// if its guard disappears, and never interpret a prepare-job condition.
+// The workflow-level group coalesces monitor runs. Parse only the monitor
+// job's authority predicate; fail closed if the guard disappears.
 const monitorBody=source.split(/^  monitor:\s*$/m)[1]?.split(/^  prepare:\s*$/m)[0];
 assert.ok(monitorBody,'PARIS monitor job is required');
 const condition=monitorBody.match(/^    if: (.+)$/m)?.[1];
@@ -49,9 +48,17 @@ test('the update verification bridge cannot recurse from a manually dispatched m
 test('monitor backlog coalesces without discarding owner-authorized repair dispatches',()=>{
  const prepare=source.split(/^  prepare:\s*$/m)[1]?.split(/^  validate:\s*$/m)[0];
  assert.ok(prepare,'durable PARIS repair prepare job is required');
- assert.match(monitorBody,/group: paris-code-repair-monitor/);
- assert.match(monitorBody,/cancel-in-progress: false/);
- assert.match(monitorBody,/queue: single/);
+ const workflowConcurrency=source.match(/^concurrency:\s*\n([\s\S]*?)(?=^[^ #]|^#)/m)?.[1];
+ assert.ok(workflowConcurrency,'Workflow-level concurrency must exist');
+ assert.match(workflowConcurrency,/group: paris-code-repair-\$\{\{ inputs\.repair_id \|\| 'monitor' \}\}/);
+ assert.match(workflowConcurrency,/cancel-in-progress: false/);
+ // The monitor must inherit this group, never declare a same-name job group
+ // that deadlocks evaluation before a runner is assigned.
+ assert.doesNotMatch(monitorBody,/^    concurrency:/m);
+ const group=id=>'paris-code-repair-'+(id||'monitor');
+ assert.equal(group(''),'paris-code-repair-monitor');
+ assert.notEqual(group('repair-a'),group('repair-b'));
+ assert.notEqual(group('repair-a'),group(''));
  assert.match(prepare,/group: paris-code-repair-prepare/);
  assert.match(prepare,/cancel-in-progress: false/);
  assert.match(prepare,/queue: max/);

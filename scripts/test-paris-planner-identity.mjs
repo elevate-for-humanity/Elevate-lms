@@ -5,7 +5,9 @@ import {execFileSync,spawnSync} from 'node:child_process';
 const workflow=readFileSync(new URL('../.github/workflows/paris-code-repair.yml',import.meta.url),'utf8');
 const startup=workflow.match(/run: &obtain_workflow_identity \|\n\s+node - <<'NODE'\n([\s\S]*?)\n\s+NODE/)[1];
 const stage=workflow.slice(workflow.indexOf('      - name: Stage the PARIS patch'));
-const program=stage.match(/python - <<'PY'\n([\s\S]*?)          PY\n/)?.[1].split('\n').map(line=>line.slice(10)).join('\n');
+const stageProgram=stage.match(/python3 - <<'PY'\n([\s\S]*?)          PY\n/);
+assert.ok(stageProgram,'Stage the PARIS patch must use Python 3 on the JIT runner');
+const program=stageProgram[1].split('\n').map(line=>line.slice(10)).join('\n');
 function exerciseStartup(mode) {
  const harness=`
  const mode = process.argv[1];

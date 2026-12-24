@@ -11,6 +11,7 @@ import {
 } from '@/lib/legal/instructorCurriculumLicense';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { siteUrls } from '@/lib/utils/site-urls';
+import ApprenticeshipTeachingGuide from '@/components/apprenticeship/ApprenticeshipTeachingGuide';
 import HvacSimulationReview from '@/components/lms/HvacSimulationReview';
 import HvacSystemLab from '@/components/lms/HvacSystemLab';
 
@@ -67,11 +68,17 @@ export default async function InstructorCourseWorkspace({ params, searchParams }
   // from the live modules/lessons, the program workbook, and the enrolled
   // roster with progress. Empty sections say so honestly.
   const [{ data: courseRow }, { data: modules }, { data: lessons }, { data: enrollments }] = await Promise.all([
-    db.from('courses').select('id,program_id').eq('id', courseId).maybeSingle(),
+    db.from('courses').select('id,program_id,slug').eq('id', courseId).maybeSingle(),
     db.from('course_modules').select('id,title,order_index').eq('course_id', courseId).eq('is_published', true).order('order_index'),
-    db.from('course_lessons').select('id,module_id,title,order_index,duration_minutes').eq('course_id', courseId).eq('is_published', true).order('order_index'),
+    db.from('course_lessons').select('id,module_id,title,order_index,duration_minutes,learning_objectives,instructor_notes').eq('course_id', courseId).eq('is_published', true).order('order_index'),
     db.from('program_enrollments').select('user_id,status,progress_percent,enrolled_at').eq('course_id', courseId).limit(200),
   ]);
+  const { data: teachingProgram, error: teachingProgramError } = courseRow?.program_id
+    ? await db.from('programs').select('slug,is_apprenticeship,program_type,dol_registered').eq('id', courseRow.program_id).maybeSingle()
+    : { data: null, error: null };
+  // Query only the already-authorized assigned course's program. Fail closed for missing data.
+  const programSlug = !teachingProgramError ? teachingProgram?.slug || courseRow?.slug || '' : '';
+  const apprenticeship = teachingProgram?.is_apprenticeship === true || teachingProgram?.program_type === 'apprenticeship' || teachingProgram?.dol_registered === true;
   const { data: workbooks } = courseRow?.program_id
     ? await db.from('digital_workbooks').select('id,title,slug').eq('program_id', courseRow.program_id).eq('is_active', true).order('title')
     : { data: [] as { id: string; title: string; slug: string }[] };
@@ -116,6 +123,7 @@ export default async function InstructorCourseWorkspace({ params, searchParams }
           </a>
         ))}
       </nav>
+      {programSlug && apprenticeship && <ApprenticeshipTeachingGuide programSlug={programSlug} audience="instructor" assignedApprenticeship />}
       <section aria-labelledby="syllabus-outline" className="mt-8">
         <h2 id="syllabus-outline" className="text-xl font-black text-slate-950">Syllabus outline</h2>
         {(modules ?? []).length === 0 ? (
@@ -130,6 +138,17 @@ export default async function InstructorCourseWorkspace({ params, searchParams }
                     <li key={lesson.id}>
                       {lesson.title}
                       {lesson.duration_minutes ? <span className="text-slate-500"> · {lesson.duration_minutes} min</span> : null}
+                      {apprenticeship && (
+                        <details className="mt-1 text-sm">
+                          <summary className="cursor-pointer font-semibold">Teaching objectives and notes</summary>
+                          {Array.isArray(lesson.learning_objectives) && lesson.learning_objectives.some((o: unknown) => typeof o === 'string' && o.trim()) ? (
+                            <ul className="mt-2 list-disc pl-5">
+                              {lesson.learning_objectives.filter((o: unknown): o is string => typeof o === 'string' && Boolean(o.trim())).map((objective: string, idx: number) => <li key={idx}>{objective}</li>)}
+                            </ul>
+                          ) : <p className="mt-2 text-amber-900">No specific objectives recorded for this lesson.</p>}
+                          {typeof lesson.instructor_notes === 'string' && lesson.instructor_notes.trim() ? <p className="mt-2 whitespace-pre-line">{lesson.instructor_notes}</p> : <p className="mt-2 text-amber-900">Lesson-specific instructor notes have not been verified. Consult the coordinator before assigning new required activities.</p>}
+                        </details>
+                      )}
                     </li>
                   ))}
                 </ol>

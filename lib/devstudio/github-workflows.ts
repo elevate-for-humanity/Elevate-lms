@@ -100,6 +100,17 @@ export async function getRun(runId: string) {
   };
 }
 
+/** Cancel a workflow run (anti-queue watcher remedy). */
+export async function cancelWorkflowRun(runId: string | number) {
+  const id = String(runId);
+  if (!/^\d{1,20}$/.test(id)) throw new GitHubWorkflowError('run_id must be numeric', 400);
+  const response = await github(`/actions/runs/${id}/cancel`, { method: 'POST' });
+  if (response.status !== 202 && response.status !== 409) {
+    throw new GitHubWorkflowError(`Workflow run cancel failed (${response.status})`, 502);
+  }
+  return { runId: id, cancelled: response.status === 202 };
+}
+
 /** Dispatch workflow_dispatch on an active workflow. No Contents-API fallback. */
 export async function dispatchWorkflow(workflowValue: unknown, inputsValue: unknown) {
   const workflow = validateWorkflowFile(workflowValue);

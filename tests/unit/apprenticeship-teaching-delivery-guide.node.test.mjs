@@ -52,3 +52,10 @@ test('other apprenticeship pathways have specific supplemental guidance but no i
  }
  assert.deepEqual(supplementalTeachingBlocks('unverified-path'),[]);
 });
+
+test('teaching guide consumes the canonical registered program boundary',()=>{
+ const component=readFileSync(new URL('../../components/apprenticeship/ApprenticeshipTeachingGuide.tsx',import.meta.url),'utf8');
+ assert.match(component,/from ['"]@\/lib\/apprenticeship\/registered-program-contract['"]/);
+ assert.doesNotMatch(component,/from ['"]@\/lib\/compliance\/appendix-a-standards['"]/);
+ assert.match(component,/getRegisteredProgramStandard\(programSlug\)\?\.standard \?\? null/);
+});

@@ -1,4 +1,4 @@
-import { getAppendixAStandard } from '@/lib/compliance/appendix-a-standards';
+import { getRegisteredProgramStandard } from '@/lib/apprenticeship/registered-program-contract';
 import { buildTeachingBlocks, isApprenticeshipTeachingGuide, suggestedTeachingWeeks, supplementalTeachingBlocks } from '@/lib/apprenticeship/teaching-delivery-guide';
 
 type Props = { programSlug: string; audience: 'instructor' | 'host-shop'; assignedApprenticeship?: boolean };
@@ -7,7 +7,7 @@ type Props = { programSlug: string; audience: 'instructor' | 'host-shop'; assign
 export default function ApprenticeshipTeachingGuide({programSlug,audience,assignedApprenticeship=false}: Props) {
  if (!assignedApprenticeship && !isApprenticeshipTeachingGuide(programSlug)) return null;
  const host=audience==='host-shop';
- const standard=getAppendixAStandard(programSlug);
+ const standard=getRegisteredProgramStandard(programSlug)?.standard ?? null;
  const blocks=buildTeachingBlocks(standard);
  const weeks=suggestedTeachingWeeks(blocks);
  const supplemental=supplementalTeachingBlocks(programSlug);

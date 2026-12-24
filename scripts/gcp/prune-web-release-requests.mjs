@@ -1,11 +1,13 @@
 import { pathToFileURL } from 'node:url';
 
 import {readApprovedReleaseClaim} from './claim-approved-release.mjs';
-import {requireExactLmsCI} from './require-exact-lms-ci.mjs';
 import {assertNativeWebBuild,readOriginalJobInventory} from './verified-service-release.mjs';
 
 const nativeCaller='elevate-for-humanity/Elevate-lms/.github/workflows/release-approved-google-web.yml@refs/heads/main';
-export async function nativeWebGuard(env,{workflow,requireBuild=false,request=fetch,verifyCI=requireExactLmsCI,readClaim=readApprovedReleaseClaim,api=releaseApi}={}){
+// Owner order (Elizabeth Greene, Dec 23, 2026): releases no longer require
+// exact-commit CI success. verifyCI stays an injectable seam for tests.
+const noCIRequired = async () => {};
+export async function nativeWebGuard(env,{workflow,requireBuild=false,request=fetch,verifyCI=noCIRequired,readClaim=readApprovedReleaseClaim,api=releaseApi}={}){
  const sha=env.GITHUB_SHA,parentRunId=Number(env.GITHUB_RUN_ID),token=env.GH_TOKEN;
  if(env.GITHUB_WORKFLOW_REF!==nativeCaller||env.GITHUB_EVENT_NAME!=='workflow_dispatch'||
     env.GITHUB_REPOSITORY!=='elevate-for-humanity/Elevate-lms'||env.GITHUB_REF!=='refs/heads/main'||

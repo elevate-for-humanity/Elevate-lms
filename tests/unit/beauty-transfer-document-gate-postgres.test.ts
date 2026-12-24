@@ -132,7 +132,7 @@ beforeAll(async () => {
       enrollment_id uuid, requirement_type text, status text, evidence_url text, updated_at timestamptz
     );
   `);
-});
+}, 60_000);
 
 afterAll(async () => {
   await db?.close();

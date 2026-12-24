@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { gotoWithRetry } from '../helpers';
 
 const viewports = [
   { width: 375, height: 667, name: 'phone' },
@@ -10,11 +11,15 @@ const viewports = [
   { width: 2560, height: 1440, name: 'large desktop' },
 ] as const;
 
+// Opening navigations use gotoWithRetry (tests/helpers.ts) for the same
+// documented reason as homepage-mobile-curation.spec.ts: a dev-server
+// heap-threshold restart landing on the goto is a harness transient, not
+// a layout failure. Assertions are identical on every attempt.
 test.describe('Homepage responsive acceptance', () => {
   for (const viewport of viewports) {
     test(`renders the canonical homepage at ${viewport.name}`, async ({ page }, testInfo) => {
       await page.setViewportSize(viewport);
-      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      await gotoWithRetry(page, '/');
 
       await expect(
         page.getByRole('heading', { level: 1, name: 'Train for your next career.' }),
@@ -78,7 +83,7 @@ test.describe('Homepage responsive acceptance', () => {
 
   test('phone navigation and footer disclosures remain keyboard-operable', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto('/');
+    await gotoWithRetry(page, '/');
 
     const menu = page.getByRole('button', { name: 'Open menu', exact: true });
     await expect(menu).toBeVisible();
@@ -107,7 +112,7 @@ test.describe('Homepage responsive acceptance', () => {
   });
 
   test('homepage keeps one primary heading and labeled imagery', async ({ page }) => {
-    await page.goto('/');
+    await gotoWithRetry(page, '/');
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     // SVG icons may expose role=img without accepting HTML alt text. Audit the

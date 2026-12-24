@@ -1,10 +1,12 @@
 import {pathToFileURL} from 'node:url';
 import {requireReviewedSchemaRelease} from './require-reviewed-schema-release.mjs';
-import {requireExactLmsCI} from './require-exact-lms-ci.mjs';
 
 const repository='elevate-for-humanity/Elevate-lms';
 const workflow='release-approved-google-web.yml';
-export async function requireApprovedCourseRelease(env,{request=fetch,verifyCI=requireExactLmsCI,verifySchema=requireReviewedSchemaRelease}={}) {
+// Owner order (Elizabeth Greene, Dec 23, 2026): releases no longer require
+// exact-commit CI success. verifyCI stays an injectable seam for tests.
+const noCIRequired = async () => {};
+export async function requireApprovedCourseRelease(env,{request=fetch,verifyCI=noCIRequired,verifySchema=requireReviewedSchemaRelease}={}) {
  const sha=env.GITHUB_SHA, token=env.GH_TOKEN, id=Number(env.GITHUB_RUN_ID);
  if(env.GITHUB_REPOSITORY!==repository || env.GITHUB_REF!=='refs/heads/main' ||
     env.GITHUB_EVENT_NAME!=='workflow_dispatch' || env.GOOGLE_RELEASE_HOLD!=='false' ||

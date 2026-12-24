@@ -48,8 +48,8 @@ export const AGENT_WRITE_CAPABILITIES: Readonly<Record<WriteAgent, {
     denied: ['intake', 'communications', 'repair_branches', 'pull_requests', 'testing', 'protected_deployments', 'documents', 'task_queues', 'schedules', 'notifications', 'operational_records', 'audit_findings', 'remediation_tasks', 'release_holds', 'compliance_corrections', 'database_administration', ...HARD_DENIED_WRITE_SCOPES],
   },
   LIZZY: {
-    allowed: ['documents', 'task_queues', 'schedules', 'notifications', 'operational_records'],
-    denied: ['intake', 'communications', 'repair_branches', 'pull_requests', 'testing', 'protected_deployments', 'learner_support', 'course_assignments', 'curriculum_corrections', 'audit_findings', 'remediation_tasks', 'release_holds', 'compliance_corrections', 'database_administration', ...HARD_DENIED_WRITE_SCOPES],
+    allowed: ['documents', 'task_queues', 'schedules', 'notifications', 'operational_records', 'curriculum_corrections'],
+    denied: ['intake', 'communications', 'repair_branches', 'pull_requests', 'testing', 'protected_deployments', 'learner_support', 'course_assignments', 'audit_findings', 'remediation_tasks', 'release_holds', 'compliance_corrections', 'database_administration', ...HARD_DENIED_WRITE_SCOPES],
   },
   ZORA: {
     allowed: ['audit_findings', 'remediation_tasks', 'release_holds', 'compliance_corrections'],
@@ -99,6 +99,10 @@ export const TOOL_WRITE_SCOPES: Readonly<Record<string, WriteScope>> = {
 const AGENT_SPECIFIC_TOOL_WRITE_SCOPES: Readonly<Record<string, Partial<Record<WriteAgent, WriteScope>>>> = {
   'enrollments.create': { PARIS: 'intake', ELLIE: 'course_assignments' },
   'communications.remind': { PARIS: 'communications', ELLIE: 'learner_support', LIZZY: 'notifications' },
+  // LIZZY's engine drains the Dev Studio task queue; dispatching a governed
+  // course build is a task-queue operation for her, not curriculum authorship
+  // (ELLIE keeps the curriculum_corrections scope for the same tool).
+  'courses.generate': { LIZZY: 'task_queues' },
 };
 
 export type WriteAuthorization = {

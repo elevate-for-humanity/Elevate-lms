@@ -112,6 +112,16 @@ export const headerNavigation: NavGroup[] = [
     ],
   },
   {
+    label: 'Coworking',
+    href: '/prestige-elevation',
+    items: [
+      { label: 'Prestige Elevation Hub', href: '/prestige-elevation', description: 'Elevate for Humanity\u2019s coworking hub in downtown Indianapolis' },
+      { label: 'Book a Room', href: '/prestige-elevation/rooms', description: 'Coworking rooms at 120 East Market Street, Suite 560' },
+      { label: 'Book a Service', href: '/prestige-elevation/services', description: 'Client appointments with hub students and providers' },
+      { label: 'Prestige Barber and Beauty', href: '/prestige-elevation/barber', description: 'Barbering and cosmetology apprenticeships at the hub' },
+    ],
+  },
+  {
     label: 'For Students',
     items: [
       {

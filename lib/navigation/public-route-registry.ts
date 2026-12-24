@@ -11,6 +11,7 @@ export type PublicRouteCategory =
   | 'Testing'
   | 'Platform'
   | 'Store'
+  | 'Coworking'
   | 'About'
   | 'Legal';
 
@@ -31,6 +32,10 @@ export const PUBLIC_ROUTE_REGISTRY: readonly PublicRouteDefinition[] = [
   { path: '/partners/host-shops/cosmetology', label: 'Cosmetology Host Salons', category: 'Apprenticeships', changeFrequency: 'weekly', priority: 0.83, lastModified: '2026-11-14T00:00:00-06:00', index: true },
   { path: '/partners/host-shops/esthetician', label: 'Esthetics Host Spas', category: 'Apprenticeships', changeFrequency: 'weekly', priority: 0.83, lastModified: '2026-11-14T00:00:00-06:00', index: true },
   { path: '/partners/host-shops/nail-technician', label: 'Nail Technician Host Studios', category: 'Apprenticeships', changeFrequency: 'weekly', priority: 0.83, lastModified: '2026-11-14T00:00:00-06:00', index: true },
+  { path: '/prestige-elevation', label: 'Prestige Elevation Hub', category: 'Coworking', changeFrequency: 'weekly', priority: 0.8, lastModified: '2026-12-24T00:00:00-05:00', index: true },
+  { path: '/prestige-elevation/rooms', label: 'Book a Room — Prestige Elevation Coworking Space', category: 'Coworking', changeFrequency: 'weekly', priority: 0.8, lastModified: '2026-12-24T00:00:00-05:00', index: true },
+  { path: '/prestige-elevation/services', label: 'Book a Service — Prestige Elevation Hub', category: 'Coworking', changeFrequency: 'weekly', priority: 0.8, lastModified: '2026-12-24T00:00:00-05:00', index: true },
+  { path: '/prestige-elevation/barber', label: 'Prestige Barber and Beauty', category: 'Coworking', changeFrequency: 'weekly', priority: 0.8, lastModified: '2026-12-24T00:00:00-05:00', index: true },
   { path: ROUTES.curvatureBodySculpting, label: 'Curvature Body Sculpting / Meri-Gold-Round', category: 'Store', changeFrequency: 'weekly', priority: 0.7, lastModified: '2026-11-06T00:00:00-05:00', index: true },
   { path: '/employers/directory', label: 'Employer Directory', category: 'Employers', changeFrequency: 'weekly', priority: 0.7, lastModified: '2026-11-02T00:00:00-05:00', index: true },
   { path: '/about/elizabeth-greene', label: 'Elizabeth Greene — Founder', category: 'About', changeFrequency: 'monthly', priority: 0.8, lastModified: '2026-11-02T00:00:00-05:00', index: true },

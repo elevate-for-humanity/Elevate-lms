@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
   const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
   const phone = typeof body?.phone === 'string' ? body.phone.trim() : '';
   const checkoutAttemptId = typeof body?.checkoutAttemptId === 'string' ? body.checkoutAttemptId : '';
-  if (!kind || !name || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || !/^[0-9a-f-]{36}$/i.test(checkoutAttemptId))
+  if (!kind || !name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^[0-9a-f-]{36}$/i.test(checkoutAttemptId))
     return NextResponse.json(
       { error: 'Enter your name, a valid email, and a checkout attempt.' },
       { status: 400 },

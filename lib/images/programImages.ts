@@ -83,6 +83,15 @@ export const PROGRAM_IMAGES: Record<string, ProgramImageEntry> = {
     hero: '/hero-images/drug-collector-hero.webp',
     alt: 'Drug and alcohol specimen collector following a documented collection process',
   },
+  // Same occupation and same trade-specific imagery as the specimen
+  // collector entry above — the repository holds no second drug-testing
+  // image set, so this program shares that imagery rather than a
+  // generic photo.
+  'drug-test-collection': {
+    card: `${P}/drug-testing-page-4.webp`,
+    hero: '/hero-images/drug-collector-hero.webp',
+    alt: 'Drug test collector completing a specimen collection with chain-of-custody documentation',
+  },
   'nha-ekg-technician': {
     card: '/images/pages/medical-assistant-lab.webp',
     hero: '/hero-images/healthcare-category.webp',

@@ -41,6 +41,7 @@ import { ESTHETICIAN_APPRENTICESHIP } from './esthetician-apprenticeship';
 import { NAIL_TECH } from './nail-technician-apprenticeship';
 import { CULINARY } from './culinary-apprenticeship';
 import { BUILDING_SERVICES_TECHNICIAN } from './building-services-technician';
+import { DRUG_TEST_COLLECTION } from './drug-test-collection';
 import { SANITATION } from './sanitation-infection-control';
 import { PEER_RECOVERY } from './peer-recovery-specialist';
 import { HVAC_TECHNICIAN } from './hvac-technician';
@@ -65,6 +66,7 @@ const STATIC_PROGRAMS: ProgramSchema[] = [
   NAIL_TECH,
   CULINARY,
   BUILDING_SERVICES_TECHNICIAN,
+  DRUG_TEST_COLLECTION,
   SANITATION,
   PEER_RECOVERY,
   QMA,

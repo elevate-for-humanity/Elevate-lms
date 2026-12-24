@@ -168,6 +168,22 @@ export const PROGRAM_PRICING: Record<string, ProgramPricing> = {
     credentialCount: 1,
     fundingSources: [],
   },
+  // Owner ruling, Dec 24, 2026: Drug Test Collection is $4,500 total —
+  // Tuition $3,900 / Books $100 / Supplies & Materials $250 /
+  // Tools & Equipment $50 / Certification Testing $150 (DATIA
+  // Certified Professional Collector exam) / Other $50, Certificate of
+  // Completion $0. Self-pay; no deposit or weekly installment has been
+  // ruled for this program, so depositAmount stays null.
+  'drug-test-collection': {
+    slug: 'drug-test-collection',
+    name: 'Drug Test Collection',
+    fullPrice: 4500,
+    fundingEligible: false,
+    depositAmount: null,
+    durationWeeks: 0,
+    credentialCount: 1,
+    fundingSources: [],
+  },
   'medical-assistant': {
     slug: 'medical-assistant',
     name: 'Medical Assistant',

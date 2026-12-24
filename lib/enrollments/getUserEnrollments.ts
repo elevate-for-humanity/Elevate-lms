@@ -90,6 +90,33 @@ export type EnrollmentQueryResult = {
 
 const operationalStatuses = new Set<string>(OPERATIONAL_ENROLLMENT_STATUSES);
 
+/**
+ * Learner-facing visibility for DIRECT course enrollments (Dec 24, 2026):
+ * the course_enrollments loop below used to emit every row regardless of
+ * status, so a REVOKED enrollment rendered as a course card with a working
+ * Continue button on the dashboard workspace and My Courses (the Kimberly
+ * Pritchett / Alta Jennings phantom-course defect). Dead direct
+ * enrollments — revoked (incl. any row carrying revoked_at), withdrawn,
+ * cancelled, inactive — are now filtered out of the learner-facing
+ * results; they stay visible to admin/history surfaces that read the
+ * tables directly. Program enrollments are NOT filtered here by design:
+ * an ineligible program row is retained with its status destination
+ * (course_id null, continue to the dashboard) per the pinned contract in
+ * direct-course-program-context. Live statuses mirror
+ * getActiveEnrollments plus 'completed' (a finished course stays on the
+ * learner's own record).
+ */
+const learnerVisibleStatuses = new Set<string>([
+  ...OPERATIONAL_ENROLLMENT_STATUSES,
+  'pending',
+  'completed',
+]);
+
+function isLearnerVisibleEnrollment(status: string | null | undefined, revokedAt?: string | null): boolean {
+  if (revokedAt) return false;
+  return learnerVisibleStatuses.has(String(status || 'active').toLowerCase());
+}
+
 type ProgramRow = {
   id: string;
   slug: string | null;
@@ -281,6 +308,7 @@ export async function getUserEnrollments(userId: string): Promise<EnrollmentQuer
   }
   const representedCourseIds = new Set(results.map((item) => item.course_id).filter(Boolean));
   for (const row of courseEnrollments ?? []) {
+    if (!isLearnerVisibleEnrollment(row.status, row.revoked_at)) continue;
     if (!row.course_id || representedCourseIds.has(row.course_id)) continue;
     const course = coursesById.get(row.course_id) ?? null;
     // Course row deleted: never emit a ghost "Course assignment pending" card.
@@ -340,6 +368,7 @@ export async function getUserEnrollments(userId: string): Promise<EnrollmentQuer
   }
 
   for (const row of partnerEnrollments ?? []) {
+    if (!isLearnerVisibleEnrollment(row.status)) continue;
     const course = row.course_id ? partnerCoursesById.get(row.course_id) ?? null : null;
     const provider = row.provider_id ? partnerProvidersById.get(row.provider_id) ?? null : null;
     const internalCourse = row.course_id ? coursesById.get(row.course_id) ?? null : null;

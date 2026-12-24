@@ -161,7 +161,7 @@ it.each([
   render(<ParisApplicationWorkspace programs={[]} initialProgram="barber-apprenticeship" />);
   expect(await screen.findByRole('alert')).toHaveTextContent('Unable to resume the application interview');
   expect(fetch).toHaveBeenCalledTimes(1);
-  expect(screen.getByRole('link', { name: 'Continue with the standard application' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'Continue with the standard application / Continuar con la solicitud estándar' })).toHaveAttribute(
     'href', '/apply/student/form?program=barber-apprenticeship&intent=inquiry',
   );
   expect(screen.queryByRole('region', { name: 'Session document panel' })).not.toBeInTheDocument();
@@ -180,6 +180,10 @@ it('can resume and start only after a confirmed absence even without AbortSignal
     });
   vi.stubGlobal('fetch', fetch);
   render(<ParisApplicationWorkspace programs={[]} />);
+  // Dec 18, 2026 design: after a confirmed absence the applicant picks a
+  // language first; the start POST fires only on that choice, still with
+  // no AbortSignal.timeout anywhere in the deadline path.
+  fireEvent.click(await screen.findByRole('button', { name: /Continue in English/ }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Unable to initialize interview');
   expect(fetch).toHaveBeenCalledTimes(2);
   expect(fetch.mock.calls[0][1].signal.aborted).toBe(false);

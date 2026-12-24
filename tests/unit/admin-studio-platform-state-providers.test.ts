@@ -51,9 +51,12 @@ describe('platform state uses authoritative scoped credential configuration', ()
       ai_provider_probe: 'completed',
       ai_providers: { xai: true, groq: false, gemini: false, openai: false },
       github_connected: true,
-      stripe_connected: false,
       resend_connected: true,
     });
+    // Stripe was eradicated Dec 24, 2026 (owner ruling — billing is
+    // QuickBooks + PayPal only): the deployment state carries no
+    // stripe_connected field at all.
+    expect(state.deployment).not.toHaveProperty('stripe_connected');
     expect(mocks.read).toHaveBeenCalledWith(expect.any(AbortSignal));
     expect(JSON.stringify(state)).not.toContain(fixture);
     expect(state.platform).toMatchObject({ total_applications: 7, active_students: 7 });
@@ -94,20 +97,20 @@ describe('platform state uses authoritative scoped credential configuration', ()
   it('preserves GitHub App mode and independent read failures', async () => {
     mocks.integrations.mockResolvedValue({
       PARIS_GITHUB_AUTH_MODE: 'app',
-      STRIPE_SECRET_KEY: 'fixture-stripe',
     });
     mocks.github.mockResolvedValue('fixture-issued');
     const state = await (await GET(new NextRequest(url))).json();
     expect(mocks.github).toHaveBeenCalledWith({ signal: expect.any(AbortSignal) });
-    expect(state.deployment).toMatchObject({ github_connected: true, stripe_connected: true });
+    expect(state.deployment).toMatchObject({ github_connected: true });
+    expect(state.deployment).not.toHaveProperty('stripe_connected');
     mocks.integrations.mockRejectedValue(new Error('unavailable'));
     const next = await (await GET(new NextRequest(url))).json();
     expect(next.deployment).toMatchObject({
       github_connected: null,
-      stripe_connected: null,
       resend_connected: null,
       ai_providers: { xai: true },
     });
+    expect(next.deployment).not.toHaveProperty('stripe_connected');
   });
   it('denies unauthorized requests before any credential or inventory reads', async () => {
     mocks.auth.mockResolvedValue({

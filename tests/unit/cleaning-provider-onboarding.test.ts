@@ -113,7 +113,7 @@ beforeEach(() => {
   claims = { sub: user.id, email, role: 'authenticated', session_id: sessionId, iat: now, exp: now + 3600, amr: [{ method: 'magiclink', timestamp: now }] };
   mailboxProof = { p_website_id: CLEANING_SITE, p_user_id: userId, p_session_id: sessionId, p_email: email };
   tables = {
-    user_websites: [{ id: CLEANING_SITE, is_published: true, site_config: { meta: { cleaningProviderOnboardingEnabled: true, cleaningNetworkEnabled: false } } }],
+    user_websites: [{ id: CLEANING_SITE, subdomain: '2exclusive-platinum-cleaning', is_published: true, site_config: { meta: { cleaningProviderOnboardingEnabled: true, cleaningNetworkEnabled: false } } }],
     tenant_site_leads: [{ id: leadId, website_id: CLEANING_SITE, email, name: 'Verified Contact', source_path: '/sites/2exclusive-platinum-cleaning/join-network', message: 'Company name, if applicable: Verified Cleaning Company\nServices: commercial' }],
     cleaning_providers: [], cleaning_jobs: [],
   };

@@ -26,7 +26,7 @@ permissions:
 jobs:
   ownership:
     if: vars.GOOGLE_RELEASE_HOLD == 'false' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, elevate-critical]
     timeout-minutes: 6
     permissions:
       contents: read
@@ -54,8 +54,7 @@ jobs:
       cancel-in-progress: false
       queue: max
     if: vars.GOOGLE_RELEASE_HOLD != 'true' && (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
-    runs-on:
-      group: elevate-protected-marketing
+    runs-on: [self-hosted, elevate-critical]
     environment: production
     timeout-minutes: 120
     env:
@@ -268,8 +267,7 @@ jobs:
       cancel-in-progress: false
       queue: max
     if: vars.GOOGLE_RELEASE_HOLD != 'true' && (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
-    runs-on:
-      group: elevate-protected-marketing
+    runs-on: [self-hosted, elevate-critical]
     environment: production
     timeout-minutes: 120
     env:
@@ -544,8 +542,7 @@ jobs:
     name: Confirm Marketing release jobs completed
     needs: [build-marketing, deploy]
     if: ${{ always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
-    runs-on:
-      group: elevate-protected-marketing
+    runs-on: [self-hosted, elevate-critical]
     timeout-minutes: 2
     steps:
       - name: Require build and actual deployment before parent acceptance

@@ -61,9 +61,10 @@ describe('resolveCartAddParam — clone licenses', () => {
     expect(resolveCartAddParam('hvac-epa608-guided-practice-workbook')).toMatchObject({
       slug: 'hvac-epa608-guided-practice-workbook',
     });
-    expect(resolveCartAddParam('barber-apprenticeship-workbook')).toMatchObject({
-      slug: 'barber-apprenticeship-workbook',
-    });
+    // Store audit F1 (Dec 24, 2026): the legacy workbook entries in
+    // lib/store/products carry inStock:false — not for sale — so the
+    // resolver fails closed on them instead of carting them at full price.
+    expect(resolveCartAddParam('barber-apprenticeship-workbook')).toBeNull();
   });
 });
 

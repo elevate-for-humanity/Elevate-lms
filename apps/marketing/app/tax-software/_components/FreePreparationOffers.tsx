@@ -12,11 +12,11 @@ export function FreePreparationOffers({ contact = false }: { contact?: boolean }
   return (
     <section id="free-preparation" aria-labelledby="free-preparation-heading" className="scroll-mt-6 bg-[#f0f5ff] px-6 py-12 sm:px-10 lg:px-14">
       <h2 id="free-preparation-heading" className="text-3xl font-black text-[#082b66] sm:text-4xl">Free tax preparation offers</h2>
-      <p className="mt-3 max-w-2xl leading-7 text-slate-700">Start with Supersonic Fast Cash. See if your simple return qualifies for $0 preparation.</p>
+      <p className="mt-3 max-w-2xl leading-7 text-slate-700">Start with Supersonic Fast Cash. See if your simple return qualifies for free preparation.</p>
       <div className="mt-7 grid gap-4 sm:grid-cols-2">
         {offers.map(({ title, description }) => (
           <article key={title} className="rounded-xl border border-blue-200 bg-white p-5 sm:p-6">
-            <p className="text-3xl font-black text-[#082b66]">$0</p>
+            <p className="text-3xl font-black uppercase tracking-wide text-[#082b66]">Free</p>
             <h3 className="mt-2 text-xl font-bold text-slate-950">{title}</h3>
             <p className="mt-2 text-sm leading-6 text-slate-700">{description}</p>
           </article>

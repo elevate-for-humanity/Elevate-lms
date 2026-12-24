@@ -431,9 +431,11 @@ function Workspace() {
                 </section>
                 <section className="rounded-2xl bg-white p-6">
                   <h2 className="text-xl font-bold">Estimated software fee</h2>
-                  <p className="mt-3 text-3xl font-bold">${quote.total.toFixed(2)}</p>
+                  <p className="mt-3 text-3xl font-bold">
+                    {quote.total === 0 ? 'FREE' : `$${quote.total.toFixed(2)}`}
+                  </p>
                   <p className="mt-2 text-sm text-slate-600">
-                    Base federal preparation: free. No payment has been taken.
+                    Base federal preparation is free. No payment has been taken.
                   </p>
                   {quote.items.map((i) => (
                     <p key={i.code} className="mt-3 text-sm">

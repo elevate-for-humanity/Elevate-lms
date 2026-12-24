@@ -15,6 +15,33 @@ test('offer copy is shared across homepage, pricing and inquiry', () => {
   assert.match(read('pricing/page.tsx'), /<FreePreparationOffers \/>/);
   assert.match(read('contact/page.tsx'), /<FreePreparationOffers contact \/>/);
 });
+test('free pricing is presented as a finished offer, not repeated bare zero amounts', () => {
+  const offer = read('_components/FreePreparationOffers.tsx');
+  assert.doesNotMatch(offer, /\$0/);
+  assert.match(offer, />Free<\/p>/);
+  assert.match(offer, /qualifies for free preparation/);
+
+  const pricing = read('pricing/page.tsx');
+  assert.doesNotMatch(pricing, /SELF_FILE_BASE_PRICE/);
+  assert.match(pricing, />Free<\/p>/);
+  assert.match(pricing, /Preparation is free\. Electronic transmission is/);
+  assert.match(pricing, /per return, so a federal-only return is/);
+
+  const paymentOptions = read('_components/TaxPaymentOptions.tsx');
+  assert.doesNotMatch(paymentOptions, /current software fee is \$0/);
+  assert.match(paymentOptions, /No software fee is currently due/);
+
+  const returnWorkspace = read('self-file/return/page.tsx');
+  assert.match(returnWorkspace, /quote\.total === 0 \? 'FREE'/);
+});
+test('EPS artwork is visibly embedded, not offered only as bare PDF links', () => {
+  const bankProducts = read('bank-products/page.tsx');
+  assert.match(bankProducts, /EPS_APPROVED_ARTWORK\.map/);
+  assert.match(bankProducts, /<iframe/);
+  assert.match(bankProducts, /EPS artwork preview/);
+  assert.match(bankProducts, /shown exactly as supplied/);
+  assert.match(bankProducts, /Open full PDF/);
+});
 test('free offer journey reaches existing, non-payment contact form', () => {
   assert.match(read('page.tsx'), /href="#free-preparation"/);
   const offer = read('_components/FreePreparationOffers.tsx');

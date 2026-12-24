@@ -78,7 +78,12 @@ export function resolveCartAddParam(param: string): StoreProduct | null {
   if (!normalized) return null;
 
   const direct = (normalized === HVAC_STORE_BUNDLE.slug ? HVAC_STORE_BUNDLE : null) ?? workbookProducts.find(book => book.slug === normalized) ?? getProductBySlug(normalized);
-  if (direct) return direct;
+  // Fail closed on out-of-stock direct resolutions (store audit F1,
+  // Dec 24, 2026): legacy entries carry inStock:false precisely so they
+  // cannot be bought, yet every one resolved and displayed in the cart
+  // at full price — the checkout 409 was the only thing standing between
+  // a ?add= link and a sold-out product. Out of stock means not for sale.
+  if (direct) return direct.inStock === false ? null : direct;
 
   const catalogProduct = [...STORE_PRODUCTS, ...COMMUNITY_ADDONS, ...CLONE_LICENSES].find((product) => product.slug === normalized);
   if (catalogProduct) return catalogLicenseProduct(catalogProduct);

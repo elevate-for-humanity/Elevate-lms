@@ -188,7 +188,7 @@ export async function finalizeCartPurchase({
       status: 'paid',
       stripe_session_id: session.id,
       shipping_address: shippingDetails,
-      notes: `Stripe payment confirmed ${now}`,
+      notes: `Payment confirmed ${now}`,
       updated_at: now,
     })
     .eq('id', orderId)

@@ -22,6 +22,8 @@ import {
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { runtimeComponent } from '@/lib/integrations/runtime-evidence';
 import { hydrateProcessEnv } from '@/lib/secrets';
+import { listConnectionSurface } from '@/lib/connections/service';
+import ConnectedAccountsPanel from '@/components/integrations/ConnectedAccountsPanel';
 import {
   RUNTIME_INTEGRATIONS,
   runtimeConfiguration,
@@ -237,9 +239,31 @@ const categoryLabels: Record<string, string> = {
   learning: 'Learning',
 };
 
-export default async function AdminIntegrationsPage() {
-  await requireRole(['admin', 'staff']);
+export default async function AdminIntegrationsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const auth = await requireRole(['admin', 'staff']);
   await hydrateProcessEnv();
+  // Connected accounts are per-user registry state (lib/connections) —
+  // the one part of this page that is NOT platform env configuration.
+  const resolvedParams = searchParams ? await searchParams : {};
+  const connectedParam = typeof resolvedParams.connected === 'string' ? resolvedParams.connected : null;
+  const connectionErrorParam =
+    typeof resolvedParams.connection_error === 'string' ? resolvedParams.connection_error : null;
+  const connectionNotice = connectionErrorParam
+    ? `Connection failed: ${connectionErrorParam}`
+    : connectedParam
+      ? `${connectedParam === 'github' ? 'GitHub' : connectedParam === 'supabase' ? 'Supabase' : connectedParam} connected.`
+      : null;
+  let connectionSurface: Awaited<ReturnType<typeof listConnectionSurface>> = [];
+  let connectionSurfaceError = false;
+  try {
+    connectionSurface = await listConnectionSurface(auth.user.id);
+  } catch {
+    connectionSurfaceError = true;
+  }
   const canonicalIds = new Set(RUNTIME_INTEGRATIONS.map((item) => item.id));
   const aliases: Record<string, string> = { 'google-calendar': 'google', sendgrid: 'sendgrid-inbound' };
   const providerId = (slug: string) => aliases[slug] || slug;
@@ -299,6 +323,19 @@ export default async function AdminIntegrationsPage() {
             <ExternalLink className="h-4 w-4" />
           </span>
         </Link>
+
+        {/* Connected accounts — real per-user registry state */}
+        {connectionSurfaceError ? (
+          <section className="mb-10">
+            <h2 className="text-xl font-bold text-slate-900 mb-1">Your Connected Accounts</h2>
+            <p className="text-sm text-red-700">
+              Connected-account state is unavailable right now. Nothing is shown as connected
+              until the registry can be read.
+            </p>
+          </section>
+        ) : (
+          <ConnectedAccountsPanel initialProviders={connectionSurface} notice={connectionNotice} />
+        )}
 
         {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">

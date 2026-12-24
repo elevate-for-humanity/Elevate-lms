@@ -3,7 +3,6 @@ import {appendFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {courseSourceScope} from './course-release-scope.mjs';
 import {inventoryFailureReason} from './audit-cost-resources.mjs';
-import {requireExactLmsCI} from './require-exact-lms-ci.mjs';
 
 const project='elegant-racer-299721';
 const registry='us-central1-docker.pkg.dev/'+project+'/elevate/ultimate-worker';
@@ -49,8 +48,11 @@ async function readRegistryImage(token,digest,request) {
  return image;
 }
 
+// Owner order (Elizabeth Greene, Dec 23, 2026): releases no longer require
+// exact-commit CI success. verifyCI stays an injectable seam for tests.
+const noCIRequired = async () => {};
 export async function planApprovedCourseRelease(env,{google=gcloud,request=fetch,
- scope=courseSourceScope,verifyCI=requireExactLmsCI}={}) {
+ scope=courseSourceScope,verifyCI=noCIRequired}={}) {
  const sha=env.REQUESTED_SHA;
  if(!shaPattern.test(sha||'')||sha!==env.GITHUB_SHA||env.GOOGLE_RELEASE_HOLD!=='false')throw Error('COURSE_PLAN_APPROVED_SHA_REQUIRED');
  await readExactCI(verifyCI,env,'BEFORE');

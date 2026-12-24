@@ -3,7 +3,6 @@ import {readFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {join} from 'node:path';
-import {requireExactLmsCI} from '../gcp/require-exact-lms-ci.mjs';
 import {stateQuery,validateReviewedSchema} from './reviewed-stabilization-migrations.mjs';
 
 export const qaProject='isdgjcdabhxxozarmxta';
@@ -34,9 +33,11 @@ export function validatePreflight(value){
  value.ledger.some(row=>row.name!==migrationName||!/^\d{14,17}$/.test(row.version||'')))throw Error('QA_PUBLICATION_PREFLIGHT_FAILED');
  return value.ledger;
 }
+// Owner order (Elizabeth Greene, Dec 23, 2026): QA publication no longer
+// requires exact-commit CI success; verifyCI stays injectable for tests.
 export async function verifyReviewedPublicationQA({env=process.env,root=process.cwd(),request=fetch,
  readSource=()=>readFile(join(root,migrationPath)),getHead=()=>execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),
- verifyCI=()=>requireExactLmsCI(env,{request,attempts:1}),timeoutMs=60000}={}){
+ verifyCI=async()=>{},timeoutMs=60000}={}){
  // Complete local identity and byte verification before any network call.
  const source=await readSource();validateLocal(env,getHead(),source);
  await verifyCI();

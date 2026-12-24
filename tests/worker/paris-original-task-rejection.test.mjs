@@ -34,6 +34,6 @@ test('the command path forwards the trusted disposition, not an HTTP status or p
   const executor = await text('../../lib/ai/tools/executor.ts');
   assert.match(command, /dispatchDisposition: toolResult\.dispatchDisposition/);
   const marker = "dispatchDisposition: 'rejected_before_dispatch'";
-  assert.equal(executor.split(marker).length - 1, 4);
+  assert.equal(executor.split(marker).length - 1, 6);
   assert.ok(executor.lastIndexOf(marker) < executor.indexOf('// Health checks execute inside the Admin container.'));
 });

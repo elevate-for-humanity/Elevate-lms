@@ -50,12 +50,20 @@ function getNextFriday(): string {
   return nextFriday.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 }
 
-type PaymentOption = string;
+type PaymentOption = 'weekly' | 'full' | 'custom' | 'sezzle' | 'affirm';
+
+function resolveInitialPayment(param: string | null): PaymentOption {
+  if (param === 'pay_in_full') return 'full';
+  if (param === 'payment_plan') return 'custom';
+  if (param === 'affirm') return 'affirm';
+  if (param === 'sezzle') return 'sezzle';
+  return 'weekly';
+}
 
 type TransferHoursChoice = 'undecided' | 'yes' | 'no';
 
 export default function ApprenticeForm({
-  initialPayment: _initialPayment,
+  initialPayment,
   initialFunding: _initialFunding,
   initialEmail,
   initialName,
@@ -85,11 +93,11 @@ export default function ApprenticeForm({
   );
 
   // Payment option — pre-selected from URL param if provided
-  // Full-payment checkout only (#3420): the payment-option picker was
-  // removed with the invoice/partial paths, so the option is fixed.
-  const [paymentOption] = useState<PaymentOption>('full');
+  const [paymentOption, setPaymentOption] = useState<PaymentOption>(() =>
+    resolveInitialPayment(initialPayment ?? null),
+  );
   // Use string so the field can be cleared while typing without snapping back
-  const [customAmountStr] = useState(String(PRICING.defaultDownPayment));
+  const [customAmountStr, setCustomAmountStr] = useState(String(PRICING.defaultDownPayment));
   const customAmount = parseInt(customAmountStr) || 0;
   // Clamped value used at checkout — prevents submitting 0 or out-of-range amounts
   // even if the user clears the field and submits without blurring.
@@ -283,20 +291,6 @@ export default function ApprenticeForm({
       }
 
       let checkoutResponse;
-      const basePayload = {
-        customer_email: formData.email,
-        customer_name: `${formData.firstName} ${formData.lastName}`,
-        customer_phone: formData.phone,
-        sms_consent: smsConsent,
-        application_id: applicationId,
-        // transferred_hours is metadata only — does not affect price (progress credit only).
-        transferred_hours_verified: transferHours,
-        has_host_shop: formData.hasHostShop,
-        host_shop_name: formData.hostShopName,
-        hours_per_week: 40,
-        success_url: `${window.location.origin}/programs/barber-apprenticeship/apply/success`,
-        cancel_url: `${window.location.origin}/programs/barber-apprenticeship/apply`,
-      };
 
       if (paymentOption === 'affirm') {
         // Affirm uses a client-side JS SDK flow:
@@ -442,31 +436,42 @@ export default function ApprenticeForm({
             program_slug: 'barber-apprenticeship',
             funding_source: 'self_pay',
             payment_plan: 'full',
-            payment_method: 'paypal',
+            payment_method: 'quickbooks',
             payer_name: `${formData.firstName} ${formData.lastName}`.trim(),
             payer_email: formData.email,
             application_ref: applicationId,
           }),
         });
       } else if (paymentOption === 'custom') {
-        // Custom amount payment
-        checkoutResponse = await fetch('/api/barber/checkout/public', {
+        // Deposit + payment plan with the applicant's chosen down payment.
+        checkoutResponse = await fetch('/api/programs/enroll/checkout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            ...basePayload,
-            payment_type: 'payment_plan',
-            custom_setup_fee: clampedCheckoutAmount,
+            program_slug: 'barber-apprenticeship',
+            funding_source: 'self_pay',
+            payment_plan: 'installments',
+            payment_method: 'quickbooks',
+            down_payment_cents: clampedCheckoutAmount * 100,
+            payer_name: `${formData.firstName} ${formData.lastName}`.trim(),
+            payer_email: formData.email,
+            application_ref: applicationId,
           }),
         });
       } else {
-        // Weekly payments - default setup fee
-        checkoutResponse = await fetch('/api/barber/checkout/public', {
+        // Weekly payment plan — the canonical $600 deposit is due today and
+        // the remaining balance is billed weekly by the checkout API.
+        checkoutResponse = await fetch('/api/programs/enroll/checkout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            ...basePayload,
-            payment_type: 'payment_plan',
+            program_slug: 'barber-apprenticeship',
+            funding_source: 'self_pay',
+            payment_plan: 'installments',
+            payment_method: 'quickbooks',
+            payer_name: `${formData.firstName} ${formData.lastName}`.trim(),
+            payer_email: formData.email,
+            application_ref: applicationId,
           }),
         });
       }
@@ -595,10 +600,26 @@ export default function ApprenticeForm({
                 </div>
               </div>
 
-              <div className="bg-white/20 rounded-xl p-4 mt-4 text-center">
-                <div className="text-white text-xs uppercase mb-1">Payment</div>
-                <p className="text-sm text-white mt-2">
-                  Pay the full tuition of ${PRICING.fullPrice.toLocaleString()} through PayPal.
+              {/* Payment Options */}
+              <div className="bg-white/20 rounded-xl p-4 mt-4">
+                <div className="text-center">
+                  <div className="text-white text-xs uppercase mb-1">Payment Options</div>
+                  <div className="text-sm text-white mt-2 space-y-1">
+                    <p>
+                      <strong>Pay in Full:</strong> Card or Bank
+                    </p>
+                    <p>
+                      <strong>BNPL:</strong> Split into payments
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* If not approved for full BNPL */}
+              <div className="bg-white/10 rounded-xl p-3 mt-4">
+                <p className="text-xs text-white text-center">
+                  If BNPL partially approved, remaining balance split into ~{weeks} weekly payments
+                  of ${weeklyDollars.toFixed(2)}
                 </p>
               </div>
 
@@ -828,7 +849,7 @@ export default function ApprenticeForm({
                     </label>
                     <div className="space-y-2">
                       {[
-                        { value: 'self-pay', label: 'Self-pay', sub: 'Pay the full tuition at checkout with PayPal' },
+                        { value: 'self-pay', label: 'Self-pay', sub: 'Card, BNPL, or weekly payment plan — pay at checkout' },
                       ].map((opt) => (
                         <label
                           key={opt.value}
@@ -884,14 +905,223 @@ export default function ApprenticeForm({
 
 
                 {isSelfPay && (
-                  <div className="border-t border-black pt-6 mt-6 rounded-xl bg-brand-green-50 p-4">
-                    <p className="font-bold text-black">Full payment at checkout</p>
-                    <p className="mt-1 text-sm text-slate-700">
-                      Pay ${PRICING.fullPrice.toLocaleString()} in one PayPal payment. Deposits,
-                      installments, invoices, and BNPL are not available.
+                <div className="border-t border-black pt-6 mt-6">
+                  <p className="text-lg text-black font-bold mb-4">Choose Payment Option</p>
+
+                  {/* Option 1: Pay in Full */}
+                  <button
+                    type="button"
+                    onClick={() => setPaymentOption('full')}
+                    className={`w-full p-4 rounded-xl border-2 mb-3 text-left transition ${
+                      paymentOption === 'full'
+                        ? 'border-brand-green-600 bg-brand-green-50'
+                        : 'border-slate-300 bg-white hover:border-slate-400'
+                    }`}
+                  >
+                    <div className="flex justify-between items-center">
+                      <div>
+                        <p className="font-bold text-black text-lg">Pay in Full</p>
+                        <p className="text-black text-sm">One-time payment</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-bold text-brand-green-600 text-xl">
+                          ${PRICING.fullPrice.toLocaleString('en-US')}
+                        </p>
+                      </div>
+                    </div>
+                  </button>
+
+                  {/* Option 2: Payment Plan — small down, you pick */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPaymentOption('custom');
+                    }}
+                    className={`w-full p-4 rounded-xl border-2 mb-3 text-left transition ${
+                      paymentOption === 'custom' || paymentOption === 'weekly'
+                        ? 'border-brand-orange-600 bg-brand-orange-50'
+                        : 'border-slate-300 bg-white hover:border-slate-400'
+                    }`}
+                  >
+                    <div className="flex justify-between items-center">
+                      <div>
+                        <p className="font-bold text-black text-lg">Payment Plan — You Pick</p>
+                        <p className="text-black text-sm">
+                          Small down payment, small weekly payments
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-bold text-brand-orange-600 text-xl">
+                          from ${PRICING.minDownPayment.toLocaleString()}
+                        </p>
+                        <p className="text-xs text-black">down today</p>
+                      </div>
+                    </div>
+                  </button>
+
+                  {/* Live payment calculator — always visible when plan selected */}
+                  {(paymentOption === 'custom' || paymentOption === 'weekly') && (
+                    <div className="bg-brand-orange-50 rounded-xl p-5 mb-3 border-2 border-brand-orange-200">
+                      <label className="block text-sm font-bold text-black mb-1">
+                        How much can you put down today?
+                      </label>
+                      <p className="text-xs text-black mb-3">
+                        Minimum ${PRICING.minDownPayment.toLocaleString()} — the more you put down,
+                        the lower your weekly payment.
+                      </p>
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="text-2xl font-bold text-black">$</span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          value={customAmountStr}
+                          onChange={(e) => {
+                            const val = e.target.value.replace(/[^0-9]/g, '');
+                            setCustomAmountStr(val);
+                          }}
+                          onBlur={() => {
+                            const num = parseInt(customAmountStr) || 0;
+                            const clamped = Math.max(
+                              PRICING.minDownPayment,
+                              Math.min(num, PRICING.fullPrice),
+                            );
+                            setCustomAmountStr(String(clamped));
+                          }}
+                          className="w-full px-4 py-3 text-2xl font-bold border-2 border-brand-orange-300 rounded-lg focus:ring-2 focus:ring-brand-orange-500 focus:border-brand-orange-500"
+                        />
+                      </div>
+                      {/* Slider — tracks the typed value; only clamps for slider position */}
+                      <input
+                        type="range"
+                        min={PRICING.minDownPayment}
+                        max={PRICING.fullPrice}
+                        step={1}
+                        value={Math.min(
+                          Math.max(customAmount, PRICING.minDownPayment),
+                          PRICING.fullPrice,
+                        )}
+                        onChange={(e) => setCustomAmountStr(e.target.value)}
+                        className="w-full accent-brand-orange-600 mb-1"
+                      />
+                      <div className="flex justify-between text-xs text-black mb-4">
+                        <span>${PRICING.minDownPayment.toLocaleString()} min</span>
+                        <span>${PRICING.fullPrice.toLocaleString()} full</span>
+                      </div>
+
+                      {/* Live estimate — uses customAmount directly; shows dashes while field is empty */}
+                      {(() => {
+                        const isTyping =
+                          customAmountStr === '' || customAmount < PRICING.minDownPayment;
+                        const displayDown = isTyping ? null : customAmount;
+                        const displayRemaining =
+                          displayDown !== null
+                            ? Math.max(0, PRICING.fullPrice - displayDown)
+                            : null;
+                        const displayWeekly =
+                          displayDown !== null
+                            ? calculateWeeklyPayment(displayDown).weeklyDollars
+                            : null;
+                        return (
+                          <div className="bg-white rounded-lg p-4 border border-brand-orange-200">
+                            <p className="text-xs text-black uppercase font-semibold mb-2">
+                              Your Payment Estimate
+                            </p>
+                            <div className="flex justify-between items-center mb-1">
+                              <span className="text-sm text-slate-700">Down payment today</span>
+                              <span className="font-bold text-black">
+                                {displayDown !== null ? `$${displayDown.toLocaleString()}` : '—'}
+                              </span>
+                            </div>
+                            <div className="flex justify-between items-center mb-1">
+                              <span className="text-sm text-slate-700">Remaining balance</span>
+                              <span className="font-bold text-black">
+                                {displayRemaining !== null
+                                  ? `$${displayRemaining.toLocaleString()}`
+                                  : '—'}
+                              </span>
+                            </div>
+                            <div className="flex justify-between items-center mb-1">
+                              <span className="text-sm text-slate-700">Weekly payment</span>
+                              <span className="font-bold text-brand-orange-600 text-lg">
+                                {displayWeekly !== null ? `$${displayWeekly.toFixed(2)}/wk` : '—'}
+                              </span>
+                            </div>
+                            <div className="flex justify-between items-center">
+                              <span className="text-sm text-slate-700">Term</span>
+                              <span className="font-bold text-black">
+                                {PRICING.paymentTermWeeks} weeks
+                              </span>
+                            </div>
+                            <p className="text-xs text-black mt-2">
+                              Weekly invoices sent every Friday. Pay by link or saved card.
+                            </p>
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  )}
+
+                  {/* BNPL — universal component, driven by lib/bnpl-config.ts */}
+                  <BnplOptions
+                    fullPrice={PRICING.fullPrice}
+                    selected={paymentOption}
+                    onSelect={(id) => setPaymentOption(id as typeof paymentOption)}
+                    amountStr={customAmountStr}
+                    onAmountChange={setCustomAmountStr}
+                  />
+
+                  {/* Payment Methods Available */}
+                  <div className="bg-white rounded-xl p-4 mb-4">
+                    <p className="text-sm text-black font-medium mb-3">
+                      Payment methods available at checkout:
+                    </p>
+                    <div className="flex flex-wrap gap-2 justify-center mb-2">
+                      <span className="px-3 py-1 bg-black text-white rounded-full text-xs font-bold">
+                        Card
+                      </span>
+                      <span className="px-3 py-1 bg-black text-white rounded-full text-xs font-bold">
+                        Apple Pay
+                      </span>
+                      <span className="px-3 py-1 bg-white text-black border border-black rounded-full text-xs font-bold">
+                        Google Pay
+                      </span>
+                      <span className="px-3 py-1 bg-brand-blue-900 text-white rounded-full text-xs font-bold">
+                        Samsung Pay
+                      </span>
+                      <span className="px-3 py-1 bg-brand-blue-100 text-brand-blue-700 rounded-full text-xs font-bold">
+                        Link
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2 justify-center mb-2">
+                      {ACTIVE_BNPL_PROVIDERS.map((p) => (
+                        <span
+                          key={p.id}
+                          className={`px-3 py-1 ${p.badgeBg} ${p.badgeText} rounded-full text-xs font-bold`}
+                        >
+                          {p.name}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="flex flex-wrap gap-2 justify-center">
+                      <span className="px-3 py-1 bg-brand-green-500 text-white rounded-full text-xs font-bold">
+                        Cash App
+                      </span>
+                      <span className="px-3 py-1 bg-brand-orange-400 text-white rounded-full text-xs font-bold">
+                        Amazon Pay
+                      </span>
+                      <span className="px-3 py-1 bg-brand-blue-600 text-white rounded-full text-xs font-bold">
+                        Bank (ACH)
+                      </span>
+                    </div>
+                    <p className="text-xs text-black mt-3 text-center">
+                      Payment options subject to eligibility. Terms and availability vary by
+                      provider.
                     </p>
                   </div>
+                </div>
                 )}
+
 
                 {/* Submit */}
                 <>
@@ -938,7 +1168,7 @@ export default function ApprenticeForm({
 
                     {isSelfPay && (
                       <p className="text-center text-sm text-black mt-4">
-                        Full tuition is paid through PayPal and confirmed before enrollment is activated.
+                        Pay in full or start with a deposit on a weekly payment plan — your payment is confirmed before enrollment is activated.
                       </p>
                     )}
                   </>
@@ -948,7 +1178,7 @@ export default function ApprenticeForm({
             {/* Payment Options Notice */}
             <div className="mt-6 bg-brand-blue-50 border border-brand-blue-200 rounded-xl p-4">
               <p className="text-brand-blue-800 text-sm">
-                <strong>Have questions?</strong> Contact us about full-payment checkout or
+                <strong>Have questions?</strong> Contact us about payment options or
                 employer-sponsored funding.{' '}
                 <Link
                   href="/programs/barber-apprenticeship/request-info"

@@ -6,13 +6,14 @@ const source = (relativePath: string) =>
   readFileSync(path.resolve(relativePath), 'utf8');
 
 describe('program payment application handoff contract', () => {
-  // This source contract guards the full-payment application handoff before browser hydration.
-  it('starts enrollment at the canonical application without partial-payment choices', () => {
+  // This source contract guards the public, server-side redirect chain before browser hydration.
+  it('starts payment choices at the canonical PARIS student application', () => {
     const programPage = source('components/programs/ProgramDetailPage.tsx');
 
-    expect(programPage).toContain('href={applicationHref}');
-    expect(programPage).not.toContain("paymentSelectionHref('plan')");
-    expect(programPage).not.toContain("paymentSelectionHref('bnpl')");
+    expect(programPage).toContain("`/apply/student?${new URLSearchParams({");
+    expect(programPage).toContain("intent: 'enrollment'");
+    expect(programPage).toContain("funding: 'self_pay'");
+    expect(programPage).toContain('payment: mode');
   });
 
   it('preserves validated payment choices and funding through the redirect', () => {
@@ -28,14 +29,14 @@ describe('program payment application handoff contract', () => {
     expect(redirectPage).toContain("query.set('billing_invoice_id'");
   });
 
-  it('shows full tuition through PayPal and no payment-plan or BNPL choice', () => {
+  it('shows the selected payment path in PARIS and preserves it in the fallback form', () => {
     const interviewPage = source('apps/marketing/app/apply/student/interview/page.tsx');
     const calculator = source('components/programs/PaymentPlanCalculator.tsx');
 
     expect(interviewPage).toContain('verifyPaidApplication(initialProgram, paymentSessionId)');
     expect(interviewPage).toContain("...(paymentPreference ? { payment: paymentPreference } : {})");
     expect(interviewPage).toContain("...(fundingPreference ? { funding: fundingPreference } : {})");
-    expect(calculator).toContain("payment_plan: 'full', payment_method: 'paypal'");
-    expect(calculator).not.toMatch(/deposit|installment|bnpl/i);
+    expect(calculator).toContain('Your selected path:');
+    expect(calculator).toContain('BNPL appears only when an enabled provider');
   });
 });

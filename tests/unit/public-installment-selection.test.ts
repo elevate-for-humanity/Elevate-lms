@@ -35,17 +35,17 @@ describe('canonical public installment selection', () => {
     expect(publicInstallmentInput('barber-apprenticeship', 498000, { slug: 'barber-apprenticeship', value: '' })).toBe('');
     expect(() => programInstallmentTerms('barber-apprenticeship', 498000, 600000)).toThrow();
   });
-  it('exposes only full-payment enrollment checkout', () => {
+  it('uses the canonical input before and after fetch; no legacy deposit or BNPL seed', () => {
     const calculator = readFileSync('components/programs/PaymentPlanCalculator.tsx', 'utf8');
     const detail = readFileSync('components/programs/ProgramDetailPage.tsx', 'utf8');
-    expect(calculator).toContain("new URLSearchParams({ payment_plan: 'full', payment_method: 'paypal' })");
-    expect(calculator).not.toMatch(/deposit|installment|bnpl/i);
+    expect(calculator).toContain('publicInstallmentInput(programSlug, pricing?.tuition_cents ?? 0, selectedDownPayment)');
+    expect(calculator).not.toMatch(/deposit_default_cents|Math\.ceil\(.*tuition.*\/ 4/);
     expect(calculator).toContain('if (active) setPricing(data)');
     expect(calculator).toContain('if (!active) return;');
-    expect(calculator).toContain('if (!pricingConfirmed || !pricing || checkoutLoading) return;');
-    expect(calculator).not.toContain("continueToEnrollment('installments')");
+    expect(calculator).toContain('if (!pricingConfirmed || !pricing || checkoutLoading !== null) return;');
+    expect(calculator.match(/disabled=\{!pricingConfirmed \|\| checkoutLoading !== null\}/g)).toHaveLength(2);
     expect(calculator).toContain("data.source !== 'programs'");
-    expect(detail).not.toContain("paymentSelectionHref('plan')");
-    expect(detail).not.toContain("paymentSelectionHref('bnpl')");
+    expect(detail).toContain('getInitialProgramInvoiceCents(p.slug, Math.round(selfPayNumeric * 100))');
+    expect(detail).not.toContain('bnplDepositStart');
   });
 });

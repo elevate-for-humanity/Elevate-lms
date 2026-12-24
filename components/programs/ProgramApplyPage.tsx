@@ -6,7 +6,7 @@
  * Driven entirely by ProgramSchema data. Handles:
  *   - Auth guard (redirects to /login if no session)
  *   - Funding eligibility flow (WIOA / WRG / FSSA / IMPACT)
- *   - Self-pay: full tuition payment through PayPal before enrollment fulfillment
+ *   - Self-pay: card/bank and BNPL provider checkouts
  *   - Funded: application saved, redirect to success
  *   - All payment options driven by program.fundingOptions
  */
@@ -18,8 +18,16 @@ import FundingEligibilityFlow, {
   type EligibilityStatus,
 } from '@/components/programs/FundingEligibilityFlow';
 import type { ProgramSchema } from '@/lib/programs/program-schema';
+import { ACTIVE_BNPL_PROVIDERS, BNPL_PROVIDER_NAMES } from '@/lib/bnpl-config';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import type { Affirm } from '@/lib/types/external-sdks';
 import { createBrowserClient } from '@/lib/supabase/client';
+
+// Affirm SDK window extension
+interface AffirmWindow {
+  _affirm_config?: Affirm.AffirmConfig;
+  affirm?: Affirm.AffirmInstance;
+}
 
 interface Props {
   program: ProgramSchema;
@@ -32,6 +40,11 @@ function parseCost(raw: string): number {
 
 export default function ProgramApplyPage({ program }: Props) {
   const fullPrice = parseCost(program.selfPayCost ?? '0');
+  const depositAmount = Math.round(fullPrice * 0.2);
+  const remainingBalance = fullPrice - depositAmount;
+  const minWeekly = program.durationWeeks
+    ? Math.ceil((remainingBalance / program.durationWeeks) * 100) / 100
+    : 50;
 
   const hasFunding = (program.fundingOptions ?? []).some((f) =>
     ['wioa', 'wrg', 'impact', 'fssa'].includes(f),
@@ -43,7 +56,10 @@ export default function ProgramApplyPage({ program }: Props) {
   const [errorSeverity, setErrorSeverity] = useState<'info' | 'critical'>('info');
   const [submitted, setSubmitted] = useState(false);
 
-  const paymentOption = 'full' as const;
+  const [paymentOption, setPaymentOption] = useState<
+    'weekly' | 'full' | 'affirm' | 'sezzle' | 'provider-bnpl'
+  >('weekly');
+  const [customWeekly, setCustomWeekly] = useState(minWeekly);
 
   const [formData, setFormData] = useState({
     firstName: '',
@@ -121,6 +137,13 @@ export default function ProgramApplyPage({ program }: Props) {
     (!isWorkoneFunding || workoneIntakeCompleted !== '') &&
     (formData.fundingInterest === 'self-pay' || fundedReady);
 
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || PLATFORM_DEFAULTS.siteUrl;
+  const affirmName = ACTIVE_BNPL_PROVIDERS.find((p) => p.id === 'affirm')?.name ?? 'Affirm';
+  const sezzleName = ACTIVE_BNPL_PROVIDERS.find((p) => p.id === 'sezzle')?.name ?? 'Sezzle';
+  const bnplCheckoutNames = ACTIVE_BNPL_PROVIDERS.filter((p) => p.providerMethodId !== null)
+    .map((p) => p.name)
+    .join(' / ');
+
   async function handleSubmit() {
     if (!canSubmit) {
       setError('Please fill in all required fields.');
@@ -180,25 +203,130 @@ export default function ProgramApplyPage({ program }: Props) {
         return;
       }
 
-      // Self-pay requires one full PayPal payment before enrollment fulfillment.
-      const res = await fetch('/api/programs/enroll/checkout', {
+      // Self-pay — provider SDK option
+      if (paymentOption === 'affirm') {
+        const res = await fetch('/api/affirm/checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            firstName: formData.firstName,
+            lastName: formData.lastName,
+            email: formData.email,
+            phone: formData.phone,
+            programId: program.slug,
+            programSlug: program.slug,
+            programName: program.title,
+            amount: depositAmount,
+            paymentOption: 'deposit',
+            applicationId,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.checkoutConfig) {
+          setError(data.error || `${affirmName} is temporarily unavailable. Please select another option.`);
+          setErrorSeverity('info');
+          setLoading(false);
+          return;
+        }
+        try {
+          const win = window as unknown as AffirmWindow;
+          win._affirm_config = { public_api_key: data.publicKey, script: data.affirmJsUrl };
+          if (!win.affirm) {
+            await new Promise<void>((resolve, reject) => {
+              const s = document.createElement('script');
+              s.src = data.affirmJsUrl;
+              s.async = true;
+              s.onload = () => resolve();
+              s.onerror = () => reject();
+              document.head.appendChild(s);
+            });
+          }
+          const sdk = win.affirm;
+          sdk?.checkout?.(data.checkoutConfig);
+          sdk?.checkout?.open();
+        } catch {
+          setError(`${affirmName} checkout could not load. Please select another option.`);
+          setErrorSeverity('info');
+          setLoading(false);
+        }
+        return;
+      }
+
+      // Self-pay — provider SDK option
+      if (paymentOption === 'sezzle') {
+        const res = await fetch('/api/sezzle/checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            firstName: formData.firstName,
+            lastName: formData.lastName,
+            email: formData.email,
+            phone: formData.phone,
+            programId: program.slug,
+            programSlug: program.slug,
+            programName: program.title,
+            amount: Math.min(2500, depositAmount),
+            paymentOption: 'deposit',
+            description: `${program.title} — deposit via ${sezzleName}`,
+            applicationId,
+          }),
+        });
+        const data = await res.json();
+        if (res.ok && data.checkoutUrl) {
+          window.location.href = data.checkoutUrl;
+        } else {
+          setError(data.error || `${sezzleName} is temporarily unavailable. Please select another option.`);
+          setErrorSeverity('info');
+          setLoading(false);
+        }
+        return;
+      }
+
+      // Self-pay — BNPL options
+      if (paymentOption === 'provider-bnpl') {
+        const res = await fetch('/api/enroll/payment', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            amount: depositAmount,
+            program: program.slug,
+            paymentType: 'deposit',
+            description: `${program.title} — deposit via BNPL provider`,
+            successUrl: `${siteUrl}/programs/${program.slug}/apply/success?payment=bnpl`,
+            cancelUrl: `${siteUrl}/programs/${program.slug}/apply`,
+          }),
+        });
+        const data = await res.json();
+        if (res.ok && (data.checkoutUrl || data.url)) {
+          window.location.href = data.checkoutUrl || data.url;
+        } else {
+          setError(data.error || 'BNPL checkout is temporarily unavailable. Please select another option.');
+          setErrorSeverity('info');
+          setLoading(false);
+        }
+        return;
+      }
+
+      // Self-pay — QuickBooks invoice (full or deposit/weekly)
+      const isFullPay = paymentOption === 'full';
+      const chargeAmount = isFullPay ? fullPrice : depositAmount;
+      const res = await fetch('/api/enroll/payment', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          program_slug: program.slug,
-          funding_source: 'self_pay',
-          payment_plan: 'full',
-          payment_method: 'paypal',
-          payer_name: `${formData.firstName} ${formData.lastName}`.trim(),
-          payer_email: formData.email,
-          application_ref: applicationId,
+          amount: chargeAmount,
+          program: program.slug,
+          paymentType: isFullPay ? 'full' : 'deposit',
+          description: `${program.title} — ${isFullPay ? 'full payment' : 'deposit'} ($${chargeAmount})`,
+          successUrl: `${siteUrl}/programs/${program.slug}/apply/success?payment=invoice`,
+          cancelUrl: `${siteUrl}/programs/${program.slug}/apply`,
         }),
       });
       const data = await res.json();
-      if (res.ok && data.checkoutUrl) {
-        window.location.href = data.checkoutUrl;
+      if (res.ok && (data.checkoutUrl || data.url)) {
+        window.location.href = data.checkoutUrl || data.url;
       } else {
-        setError(data.error || 'Unable to start full-payment checkout. Please try again.');
+        setError(data.error || 'Unable to create checkout. Please try again.');
         setErrorSeverity('critical');
         setLoading(false);
       }
@@ -293,8 +421,9 @@ export default function ProgramApplyPage({ program }: Props) {
                     <div className="text-white/70 text-xs">total tuition</div>
                   </div>
                   <div className="text-xs text-white/80 space-y-1">
-                    <p>• Full payment is collected at checkout</p>
-                    <p>• PayPal approval and capture are required</p>
+                    <p>• 20% deposit: ${depositAmount.toLocaleString()}</p>
+                    <p>• Weekly plans available</p>
+                    <p>• BNPL providers: {BNPL_PROVIDER_NAMES}</p>
                   </div>
                 </div>
               )}
@@ -584,11 +713,51 @@ export default function ProgramApplyPage({ program }: Props) {
               {/* Self-pay payment options */}
               {formData.fundingInterest === 'self-pay' && hasSelfPay && fullPrice > 0 && (
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Payment</label>
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-800">
-                    Pay the full tuition of ${fullPrice.toLocaleString()} now with PayPal.
-                    No invoice, deposit, installment, or BNPL option is available.
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Payment Option *</label>
+                  <div className="space-y-2">
+                    {[
+                      { value: 'weekly', label: `Weekly payments (from $${minWeekly}/wk)` },
+                      { value: 'full', label: `Pay in full — $${fullPrice.toLocaleString()}` },
+                      { value: 'affirm', label: `${affirmName} — monthly installments` },
+                      { value: 'sezzle', label: `${sezzleName} — pay over time` },
+                      { value: 'provider-bnpl', label: `BNPL at checkout (${bnplCheckoutNames})` },
+                    ].map((opt) => (
+                      <label key={opt.value} className="flex items-center gap-3 cursor-pointer p-3 rounded-lg border border-slate-200 hover:border-brand-blue-400 transition-colors">
+                        <input
+                          type="radio"
+                          name="payment"
+                          value={opt.value}
+                          checked={paymentOption === opt.value}
+                          onChange={() => setPaymentOption(opt.value as typeof paymentOption)}
+                          className="text-brand-blue-600"
+                        />
+                        <span className="text-sm font-medium text-slate-700">{opt.label}</span>
+                      </label>
+                    ))}
                   </div>
+                  <p className="text-xs text-slate-500 mt-2">
+                    BNPL options are available only for self-pay selections. Funded applications do
+                    not use BNPL checkout.
+                  </p>
+
+                  {paymentOption === 'weekly' && (
+                    <div className="mt-3 p-4 bg-slate-50 rounded-lg">
+                      <label className="block text-sm font-medium text-slate-700 mb-1">
+                        Weekly amount (min ${minWeekly})
+                      </label>
+                      <input
+                        type="number"
+                        min={minWeekly}
+                        step="5"
+                        value={customWeekly}
+                        onChange={(e) => setCustomWeekly(Math.max(minWeekly, parseFloat(e.target.value) || minWeekly))}
+                        className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-blue-500 focus:outline-none"
+                      />
+                      <p className="text-xs text-slate-500 mt-1">
+                        20% deposit (${depositAmount.toLocaleString()}) due today, then ${customWeekly}/wk
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
 

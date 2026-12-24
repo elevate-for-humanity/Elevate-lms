@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { AlertCircle, CreditCard, Loader2, Tag } from 'lucide-react';
+import ProgramDepositCalculator from './ProgramDepositCalculator';
+import { downPaymentCents, programInstallmentTerms, publicInstallmentInput } from '@/lib/programs/installment-terms';
+import { getInitialProgramInvoiceCents } from '@/lib/programs/deposit-policy';
 
 interface ProgramPricing {
   program_slug: string;
@@ -12,7 +15,7 @@ interface ProgramPricing {
 
 interface Props {
   programSlug: string;
-  initialPaymentMode?: 'full';
+  initialPaymentMode?: 'full' | 'plan' | 'bnpl';
   /** Server-known pricing from the program record (Dec 7, 2026): when
    * provided, the options render immediately instead of sitting on
    * "Loading payment options…" until the client fetch returns; the fetch
@@ -31,6 +34,7 @@ function fmt(cents: number) {
 
 export default function PaymentPlanCalculator({
   programSlug,
+  initialPaymentMode,
   initialPricing,
 }: Props) {
   const [fetchedPricing, setPricing] = useState<ProgramPricing | null>(
@@ -50,13 +54,16 @@ export default function PaymentPlanCalculator({
   const pricingConfirmed = confirmed?.slug === programSlug && confirmed.refresh === refresh;
   const retryPricing = () => { setConfirmed(null); setError(''); setRefresh(value => value + 1); };
   const [couponCode, setCouponCode] = useState('');
+  const [selectedDownPayment, setSelectedDownPayment] = useState<{ slug: string; value: string } | null>(null);
   // A response from a previously rendered program is not pricing for this program.
   const pricing = fetchedPricing?.program_slug === programSlug
     ? fetchedPricing
     : initialPricing
       ? { program_slug: programSlug, program_name: initialPricing.programName ?? '', tuition_cents: initialPricing.tuitionCents }
       : null;
-  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const downPayment = publicInstallmentInput(programSlug, pricing?.tuition_cents ?? 0, selectedDownPayment);
+  const setDownPayment = (value: string) => setSelectedDownPayment({ slug: programSlug, value });
+  const [checkoutLoading, setCheckoutLoading] = useState<'full' | 'installments' | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -113,13 +120,18 @@ export default function PaymentPlanCalculator({
     };
   }, [programSlug, refresh]);
 
-  function continueToEnrollment() {
+  function continueToEnrollment(paymentPlan: 'full' | 'installments') {
     // Payment integrity: never start enrollment from unconfirmed pricing.
     // The estimate warning above offers Retry pricing until the current
     // tuition is confirmed, so the path forward is always visible.
-    if (!pricingConfirmed || !pricing || checkoutLoading) return;
-    setCheckoutLoading(true);
-    const query = new URLSearchParams({ payment_plan: 'full', payment_method: 'paypal' });
+    if (!pricingConfirmed || !pricing || checkoutLoading !== null) return;
+    if (paymentPlan === 'installments' && /apprentice/i.test(programSlug)) {
+      try { programInstallmentTerms(programSlug, pricing.tuition_cents, downPaymentCents(downPayment)); }
+      catch (cause) { setError(cause instanceof Error ? cause.message : 'Invalid down payment.'); return; }
+    }
+    setCheckoutLoading(paymentPlan);
+    const query = new URLSearchParams({ payment_plan: paymentPlan });
+    if (paymentPlan === 'installments' && /apprentice/i.test(programSlug)) query.set('down_payment', downPayment);
     if (couponCode.trim()) query.set('coupon', couponCode.trim().toUpperCase());
     window.location.href = `/enroll/${encodeURIComponent(programSlug)}?${query.toString()}`;
   }
@@ -145,6 +157,21 @@ export default function PaymentPlanCalculator({
     );
   }
 
+  const canonicalDeposit = getInitialProgramInvoiceCents(programSlug, pricing.tuition_cents);
+  const requestedDeposit = downPaymentCents(downPayment);
+  const installmentCents = /apprentice/i.test(programSlug) &&
+    Number.isSafeInteger(requestedDeposit) && requestedDeposit >= canonicalDeposit && requestedDeposit <= pricing.tuition_cents
+      ? requestedDeposit : canonicalDeposit;
+  const selectedPlan = initialPaymentMode === 'full' ? 'full' : 'installments';
+  const selectedPathLabel =
+    initialPaymentMode === 'full'
+      ? 'Pay in full'
+      : initialPaymentMode === 'plan'
+        ? 'Deposit + payment plan'
+        : initialPaymentMode === 'bnpl'
+          ? 'Buy Now, Pay Later (provider approval required)'
+          : null;
+
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="bg-slate-950 px-5 py-5 text-white">
@@ -154,24 +181,49 @@ export default function PaymentPlanCalculator({
       </div>
 
       <div className="space-y-5 p-5 sm:p-6">
+        {/apprentice/i.test(programSlug) ? <ProgramDepositCalculator slug={programSlug} tuitionCents={pricing.tuition_cents} value={downPayment} onChange={setDownPayment} /> : null}
+        {selectedPathLabel ? (
+          <p className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm font-bold text-blue-950">
+            Your selected path: {selectedPathLabel}
+          </p>
+        ) : null}
         {!pricingConfirmed ? (
           <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
             {error ? (
               <>Displayed amounts are estimates. Confirm current tuition before continuing.{' '}
                 <button type="button" className="font-semibold underline" onClick={retryPricing}>Retry pricing</button></>
-            ) : 'Confirming current tuition before checkout.'}
+            ) : 'Confirming current tuition. You can edit your down payment while we check.'}
           </div>
         ) : null}
-        <div className="grid gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <button
             type="button"
-            onClick={continueToEnrollment}
-            disabled={!pricingConfirmed || checkoutLoading}
-            className="rounded-xl border-2 border-brand-red-600 bg-red-50 p-5 text-left transition-colors disabled:opacity-60"
+            onClick={() => continueToEnrollment('full')}
+            disabled={!pricingConfirmed || checkoutLoading !== null}
+            className={`rounded-xl border-2 p-5 text-left transition-colors disabled:opacity-60 ${
+              selectedPlan === 'full'
+                ? 'border-brand-red-600 bg-red-50'
+                : 'border-slate-200 hover:border-slate-400'
+            }`}
           >
             <span className="text-xs font-black uppercase tracking-wide text-slate-700">Pay in full</span>
             <span className="mt-2 block text-2xl font-black text-slate-950">{fmt(pricing.tuition_cents)}</span>
-            <span className="mt-1 block text-sm text-slate-600">One full payment through PayPal.</span>
+            <span className="mt-1 block text-sm text-slate-600">One secure payment</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => continueToEnrollment('installments')}
+            disabled={!pricingConfirmed || checkoutLoading !== null}
+            className={`rounded-xl border-2 p-5 text-left transition-colors disabled:opacity-60 ${
+              selectedPlan === 'installments'
+                ? 'border-brand-red-600 bg-red-50'
+                : 'border-slate-200 hover:border-slate-400'
+            }`}
+          >
+            <span className="text-xs font-black uppercase tracking-wide text-slate-700">Deposit + payment plan</span>
+            <span className="mt-2 block text-2xl font-black text-slate-950">{fmt(installmentCents)}</span>
+            <span className="mt-1 block text-sm text-slate-600">Required deposit; review the remaining balance and schedule before payment</span>
           </button>
         </div>
 
@@ -190,7 +242,9 @@ export default function PaymentPlanCalculator({
         </div>
 
         <p className="text-sm leading-6 text-slate-600">
-          Pay the full tuition through PayPal. Enrollment and access begin only after the payment is confirmed.
+          Pay securely online as part of enrollment. Available payment methods are shown at checkout.
+          The deposit is credited toward tuition. A lower promotional deposit requires a valid coupon.
+          BNPL appears only when an enabled provider is configured and separately approves the applicant.
         </p>
 
         {checkoutLoading ? (

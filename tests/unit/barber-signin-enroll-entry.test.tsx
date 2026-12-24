@@ -5,13 +5,13 @@
  * 2. The barber page "Open Payment Calculator" button linked to the
  *    auth-guarded payment-setup route, bouncing new visitors to sign-in
  *    instead of the calculator embedded on the same page.
- * 3. The calculator's enroll button stays disabled until pricing is
+ * 3. The calculator's enroll buttons stay disabled until pricing is
  *    confirmed (payment integrity: never enroll from unconfirmed pricing,
  *    pinned by public-installment-selection and program-e2e-flows), so a
  *    failed confirmation must leave a visible Retry pricing path instead
- *    of a dead end. (Since PR #3420 the public calculator's only enroll
- *    action is Pay in full; deposit/plan selection happens inside the
- *    enrollment flow.)
+ *    of a dead end. (PR #3420 briefly made Pay in full the only action;
+ *    the $600 deposit + payment plan action was restored Dec 24, 2026 on
+ *    the owner's order, so both actions render and both stay gated.)
  */
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -55,7 +55,7 @@ describe('barber sign-in and enroll entry points', () => {
     );
     const payInFull = await screen.findByRole('button', { name: /Pay in full/i });
     expect(payInFull).toBeDisabled();
-    expect(screen.queryByRole('button', { name: /Deposit \+ payment plan/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Deposit \+ payment plan/i })).toBeDisabled();
     expect(await screen.findByRole('button', { name: /Retry pricing/i })).toBeEnabled();
   });
 });

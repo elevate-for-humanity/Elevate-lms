@@ -289,7 +289,13 @@ test.describe('Canonical application flow', () => {
     const pattern = '**/api/enroll/program/' + slug;
     await page.route(pattern, route => route.fulfill({ status: 503, json: { error: 'Temporarily unavailable' } }));
     await page.goto(`/enroll/${slug}?payment_plan=installments`);
-    await expect(page.getByRole('heading', { name: 'Program details unavailable' })).toBeVisible();
+    // The fallback renders only after the enroll page mounts and its
+    // program fetch settles (the 503 is fulfilled immediately, but the
+    // mount itself is client-side). The sibling tests on this same page
+    // budget 20s for its heading for exactly that reason; the default 5s
+    // budget expired first on iphone-webkit in the enrollment job
+    // (158920593708) while laptop/tablet chrome passed in the same run.
+    await expect(page.getByRole('heading', { name: 'Program details unavailable' })).toBeVisible({ timeout: 20_000 });
     await page.unroute(pattern);
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByRole('heading', { level: 1, name: /nail/i })).toBeVisible({ timeout: 20_000 });

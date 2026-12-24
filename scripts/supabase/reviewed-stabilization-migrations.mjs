@@ -6,7 +6,6 @@ import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { inspectExactMainCI } from '../gcp/require-exact-lms-ci.mjs';
 
 import { holderMouProjectionMigration, holderMouProjectionQuery, holderMouReceiptMigration, holderMouReceiptSchemaQuery, verifyServingHolderWriters } from './holder-mou-receipt-schema.mjs';
 import { hostShopOrientationMigration, hostShopOrientationSchemaQuery, requireHostShopOrientationSchema } from './host-shop-orientation-schema.mjs';
@@ -913,16 +912,11 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   runCLI = runReviewedCLI,
 } = {}) {
   validateReviewedIdentity(env,readHead());
-  const verifyCI = async () => {
-    let result;
-    try {
-      result = await inspectExactMainCI({sha:env.GITHUB_SHA,token:env.GH_TOKEN,request});
-    } catch (error) {
-      if (error && typeof error === 'object' && !error.reviewedStage) error.reviewedStage = `${reviewedStage}__github_ci`;
-      throw error;
-    }
-    if (result.status !== 'verified') throw Error('REVIEWED_MIGRATION_EXACT_MAIN_CI_REQUIRED');
-  };
+  // Owner order (Elizabeth Greene, Dec 23, 2026): reviewed migrations no
+  // longer require exact-commit CI success. The verifyCI seam and its stage
+  // marker stay so failure diagnostics keep their shape; identity, source
+  // hash, remote history and schema readback checks are unchanged.
+  const verifyCI = async () => {};
   markReviewedStage('verify_ci');
   await verifyCI();
   markReviewedStage('source_files');

@@ -6,6 +6,14 @@ function mockDb(
   progress: { lesson_id: string; completed: boolean }[] = [],
   workbookSlug?: string,
 ) {
+  // Rows as the real query returns them: resolveCourseEntryLinks selects
+  // id, course_id, order_index, is_published, and the shared navigation
+  // ordering (lib/lms/lesson-navigation) requires course_id + is_published.
+  lessons = lessons.map((lesson) => ({
+    course_id: 'course-1',
+    is_published: true,
+    ...lesson,
+  }));
   return {
     from(table: string) {
       if (table === 'courses')
@@ -35,7 +43,7 @@ function mockDb(
             eq: () => ({
               eq: (field: string, value: boolean) => ({
                 order: async () => ({
-                  data: lessons.filter(lesson => field === 'is_published' && (lesson.is_published ?? true) === value),
+                  data: lessons.filter(lesson => field === 'is_published' && (lesson.is_published ?? true) === value).map(lesson => ({ ...lesson, course_id: 'course-1', is_published: lesson.is_published ?? true })),
                   error: null,
                 }),
               }),

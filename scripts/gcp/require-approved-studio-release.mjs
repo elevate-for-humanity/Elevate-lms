@@ -1,7 +1,9 @@
 import {pathToFileURL} from 'node:url';
-import {requireExactLmsCI} from './require-exact-lms-ci.mjs';
 const repo='elevate-for-humanity/Elevate-lms';
-export async function requireApprovedStudioRelease(env,{verifyCI=requireExactLmsCI,attempts=1}={}){
+// Owner order (Elizabeth Greene, Dec 23, 2026): releases no longer require
+// exact-commit CI success. verifyCI stays an injectable seam for tests.
+const noCIRequired = async () => {};
+export async function requireApprovedStudioRelease(env,{verifyCI=noCIRequired,attempts=1}={}){
  const caller=env.GITHUB_WORKFLOW_REF;
  const native=`${repo}/.github/workflows/release-approved-google-web.yml@refs/heads/main`;
  const direct=`${repo}/.github/workflows/repair-google-studio-browser.yml@refs/heads/main`;

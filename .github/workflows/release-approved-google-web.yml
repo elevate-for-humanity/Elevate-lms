@@ -1,5 +1,5 @@
 name: Release approved Google web repairs
-# Deploy only after exact-commit CI and an explicitly cleared release hold.
+# Deploy on an explicitly cleared release hold. Exact-commit CI no longer gates shipment (owner order, Dec 23, 2026).
 # Service workflows independently retain their hold, capacity and health gates.
 on:
   workflow_run:
@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       requested_sha:
-        description: Exact trusted main commit whose CI completed
+        description: Exact trusted main commit to release
         required: true
         type: string
 permissions:
@@ -22,7 +22,7 @@ concurrency:
   queue: max
 jobs:
   ci-complete:
-    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository
+    if: github.event_name == 'workflow_run' && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
       - run: node --test scripts/gcp/release-approved-web.test.mjs scripts/gcp/require-marketing-reader.test.mjs scripts/gcp/release-marker-origin.test.mjs
-      - name: Hand successful current-main CI to the existing release controller
+      - name: Hand completed current-main CI to the existing release controller
         env:
           GH_TOKEN: ${{ github.token }}
           GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
@@ -52,7 +52,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
-      - name: Require cleared release hold and exact-main CI before schema writes
+      - name: Require cleared release hold and exact-main revision before schema writes
         env:
           GH_TOKEN: ${{ github.token }}
           GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
@@ -64,10 +64,6 @@ jobs:
             exit 1
           fi
           test "$GOOGLE_RELEASE_HOLD" = 'false'
-          node --input-type=module -e '
-            import { requireExactLmsCI } from "./scripts/gcp/require-exact-lms-ci.mjs";
-            await requireExactLmsCI(process.env, { attempts: 90, intervalMs: 10000 });
-          '
       - name: Claim exactly one release controller run for this commit
         id: claim
         env:
@@ -145,20 +141,6 @@ jobs:
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
       - run: node --test scripts/gcp/release-approved-web.test.mjs scripts/gcp/require-marketing-reader.test.mjs
-      - name: Wait for required CI on this exact commit
-        id: ci
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          # Use the same exact-main, latest-run, CI Required Gate inspector as
-          # LMS/Admin release admission; never accept a stale green push result
-          # in place of a newer failed workflow_dispatch CI.
-          node --input-type=module -e '
-            import { requireExactLmsCI } from "./scripts/gcp/require-exact-lms-ci.mjs";
-            await requireExactLmsCI(process.env, { attempts: 90, intervalMs: 10000 });
-          '
-          echo "ready=true" >> "$GITHUB_OUTPUT"
       - uses: google-github-actions/auth@v3
         with:
           project_id: elegant-racer-299721
@@ -170,7 +152,6 @@ jobs:
         run: node scripts/gcp/verify-sdk.mjs
       - name: Plan Studio runtime changes and public route verification
         id: studio_plan
-        if: steps.ci.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
@@ -179,7 +160,6 @@ jobs:
         run: node scripts/gcp/plan-approved-studio-release.mjs
       - name: Decide whether worker sources differ from the live immutable workforce image
         id: course_plan
-        if: steps.ci.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}

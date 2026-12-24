@@ -6,9 +6,12 @@ import { stripTypeScriptTypes } from 'node:module';
 const source = await readFile(new URL('../../lib/ai/lizzy/engine.ts', import.meta.url), 'utf8');
 const engine = stripTypeScriptTypes(source.slice(source.indexOf('export const LIZZY_AGENT_TYPE'))).replace(/^export /gm, '');
 const { drainLizzyQueue, executeLizzyTask, createSupabaseLizzyStore } =
-  new Function('getAITool', 'planAIToolFromCommand', engine + '\nreturn { drainLizzyQueue, executeLizzyTask, createSupabaseLizzyStore };')(
+  new Function('getAITool', 'planAIToolFromCommand', 'canAgentUseTool', engine + '\nreturn { drainLizzyQueue, executeLizzyTask, createSupabaseLizzyStore };')(
     name => ({ name, allowedAgents: ['LIZZY'], approvalRequired: false }),
     (_command, context) => context.toolName ? { name: context.toolName } : null,
+    // Mirror the registry rule for the fixture tools above (no classification,
+    // so only the allowedAgents check applies).
+    (tool, agent) => Array.isArray(tool?.allowedAgents) && tool.allowedAgents.includes(agent),
   );
 
 function task(extra = {}) {

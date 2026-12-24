@@ -47,14 +47,16 @@ export function inspectOriginalPredeployCancellation({owner,claim,inventory}) {
 
 // CI completion closes path-filter gaps without becoming a second deployer.
 // Never consume a PR artifact or clear a release hold from workflow_run.
+// Owner order (Dec 23, 2026): the handoff no longer requires CI success;
+// the trust checks below (repo, ref, workflow, branch, head repo, SHA) remain.
 export async function dispatchCompletedMainCI({ env, event, request = fetch }) {
   const run = event?.workflow_run;
   if (env.GITHUB_REPOSITORY !== repository || env.GITHUB_REF !== 'refs/heads/main' ||
       env.GITHUB_EVENT_NAME !== 'workflow_run' || run?.name !== 'CI' ||
       run.path !== '.github/workflows/ci.yml' || !['push', 'workflow_dispatch'].includes(run.event) ||
-      run.conclusion !== 'success' || run.head_branch !== 'main' ||
+      run.head_branch !== 'main' ||
       run.head_repository?.full_name !== repository || !/^[a-f0-9]{40}$/.test(run.head_sha || '')) {
-    return { status: 'ignored_untrusted_or_unsuccessful_ci', deploymentVerified: false };
+    return { status: 'ignored_untrusted_ci', deploymentVerified: false };
   }
   if (env.GOOGLE_RELEASE_HOLD !== 'false') return { status: 'held', deploymentVerified: false };
   if (!env.GH_TOKEN?.trim()) throw Error('RELEASE_WORKFLOW_TOKEN_REQUIRED');

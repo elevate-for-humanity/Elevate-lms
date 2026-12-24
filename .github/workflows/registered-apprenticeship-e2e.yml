@@ -255,6 +255,17 @@ jobs:
         run: |
           node --test scripts/gcp/production-acceptance.test.mjs
           node scripts/gcp/production-acceptance.mjs verify
+      # The identity gate reads only environment variables and node builtins,
+      # so it runs before the deployed-SHA checkout and the dependency/browser
+      # installs: missing production E2E identities (the 2026-12-04 failure,
+      # E2E_FIXTURES_MISSING) must fail this job in under a minute instead of
+      # after the full install, and the gate itself always comes from main.
+      - name: Verify identity validation contracts
+        id: identity-contract
+        run: node --test scripts/qa/require-portal-e2e-identities.test.mjs scripts/qa/write-private-state.test.mjs
+      - name: Require all nine roles so authenticated tests cannot silently skip
+        id: portal-identities
+        run: node scripts/qa/require-portal-e2e-identities.mjs
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -291,12 +302,6 @@ jobs:
         id: install-browsers
         if: ${{ !cancelled() && steps.install-dependencies.outcome == 'success' }}
         run: pnpm exec playwright install chromium webkit --with-deps
-      - name: Verify identity validation contracts
-        id: identity-contract
-        run: node --test scripts/qa/require-portal-e2e-identities.test.mjs scripts/qa/write-private-state.test.mjs
-      - name: Require all nine roles so authenticated tests cannot silently skip
-        id: portal-identities
-        run: node scripts/qa/require-portal-e2e-identities.mjs
       - name: Require dedicated HVAC learner identity independently of full portal acceptance
         id: hvac-learner-identity
         if: ${{ !cancelled() && steps.identity-contract.outcome == 'success' && !inputs.employer_only && github.event_name == 'workflow_dispatch' && inputs.component == 'lms' && inputs.deployed_sha != '' && inputs.deployment_run_id != '' }}

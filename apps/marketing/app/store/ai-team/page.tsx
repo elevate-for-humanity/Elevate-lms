@@ -29,10 +29,10 @@ export default function Page() {
               <h3 className="text-2xl font-bold text-slate-900 mb-4">PARIS AI Advisor</h3>
               <p className="text-slate-600 mb-6">Our AI career advisor conducts intelligent interviews, recommends programs, and guides applicants through enrollment — 24/7.</p>
               <ul className="text-sm text-slate-600 space-y-2 mb-6">
-                <li>✓ Intelligent screening interviews</li>
-                <li>✓ Personalized program recommendations</li>
-                <li>✓ Automated enrollment support</li>
-                <li>✓ Multi-language support</li>
+                <li>Intelligent screening interviews</li>
+                <li>Personalized program recommendations</li>
+                <li>Automated enrollment support</li>
+                <li>Multi-language support</li>
               </ul>
               <Link href="/ai/paris" className="inline-block bg-purple-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-purple-700">Learn More</Link>
             </div>
@@ -46,10 +46,10 @@ export default function Page() {
               <h3 className="text-2xl font-bold text-slate-900 mb-4">AI Job Matching</h3>
               <p className="text-slate-600 mb-6">Connect graduates with relevant job openings using AI-powered matching based on skills, credentials, and career goals.</p>
               <ul className="text-sm text-slate-600 space-y-2 mb-6">
-                <li>✓ Skills-based matching</li>
-                <li>✓ Real-time job feed integration</li>
-                <li>✓ Employer candidate recommendations</li>
-                <li>✓ Application tracking</li>
+                <li>Skills-based matching</li>
+                <li>Real-time job feed integration</li>
+                <li>Employer candidate recommendations</li>
+                <li>Application tracking</li>
               </ul>
               <Link href="/ai/job-match" className="inline-block bg-indigo-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-indigo-700">Learn More</Link>
             </div>

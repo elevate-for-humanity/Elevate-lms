@@ -224,12 +224,6 @@ export default function AIStudioPage() {
                     : 'border border-slate-200 hover:shadow-lg'
                 } transition-all`}
               >
-                {plan.popular && (
-                  <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1 bg-brand-blue-600 text-white text-sm font-bold rounded-full">
-                    Most Popular
-                  </div>
-                )}
-
                 <h3 className="text-2xl font-bold text-slate-900 mb-2">{plan.name}</h3>
                 <p className="text-slate-700 mb-4">{plan.description}</p>
 

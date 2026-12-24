@@ -50,7 +50,6 @@ export const IMPLEMENTATION_PACKAGES: Record<ImplementationPackageId, Implementa
     installmentCount: 10,
     installmentCents: 50_000,
     deliveryWindow: '3–5 weeks',
-    recommended: true,
     features: [
       'Everything included in Standalone Launch',
       'Advanced drag-and-drop course builder',

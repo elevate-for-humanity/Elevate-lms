@@ -86,9 +86,6 @@ export default function EnterpriseLicensePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-amber-500 text-white rounded-full text-sm font-bold mb-4">
-                Best Value
-              </div>
               <div className="inline-flex items-center gap-2 px-3 py-1 bg-brand-green-500 text-white rounded-full text-sm font-bold mb-4 ml-2">
                 14-Day Free Trial
               </div>

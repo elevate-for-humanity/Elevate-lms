@@ -154,38 +154,9 @@ Each program needs:
 
 ---
 
-## STRIPE PAYMENT SYSTEM AUDIT
+## BILLING
 
-Every program, testing product, course, bundle, store product must have:
-- Database product
-- Stripe product
-- Payment link/checkout
-- Dashboard connection
-
-Verify endpoints:
-- /api/stripe/create-checkout-session
-- /api/stripe/create-payment-link
-- /api/stripe/webhook
-- /api/payments/status
-
-Webhook handles: payment success, payment failure, checkout complete
-
-After payment: Update dashboard, enrollment, binder, CRM
-
----
-
-## NO AUTOMATIC STUDENT PAYMENTS
-
-Use:
-- Stripe payment links
-- Invoices
-- Manual payment schedules
-
-Dashboard highlights:
-- PAY NOW
-- NEXT PAYMENT
-- PAST DUE
-- PAID
+Billing is QuickBooks + PayPal only, with Affirm as the financing option. Stripe is not used anywhere in this platform (eradicated Dec 24, 2026) — do not add Stripe products, payment links, checkout, webhooks, or env keys. Student payments run through QuickBooks invoices and manual payment schedules; dashboards highlight PAY NOW / NEXT PAYMENT / PAST DUE / PAID from QuickBooks state.
 
 ---
 

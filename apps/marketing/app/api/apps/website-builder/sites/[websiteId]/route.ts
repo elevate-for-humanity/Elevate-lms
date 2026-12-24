@@ -79,7 +79,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const backdropErrors = [...validateHeroBackdropFields(configPatch), ...validateFooterContactFields(configPatch), ...validateFooterPresentationFields(configPatch)];
   if (backdropErrors.length) return NextResponse.json({ error: 'Invalid website presentation configuration.', validation: { valid: false, errors: backdropErrors } }, { status: 422 });
   const merged = markWebsiteDraftAuthored(bridgeLegacyPatchIntoComposition(mergeSiteConfig(existing, configPatch), configPatch, existing), existing);
-  if (existing.meta?.designQuality === 'premium') merged.meta = { ...merged.meta, designQuality: 'premium' };
+  // Premium is the sole build standard (owner order, Dec 24, 2026): an
+  // editor save upgrades any pre-gate simple-build site instead of
+  // preserving the simple build.
+  merged.meta = { ...merged.meta, designQuality: 'premium' };
 
   // Verification state is server authority. Never trust claims embedded in a
   // browser-supplied site_config, even when the rest of the draft is editable.

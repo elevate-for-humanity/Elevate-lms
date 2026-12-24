@@ -23,6 +23,7 @@ jobs:
     env:
       PLAYWRIGHT_BASE_URL: https://app.elevateforhumanity.org
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      QA_E2E_ALLOW_PRODUCTION_DISPOSABLES: '1'
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
     steps:
       - uses: actions/checkout@v4
@@ -45,7 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in $(seq 1 60); do
-            deployed="$(curl --fail --silent --show-error --max-time 15 https://app.elevateforhumanity.org/api/version | jq -r '.commit // empty')" || deployed=""
+            deployed="$(curl --fail --silent --show-error --max-time 15 https://app.elevateforhumanity.org/api/version | jq -r '.commitSha // .commit // empty')" || deployed=""
             if [[ "$deployed" =~ ^[a-f0-9]{40}$ ]]; then
               relation="$(gh api "repos/$GITHUB_REPOSITORY/compare/41a46ef98a515fd7de13a4bb632a110f82f651cb...$deployed" --jq .status 2>/dev/null)" || relation=""
               if [[ "$relation" == "ahead" || "$relation" == "identical" ]]; then

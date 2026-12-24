@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { releaseApi } from './prune-web-release-requests.mjs';
 
@@ -98,11 +97,26 @@ export async function pruneSupersededCi({ api, latestSha, execute = false, now =
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (process.env.GITHUB_REPOSITORY !== repository) throw Error('CI_REPOSITORY_NOT_AUTHORIZED');
   // Read main now: the coordinator itself may have waited while main advanced.
-  const latestSha = execFileSync(
-    'gh',
-    ['api', `repos/${repository}/git/ref/heads/main`, '--jq', '.object.sha'],
-    { encoding: 'utf8', timeout: 20000 },
-  ).trim();
+  // The self-hosted runner image carries no `gh` CLI (the Dec 24, 2026
+  // coordination run died with spawnSync gh ENOENT), so read the ref
+  // through the REST API with the workflow's GH_TOKEN, the same auth
+  // shape as releaseApi.
+  const token = process.env.GH_TOKEN;
+  if (!token) throw Error('RELEASE_API_AUTH_REQUIRED');
+  const refResponse = await fetch(
+    `https://api.github.com/repos/${repository}/git/ref/heads/main`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'Cache-Control': 'no-cache',
+      },
+      signal: AbortSignal.timeout(20000),
+    },
+  );
+  if (!refResponse.ok) throw Error('RELEASE_API_HTTP_' + refResponse.status);
+  const latestSha = (await refResponse.json())?.object?.sha?.trim();
   const results = await pruneSupersededCi({
     api: releaseApi,
     latestSha,

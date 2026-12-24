@@ -20,6 +20,7 @@
  * requestParisRepairReceipt: when the PARIS autopilot policy is disabled,
  * the scan reports its findings and files nothing.
  */
+import { pathToFileURL } from 'node:url';
 import {
   classifyCourseShell,
   shellRepairFingerprint,
@@ -138,3 +139,22 @@ export async function scanCourseShells({ request, headers, now = new Date() } = 
     policyEnabled: Boolean(policy?.enabled && policy?.actor_id),
   };
 }
+
+/**
+ * Cadence entrypoint (gate train landing, Dec 24, 2026): invoked by the
+ * PARIS course-supervision workflow on its 5-minute cadence with the
+ * monitor's service-role headers, so shell detection runs continuously
+ * instead of waiting for a student to find a shell.
+ */
+export async function runCourseShellScan({ request = fetch, env = process.env, now = new Date() } = {}) {
+  if (env.GITHUB_REPOSITORY !== 'elevate-for-humanity/Elevate-lms' || !env.SUPABASE_SERVICE_ROLE_KEY)
+    throw Error('SHELL_SCAN_AUTHORITY_REQUIRED');
+  const headers = {
+    apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+    Authorization: 'Bearer ' + env.SUPABASE_SERVICE_ROLE_KEY,
+  };
+  return scanCourseShells({ request, headers, now });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  console.log(JSON.stringify(await runCourseShellScan()));

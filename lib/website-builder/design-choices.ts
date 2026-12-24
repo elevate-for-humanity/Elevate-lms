@@ -63,6 +63,24 @@ export function applyWebsiteDesign(config: TenantSiteConfig, raw: unknown, optio
   }
   return result;
 }
+/**
+ * Premium is the sole generation standard (owner order, Dec 24, 2026):
+ * the old simple build is excluded from the website builder entirely.
+ * Every config the builder commits carries the premium design stamp —
+ * this choke-point stamp is deliberately minimal (identity + default
+ * design choices when absent); the full design treatment is applied by
+ * applyWebsiteDesign in the generation routes. A config that reaches a
+ * commit or an editor save without the stamp gets it here, so no path
+ * can produce a simple-build site again.
+ */
+export function ensurePremiumDesign<T extends { meta?: Record<string, unknown> }>(config: T): T {
+  const meta = { ...(config.meta || {}) };
+  if (meta.designQuality !== 'premium') meta.designQuality = 'premium';
+  if (!meta.designPreferences) meta.designPreferences = readWebsiteDesign({});
+  if (!meta.designDirection) meta.designDirection = (meta.designPreferences as WebsiteDesignChoices).template;
+  return { ...config, meta };
+}
+
 /** Only explicitly configured product prices are shoppable; unknown prices stay quote-only. */
 export function websiteCatalog(config: TenantSiteConfig) {
   const result = new Map<string, NonNullable<TenantSiteConfig['products']>[number]>();

@@ -6,6 +6,9 @@ on:
       - 'scripts/gcp/supervise-course-queue.mjs'
       - 'scripts/gcp/supervise-course-queue.test.mjs'
       - 'scripts/gcp/paris-course-monitor.mjs'
+      - 'scripts/gcp/course-shell-scan.mjs'
+      - 'scripts/gcp/course-shell-scan.test.mjs'
+      - 'lib/course-integrity/shell-detector.mjs'
       - 'lib/ultimate-course-builder/worker/paris-monitor.mjs'
       - '.github/workflows/paris-course-supervision.yml'
   workflow_dispatch:
@@ -33,9 +36,13 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - run: node --test scripts/gcp/supervise-course-queue.test.mjs scripts/gcp/paris-course-monitor.test.mjs
+      - run: node --test scripts/gcp/supervise-course-queue.test.mjs scripts/gcp/paris-course-monitor.test.mjs scripts/gcp/course-shell-scan.test.mjs
       - name: Verify worker state and request canonical recovery when dispatch stopped
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           GH_TOKEN: ${{ github.token }}
         run: node scripts/gcp/supervise-course-queue.mjs
+      - name: Scan for course shells and file PARIS repairs (NO-SHELLS rule)
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/gcp/course-shell-scan.mjs

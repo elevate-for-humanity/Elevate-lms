@@ -1,6 +1,7 @@
 import { logger } from '@/lib/logger';
 import { randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { ensurePremiumDesign } from '@/lib/website-builder/design-choices';
 
 // This helper is server-only: callers must enforce canonical access and ownership.
 export async function commitWebsiteDraft(admin: SupabaseClient<any>, args: {
@@ -9,7 +10,12 @@ export async function commitWebsiteDraft(admin: SupabaseClient<any>, args: {
   p_plan: string; p_operation: 'initial_site_generation' | 'import'; p_charge_trial: boolean;
 }) {
   const requestId = randomUUID();
-  const params = { ...args, p_request_id: requestId };
+  // Premium is the sole build standard (owner order, Dec 24, 2026): no
+  // commit through the builder may carry a simple-build config.
+  const stamped = args.p_site_config && typeof args.p_site_config === 'object'
+    ? ensurePremiumDesign(args.p_site_config as { meta?: Record<string, unknown> })
+    : args.p_site_config;
+  const params = { ...args, p_site_config: stamped, p_request_id: requestId };
   let result = await admin.rpc('commit_website_builder_draft', params);
   if (result.error && !result.error.code) result = await admin.rpc('commit_website_builder_draft', params);
   if (result.error) {

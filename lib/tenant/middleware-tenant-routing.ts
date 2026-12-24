@@ -13,6 +13,38 @@ export function isReservedTenantSubdomain(slug: string): boolean {
   return RESERVED_SUBDOMAINS.has(slug.toLowerCase());
 }
 
+/**
+ * First-party Elevate businesses that live on a page of the main site rather
+ * than on a tenant website of their own. Their subdomain is an address for
+ * that page: the host resolves straight to the page, and no tenant site is
+ * ever looked up under the alias slug. Owner ruling, Dec 24, 2026: Prestige
+ * Barber and Beauty gets a page inside the Prestige Coworking hub and a
+ * subdomain — not a domain and not a standalone site.
+ */
+const HOST_PAGE_ALIASES = new Map<string, string>([
+  ['prestige-barber', '/prestige-elevation/barber'],
+]);
+
+/** Main-site path a first-party alias subdomain serves, or null. */
+export function hostPageAliasPath(slug: string): string | null {
+  return HOST_PAGE_ALIASES.get(slug.toLowerCase()) ?? null;
+}
+
+/** Rewrite an alias-subdomain request to its main-site page. */
+export function rewriteHostPageAliasRequest(
+  request: NextRequest,
+  aliasPath: string,
+  baseHeaders: Headers,
+): NextResponse {
+  const requestHeadersWithAlias = new Headers(baseHeaders);
+  requestHeadersWithAlias.set('x-pathname', aliasPath);
+  const rewriteUrl = request.nextUrl.clone();
+  rewriteUrl.pathname = aliasPath;
+  return NextResponse.rewrite(rewriteUrl, {
+    request: { headers: requestHeadersWithAlias },
+  });
+}
+
 /** Extract workspace slug from `{slug}.elevateforhumanity.org` or legacy `{slug}.app.elevateforhumanity.org`. */
 export function tenantSlugFromAppHost(host: string): string | null {
   const normalized = host.split(':')[0]?.toLowerCase() ?? '';

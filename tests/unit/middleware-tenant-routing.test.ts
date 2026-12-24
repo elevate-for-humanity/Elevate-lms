@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  hostPageAliasPath,
   isTenantAppSubdomainHost,
   tenantSlugFromAppHost,
 } from '@/lib/tenant/middleware-tenant-routing';
@@ -40,6 +41,27 @@ describe('middleware tenant routing', () => {
     expect(source).toContain('tenantSlugFromAppHost(host)');
     expect(source).toContain('rewriteTenantAppHostRequest');
     expect(source).toContain('rewriteCustomDomainRequest');
+  });
+
+  it('maps the Prestige Barber subdomain to its page inside the hub', () => {
+    expect(tenantSlugFromAppHost('prestige-barber.elevateforhumanity.org')).toBe('prestige-barber');
+    expect(hostPageAliasPath('prestige-barber')).toBe('/prestige-elevation/barber');
+    expect(hostPageAliasPath('PRESTIGE-BARBER')).toBe('/prestige-elevation/barber');
+  });
+
+  it('leaves ordinary tenant slugs and reserved hosts out of the alias map', () => {
+    expect(hostPageAliasPath('mesmerized-by-beauty')).toBeNull();
+    expect(hostPageAliasPath('2exclusive-platinum-cleaning')).toBeNull();
+    expect(hostPageAliasPath('www')).toBeNull();
+  });
+
+  it('wires the host page alias into the actual Marketing middleware before tenant lookup', () => {
+    const source = readFileSync(join(process.cwd(), 'apps/marketing/middleware.ts'), 'utf8');
+    expect(source).toContain('hostPageAliasPath(tenantSlug)');
+    expect(source).toContain('rewriteHostPageAliasRequest');
+    expect(source.indexOf('rewriteHostPageAliasRequest')).toBeLessThan(
+      source.indexOf('rewriteTenantAppHostRequest(req, tenantSlug'),
+    );
   });
 
   it('routes custom domains through x-tenant-host resolution', () => {

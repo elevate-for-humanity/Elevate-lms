@@ -3,7 +3,9 @@ import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { createMiddlewareSupabaseClient, hasSupabaseAuthCookie } from '@/lib/supabase/middleware';
 import { NextResponse, type NextRequest } from 'next/server';
 import {
+  hostPageAliasPath,
   rewriteCustomDomainRequest,
+  rewriteHostPageAliasRequest,
   rewriteTenantAppHostRequest,
   tenantSlugFromAppHost,
 } from '@/lib/tenant/middleware-tenant-routing';
@@ -292,6 +294,8 @@ export async function middleware(req: NextRequest) {
   }
 
   const tenantSlug = tenantSlugFromAppHost(host);
+  const aliasPath = tenantSlug ? hostPageAliasPath(tenantSlug) : null;
+  if (tenantSlug && aliasPath) return rewriteHostPageAliasRequest(req, aliasPath, requestHeaders);
   if (tenantSlug) return rewriteTenantAppHostRequest(req, tenantSlug, pathname, requestHeaders);
   if (isCustomTenantHost(host)) return rewriteCustomDomainRequest(req, host, pathname, requestHeaders);
 

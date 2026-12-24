@@ -71,4 +71,23 @@ async function main() {
   });
   console.log(JSON.stringify({ publications: results, successors: started }));
 }
-main().catch(error => { console.error(error instanceof Error ? error.message : 'COURSE_PUBLICATION_FAILED'); process.exitCode = 1; });
+// PostgREST/Supabase failures are thrown as plain objects, not Errors; the
+// old handler discarded their message/code and printed only a constant, so
+// this workflow failed blind for weeks. Always surface the structured
+// detail (PostgREST errors carry no credentials) so a failed run names its
+// own blocker.
+main().catch(error => {
+  if (error instanceof Error) {
+    console.error(error.message);
+  } else {
+    const e = (error ?? {}) as { message?: unknown; code?: unknown; details?: unknown; hint?: unknown };
+    console.error(JSON.stringify({
+      error: 'COURSE_PUBLICATION_FAILED',
+      message: typeof e.message === 'string' ? e.message : null,
+      code: typeof e.code === 'string' ? e.code : null,
+      details: typeof e.details === 'string' ? e.details : null,
+      hint: typeof e.hint === 'string' ? e.hint : null,
+    }));
+  }
+  process.exitCode = 1;
+});

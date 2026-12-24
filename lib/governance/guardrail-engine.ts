@@ -36,11 +36,29 @@ export interface GuardrailRunResult {
   evaluated: number;
   violations: GuardrailViolation[];
   errors: string[];
+  // Policies whose detection metric has no configured evidence source. They
+  // are NOT evaluation errors: they can never be evaluated until an evidence
+  // source is defined for their metric, so they are reported here (and logged
+  // loudly) instead of poisoning every run's error count — which previously
+  // made the daily guardrail cron return 503 on every single run.
+  unevaluatedPolicies: string[];
   dryRun: boolean;
 }
 
 // ── Metric fetchers ───────────────────────────────────────────────────────────
 // Each metric maps to a DB query. Add new metrics here as guardrails expand.
+
+const SUPPORTED_METRICS: Record<string, { column: string; value: string }> = {
+  fraud_indicators: { column: 'violation_type', value: 'fraud_suspected' },
+  data_discrepancies: { column: 'violation_type', value: 'data_quality' },
+  credential_misuse_reports: { column: 'violation_type', value: 'credential_misuse' },
+  safety_incidents: { column: 'violation_type', value: 'safety_violation' },
+  major_violations: { column: 'severity', value: 'major' },
+};
+
+export function isGuardrailMetricSupported(metric: string): boolean {
+  return metric in SUPPORTED_METRICS;
+}
 
 async function fetchMetric(
   metric: string,
@@ -50,14 +68,7 @@ async function fetchMetric(
   const db = await requireAdminClient();
   const since = periodToDate(period);
 
-  const supported: Record<string, { column: string; value: string }> = {
-    fraud_indicators: { column: 'violation_type', value: 'fraud_suspected' },
-    data_discrepancies: { column: 'violation_type', value: 'data_quality' },
-    credential_misuse_reports: { column: 'violation_type', value: 'credential_misuse' },
-    safety_incidents: { column: 'violation_type', value: 'safety_violation' },
-    major_violations: { column: 'severity', value: 'major' },
-  };
-  const definition = supported[metric];
+  const definition = SUPPORTED_METRICS[metric];
   if (!definition) throw new Error(`Compliance metric ${metric} has no configured evidence source; enforcement was not evaluated`);
   const { count, error } = await db.from('compliance_violations')
     .select('id', { count: 'exact', head: true })
@@ -230,7 +241,7 @@ export async function runGuardrailEvaluation(
 ): Promise<GuardrailRunResult> {
   const { dryRun = false, severity = 'all' } = options;
   const db = await requireAdminClient();
-  const result: GuardrailRunResult = { evaluated: 0, violations: [], errors: [], dryRun };
+  const result: GuardrailRunResult = { evaluated: 0, violations: [], errors: [], unevaluatedPolicies: [], dryRun };
 
   // Get all active program holders (include contact_email for notifications)
   const { data: holders, error } = await db
@@ -247,9 +258,26 @@ export async function runGuardrailEvaluation(
   if (severity === 'all' || severity === 'major')    policies.push(...MAJOR_GUARDRAILS);
   if (severity === 'all' || severity === 'minor')    policies.push(...MINOR_GUARDRAILS);
 
+  // Policies whose metric has no evidence source can never be evaluated.
+  // Report them once per run as unevaluated (fail-loud in logs) instead of
+  // throwing per holder — per-holder throws made every run end in errors and
+  // the cron route answer 503 even though every evaluable policy ran fine.
+  const evaluablePolicies: GuardrailPolicy[] = [];
+  for (const policy of policies) {
+    if (!policy.autoEnforce) continue;
+    if (isGuardrailMetricSupported(policy.detectionRule.metric)) {
+      evaluablePolicies.push(policy);
+    } else if (!result.unevaluatedPolicies.includes(policy.id)) {
+      result.unevaluatedPolicies.push(policy.id);
+      logger.error('[guardrail-engine] policy has no configured evidence source; not evaluated', undefined, {
+        policyId: policy.id,
+        metric: policy.detectionRule.metric,
+      });
+    }
+  }
+
   for (const holder of holders) {
-    for (const policy of policies) {
-      if (!policy.autoEnforce) continue;
+    for (const policy of evaluablePolicies) {
       result.evaluated++;
 
       try {
@@ -314,6 +342,7 @@ export async function runGuardrailEvaluation(
     evaluated: result.evaluated,
     violations: result.violations.length,
     errors: result.errors.length,
+    unevaluatedPolicies: result.unevaluatedPolicies,
     dryRun,
   });
 

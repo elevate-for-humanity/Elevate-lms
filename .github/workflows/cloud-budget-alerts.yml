@@ -1,4 +1,9 @@
 name: Cloud spending warnings
+# Self-healing (Dec 24, 2026): when the poll finds the budget subscription
+# missing or inaccessible, it dispatches the configure leg — which
+# re-provisions the topic, subscription and budget under the dedicated
+# budget identity — waits for it, and retries the poll once. A healed run
+# records the event in its step summary instead of paging a human.
 on:
   push:
     branches: [main]
@@ -16,7 +21,7 @@ permissions:
   actions: write
   id-token: write
 concurrency:
-  group: cloud-budget-alerts
+  group: cloud-budget-alerts-${{ github.event_name == 'workflow_dispatch' && inputs.configure && 'configure' || 'poll' }}
   cancel-in-progress: false
 jobs:
   dispatch:
@@ -40,8 +45,12 @@ jobs:
       - uses: google-github-actions/auth@v3
         with:
           project_id: elegant-racer-299721
-          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
-          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+          # Dedicated budget identity only: it lives in the org project
+          # elevateforhumanity and holds budgets-only billing rights plus a
+          # narrow project role. The general deploy identity is deliberately
+          # NOT used here — it holds no billing authority.
+          workload_identity_provider: projects/1087667645885/locations/global/workloadIdentityPools/elevate-github-budget/providers/github-main
+          service_account: elevate-budget-config@elevateforhumanity.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@v3
         with:
           skip_install: true
@@ -51,17 +60,59 @@ jobs:
     needs: [configure]
     # Scheduled polls still run when configuration is skipped.
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - name: Persist Google report and deduplicated Admin notifications
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          GH_TOKEN: ${{ github.token }}
+          ALREADY_CONFIGURED: ${{ github.event_name == 'workflow_dispatch' && inputs.configure }}
         run: |
           test -n "$CRON_SECRET" || { echo '::error::CRON_SECRET is missing'; exit 1; }
-          response="$(mktemp)"
-          trap 'rm -f "$response"' EXIT
-          status="$(curl --silent --show-error --max-time 90 -o "$response" -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" https://admin.elevateforhumanity.org/api/cron/cloud-budget)"
-          if [[ "$status" != 200 ]]; then
-            code="$(jq -r '.error // "" | select(test("^(CLOUD_BUDGET_[A-Z_0-9]+|SERVICE_BILLING_ALERTS_UNAVAILABLE)$"))' "$response" 2>/dev/null || true)"
-            echo "::error::Cloud spending refresh returned HTTP $status ${code:-}"
+          poll() {
+            response_file="$(mktemp)"
+            STATUS="$(curl --silent --show-error --max-time 90 -o "$response_file" -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" https://admin.elevateforhumanity.org/api/cron/cloud-budget)" || STATUS=000
+            CODE="$(jq -r '.error // "" | select(test("^(CLOUD_BUDGET_[A-Z_0-9]+|SERVICE_BILLING_ALERTS_UNAVAILABLE)$"))' "$response_file" 2>/dev/null || true)"
+            rm -f "$response_file"
+            echo "cloud budget poll: HTTP $STATUS ${CODE:-ok}"
+          }
+          healed=''
+          poll
+          if [[ "$STATUS" != 200 ]]; then
+            case "$CODE" in
+              CLOUD_BUDGET_PULL_HTTP_403|CLOUD_BUDGET_PULL_HTTP_404|CLOUD_BUDGET_SUBSCRIPTION_MISSING|CLOUD_BUDGET_SUBSCRIPTION_INACCESSIBLE)
+                if [[ "$ALREADY_CONFIGURED" == "true" ]]; then
+                  echo "::error::Cloud spending refresh returned HTTP $STATUS $CODE immediately after a configure run; refusing to heal twice in one chain."
+                  exit 1
+                fi
+                echo "::notice title=Cloud budget self-heal::The budget subscription is missing or inaccessible ($CODE). Dispatching the configure leg to re-provision it, then retrying the poll."
+                since="$(date -u +%s)"
+                gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/cloud-budget-alerts.yml/dispatches" -f ref=main -f 'inputs[configure]=true'
+                run_id=''
+                for attempt in $(seq 1 20); do
+                  sleep 6
+                  run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/cloud-budget-alerts.yml/runs?event=workflow_dispatch&per_page=10" --jq "[.workflow_runs[] | select(.id != $GITHUB_RUN_ID and (.created_at | fromdateiso8601) >= $since - 30)][0].id // empty" 2>/dev/null || true)"
+                  [[ -n "$run_id" ]] && break
+                done
+                if [[ -z "$run_id" ]]; then
+                  echo '::error::Self-heal configure dispatch did not produce a run'
+                  exit 1
+                fi
+                echo "self-heal configure run: $run_id"
+                gh run watch "$run_id" --exit-status > /dev/null || { echo "::error::Self-heal configure run $run_id failed"; exit 1; }
+                healed="$CODE"
+                poll
+                ;;
+            esac
+          fi
+          if [[ "$STATUS" != 200 ]]; then
+            echo "::error::Cloud spending refresh returned HTTP $STATUS ${CODE:-}"
             exit 1
+          fi
+          if [[ -n "$healed" ]]; then
+            {
+              echo '## Cloud budget self-heal'
+              echo "The poll found the budget subscription missing or inaccessible (\`$healed\`). The configure leg re-provisioned it under the dedicated budget identity and the retried poll succeeded. No human action was needed."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice title=Cloud budget self-healed::Subscription re-provisioned by the configure leg; poll succeeded on retry (was $healed)."
           fi

@@ -158,7 +158,7 @@ CREATE TABLE organization_addons(tenant_id uuid REFERENCES tenants,addon_slug te
 CREATE TABLE licenses(id uuid DEFAULT gen_random_uuid(),max_deployments int DEFAULT 1,stripe_subscription_id text,stripe_customer_id text,
  tenant_id uuid REFERENCES tenants,organization_id uuid REFERENCES organizations,expires_at timestamptz,ends_at timestamptz,
  suspended_at timestamptz,canceled_at timestamptz,license_key text,customer_email text NOT NULL,tier text,status text,features text[],
- max_users int,billing_provider text CHECK(billing_provider IN ('quickbooks','stripe')),provider_subscription_id text,
+ max_users int,billing_provider text CHECK(billing_provider IN ('quickbooks','paypal')),provider_subscription_id text,
  provider_customer_id text,current_period_end timestamptz,metadata jsonb,updated_at timestamptz);
 CREATE TABLE billing_invoices(id uuid PRIMARY KEY,provider text,status text,fulfillment_type text,fulfillment_payload jsonb,
  total_cents bigint,paid_at timestamptz,customer_email text,customer_external_key text,created_at timestamptz DEFAULT now());

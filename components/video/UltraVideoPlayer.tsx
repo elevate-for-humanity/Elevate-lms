@@ -176,7 +176,7 @@ export function UltraVideoPlayer({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showControlsOverlay, setShowControlsOverlay] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
-  const [activeTab, setActiveTab] = useState<'speed' | 'captions' | 'quality'>('speed');
+  const [activeTab, setActiveTab] = useState<'speed' | 'captions'>('speed');
   const [currentCaption, setCurrentCaption] = useState<string | null>(null);
   const [isPiP, setIsPiP] = useState(false);
   const [showChapterList, setShowChapterList] = useState(false);
@@ -743,7 +743,7 @@ export function UltraVideoPlayer({
                     <div className="absolute bottom-full right-0 mb-2 w-64 bg-slate-900/95 backdrop-blur rounded-xl overflow-hidden">
                       {/* Tabs */}
                       <div className="flex border-b border-slate-700">
-                        {(['speed', 'captions', 'quality'] as const).map((tab) => (
+                        {(['speed', 'captions'] as const).map((tab) => (
                           <button
                             key={tab}
                             onClick={() => setActiveTab(tab)}
@@ -818,23 +818,10 @@ export function UltraVideoPlayer({
                           </div>
                         )}
 
-                        {/* Quality */}
-                        {activeTab === 'quality' && (
-                          <div className="space-y-1">
-                            {['Auto', '1080p', '720p', '480p', '360p'].map((quality) => (
-                              <button
-                                key={quality}
-                                className={`w-full px-3 py-2 rounded-lg text-left ${
-                                  quality === 'Auto'
-                                    ? 'bg-slate-700 text-white'
-                                    : 'text-slate-300 hover:bg-slate-800'
-                                }`}
-                              >
-                                {quality}
-                              </button>
-                            ))}
-                          </div>
-                        )}
+                        {/* No Quality tab: this player renders a single source
+                            (see UltraVideoPlayerProps.src) and has no alternate
+                            quality renditions to switch between, so a quality
+                            menu would offer controls that cannot do anything. */}
                       </div>
                     </div>
                   )}

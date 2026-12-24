@@ -32,6 +32,7 @@ export const PUBLIC_ROUTE_REGISTRY: readonly PublicRouteDefinition[] = [
   { path: '/partners/host-shops/cosmetology', label: 'Cosmetology Host Salons', category: 'Apprenticeships', changeFrequency: 'weekly', priority: 0.83, lastModified: '2026-11-14T00:00:00-06:00', index: true },
   { path: '/partners/host-shops/esthetician', label: 'Esthetics Host Spas', category: 'Apprenticeships', changeFrequency: 'weekly', priority: 0.83, lastModified: '2026-11-14T00:00:00-06:00', index: true },
   { path: '/partners/host-shops/nail-technician', label: 'Nail Technician Host Studios', category: 'Apprenticeships', changeFrequency: 'weekly', priority: 0.83, lastModified: '2026-11-14T00:00:00-06:00', index: true },
+  { path: '/partners/host-shop/apply', label: 'Become a Host Site', category: 'Apprenticeships', changeFrequency: 'weekly', priority: 0.83, lastModified: '2026-12-24T00:00:00-05:00', index: true },
   { path: '/prestige-elevation', label: 'Prestige Elevation Hub', category: 'Coworking', changeFrequency: 'weekly', priority: 0.8, lastModified: '2026-12-24T00:00:00-05:00', index: true },
   { path: '/prestige-elevation/rooms', label: 'Book a Room — Prestige Elevation Coworking Space', category: 'Coworking', changeFrequency: 'weekly', priority: 0.8, lastModified: '2026-12-24T00:00:00-05:00', index: true },
   { path: '/prestige-elevation/services', label: 'Book a Service — Prestige Elevation Hub', category: 'Coworking', changeFrequency: 'weekly', priority: 0.8, lastModified: '2026-12-24T00:00:00-05:00', index: true },
@@ -43,6 +44,9 @@ export const PUBLIC_ROUTE_REGISTRY: readonly PublicRouteDefinition[] = [
   { path: '/about/elizabeth-greene', label: 'Elizabeth Greene — Founder', category: 'About', changeFrequency: 'monthly', priority: 0.8, lastModified: '2026-11-02T00:00:00-05:00', index: true },
   { path: '/about/team', label: 'Team & Staff', category: 'About', changeFrequency: 'monthly', priority: 0.8, lastModified: '2026-11-02T00:00:00-05:00', index: true },
   { path: '/resources', label: 'Student & Community Resources', category: 'Main', changeFrequency: 'monthly', priority: 0.7, lastModified: '2026-11-02T00:00:00-05:00', index: true },
+  { path: '/microcourses', label: 'All Microcourses', category: 'Programs', changeFrequency: 'weekly', priority: 0.8, lastModified: '2026-12-24T00:00:00-05:00', index: true },
+  { path: '/career-services', label: 'Career Services', category: 'Main', changeFrequency: 'weekly', priority: 0.8, lastModified: '2026-12-24T00:00:00-05:00', index: true },
+  { path: '/services', label: 'Community Services', category: 'Main', changeFrequency: 'weekly', priority: 0.8, lastModified: '2026-12-24T00:00:00-05:00', index: true },
   {
     path: '/tax',
     label: 'Supersonic Fast Cash Tax Preparation',

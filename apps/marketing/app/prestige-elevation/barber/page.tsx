@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import HeroPicture from '@/components/marketing/HeroPicture';
 import { HUB } from '@/lib/prestige-elevation/hub';
 
 export const metadata: Metadata = {
@@ -13,7 +14,14 @@ export const metadata: Metadata = {
 
 export default function PrestigeBarberPage() {
   return (
-    <main className="mx-auto max-w-5xl px-6 py-14">
+    <main>
+      <HeroPicture
+        src="/images/pages/barber-shop-interior.webp"
+        alt="A barber cutting a client's hair inside a barbershop"
+        microLabel="Prestige Barber and Beauty"
+        analyticsName="prestige-elevation-barber"
+      />
+      <div className="mx-auto max-w-5xl px-6 py-14">
       <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">
         <Link className="underline" href="/prestige-elevation">
           {HUB.name}
@@ -106,6 +114,7 @@ export default function PrestigeBarberPage() {
           Back to the Hub
         </Link>
       </section>
+      </div>
     </main>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import HeroPicture from '@/components/marketing/HeroPicture';
 import { HUB, getHubDb, loadHubProviders, loadHubRooms, loadHubServices } from '@/lib/prestige-elevation/hub';
 
 export const metadata: Metadata = {
@@ -32,7 +33,14 @@ export default async function PrestigeElevationHubPage() {
   const nothingConfigured = rooms.length === 0 && services.length === 0;
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-14">
+    <main>
+      <HeroPicture
+        src="/images/programs/workforce-readiness-hero.webp"
+        alt="Professionals in a workshop session seated around tables in a bright meeting space"
+        microLabel="Prestige Elevation Hub"
+        analyticsName="prestige-elevation"
+      />
+      <div className="mx-auto max-w-5xl px-6 py-14">
       <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">{HUB.spaceName}</p>
       <h1 className="mt-2 text-4xl font-black text-slate-950">{HUB.name}</h1>
       <p className="mt-4 max-w-2xl text-lg text-slate-700">
@@ -136,6 +144,7 @@ export default async function PrestigeElevationHubPage() {
           Visit Prestige Barber and Beauty
         </Link>
       </section>
+      </div>
     </main>
   );
 }

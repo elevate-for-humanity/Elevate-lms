@@ -11,6 +11,7 @@ import {
   TreePine,
   Users,
 } from 'lucide-react';
+import HeroPicture from '@/components/marketing/HeroPicture';
 import { LEGAL_PARTNER_LINE } from '@/lib/config/legal-entity';
 
 export const metadata: Metadata = {
@@ -48,6 +49,12 @@ const supportAreas = [
 export default function RiseForwardFoundationPage() {
   return (
     <main className="min-h-screen bg-white text-slate-950">
+      <HeroPicture
+        src="/images/pages/mentorship-page-1.webp"
+        alt="A mentor helping a participant work through resources on a laptop"
+        microLabel="Rise Forward Foundation"
+        analyticsName="rise-forward-foundation"
+      />
       <section className="border-b border-emerald-900 bg-slate-950 px-4 py-16 text-white sm:py-20">
         <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
           <div>

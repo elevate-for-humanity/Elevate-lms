@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Heart, ShieldCheck, ArrowRight, Loader2 } from 'lucide-react';
+import HeroPicture from '@/components/marketing/HeroPicture';
 import { LEGAL_PARTNER_LINE } from '@/lib/config/legal-entity';
 
 export const dynamic = 'force-dynamic';
@@ -58,6 +59,12 @@ export default function DonatePage() {
 
   return (
     <main className="min-h-screen bg-white">
+      <HeroPicture
+        src="/images/pexels/graduation.webp"
+        alt="Graduates in caps and gowns seated at a graduation ceremony"
+        microLabel="Rise Forward Foundation"
+        analyticsName="donate"
+      />
       <section className="bg-slate-950 px-6 py-16 text-white">
         <div className="mx-auto max-w-4xl text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-xs font-bold uppercase tracking-widest text-emerald-300">

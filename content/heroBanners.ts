@@ -68,7 +68,7 @@ const PAGE_PICTURE_OVERRIDES: Record<string, string> = {
   platform: '/images/hero/admin-hero.webp',
   healthcare: '/images/refresh-20261014/healthcare.webp',
   programs: '/images/refresh-20261014/business.webp',
-  'building-services-technician': '/images/building-maintenance.webp',
+  'building-services-technician': '/images/pages/plumbing-pipes.webp',
   'federal-funded': '/images/heroes/hero-federal-funding.webp',
   'micro-programs': '/images/micro-classes-hero.webp',
   'skilled-trades': '/images/refresh-20261014/trades.webp',

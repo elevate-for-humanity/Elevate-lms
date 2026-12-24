@@ -45,33 +45,42 @@ for (const path of [
 ])
   read(path);
 
-// Affirm/BNPL is retired (PR #3420): only immediate full payment is allowed.
-// The capture endpoint must stay a hard refusal — no authorize/capture
-// machinery may return, and no enrollment may be activated from it.
+// Affirm financing was RESTORED by the owner's Dec 24, 2026 ruling (the
+// PR #3420 retirement is superseded): the stored credentials proved a
+// genuine production pair and the routes/button were restored with the
+// environment corrected to production. The capture endpoint's contract is
+// now the guarded restoration: a financed payment must stay bound to its
+// application, must match the canonical catalog price, and may activate an
+// enrollment only through the canonical payment activator.
 requireText(
   affirmCapture,
-  'Affirm and BNPL checkout are disabled. Pay the full amount immediately.',
-  'Affirm capture must refuse with the full-payment-only message',
+  'Invalid Affirm checkout token',
+  'Affirm capture must require a valid checkout token',
 );
 requireText(
   affirmCapture,
-  '{ status: 410 }',
-  'Affirm capture must answer 410 Gone',
+  'Invalid enrollment context',
+  'Affirm capture must require the application enrollment context',
 );
-forbidText(
+requireText(
+  affirmCapture,
+  'No canonical self-pay price found',
+  'Affirm capture must verify the canonical catalog price before charging',
+);
+requireText(
   affirmCapture,
   'authorizeCharge',
-  'Retired Affirm capture must not authorize charges',
+  'Affirm capture must authorize the charge',
 );
-forbidText(
+requireText(
   affirmCapture,
   'captureCharge',
-  'Retired Affirm capture must not capture charges',
+  'Affirm capture must capture the authorized charge',
 );
-forbidText(
+requireText(
   affirmCapture,
   'createEnrollmentFromPayment',
-  'Retired Affirm capture must not activate enrollments',
+  'Affirm capture must activate enrollments through the canonical activator',
 );
 requireText(
   enrollmentActivator,
@@ -349,5 +358,5 @@ if (failures.length) {
 
 console.log('[payment-lifecycle-contract] PASS');
 console.log(
-  'Affirm/BNPL retired + full-payment checkout + provider-neutral fulfillment contracts are canonical',
+  'Affirm financing restored (owner ruling Dec 24, 2026) with guarded capture + full-payment checkout + provider-neutral fulfillment contracts are canonical',
 );

@@ -690,7 +690,6 @@ export default async function LessonPage({
                     lesson complete.
                   </section>
                 )}
-                <HvacChapterEquipmentScenes key={`equipment-${lesson.id}`} courseId={course.id} lessonId={lesson.id} />
                 {hasHvacSimulation && !preview.active ? (
                   <HvacCourseSimulation key={lesson.id} courseId={course.id} lessonId={lesson.id} />
                 ) : null}
@@ -1001,6 +1000,13 @@ export default async function LessonPage({
               </>
             }
           />
+          {/* Chapter equipment exploration is a lesson-level activity, not a
+              workbook-panel fragment: it must stay mounted and visible in
+              every LearningWorkspace view. Inside the instructions fragment
+              it was display:none whenever the video-first workspace opened
+              in the preview view, so learners (and the live-lesson
+              acceptance) never saw the chapter's hands-on 3D exploration. */}
+          <HvacChapterEquipmentScenes key={`equipment-${lesson.id}`} courseId={course.id} lessonId={lesson.id} />
         </div>
       </TheoryWindowBoundary>
     </LessonFocusShell>

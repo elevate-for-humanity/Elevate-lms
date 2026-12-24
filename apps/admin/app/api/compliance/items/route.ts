@@ -6,6 +6,7 @@ import { safeInternalError } from '@/lib/api/safe-error';
 import { logger } from '@/lib/logger';
 import { attachComplianceEvidence } from '@/lib/admin/compliance-items';
 import { canResolveZoraCorrection } from '@/lib/ai/write-capabilities';
+import { recordComplianceEvent } from '@/lib/ai/compliance-ledger';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -127,6 +128,38 @@ export async function POST(request: NextRequest) {
       return safeInternalError(insertError, 'Failed to create compliance item');
     }
 
+    // ZORA's verdict home: every ZORA compliance action is recorded
+    // in the compliance ledger (compliance_events) with her
+    // attribution. If the ledger write fails, the item creation is
+    // compensated (item + idempotency reservation removed) so a
+    // success response always means the ledger row exists.
+    try {
+      const ledgerActions: Record<string, { action: string; verdict: string; tool: string }> = {
+        finding: { action: 'zora.finding_created', verdict: 'finding', tool: 'compliance.findings.create' },
+        remediation: { action: 'zora.remediation_created', verdict: 'remediation', tool: 'compliance.remediation.create' },
+        release_hold: { action: 'zora.release_hold_created', verdict: 'release_hold', tool: 'compliance.release-hold.create' },
+      };
+      const source = (body as Record<string, unknown>).source;
+      await recordComplianceEvent(db, {
+        agentType: 'ZORA',
+        action: ledgerActions[kind].action,
+        userId: auth.user.id,
+        complianceItemId: item.id,
+        verdict: ledgerActions[kind].verdict,
+        details: {
+          tool: ledgerActions[kind].tool,
+          title,
+          correlation_id: request.headers.get('x-correlation-id'),
+          ...(source && typeof source === 'object' && !Array.isArray(source) ? { source } : {}),
+        },
+      });
+    } catch (ledgerError) {
+      await db.from('compliance_items').delete().eq('id', item.id);
+      await db.from('idempotency_keys').delete().eq('user_id', auth.user.id).eq('operation', operation).eq('idempotency_key', idempotencyKey);
+      logger.error('[admin/api/compliance/items POST] compliance ledger write failed; item creation compensated', ledgerError);
+      return safeInternalError(ledgerError, 'Failed to record compliance action in the ledger');
+    }
+
     const result = { success: true, item };
     const { error: resultError } = await db
       .from('idempotency_keys')
@@ -160,14 +193,15 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'id and status required' }, { status: 400 });
     }
 
+    const { data: item, error: itemError } = await db
+      .from('compliance_items')
+      .select('id,category,status,last_reviewed_at')
+      .eq('id', id)
+      .maybeSingle();
+    if (itemError) return safeInternalError(itemError, 'Failed to verify compliance item authorship');
+    if (!item) return NextResponse.json({ error: 'Compliance item not found.' }, { status: 404 });
+
     if (status === 'compliant') {
-      const { data: item, error: itemError } = await db
-        .from('compliance_items')
-        .select('id,category')
-        .eq('id', id)
-        .maybeSingle();
-      if (itemError) return safeInternalError(itemError, 'Failed to verify compliance item authorship');
-      if (!item) return NextResponse.json({ error: 'Compliance item not found.' }, { status: 404 });
       if (typeof item.category === 'string' && item.category.startsWith('zora_')) {
         const agent = request.headers.get('x-elevate-ai-agent') ?? 'HUMAN';
         const verificationRecord = verification && typeof verification === 'object' && !Array.isArray(verification)
@@ -195,6 +229,35 @@ export async function PATCH(request: NextRequest) {
     if (error) {
       logger.error('[admin/api/compliance/items PATCH] update failed', error);
       return safeInternalError(error, 'Failed to update compliance item');
+    }
+
+    // Ledger: corrections and status changes are recorded in
+    // compliance_events with the acting agent's attribution. A ledger
+    // failure reverts the item update, so the checklist never shows a
+    // change the ledger cannot prove.
+    try {
+      const agentHeader = request.headers.get('x-elevate-ai-agent');
+      const isZora = agentHeader === 'ZORA';
+      await recordComplianceEvent(db, {
+        agentType: isZora ? 'ZORA' : 'HUMAN',
+        action: isZora ? 'zora.correction_applied' : 'compliance.item_updated',
+        userId: auth.user.id,
+        complianceItemId: id,
+        verdict: isZora ? 'correction' : null,
+        details: {
+          tool: isZora ? 'compliance.items.correct' : null,
+          from_status: item.status,
+          to_status: status,
+          correlation_id: request.headers.get('x-correlation-id'),
+        },
+      });
+    } catch (ledgerError) {
+      await db
+        .from('compliance_items')
+        .update({ status: item.status, last_reviewed_at: item.last_reviewed_at })
+        .eq('id', id);
+      logger.error('[admin/api/compliance/items PATCH] compliance ledger write failed; item update reverted', ledgerError);
+      return safeInternalError(ledgerError, 'Failed to record compliance update in the ledger');
     }
     return NextResponse.json({ success: true });
   } catch (err) {

@@ -103,6 +103,34 @@ const AGENT_SPECIFIC_TOOL_WRITE_SCOPES: Readonly<Record<string, Partial<Record<W
   // course build is a task-queue operation for her, not curriculum authorship
   // (ELLIE keeps the curriculum_corrections scope for the same tool).
   'courses.generate': { LIZZY: 'task_queues' },
+  // LIZZY capability audit (Dec 23, 2026): every other tool LIZZY's queue
+  // engine is registered to execute was silently vetoed by the GLOBAL
+  // scope, which belongs to another lane (repair_branches/testing/
+  // pull_requests are PARIS scopes). For LIZZY each of these is a
+  // task-queue dispatch — she claims a queued row and dispatches it
+  // under the row owner's identity and fences (the engineering owner
+  // fence in lib/ai/lizzy/engine.ts, plus each tool's own approval and
+  // role gates, which are unchanged). Her act is queue execution, so
+  // her scope is task_queues — explicitly, per tool, never inherited.
+  'studio.engineering.execute': { LIZZY: 'task_queues' },
+  'studio.runtime.exec': { LIZZY: 'task_queues' },
+  'workflows.runTests': { LIZZY: 'task_queues' },
+  'browser.launch': { LIZZY: 'task_queues' },
+  'browser.execute': { LIZZY: 'task_queues' },
+  'devstudio.gitPush': { LIZZY: 'task_queues' },
+  // ZORA capability audit (Dec 23, 2026): the two risk tools are
+  // registered to ZORA (flagLearner to her alone) but their GLOBAL
+  // scope is learner_support — ELLIE's lane — so the scope map
+  // silently vetoed the compliance agent on her own tools. Per-agent
+  // act, same tool (the communications.remind precedent): when ZORA
+  // flags a learner, her act is recording a compliance risk finding
+  // (audit_findings); when she assigns a counselor, her act is
+  // creating a remediation task — the student_interventions record
+  // (remediation_tasks). ELLIE keeps learner_support for
+  // assignCounselor; no other agent gains either tool through these
+  // overrides.
+  'risk.flagLearner': { ZORA: 'audit_findings' },
+  'risk.assignCounselor': { ZORA: 'remediation_tasks' },
 };
 
 export type WriteAuthorization = {

@@ -121,7 +121,6 @@ export default function HvacCourseLicensePage() {
               </Link>
             </div>
             <div className="bg-white rounded-2xl border-2 border-brand-red-600 p-6 relative">
-              <span className="absolute -top-3 left-6 bg-brand-red-600 text-white text-xs font-bold px-3 py-1 rounded-full">Most Popular</span>
               <h3 className="font-bold text-slate-900 mb-1">Workforce Network</h3>
               <div className="mb-3">
                 <span className="text-3xl font-black text-slate-900">$9,500</span>

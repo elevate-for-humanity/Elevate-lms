@@ -15,6 +15,17 @@ export type TenantSiteProduct = {
   href?: string;
   category?: string;
   badge?: string;
+  /** UPC/EAN printed on the product label, shown on the product card and detail. */
+  upc?: string;
+  /**
+   * Owner-maintained stock count for storefront display.
+   * A number renders the count (0 renders Sold out and disables purchase);
+   * null or undefined means the count has not been set yet and nothing renders.
+   */
+  stockCount?: number | null;
+  /** Back-of-label artwork shown on the product detail view. */
+  labelBackImage?: string;
+  labelBackAlt?: string;
 };
 
 export type TenantSiteContact = {

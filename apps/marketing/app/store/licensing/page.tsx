@@ -25,10 +25,10 @@ export default function LicensingPage() {
               <h3 className="text-2xl font-bold text-slate-900 mb-4">Platform License</h3>
               <p className="text-slate-600 mb-6">Full access to the Elevate LMS platform with all courses, assessments, and student management tools.</p>
               <ul className="text-sm text-slate-600 space-y-2 mb-6">
-                <li>✓ Unlimited student enrollments</li>
-                <li>✓ All program content included</li>
-                <li>✓ Student tracking & analytics</li>
-                <li>✓ Certificate generation</li>
+                <li>Unlimited student enrollments</li>
+                <li>All program content included</li>
+                <li>Student tracking & analytics</li>
+                <li>Certificate generation</li>
               </ul>
               <Link href="/contact" className="block text-center bg-emerald-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-emerald-700">Request Quote</Link>
             </div>
@@ -37,10 +37,10 @@ export default function LicensingPage() {
               <h3 className="text-2xl font-bold text-slate-900 mb-4">White Label</h3>
               <p className="text-slate-600 mb-6">Rebrand the platform with your organization's identity, colors, and domain.</p>
               <ul className="text-sm text-slate-600 space-y-2 mb-6">
-                <li>✓ Custom domain & branding</li>
-                <li>✓ Remove Elevate branding</li>
-                <li>✓ API access & integrations</li>
-                <li>✓ Dedicated support</li>
+                <li>Custom domain & branding</li>
+                <li>Remove Elevate branding</li>
+                <li>API access & integrations</li>
+                <li>Dedicated support</li>
               </ul>
               <Link href="/contact?type=white-label" className="block text-center bg-blue-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-blue-700">Learn More</Link>
             </div>
@@ -49,10 +49,10 @@ export default function LicensingPage() {
               <h3 className="text-2xl font-bold text-slate-900 mb-4">API Access</h3>
               <p className="text-slate-600 mb-6">Integrate Elevate tools and data into your existing systems via our REST API.</p>
               <ul className="text-sm text-slate-600 space-y-2 mb-6">
-                <li>✓ Student data sync</li>
-                <li>✓ Program management</li>
-                <li>✓ Credential verification</li>
-                <li>✓ Webhook notifications</li>
+                <li>Student data sync</li>
+                <li>Program management</li>
+                <li>Credential verification</li>
+                <li>Webhook notifications</li>
               </ul>
               <Link href="/docs/api" className="block text-center bg-amber-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-amber-700">View Docs</Link>
             </div>

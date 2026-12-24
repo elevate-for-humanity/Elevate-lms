@@ -166,12 +166,12 @@ ${section.fundingSources ? section.fundingSources.map(f => `   • ${f.name}: ${
 KEY BENEFITS FOR FUNDING PARTNERS
 ==================================================
 
-✓ No facilities needed - Partner with existing businesses
-✓ Career pathways in Healthcare, Trades, Beauty, Business
-✓ Industry-recognized credentials (NHA, EPA 608, State Board)
-✓ Real-time tracking dashboard for case managers
-✓ Multiple funding sources accepted
-✓ Outcome-based reporting
+No facilities needed - Partner with existing businesses
+Career pathways in Healthcare, Trades, Beauty, Business
+Industry-recognized credentials (NHA, EPA 608, State Board)
+Real-time tracking dashboard for case managers
+Multiple funding sources accepted
+Outcome-based reporting
 
 ==================================================
 CAREER PATHWAYS & CERTIFICATIONS

@@ -171,14 +171,12 @@ export default function AnalyticsProPage() {
           </div>
           <div className="grid md:grid-cols-2 gap-8 max-w-3xl mx-auto">
             <div className="bg-white rounded-2xl border-2 border-indigo-600 p-8 relative">
-              <div className="absolute -top-3 left-6 bg-indigo-600 text-white text-xs font-bold px-3 py-1 rounded-full">BEST VALUE</div>
               <h3 className="text-xl font-bold text-slate-900 mb-2">One-Time Payment</h3>
               <div className="text-4xl font-black text-indigo-600 mb-1">$1,497</div>
               <p className="text-sm text-slate-500 mb-6">Pay once, own it forever</p>
               <ul className="space-y-3 mb-8">
                 {['Lifetime access — no recurring fees', 'Real-time dashboards', 'Predictive analytics', 'Custom report builder', 'Cohort analysis', 'Free updates for 12 months'].map((item) => (
                   <li key={item} className="flex items-start gap-2 text-sm text-slate-700">
-                    <span className="text-indigo-500 font-bold mt-0.5">✓</span>
                     {item}
                   </li>
                 ))}
@@ -197,7 +195,6 @@ export default function AnalyticsProPage() {
               <ul className="space-y-3 mb-8">
                 {['Same lifetime access', 'Real-time dashboards', 'Predictive analytics', 'Custom report builder', 'Cohort analysis', 'Free updates for 12 months'].map((item) => (
                   <li key={item} className="flex items-start gap-2 text-sm text-slate-700">
-                    <span className="text-slate-400 font-bold mt-0.5">✓</span>
                     {item}
                   </li>
                 ))}

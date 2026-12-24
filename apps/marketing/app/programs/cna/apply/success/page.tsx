@@ -37,21 +37,12 @@ export default function CNAApplySuccessPage() {
 
         <ul className="text-left inline-block space-y-2 mb-8 text-slate-700">
           <li className="flex items-start gap-2">
-            <span className="mt-0.5 text-brand-green-500 font-bold" aria-hidden="true">
-              ✓
-            </span>
             Confirm your eligibility
           </li>
           <li className="flex items-start gap-2">
-            <span className="mt-0.5 text-brand-green-500 font-bold" aria-hidden="true">
-              ✓
-            </span>
             Walk you through funding options
           </li>
           <li className="flex items-start gap-2">
-            <span className="mt-0.5 text-brand-green-500 font-bold" aria-hidden="true">
-              ✓
-            </span>
             Get you enrolled
           </li>
         </ul>

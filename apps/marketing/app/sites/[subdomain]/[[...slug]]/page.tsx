@@ -4,6 +4,32 @@ import { PublicTenantComposableSite } from '@/components/tenant/PublicTenantComp
 import { TenantAnalytics } from '@/components/tenant/TenantSiteClientOps';
 import { loadPublishedSiteBySubdomain } from '@/lib/tenant/load-published-site';
 import { ensureComposableSiteConfig, normalizePageSlug } from '@/lib/tenant/site-composition';
+import { meriCatalogProductForHref } from '@/lib/tenant/meri-gold-round-catalog';
+import type { PublishedTenantSite } from '@/lib/tenant/site-types';
+
+/**
+ * The Meri-Gold-Round canonical catalog adds products the website builder
+ * never carried (the tea box & bag sets, the glucomannan companion, the 10 mL
+ * oil). Their product detail routes resolve here with a synthesized page so
+ * the storefront can render the product detail; builder pages always win.
+ */
+function withMeriCatalogPage(site: PublishedTenantSite, path: string): PublishedTenantSite {
+  if (site.subdomain !== 'meri-gold-round') return site;
+  if (site.config.pages?.some((page) => page.slug === path)) return site;
+  const product = meriCatalogProductForHref(path);
+  if (!product) return site;
+  const page = {
+    id: `meri-catalog${path}`,
+    slug: path,
+    title: product.name,
+    showInNavigation: false,
+    sections: [],
+  };
+  return {
+    ...site,
+    config: { ...site.config, pages: [...(site.config.pages || []), page] },
+  };
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -11,9 +37,10 @@ type Props = { params: Promise<{ subdomain: string; slug?: string[] }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { subdomain, slug: segments } = await params;
-  const site = await loadPublishedSiteBySubdomain(subdomain);
-  if (!site) return { title: 'Site not found' };
+  const loaded = await loadPublishedSiteBySubdomain(subdomain);
+  if (!loaded) return { title: 'Site not found' };
   const path = normalizePageSlug('/' + (segments?.join('/') ?? ''));
+  const site = withMeriCatalogPage(loaded, path);
   const config = ensureComposableSiteConfig(site.config);
   const page = config.pages?.find((candidate) => candidate.slug === path);
   const title = page?.seo?.title || (path === '/' ? config.seo?.title : page?.title) || site.siteName;
@@ -31,9 +58,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PublicWebsiteBuilderSite({ params }: Props) {
   const { subdomain, slug: segments } = await params;
-  const site = await loadPublishedSiteBySubdomain(subdomain);
-  if (!site) notFound();
+  const loaded = await loadPublishedSiteBySubdomain(subdomain);
+  if (!loaded) notFound();
   const normalizedPath = normalizePageSlug('/' + (segments?.join('/') ?? ''));
+  const site = withMeriCatalogPage(loaded, normalizedPath);
   const config = ensureComposableSiteConfig(site.config);
   if (!config.pages?.some((page) => page.slug === normalizedPath)) notFound();
 

@@ -32,15 +32,12 @@ export default function QMAApplySuccessPage() {
 
         <ul className="text-left inline-block space-y-2 mb-8 text-slate-700">
           <li className="flex items-start gap-2">
-            <span className="mt-0.5 text-brand-green-500 font-bold" aria-hidden="true">✓</span>
             Verify your Indiana CNA certification
           </li>
           <li className="flex items-start gap-2">
-            <span className="mt-0.5 text-brand-green-500 font-bold" aria-hidden="true">✓</span>
             Confirm FSSA IMPACT or WIOA funding eligibility
           </li>
           <li className="flex items-start gap-2">
-            <span className="mt-0.5 text-brand-green-500 font-bold" aria-hidden="true">✓</span>
             Register you for the next available cohort
           </li>
         </ul>

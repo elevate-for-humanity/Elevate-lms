@@ -1,0 +1,41 @@
+name: Audit certificate domain state
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: audit-cert-domain-state
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+      - name: Dump certificate manager and load balancer state (read-only)
+        run: |
+          P=elegant-racer-299721
+          echo '=== CERTIFICATES ==='
+          gcloud certificate-manager certificates list --project=$P --format=json 2>&1 || true
+          echo '=== DNS AUTHORIZATIONS ==='
+          gcloud certificate-manager dns-authorizations list --project=$P --format=json 2>&1 || true
+          echo '=== CERT MAPS ==='
+          gcloud certificate-manager maps list --project=$P --format=json 2>&1 || true
+          echo '=== CERT MAP ENTRIES elevate-cert-map ==='
+          gcloud certificate-manager maps entries list --map=elevate-cert-map --project=$P --format=json 2>&1 || true
+          echo '=== TARGET HTTPS PROXIES ==='
+          gcloud compute target-https-proxies list --global --project=$P --format='json(name,urlMap,certificateMap,sslCertificates)' 2>&1 || true
+          echo '=== FORWARDING RULES GLOBAL ==='
+          gcloud compute forwarding-rules list --global --project=$P --format='json(name,IPAddress,target)' 2>&1 || true
+          echo '=== URL MAPS ==='
+          gcloud compute url-maps list --global --project=$P --format='json(name,defaultService,hostRules)' 2>&1 || true
+          echo '=== LEGACY SSL CERTIFICATES ==='
+          gcloud compute ssl-certificates list --global --project=$P --format='json(name,managed,expireTime)' 2>&1 || true

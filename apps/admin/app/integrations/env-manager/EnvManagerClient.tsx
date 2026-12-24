@@ -72,29 +72,16 @@ const SERVICE_GROUPS: ServiceGroup[] = [
     ],
   },
   {
-    label: 'Stripe',
+    // Billing is QuickBooks + PayPal only (the Stripe category that lived
+    // here was removed with the Stripe retirement, Dec 24, 2026; QuickBooks
+    // has its own category below).
+    label: 'PayPal',
     keys: [
-      'STRIPE_SECRET_KEY',
-      'STRIPE_PUBLISHABLE_KEY',
-      'STRIPE_RESTRICTED_KEY',
-      'NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY',
-      'STRIPE_WEBHOOK_SECRET',
-      'STRIPE_WEBHOOK_SECRET_BARBER',
-      'STRIPE_WEBHOOK_SECRET_BOOTH',
-      'STRIPE_WEBHOOK_SECRET_CAREER_COURSES',
-      'STRIPE_WEBHOOK_SECRET_DONATIONS',
-      'STRIPE_WEBHOOK_SECRET_LICENSE',
-      'STRIPE_WEBHOOK_SECRET_LICENSES',
-      'STRIPE_WEBHOOK_SECRET_STORE',
-      'STRIPE_WEBHOOK_SECRET_TAX',
-      'STRIPE_TESTING_WEBHOOK_SECRET',
-      'STRIPE_IDENTITY_WEBHOOK_SECRET',
-      'STRIPE_PMC_BARBER_TEST',
-      'STRIPE_PRICES_JSON',
-      'STRIPE_PRICE_CR_ENTERPRISE',
-      'STRIPE_PRICE_CR_GUIDE',
-      'STRIPE_REFRESH_URL',
-      'STRIPE_RETURN_URL',
+      'PAYPAL_CLIENT_ID',
+      'PAYPAL_CLIENT_SECRET',
+      'PAYPAL_ENVIRONMENT',
+      'PAYPAL_BILLING_WEBHOOK_ID',
+      'PAYPAL_PAYOUT_WEBHOOK_ID',
     ],
   },
   {

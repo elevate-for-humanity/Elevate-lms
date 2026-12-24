@@ -123,13 +123,21 @@ export async function GET(request: NextRequest) {
       write(fmt(results.at(-1)!));
 
       results.push(
-        await check('Stripe configuration', async () => {
-          const [secret, webhook] = await Promise.all([
-            resolveSecret('STRIPE_SECRET_KEY'),
-            resolveSecret('STRIPE_WEBHOOK_SECRET'),
+        await check('Billing configuration (QuickBooks + PayPal)', async () => {
+          // Billing is QuickBooks + PayPal only; Stripe was retired and
+          // erased Dec 24, 2026 — a smoke test must never resolve its keys.
+          const [qbId, qbSecret, ppId, ppSecret] = await Promise.all([
+            resolveSecret('QB_CLIENT_ID'),
+            resolveSecret('QB_CLIENT_SECRET'),
+            resolveSecret('PAYPAL_CLIENT_ID'),
+            resolveSecret('PAYPAL_CLIENT_SECRET'),
           ]);
-          if (!secret) throw new Error('STRIPE_SECRET_KEY missing');
-          return webhook ? 'secret + webhook configured' : 'secret configured; webhook missing';
+          const configured: string[] = [];
+          if (qbId && qbSecret) configured.push('QuickBooks');
+          if (ppId && ppSecret) configured.push('PayPal');
+          if (!configured.length)
+            throw new Error('No billing provider configured (QuickBooks/PayPal)');
+          return configured.join(' + ') + ' configured';
         }),
       );
       write(fmt(results.at(-1)!));

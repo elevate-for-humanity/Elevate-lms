@@ -11,10 +11,13 @@
  *   Import BARBER_PROGRAM_ID and BARBER_COURSE_ID from here instead.
  *
  * If this policy changes, update:
- *   - All four Stripe session creation routes in app/api/barber/checkout/
+ *   - The barber billing flows (QuickBooks/PayPal checkout under
+ *     apps/marketing/app/api/barber/ and lib/billing/)
  *   - Email templates in app/api/barber/webhook/route.ts
  *   - Cron email in app/api/cron/barber-billing/route.ts
  *   - lib/barber/suspension.ts (policy comment)
+ * (Stripe session routes named here previously were removed with the
+ * Stripe retirement, Dec 24, 2026.)
  */
 
 /** Full program tuition in cents. Never derived from hours, ratios, or client input. */

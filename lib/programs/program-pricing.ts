@@ -24,6 +24,13 @@ export interface ProgramPricing {
   fundingEligible: boolean;
   /** Deposit amount for payment plan (typically 35% of full price). Null when fullPrice is null. */
   depositAmount: number | null;
+  /**
+   * Owner-ruled self-pay weekly installment (dollars), where one applies.
+   * Set only from an owner ruling — Dec 24, 2026: the three beauty
+   * apprenticeships carry $600 deposit + $100/week. Workforce-funded
+   * students are never asked for a deposit (standing rule).
+   */
+  weeklyAmount?: number | null;
   /** Duration in weeks */
   durationWeeks: number;
   /** Number of credentials earned */
@@ -65,13 +72,19 @@ export const PROGRAM_PRICING: Record<string, ProgramPricing> = {
     credentialCount: 1,
     fundingSources: [],
   },
+  // Owner ruling, Dec 24, 2026: CNA = $2,200 — the one set price. Every
+  // other CNA figure (the older full-price, TPP-overview, and "regular"
+  // price figures) is
+  // superseded. Self-pay structure per lib/billing/tuition-config.ts:
+  // $600 deposit + $100/week x 16. Workforce-funded students are never
+  // asked for a deposit (standing rule).
   'cna-certification': {
     slug: 'cna-certification',
     name: 'CNA (Certified Nursing Assistant)',
-    fullPrice: 1850,
-    regularPrice: 2500,
+    fullPrice: 2200,
     fundingEligible: true,
-    depositAmount: 500,
+    depositAmount: 600,
+    weeklyAmount: 100,
     durationWeeks: 6,
     credentialCount: 1,
     fundingSources: ['FSSA IMPACT', 'WIOA'],
@@ -80,13 +93,53 @@ export const PROGRAM_PRICING: Record<string, ProgramPricing> = {
   'cna': {
     slug: 'cna',
     name: 'CNA (Certified Nursing Assistant)',
-    fullPrice: 1850,
-    regularPrice: 2500,
+    fullPrice: 2200,
     fundingEligible: true,
-    depositAmount: 500,
+    depositAmount: 600,
+    weeklyAmount: 100,
     durationWeeks: 6,
     credentialCount: 1,
     fundingSources: ['FSSA IMPACT', 'WIOA'],
+    bnplEnabled: true,
+  },
+  // Owner rulings, Dec 24, 2026: Manicurist, Cosmetology, and Esthetician
+  // are each $6,000 with a $600 deposit + $100/week self-pay structure
+  // (54 weekly payments after the deposit). Workforce-funded students are
+  // never asked for a deposit (standing rule).
+  'cosmetology-apprenticeship': {
+    slug: 'cosmetology-apprenticeship',
+    name: 'Cosmetology Apprenticeship',
+    fullPrice: 6000,
+    fundingEligible: false,
+    depositAmount: 600,
+    weeklyAmount: 100,
+    durationWeeks: 52,
+    credentialCount: 1,
+    fundingSources: [],
+    bnplEnabled: true,
+  },
+  'esthetician-apprenticeship': {
+    slug: 'esthetician-apprenticeship',
+    name: 'Esthetician Apprenticeship',
+    fullPrice: 6000,
+    fundingEligible: false,
+    depositAmount: 600,
+    weeklyAmount: 100,
+    durationWeeks: 0,
+    credentialCount: 1,
+    fundingSources: [],
+    bnplEnabled: true,
+  },
+  'nail-technician-apprenticeship': {
+    slug: 'nail-technician-apprenticeship',
+    name: 'Manicurist (Nail Technician) Apprenticeship',
+    fullPrice: 6000,
+    fundingEligible: false,
+    depositAmount: 600,
+    weeklyAmount: 100,
+    durationWeeks: 0,
+    credentialCount: 1,
+    fundingSources: [],
     bnplEnabled: true,
   },
   'cdl-training': {

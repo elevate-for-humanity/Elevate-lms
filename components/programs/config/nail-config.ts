@@ -81,7 +81,7 @@ export const nailConfig: ProgramConfig = {
     { title: 'Education', icon: '📚' },
     { title: 'Brand Ambassador', icon: '⭐' },
   ],
-  tuition: 2980,
+  tuition: 6000,
 
   // Business
   businessItems: [

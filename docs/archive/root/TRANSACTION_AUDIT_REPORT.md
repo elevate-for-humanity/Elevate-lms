@@ -343,7 +343,7 @@ GET https://api.stripe.com/v1/charges?limit=5
 ### Test: SendGrid API
 
 **API:** `https://api.sendgrid.com/v3/mail/send`
-**Key:** `SG.JhNv8iBpTni1C_kGunv0Lg...` ✅ Working
+**Key:** `[REDACTED — SendGrid key fragment scrubbed Dec 24, 2026; the live key lives only in platform_secrets and is rotated by the credential lane]`
 
 **Request:**
 ```json

@@ -176,7 +176,13 @@ async function checkEnvironment() {
   const missing = required.filter((key) => !process.env[key]);
 
   const notes: string[] = [];
-  if (process.env.STRIPE_SECRET_KEY) notes.push('Stripe configured');
+  // Billing is QuickBooks + PayPal only (Stripe retired and erased
+  // Dec 24, 2026). Report the real providers; never infer "configured"
+  // from a retired provider's leftover env presence.
+  if (process.env.QB_CLIENT_ID && process.env.QB_CLIENT_SECRET)
+    notes.push('QuickBooks configured');
+  if (process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET)
+    notes.push('PayPal configured');
   if (process.env.SENDGRID_API_KEY) notes.push('SendGrid email configured');
   if (process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID) notes.push('Google Analytics configured');
   if (process.env.NEXT_PUBLIC_FACEBOOK_PIXEL_ID) notes.push('Facebook Pixel configured');

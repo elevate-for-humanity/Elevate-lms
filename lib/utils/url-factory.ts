@@ -1,4 +1,5 @@
 import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
+import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 /**
  * URL Factory - Single source of truth for all URLs
  * 
@@ -13,8 +14,10 @@ import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
  *   emailUrl('/verify')        → https://www.elevateforhumanity.org/verify
  */
 
-// Base URLs from environment
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.elevateforhumanity.org';
+// Base URLs from environment. SITE_URL comes from the single canonical
+// origin in platform-config (fail-safe: a non-.org host is ignored there),
+// never from a per-file env fallback.
+const SITE_URL = PLATFORM_DEFAULTS.siteUrl;
 const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || 'https://admin.elevateforhumanity.org';
 const CANONICAL_DOMAIN = process.env.NEXT_PUBLIC_CANONICAL_DOMAIN || 'www.elevateforhumanity.org';
 

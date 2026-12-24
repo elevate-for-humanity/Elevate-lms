@@ -271,7 +271,7 @@ test('official fetch retains history including legacy long versions and applies 
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
  assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,38);
  assert.deepEqual(s.applyBatches.slice(-35),[
-  ['20261206010000','20261213120000','20261214014700','20261214051500','20261214051600','20261214122000','20261214122208'],
+  ['20261206010000','20261213120000','20261214014700','20261214051500','20261214051600','20261214122000','20261214122208','20261220130000','20261220130400','20261220150000','20261224110000','20261224113000'],
   ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213090000','20261213093000','20261213094500','20261213113053','20261213115438','20261213125957','20261215030000'],
   ['20261207070359'],
   ['20261207100023'],
@@ -530,7 +530,13 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  const result=await s.run();assert.equal(result.baselineVerified,true);
  const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,76);
  assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
- assert.equal(pushes.filter(args=>args.includes('--include-all')).length,56);
+ // 56 -> 70 include-all pushes after the Dec 24, 2026 registration of the
+ // Dec 20 batch (20261220130000/130400/150000): the new highest versions make
+ // fourteen more phase pushes reconcile older gaps via --include-all. Total
+ // push count is unchanged (76) — the batch joins an existing push.
+ // The Dec 24 Supersonic registration (20261224110000) appends to that same
+ // first batch, so both counts are unchanged again (76 total, 70 include-all).
+ assert.equal(pushes.filter(args=>args.includes('--include-all')).length,70);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
  assert.ok(s.commands.every(args=>!args.includes('repair')&&!args.includes('--include-seed')&&!args.includes('--include-roles')));

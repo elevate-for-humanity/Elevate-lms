@@ -10,6 +10,7 @@
  */
 
 import { getOpenAIClient, isOpenAIConfigured } from '@/lib/ai/openai-client';
+import { MODEL_DEFAULTS } from '@/lib/ai/model-defaults';
 import { getInstructorForCourse, generateLessonScript } from '@/lib/ai-instructors';
 import { logger } from '@/lib/logger';
 import fs from 'fs/promises';
@@ -79,7 +80,7 @@ export async function generateNaturalVoiceover(
   const instructions = instructorId ? INSTRUCTOR_STYLE_MAP[instructorId] : undefined;
 
   const response = await openai.audio.speech.create({
-    model: 'gpt-4o-mini-tts',
+    model: MODEL_DEFAULTS.openaiTts,
     voice: voice as any,
     input: script,
     instructions:

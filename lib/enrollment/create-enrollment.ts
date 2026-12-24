@@ -1,8 +1,12 @@
 import { deliverInternalEmail } from '@/lib/email/send-internal';
 /**
  * Shared enrollment creation logic
- * Used by Stripe, Sezzle, and Affirm webhooks to create enrollments.
- * Authoritative enrollment activator for all payment rails.
+ * Used by the Sezzle and Affirm completion flows to create enrollments
+ * (QuickBooks/PayPal billing activates enrollments through the billing
+ * ledger). Authoritative enrollment activator for all payment rails.
+ * The 'stripe' member of the provider union below is retained only to type
+ * historical rows written before Stripe was retired (Dec 24, 2026); no
+ * live flow may pass it.
  */
 
 import { randomBytes } from 'crypto';

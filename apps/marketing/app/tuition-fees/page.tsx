@@ -46,7 +46,7 @@ export default async function TuitionFeesPage() {
 
   // Fallback schedule for programs whose current database record does not carry
   // a tuition amount. The barber price is intentionally imported from the same
-  // source used by checkout so this page cannot drift from Stripe-facing logic.
+  // source used by checkout so this page cannot drift from checkout logic.
   const STATIC_PROGRAMS: TuitionRow[] = [
     withTotal({
       name: 'Barber Apprenticeship',

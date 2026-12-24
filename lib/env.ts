@@ -49,10 +49,8 @@ export const env = {
   // Site
   NEXT_PUBLIC_SITE_URL: safeEnv('NEXT_PUBLIC_SITE_URL') || PLATFORM_DEFAULTS.siteUrl,
 
-  // Stripe
-  STRIPE_SECRET_KEY: safeEnv('STRIPE_SECRET_KEY'),
-  STRIPE_WEBHOOK_SECRET: safeEnv('STRIPE_WEBHOOK_SECRET'),
-  NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: safeEnv('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY'),
+  // Billing providers are QuickBooks + PayPal only. Stripe was retired and
+  // erased Dec 24, 2026 — no Stripe keys are read here anymore.
 
   // Email
   SENDGRID_API_KEY: safeEnv('SENDGRID_API_KEY'),
@@ -77,8 +75,11 @@ export function hasEmailConfigured(): boolean {
   return Boolean(env.SENDGRID_API_KEY);
 }
 
-export function hasStripeConfigured(): boolean {
-  return Boolean(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET);
+export function hasBillingProviderConfigured(): boolean {
+  return Boolean(
+    (process.env.QB_CLIENT_ID && process.env.QB_CLIENT_SECRET) ||
+    (process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET),
+  );
 }
 
 export function hasSupabaseConfigured(): boolean {

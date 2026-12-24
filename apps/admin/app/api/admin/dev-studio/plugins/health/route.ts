@@ -32,9 +32,10 @@ export async function GET(request: NextRequest) {
       (process.env.STUDIO_BROWSER_PUBLIC_URL || process.env.NEXT_PUBLIC_STUDIO_BROWSER_URL) &&
       process.env.STUDIO_BROWSER_SECRET,
     );
-    const stripeConfigured = Boolean(
-      (process.env.STRIPE_RESTRICTED_KEY || process.env.STRIPE_SECRET_KEY) &&
-      process.env.STRIPE_WEBHOOK_SECRET,
+    // Billing is QuickBooks + PayPal only (Stripe retired Dec 24, 2026).
+    const billingConfigured = Boolean(
+      (process.env.QB_CLIENT_ID && process.env.QB_CLIENT_SECRET) ||
+      (process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET),
     );
     const gpuConfigured = Boolean(process.env.GPU_VIDEO_WORKER_URL && process.env.GPU_WORKER_SECRET);
     const gpuReady = gpuConfigured ? await gpuVideoAvailable() : false;
@@ -80,12 +81,12 @@ export async function GET(request: NextRequest) {
           : 'Studio Browser runtime is not configured.',
       },
       {
-        name: 'stripe',
-        passed: stripeConfigured,
+        name: 'billing-providers',
+        passed: billingConfigured,
         required: false,
-        message: stripeConfigured
-          ? 'Stripe server and webhook access are configured.'
-          : 'Stripe server or webhook configuration is incomplete.',
+        message: billingConfigured
+          ? 'Billing provider access (QuickBooks/PayPal) is configured.'
+          : 'Billing provider configuration (QuickBooks/PayPal) is incomplete.',
       },
       {
         name: 'cloudflare-workers-ai',

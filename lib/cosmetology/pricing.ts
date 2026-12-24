@@ -1,18 +1,24 @@
 /**
  * Cosmetology Apprenticeship — Canonical Pricing Constants
  *
- * POLICY: Tuition is fixed at $4,980. Self-pay deposits must respect the same
- * published minimum as the program_pricing table. Server checkout remains the
- * authoritative enforcement point.
+ * POLICY (owner ruling, Dec 24, 2026): Tuition is fixed at $6,000 with a
+ * $600 deposit + $100/week self-pay structure. The tuition figure itself is
+ * sourced from the single catalog (lib/programs/program-pricing.ts) so this
+ * file cannot drift from it. Self-pay deposits must respect the same
+ * published minimum as the program_pricing table. Server checkout remains
+ * the authoritative enforcement point.
  */
+
+import { PROGRAM_PRICING } from '@/lib/programs/program-pricing';
 
 export const COSMETOLOGY_PROGRAM_ID = '0661bc6d-c748-4655-b11b-6d418a4ace4a';
 export const COSMETOLOGY_COURSE_ID = '9ca9fb50-7119-46ea-ab81-9b0193c29c31';
 
-export const TUITION_CENTS = 600000;
-export const TUITION_DOLLARS = 6000;
+export const TUITION_DOLLARS = PROGRAM_PRICING['cosmetology-apprenticeship'].fullPrice ?? 6000;
+export const TUITION_CENTS = TUITION_DOLLARS * 100;
 
-export const PAYMENT_TERM_WEEKS = 29;
+// $600 deposit, then $100/week: (6000 - 600) / 100 = 54 weekly payments.
+export const PAYMENT_TERM_WEEKS = 54;
 export const TOTAL_HOURS_REQUIRED = 1500;
 
 export const MIN_SETUP_FEE_CENTS = 60000; // $600 canonical minimum

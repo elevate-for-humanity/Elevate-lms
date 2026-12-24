@@ -8,6 +8,7 @@ import type {
   GeneratedImage,
 } from '../types';
 import { normalizeStructuredOutput, requestsJson } from './structured-output';
+import { MODEL_DEFAULTS } from '../model-defaults';
 import { requirePaidInferenceContext } from '../paid-inference-context';
 
 /**
@@ -40,7 +41,7 @@ export class OpenAIProvider implements AIProvider, AIImageProvider {
   async chat(options: ChatCompletionOptions): Promise<ChatCompletionResult> {
     const client = this.getClient();
     const res = await client.chat.completions.create({
-      model: options.model || 'gpt-4.1-mini',
+      model: options.model || MODEL_DEFAULTS.openaiChat,
       messages: options.messages,
       temperature: options.temperature ?? 0.7,
       max_tokens: options.maxTokens || 2048,
@@ -68,7 +69,7 @@ export class OpenAIProvider implements AIProvider, AIImageProvider {
   async *chatStream(options: ChatCompletionOptions): AsyncIterable<string> {
     const client = this.getClient();
     const stream = await client.chat.completions.create({
-      model: options.model || 'gpt-4.1-mini',
+      model: options.model || MODEL_DEFAULTS.openaiChat,
       messages: options.messages,
       temperature: options.temperature ?? 0.7,
       max_tokens: options.maxTokens || 2048,
@@ -93,7 +94,7 @@ export class OpenAIProvider implements AIProvider, AIImageProvider {
   }): AsyncIterable<{ type: 'delta'; content: string } | { type: 'tool_call'; name: string; args: Record<string, unknown> }> {
     const client = this.getClient();
     const stream = await client.chat.completions.create({
-      model: options.model ?? 'gpt-4.1-mini',
+      model: options.model ?? MODEL_DEFAULTS.openaiChat,
       messages: options.messages,
       tools: options.tools as OpenAI.Chat.Completions.ChatCompletionTool[],
       tool_choice: 'auto',
@@ -147,7 +148,7 @@ export class OpenAIProvider implements AIProvider, AIImageProvider {
   async describeImage(imageDataUrl: string): Promise<string> {
     const client = this.getClient();
     const response = await client.responses.create({
-      model: process.env.OPENAI_VISION_MODEL || 'gpt-4.1-mini',
+      model: process.env.OPENAI_VISION_MODEL || MODEL_DEFAULTS.openaiChat,
       store: false,
       max_output_tokens: 180,
       input: [{role: 'user', content: [

@@ -82,7 +82,7 @@ export const cosmetologyConfig: ProgramConfig = {
     { title: 'Product Development', icon: '🧴' },
     { title: 'Salon Owner', icon: '🏢' },
   ],
-  tuition: 5980,
+  tuition: 6000,
 
   // Business
   businessItems: [

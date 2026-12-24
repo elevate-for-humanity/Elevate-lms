@@ -25,6 +25,9 @@
  * - Barber school enrollment
  */
 
+import { BARBER_PRICING } from '@/lib/programs/pricing';
+import { PROGRAM_PRICING } from '@/lib/programs/program-pricing';
+
 // Indiana IPLA Exam Fees (included in program price)
 export const IPLA_EXAM_FEES: Record<string, number> = {
   'barber-apprenticeship': 50,
@@ -90,7 +93,8 @@ export const PROGRAM_PAYMENTS: ProgramPaymentConfig[] = [
     id: 'barber',
     label: 'Registered Barber Apprenticeship',
     slug: 'barber-apprenticeship',
-    price: 6000,
+    // Owner-ruled $4,980 (the $6,000 once shown here was superseded Dec 24, 2026).
+    price: BARBER_PRICING.fullPrice,
     isFlatFee: true,
     vendorName: 'none',
     vendorCost: 386,
@@ -123,7 +127,10 @@ export const PROGRAM_PAYMENTS: ProgramPaymentConfig[] = [
     id: 'nail-tech',
     label: 'Registered Nail Technician Apprenticeship',
     slug: 'nail-technician-apprenticeship',
-    price: 5000,
+    // Owner ruling, Dec 24, 2026: Manicurist = $6,000 (single source:
+    // lib/programs/program-pricing.ts). The $5,000 price and $2,980 plans
+    // that stood here contradicted each other and are superseded.
+    price: PROGRAM_PRICING['nail-technician-apprenticeship'].fullPrice ?? 6000,
     isFlatFee: true,
     vendorName: 'none',
     vendorCost: 200,
@@ -145,16 +152,19 @@ export const PROGRAM_PAYMENTS: ProgramPaymentConfig[] = [
     ],
     disclaimer: '',
     paymentPlans: [
-      { months: 1, monthlyAmount: 2980, totalAmount: 2980, label: 'Pay in Full' },
-      { months: 4, monthlyAmount: 745, totalAmount: 2980, label: '4-Month Plan' },
-      { months: 6, monthlyAmount: 497, totalAmount: 2980, label: '6-Month Plan' },
+      { months: 1, monthlyAmount: 6000, totalAmount: 6000, label: 'Pay in Full' },
+      { months: 4, monthlyAmount: 1500, totalAmount: 6000, label: '4-Month Plan' },
+      { months: 6, monthlyAmount: 1000, totalAmount: 6000, label: '6-Month Plan' },
     ],
   },
   {
     id: 'esthetician',
     label: 'Registered Esthetician Apprenticeship',
     slug: 'esthetician-apprenticeship',
-    price: 4980,
+    // Owner ruling, Dec 24, 2026: Esthetician = $6,000 (single source:
+    // lib/programs/program-pricing.ts). The $4,980 price and $3,480 plans
+    // that stood here are superseded.
+    price: PROGRAM_PRICING['esthetician-apprenticeship'].fullPrice ?? 6000,
     isFlatFee: true,
     vendorName: 'none',
     vendorCost: 250,
@@ -176,16 +186,18 @@ export const PROGRAM_PAYMENTS: ProgramPaymentConfig[] = [
     ],
     disclaimer: '',
     paymentPlans: [
-      { months: 1, monthlyAmount: 3480, totalAmount: 3480, label: 'Pay in Full' },
-      { months: 4, monthlyAmount: 870, totalAmount: 3480, label: '4-Month Plan' },
-      { months: 6, monthlyAmount: 580, totalAmount: 3480, label: '6-Month Plan' },
+      { months: 1, monthlyAmount: 6000, totalAmount: 6000, label: 'Pay in Full' },
+      { months: 4, monthlyAmount: 1500, totalAmount: 6000, label: '4-Month Plan' },
+      { months: 6, monthlyAmount: 1000, totalAmount: 6000, label: '6-Month Plan' },
     ],
   },
   {
     id: 'cosmetology',
     label: 'Registered Cosmetology Apprenticeship',
     slug: 'cosmetology-apprenticeship',
-    price: 6000,
+    // Owner ruling, Dec 24, 2026: Cosmetology = $6,000 (single source:
+    // lib/programs/program-pricing.ts).
+    price: PROGRAM_PRICING['cosmetology-apprenticeship'].fullPrice ?? 6000,
     isFlatFee: true,
     vendorName: 'none',
     vendorCost: 386,
@@ -207,10 +219,10 @@ export const PROGRAM_PAYMENTS: ProgramPaymentConfig[] = [
     ],
     disclaimer: '',
     paymentPlans: [
-      { months: 1, monthlyAmount: 4980, totalAmount: 4980, label: 'Pay in Full' },
-      { months: 4, monthlyAmount: 1245, totalAmount: 4980, label: '4-Month Plan' },
-      { months: 6, monthlyAmount: 830, totalAmount: 4980, label: '6-Month Plan' },
-      { months: 12, monthlyAmount: 415, totalAmount: 4980, label: '12-Month Plan' },
+      { months: 1, monthlyAmount: 6000, totalAmount: 6000, label: 'Pay in Full' },
+      { months: 4, monthlyAmount: 1500, totalAmount: 6000, label: '4-Month Plan' },
+      { months: 6, monthlyAmount: 1000, totalAmount: 6000, label: '6-Month Plan' },
+      { months: 12, monthlyAmount: 500, totalAmount: 6000, label: '12-Month Plan' },
     ],
   },
   {

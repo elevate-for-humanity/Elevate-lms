@@ -11,8 +11,9 @@
  * - NO coupons for: apprenticeships, host shops, funded programs
  */
 
-// Stripe Price ID for $15 application fee
-export const APPLICATION_FEE_PRICE_ID = 'price_1TiEDyH4a2yrVOt5pYBCQc2D';
+// The $15 application fee is collected through QuickBooks/PayPal billing.
+// (The Stripe price ID that lived here was removed with the Stripe
+// retirement, Dec 24, 2026; it had no remaining consumers.)
 export const APPLICATION_FEE_AMOUNT_CENTS = 1500; // $15
 export const APPLICATION_FEE_AMOUNT_DOLLARS = 15;
 

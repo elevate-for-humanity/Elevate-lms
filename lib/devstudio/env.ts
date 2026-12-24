@@ -8,7 +8,6 @@ export interface DevStudioEnvConfig {
   NEXT_PUBLIC_SUPABASE_URL?: string;
   NEXT_PUBLIC_SUPABASE_ANON_KEY?: string;
   NEXT_PUBLIC_SITE_URL?: string;
-  NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?: string;
   // Add other NEXT_PUBLIC_* vars as needed
 }
 
@@ -74,7 +73,6 @@ export function getDefaultEnvConfig(): DevStudioEnvConfig {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
-    NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
   };
 }
 

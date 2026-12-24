@@ -40,13 +40,34 @@ function normalizeCanonicalDomain(value: string): string {
 // These are the fallback values used when platform_settings has no row for a key.
 // Override via environment variables in ECS task definition or .env.local.
 
+// Fail-safe canonical origin (Dec 24, 2026): NEXT_PUBLIC_SITE_URL is honored
+// only when it points at the canonical elevateforhumanity.org domain. A value
+// on any other host (e.g. the .com TLD, which Elevate does not operate as its
+// site) is ignored with a warning instead of silently leaking into printed
+// certificate links, emails, and QR codes.
+export function canonicalSiteUrl(raw: string | undefined): string {
+  const fallback = 'https://www.elevateforhumanity.org';
+  if (!raw) return fallback;
+  try {
+    const host = new URL(raw).hostname.toLowerCase();
+    if (host === 'elevateforhumanity.org' || host.endsWith('.elevateforhumanity.org')) {
+      return new URL(raw).origin;
+    }
+    console.warn(
+      `[platform-config] NEXT_PUBLIC_SITE_URL host "${host}" is not the canonical elevateforhumanity.org domain; ignoring it.`,
+    );
+    return fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export const PLATFORM_DEFAULTS = {
   orgName: process.env.NEXT_PUBLIC_ORG_NAME ?? `Elevate for Humanity`,
   orgLegalName:
     process.env.NEXT_PUBLIC_ORG_LEGAL_NAME ??
     `Elevate for Humanity Career & Technical Institute`,
-  siteUrl:
-    process.env.NEXT_PUBLIC_SITE_URL ?? `https://www.elevateforhumanity.org`,
+  siteUrl: canonicalSiteUrl(process.env.NEXT_PUBLIC_SITE_URL),
   supportEmail:
     process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? `support@elevateforhumanity.org`,
   mainPhone: PUBLIC_CONTACT_PHONE.display,

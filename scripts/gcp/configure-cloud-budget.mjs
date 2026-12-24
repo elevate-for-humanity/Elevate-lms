@@ -1,14 +1,23 @@
 import { execFileSync } from 'node:child_process';
 
 const project = 'elegant-racer-299721';
-const name = 'Elevate admin cloud $90 warning';
-const topic = `projects/${project}/topics/elevate-admin-cloud-budget`;
-const subscription = `projects/${project}/subscriptions/elevate-admin-cloud-budget`;
+// Scratch overrides exist only for self-heal provisioning proofs; production
+// runs always use the defaults below.
+const name = process.env.CLOUD_BUDGET_NAME_OVERRIDE || 'Elevate admin cloud $90 warning';
+const amountUnits = process.env.CLOUD_BUDGET_AMOUNT_UNITS_OVERRIDE || '100';
+const topic = `projects/${project}/topics/${process.env.CLOUD_BUDGET_TOPIC_ID_OVERRIDE || 'elevate-admin-cloud-budget'}`;
+const subscription = `projects/${project}/subscriptions/${process.env.CLOUD_BUDGET_SUBSCRIPTION_ID_OVERRIDE || 'elevate-admin-cloud-budget'}`;
 const gc = args => execFileSync('gcloud', [...args, '--project='+project, '--quiet'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 }).trim();
 const read = args => JSON.parse(gc([...args, '--format=json']));
 
-// Use the existing production deploy identity. Do not grant it new billing
-// authority, change payments, modify spend caps or disable billing.
+// Authority design (Dec 24, 2026, owner order): this leg runs ONLY as the
+// dedicated identity elevate-budget-config@elevateforhumanity (see the
+// cloud-budget-alerts workflow). That identity holds budgets-only billing
+// rights (roles/billing.costsManager on the one linked billing account) plus
+// a narrow project role covering this topic/subscription — nothing else. The
+// general deploy identity holds NO billing authority and must never be given
+// any; do not move these grants onto it. This script never changes payment
+// methods, spend caps or billing enablement.
 gc(['services', 'enable', 'billingbudgets.googleapis.com', 'pubsub.googleapis.com']);
 const billing = read(['billing', 'projects', 'describe', project]);
 if (!/^billingAccounts\/[A-Z0-9]{6}-[A-Z0-9]{6}-[A-Z0-9]{6}$/.test(billing.billingAccountName ?? '')) throw Error('Linked billing account is unavailable');
@@ -44,7 +53,7 @@ gc(['pubsub', 'subscriptions', 'add-iam-policy-binding', subscription, '--member
 const desired = {
   displayName: name,
   budgetFilter: { projects: ['projects/484736877039'], calendarPeriod: 'MONTH', creditTypesTreatment: 'INCLUDE_ALL_CREDITS' },
-  amount: { specifiedAmount: { currencyCode: 'USD', units: '100' } },
+  amount: { specifiedAmount: { currencyCode: 'USD', units: amountUnits } },
   thresholdRules: [
     { thresholdPercent: 0.9, spendBasis: 'CURRENT_SPEND' },
     { thresholdPercent: 1, spendBasis: 'CURRENT_SPEND' },
@@ -56,7 +65,7 @@ const saved = matching[0]
   ? await api('https://billingbudgets.googleapis.com/v1/'+matching[0].name+'?updateMask=budgetFilter,amount,thresholdRules,notificationsRule', 'PATCH', { ...desired, name: matching[0].name, etag: matching[0].etag })
   : await api(base, 'POST', desired);
 const verified = await api('https://billingbudgets.googleapis.com/v1/'+saved.name);
-if (verified.amount?.specifiedAmount?.units !== '100' || verified.amount?.specifiedAmount?.currencyCode !== 'USD' ||
+if (verified.amount?.specifiedAmount?.units !== amountUnits || verified.amount?.specifiedAmount?.currencyCode !== 'USD' ||
     !verified.thresholdRules?.some(t => t.thresholdPercent === 0.9 && t.spendBasis === 'CURRENT_SPEND') ||
     verified.notificationsRule?.pubsubTopic !== topic || verified.notificationsRule?.disableDefaultIamRecipients === true) throw Error('Cloud budget readback failed');
-console.log(JSON.stringify({ configured: true, warningUSD: 90, monthlyBudgetUSD: 100, emailAlerts: true, dashboardSubscription: true, billingEnabled: billing.billingEnabled }));
+console.log(JSON.stringify({ configured: true, warningUSD: 90, monthlyBudgetUSD: Number(amountUnits), emailAlerts: true, dashboardSubscription: true, billingEnabled: billing.billingEnabled }));

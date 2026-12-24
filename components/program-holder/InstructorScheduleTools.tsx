@@ -35,17 +35,22 @@ interface Checklist {
   complete: boolean;
 }
 
+// No pre-filled days or times (owner ruling, Dec 24, 2026): the system
+// never assigns class times — a holder's schedule is empty until the
+// holder personally chooses every day and time. Weekday -1 is the
+// unchosen sentinel; the server validation rejects it, so a schedule
+// cannot be saved until each day and time was actually picked.
 const EMPTY_FORM = {
-  lectureWeekday: 2,
-  lectureTime: '18:00',
+  lectureWeekday: -1,
+  lectureTime: '',
   lectureDurationMinutes: 60,
   lectureMode: 'live',
-  qaWeekday: 4,
-  qaTime: '18:00',
+  qaWeekday: -1,
+  qaTime: '',
   qaDurationMinutes: 60,
   qaLocation: '',
-  checkinWeekday: 1,
-  reviewWeekday: 5,
+  checkinWeekday: -1,
+  reviewWeekday: -1,
   timezone: 'America/Indiana/Indianapolis',
   notes: '',
 };
@@ -103,6 +108,9 @@ function WeekdaySelect({
       disabled={disabled}
       onChange={(event) => onChange(Number(event.target.value))}
     >
+      <option value={-1} disabled>
+        Choose a day
+      </option>
       {WEEKDAY_LABELS.map((label, index) => (
         <option key={label} value={index}>
           {label}
@@ -222,8 +230,9 @@ export function InstructorScheduleTools({ readOnly = false }: { readOnly?: boole
         <h2 className="text-lg font-black text-slate-950">Your weekly schedule</h2>
         {!hasSchedule && (
           <p className="mt-1 text-sm text-slate-600">
-            You have not posted a schedule yet. The defaults below are a good starting point —
-            adjust them to times you can keep every week, then save.
+            You have not posted a schedule yet. Nothing is pre-filled: choose the days and
+            times you can keep every week, then save. Your schedule stays empty until you
+            set it — that is expected.
           </p>
         )}
         <div className="mt-4 grid gap-4 md:grid-cols-2">

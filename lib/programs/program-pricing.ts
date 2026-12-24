@@ -66,11 +66,14 @@ export const PROGRAM_PRICING: Record<string, ProgramPricing> = {
     slug: 'barber-apprenticeship',
     name: 'Barber Apprenticeship',
     fullPrice: BARBER_PRICING.fullPrice,
-    fundingEligible: false,
+    // Owner correction, Dec 24, 2026 (reconciliation vs production): barber
+    // IS WorkOne/WIOA-fundable — active WIOA pathway in program_funding plus
+    // two active WIOA-funded enrollments on record.
+    fundingEligible: true,
     depositAmount: getInitialProgramInvoiceCents('barber-apprenticeship', BARBER_PRICING.fullPrice * 100) / 100,
     durationWeeks: 50,
     credentialCount: 1,
-    fundingSources: [],
+    fundingSources: ['WIOA'],
   },
   // Owner ruling, Dec 24, 2026: CNA = $2,200 — the one set price. Every
   // other CNA figure (the older full-price, TPP-overview, and "regular"
@@ -156,11 +159,14 @@ export const PROGRAM_PRICING: Record<string, ProgramPricing> = {
     slug: 'phlebotomy-technician',
     name: 'Phlebotomy Technician',
     fullPrice: 1500,
-    fundingEligible: true,
+    // Owner correction, Dec 24, 2026 (reconciliation vs production):
+    // phlebotomy is self-pay only — no funding pathway and zero funded
+    // enrollments on record.
+    fundingEligible: false,
     depositAmount: 525,
     durationWeeks: 8,
     credentialCount: 1,
-    fundingSources: ['Workforce Ready Grant', 'WIOA'],
+    fundingSources: [],
   },
   'medical-assistant': {
     slug: 'medical-assistant',

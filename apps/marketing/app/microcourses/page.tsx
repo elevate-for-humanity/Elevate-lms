@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import HeroPicture from '@/components/marketing/HeroPicture';
 import { createPublicClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
 import MicrocourseCart, { type CatalogMicrocourse } from './MicrocourseCart';
@@ -62,8 +63,14 @@ export default async function MicrocoursesPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-5 py-16">
-      <div className="mx-auto max-w-7xl">
+    <main className="min-h-screen bg-slate-50">
+      <HeroPicture
+        src="/images/pages/student-support-hero.webp"
+        alt="A learner studying course materials with books and notes at home"
+        microLabel="Microcourses"
+        analyticsName="microcourses"
+      />
+      <div className="mx-auto max-w-7xl px-5 py-16">
         <p className="font-semibold uppercase tracking-[0.2em] text-blue-700">Third-party certifications</p>
         <h1 className="mt-3 text-4xl font-black tracking-tight text-slate-950 sm:text-6xl">Microcourses</h1>
         <p className="mt-5 max-w-3xl text-lg text-slate-600">

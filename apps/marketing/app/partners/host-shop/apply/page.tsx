@@ -1,5 +1,6 @@
 'use client';
 
+import HeroPicture from '@/components/marketing/HeroPicture';
 import { siteUrls } from '@/lib/utils/site-urls';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -190,6 +191,12 @@ export default function UniversalHostSiteApplyPage() {
 
   return (
     <main className="min-h-screen min-w-0 overflow-x-hidden bg-slate-50 text-slate-950">
+      <HeroPicture
+        src="/images/host-shops/barbershop-32/official-chair-2026.webp"
+        alt="A barber chair and station inside a host barbershop"
+        microLabel="Become a Host Site"
+        analyticsName="host-shop-apply"
+      />
       <section className="border-b border-slate-200 bg-white px-3 py-8 sm:px-4 sm:py-10">
         <div className="mx-auto min-w-0 max-w-4xl">
           <p className="break-words text-xs font-extrabold uppercase tracking-[0.1em] text-brand-red-700 sm:text-sm sm:tracking-[0.14em]">

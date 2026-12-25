@@ -309,6 +309,79 @@ describe('chunked website generation — Paul kit shape', () => {
     expect(chunks.some((chunk) => chunk.id.startsWith('distill-'))).toBe(true);
   });
 
+  it('merges a split plan-a outcome instead of dying on its missing content', async () => {
+    // Regression (live job fcfe7de0, Dec 25, 2026): at the production
+    // window, plan-a's desired completion could not fit, so the chunk
+    // engine split it into section-group halves, each returning a
+    // partial {pages:[...]} object. The caller read outcome.content,
+    // found none, and failed the whole job after two successful model
+    // turns ("Page plan chunk returned no content"). Drive the split
+    // for real: a shrunken window forces the engine's split seam, and
+    // the section prompt inside each half names its page subset.
+    vi.stubEnv('ELEVATE_LLM_TIMEOUT_MS', '165000');
+    const calls: ChunkTurnInput[] = [];
+    const runTurn = async (turn: ChunkTurnInput) => {
+      calls.push(turn);
+      const chunkId = chunkIdOf(turn);
+      if (chunkId.startsWith('distill-')) {
+        return { content: '- Paul McIntosh, executive leader in Indianapolis\n- Workforce development and mentorship' };
+      }
+      if (chunkId === 'shell') return { content: JSON.stringify(SHELL) };
+      if (chunkId === 'plan-a') {
+        throw new Error('plan-a should have split at this window');
+      }
+      if (chunkId.startsWith('plan-a')) {
+        // The plan split seam halves the group: g1 plans the first 2
+        // pages, g2 the remaining 2 of the group. The halves cannot
+        // see each other's choices, so both may lead with Home — the
+        // caller's slug dedupe keeps the first occurrence.
+        const group = chunkId === 'plan-a:g1' ? PLAN_A_PAGES.slice(0, 2) : PLAN_A_PAGES.slice(2);
+        return { content: JSON.stringify({ pages: group.map(planPageJson), morePages: true }) };
+      }
+      if (chunkId === 'plan-b') {
+        return { content: JSON.stringify({ pages: PLAN_B_PAGES.map(planPageJson), morePages: false }) };
+      }
+      if (chunkId.startsWith('page:')) {
+        const pageId = chunkId.split(':')[1];
+        const types = sectionTypesByPage.get(pageId) ?? [];
+        return {
+          content: JSON.stringify({
+            sections: types.map((type, index) => ({ type, content: { title: `${pageId}:${type}:${index}` }, settings: {} })),
+          }),
+        };
+      }
+      throw new Error(`unexpected chunk ${chunkId}`);
+    };
+    const { generated } = await generateSiteChunked({ ...input(runTurn), timeoutMs: 165_000 });
+    expect(calls.map(chunkIdOf).filter((id) => id.startsWith('plan-a'))).toEqual(['plan-a:g1', 'plan-a:g2']);
+    expect((generated.pages as { id: string }[]).map((page) => page.id)).toEqual(ALL_PAGES.map((page) => page.id));
+  });
+
+  it('namespaces second-pass distill chunks so a resumed digest cannot collide with the first pass', async () => {
+    // Regression (latent, found in the fcfe7de0 code read): the second
+    // distillation pass re-sliced the first pass's digest but reused
+    // chunk ids distill-1..N — on the durable-job path the checkpoint
+    // map would hand first-pass content back for second-pass slices.
+    // A window tight enough to force two passes must show distill-p2-*
+    // ids, and no id may repeat across passes.
+    vi.stubEnv('ELEVATE_LLM_TIMEOUT_MS', '165000');
+    const { calls, runTurn } = fakeRunner();
+    // Make the first-pass digest long: every distill turn returns a
+    // long bullet block, so the joined digest exceeds the slice size
+    // and a second pass runs.
+    const longRunner = async (turn: ChunkTurnInput) => {
+      const result = await runTurn(turn);
+      if (chunkIdOf(turn).startsWith('distill-')) {
+        return { content: Array.from({ length: 60 }, (_, i) => `- Fact line ${i} about Paul McIntosh and Elevate for Humanity programs`).join('\n') };
+      }
+      return result;
+    };
+    await generateSiteChunked({ ...input(longRunner), timeoutMs: 165_000 });
+    const distillIds = calls.map(chunkIdOf).filter((id) => id.startsWith('distill-'));
+    expect(distillIds.some((id) => id.startsWith('distill-p2-'))).toBe(true);
+    expect(new Set(distillIds).size).toBe(distillIds.length);
+  });
+
   it('splits a page into section groups when the page cannot fit whole, losing and duplicating nothing', async () => {
     const page: SitePagePlan = {
       id: 'home',

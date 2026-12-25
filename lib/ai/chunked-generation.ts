@@ -152,6 +152,18 @@ async function runLeaf(
   state.leaves += 1;
   const maxLeaves = ctx.maxLeaves ?? 64;
   if (state.leaves > maxLeaves) {
+    // A caller with a durable checkpoint store (the async generation
+    // job) resumes from persisted chunks, so hitting the per-run leaf
+    // ceiling there is a budget pause, not a failure: the next advance
+    // continues from the checkpoint. Without a checkpoint hook there is
+    // nowhere durable to resume from, so the limit stays a hard error.
+    if (ctx.onChunkComplete) {
+      throw new ChunkedGenerationError(
+        'CHUNK_PAUSED',
+        `Chunked job ${ctx.jobId} paused at the ${maxLeaves}-chunk per-run limit before chunk "${spec.id}"; completed chunks are checkpointed and the job resumes from them`,
+        spec.id,
+      );
+    }
     throw new ChunkedGenerationError(
       'CHUNK_LIMIT',
       `Chunked job ${ctx.jobId} exceeded the ${maxLeaves}-chunk limit at chunk "${spec.id}"`,

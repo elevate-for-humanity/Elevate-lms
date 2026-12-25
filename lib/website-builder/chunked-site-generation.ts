@@ -187,9 +187,9 @@ function verbatimFactsTail(brief: string): string {
     : '';
 }
 
-function distillChunkSpec(slice: string, index: number, total: number): ChunkSpec {
+function distillChunkSpec(slice: string, index: number, total: number, pass = 1): ChunkSpec {
   return {
-    id: `distill-${index + 1}`,
+    id: pass > 1 ? `distill-p${pass}-${index + 1}` : `distill-${index + 1}`,
     desiredMaxTokens: 550,
     messages: [
       systemMessage(),
@@ -229,20 +229,25 @@ async function distillBriefIfNeeded(
   }
   if (!sliceChars) return input;
 
-  const runDistillPass = async (text: string): Promise<string> => {
+  const runDistillPass = async (text: string, pass: number): Promise<string> => {
     const slices = sliceBrief(text, sliceChars);
     const parts: string[] = [];
     for (let i = 0; i < slices.length; i++) {
-      const outcome = await executeChunk(distillChunkSpec(slices[i], i, slices.length), ctx);
+      // Chunk ids are namespaced per pass: a second distillation pass
+      // over the first pass's digest re-slices DIFFERENT text, so
+      // reusing distill-1..N would make a resumed run's checkpoint map
+      // hand back first-pass content for second-pass slices (and vice
+      // versa) — silent brief corruption on the durable-job path.
+      const outcome = await executeChunk(distillChunkSpec(slices[i], i, slices.length, pass), ctx);
       chunks.push(outcome);
       if (outcome.content) parts.push(outcome.content.trim());
     }
     return parts.join('\n');
   };
 
-  let digest = await runDistillPass(input.structuredBrief);
+  let digest = await runDistillPass(input.structuredBrief, 1);
   if (digest.length > sliceChars) {
-    digest = await runDistillPass(digest);
+    digest = await runDistillPass(digest, 2);
   }
   return { ...input, structuredBrief: digest + verbatimFactsTail(input.structuredBrief) };
 }
@@ -266,14 +271,32 @@ function planChunkSpec(
   input: ChunkedSiteGenerationInput,
   part: 'a' | 'b',
   alreadyPlanned: SitePagePlan[],
+  groupSize = 4,
 ): ChunkSpec {
   const scope =
     part === 'a'
-      ? 'Plan the FIRST group of pages: at most 4, starting with Home (slug "/"). Set "morePages": true if this business needs more pages than this group, otherwise false.'
-      : `The first group already planned these pages: ${alreadyPlanned.map((page) => `${page.id} (${page.slug})`).join(', ') || 'none'}. Plan the REMAINING pages this business needs: at most 4 more, never repeating a planned page. Return an empty "pages" array if none are needed. Set "morePages": false.`;
+      ? `Plan the FIRST group of pages: at most ${groupSize}, starting with Home (slug "/"). Set "morePages": true if this business needs more pages than this group, otherwise false.`
+      : `The first group already planned these pages: ${alreadyPlanned.map((page) => `${page.id} (${page.slug})`).join(', ') || 'none'}. Plan the REMAINING pages this business needs: at most ${groupSize} more, never repeating a planned page. Return an empty "pages" array if none are needed. Set "morePages": false.`;
   return {
     id: part === 'a' ? 'plan-a' : 'plan-b',
     desiredMaxTokens: 800,
+    // Split seam (Dec 25, 2026): when this plan's desired completion
+    // cannot fit the window, halve the GROUP (plan at most 2 pages per
+    // half) instead of relying on the generic page-section split —
+    // a plan is a list of pages, not page sections, so its halves must
+    // be page subsets whose {pages:[...]} objects the caller merges.
+    // Live job fcfe7de0 died here: the unsplit plan-a prompt left
+    // ~660 tokens at the production window, under its 800 desired.
+    split:
+      groupSize > 1
+        ? () => {
+            const half = Math.ceil(groupSize / 2);
+            return [
+              planChunkSpec(input, part, alreadyPlanned, half),
+              planChunkSpec(input, part, alreadyPlanned, groupSize - half),
+            ].map((sub, index) => ({ ...sub, id: `${part === 'a' ? 'plan-a' : 'plan-b'}:g${index + 1}` }));
+          }
+        : undefined,
     validate: (content) => {
       if (!parsesAsJsonObject(content)) return false;
       return Array.isArray(cleanJson(content).pages);
@@ -402,9 +425,25 @@ export async function generateSiteChunked(
     const shell = cleanJson(shellOutcome.content);
 
     // Phase 1B — page plan, in up to two groups.
-    const planAOutcome = await executeChunk(planChunkSpec(input, 'a', []), ctx);
+    let planAOutcome = await executeChunk(planChunkSpec(input, 'a', []), ctx);
     chunks.push(planAOutcome);
-    if (!planAOutcome.content) throw new Error('Page plan chunk returned no content');
+    if (!planAOutcome.content) {
+      // A split outcome carries children instead of content: plan-a
+      // split into section-group halves when its desired completion
+      // could not fit the window, and each half returns a partial
+      // {pages:[...]} object. Merge the halves back into one plan
+      // (later half wins on morePages — it planned last).
+      const planParts = planAOutcome.children?.length
+        ? planAOutcome.children.flatMap((child) => (child.content ? [cleanJson(child.content)] : []))
+        : [];
+      if (!planParts.length) throw new Error('Page plan chunk returned no content');
+      const mergedPlan: Record<string, unknown> = { pages: [] as unknown[], morePages: false };
+      for (const part of planParts) {
+        if (Array.isArray(part.pages)) (mergedPlan.pages as unknown[]).push(...part.pages);
+        if (typeof part.morePages === 'boolean') mergedPlan.morePages = part.morePages;
+      }
+      planAOutcome = { ...planAOutcome, content: JSON.stringify(mergedPlan) };
+    }
     const planA = cleanJson(planAOutcome.content);
     const pages: SitePagePlan[] = [];
     const seenSlugs = new Set<string>();
@@ -422,6 +461,11 @@ export async function generateSiteChunked(
       const planBOutcome = await executeChunk(planChunkSpec(input, 'b', pages), ctx);
       chunks.push(planBOutcome);
       if (planBOutcome.content) addPages(cleanJson(planBOutcome.content).pages);
+      else if (planBOutcome.children?.length) {
+        for (const child of planBOutcome.children) {
+          if (child.content) addPages(cleanJson(child.content).pages);
+        }
+      }
     }
     if (!pages.length) {
       throw new ChunkedGenerationError(

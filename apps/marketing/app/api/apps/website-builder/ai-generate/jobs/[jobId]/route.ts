@@ -129,7 +129,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ error: job.error || 'Generation failed', ...jobStatusBody(job) }, { status: 422 });
   }
   if (job.status === 'running' && Date.now() - new Date(job.heartbeat_at).getTime() < ADVANCE_STALE_MS) {
-    return NextResponse.json({ ...jobStatusBody(job), note: 'An advance is already in flight for this job.' }, { status: 202 });
+    // A client whose advance request died at the transport edge (the
+    // LB drops the connection while the instance keeps working) sees
+    // this note and may believe nothing is running — while the orphaned
+    // advance in fact keeps checkpointing chunks server-side until its
+    // own budget ends. Say exactly that, so callers poll the job status
+    // instead of concluding the generation stalled.
+    return NextResponse.json({ ...jobStatusBody(job), note: 'An advance is already in flight for this job. A disconnected advance keeps running and checkpointing server-side until its budget ends; poll the job status (GET) rather than re-advancing.' }, { status: 202 });
   }
 
   const startedAt = Date.now();

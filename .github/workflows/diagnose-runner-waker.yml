@@ -58,3 +58,19 @@ jobs:
             'resource.type="cloud_run_revision" AND resource.labels.service_name="runner-waker" AND severity>=ERROR' \
             --limit=10 --order=desc \
             --format='value(textPayload)' | cut -c1-200 || true
+      - name: Waker application error lines and response codes
+        run: |
+          echo "--- 'waker error' application lines (newest 8) ---"
+          gcloud logging read \
+            'resource.type="cloud_run_revision" AND resource.labels.service_name="runner-waker" AND textPayload:"waker error"' \
+            --limit=8 --order=desc \
+            --format='value(timestamp,textPayload)' | cut -c1-320 || true
+          echo "--- HTTP status codes served in the last hour (audit log) ---"
+          gcloud logging read \
+            'resource.type="cloud_run_revision" AND resource.labels.service_name="runner-waker" AND httpRequest.status>=400' \
+            --limit=5 --order=desc \
+            --format='value(timestamp,httpRequest.status,httpRequest.requestUrl)' | cut -c1-200 || true
+      - name: Zombie VM serial console tail
+        run: |
+          gcloud compute instances get-serial-port-output jit-critical-160142662657 \
+            --zone=us-central1-a --port=1 2>/dev/null | tail -30 || echo "SERIAL_READ_FAILED"

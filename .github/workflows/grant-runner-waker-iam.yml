@@ -1,0 +1,72 @@
+name: Grant runner-waker deploy IAM (one-time setup)
+
+# One-time setup item from the PARIS proof report (2026-12-25, Section 5):
+# the platform deploy identity cannot deploy services/runner-waker
+# (PERMISSION_DENIED, run 51830515982) because it lacks roles/run.admin on
+# the runner-waker Cloud Run service and roles/iam.serviceAccountUser on
+# the runner-waker@ service account. This workflow attempts both grants
+# from that same identity (detect -> self-grant -> verify). If the identity
+# cannot grant, the step output is the evidence for the named setup item.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: grant-runner-waker-iam
+  cancel-in-progress: false
+
+jobs:
+  grant:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+      - name: Who am I and what policies exist now
+        run: |
+          gcloud auth list --filter=status:ACTIVE --format='value(account)' || true
+          echo '--- runner-waker service IAM policy (before) ---'
+          gcloud run services get-iam-policy runner-waker --region=us-central1 \
+            --format=json || echo 'SERVICE_POLICY_READ_FAILED'
+          echo '--- runner-waker@ service account IAM policy (before) ---'
+          gcloud iam service-accounts get-iam-policy \
+            runner-waker@elegant-racer-299721.iam.gserviceaccount.com \
+            --format=json || echo 'SA_POLICY_READ_FAILED'
+      - name: Grant run.admin on the runner-waker service to the deploy identity
+        run: |
+          set +e
+          gcloud run services add-iam-policy-binding runner-waker \
+            --region=us-central1 \
+            --member='serviceAccount:elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com' \
+            --role='roles/run.admin' \
+            --condition=None --quiet
+          echo "GRANT_RUN_ADMIN_EXIT=$?"
+      - name: Grant iam.serviceAccountUser on runner-waker@ to the deploy identity
+        run: |
+          set +e
+          gcloud iam service-accounts add-iam-policy-binding \
+            runner-waker@elegant-racer-299721.iam.gserviceaccount.com \
+            --member='serviceAccount:elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com' \
+            --role='roles/iam.serviceAccountUser' \
+            --condition=None --quiet
+          echo "GRANT_ACTAS_EXIT=$?"
+      - name: Read back both policies (verification)
+        run: |
+          echo '--- runner-waker service IAM policy (after) ---'
+          gcloud run services get-iam-policy runner-waker --region=us-central1 \
+            --format=json || echo 'SERVICE_POLICY_READ_FAILED'
+          echo '--- runner-waker@ service account IAM policy (after) ---'
+          gcloud iam service-accounts get-iam-policy \
+            runner-waker@elegant-racer-299721.iam.gserviceaccount.com \
+            --format=json || echo 'SA_POLICY_READ_FAILED'

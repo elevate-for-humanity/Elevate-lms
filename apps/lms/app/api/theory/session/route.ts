@@ -157,15 +157,10 @@ async function _POST(request: NextRequest) {
     (sum: number, row: any) => sum + Number(row.active_seconds || 0),
     0,
   );
-  if (weeklyActiveSeconds >= APPRENTICE_TIME_POLICY.weeklyTheoryMaxHours * 3600) {
-    return NextResponse.json(
-      {
-        error: 'The weekly 10-hour theory limit has been reached.',
-        code: 'WEEKLY_THEORY_LIMIT_REACHED',
-      },
-      { status: 409 },
-    );
-  }
+  // No weekly theory cap: Elizabeth removed the 10-hour weekly theory limit
+  // entirely on Dec 24, 2026 ("let them do it as they want to"). Students may
+  // start theory at any time, for as long as they want; weeklyActiveSeconds
+  // is still computed and returned below for progress display only.
 
   await db
     .from('theory_activity_sessions')

@@ -1,0 +1,84 @@
+name: Diagnose waker deploy permissions
+
+# One-time, read-only diagnosis: asks GCP, as the deploy identity itself,
+# exactly which permissions the runner-waker source deploy is missing
+# (testIamPermissions on the Cloud Run service, the runtime SA, the two
+# candidate build SAs, and the project), then re-runs the deploy with
+# HTTP logging to capture the exact denied call. Prints permission names
+# and API errors only - never tokens (Authorization lines are filtered).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+id-token: write
+
+concurrency:
+  group: diagnose-waker-deploy-perms
+  cancel-in-progress: false
+
+jobs:
+  diagnose:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+      - name: Service testIamPermissions
+        run: |
+          TOKEN=$(gcloud auth print-access-token)
+          echo "== run service runner-waker =="
+          curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            -d '{"permissions":["run.services.get","run.services.create","run.services.update","run.services.delete","run.services.getIamPolicy","run.services.setIamPolicy","run.operations.get"]}' \
+            "https://run.googleapis.com/v1/namespaces/elegant-racer-299721/services/runner-waker:testIamPermissions"
+          echo
+      - name: Runtime SA testIamPermissions
+        run: |
+          TOKEN=$(gcloud auth print-access-token)
+          echo "== SA runner-waker@ =="
+          curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            -d '{"permissions":["iam.serviceAccounts.actAs","iam.serviceAccounts.get"]}' \
+            "https://iam.googleapis.com/v1/projects/elegant-racer-299721/serviceAccounts/runner-waker@elegant-racer-299721.iam.gserviceaccount.com:testIamPermissions"
+          echo
+      - name: Build SA testIamPermissions
+        run: |
+          TOKEN=$(gcloud auth print-access-token)
+          for SA in "484736877039@cloudbuild.gserviceaccount.com" "484736877039-compute@developer.gserviceaccount.com"; do
+            echo "== SA $SA =="
+            curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+              -d '{"permissions":["iam.serviceAccounts.actAs"]}' \
+              "https://iam.googleapis.com/v1/projects/elegant-racer-299721/serviceAccounts/$SA:testIamPermissions"
+            echo
+          done
+      - name: Project testIamPermissions
+        run: |
+          TOKEN=$(gcloud auth print-access-token)
+          echo "== project elegant-racer-299721 =="
+          curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            -d '{"permissions":["cloudbuild.builds.create","cloudbuild.builds.get","storage.objects.create","storage.objects.get","storage.objects.list","artifactregistry.repositories.get","artifactregistry.repositories.create","serviceusage.services.use","iam.serviceAccounts.actAs","run.services.update","logging.logEntries.create"]}' \
+            "https://cloudresourcemanager.googleapis.com/v1/projects/elegant-racer-299721:testIamPermissions"
+          echo
+      - name: Service IAM policy read-back
+        run: |
+          gcloud run services get-iam-policy runner-waker --region=us-central1 \
+            --format=json || echo "SERVICE_POLICY_READ_FAILED"
+      - name: Deploy with HTTP logging (capture the denied call)
+        continue-on-error: true
+        run: |
+          gcloud run deploy runner-waker \
+            --source services/runner-waker \
+            --region=us-central1 \
+            --project=elegant-racer-299721 \
+            --service-account=runner-waker@elegant-racer-299721.iam.gserviceaccount.com \
+            --allow-unauthenticated \
+            --quiet --log-http 2>&1 | grep -v -i -E "authorization|bearer" | tail -80 || true

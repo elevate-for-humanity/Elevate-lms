@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, Bot, Eye, GitBranch, KeyRound, PauseCircle, ShieldCheck } from 'lucide-react';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -27,12 +28,28 @@ export const metadata: Metadata = {
     'Elevate for Humanity',
   ],
   alternates: { canonical: 'https://www.elevateforhumanity.org/apps/invicta' },
+  icons: {
+    icon: [
+      { url: '/icons/invicta/favicon-48.png', sizes: '48x48', type: 'image/png' },
+      { url: '/icons/invicta/favicon-32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/icons/invicta/favicon.ico', sizes: '16x16 32x32 48x48' },
+    ],
+    apple: [{ url: '/icons/invicta/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
   openGraph: {
     title: 'Invicta — Autonomous Coding Studio | Elevate for Humanity',
     description:
       'Direct the job. The PARIS team builds, repairs and ships it — inside your own accounts, on a run ledger you can inspect.',
     url: 'https://www.elevateforhumanity.org/apps/invicta',
     type: 'website',
+    images: [
+      {
+        url: 'https://www.elevateforhumanity.org/images/invicta/invicta-phoenix-gold-wordmark.jpg',
+        width: 1024,
+        height: 1024,
+        alt: 'Invicta — the golden phoenix',
+      },
+    ],
   },
 };
 
@@ -155,44 +172,56 @@ export default async function InvictaPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       {/* Hero */}
-      <section className="border-b border-cyan-100 bg-gradient-to-br from-cyan-50 via-white to-rose-50 px-4 py-10 sm:py-14">
-        <div className="mx-auto max-w-6xl">
-          <p className="text-sm font-black uppercase tracking-widest text-brand-red-700">
-            Invicta by Elevate for Humanity
-          </p>
-          <h1 className="mt-3 max-w-3xl text-4xl font-black tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
-            An autonomous coding studio that works in your accounts — not ours
-          </h1>
-          <p className="mt-6 max-w-2xl text-base font-medium leading-7 text-slate-700 sm:text-lg">
-            Invicta is Elevate&apos;s autonomous coding studio. You direct a job; the agent team —
-            PARIS, with ELLIE, LIZZY, and ZORA — builds, repairs, and ships it inside your own
-            connected accounts and workspaces. Every job is recorded in a run ledger you can
-            inspect.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link
-              href="/apps/invicta/start-trial"
-              className="rounded-xl bg-brand-red-700 px-6 py-3 font-black text-white hover:bg-brand-red-800"
-            >
-              Start free trial
-            </Link>
-            <Link
-              href="/apps/invicta/studio"
-              className="rounded-xl border-2 border-cyan-700 bg-cyan-50 px-6 py-3 font-bold text-cyan-900 hover:bg-cyan-100"
-            >
-              Open the Invicta app
-            </Link>
-            <Link
-              href="#plans"
-              className="rounded-xl border-2 border-slate-900 bg-white px-6 py-3 font-black text-slate-950 hover:bg-slate-50"
-            >
-              See plans
-            </Link>
+      <section className="border-b border-amber-500/30 bg-black px-4 py-10 text-white sm:py-14">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[1fr_380px]">
+          <div>
+            <p className="text-sm font-black uppercase tracking-widest text-amber-400">
+              Invicta by Elevate for Humanity
+            </p>
+            <h1 className="mt-3 max-w-3xl text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl">
+              An autonomous coding studio that works in your accounts — not ours
+            </h1>
+            <p className="mt-6 max-w-2xl text-base font-medium leading-7 text-slate-300 sm:text-lg">
+              Invicta is Elevate&apos;s autonomous coding studio. You direct a job; the agent team —
+              PARIS, with ELLIE, LIZZY, and ZORA — builds, repairs, and ships it inside your own
+              connected accounts and workspaces. Every job is recorded in a run ledger you can
+              inspect.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link
+                href="/apps/invicta/start-trial"
+                className="rounded-xl bg-amber-500 px-6 py-3 font-black text-slate-950 hover:bg-amber-400"
+              >
+                Start free trial
+              </Link>
+              <Link
+                href="/apps/invicta/studio"
+                className="rounded-xl border-2 border-amber-500/70 bg-black px-6 py-3 font-bold text-amber-300 hover:bg-amber-500/10"
+              >
+                Open the Invicta app
+              </Link>
+              <Link
+                href="#plans"
+                className="rounded-xl border-2 border-slate-700 bg-black px-6 py-3 font-black text-white hover:bg-slate-900"
+              >
+                See plans
+              </Link>
+            </div>
+            <p className="mt-5 text-sm font-semibold text-slate-400">
+              {INVICTA_TRIAL.days}-day free trial · {INVICTA_TRIAL.credits} trial credits included ·
+              no charge for starting or ending a trial
+            </p>
           </div>
-          <p className="mt-5 text-sm font-semibold text-slate-600">
-            {INVICTA_TRIAL.days}-day free trial · {INVICTA_TRIAL.credits} trial credits included ·
-            no charge for starting or ending a trial
-          </p>
+          <div className="mx-auto w-full max-w-[380px]">
+            <Image
+              src="/images/invicta/invicta-phoenix-gold-wordmark.jpg"
+              alt="Invicta — the golden phoenix breathing the name Invicta in gold"
+              width={1024}
+              height={1024}
+              priority
+              className="w-full rounded-3xl shadow-2xl shadow-amber-500/10 ring-1 ring-amber-500/40"
+            />
+          </div>
         </div>
       </section>
 
@@ -200,7 +229,7 @@ export default async function InvictaPage() {
       <section className="border-b border-slate-200 bg-slate-950 px-4 py-14 text-white">
         <div className="mx-auto max-w-6xl">
           <div className="flex items-center gap-3">
-            <ShieldCheck className="h-8 w-8 text-cyan-300" />
+            <ShieldCheck className="h-8 w-8 text-amber-400" />
             <h2 className="text-3xl font-black">Your code stays yours — in your accounts</h2>
           </div>
           <p className="mt-4 max-w-3xl leading-7 text-slate-200">
@@ -212,7 +241,7 @@ export default async function InvictaPage() {
           </p>
           <div className="mt-8 grid gap-6 md:grid-cols-3">
             <article className="rounded-2xl border border-slate-700 bg-slate-900 p-6">
-              <GitBranch className="h-7 w-7 text-cyan-300" />
+              <GitBranch className="h-7 w-7 text-amber-400" />
               <h3 className="mt-4 text-lg font-black">Your repository</h3>
               <p className="mt-2 text-sm leading-6 text-slate-300">
                 Invicta builds in a GitHub repository that belongs to you, under your GitHub
@@ -220,7 +249,7 @@ export default async function InvictaPage() {
               </p>
             </article>
             <article className="rounded-2xl border border-slate-700 bg-slate-900 p-6">
-              <KeyRound className="h-7 w-7 text-cyan-300" />
+              <KeyRound className="h-7 w-7 text-amber-400" />
               <h3 className="mt-4 text-lg font-black">Your Supabase project</h3>
               <p className="mt-2 text-sm leading-6 text-slate-300">
                 Your data lives in your own Supabase project. You may disconnect a connected
@@ -228,7 +257,7 @@ export default async function InvictaPage() {
               </p>
             </article>
             <article className="rounded-2xl border border-slate-700 bg-slate-900 p-6">
-              <Eye className="h-7 w-7 text-cyan-300" />
+              <Eye className="h-7 w-7 text-amber-400" />
               <h3 className="mt-4 text-lg font-black">Elevate is the CRM only</h3>
               <p className="mt-2 text-sm leading-6 text-slate-300">
                 The Elevate platform keeps the business record — your subscription, trial,
@@ -243,7 +272,7 @@ export default async function InvictaPage() {
       <section className="px-4 py-16">
         <div className="mx-auto max-w-6xl">
           <div className="flex items-center gap-3">
-            <Bot className="h-8 w-8 text-brand-red-700" />
+            <Bot className="h-8 w-8 text-amber-700" />
             <h2 className="text-3xl font-black text-slate-950">The agent team</h2>
           </div>
           <p className="mt-3 max-w-3xl leading-7 text-slate-700">
@@ -254,7 +283,7 @@ export default async function InvictaPage() {
             {agentTeam.map((agent) => (
               <article key={agent.name} className="rounded-2xl border border-slate-300 bg-white p-6 shadow-sm">
                 <h3 className="text-xl font-black text-slate-950">{agent.name}</h3>
-                <p className="mt-1 text-sm font-bold uppercase tracking-wide text-brand-red-700">{agent.role}</p>
+                <p className="mt-1 text-sm font-bold uppercase tracking-wide text-amber-700">{agent.role}</p>
                 <p className="mt-3 font-medium leading-7 text-slate-700">{agent.desc}</p>
               </article>
             ))}
@@ -269,7 +298,7 @@ export default async function InvictaPage() {
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {howItWorks.map((step, index) => (
               <div key={step.title} className="rounded-xl border border-slate-300 bg-white p-5">
-                <div className="text-sm font-black text-brand-red-700">{index + 1}</div>
+                <div className="text-sm font-black text-amber-700">{index + 1}</div>
                 <div className="mt-2 font-black text-slate-950">{step.title}</div>
                 <p className="mt-2 text-sm font-medium leading-6 text-slate-700">{step.desc}</p>
               </div>
@@ -289,7 +318,7 @@ export default async function InvictaPage() {
           <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {onboarding.map((step, index) => (
               <div key={step.title} className="rounded-xl border border-slate-300 bg-white p-5 shadow-sm">
-                <div className="text-sm font-black text-brand-red-700">Step {index + 1}</div>
+                <div className="text-sm font-black text-amber-700">Step {index + 1}</div>
                 <div className="mt-2 font-black text-slate-950">{step.title}</div>
                 <p className="mt-2 text-sm font-medium leading-6 text-slate-700">{step.desc}</p>
               </div>
@@ -299,7 +328,7 @@ export default async function InvictaPage() {
       </section>
 
       {/* Run ledger promise */}
-      <section className="border-y border-slate-200 bg-cyan-50 px-4 py-14">
+      <section className="border-y border-slate-200 bg-amber-50 px-4 py-14">
         <div className="mx-auto max-w-5xl">
           <h2 className="text-3xl font-black text-slate-950">The run-ledger promise</h2>
           <p className="mt-4 leading-7 text-slate-700">
@@ -311,10 +340,10 @@ export default async function InvictaPage() {
             record.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href={INVICTA_USER_AGREEMENT_URL} className="font-black text-brand-red-700 hover:underline">
+            <Link href={INVICTA_USER_AGREEMENT_URL} className="font-black text-amber-700 hover:underline">
               Read the Invicta User Agreement
             </Link>
-            <Link href={INVICTA_REFUND_POLICY_URL} className="font-black text-brand-red-700 hover:underline">
+            <Link href={INVICTA_REFUND_POLICY_URL} className="font-black text-amber-700 hover:underline">
               Read the Invicta Refund Policy
             </Link>
           </div>
@@ -325,7 +354,7 @@ export default async function InvictaPage() {
       <section id="plans" className="px-4 py-16">
         <div className="mx-auto max-w-6xl">
           <div className="mb-10 text-center">
-            <span className="inline-flex items-center gap-2 rounded-full bg-brand-blue-100 px-4 py-2 text-sm font-bold text-brand-blue-800">
+            <span className="inline-flex items-center gap-2 rounded-full bg-amber-100 px-4 py-2 text-sm font-bold text-amber-900">
               {INVICTA_TRIAL.days}-day free trial — {INVICTA_TRIAL.credits} credits included
             </span>
             <h2 className="mb-2 mt-4 text-3xl font-bold text-slate-900">Choose your Invicta plan</h2>
@@ -424,7 +453,7 @@ export default async function InvictaPage() {
       {/* Credit lockdown */}
       <section className="px-4 py-14">
         <div className="mx-auto flex max-w-5xl items-start gap-4">
-          <PauseCircle className="mt-1 h-8 w-8 flex-shrink-0 text-brand-red-700" />
+          <PauseCircle className="mt-1 h-8 w-8 flex-shrink-0 text-amber-700" />
           <div>
             <h2 className="text-3xl font-black text-slate-950">When credits run out, work pauses — nothing runs on empty</h2>
             <p className="mt-3 leading-7 text-slate-700">
@@ -456,7 +485,7 @@ export default async function InvictaPage() {
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
             href="/apps/invicta/start-trial"
-            className="inline-flex items-center gap-2 rounded-xl bg-brand-red-700 px-6 py-3 font-black text-white hover:bg-brand-red-800"
+            className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-6 py-3 font-black text-slate-950 hover:bg-amber-400"
           >
             Start free trial <ArrowRight className="h-4 w-4" />
           </Link>

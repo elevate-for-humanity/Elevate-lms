@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
@@ -41,23 +42,30 @@ export default async function InvictaStartTrialPage() {
 
   return (
     <main className="min-h-screen bg-white text-slate-950">
+      <section className="bg-black px-4 py-12 text-center text-white">
+        <Image
+          src="/images/invicta/phoenix-mark.png"
+          alt="Invicta — the golden phoenix"
+          width={793}
+          height={892}
+          priority
+          className="mx-auto h-28 w-auto"
+        />
+        <p className="mt-5 text-sm font-black uppercase tracking-widest text-amber-400">
+          Invicta free trial
+        </p>
+        <h1 className="mt-3 text-4xl font-black tracking-tight text-white sm:text-5xl">
+          Start your {INVICTA_TRIAL.days}-day free trial
+        </h1>
+        <p className="mx-auto mt-5 max-w-2xl leading-7 text-slate-300">
+          The trial includes {INVICTA_TRIAL.credits} trial credits, granted to your credit
+          wallet and recorded in your credit ledger. No charge is made for starting or ending
+          a trial. When the trial ends, access to studio work stops unless you hold a paid
+          subscription, and trial credits do not carry into a paid plan.
+        </p>
+      </section>
       <section className="px-4 py-14">
-        <div className="mx-auto max-w-3xl text-center">
-          <p className="text-sm font-black uppercase tracking-widest text-brand-red-700">
-            Invicta free trial
-          </p>
-          <h1 className="mt-3 text-4xl font-black tracking-tight text-slate-950 sm:text-5xl">
-            Start your {INVICTA_TRIAL.days}-day free trial
-          </h1>
-          <p className="mx-auto mt-5 max-w-2xl leading-7 text-slate-700">
-            The trial includes {INVICTA_TRIAL.credits} trial credits, granted to your credit
-            wallet and recorded in your credit ledger. No charge is made for starting or ending
-            a trial. When the trial ends, access to studio work stops unless you hold a paid
-            subscription, and trial credits do not carry into a paid plan.
-          </p>
-        </div>
-
-        <div className="mx-auto mt-10 max-w-3xl rounded-2xl border border-slate-200 bg-slate-50 p-6 text-left">
+        <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-slate-50 p-6 text-left">
           <h2 className="text-lg font-black text-slate-950">What happens next</h2>
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm font-medium leading-6 text-slate-700">
             <li>
@@ -104,7 +112,7 @@ export default async function InvictaStartTrialPage() {
 
         <p className="mt-10 text-center text-sm text-slate-600">
           Prefer to subscribe now?{' '}
-          <Link href="/apps/invicta#plans" className="font-black text-brand-red-700 hover:underline">
+          <Link href="/apps/invicta#plans" className="font-black text-amber-700 hover:underline">
             Compare Invicta plans
           </Link>
         </p>

@@ -159,7 +159,7 @@ export function InvictaPurchasePanel({
           Personal is a Basic site, Pro is a Premium site, and Business is an Enterprise Grade
           site. Exceeding a grade&apos;s credit amount automatically upgrades you to the next
           tier, as described in the{' '}
-          <Link href={INVICTA_ADDENDUM_URL} className="font-semibold text-brand-blue-700 underline" target="_blank">
+          <Link href={INVICTA_ADDENDUM_URL} className="font-semibold text-amber-700 underline" target="_blank">
             Terms Addendum
           </Link>
           .
@@ -174,7 +174,7 @@ export function InvictaPurchasePanel({
                 key={plan.slug}
                 className={`flex flex-col rounded-2xl p-8 ${
                   highlighted
-                    ? 'bg-brand-blue-600 text-white shadow-xl ring-4 ring-brand-blue-300'
+                    ? 'bg-slate-950 text-white shadow-xl ring-4 ring-amber-400'
                     : 'border border-slate-200 bg-white'
                 }`}
               >
@@ -183,13 +183,13 @@ export function InvictaPurchasePanel({
                 </h3>
                 <div className="mb-6 mt-4">
                   <span className="text-4xl font-bold">{formatMonthlyPrice(plan.priceMonthly)}</span>
-                  <span className={highlighted ? 'text-brand-blue-100' : 'text-slate-600'}>/mo</span>
+                  <span className={highlighted ? 'text-amber-200' : 'text-slate-600'}>/mo</span>
                 </div>
                 <ul className="mb-8 flex-1 space-y-3">
                   {planFeatures(plan).map((feature) => (
                     <li key={feature} className="flex items-start gap-2 text-sm">
                       <Check
-                        className={`h-5 w-5 flex-shrink-0 ${highlighted ? 'text-white' : 'text-brand-green-600'}`}
+                        className={`h-5 w-5 flex-shrink-0 ${highlighted ? 'text-white' : 'text-amber-600'}`}
                       />
                       <span className={highlighted ? 'text-white' : 'text-slate-700'}>{feature}</span>
                     </li>
@@ -201,8 +201,8 @@ export function InvictaPurchasePanel({
                   onClick={() => subscribe(plan)}
                   className={`flex w-full items-center justify-center gap-2 rounded-lg py-3 font-bold transition-colors disabled:opacity-60 ${
                     highlighted
-                      ? 'bg-white text-brand-blue-700 hover:bg-brand-blue-50'
-                      : 'bg-brand-blue-600 text-white hover:bg-brand-blue-700'
+                      ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
+                      : 'bg-slate-950 text-white hover:bg-slate-800'
                   }`}
                 >
                   {pending === plan.slug ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
@@ -244,11 +244,11 @@ export function InvictaPurchasePanel({
           />
           <span className="text-sm leading-6 text-slate-700">
             I agree to the{' '}
-            <Link href={INVICTA_USER_AGREEMENT_URL} className="font-semibold text-brand-blue-700 underline" target="_blank">
+            <Link href={INVICTA_USER_AGREEMENT_URL} className="font-semibold text-amber-700 underline" target="_blank">
               Invicta User Agreement
             </Link>{' '}
             and the{' '}
-            <Link href={INVICTA_REFUND_POLICY_URL} className="font-semibold text-brand-blue-700 underline" target="_blank">
+            <Link href={INVICTA_REFUND_POLICY_URL} className="font-semibold text-amber-700 underline" target="_blank">
               Invicta Refund Policy
             </Link>
             . My acceptance is recorded with the agreement version I accepted.
@@ -264,7 +264,7 @@ export function InvictaPurchasePanel({
           />
           <span className="text-sm leading-6 text-slate-700">
             I agree to the{' '}
-            <Link href={INVICTA_ADDENDUM_URL} className="font-semibold text-brand-blue-700 underline" target="_blank">
+            <Link href={INVICTA_ADDENDUM_URL} className="font-semibold text-amber-700 underline" target="_blank">
               Invicta Terms Addendum
             </Link>
             , which covers the grades of site, credit ceilings and automatic upgrades, business
@@ -283,7 +283,7 @@ export function InvictaPurchasePanel({
           type="button"
           disabled={busy}
           onClick={startTrial}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-brand-red-700 py-3 font-bold text-white transition-colors hover:bg-brand-red-800 disabled:opacity-60"
+          className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-amber-500 py-3 font-bold text-slate-950 transition-colors hover:bg-amber-400 disabled:opacity-60"
         >
           {pending === 'trial' ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
           Start {trialDays}-day free trial

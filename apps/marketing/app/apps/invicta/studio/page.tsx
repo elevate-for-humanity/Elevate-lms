@@ -13,6 +13,15 @@ export const metadata: Metadata = {
   title: 'Invicta Studio | Elevate Apps',
   description: 'Direct autonomous coding jobs with Invicta and inspect every run.',
   manifest: '/manifest-invicta.json',
+  themeColor: '#000000',
+  icons: {
+    icon: [
+      { url: '/icons/invicta/favicon-48.png', sizes: '48x48', type: 'image/png' },
+      { url: '/icons/invicta/favicon-32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/icons/invicta/favicon.ico', sizes: '16x16 32x32 48x48' },
+    ],
+    apple: [{ url: '/icons/invicta/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
   robots: { index: false, follow: false },
 };
 

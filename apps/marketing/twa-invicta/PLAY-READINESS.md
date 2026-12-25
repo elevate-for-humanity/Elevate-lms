@@ -21,17 +21,26 @@ placeholder — see "Elizabeth's steps."
   serves `/manifest-invicta.json`: id `/pwa/invicta`, name
   "Invicta — Autonomous Coding Studio", short_name "Invicta",
   `start_url: /apps/invicta/studio`, `scope: /`, `display: standalone`,
-  `background_color: #ffffff`, `theme_color: #1e3a5f` (the Elevate brand
-  navy used by the offline page gradient `#1e3a5f → #2d5a87`), with 192/512
+  `background_color: #000000`, `theme_color: #000000` (Invicta's own
+  black-and-gold brand — the golden phoenix on black), with 192/512
   `any` icons and 192/512 `maskable` icons.
-- **Icons** — real PNGs generated for this package at
-  `apps/marketing/public/icons/invicta/`: `icon-192.png`, `icon-512.png`,
-  `icon-192-maskable.png`, `icon-512-maskable.png`. Art: bold white capital
-  "I" with an upward orange (`#ea580c`, brand accent) chevron on the brand
-  navy gradient, rounded square for `any`; maskable variants are full-bleed
-  with the mark kept inside the central safe zone. A Play-store-ready
-  512×512 copy is at `apps/marketing/twa-invicta/assets/icon-512.png`, and
-  a splash asset (mark on brand navy, 512×512) at
+- **Icons** — the real Invicta artwork, supplied by Elizabeth Greene on
+  Dec 24, 2026: a golden phoenix on solid black, with the INVICTA
+  wordmark in clean gold serif (primary lockup) and flame variants.
+  Master files, unmodified, live at `apps/marketing/public/images/invicta/`
+  (`invicta-phoenix-gold-wordmark.jpg`,
+  `invicta-phoenix-flame-wordmark.jpg`,
+  `invicta-phoenix-flame-detailed.webp`). The icon set at
+  `apps/marketing/public/icons/invicta/` (`icon-192.png`, `icon-512.png`,
+  `icon-192-maskable.png`, `icon-512-maskable.png`, plus
+  `apple-touch-icon.png`, `favicon-32.png`, `favicon-48.png`,
+  `favicon.ico`) is derived from the primary master by crop/resize only —
+  the phoenix centered on black, the wordmark and the source files'
+  bottom-right corner sparkle excluded from the icon crops; maskable
+  variants keep the phoenix inside the central safe zone. A
+  Play-store-ready 512×512 copy is at
+  `apps/marketing/twa-invicta/assets/icon-512.png`, and a splash asset
+  (phoenix centered on black, 512×512) at
   `apps/marketing/twa-invicta/assets/splash-512.png`.
 - **Digital Asset Links file** —
   `apps/marketing/public/.well-known/assetlinks.json`, shaped like the

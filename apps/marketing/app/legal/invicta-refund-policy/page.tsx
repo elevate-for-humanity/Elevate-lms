@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
+import Image from 'next/image';
 import Link from 'next/link';
 import {
   INVICTA_REFUND_POLICY_SECTIONS,
@@ -23,8 +24,19 @@ export default function InvictaRefundPolicyPage() {
       </div>
       <div className="max-w-4xl mx-auto px-4">
         <div className="bg-white rounded-xl shadow-sm p-8 md:p-12">
-          <div className="inline-block px-3 py-1 bg-brand-blue-100 text-brand-blue-700 text-sm font-medium rounded-full mb-4">
-            Invicta
+          <div className="mb-5 flex items-center gap-4">
+            <span className="inline-flex rounded-xl bg-black p-1.5">
+              <Image
+                src="/images/invicta/phoenix-mark.png"
+                alt="Invicta — the golden phoenix"
+                width={793}
+                height={892}
+                className="h-12 w-auto"
+              />
+            </span>
+            <div className="inline-block px-3 py-1 bg-black text-amber-400 text-sm font-bold uppercase tracking-widest rounded-full">
+              Invicta
+            </div>
           </div>
           <h1 className="text-3xl font-bold text-slate-900 mb-2">Invicta Refund Policy</h1>
           <p className="text-slate-500 mb-8">

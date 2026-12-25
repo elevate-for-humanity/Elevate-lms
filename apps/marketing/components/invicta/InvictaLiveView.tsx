@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { VoiceProgressSnapshot } from '@/lib/invicta/voice-narration';
 
 /**
  * Invicta live view (Dec 24, 2026) — watch a job work, Replit-style.
@@ -318,6 +319,7 @@ export function InvictaLiveView({
   runStatus,
   goal,
   feedFetcher,
+  onProgress,
 }: {
   runId: string;
   kind?: 'studio' | 'browser';
@@ -331,6 +333,14 @@ export function InvictaLiveView({
    * this exact view from a recorded run instead of a live job.
    */
   feedFetcher?: (after: number) => Promise<LiveFeed>;
+  /**
+   * Optional progress observer, called after every successful poll
+   * with the run's current step/status snapshot — the same records
+   * this view renders. The Studio's voice controls use it to narrate
+   * milestones from this existing stream (no parallel feed). Read
+   * through a ref, so an unstable callback is safe.
+   */
+  onProgress?: (snapshot: VoiceProgressSnapshot) => void;
 }) {
   const [feed, setFeed] = useState<LiveFeed | null>(null);
   const [events, setEvents] = useState<LiveEvent[]>([]);
@@ -340,6 +350,8 @@ export function InvictaLiveView({
   const cursorRef = useRef(0);
   const feedFetcherRef = useRef(feedFetcher);
   feedFetcherRef.current = feedFetcher;
+  const onProgressRef = useRef(onProgress);
+  onProgressRef.current = onProgress;
   const seenEventsRef = useRef<Set<number>>(new Set());
   const eventsRef = useRef<LiveEvent[]>([]);
   const ledgerRef = useRef<HTMLOListElement | null>(null);
@@ -380,6 +392,18 @@ export function InvictaLiveView({
         setStatus(data.run.status);
         setTerminal(data.terminal);
         setFeedError(false);
+        onProgressRef.current?.({
+          runId,
+          status: data.run.status,
+          terminal: data.terminal,
+          previewUrl: data.run.preview_url,
+          steps: data.steps.map((step) => ({
+            id: step.id,
+            ordinal: step.ordinal,
+            name: step.name,
+            status: step.status,
+          })),
+        });
         if (data.events.length > 0) {
           // Accumulate outside any state updater: updaters must stay
           // pure (React may invoke them twice in dev StrictMode, which

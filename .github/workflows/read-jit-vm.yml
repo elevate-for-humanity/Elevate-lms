@@ -1,0 +1,65 @@
+name: Read one JIT VM
+
+# Read-only evidence pull for one waker VM: does it exist, what does its
+# serial console say about the runner agent, and what did the waker log
+# about its job? Input: the VM name (jit-<lane>-<job_id>).
+
+on:
+  workflow_dispatch:
+    inputs:
+      vm:
+        description: "VM name, e.g. jit-critical-160263980439"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: read-jit-vm
+  cancel-in-progress: false
+
+jobs:
+  read:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+      - name: Instance state
+        run: |
+          VM="${{ inputs.vm }}"
+          gcloud compute instances describe "$VM" --zone=us-central1-a \
+            --format='value(name,status,creationTimestamp,networkInterfaces[0].accessConfigs[0].natIP)' \
+            || echo "VM_NOT_PRESENT"
+      - name: Serial — agent lines
+        run: |
+          VM="${{ inputs.vm }}"
+          gcloud compute instances get-serial-port-output "$VM" \
+            --zone=us-central1-a --port=1 2>/dev/null \
+            | grep -aE 'jit-boot|JIT BOOT|JITCONFIG|jit-runner|Connected to GitHub|Listening for Jobs|Job monitor|Exiting runner' \
+            | tail -30 || echo "NO_AGENT_LINES"
+      - name: Waker log lines for this job
+        run: |
+          VM="${{ inputs.vm }}"
+          JOB="${VM##*-}"
+          echo "job id: $JOB"
+          gcloud logging read \
+            "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"runner-waker\" AND textPayload:\"$JOB\"" \
+            --limit=10 --order=desc \
+            --format='value(timestamp,textPayload)' 2>/dev/null | cut -c1-320 || echo "NO_WAKER_LINES"
+      - name: Address pool now
+        run: |
+          gcloud compute regions describe us-central1 \
+            --format='value(quotas.metric,quotas.limit,quotas.usage)' 2>/dev/null \
+            | tr ';' '\n' | grep -A0 'IN_USE' || true
+          gcloud compute instances list --filter='name~^jit-' \
+            --format='value(name,status,creationTimestamp)' --sort-by='~creationTimestamp' | head -8

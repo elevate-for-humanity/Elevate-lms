@@ -10,6 +10,7 @@ import { buildDefaultSiteConfig, mergeSiteConfig } from '@/lib/tenant/default-si
 import { bridgeLegacyPatchIntoComposition } from '@/lib/tenant/legacy-composition-bridge';
 import { validateSiteConfig, validateHeroBackdropFields } from '@/lib/tenant/site-validation';
 import { findCrossTenantAssets, runPublishQa } from '@/lib/website-builder/publish-qa';
+import { correctLeakedPictures } from '@/lib/website-builder/asset-engine/correction';
 import { isReservedTenantSubdomain } from '@/lib/tenant/middleware-tenant-routing';
 import type { TenantSiteConfig } from '@/lib/tenant/site-types';
 import { getWebsiteBuilderAccess } from '@/lib/apps/website-builder-access';
@@ -98,6 +99,15 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   } catch {
     return NextResponse.json({ error: 'Claim verification service is unavailable; the website was not saved or published.' }, { status: 503 });
   }
+
+  // Picture cure, never a picture block (owner correction, Dec 25,
+  // 2026): a wrong or leaked picture in this build — another site's
+  // upload, another business's photography, the old shared pool — is
+  // substituted in place with the right owned picture (or the platform
+  // brand card), and the cure is logged on the saved config. The save
+  // and the publish proceed; the ownership check below then judges the
+  // corrected build, which no longer references any leaked picture.
+  correctLeakedPictures(merged, { websiteId, ownerUserId: site.user_id || undefined });
 
   // Asset ownership is enforced at selection time, not only at publish
   // (owner order, Dec 25, 2026): a save — draft or publish — that references

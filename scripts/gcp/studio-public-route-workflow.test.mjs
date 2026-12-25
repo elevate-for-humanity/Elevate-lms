@@ -106,7 +106,7 @@ test('edge repair shares the existing runtime queue without cancellation or a se
  }
  assert.doesNotMatch(edgeChild,/release-coordination\.mjs (?:claim-lock|release-lock)|claim-approved-release\.mjs/);
  assert.doesNotMatch(root,/group: google-runtime-us-central1/,'the controller must remain outside its native children\'s runtime queue');
- assert.match(root,/group: google-approved-web-release-controller\n  cancel-in-progress: false\n  queue: max/);
+ assert.match(root,/group: \$\{\{ github\.event_name == 'workflow_run' && 'google-approved-web-ci-handoff' \|\| 'google-approved-web-release-controller' \}\}\n  cancel-in-progress: false\n  queue: max/);
  assert.match(job(root,'schema-admission'),/release-coordination\.mjs claim-lock/);
  assert.match(cleanup,/release-coordination\.mjs release-lock/);
 });
@@ -219,4 +219,16 @@ test('release lock cleanup waits for public route work and independent verificat
  assert.match(cleanup,/if: \$\{\{ always\(\) && github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main' && inputs\.requested_sha == github\.sha \}\}/);
  assert.match(cleanup,/REQUESTED_SHA: .*inputs\.requested_sha/);
  assert.match(cleanup,/node scripts\/gcp\/release-coordination\.mjs release-lock/);
+});
+
+
+test('CI completion callbacks share a separate serialized handoff group and cannot hold the deployment queue',()=>{
+ const expr=root.match(/^  group: \$\{\{ (.+) \}\}$/m)?.[1];
+ assert.ok(expr,'missing event-specific concurrency group');
+ const group=event_name=>runInNewContext(expr,{github:{event_name}},{timeout:100});
+ assert.equal(group('workflow_run'),'google-approved-web-ci-handoff');
+ assert.equal(group('workflow_run'),'google-approved-web-ci-handoff');
+ assert.equal(group('workflow_dispatch'),'google-approved-web-release-controller');
+ assert.notEqual(group('workflow_run'),group('workflow_dispatch'));
+ assert.match(root,/concurrency:\n[\s\S]*?cancel-in-progress: false\n  queue: max\njobs:/);
 });

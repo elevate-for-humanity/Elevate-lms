@@ -17,7 +17,12 @@ permissions:
   contents: read
   actions: write
 concurrency:
-  group: google-approved-web-release-controller
+  # A completed-CI callback is an admission/deduplication check, not a
+  # production deployment. Serialize callbacks with each other so concurrent
+  # callbacks cannot race to dispatch the same candidate, but never let them
+  # consume the production controller's queue. Actual releases keep the
+  # established lock, queue, and non-cancellation behavior.
+  group: ${{ github.event_name == 'workflow_run' && 'google-approved-web-ci-handoff' || 'google-approved-web-release-controller' }}
   cancel-in-progress: false
   queue: max
 jobs:

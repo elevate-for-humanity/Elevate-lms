@@ -199,7 +199,7 @@ async function runLeaf(
         signal: ctx.signal,
       });
       if (spec.validate && !spec.validate(content)) {
-        throw new Error(`Chunk "${spec.id}" returned content that failed validation`);
+        throw new Error(`Chunk "${spec.id}" returned content that failed validation — sample: ${content.slice(0, 240)}`);
       }
       const outcome: ChunkOutcome = { id: spec.id, content, attempts: attempt, resumed: false, maxTokens };
       await ctx.onChunkComplete?.(outcome);

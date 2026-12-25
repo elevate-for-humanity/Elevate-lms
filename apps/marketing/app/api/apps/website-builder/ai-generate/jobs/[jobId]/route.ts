@@ -258,7 +258,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ ...jobStatusBody(job), note: 'Generation is progressing in durable chunks; advance again to continue.' }, { status: 202 });
     }
     logger.error('[website-builder] async PARIS generation failed', error instanceof Error ? error : new Error(String(error)));
-    return failJob('PARIS could not generate a validated website draft. No credits were charged.', 502, { retryable: true });
+    return failJob('PARIS could not generate a validated website draft. No credits were charged.', 502, { retryable: true, diagnostic: (error instanceof Error ? error.message : String(error)).slice(0, 600) });
   }
 
   // ── Identical assembly, validation and commit path as the

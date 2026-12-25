@@ -120,6 +120,45 @@ function parsesAsJsonObject(content: string): boolean {
   }
 }
 
+/**
+ * Normalize a plan chunk's content to {pages, morePages}, tolerating
+ * the envelope variance a small instruct model produces around the
+ * requested shape: the bare pages array at top level, or the plan
+ * object nested one level down under a single wrapper key. Returns
+ * null when no pages array exists in any of those envelopes — that is
+ * a genuine validation failure. (Live evidence, Dec 25, 2026: three
+ * consecutive Paul jobs died at plan-a validation on BOTH attempts
+ * while shell/distill/page chunks passed; the strict single-envelope
+ * check could not distinguish a shape miss from garbage, and the
+ * content itself is not persisted anywhere it can be inspected.)
+ */
+export function planJsonFromContent(content: string): { pages: unknown[]; morePages: boolean } | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(content.replace(/```json?/gi, '').replace(/```/g, '').trim());
+  } catch {
+    return null;
+  }
+  const asPlan = (value: unknown): { pages: unknown[]; morePages: boolean } | null => {
+    if (Array.isArray(value)) return { pages: value, morePages: false };
+    if (!value || typeof value !== 'object') return null;
+    const record = value as Record<string, unknown>;
+    if (Array.isArray(record.pages)) {
+      return { pages: record.pages, morePages: record.morePages === true };
+    }
+    return null;
+  };
+  const direct = asPlan(parsed);
+  if (direct) return direct;
+  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    for (const value of Object.values(parsed as Record<string, unknown>)) {
+      const nested = asPlan(value);
+      if (nested) return nested;
+    }
+  }
+  return null;
+}
+
 function designSummary(input: ChunkedSiteGenerationInput): string {
   const prefs = input.designPreferences;
   return [
@@ -329,10 +368,7 @@ function planChunkSpec(
     // continuation loop in generateSiteChunked, and the split seam
     // below still engages at windows too tight for the group.
     desiredMaxTokens: Math.max(MIN_USEFUL_COMPLETION_TOKENS, 245 * groupSize),
-    validate: (content) => {
-      if (!parsesAsJsonObject(content)) return false;
-      return Array.isArray(cleanJson(content).pages);
-    },
+    validate: (content) => planJsonFromContent(content) !== null,
     messages: [
       systemMessage(),
       {
@@ -474,7 +510,8 @@ export function planPartsFromOutcome(outcome: ChunkOutcome): Record<string, unkn
     return outcome.children.flatMap((child) => planPartsFromOutcome(child));
   }
   if (!outcome.content) return [];
-  return [cleanJson(outcome.content)];
+  const plan = planJsonFromContent(outcome.content);
+  return plan ? [plan as unknown as Record<string, unknown>] : [];
 }
 
 /** Flatten a page chunk outcome (direct or split into section groups)
@@ -550,7 +587,7 @@ export async function generateSiteChunked(
       }
       planAOutcome = { ...planAOutcome, content: JSON.stringify(mergedPlan) };
     }
-    const planA = cleanJson(planAOutcome.content);
+    const planA = planJsonFromContent(planAOutcome.content) ?? { pages: [] as unknown[], morePages: false };
     const pages: SitePagePlan[] = [];
     const seenSlugs = new Set<string>();
     const addPages = (raw: unknown) => {
@@ -574,8 +611,8 @@ export async function generateSiteChunked(
     while (morePages && pages.length < 8 && planPart <= 'd') {
       const outcome = await executeChunk(planChunkSpec(input, planPart, pages), ctx);
       chunks.push(outcome);
-      let partJson: Record<string, unknown> | null = null;
-      if (outcome.content) partJson = cleanJson(outcome.content);
+      let partJson: { pages: unknown[]; morePages: boolean } | Record<string, unknown> | null = null;
+      if (outcome.content) partJson = planJsonFromContent(outcome.content);
       else if (outcome.children?.length) {
         const merged: Record<string, unknown> = { pages: [] as unknown[], morePages: false };
         for (const childJson of planPartsFromOutcome(outcome)) {

@@ -1,8 +1,15 @@
 name: Deploy runner waker
 
-# Deploys services/runner-waker to its Cloud Run service. The waker is
-# infrastructure (see services/runner-waker/README.md): the deploy keeps
-# the existing service account and public, HMAC-gated endpoint.
+# Deploys services/runner-waker to its Cloud Run service using the
+# platform's standard image pattern (docker build on the hosted runner
+# -> push to Artifact Registry -> gcloud run deploy --image), the same
+# pattern as deploy-admin.yml. The previous --source deploy can never
+# pass its front gate with the deploy identity's current grants: it
+# dies on the first Cloud Build call (GET defaultServiceAccount -> 403;
+# the identity holds no cloudbuild.builds.* on the project and cannot
+# self-grant project IAM - proven Dec 25, runs 51834333184 and
+# 51834925968). The deploy keeps the existing service account and the
+# public, HMAC-gated endpoint.
 
 on:
   workflow_dispatch:
@@ -19,7 +26,7 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     environment: production
     steps:
       - uses: actions/checkout@v4
@@ -31,10 +38,23 @@ jobs:
           service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@v3
         with: {skip_install: true}
-      - name: Deploy the waker from source
+      - name: Build the waker image
+        run: |
+          docker build -f services/runner-waker/Dockerfile \
+            -t "elevate-runner-waker:$GITHUB_SHA" services/runner-waker
+      - name: Push the waker image to Artifact Registry
+        run: |
+          IMAGE='us-central1-docker.pkg.dev/elegant-racer-299721/elevate/runner-waker'
+          gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+          docker tag "elevate-runner-waker:$GITHUB_SHA" "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:$GITHUB_SHA"
+          DIGEST="$(gcloud artifacts docker images describe "$IMAGE:$GITHUB_SHA" --project=elegant-racer-299721 --format='value(image_summary.digest)')"
+          echo "IMAGE_REF=$IMAGE@$DIGEST" >> "$GITHUB_ENV"
+          echo "pushed $IMAGE@$DIGEST"
+      - name: Deploy the waker image
         run: |
           gcloud run deploy runner-waker \
-            --source services/runner-waker \
+            --image "$IMAGE_REF" \
             --region=us-central1 \
             --project=elegant-racer-299721 \
             --service-account=runner-waker@elegant-racer-299721.iam.gserviceaccount.com \

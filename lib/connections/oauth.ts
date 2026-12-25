@@ -26,6 +26,7 @@
  */
 
 import { providerDefinition, type ProviderDefinition } from './providers';
+import type { ConnectionSurface } from './redirect';
 import { ConnectionError, type ConnectionProvider, type ExternalIdentity, type ProviderTokens } from './types';
 
 export type ConnectionFetch = (url: string, init: RequestInit) => Promise<Response>;
@@ -37,19 +38,79 @@ export interface ProviderClientConfig {
 
 export type SecretGetter = (key: string) => Promise<string | undefined>;
 
+async function readClientPair(
+  getSecretValue: SecretGetter,
+  clientIdKey: string,
+  clientSecretKey: string,
+): Promise<ProviderClientConfig | null> {
+  const [clientId, clientSecret] = await Promise.all([
+    getSecretValue(clientIdKey),
+    getSecretValue(clientSecretKey),
+  ]);
+  if (!clientId?.trim() || !clientSecret?.trim()) return null;
+  return { clientId: clientId.trim(), clientSecret: clientSecret.trim() };
+}
+
 export async function getProviderClientConfig(
   provider: ConnectionProvider,
   getSecretValue: SecretGetter,
 ): Promise<ProviderClientConfig> {
   const def = providerDefinition(provider);
-  const [clientId, clientSecret] = await Promise.all([
-    getSecretValue(def.clientIdKey),
-    getSecretValue(def.clientSecretKey),
-  ]);
-  if (!clientId?.trim() || !clientSecret?.trim()) {
+  const pair = await readClientPair(getSecretValue, def.clientIdKey, def.clientSecretKey);
+  if (!pair) {
     throw new ConnectionError('CONNECTION_PROVIDER_NOT_CONFIGURED');
   }
-  return { clientId: clientId.trim(), clientSecret: clientSecret.trim() };
+  return pair;
+}
+
+/**
+ * Resolve the OAuth client pair for one connect surface.
+ *
+ * The customer surface prefers its own pair (the apps registered with
+ * the customer callback). Until that pair is entered, the customer flow
+ * falls back to the platform pair: the start flow keeps returning the
+ * platform app's client id with the (correct) customer redirect URI —
+ * exactly the behavior the platform pair already produces live — and
+ * the provider still enforces its own registered callback at
+ * authorization time, so the fallback can never complete a connect
+ * against the wrong app or mix halves across surfaces (a pair is only
+ * ever used whole). The Admin surface never reads the customer keys.
+ */
+export async function getProviderClientConfigForSurface(
+  provider: ConnectionProvider,
+  surface: ConnectionSurface,
+  getSecretValue: SecretGetter,
+): Promise<ProviderClientConfig> {
+  if (surface === 'customer') {
+    const def = providerDefinition(provider);
+    const customerPair = await readClientPair(
+      getSecretValue,
+      def.customerClientIdKey,
+      def.customerClientSecretKey,
+    );
+    if (customerPair) return customerPair;
+  }
+  return getProviderClientConfig(provider, getSecretValue);
+}
+
+/**
+ * Whether a surface can honestly offer a connect: the surface's OWN
+ * pair must be entered. No fallback — a customer surface backed only by
+ * the platform pair reports not-configured, because that pair's apps
+ * are registered against the Admin callback and cannot complete a
+ * customer connect.
+ */
+export async function isProviderConfiguredForSurface(
+  provider: ConnectionProvider,
+  surface: ConnectionSurface,
+  getSecretValue: SecretGetter,
+): Promise<boolean> {
+  const def = providerDefinition(provider);
+  const pair =
+    surface === 'customer'
+      ? await readClientPair(getSecretValue, def.customerClientIdKey, def.customerClientSecretKey)
+      : await readClientPair(getSecretValue, def.clientIdKey, def.clientSecretKey);
+  return pair !== null;
 }
 
 export function buildAuthorizeUrl(

@@ -166,7 +166,7 @@ async function workspaceStatus(url,key,request){
 }
 
 export async function repairStudioPublicRoute({env=process.env,run=google,runGit=git,request=fetch,
- admit=requireApprovedStudioRelease,wait=pause}={}){
+ admit=requireApprovedStudioRelease,wait=pause,now=Date.now,reportProgress=()=>{}}={}){
  const caller='elevate-for-humanity/Elevate-lms/.github/workflows/release-approved-google-web.yml@refs/heads/main';
  if(env.GITHUB_WORKFLOW_REF!==caller||env.STUDIO_CANDIDATE_ONLY!=='false')throw safe('NATIVE_CONTROLLER_REQUIRED');
  const command=(program,args)=>program==='git'?runGit(args):run(args);
@@ -282,12 +282,38 @@ export async function repairStudioPublicRoute({env=process.env,run=google,runGit
     if(!isDeepStrictEqual(observed.pathMatchers,patch.pathMatchers)||!isDeepStrictEqual(observed.hostRules,currentMap.hostRules))throw safe('WRITE_OUTCOME_UNCERTAIN');
    }
   }
-  let publicHealth,lastError;
-  for(let attempt=0;attempt<24;attempt++){
+  // A completed Compute operation is control-plane evidence, not proof
+  // Google's distributed HTTPS proxies have observed the new URL map.
+  // On Dec 25 the prior run rolled back while the new backend logged no
+  // health requests; DNS/frontend and canonical Cloud Run were healthy.
+  // Wait a bounded propagation window only for retryable edge failures.
+  // Never lengthen an authorization/identity/storage failure or bypass
+  // the independent public workspace and exact runtime checks.
+  const assertRouteReadback=async()=>{
+   const observed=inspectStudioHostRoute(await readMap());
+   if(!observed.migrated)throw safe('CUTOVER_ROUTE_NOT_VISIBLE');
+   if(previousMatcher&&!isDeepStrictEqual(observed.matcher,{...previousMatcher,defaultService:refRoot+'/'+backendPath}))
+    throw safe('CONCURRENT_ROUTE_CHANGE');
+  };
+  await assertRouteReadback();
+  const started=now(),deadline=started+8*60*1000;
+  let publicHealth,lastError,publicChecks=0;
+  for(let attempt=0;attempt<49&&now()<=deadline;attempt++){
+   if(attempt>0&&attempt%6===0){
+    await assertRouteReadback();
+    if(!isDeepStrictEqual(readServingBrowser(command),serving))throw safe('SERVING_RUNTIME_CHANGED');
+    await health(serving.url,request,serving.sha);
+    reportProgress({phase:'studio-edge-propagation',attempt,elapsedMs:now()-started,status:lastError?.message});
+   }
+   publicChecks++;
    try{publicHealth=await health('https://'+host,request,serving.sha);break;}
-   catch(error){lastError=error;if(attempt<23)await wait(5000);}
+   catch(error){
+    lastError=error;
+    if(!/^STUDIO_PUBLIC_ROUTE_HEALTH_(?:UNREACHABLE|HTTP_(?:502|503|504))$/.test(error?.message||''))throw error;
+    if(attempt<48&&now()<deadline)await wait(Math.min(10000,deadline-now()));
+   }
   }
-  if(!publicHealth)throw lastError;
+  if(!publicHealth)throw lastError||safe('HEALTH_PROPAGATION_TIMEOUT');
   await workspaceStatus('https://'+host,key,request);
   if(!isDeepStrictEqual(readServingBrowser(command),serving))throw safe('SERVING_RUNTIME_CHANGED');
   const afterHealth=await health(serving.url,request,serving.sha);
@@ -305,6 +331,7 @@ export async function repairStudioPublicRoute({env=process.env,run=google,runGit
   inspectBackend(await api(backendPath),{serverless:true,scheme});
   return {...report,routeChanged:writeAttempted,writeAcknowledged:writeConfirmed,publicBrowserReady:true,
    publicRuntimeMatches:true,persistentStorage:true,anonymousWorkspaceDenied:true,authorizedWorkspace:true,
+   publicChecks,propagationElapsedMs:now()-started,
    browserProcessPreserved:true,activeSessionsAfter:afterHealth.activeSessions,legacyVmAndDisksPreserved:Boolean(previousVm),
    backend:backendName,networkEndpointGroup:negName};
  }catch(error){
@@ -329,7 +356,7 @@ export async function repairStudioPublicRoute({env=process.env,run=google,runGit
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- repairStudioPublicRoute().then(result=>console.log(JSON.stringify(result))).catch(error=>{
+ repairStudioPublicRoute({reportProgress:result=>console.log(JSON.stringify(result))}).then(result=>console.log(JSON.stringify(result))).catch(error=>{
   console.error(/^(?:STUDIO|LMS|RELEASE)_[A-Z0-9_]+$/.test(error?.message||'')?error.message:'STUDIO_PUBLIC_ROUTE_REPAIR_FAILED');
   process.exitCode=1;
  });

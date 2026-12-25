@@ -317,3 +317,40 @@ test('group replacement during route preparation stops before patch',async()=>{
  await assert.rejects(repairStudioPublicRoute(f.options),/LEGACY_GROUP_CHANGED/);
  assert.equal(f.writes.filter(x=>x.method==='PATCH').length,0);
 });
+
+test('waits beyond the former short edge propagation window without a second write',async()=>{
+ const f=fixture();let elapsed=0;const progress=[];
+ f.recoverAfter=30;
+ f.options.now=()=>elapsed;
+ f.options.wait=async ms=>{elapsed+=ms;};
+ f.options.reportProgress=value=>progress.push(value);
+ const result=await execute(f);
+ assert.equal(result.publicRuntimeMatches,true);assert.ok(result.publicChecks>24);
+ assert.ok(result.propagationElapsedMs>=240000);
+ assert.equal(f.writes.filter(w=>w.method==='PATCH').length,1);
+ assert.ok(progress.length>=4);assert.ok(progress.every(row=>row.status==='STUDIO_PUBLIC_ROUTE_HEALTH_HTTP_503'));
+});
+
+test('persistent 503 rolls back after a bounded propagation window',async()=>{
+ const f=fixture();let elapsed=0;f.publicFailure=true;
+ f.options.now=()=>elapsed;f.options.wait=async ms=>{elapsed+=ms;};
+ await assert.rejects(execute(f),/HEALTH_HTTP_503/);
+ assert.equal(elapsed,480000);
+ assert.equal(f.writes.filter(w=>w.method==='PATCH').length,2);
+ assert.equal(f.map.pathMatchers[1].defaultService,ref+'/'+oldBackend);
+});
+
+test('an exact identity mismatch is not retried as propagation',async()=>{
+ const f=fixture();let waited=0;f.publicHealthDelta={commit:'f'.repeat(40)};
+ f.options.wait=async ms=>{waited+=ms;};
+ await assert.rejects(execute(f),/HEALTH_IDENTITY_OR_STORAGE_UNVERIFIED/);
+ assert.equal(waited,0);
+ assert.equal(f.writes.filter(w=>w.method==='PATCH').length,2);
+});
+
+test('never waits through a changed public route or replaces another owner',async()=>{
+ const f=fixture();f.publicFailure=true;
+ f.afterPatch=()=>{f.map.pathMatchers[1].defaultService=ref+'/'+oldBackend;};
+ await assert.rejects(execute(f),/CUTOVER_ROUTE_NOT_VISIBLE/);
+ assert.equal(f.writes.filter(w=>w.method==='PATCH').length,1);
+});

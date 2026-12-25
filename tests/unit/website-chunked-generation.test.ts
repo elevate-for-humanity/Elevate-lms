@@ -13,6 +13,7 @@ import type { ChunkTurnInput } from '@/lib/ai/chunked-generation';
 import {
   buildPageChunkSpec,
   generateSiteChunked,
+  planJsonFromContent,
   sectionsFromOutcome,
   type SitePagePlan,
 } from '@/lib/website-builder/chunked-site-generation';
@@ -424,5 +425,39 @@ describe('chunked website generation — Paul kit shape', () => {
     for (const call of calls) {
       expect(call.maxTokens).toBeLessThanOrEqual(chunkFitTokens(call.messages, 165_000));
     }
+  });
+});
+
+describe('planJsonFromContent — tolerant plan envelope', () => {
+  it('accepts the canonical {pages, morePages} object', () => {
+    expect(planJsonFromContent('{"pages":[{"id":"home"}],"morePages":true}')).toEqual({
+      pages: [{ id: 'home' }],
+      morePages: true,
+    });
+  });
+
+  it('accepts a bare pages array at top level', () => {
+    expect(planJsonFromContent('[{"id":"home"}]')).toEqual({ pages: [{ id: 'home' }], morePages: false });
+  });
+
+  it('accepts the plan nested one level under a wrapper key', () => {
+    expect(planJsonFromContent('{"plan":{"pages":[{"id":"home"}],"morePages":false}}')).toEqual({
+      pages: [{ id: 'home' }],
+      morePages: false,
+    });
+  });
+
+  it('accepts a fenced JSON block', () => {
+    expect(planJsonFromContent('```json\n{"pages":[],"morePages":false}\n```')).toEqual({
+      pages: [],
+      morePages: false,
+    });
+  });
+
+  it('rejects truncated JSON, prose, and objects without a pages array', () => {
+    expect(planJsonFromContent('{"pages":[{"id":"home","seo":{"title":"Paul')).toBeNull();
+    expect(planJsonFromContent('Here is the plan you asked for.')).toBeNull();
+    expect(planJsonFromContent('{"sections":[]}')).toBeNull();
+    expect(planJsonFromContent('42')).toBeNull();
   });
 });

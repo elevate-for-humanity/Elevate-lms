@@ -6,6 +6,7 @@ import type { Workbook, WorkbookSection, WorkbookResponse } from './digital-work
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { isGeneratedCourseAssessmentLesson } from '@/lib/ultimate-course-builder/release/course-assessment-lesson.mjs';
 import { BOOKKEEPING_COURSE_ID, BOOKKEEPING_WORKBOOK_SLUG } from './bookkeeping-workbook-contract';
+import { logger } from '@/lib/logger';
 import {
   MANUFACTURING_COURSE_ID,
   MANUFACTURING_WORKBOOK_SLUG,
@@ -101,7 +102,19 @@ export async function loadLessonWorkbook(
     )
     .eq('is_active', true)
     .maybeSingle();
-  if (book.error || !book.data) throw new Error('Matching workbook could not be loaded.');
+  if (book.error || !book.data) {
+    // A designated course workbook that is missing or deactivated silently
+    // removes the workbook from every lesson of the course (the lesson page
+    // catches this throw and renders without it). Log it loudly so the
+    // breakage is visible in server logs instead of a silently empty panel.
+    logger.error(
+      'Designated lesson workbook unavailable:',
+      new Error(
+        `courseId=${courseId} lessonId=${lessonId} dbError=${book.error?.message ?? 'no active workbook row'}`,
+      ),
+    );
+    throw new Error('Matching workbook could not be loaded.');
+  }
   let sectionQuery = db
     .from('digital_workbook_sections')
     .select('id,workbook_id,section_number,title,unit,pdf_page,prompts,lesson_id')

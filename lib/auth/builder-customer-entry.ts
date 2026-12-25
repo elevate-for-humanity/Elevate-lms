@@ -14,6 +14,11 @@ export function builderCustomerEntry(destination: string) {
     if (target.origin === new URL(siteUrls.site).origin && target.pathname === '/apps/course-builder') {
       return { name: 'Course Builder', destination: target.toString() };
     }
+    if (target.origin === new URL(siteUrls.site).origin &&
+        (target.pathname === '/apps/invicta/studio' || target.pathname.startsWith('/apps/invicta/studio/') ||
+          target.pathname === '/apps/invicta/start-trial')) {
+      return { name: 'Invicta', destination: target.toString() };
+    }
     // Course Builder's public product is available; its Admin editor is not a customer portal.
     if (target.pathname === '/store/course-builder') {
       return { name: 'Course Builder', destination: 'https://store.elevateforhumanity.org' + target.pathname + target.search + target.hash };

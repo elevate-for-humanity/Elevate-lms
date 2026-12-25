@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Image from 'next/image';
 import { InvictaStudioApp } from '@/apps/marketing/app/apps/invicta/studio/InvictaStudioApp';
 import { InvictaChat } from './InvictaChat';
 import { InvictaLibrary } from './InvictaLibrary';
@@ -92,14 +93,33 @@ export function InvictaHubApp({
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col px-4 py-6 sm:py-10">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-neutral-500">Invicta Studio</p>
-          <p className="mt-1 text-sm text-neutral-500">{userEmail}</p>
+      <header className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3">
+          <Image
+            src="/images/invicta/invicta-logo-full.jpg"
+            alt="Invicta — the golden phoenix"
+            width={1024}
+            height={1024}
+            className="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-amber-500/40"
+          />
+          <div className="min-w-0">
+            <p className="text-sm font-black uppercase tracking-[0.2em] text-amber-700">Invicta Studio</p>
+            <p className="truncate text-sm text-neutral-500">{userEmail}</p>
+          </div>
         </div>
-        <div className="rounded-xl border border-neutral-200 px-4 py-3 text-right">
-          <p className="text-xs uppercase tracking-wide text-neutral-500">Credit balance</p>
-          <p className="text-2xl font-bold text-neutral-900">{creditBalance ?? '—'}</p>
+        <div className="flex shrink-0 items-center gap-3">
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-right">
+            <p className="text-xs uppercase tracking-wide text-neutral-500">Credit balance</p>
+            <p className="text-2xl font-bold leading-tight text-neutral-900">{creditBalance ?? '—'}</p>
+          </div>
+          <form action="/api/auth/signout" method="post">
+            <button
+              type="submit"
+              className="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-semibold text-neutral-700 transition hover:border-neutral-400 hover:text-neutral-900"
+            >
+              Sign out
+            </button>
+          </form>
         </div>
       </header>
 

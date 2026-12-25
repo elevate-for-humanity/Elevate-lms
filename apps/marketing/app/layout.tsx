@@ -41,7 +41,7 @@ import {
 } from '@/lib/seo/marketing-organization-schema';
 
 const siteUrl = MARKETING_SITE_URL;
-const shareImageUrl = `${siteUrl}/images/partners/salon-saloon/team-sign.webp`;
+const shareImageUrl = `${siteUrl}/images/og-default.jpg`;
 
 export const metadata: Metadata = {
   title: {

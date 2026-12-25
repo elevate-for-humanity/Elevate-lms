@@ -21,6 +21,8 @@ import { getWebsiteBuilderAccess } from '@/lib/apps/website-builder-access';
 import { applyWebsiteDesign, interviewWebsiteDesign, readWebsiteDesign, websiteCatalog } from '@/lib/website-builder/design-choices';
 import { buildLicensedAssetProjectPolicy } from '@/lib/media/licensed-asset-policy';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { resolveBrandKit, runAssetEngine } from '@/lib/website-builder/asset-engine';
+import { createAssetEngineDeps } from '@/lib/website-builder/asset-engine/server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -107,6 +109,32 @@ async function _POST(request: NextRequest, signal: AbortSignal) {
   const industry = safeString(answers.industry, '', 500);
   const contactEmail = safeString(user.email, '', 240);
   const structuredBrief = JSON.stringify({ websiteFor: siteOwnerType, ...answers, designPreferences, ...(designDirection ? { designDirection } : {}) }, null, 2).slice(0, 24000);
+
+  // Brand kit, required (builder asset engine, Dec 25, 2026): no build
+  // starts without the business's own brand kit in force. An explicit
+  // kit, the branding of the site being regenerated, or a deliberate
+  // design choice supplies it; anything else is the build asking for
+  // the brand — never a silent default palette. Resolved before any
+  // credit moves, so a kit-less request is never charged.
+  const kitResolution = resolveBrandKit({
+    businessName,
+    explicitKit: body.brandKit,
+    answers,
+    designChosen: Boolean(body.designPreferences),
+    designPreferences,
+    designDirection,
+    existingConfig: (reusable?.site_config as TenantSiteConfig | null) || null,
+  });
+  if (!kitResolution.ok) {
+    return NextResponse.json(
+      {
+        error: 'BRAND_KIT_REQUIRED',
+        message: 'This build needs your brand before it starts: choose a design direction, or provide your brand colors. The builder never invents a palette for a business.',
+        missing: kitResolution.missing,
+      },
+      { status: 422 },
+    );
+  }
 
   const fallback = buildDefaultSiteConfig({ organizationName: businessName, industry, contactEmail: contactEmail || undefined });
   let config: TenantSiteConfig = fallback;
@@ -200,6 +228,25 @@ async function _POST(request: NextRequest, signal: AbortSignal) {
   }
 
   config = applyWebsiteDesign(config, designPreferences);
+  // Asset engine: the kit goes in force over whatever branding the
+  // generator proposed, every section is dressed from the layout
+  // library, and every picture is resolved through the pipeline (own
+  // photos → owned library → licensed → brand artwork) with its
+  // provenance recorded for the publish gate.
+  try {
+    const engineDeps = await createAssetEngineDeps({
+      userId: user.id,
+      websiteId: reusable?.id || null,
+      allowPlatformPeople: /elevate for humanity/i.test(structuredBrief),
+    });
+    config = (await runAssetEngine(config, kitResolution.kit, engineDeps)).config;
+  } catch (error) {
+    logger.error('[website-builder] asset engine failed', error instanceof Error ? error : new Error(String(error)));
+    return NextResponse.json(
+      { error: 'The asset engine could not dress this draft (brand kit, layouts, pictures). No credits were charged.', retryable: true },
+      { status: 502 },
+    );
+  }
   config.products = websiteCatalog(config);
   const validation = validateSiteConfig(config);
   if (!validation.valid) {

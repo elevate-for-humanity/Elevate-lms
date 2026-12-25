@@ -37,6 +37,10 @@ export const containerBuildPolicy = Object.freeze({
     memoryControl: 'services/llm-cpu-worker/entrypoint.sh',
     savingControl: 'services/llm-cpu-worker/finalize_model.py',
     recoveryControl: 'services/llm-cpu-worker/README.md' },
+  'runner-waker': { dockerfile: 'services/runner-waker/Dockerfile', family: 'python-service',
+    memoryControl: 'services/runner-waker/main.py',
+    savingControl: 'services/runner-waker/main.py',
+    recoveryControl: 'services/runner-waker/README.md' },
   'media-gpu-worker': { dockerfile: 'services/media-gpu-worker/Dockerfile', family: 'gpu-media',
     memoryControl: 'services/media-gpu-worker/worker.py',
     savingControl: 'lib/storage/elevate-media-storage.ts',
@@ -46,7 +50,7 @@ export const containerBuildPolicy = Object.freeze({
 // These are reviewed source references, not claims of live backup/load-test
 // acceptance. Admission prevents future images silently omitting these concerns.
 export function validateContainerProfiles(profiles, exists) {
-  const families = new Set(['next-web', 'native-course-worker', 'chromium-browser', 'gpu-llm', 'gpu-media', 'cpu-llm']);
+  const families = new Set(['next-web', 'native-course-worker', 'chromium-browser', 'gpu-llm', 'gpu-media', 'cpu-llm', 'python-service']);
   for (const [name, profile] of Object.entries(profiles)) {
     if (!families.has(profile.family)) throw new Error(`${name}: unknown workload family`);
     for (const field of ['dockerfile', 'memoryControl', 'savingControl', 'recoveryControl']) {

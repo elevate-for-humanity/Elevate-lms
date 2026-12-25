@@ -1,0 +1,60 @@
+name: Diagnose runner waker
+
+# Read-only GCP-side diagnosis of the JIT runner lane: is the runner-waker
+# function alive, are JIT VMs being created, and is a quota blocking inserts?
+# Prints state and counts only — never secret values or the wake URL.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: diagnose-runner-waker
+  cancel-in-progress: false
+
+jobs:
+  diagnose:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+      - name: Function and service state
+        run: |
+          gcloud functions describe runner-waker --gen2 --region=us-central1 \
+            --format='value(state,updateTime,serviceConfig.serviceAccountEmail,serviceConfig.availableMemory)' || echo "FUNCTION_DESCRIBE_FAILED"
+          gcloud run services describe runner-waker --region=us-central1 \
+            --format='value(status.conditions[0].status,status.conditions[0].type,status.latestReadyRevisionName)' || echo "RUN_DESCRIBE_FAILED"
+      - name: JIT instance inventory
+        run: |
+          echo "total jit instances:"
+          gcloud compute instances list --filter='name~^jit-' --format='value(name)' | wc -l
+          echo "newest jit instances (name status created):"
+          gcloud compute instances list --filter='name~^jit-' \
+            --format='table(name,status,creationTimestamp)' --sort-by='~creationTimestamp' --limit=8 || true
+      - name: Regional quotas (instances and CPUs)
+        run: |
+          gcloud compute regions describe us-central1 \
+            --format='table(quotas.metric,quotas.limit,quotas.usage)' 2>/dev/null \
+            | grep -E 'INSTANCES|CPUS|ADDRESSES' || echo "QUOTA_READ_FAILED"
+      - name: Recent waker log entries
+        run: |
+          gcloud logging read \
+            'resource.type="cloud_run_revision" AND resource.labels.service_name="runner-waker"' \
+            --limit=25 --order=desc \
+            --format='table(timestamp,severity,resource.labels.revision_name)' || echo "LOG_READ_FAILED"
+          echo "--- recent error payloads (first 200 chars each) ---"
+          gcloud logging read \
+            'resource.type="cloud_run_revision" AND resource.labels.service_name="runner-waker" AND severity>=ERROR' \
+            --limit=10 --order=desc \
+            --format='value(textPayload)' | cut -c1-200 || true

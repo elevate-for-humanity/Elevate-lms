@@ -74,3 +74,16 @@ jobs:
         run: |
           gcloud compute instances get-serial-port-output jit-critical-160142662657 \
             --zone=us-central1-a --port=1 2>/dev/null | tail -30 || echo "SERIAL_READ_FAILED"
+      - name: Insert operations and template state
+        run: |
+          echo "--- template ---"
+          gcloud compute instance-templates describe elevate-runner-jit \
+            --format='value(name,creationTimestamp)' || echo "TEMPLATE_DESCRIBE_FAILED"
+          echo "--- newest zone operations (insert/delete) ---"
+          gcloud compute operations list \
+            --filter='zone:(us-central1-a) AND operationType:(insert delete)' \
+            --sort-by='~startTime' --limit=10 \
+            --format='table(operationType,status,startTime,error.errors[0].code,error.errors[0].message,targetLink.basename())' || echo "OPS_LIST_FAILED"
+          echo "--- boot-window serial lines mentioning the runner agent ---"
+          gcloud compute instances get-serial-port-output jit-critical-160142662657 \
+            --zone=us-central1-a --port=1 2>/dev/null | grep -iE 'jit|runner|actions' | head -25 || echo "NO_RUNNER_LINES"

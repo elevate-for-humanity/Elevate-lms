@@ -401,8 +401,10 @@ export async function resolveSitePictures(
   const home = (result.pages || []).find((page) => page.slug === '/');
   const homeHero = home?.sections.find((section) => section.type === 'hero' && section.visible !== false);
   const heroUrl = text(homeHero?.content?.image);
-  if (heroUrl && !text(result.homepage?.heroImage)) {
-    result.homepage = { ...(result.homepage || {}), heroImage: heroUrl, heroImageAlt: text(homeHero?.content?.imageAlt) };
+  if (heroUrl && result.homepage && !text(result.homepage.heroImage)) {
+    // Preserve required homepage content; never manufacture a partial homepage
+    // object for a malformed legacy draft just to assign a share image.
+    result.homepage = { ...result.homepage, heroImage: heroUrl, heroImageAlt: text(homeHero?.content?.imageAlt) };
     const heroEntry = ledger.find((entry) => entry.url === heroUrl && entry.placement === 'hero');
     if (heroEntry) ledger.push({ ...heroEntry, placement: 'share' });
   }

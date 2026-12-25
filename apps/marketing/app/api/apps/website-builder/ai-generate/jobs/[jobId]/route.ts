@@ -228,7 +228,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     designDirection,
     existingConfig: (reusable?.site_config as TenantSiteConfig | null) || null,
   });
-  if (!kitResolution.ok) {
+  if (kitResolution.ok === false) {
     return failJob('This build needs your brand before it starts: choose a design direction, or provide your brand colors. The builder never invents a palette for a business.', 422, { code: 'BRAND_KIT_REQUIRED', missing: kitResolution.missing });
   }
 

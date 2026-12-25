@@ -125,7 +125,7 @@ async function _POST(request: NextRequest, signal: AbortSignal) {
     designDirection,
     existingConfig: (reusable?.site_config as TenantSiteConfig | null) || null,
   });
-  if (!kitResolution.ok) {
+  if (kitResolution.ok === false) {
     return NextResponse.json(
       {
         error: 'BRAND_KIT_REQUIRED',

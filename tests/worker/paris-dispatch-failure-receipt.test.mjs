@@ -21,7 +21,7 @@ test('unconfirmed dispatch is recorded without clearing retry attempts',()=>{
 test('failure receipt accepts signed workflow authority, not anonymous requests',()=>{
  assert.match(endpoint,/if\(body.phase==='dispatch-failure'\)/);
  assert.match(endpoint,/withWorkflowGitHubToken\(token/);
- assert.match(endpoint,/reportParisDispatchFailure\(body.repairId\)/);
+ assert.match(endpoint,/reportParisDispatchFailure\(body\.repairId,body\.revision\)/);
 });
 
 test('monitor records one failed dispatch receipt using its configured timeout and never replays an ambiguous POST',()=>{
@@ -29,9 +29,9 @@ test('monitor records one failed dispatch receipt using its configured timeout a
   health:{ready:true,agenticExecutorReady:true,commit:'a'.repeat(40)},
   dispatch_required:true,dispatch_error:true,
  });
- assert.equal(result.failure,'CalledProcessError');
+ assert.equal(result.failure,'HTTPError');
  assert.equal(result.dispatches.length,1);
  assert.deepEqual(result.phases,['auth-diagnostic','tick','dispatch-failure']);
  assert.equal(result.timeouts.at(-1),17);
- assert.ok(result.dispatches[0].includes('inputs[repair_id]=fixture-repair'));
+ assert.ok(result.dispatches[0].includes('"repair_id": "fixture-repair"'));
 });

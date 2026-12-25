@@ -31,9 +31,13 @@ test('PARIS main pushes that update model, planner or recovery migrations trigge
 
 test('PARIS monitor retains signed workflow scope and deferral visibility without failing the run',()=>{
  assert.match(monitor,/github\.ref == 'refs\/heads\/main'/);
- assert.match(monitor,/recovery_blocked=admin_source/);
+ // The source-compatibility fence was removed by owner directive
+ // (Dec 25, 2026): the monitor must never stand down over which
+ // commit the deployed Admin serves.
+ assert.doesNotMatch(monitor,/recovery_blocked=admin_source/);
+ assert.doesNotMatch(monitor,/deferred until compatible Admin control-plane source/);
  assert.match(monitor,/recovery_blocked=admin_capability/);
- // A deployment-compatibility deferral is an expected safety stand-down: it
+ // A capability deferral is an expected safety stand-down: it
  // stays fully visible (workflow notice + step summary naming the blocker)
  // but must not be reported as an unsuccessful monitor or fail the run.
  assert.match(monitor,/::notice::PARIS recovery did not execute:/);

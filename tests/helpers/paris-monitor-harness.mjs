@@ -14,8 +14,15 @@ const harness=String.raw`
 import contextlib,io,json,os,sys,tempfile,urllib.request,urllib.error,subprocess
 from unittest.mock import patch
 case=json.load(sys.stdin); urls=[]; phases=[]; dispatches=[]; timeouts=[]; failure=None
+class Resp(io.BytesIO):
+ def __init__(self,payload,status=200):
+  super().__init__(payload); self.status=status
 def respond(req,timeout=None):
  url=req.full_url; urls.append(url); timeouts.append(timeout)
+ if url.endswith('/actions/workflows/paris-code-repair.yml/dispatches'):
+  dispatches.append(req.data.decode())
+  if case.get('dispatch_error'): raise urllib.error.HTTPError(url,500,'Dispatch Error',{},None)
+  return Resp(b'',204)
  if url.endswith('/api/ready'): data=case['health']
  elif '/compare/' in url: data=case.get('comparison',{})
  elif '/actions/runs?' in url:
@@ -42,7 +49,7 @@ def respond(req,timeout=None):
   if phase=='auth-diagnostic':
    data={'workflowAuthorization':'temporary-job-v1','diagnosticVersion':2,'plannerContinuation':'durable-turn-v1',
     'repository':{'ok':True},'contents':{'ok':True},'workflow':{'ok':True}}
-  elif phase=='tick': data={'dispatchRequired':case.get('dispatch_required',False),'repairId':'fixture-repair'}
+  elif phase=='tick': data={'dispatchRequired':case.get('dispatch_required',False),'repairId':'fixture-repair','revision':6}
   elif phase=='dispatch-failure': data={'recorded':True}
   else: raise AssertionError('Unexpected phase: '+phase)
  else: raise AssertionError('Unexpected HTTP request: '+url)

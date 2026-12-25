@@ -81,6 +81,46 @@ describe('connected accounts — surface wiring contract', () => {
     expect(exchangeAt).toBeGreaterThan(verifyAt);
   });
 
+  it('each provider defines a separate customer-surface credential pair', () => {
+    const providers = read('lib/connections/providers.ts');
+    for (const key of [
+      'INVICTA_GITHUB_OAUTH_CLIENT_ID',
+      'INVICTA_GITHUB_OAUTH_CLIENT_SECRET',
+      'INVICTA_SUPABASE_OAUTH_CLIENT_ID',
+      'INVICTA_SUPABASE_OAUTH_CLIENT_SECRET',
+    ]) {
+      expect(providers).toContain(key);
+    }
+  });
+
+  it('the service resolves credentials and configured state per surface', () => {
+    const service = read('lib/connections/service.ts');
+    expect(service).toContain('getProviderClientConfigForSurface');
+    expect(service).toContain('isProviderConfiguredForSurface');
+    expect(service).toContain('connectionSurface(input.callbackPath)');
+  });
+
+  it('the customer account and disconnect routes read the customer surface', () => {
+    expect(read('apps/marketing/app/api/apps/invicta/account/route.ts')).toContain(
+      "listConnectionSurface(user.id, 'customer')",
+    );
+    expect(
+      read('apps/marketing/app/api/apps/invicta/connections/[provider]/disconnect/route.ts'),
+    ).toContain("listConnectionSurface(user.id, 'customer')");
+  });
+
+  it('the Environment Manager exposes the customer-surface pairs', () => {
+    const envManager = read('apps/admin/app/integrations/env-manager/EnvManagerClient.tsx');
+    for (const key of [
+      'INVICTA_GITHUB_OAUTH_CLIENT_ID',
+      'INVICTA_GITHUB_OAUTH_CLIENT_SECRET',
+      'INVICTA_SUPABASE_OAUTH_CLIENT_ID',
+      'INVICTA_SUPABASE_OAUTH_CLIENT_SECRET',
+    ]) {
+      expect(envManager).toContain(key);
+    }
+  });
+
   it('the registry source never writes a token value into a row payload', () => {
     const registry = read('lib/connections/registry.ts');
     expect(registry).not.toMatch(/access_token|refresh_token:/);

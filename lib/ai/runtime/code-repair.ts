@@ -458,6 +458,28 @@ export async function prepareParisRepair(id:string,runId:number){
   snapshot=admission.data;
   admitted=true;
  }
+ // A refusal raised before the claim (lease, stale, claim contention)
+ // by the run that ALREADY owns this repair is that repair's failure,
+ // and it must be recorded on the row like any engine failure. Before
+ // this, the pre-claim throws bypassed recordOwnedParisPrepareFailure
+ // entirely: run 51799345305's continuation died with PARIS_STALE_RUN
+ // and the row kept status 'patching' with error_code NULL — a corpse
+ // filed as live work, invisible to every downstream guardian. A
+ // refusal against a row bound to a DIFFERENT run records nothing:
+ // that run is superseded, and its noise must not clobber the owner.
+ const recordOwnedPrepareRefusal=async(error:unknown)=>{
+  try{
+   const {data:current,error:readError}=await db.from('paris_code_repairs')
+    .select('id,ledger_revision,workflow_run_id,status').eq('id',id).maybeSingle();
+   if(readError||!current||current.workflow_run_id!==runId||current.status!=='patching')return;
+   const rawMessage=String(error instanceof Error?error.message:error);
+   await recordOwnedParisPrepareFailure(db,{id,runId,revision:current.ledger_revision,
+    errorCode:namespacedParisRepairErrorCode(error),rawMessage});
+  }catch{/* Recording must never mask the original refusal. */}
+ };
+ let claimed:any;
+ let row:any=null;
+ try{
  requireLease(snapshot);
  // An admission created in this call for this verified run has no
  // earlier dispatch to be stale against; the stale-run check keeps
@@ -474,10 +496,11 @@ export async function prepareParisRepair(id:string,runId:number){
  // the run; claimed runs of either origin are now recognized the
  // same way.)
  if(!admitted&&snapshot.workflow_run_id!==runId&&!(Date.parse(run.created_at)>=Math.floor(Date.parse(snapshot.dispatched_at)/1000)*1000))throw Error('PARIS_STALE_RUN');
- const {data:row,error}=await db.from('paris_code_repairs').update({
+ const claimResult=await db.from('paris_code_repairs').update({
   transition_guard:{...executionGuard(snapshot,'worker'),claim:runId},status:'patching',workflow_run_id:runId,updated_at:new Date().toISOString()}).eq('id',id).eq('status','dispatched').is('workflow_run_id',null).eq('ledger_revision',snapshot.ledger_revision).select('*').maybeSingle();
- if(error)throw await activeSetConflictError(db,error,snapshot);
- let claimed=row;
+ if(claimResult.error)throw await activeSetConflictError(db,claimResult.error,snapshot);
+ row=claimResult.data;
+ claimed=row;
  if(!claimed){
   const existing=await db.from('paris_code_repairs').select('*').eq('id',id).eq('workflow_run_id',runId).eq('status','patching').maybeSingle();
   if(existing.error)throw existing.error;
@@ -485,6 +508,10 @@ export async function prepareParisRepair(id:string,runId:number){
  }
  if(!claimed)throw Error('REPAIR_ALREADY_CLAIMED');
  requireLease(claimed);
+ }catch(error){
+  await recordOwnedPrepareRefusal(error);
+  throw error;
+ }
  let deferredInference:Error|undefined;
  try{
   // Queue admission is historical evidence, not continuing write authority.

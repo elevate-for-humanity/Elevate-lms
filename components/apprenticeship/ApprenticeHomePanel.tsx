@@ -6,6 +6,8 @@ import {
   APPRENTICE_POLICY_VERSION,
 } from '@/lib/apprenticeship/apprentice-policy';
 import { loadPublishedLessonProgress } from '@/lib/apprenticeship/published-lesson-progress';
+import { loadCourseStartAlert } from '@/lib/apprenticeship/course-start-alert';
+import { CourseStartAlert } from '@/components/apprenticeship/CourseStartAlert';
 import { APPRENTICE_TIMECLOCK_URL } from '@/lib/portal/apprenticeship-portal-paths';
 import { courseOverviewPath } from '@/lib/lms/routes';
 import Image from 'next/image';
@@ -110,6 +112,7 @@ export default async function ApprenticeHomePanel({
   );
   const courseId = runtime.enrollment.course_id;
   const learning = courseId ? await loadPublishedLessonProgress(db, courseId, userId) : null;
+  const courseStartAlert = await loadCourseStartAlert(db, userId);
   const learningTools = [
     {
       title: 'Assignments',
@@ -251,6 +254,14 @@ export default async function ApprenticeHomePanel({
           </div>
         </div>
       </section>
+      {courseStartAlert ? (
+        <CourseStartAlert
+          courseTitle={courseStartAlert.courseTitle}
+          courseHref={courseStartAlert.courseHref}
+          totalLessons={courseStartAlert.totalLessons}
+          graduation={courseStartAlert.graduation}
+        />
+      ) : null}
       {requiredTraining}
       <section
         aria-labelledby="apprentice-learning-title"

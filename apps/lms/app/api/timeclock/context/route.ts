@@ -13,6 +13,7 @@ import { getTimeclockWorkDate, getTimeclockWeekEnding } from '@/lib/timeclock/wo
 import { APPRENTICE_TIME_POLICY } from '@/lib/timeclock/policy';
 import { provisionMissingTimeclockSite } from '@/lib/timeclock/provision-site';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { loadCourseStartAlert } from '@/lib/apprenticeship/course-start-alert';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -206,8 +207,17 @@ async function _GET(request: NextRequest) {
     activeShift = completedToday ? null : shift;
   }
 
+  // Course-start alert is informational only: it tells a learner who has not
+  // started any lesson in their current course that starting is mandatory.
+  // It never gates clock-in, so a failed lookup falls back to no alert
+  // instead of taking the whole timeclock context down.
+  const courseStartAlert = subject.previewing
+    ? null
+    : await loadCourseStartAlert(db, subject.userId).catch(() => null);
+
   return NextResponse.json({
     success: true,
+    courseStartAlert,
     apprenticeId: apprentice?.id ?? null,
     userId: subject.userId,
     programId: enrollment?.program_id ?? apprentice?.program_id ?? null,

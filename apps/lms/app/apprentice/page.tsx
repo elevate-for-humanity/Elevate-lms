@@ -50,6 +50,8 @@ import {
 import { MandatoryBillingSetup } from '@/components/learner/MandatoryBillingSetup';
 import { TimeclockAttendanceNotice } from '@/components/timeclock/TimeclockAttendanceNotice';
 import { TrainingReadyNotice } from '@/components/apprenticeship/TrainingReadyNotice';
+import { loadCourseStartAlert } from '@/lib/apprenticeship/course-start-alert';
+import { CourseStartAlert } from '@/components/apprenticeship/CourseStartAlert';
 import { loadBeautyPaymentGate } from '@/lib/apprenticeship/beauty-payment-gate.mjs';
 import { BeautyPaymentLock } from '@/components/apprenticeship/BeautyPaymentLock';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
@@ -250,6 +252,16 @@ export default async function ApprenticePortalPage({
       />
     );
   }
+
+  const courseStartAlert = await loadCourseStartAlert(db, subject.userId);
+  const courseStartAlertPanel = courseStartAlert ? (
+    <CourseStartAlert
+      courseTitle={courseStartAlert.courseTitle}
+      courseHref={courseStartAlert.courseHref}
+      totalLessons={courseStartAlert.totalLessons}
+      graduation={courseStartAlert.graduation}
+    />
+  ) : null;
 
   const dashboardResults = await Promise.all([
     db
@@ -619,6 +631,8 @@ export default async function ApprenticePortalPage({
           <TrainingReadyNotice courseHref={courseHref} />
         ) : null}
 
+        {courseStartAlertPanel}
+
         <TimeclockAttendanceNotice />
 
         <details className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -769,6 +783,7 @@ export default async function ApprenticePortalPage({
   return (
     <main className="space-y-7 pb-10">
       {grantChecklist}
+      {courseStartAlertPanel}
       <TimeclockAttendanceNotice />
       {programSlug === 'cosmetology-apprenticeship' && totalLessons === 40 ? (
         <TrainingReadyNotice courseHref={courseHref} />

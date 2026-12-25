@@ -47,6 +47,17 @@ interface TimeclockContext {
   weeklyCombinedMaxHours: number;
   outsideGeofenceGraceMinutes: number;
   canClock: boolean;
+  courseStartAlert?: {
+    courseId: string;
+    courseTitle: string;
+    courseHref: string;
+    totalLessons: number;
+    graduation?: {
+      theoryHoursOutstanding: number;
+      termHoursRemaining: number;
+      termHoursRequired: number;
+    } | null;
+  } | null;
   previewing?: boolean;
   configurationMessage?: string | null;
   activeShift: {
@@ -542,6 +553,51 @@ export default function TimeclockPage() {
               </div>
             </div>
           </div>
+
+          {context.courseStartAlert ? (
+            <div className="mb-6 rounded-xl border-2 border-amber-300 bg-amber-50 p-4">
+              <div className="flex gap-3">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-800" />
+                <div>
+                  {context.courseStartAlert.graduation ? (
+                    <>
+                      <p className="font-black text-amber-950">
+                        Complete your theory before you graduate
+                      </p>
+                      <p className="mt-1 text-sm font-semibold leading-6 text-amber-900">
+                        You are close to finishing your apprenticeship —{' '}
+                        {context.courseStartAlert.graduation.termHoursRemaining} hours left of
+                        your {context.courseStartAlert.graduation.termHoursRequired}-hour term —
+                        but your theory is not done. You still have{' '}
+                        {context.courseStartAlert.graduation.theoryHoursOutstanding} theory (RTI)
+                        hours outstanding, and you must complete the theory lessons and your
+                        workbook in {context.courseStartAlert.courseTitle} before you can
+                        graduate. Start your theory now.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="font-black text-amber-950">
+                        Start your new course — theory lessons are mandatory
+                      </p>
+                      <p className="mt-1 text-sm font-semibold leading-6 text-amber-900">
+                        Your course has been updated to {context.courseStartAlert.courseTitle}.
+                        You have not started any of its {context.courseStartAlert.totalLessons}{' '}
+                        theory lessons yet. Starting your theory lessons is mandatory — begin now
+                        and keep working through them alongside your shop hours.
+                      </p>
+                    </>
+                  )}
+                  <Link
+                    href={context.courseStartAlert.courseHref}
+                    className="mt-2 inline-flex text-sm font-black text-amber-950 underline"
+                  >
+                    Start your theory lessons
+                  </Link>
+                </div>
+              </div>
+            </div>
+          ) : null}
 
           <TimeclockAttendanceNotice />
 

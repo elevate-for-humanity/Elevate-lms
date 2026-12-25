@@ -69,7 +69,8 @@ export async function GET() {
     ? [
         { src: '/icons/invicta/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
         { src: '/icons/invicta/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-        { src: '/icons/invicta/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        { src: '/icons/invicta/icon-192-maskable.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+        { src: '/icons/invicta/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
       ]
     : branding.logoImage
       ? [{ src: branding.logoImage, sizes: 'any', type: 'image/png', purpose: 'any' }]

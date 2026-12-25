@@ -492,6 +492,9 @@ const invictaPluginTrialsMigrations = Object.freeze([
   Object.freeze({version:'20261225223000',name:'invicta_plugin_trials',sha256:'6ccb5f95f573506d623df748eeb5571e3cff14bbef9acebc0757cf7b1364ddaa'}),
 ]);
 
+// Owner-approved narrow Auth NULL-token recovery; exact source is immutable.
+const authNullTokenRepairMigration = Object.freeze({version:'20261225224000',name:'auth_null_token_repair',sha256:'54d9540d39d9839d40f424b22ac6f1743626bfad4e44ecb4ae7bac18e470cd70'});
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -559,6 +562,7 @@ export const reviewedMigrations = Object.freeze([
   ...invictaExecutionMigrations,
   ...parisLeaseHeartbeatMigrations,
   ...invictaPluginTrialsMigrations,
+  authNullTokenRepairMigration,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getInvictaAccess } from './access';
+import { evaluateInvictaGradeUpgrade } from './grade-upgrade';
 import { INVICTA_APP_SLUG } from './plans';
 import {
   INVICTA_CREDIT_COSTS,
@@ -119,6 +120,19 @@ export async function authorizeInvictaStudioJob(
           : 'Your Invicta credit balance is too low for this job. Buy a credit pack to keep building.',
       upgradeUrl: access.upgradeUrl,
     };
+  }
+
+  // Addendum Section 3 seam: the debit just landed in the ledger, so
+  // evaluate the grade ceiling now — a paid subscription whose period
+  // consumption crossed its grade's ceiling is automatically upgraded
+  // one tier. Trials never upgrade (the evaluator no-ops for them).
+  // Evaluation must never fail or block work that was already paid for
+  // and debited, so its errors are swallowed here; the next successful
+  // debit re-evaluates.
+  try {
+    await evaluateInvictaGradeUpgrade(db, userId);
+  } catch {
+    // Ceiling evaluation is deferred to the next debit; the job stands.
   }
 
   return {

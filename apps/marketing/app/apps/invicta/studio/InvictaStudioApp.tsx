@@ -1,0 +1,885 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { INVICTA_CREDIT_COSTS } from '@/lib/invicta/credit-policy';
+import { INVICTA_ADDENDUM_VERSION, INVICTA_GRADES } from '@/lib/invicta/addendum';
+
+/**
+ * Ledger operation recorded by lib/invicta/grade-upgrade.ts when a site
+ * is automatically upgraded to the next grade. That module is
+ * server-only, so the operation string is mirrored here for display.
+ */
+const GRADE_UPGRADE_OPERATION = 'grade_auto_upgrade';
+
+type AccessProp = {
+  allowed: boolean;
+  isAdmin: boolean;
+  plan: string;
+  status: string;
+  reason: string | null;
+  upgradeUrl: string | null;
+};
+
+type SubscriptionProp = {
+  status: string;
+  plan: string;
+  trialEndsAt: string | null;
+  currentPeriodEnd: string | null;
+} | null;
+
+type JobSummary = {
+  id: string;
+  goal: string;
+  kind?: 'studio' | 'browser';
+  status: string;
+  preview_url: string | null;
+  created_at: string;
+  completed_at: string | null;
+  steps: { total: number; byStatus: Record<string, number>; completed: number };
+};
+
+type JobsResponse = {
+  jobs: JobSummary[];
+  creditBalance: number | null;
+  access: AccessProp & { reason?: string };
+};
+
+type JobDetail = {
+  run: JobSummary & { result: unknown; failure: unknown };
+  kind?: 'studio' | 'browser';
+  steps: Array<{
+    id: string;
+    ordinal: number;
+    name: string;
+    specialist: string | null;
+    status: string;
+    attempts: number;
+    error: unknown;
+  }>;
+  events: Array<{
+    id: number;
+    event_type: string;
+    level: string;
+    message: string;
+    created_at: string;
+  }>;
+  artifacts: Array<{ id: string; name: string; artifact_type: string; status: string; uri: string | null }>;
+};
+
+type WorkspaceState = {
+  status: string;
+  ready: boolean;
+  githubConnected: boolean;
+  githubRepoFullName: string | null;
+  githubRepoUrl: string | null;
+  supabaseConnected: boolean;
+  supabaseProjectRef: string | null;
+  supabaseProjectName: string | null;
+  lastError: string | null;
+  updatedAt: string;
+} | null;
+
+type GradeState = {
+  gradeName: string;
+  planSlug: string;
+  ceiling: number;
+  consumedThisPeriod: number;
+  nextGradeName: string | null;
+  nextPlanPriceCents: number | null;
+} | null;
+
+type AccountResponse = {
+  creditBalance: number | null;
+  grade: GradeState;
+  workspace: WorkspaceState;
+  creditLedger: Array<{
+    id: string;
+    operation: string;
+    credits_delta: number;
+    balance_after: number;
+    source: string;
+    metadata: Record<string, unknown> | null;
+    created_at: string;
+  }>;
+  connections: Array<{
+    provider: string;
+    displayName: string;
+    blurb: string;
+    platformConfigured: boolean;
+    connection: {
+      status: string;
+      accountLogin: string | null;
+      accountName: string | null;
+      connectedAt: string;
+    } | null;
+  }>;
+  billingUrl: string;
+  planUrl: string;
+};
+
+const TERMINAL_JOB_STATUSES = new Set(['completed', 'failed', 'canceled']);
+const POLL_INTERVAL_MS = 8000;
+
+/**
+ * Credit costs come from the policy module, never literals. The
+ * browser_job rate is read through a record view: until that key is
+ * present in INVICTA_CREDIT_COSTS, browser jobs show as not yet enabled
+ * here and the API refuses them (503) rather than mis-charging.
+ */
+const CREDIT_COSTS = INVICTA_CREDIT_COSTS as Record<string, number | undefined>;
+const STUDIO_JOB_COST = CREDIT_COSTS.studio_job;
+const BROWSER_JOB_COST = CREDIT_COSTS.browser_job;
+
+function formatDate(value: string | null): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString();
+}
+
+function formatPriceCents(cents: number): string {
+  return cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`;
+}
+
+function daysUntil(value: string | null): number | null {
+  if (!value) return null;
+  const ms = new Date(value).getTime() - Date.now();
+  if (!Number.isFinite(ms)) return null;
+  return Math.max(0, Math.ceil(ms / (1000 * 60 * 60 * 24)));
+}
+
+function gatedCopy(reason: string | null): { title: string; body: string } {
+  switch (reason) {
+    case 'trial_expired':
+      return {
+        title: 'Your Invicta free trial has ended',
+        body: 'Your trial window closed without a paid plan, so studio jobs are paused. Subscribe to pick up right where you left off — your jobs and run history stay on your account.',
+      };
+    case 'inactive':
+      return {
+        title: 'Your Invicta plan is inactive',
+        body: 'Studio jobs need an active Invicta plan. Reactivate or choose a plan to direct new jobs again — your existing jobs and run history stay on your account.',
+      };
+    case 'billing_verification_unavailable':
+      return {
+        title: 'Billing verification is temporarily unavailable',
+        body: 'We could not verify your Invicta plan just now. No jobs were started. Check your billing, then reload this page.',
+      };
+    default:
+      return {
+        title: 'Invicta needs a plan or a free trial',
+        body: 'Invicta is Elevate\u2019s autonomous coding studio. Start the free trial or subscribe to direct your first job — every run is metered in credits and fully inspectable.',
+      };
+  }
+}
+
+export function InvictaStudioApp({
+  userEmail,
+  access,
+  subscription,
+}: {
+  userEmail: string;
+  access: AccessProp;
+  subscription: SubscriptionProp;
+}) {
+  const [jobs, setJobs] = useState<JobSummary[]>([]);
+  const [creditBalance, setCreditBalance] = useState<number | null>(null);
+  const [account, setAccount] = useState<AccountResponse | null>(null);
+  const [goal, setGoal] = useState('');
+  const [jobKind, setJobKind] = useState<'studio' | 'browser'>('studio');
+  const [targetContext, setTargetContext] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitErrorTarget, setSubmitErrorTarget] = useState<{ href: string; label: string }>({
+    href: '/store/apps/invicta',
+    label: 'View plans and credits',
+  });
+  const [submitNotice, setSubmitNotice] = useState<string | null>(null);
+  const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
+  const [detail, setDetail] = useState<JobDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [connectingProvider, setConnectingProvider] = useState<string | null>(null);
+  const [connectError, setConnectError] = useState<string | null>(null);
+  const [connectionNotice, setConnectionNotice] = useState<string | null>(null);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const connected = params.get('connected');
+    const connectionError = params.get('connection_error');
+    if (connected) {
+      const name = connected === 'github' ? 'GitHub' : connected === 'supabase' ? 'Supabase' : connected;
+      setConnectionNotice(`${name} connected.`);
+    } else if (connectionError) {
+      setConnectError(`Connection failed (${connectionError}). Please try connecting again.`);
+    }
+  }, []);
+
+  async function connectProvider(provider: string) {
+    if (connectingProvider) return;
+    setConnectingProvider(provider);
+    setConnectError(null);
+    try {
+      const res = await fetch(`/api/apps/invicta/connections/${provider}/start`, { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || typeof data?.authorizeUrl !== 'string') {
+        setConnectError(
+          typeof data?.error === 'string'
+            ? `Connection could not be started (${data.error}). Please try again.`
+            : 'Connection could not be started. Please try again.',
+        );
+        return;
+      }
+      window.location.href = data.authorizeUrl;
+    } catch {
+      setConnectError('Connection could not be started. Check your connection and try again.');
+    } finally {
+      setConnectingProvider(null);
+    }
+  }
+
+  const loadJobs = useCallback(async () => {
+    try {
+      const res = await fetch('/api/apps/invicta/jobs', { cache: 'no-store' });
+      if (!res.ok) throw new Error('jobs');
+      const data = (await res.json()) as JobsResponse;
+      setJobs(data.jobs);
+      setCreditBalance(data.creditBalance);
+      setLoadError(null);
+    } catch {
+      setLoadError('Your jobs could not be refreshed. Retrying automatically.');
+    }
+  }, []);
+
+  const loadAccount = useCallback(async () => {
+    try {
+      const res = await fetch('/api/apps/invicta/account', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = (await res.json()) as AccountResponse;
+      setAccount(data);
+      if (typeof data.creditBalance === 'number') setCreditBalance(data.creditBalance);
+    } catch {
+      // Account panel is supplementary; the jobs feed carries its own error state.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!access.allowed) return;
+    void loadJobs();
+    void loadAccount();
+    pollRef.current = setInterval(() => {
+      void loadJobs();
+    }, POLL_INTERVAL_MS);
+    return () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+    };
+  }, [access.allowed, loadJobs, loadAccount]);
+
+  useEffect(() => {
+    if (!selectedRunId) {
+      setDetail(null);
+      return;
+    }
+    let cancelled = false;
+    setDetailLoading(true);
+    (async () => {
+      try {
+        const res = await fetch(`/api/apps/invicta/jobs/${selectedRunId}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('detail');
+        const data = (await res.json()) as JobDetail;
+        if (!cancelled) setDetail(data);
+      } catch {
+        if (!cancelled) setDetail(null);
+      } finally {
+        if (!cancelled) setDetailLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedRunId, jobs]);
+
+  async function submitJob(event: React.FormEvent) {
+    event.preventDefault();
+    const trimmed = goal.trim();
+    if (!trimmed || submitting) return;
+    if (jobKind === 'browser' && !targetContext.trim()) {
+      setSubmitError('Name the target site or account this browser task runs against.');
+      setSubmitErrorTarget({ href: '#workspace', label: 'Review your workspace' });
+      return;
+    }
+    setSubmitting(true);
+    setSubmitError(null);
+    setSubmitNotice(null);
+    try {
+      const res = await fetch('/api/apps/invicta/jobs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          goal: trimmed,
+          kind: jobKind,
+          ...(jobKind === 'browser' ? { targetContext: targetContext.trim() } : {}),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSubmitError(
+          typeof data?.error === 'string' ? data.error : 'The job could not be started.',
+        );
+        if (data?.code === 'WORKSPACE_NOT_READY') {
+          setSubmitErrorTarget({ href: '#workspace', label: 'Finish connecting your accounts' });
+          void loadAccount();
+        } else {
+          setSubmitErrorTarget({ href: '/store/apps/invicta', label: 'View plans and credits' });
+        }
+        return;
+      }
+      setGoal('');
+      if (jobKind === 'browser') setTargetContext('');
+      setSubmitNotice(
+        `${jobKind === 'browser' ? 'Browser task' : 'Job'} started — ${typeof data?.creditCost === 'number' ? data.creditCost : (jobKind === 'browser' ? BROWSER_JOB_COST : STUDIO_JOB_COST)} credits charged. Plan: ${data?.plan?.stepCount ?? 0} steps.`,
+      );
+      if (typeof data?.runId === 'string') setSelectedRunId(data.runId);
+      await loadJobs();
+      await loadAccount();
+    } catch {
+      setSubmitError('The job could not be started. Check your connection and try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (!access.allowed) {
+    const copy = gatedCopy(access.reason);
+    const upgradeUrl = access.upgradeUrl || '/store/apps/invicta';
+    return (
+      <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 py-10">
+        <p className="text-xs font-semibold uppercase tracking-widest text-neutral-500">Invicta Studio</p>
+        <h1 className="mt-2 text-3xl font-bold text-neutral-900">{copy.title}</h1>
+        <p className="mt-3 text-base leading-relaxed text-neutral-600">{copy.body}</p>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <Link
+            href={upgradeUrl}
+            className="inline-flex items-center justify-center rounded-lg bg-neutral-900 px-5 py-3 text-sm font-semibold text-white"
+          >
+            See Invicta plans
+          </Link>
+          <Link
+            href="/apps/invicta"
+            className="inline-flex items-center justify-center rounded-lg border border-neutral-300 px-5 py-3 text-sm font-semibold text-neutral-900"
+          >
+            Start free trial / learn more
+          </Link>
+        </div>
+        <p className="mt-8 text-sm text-neutral-500">
+          Signed in as {userEmail}. Billing is managed under{' '}
+          <Link href="/store/account/billing" className="font-medium text-neutral-900 underline">
+            Store billing
+          </Link>
+          .
+        </p>
+      </main>
+    );
+  }
+
+  const isTrial = (subscription?.status || access.status) === 'trial';
+  const trialDays = isTrial ? daysUntil(subscription?.trialEndsAt ?? null) : null;
+  const hasActiveJobs = jobs.some((job) => !TERMINAL_JOB_STATUSES.has(job.status));
+  const workspace = account?.workspace ?? null;
+  const workspaceReady = workspace?.ready === true;
+  // Until the account fetch lands we do not know the workspace state;
+  // the server enforces the same gate on POST /jobs either way.
+  const workspaceKnown = account !== null;
+  const grade = account?.grade ?? null;
+  const gradePlanName = grade ? (INVICTA_GRADES[grade.planSlug]?.planName ?? null) : null;
+  const gradeMeterPercent =
+    grade && grade.ceiling > 0 ? Math.min(100, Math.round((grade.consumedThisPeriod / grade.ceiling) * 100)) : 0;
+
+  return (
+    <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col px-4 py-6 sm:py-10">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-neutral-500">Invicta Studio</p>
+          <h1 className="mt-1 text-2xl font-bold text-neutral-900 sm:text-3xl">Direct a job. Inspect every run.</h1>
+          <p className="mt-1 text-sm text-neutral-500">{userEmail}</p>
+        </div>
+        <div className="rounded-xl border border-neutral-200 px-4 py-3 text-right">
+          <p className="text-xs uppercase tracking-wide text-neutral-500">Credit balance</p>
+          <p className="text-2xl font-bold text-neutral-900">{creditBalance ?? '—'}</p>
+          <p className="text-xs text-neutral-500">
+            {STUDIO_JOB_COST} credits per studio job
+            {typeof BROWSER_JOB_COST === 'number' ? ` · ${BROWSER_JOB_COST} per browser task` : ''}
+          </p>
+        </div>
+      </header>
+
+      <section className="mt-4 flex flex-wrap gap-2 text-sm">
+        <span className="rounded-full bg-neutral-100 px-3 py-1 font-medium text-neutral-800">
+          Plan: {(subscription?.plan || access.plan || '—').toString()}
+        </span>
+        <span className="rounded-full bg-neutral-100 px-3 py-1 font-medium text-neutral-800">
+          Status: {subscription?.status || access.status}
+        </span>
+        {isTrial && trialDays !== null && (
+          <span className="rounded-full bg-amber-100 px-3 py-1 font-medium text-amber-900">
+            Trial: {trialDays} day{trialDays === 1 ? '' : 's'} remaining
+          </span>
+        )}
+        {!isTrial && subscription?.currentPeriodEnd && (
+          <span className="rounded-full bg-neutral-100 px-3 py-1 font-medium text-neutral-800">
+            Current period ends {formatDate(subscription.currentPeriodEnd)}
+          </span>
+        )}
+        {hasActiveJobs && (
+          <span className="rounded-full bg-emerald-100 px-3 py-1 font-medium text-emerald-900">Jobs running — refreshing automatically</span>
+        )}
+      </section>
+
+      <section id="workspace" className="mt-6 scroll-mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5">
+        <h2 className="text-lg font-semibold text-neutral-900">Your workspace</h2>
+        <p className="mt-1 text-sm font-medium text-neutral-800">
+          Your workspace — your GitHub, your Supabase. Elevate never hosts your code.
+        </p>
+        <p className="mt-1 text-sm text-neutral-600">
+          Every Invicta job runs in your own GitHub repository and your own Supabase project, created in your connected
+          accounts. Elevate keeps only the account record — your plan, credits, and run ledger.
+        </p>
+        {connectionNotice && (
+          <p role="status" className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+            {connectionNotice}
+          </p>
+        )}
+        {connectError && (
+          <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+            {connectError}
+          </p>
+        )}
+        {!workspaceKnown ? (
+          <p className="mt-3 text-sm text-neutral-600">Loading your workspace…</p>
+        ) : workspaceReady && workspace ? (
+          <dl className="mt-3 space-y-2 text-sm">
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <dt className="font-semibold text-neutral-900">GitHub repository:</dt>
+              <dd className="text-neutral-700">
+                {workspace.githubRepoUrl && workspace.githubRepoFullName ? (
+                  <a href={workspace.githubRepoUrl} target="_blank" rel="noreferrer" className="underline">
+                    {workspace.githubRepoFullName}
+                  </a>
+                ) : (
+                  (workspace.githubRepoFullName ?? '—')
+                )}
+              </dd>
+            </div>
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <dt className="font-semibold text-neutral-900">Supabase project:</dt>
+              <dd className="text-neutral-700">
+                {workspace.supabaseProjectName ?? '—'}
+                {workspace.supabaseProjectRef ? <span className="text-neutral-500"> · ref {workspace.supabaseProjectRef}</span> : null}
+              </dd>
+            </div>
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <dt className="font-semibold text-neutral-900">Status:</dt>
+              <dd className="text-emerald-700">Ready — jobs run in this workspace.</dd>
+            </div>
+          </dl>
+        ) : (
+          <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <p className="font-semibold">Finish connecting your accounts</p>
+            <p className="mt-1">
+              {workspace?.status === 'provisioning'
+                ? 'Your workspace is being provisioned in your accounts — this page refreshes automatically, and job creation opens as soon as it is ready.'
+                : workspace?.status === 'error'
+                  ? 'Workspace provisioning hit a problem. Reconnect the account below and we will retry provisioning automatically.'
+                  : 'Invicta needs your GitHub and Supabase accounts connected before your first job, so your repository and project can be created in your own accounts.'}
+            </p>
+            <ul className="mt-2 list-inside list-disc">
+              <li>GitHub: {workspace?.githubConnected ? 'connected' : 'not connected'}</li>
+              <li>Supabase: {workspace?.supabaseConnected ? 'connected' : 'not connected'}</li>
+            </ul>
+            {workspace?.lastError && <p className="mt-2 text-red-800">Last error: {workspace.lastError}</p>}
+          </div>
+        )}
+      </section>
+
+      <section className="mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5">
+        <h2 className="text-lg font-semibold text-neutral-900">Direct a job</h2>
+        <p className="mt-1 text-sm text-neutral-600">
+          Describe the outcome. Invicta plans the work, runs it in your workspace, and keeps a full step-and-event ledger
+          you can inspect.
+        </p>
+        {workspaceKnown && !workspaceReady && (
+          <p role="alert" className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            Job creation is paused until your workspace is ready.{' '}
+            <a href="#workspace" className="font-semibold underline">
+              Finish connecting your accounts
+            </a>
+          </p>
+        )}
+        <form onSubmit={submitJob} className="mt-3">
+          <fieldset className="mb-3">
+            <legend className="text-sm font-medium text-neutral-900">Job type</legend>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              <label className={`flex cursor-pointer flex-col rounded-lg border px-3 py-2 ${jobKind === 'studio' ? 'border-neutral-900 bg-neutral-50' : 'border-neutral-300'}`}>
+                <span className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
+                  <input
+                    type="radio"
+                    name="invicta-job-kind"
+                    value="studio"
+                    checked={jobKind === 'studio'}
+                    onChange={() => setJobKind('studio')}
+                  />
+                  Studio build / repair
+                </span>
+                <span className="mt-1 text-xs text-neutral-600">
+                  Code work in your workspace — {STUDIO_JOB_COST} credits per job.
+                </span>
+              </label>
+              <label className={`flex flex-col rounded-lg border px-3 py-2 ${jobKind === 'browser' ? 'border-neutral-900 bg-neutral-50' : 'border-neutral-300'} ${typeof BROWSER_JOB_COST !== 'number' ? 'opacity-60' : 'cursor-pointer'}`}>
+                <span className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
+                  <input
+                    type="radio"
+                    name="invicta-job-kind"
+                    value="browser"
+                    checked={jobKind === 'browser'}
+                    disabled={typeof BROWSER_JOB_COST !== 'number'}
+                    onChange={() => setJobKind('browser')}
+                  />
+                  Browser task
+                </span>
+                <span className="mt-1 text-xs text-neutral-600">
+                  {typeof BROWSER_JOB_COST === 'number'
+                    ? `Invicta carries out a task in a browser session for you — ${BROWSER_JOB_COST} credits per task.`
+                    : 'Browser tasks are being enabled — available here shortly.'}
+                </span>
+              </label>
+            </div>
+          </fieldset>
+          <label htmlFor="invicta-goal" className="sr-only">
+            {jobKind === 'browser' ? 'Browser task' : 'Job goal'}
+          </label>
+          <textarea
+            id="invicta-goal"
+            value={goal}
+            onChange={(event) => setGoal(event.target.value)}
+            rows={4}
+            maxLength={4000}
+            disabled={workspaceKnown && !workspaceReady}
+            placeholder={
+              jobKind === 'browser'
+                ? 'e.g. Log in to my supplier portal, download last month\u2019s invoices, and list anything overdue.'
+                : 'e.g. Build a landing page for my spring promotion and wire the signup form to my mailing list.'
+            }
+            className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-base text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+          />
+          {jobKind === 'browser' && (
+            <div className="mt-3">
+              <label htmlFor="invicta-target-context" className="text-sm font-medium text-neutral-900">
+                Target site / account
+              </label>
+              <input
+                id="invicta-target-context"
+                type="text"
+                value={targetContext}
+                onChange={(event) => setTargetContext(event.target.value)}
+                maxLength={1000}
+                disabled={workspaceKnown && !workspaceReady}
+                placeholder="e.g. supplier.example.com — my connected supplier account"
+                className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-base text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+              />
+              <p className="mt-1 text-xs text-neutral-500">
+                The browser task runs against your own connected accounts and workspace — progress and results land in the
+                run ledger below, like any other job.
+              </p>
+            </div>
+          )}
+          {submitError && (
+            <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+              {submitError}{' '}
+              <a href={submitErrorTarget.href} className="font-semibold underline">
+                {submitErrorTarget.label}
+              </a>
+            </p>
+          )}
+          {submitNotice && (
+            <p role="status" className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+              {submitNotice}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={submitting || !goal.trim() || (workspaceKnown && !workspaceReady)}
+            className="mt-3 w-full rounded-lg bg-neutral-900 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto"
+          >
+            {submitting
+              ? 'Starting…'
+              : jobKind === 'browser'
+                ? `Start browser task — ${BROWSER_JOB_COST} credits`
+                : `Start job — ${STUDIO_JOB_COST} credits`}
+          </button>
+        </form>
+      </section>
+
+      {loadError && (
+        <p role="alert" className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          {loadError}
+        </p>
+      )}
+
+      <section className="mt-8">
+        <h2 className="text-lg font-semibold text-neutral-900">Your jobs</h2>
+        {jobs.length === 0 ? (
+          <p className="mt-2 text-sm text-neutral-600">No jobs yet. Direct your first job above.</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-neutral-200 rounded-2xl border border-neutral-200">
+            {jobs.map((job) => (
+              <li key={job.id}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedRunId(selectedRunId === job.id ? null : job.id)}
+                  className="flex w-full flex-col gap-1 px-4 py-3 text-left hover:bg-neutral-50"
+                  aria-expanded={selectedRunId === job.id}
+                >
+                  <span className="line-clamp-2 text-sm font-medium text-neutral-900">{job.goal}</span>
+                  <span className="text-xs text-neutral-500">
+                    <span
+                      className={`mr-1 rounded-full px-2 py-0.5 font-semibold ${
+                        job.kind === 'browser' ? 'bg-indigo-100 text-indigo-900' : 'bg-neutral-200 text-neutral-700'
+                      }`}
+                    >
+                      {job.kind === 'browser' ? 'Browser task' : 'Studio job'}
+                    </span>
+                    {job.status} · {job.steps.completed}/{job.steps.total} steps · {formatDate(job.created_at)}
+                  </span>
+                </button>
+                {selectedRunId === job.id && (
+                  <div className="border-t border-neutral-100 bg-neutral-50 px-4 py-3">
+                    {detailLoading && <p className="text-sm text-neutral-500">Loading run ledger…</p>}
+                    {!detailLoading && detail && detail.run.id === job.id && (
+                      <div className="space-y-4">
+                        <div>
+                          <h3 className="text-sm font-semibold text-neutral-900">Steps</h3>
+                          {detail.steps.length === 0 ? (
+                            <p className="mt-1 text-sm text-neutral-600">No steps recorded yet.</p>
+                          ) : (
+                            <ol className="mt-2 space-y-1">
+                              {detail.steps.map((step) => (
+                                <li key={step.id} className="flex items-baseline justify-between gap-3 text-sm">
+                                  <span className="text-neutral-800">
+                                    {step.ordinal + 1}. {step.name}
+                                    {step.specialist ? <span className="text-neutral-500"> · {step.specialist}</span> : null}
+                                  </span>
+                                  <span className="shrink-0 text-xs font-medium uppercase tracking-wide text-neutral-500">{step.status}</span>
+                                </li>
+                              ))}
+                            </ol>
+                          )}
+                        </div>
+                        {detail.artifacts.length > 0 && (
+                          <div>
+                            <h3 className="text-sm font-semibold text-neutral-900">Artifacts</h3>
+                            <ul className="mt-2 space-y-1 text-sm text-neutral-800">
+                              {detail.artifacts.map((artifact) => (
+                                <li key={artifact.id}>
+                                  {artifact.uri ? (
+                                    <a href={artifact.uri} className="underline" target="_blank" rel="noreferrer">
+                                      {artifact.name}
+                                    </a>
+                                  ) : (
+                                    artifact.name
+                                  )}{' '}
+                                  <span className="text-xs text-neutral-500">
+                                    {artifact.artifact_type} · {artifact.status}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        <div>
+                          <h3 className="text-sm font-semibold text-neutral-900">Run ledger</h3>
+                          {detail.events.length === 0 ? (
+                            <p className="mt-1 text-sm text-neutral-600">No events recorded yet.</p>
+                          ) : (
+                            <ol className="mt-2 space-y-1">
+                              {detail.events.map((event) => (
+                                <li key={event.id} className="text-sm text-neutral-700">
+                                  <span className="text-xs text-neutral-500">{formatDate(event.created_at)} · {event.event_type}</span>
+                                  <br />
+                                  {event.message}
+                                </li>
+                              ))}
+                            </ol>
+                          )}
+                        </div>
+                        {job.preview_url && (
+                          <a href={job.preview_url} target="_blank" rel="noreferrer" className="inline-block text-sm font-semibold text-neutral-900 underline">
+                            Open preview
+                          </a>
+                        )}
+                      </div>
+                    )}
+                    {!detailLoading && (!detail || detail.run.id !== job.id) && (
+                      <p className="text-sm text-neutral-500">Run detail could not be loaded.</p>
+                    )}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="mt-8 rounded-2xl border border-neutral-200 p-4 sm:p-5">
+        <h2 className="text-lg font-semibold text-neutral-900">Connected accounts</h2>
+        {!account ? (
+          <p className="mt-2 text-sm text-neutral-600">Loading connected accounts…</p>
+        ) : account.connections.length === 0 ? (
+          <p className="mt-2 text-sm text-neutral-600">
+            Connection status is unavailable right now. Your GitHub and Supabase accounts are what your workspace above is
+            built in — their live status will appear here.
+          </p>
+        ) : (
+          <ul className="mt-3 space-y-3">
+            {account.connections.map((provider) => (
+              <li key={provider.provider} className="flex flex-col gap-1 rounded-xl bg-neutral-50 px-4 py-3">
+                <span className="text-sm font-semibold text-neutral-900">{provider.displayName}</span>
+                {provider.connection ? (
+                  <span className="text-sm text-neutral-700">
+                    Connected
+                    {provider.connection.accountLogin ? ` as ${provider.connection.accountLogin}` : ''}
+                    {provider.connection.accountName ? ` (${provider.connection.accountName})` : ''} · since{' '}
+                    {formatDate(provider.connection.connectedAt)}
+                  </span>
+                ) : (
+                  <>
+                    <span className="text-sm text-neutral-600">
+                      Not connected yet. {provider.displayName} must be connected before your workspace can be provisioned —
+                      see <a href="#workspace" className="font-medium underline">Your workspace</a> above.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void connectProvider(provider.provider)}
+                      disabled={connectingProvider !== null || !provider.platformConfigured}
+                      className="mt-1 w-fit rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                    >
+                      {connectingProvider === provider.provider
+                        ? 'Connecting…'
+                        : provider.platformConfigured
+                          ? `Connect ${provider.displayName}`
+                          : `${provider.displayName} connection is not available yet`}
+                    </button>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {grade && (
+        <section className="mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5">
+          <h2 className="text-lg font-semibold text-neutral-900">Your site grade</h2>
+          <p className="mt-1 text-sm font-medium text-neutral-800">
+            Your site grade: {grade.gradeName}
+            {gradePlanName ? ` (${gradePlanName} plan)` : ''}
+          </p>
+          <p className="mt-2 text-sm text-neutral-600">
+            Credits used this period: {grade.consumedThisPeriod} / {grade.ceiling}
+          </p>
+          <div
+            className="mt-2 h-2 w-full overflow-hidden rounded-full bg-neutral-200"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={grade.ceiling}
+            aria-valuenow={Math.min(grade.consumedThisPeriod, grade.ceiling)}
+            aria-label={`Credits used this period: ${grade.consumedThisPeriod} of ${grade.ceiling}`}
+          >
+            <div className="h-full rounded-full bg-neutral-900" style={{ width: `${gradeMeterPercent}%` }} />
+          </div>
+          {grade.nextGradeName ? (
+            <p className="mt-3 text-sm text-neutral-600">
+              If you go over {grade.ceiling} credits in a period, your site automatically upgrades to{' '}
+              {grade.nextGradeName}
+              {grade.nextPlanPriceCents !== null
+                ? ` at ${formatPriceCents(grade.nextPlanPriceCents)}/mo from your next renewal`
+                : ' from your next renewal'}{' '}
+              — Terms Addendum v{INVICTA_ADDENDUM_VERSION}
+            </p>
+          ) : (
+            <p className="mt-3 text-sm text-neutral-600">
+              {grade.gradeName} is the top grade — no higher tier; extra work runs on credit packs. — Terms Addendum v
+              {INVICTA_ADDENDUM_VERSION}
+            </p>
+          )}
+        </section>
+      )}
+
+      <section className="mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5">
+        <h2 className="text-lg font-semibold text-neutral-900">Credit history</h2>
+        {!account ? (
+          <p className="mt-2 text-sm text-neutral-600">Loading credit history…</p>
+        ) : account.creditLedger.length === 0 ? (
+          <p className="mt-2 text-sm text-neutral-600">No credit activity yet.</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-neutral-100">
+            {account.creditLedger.map((entry) => {
+              const isGradeUpgrade = entry.operation === GRADE_UPGRADE_OPERATION;
+              const fromGrade =
+                typeof entry.metadata?.from_grade === 'string' ? entry.metadata.from_grade : null;
+              const toGrade = typeof entry.metadata?.to_grade === 'string' ? entry.metadata.to_grade : null;
+              return (
+                <li
+                  key={entry.id}
+                  className={`flex items-baseline justify-between gap-3 py-2 text-sm ${isGradeUpgrade ? 'rounded-lg bg-indigo-50 px-2' : ''}`}
+                >
+                  <span className="text-neutral-800">
+                    {isGradeUpgrade ? (
+                      <span className="font-semibold text-indigo-900">
+                        {fromGrade && toGrade
+                          ? `Automatic upgrade: ${fromGrade} → ${toGrade} — Terms Addendum`
+                          : entry.operation}
+                      </span>
+                    ) : (
+                      entry.operation
+                    )}{' '}
+                    <span className="text-neutral-500">· {entry.source}</span>
+                  </span>
+                  <span className="shrink-0 text-neutral-600">
+                    <span className={entry.credits_delta < 0 ? 'font-medium text-red-700' : 'font-medium text-emerald-700'}>
+                      {entry.credits_delta > 0 ? '+' : ''}
+                      {entry.credits_delta}
+                    </span>{' '}
+                    → {entry.balance_after} · {formatDate(entry.created_at)}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section className="mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5">
+        <h2 className="text-lg font-semibold text-neutral-900">Billing</h2>
+        <p className="mt-1 text-sm text-neutral-600">
+          Manage your Invicta subscription, payment method, and invoices in Store billing. Plan changes and credit packs
+          live on the Invicta plan page.
+        </p>
+        <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+          <Link
+            href="/store/account/billing"
+            className="inline-flex items-center justify-center rounded-lg bg-neutral-900 px-5 py-3 text-sm font-semibold text-white"
+          >
+            Manage billing
+          </Link>
+          <Link
+            href="/store/apps/invicta"
+            className="inline-flex items-center justify-center rounded-lg border border-neutral-300 px-5 py-3 text-sm font-semibold text-neutral-900"
+          >
+            View Invicta plans
+          </Link>
+        </div>
+      </section>
+    </main>
+  );
+}

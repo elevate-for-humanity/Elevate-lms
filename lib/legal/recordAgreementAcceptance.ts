@@ -35,7 +35,8 @@ export type AgreementType =
   | 'mou'
   | 'apprenticeship_agreement'
   | 'instructor_curriculum_ip'
-  | 'invicta_user_agreement';
+  | 'invicta_user_agreement'
+  | 'invicta_terms_addendum';
 
 export type SignatureMethod = 'checkbox' | 'typed' | 'drawn';
 

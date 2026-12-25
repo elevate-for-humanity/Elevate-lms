@@ -1,0 +1,186 @@
+import { NextResponse } from 'next/server';
+import { createClient } from '@/lib/supabase/server';
+import { requireAdminClient } from '@/lib/supabase/admin';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { getInvictaAccess } from '@/lib/invicta/access';
+import { getInvictaCreditBalance } from '@/lib/invicta/credits';
+import { INVICTA_APP_SLUG, getInvictaPlans } from '@/lib/invicta/plans';
+import { INVICTA_GRADES, invictaGradeForPlan } from '@/lib/invicta/addendum';
+import { syncIndividualAppSubscription } from '@/lib/apps/sync-subscription';
+import { listConnectionSurface } from '@/lib/connections/service';
+import { getInvictaWorkspace } from '@/lib/invicta/provisioning';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+/**
+ * GET /api/apps/invicta/account
+ *
+ * The signed-in Invicta customer's account state in one read: canonical
+ * access (lib/invicta/access), the synced subscription row, the credit
+ * balance, the recent credit-ledger entries, and the per-user connected
+ * accounts surface (GitHub / Supabase) from lib/connections. Everything
+ * is scoped to the session user's id — nothing here accepts a user id
+ * from the client.
+ */
+export async function GET() {
+  const supabase = await createClient();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
+  if (!user?.id) {
+    return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+  }
+
+  const db = await requireAdminClient();
+
+  const [access, subscription, creditBalance, ledgerResult, connections, workspace] = await Promise.all([
+    getInvictaAccess(user.id, supabase),
+    syncIndividualAppSubscription(user.id, INVICTA_APP_SLUG, supabase),
+    getInvictaCreditBalance(db, user.id).catch(() => null),
+    db
+      .from('user_app_credit_ledger')
+      .select('id, operation, credits_delta, balance_after, source, metadata, created_at')
+      .eq('user_id', user.id)
+      .eq('app_slug', INVICTA_APP_SLUG)
+      .order('created_at', { ascending: false })
+      .limit(25),
+    // Per-user connected accounts (lib/connections registry). The OAuth
+    // start/callback routes for these providers currently live on the
+    // admin app behind the Dev Studio admin gate, so from this customer
+    // surface the state is read-only: real status, no connect action.
+    listConnectionSurface(user.id).catch(() => null),
+    // The customer's isolated workspace (migration
+    // 20261224230000_invicta_customer_workspaces.sql): pointers to the
+    // customer's OWN GitHub repo and Supabase project. CRM data only —
+    // no customer code or credentials are ever stored on the platform.
+    getInvictaWorkspace(db, user.id).catch(() => null),
+  ]);
+
+  // Site grade (Invicta User Agreement Addendum, lib/invicta/addendum.ts):
+  // paid subscriptions only — trials have no grade and never upgrade, and
+  // a missing subscription has nothing to grade, so both return null and
+  // the studio UI falls back gracefully. Consumption is metered exactly
+  // as lib/invicta/grade-upgrade.ts meters it (that module exports no
+  // consumption helper): the negative user_app_credit_ledger deltas
+  // whose created_at falls inside the subscription's current period.
+  // Ceilings and grade names come from INVICTA_GRADES; the next tier's
+  // price comes from the DB plan catalog (getInvictaPlans) — nothing is
+  // hardcoded here.
+  let grade: {
+    gradeName: string;
+    planSlug: string;
+    ceiling: number;
+    consumedThisPeriod: number;
+    nextGradeName: string | null;
+    nextPlanPriceCents: number | null;
+  } | null = null;
+  const gradeDef =
+    subscription && subscription.status === 'active'
+      ? invictaGradeForPlan(String(subscription.plan || ''))
+      : null;
+  if (gradeDef) {
+    try {
+      const periodStart = subscription.current_period_start
+        ? String(subscription.current_period_start)
+        : null;
+      const periodEnd = subscription.current_period_end
+        ? String(subscription.current_period_end)
+        : null;
+      let consumedThisPeriod = 0;
+      if (periodStart) {
+        let consumptionQuery = db
+          .from('user_app_credit_ledger')
+          .select('credits_delta')
+          .eq('user_id', user.id)
+          .eq('app_slug', INVICTA_APP_SLUG)
+          .gte('created_at', periodStart);
+        if (periodEnd) consumptionQuery = consumptionQuery.lt('created_at', periodEnd);
+        const { data: consumptionRows, error: consumptionError } = await consumptionQuery;
+        if (consumptionError) throw new Error(consumptionError.message);
+        consumedThisPeriod = (consumptionRows ?? []).reduce((total: number, row: { credits_delta: number | string | null }) => {
+          const delta = Number(row.credits_delta ?? 0);
+          return delta < 0 ? total - delta : total;
+        }, 0);
+      }
+      let nextGradeName: string | null = null;
+      let nextPlanPriceCents: number | null = null;
+      if (gradeDef.nextPlanSlug) {
+        nextGradeName = INVICTA_GRADES[gradeDef.nextPlanSlug]?.grade ?? null;
+        const plans = await getInvictaPlans(db).catch(() => []);
+        const nextPlan = plans.find((plan) => plan.slug === gradeDef.nextPlanSlug);
+        nextPlanPriceCents = nextPlan ? nextPlan.priceCents : null;
+      }
+      grade = {
+        gradeName: gradeDef.grade,
+        planSlug: gradeDef.planSlug,
+        ceiling: gradeDef.creditCeiling,
+        consumedThisPeriod,
+        nextGradeName,
+        nextPlanPriceCents,
+      };
+    } catch {
+      grade = null;
+    }
+  }
+
+  return NextResponse.json({
+    access,
+    grade,
+    subscription: subscription
+      ? {
+          status: subscription.status ?? null,
+          plan: subscription.plan ?? null,
+          trialEndsAt: subscription.trial_ends_at ?? null,
+          currentPeriodStart: subscription.current_period_start ?? null,
+          currentPeriodEnd: subscription.current_period_end ?? null,
+          accessReason: subscription.access_reason ?? null,
+          upgradeUrl: subscription.upgrade_url ?? null,
+        }
+      : null,
+    creditBalance,
+    creditLedger: ledgerResult.data ?? [],
+    connections: connections
+      ? connections.map((provider) => ({
+          provider: provider.provider,
+          displayName: provider.displayName,
+          blurb: provider.blurb,
+          platformConfigured: provider.platformConfigured,
+          connection: provider.connection
+            ? {
+                status: provider.connection.status,
+                accountLogin: provider.connection.externalAccountLogin,
+                accountName: provider.connection.externalAccountName,
+                scopes: provider.connection.scopes,
+                connectedAt: provider.connection.connectedAt,
+                lastUsedAt: provider.connection.lastUsedAt,
+              }
+            : null,
+        }))
+      : [],
+    workspace: workspace
+      ? {
+          status: workspace.status,
+          ready: workspace.status === 'ready',
+          githubConnected: workspace.github_connected,
+          githubRepoFullName: workspace.github_repo_full_name,
+          githubRepoUrl: workspace.github_repo_url,
+          supabaseConnected: workspace.supabase_connected,
+          supabaseProjectRef: workspace.supabase_project_ref,
+          supabaseProjectName: workspace.supabase_project_name,
+          lastError: workspace.last_error,
+          updatedAt: workspace.updated_at,
+        }
+      : null,
+    billingUrl: '/store/account/billing',
+    planUrl: `/store/apps/${INVICTA_APP_SLUG}`,
+  });
+}

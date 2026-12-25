@@ -96,6 +96,7 @@ export const DEFAULT_NAV: NavSection[] = [
       { label: 'Runtime Configuration', href: '/studio/containers' },
       { label: 'Evaluation Center', href: '/studio/evaluations' },
       { label: 'Claims & Evidence', href: '/studio/claims' },
+      { label: 'Invicta CRM', href: '/studio/invicta' },
       { label: 'Collaboration', href: '/studio/collaboration' },
       { label: 'AI Memory', href: '/studio/memory' },
       { label: 'System Health', href: '/studio/health' },

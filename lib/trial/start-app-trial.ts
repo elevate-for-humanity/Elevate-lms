@@ -10,6 +10,7 @@ import { logger } from '@/lib/logger';
 import { WEBSITE_BUILDER_TRIAL } from '@/lib/apps/website-builder-trial';
 import { INVICTA_TRIAL } from '@/lib/invicta/credit-policy';
 import { INVICTA_APP_SLUG } from '@/lib/invicta/plans';
+import { ensureInvictaWorkspace } from '@/lib/invicta/provisioning';
 
 const TRIAL_DURATION_DAYS = 14;
 
@@ -111,6 +112,13 @@ export async function startAppTrial(
           message: walletError.message,
         });
       }
+      // Auto-provision the trial customer's OWN GitHub repo + Supabase
+      // project in their connected accounts (strict isolation,
+      // Dec 24, 2026). Best-effort + ledger-recorded: never throws, and
+      // a missing connection simply leaves the workspace
+      // 'pending_connection' until the customer connects and a later
+      // ensure call advances it.
+      await ensureInvictaWorkspace(db, userId, 'trial');
     }
 
     return { status: 'started', trialEndsAt: trialEndsAt.toISOString() };

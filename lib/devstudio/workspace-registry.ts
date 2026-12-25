@@ -24,6 +24,7 @@ export type StudioWorkspaceId =
   | 'containers'
   | 'evaluations'
   | 'claims'
+  | 'invicta'
   | 'collaboration'
   | 'memory'
   | 'health'
@@ -113,6 +114,14 @@ export const STUDIO_WORKSPACES: StudioWorkspaceDefinition[] = [
     permission: 'studio.tasks.manage',
     route: '/studio/agents',
     healthEndpoint: '/api/admin/dev-studio/agents',
+  },
+  {
+    id: 'invicta',
+    label: 'Invicta CRM',
+    description: 'Invicta customers, plans, trials, credits and jobs — the website is the CRM of the standalone app.',
+    permission: 'studio.tasks.manage',
+    route: '/studio/invicta',
+    healthEndpoint: '/api/admin/invicta',
   },
   {
     id: 'builds',

@@ -324,21 +324,43 @@ describe('cart agreement gate — no acceptance, no purchase', () => {
     expect(db.store.get('license_agreement_acceptances') ?? []).toHaveLength(0);
   });
 
+  it('refuses an Invicta purchase with the agreement but without the Terms Addendum — and records nothing', async () => {
+    const db = makeFakeDb();
+    const result = await enforceInvictaCartAgreement(db, {
+      user: { id: USER, email: 'buyer@example.com' },
+      products: [invictaProduct],
+      agreementAccepted: true,
+      addendumAccepted: undefined,
+      signerName: 'Buyer',
+      headers,
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.status).toBe(400);
+    expect(db.store.get('license_agreement_acceptances') ?? []).toHaveLength(0);
+  });
+
   it('records the versioned acceptance before payment when accepted', async () => {
     const db = makeFakeDb();
     const result = await enforceInvictaCartAgreement(db, {
       user: { id: USER, email: 'buyer@example.com' },
       products: [invictaProduct],
       agreementAccepted: true,
+      addendumAccepted: true,
       signerName: 'Buyer',
       headers,
     });
     expect(result).toEqual({ ok: true, hasInvictaItems: true, acceptanceRecorded: true });
     const rows = db.store.get('license_agreement_acceptances');
-    expect(rows).toHaveLength(1);
+    expect(rows).toHaveLength(2);
     expect(rows[0]).toMatchObject({
       user_id: USER,
       agreement_type: 'invicta_user_agreement',
+      document_version: '1.0',
+      acceptance_context: 'cart_checkout',
+    });
+    expect(rows[1]).toMatchObject({
+      user_id: USER,
+      agreement_type: 'invicta_terms_addendum',
       document_version: '1.0',
       acceptance_context: 'cart_checkout',
     });

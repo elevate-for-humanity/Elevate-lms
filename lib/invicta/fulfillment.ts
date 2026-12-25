@@ -3,6 +3,7 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
 import { grantInvictaCredits } from './credits';
+import { ensureInvictaWorkspace } from './provisioning';
 import { getInvictaPlan, INVICTA_APP_SLUG } from './plans';
 import { productMetadata } from './checkout-gate';
 
@@ -119,6 +120,15 @@ export async function activateInvictaSubscription(
     planSlug: plan.slug,
     idempotencyKey: input.fulfillmentKey,
   });
+
+  // Auto-provision the customer's OWN GitHub repo + Supabase project in
+  // their connected accounts (strict isolation, Dec 24, 2026).
+  // Best-effort + ledger-recorded by design: ensureInvictaWorkspace
+  // never throws, and a provisioning failure must never roll back a
+  // paid activation — the workspace row carries the error and a later
+  // ensure call resumes where it stopped.
+  await ensureInvictaWorkspace(db, input.userId, 'subscription');
+
   return { activated: true };
 }
 
@@ -228,4 +238,14 @@ export async function grantInvictaCreditsForPaidInvoice(
     planSlug,
     idempotencyKey: `invicta-invoice:${billingInvoiceId}`,
   });
+
+  // Auto-provision the customer's OWN GitHub repo + Supabase project in
+  // their connected accounts (strict isolation, Dec 24, 2026).
+  // Best-effort + ledger-recorded by design: ensureInvictaWorkspace
+  // never throws, and a provisioning failure must never roll back a
+  // paid activation — the workspace row carries the error and a later
+  // ensure call resumes where it stopped. This is the same call
+  // activateInvictaSubscription makes on the store-order path; the
+  // dedicated checkout path previously granted credits without it.
+  await ensureInvictaWorkspace(db, userId, 'subscription');
 }

@@ -37,12 +37,16 @@ import {
   type ConnectionPublicStatus,
 } from './types';
 
-export function connectionCallbackPath(provider: ConnectionProvider): string {
-  return `/api/admin/dev-studio/connections/${provider}/callback`;
+export function connectionCallbackPath(provider: ConnectionProvider, callbackPath?: string): string {
+  return callbackPath ?? `/api/admin/dev-studio/connections/${provider}/callback`;
 }
 
-export function connectionRedirectUri(origin: string, provider: ConnectionProvider): string {
-  return `${origin.replace(/\/$/, '')}${connectionCallbackPath(provider)}`;
+export function connectionRedirectUri(
+  origin: string,
+  provider: ConnectionProvider,
+  callbackPath?: string,
+): string {
+  return `${origin.replace(/\/$/, '')}${connectionCallbackPath(provider, callbackPath)}`;
 }
 
 async function buildDeps(): Promise<RegistryDeps & AgentCredentialDeps> {
@@ -92,6 +96,7 @@ export async function startConnection(input: {
   tenantId: string | null;
   provider: ConnectionProvider;
   origin: string;
+  callbackPath?: string;
 }): Promise<{ authorizeUrl: string }> {
   const def = providerDefinition(input.provider);
   const [stateSecret, config] = await Promise.all([
@@ -107,7 +112,7 @@ export async function startConnection(input: {
   return {
     authorizeUrl: buildAuthorizeUrl(def, {
       clientId: config.clientId,
-      redirectUri: connectionRedirectUri(input.origin, input.provider),
+      redirectUri: connectionRedirectUri(input.origin, input.provider, input.callbackPath),
       state,
     }),
   };
@@ -120,6 +125,7 @@ export async function completeConnection(input: {
   state: string;
   sessionUserId: string;
   origin: string;
+  callbackPath?: string;
 }): Promise<ConnectionPublicStatus> {
   const stateSecret = await getSecret(CONNECTION_STATE_SECRET_KEY);
   if (!stateSecret?.trim()) throw new ConnectionError('CONNECTION_NOT_CONFIGURED');
@@ -131,7 +137,7 @@ export async function completeConnection(input: {
 
   const def = providerDefinition(input.provider);
   const config = await getProviderClientConfig(input.provider, (key) => getSecret(key));
-  const redirectUri = connectionRedirectUri(input.origin, input.provider);
+  const redirectUri = connectionRedirectUri(input.origin, input.provider, input.callbackPath);
   const tokens = await exchangeCode(def, config, { code: input.code, redirectUri });
   const identity = await resolveIdentity(input.provider, tokens.accessToken);
 

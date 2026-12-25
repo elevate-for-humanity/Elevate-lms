@@ -112,8 +112,48 @@ class RunnerRecovery(unittest.TestCase):
         self.assertTrue(m.create_runner_for_job(JOB,LABELS)["created"])
         self.mint.assert_called_once_with(NAME,LABELS,"test-token")
         self.post.assert_called_once()
-    def test_completed_event_cannot_delete_other_jobs_runner(self):
-        self.job.return_value=job("completed",runner="jit-critical-99")
+    def completed_job(self, runner=NAME):
+        now=datetime.now(timezone.utc)
+        return {**job("completed",runner),"runner_id":123,
+                "started_at":(now-timedelta(minutes=30)).isoformat(),
+                "completed_at":(now-timedelta(minutes=20)).isoformat()}
+
+    def test_completed_event_reclaims_actual_owned_same_lane_runner(self):
+        self.job.return_value=self.completed_job("jit-critical-99")
+        self.read.return_value={**vm(),"name":"jit-critical-99","labels":{"lane":"elevate-critical","job-id":"99"}}
+        self.assertTrue(m.delete_runner_for_job(JOB,LABELS)["deleted"])
+        self.assertIn("/instances/jit-critical-99",self.delete.call_args.args[0])
+        self.assertTrue(self.delete.call_args.kwargs["params"]["requestId"])
+
+    def test_completed_event_refuses_unowned_different_lane_or_unverified_vm(self):
+        for runner in ["jit-critical-99","jit-ci-42","unrelated"]:
+            self.job.return_value=self.completed_job(runner)
+            if runner=="jit-critical-99":
+                with self.assertRaises(RuntimeError):
+                    m.delete_runner_for_job(JOB,LABELS)
+            else:
+                self.assertFalse(m.delete_runner_for_job(JOB,LABELS)["deleted"])
+        self.delete.assert_not_called()
+
+    def test_completion_never_deletes_newer_incarnation_or_busy_registration(self):
+        self.job.return_value=self.completed_job()
+        self.read.return_value=vm(10)
+        self.assertFalse(m.delete_runner_for_job(JOB,LABELS)["deleted"])
+        self.read.return_value=vm()
+        self.find.return_value={"id":123,"status":"online","busy":True}
+        self.assertFalse(m.delete_runner_for_job(JOB,LABELS)["deleted"])
+        self.find.return_value={"id":456,"status":"offline","busy":False}
+        self.assertFalse(m.delete_runner_for_job(JOB,LABELS)["deleted"])
+        self.delete.assert_not_called()
+
+    def test_completion_requires_current_timestamp_receipt_and_fresh_vm_identity(self):
+        self.job.return_value=job("completed")
+        self.assertFalse(m.delete_runner_for_job(JOB,LABELS)["deleted"])
+        self.job.return_value=self.completed_job()
+        self.read.side_effect=[vm(),{**vm(),"id":"54321"}]
+        self.assertFalse(m.delete_runner_for_job(JOB,LABELS)["deleted"])
+        self.read.side_effect=[vm(),vm()]
+        self.job.side_effect=[self.completed_job(),job("in_progress")]
         self.assertFalse(m.delete_runner_for_job(JOB,LABELS)["deleted"])
         self.delete.assert_not_called()
     def test_registration_delete_requires_offline_not_busy(self):

@@ -305,26 +305,72 @@ def create_runner_for_job(job_id, labels) -> dict:
             "operation": operation}
 
 
+def _utc_timestamp(value):
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return parsed if parsed.tzinfo is not None else None
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
+def _completion_bound(vm, job):
+    # GitHub schedules on matching labels, not the job ID encoded in the
+    # JIT runner's name. Fence the particular VM incarnation by the observed
+    # completed job's actual runner name and its start/completion timestamps.
+    born = _utc_timestamp(vm.get("creationTimestamp"))
+    started = _utc_timestamp(job.get("started_at"))
+    completed = _utc_timestamp(job.get("completed_at"))
+    runner_id = job.get("runner_id")
+    return (born is not None and started is not None and completed is not None
+            and born <= started <= completed <= datetime.now(timezone.utc)
+            and isinstance(runner_id, int) and not isinstance(runner_id, bool) and runner_id > 0)
+
+
 def delete_runner_for_job(job_id, labels) -> dict:
     lane = _lane_of(labels)
-    if not lane or not re.fullmatch(r"[1-9][0-9]*", str(job_id)):
+    if not lane or "self-hosted" not in (labels or []) or not re.fullmatch(r"[1-9][0-9]*", str(job_id)):
         return {"deleted": False, "reason": "not-a-lane-job"}
-    name = _vm_name(lane, job_id)
-    job = _read_job(job_id)
-    if job.get("status") != "completed" or job.get("runner_name") != name:
+    actions_token = _gh_token({"actions": "read", "metadata": "read"})
+    job = _read_job(job_id, actions_token)
+    name = job.get("runner_name") or ""
+    match = re.fullmatch(r"jit-(critical|verify|ci)-([1-9][0-9]*)", name)
+    if (job.get("status") != "completed" or not match
+            or "elevate-"+match[1] != lane or _lane_of(job.get("labels")) != lane
+            or "self-hosted" not in job.get("labels", [])):
         return {"deleted": False, "reason": "completed-job-runner-not-bound"}
+    launch_job_id = match[2]
     vm = _read_instance(name)
     if vm is None:
         return {"deleted": False, "reason": "already-gone", "vm": name}
-    if not _owned_instance(vm, name, lane, job_id):
+    if not _owned_instance(vm, name, lane, launch_job_id):
         raise RuntimeError("RUNNER_VM_OWNERSHIP_UNVERIFIED")
+    if not _completion_bound(vm, job):
+        return {"deleted": False, "reason": "completed-job-vm-generation-unverified"}
+    admin_token = _gh_token({"administration": "write", "metadata": "read"})
+    registration = _find_runner_registration(name, admin_token)
+    if not _runner_quiescent(registration) or (registration is not None and registration.get("id") != job["runner_id"]):
+        return {"deleted": False, "reason": "completed-runner-not-quiescent"}
+    # Re-read both identities immediately before the destructive action.
+    observed = _read_instance(name)
+    latest_job = _read_job(job_id, actions_token)
+    latest_registration = _find_runner_registration(name, admin_token)
+    exact = ("id", "status", "runner_name", "runner_id", "started_at", "completed_at", "labels")
+    if (not _owned_instance(observed, name, lane, launch_job_id) or observed["id"] != vm["id"]
+            or any(latest_job.get(key) != job.get(key) for key in exact)
+            or not _completion_bound(observed, latest_job)
+            or not _runner_quiescent(latest_registration)
+            or (latest_registration is not None and latest_registration.get("id") != job["runner_id"])):
+        return {"deleted": False, "reason": "completed-runner-changed"}
+    request_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"{PROJECT}/{ZONE}/{name}/{vm['id']}"))
     resp = requests.delete(
         f"{GCE}/projects/{PROJECT}/zones/{ZONE}/instances/{name}",
-        headers=_gce_headers(), timeout=60)
+        headers=_gce_headers(), timeout=60, params={"requestId":request_id})
     if resp.status_code == 404:
         return {"deleted": False, "reason": "already-gone", "vm": name}
     resp.raise_for_status()
-    return {"deleted": True, "vm": name}
+    # The delete is an accepted operation, not evidence of completion or
+    # spare capacity. The next verified inventory read decides capacity.
+    return {"deleted": True, "vm": name, "operation": resp.json().get("name")}
 
 
 def reclaim_zombie_vm(job_id, labels) -> bool:

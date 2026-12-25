@@ -8,7 +8,7 @@ students moving forward ONLY. Current students keep the version they are in.
 - NEVER update, delete, or renumber rows/content of the existing (old) course or workbook.
 - The new version is a NEW course row with a NEW dated slug (given in your task), new module
   rows, new lesson rows, a new digital_workbooks row and new section rows.
-- Your apply script must, before inserting anything: snapshot the OLD course as a published
+- The historical apply process was required, before inserting anything, to snapshot the OLD course as a published
   v1 in `course_versions` + `course_version_modules` + `course_version_lessons` IF the old
   course has no published version yet (freeze what current students see), then insert the
   new course and snapshot it as its own v1. Existing enrollments keep pointing at the old
@@ -22,7 +22,7 @@ scripts/course-builder/v2/<key>/
   lessons/<slug>.json — one file per lesson
   workbook.json      — the new digital workbook
   PACKAGE-NOTES.md   — build evidence (see below)
-scripts/apply-<key>-v2.ts — apply script (dry-run default)
+scripts/apply-<key>-v2.ts — retired writer; read-only package inspector
 ```
 
 ### course.json
@@ -115,28 +115,22 @@ Content standard (Elizabeth's course-build standard — premium, industry-aligne
   Generic template prompts ("Explain the key concepts from this section…") are a defect —
   the review counted them; do not reproduce them.
 
-### Apply script (scripts/apply-<key>-v2.ts)
+### Historical V2 materialization (completed December 24, 2026)
 
-Model on `scripts/apply-barber-content.ts` (Supabase service-role writes) and
-`scripts/apply-scenario-simulation.ts` (dry-run default, --apply to write). It must:
+These one-time direct database writers are now retired because all fifteen
+successor courses and their V2 workbooks have been materialized. The original
+Git history and package files preserve their content and snapshot logic.
 
-1. Load the package from `scripts/course-builder/v2/<key>/`.
-2. Resolve the OLD course by `oldCourseSlugs[0]`; if it has no published row in
-   `course_versions`, insert a published v1 + module/lesson links (freeze current version).
-3. Insert the NEW course row: slug = newSlug, title, program_id copied from the old course,
-   status 'published', is_active true.
-4. Insert modules (`course_modules`: course_id, slug, title, order_index) and lessons
-   (`course_lessons`: course_id, module_id, slug, title, content, lesson_type, order_index,
-   duration_minutes, passing_score, quiz_questions mapped to
-   `{question, options, correct}`, key_terms, learning_objectives, hour_category,
-   content_json = `{ experience: { simulation } }` when the lesson has one,
-   is_published true, status 'published').
-5. Insert the workbook (`digital_workbooks`: slug, title, program_id from old course) and
-   sections (`digital_workbook_sections`: workbook_id, section_number, title, unit,
-   pdf_page, lesson_id of the matching NEW lesson, prompts JSON).
-6. Snapshot the NEW course as its published v1 (course_versions + links).
-7. Print a summary: lessons inserted, total minutes, workbook sections.
-   NEVER update or delete old-course rows. Bare run = dry-run plan only.
+Run the same entry point without flags, or with `--dry-run`, to inspect the
+package's actual module/lesson durations and workbook linkage. `--apply`
+is explicitly rejected before any credentials are loaded. A read-only
+inspection is **not** a publication receipt.
+
+All future edits and publication must use the governed Course Builder root,
+Course Factory publisher, or clone service as appropriate. Preserve existing
+published versions, course/lesson/workbook IDs, enrollments and progress.
+Reconcile workbook display order by matching lesson IDs, not by resetting
+progress or renumbering already-used learner sections.
 
 ### PACKAGE-NOTES.md (evidence)
 

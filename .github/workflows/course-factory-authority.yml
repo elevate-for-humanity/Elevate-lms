@@ -7,6 +7,7 @@ on:
       - 'apps/**'
       - 'lib/**'
       - 'scripts/**'
+      - 'tests/worker/v2-package-write-retirement.test.mjs'
       - 'supabase/**'
       - '.github/workflows/course-factory-authority.yml'
   pull_request:
@@ -15,6 +16,7 @@ on:
       - 'apps/**'
       - 'lib/**'
       - 'scripts/**'
+      - 'tests/worker/v2-package-write-retirement.test.mjs'
       - 'supabase/**'
       - '.github/workflows/course-factory-authority.yml'
   workflow_dispatch:
@@ -39,3 +41,5 @@ jobs:
           node-version: 22
       - name: Enforce one Course Factory authority
         run: node scripts/check-course-factory-authority.mjs
+      - name: Test retired package entry points without database credentials
+        run: node --test tests/worker/v2-package-write-retirement.test.mjs

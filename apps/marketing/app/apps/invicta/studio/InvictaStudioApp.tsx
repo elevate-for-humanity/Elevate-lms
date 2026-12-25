@@ -5,6 +5,17 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { INVICTA_CREDIT_COSTS } from '@/lib/invicta/credit-policy';
 import { INVICTA_ADDENDUM_VERSION, INVICTA_GRADES } from '@/lib/invicta/addendum';
+import {
+  INVICTA_INTENSITIES,
+  INVICTA_MODELS,
+  invictaCreditRate,
+  type InvictaIntensity,
+  type InvictaModelId,
+} from '@/lib/invicta/model-catalog';
+import {
+  INVICTA_ENVIRONMENTS,
+  type InvictaEnvironmentId,
+} from '@/lib/invicta/environments';
 import { InvictaLiveView } from '@/apps/marketing/components/invicta/InvictaLiveView';
 
 /**
@@ -34,6 +45,9 @@ type JobSummary = {
   id: string;
   goal: string;
   kind?: 'studio' | 'browser';
+  model?: string | null;
+  intensity?: string | null;
+  environment?: string | null;
   status: string;
   preview_url: string | null;
   created_at: string;
@@ -41,10 +55,20 @@ type JobSummary = {
   steps: { total: number; byStatus: Record<string, number>; completed: number };
 };
 
+type PreferencesState = {
+  defaultModel: InvictaModelId;
+  defaultIntensity: InvictaIntensity;
+  defaultEnvironment: InvictaEnvironmentId;
+  favoriteModels: InvictaModelId[];
+  workspaceEnvironments: Record<string, InvictaEnvironmentId>;
+} | null;
+
 type JobsResponse = {
   jobs: JobSummary[];
   creditBalance: number | null;
   access: AccessProp & { reason?: string };
+  preferences?: PreferencesState;
+  sessions?: { active: number; limit: number | null } | null;
 };
 
 type JobDetail = {
@@ -118,6 +142,7 @@ type AccountResponse = {
   }>;
   billingUrl: string;
   planUrl: string;
+  preferences?: PreferencesState;
 };
 
 const TERMINAL_JOB_STATUSES = new Set(['completed', 'failed', 'canceled']);
@@ -132,6 +157,16 @@ const POLL_INTERVAL_MS = 8000;
 const CREDIT_COSTS = INVICTA_CREDIT_COSTS as Record<string, number | undefined>;
 const STUDIO_JOB_COST = CREDIT_COSTS.studio_job;
 const BROWSER_JOB_COST = CREDIT_COSTS.browser_job;
+
+function modelName(id: string | null | undefined): string | null {
+  if (!id) return null;
+  return INVICTA_MODELS.find((model) => model.id === id)?.name ?? null;
+}
+
+function environmentName(id: string | null | undefined): string | null {
+  if (!id) return null;
+  return INVICTA_ENVIRONMENTS.find((env) => env.id === id)?.name ?? null;
+}
 
 function formatDate(value: string | null): string {
   if (!value) return '—';
@@ -190,6 +225,24 @@ export function InvictaStudioApp({
   const [goal, setGoal] = useState('');
   const [jobKind, setJobKind] = useState<'studio' | 'browser'>('studio');
   const [targetContext, setTargetContext] = useState('');
+  // Model / intensity / environment selection. Initialized from the
+  // customer's saved preferences when the account loads (until then,
+  // and until the customer touches the picker, the catalog defaults
+  // show — the server resolves the same defaults either way).
+  const [modelId, setModelId] = useState<InvictaModelId>('elevate');
+  const [intensity, setIntensity] = useState<InvictaIntensity>('standard');
+  const [environmentId, setEnvironmentId] = useState<InvictaEnvironmentId>('auto');
+  const pickerTouchedRef = useRef(false);
+  const [sessions, setSessions] = useState<{ active: number; limit: number | null } | null>(null);
+  // Personalization form (defaults + favorites), saved through
+  // PUT /api/apps/invicta/preferences.
+  const [prefModel, setPrefModel] = useState<InvictaModelId>('elevate');
+  const [prefIntensity, setPrefIntensity] = useState<InvictaIntensity>('standard');
+  const [prefEnvironment, setPrefEnvironment] = useState<InvictaEnvironmentId>('auto');
+  const [prefFavorites, setPrefFavorites] = useState<InvictaModelId[]>([]);
+  const [savingPrefs, setSavingPrefs] = useState(false);
+  const [prefsNotice, setPrefsNotice] = useState<string | null>(null);
+  const [prefsError, setPrefsError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitErrorTarget, setSubmitErrorTarget] = useState<{ href: string; label: string }>({
@@ -241,6 +294,19 @@ export function InvictaStudioApp({
     }
   }
 
+  const applyPreferences = useCallback((prefs: PreferencesState) => {
+    if (!prefs) return;
+    setPrefModel(prefs.defaultModel);
+    setPrefIntensity(prefs.defaultIntensity);
+    setPrefEnvironment(prefs.defaultEnvironment);
+    setPrefFavorites(prefs.favoriteModels ?? []);
+    if (!pickerTouchedRef.current) {
+      setModelId(prefs.defaultModel);
+      setIntensity(prefs.defaultIntensity);
+      setEnvironmentId(prefs.defaultEnvironment);
+    }
+  }, []);
+
   const loadJobs = useCallback(async () => {
     try {
       const res = await fetch('/api/apps/invicta/jobs', { cache: 'no-store' });
@@ -248,11 +314,13 @@ export function InvictaStudioApp({
       const data = (await res.json()) as JobsResponse;
       setJobs(data.jobs);
       setCreditBalance(data.creditBalance);
+      setSessions(data.sessions ?? null);
+      if (data.preferences) applyPreferences(data.preferences);
       setLoadError(null);
     } catch {
       setLoadError('Your jobs could not be refreshed. Retrying automatically.');
     }
-  }, []);
+  }, [applyPreferences]);
 
   const loadAccount = useCallback(async () => {
     try {
@@ -261,10 +329,42 @@ export function InvictaStudioApp({
       const data = (await res.json()) as AccountResponse;
       setAccount(data);
       if (typeof data.creditBalance === 'number') setCreditBalance(data.creditBalance);
+      if (data.preferences) applyPreferences(data.preferences);
     } catch {
       // Account panel is supplementary; the jobs feed carries its own error state.
     }
-  }, []);
+  }, [applyPreferences]);
+
+  async function savePreferences(event: React.FormEvent) {
+    event.preventDefault();
+    if (savingPrefs) return;
+    setSavingPrefs(true);
+    setPrefsNotice(null);
+    setPrefsError(null);
+    try {
+      const res = await fetch('/api/apps/invicta/preferences', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          defaultModel: prefModel,
+          defaultIntensity: prefIntensity,
+          defaultEnvironment: prefEnvironment,
+          favoriteModels: prefFavorites,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setPrefsError(typeof data?.error === 'string' ? data.error : 'Your preferences could not be saved.');
+        return;
+      }
+      if (data?.preferences) applyPreferences(data.preferences as PreferencesState);
+      setPrefsNotice('Preferences saved — new jobs start with these defaults.');
+    } catch {
+      setPrefsError('Your preferences could not be saved. Check your connection and try again.');
+    } finally {
+      setSavingPrefs(false);
+    }
+  }
 
   useEffect(() => {
     if (!access.allowed) return;
@@ -321,6 +421,9 @@ export function InvictaStudioApp({
         body: JSON.stringify({
           goal: trimmed,
           kind: jobKind,
+          model: modelId,
+          intensity,
+          environment: environmentId,
           ...(jobKind === 'browser' ? { targetContext: targetContext.trim() } : {}),
         }),
       });
@@ -340,7 +443,7 @@ export function InvictaStudioApp({
       setGoal('');
       if (jobKind === 'browser') setTargetContext('');
       setSubmitNotice(
-        `${jobKind === 'browser' ? 'Browser task' : 'Job'} started — ${typeof data?.creditCost === 'number' ? data.creditCost : (jobKind === 'browser' ? BROWSER_JOB_COST : STUDIO_JOB_COST)} credits charged. Plan: ${data?.plan?.stepCount ?? 0} steps.`,
+        `${jobKind === 'browser' ? 'Browser task' : 'Job'} started — ${typeof data?.creditCost === 'number' ? data.creditCost : invictaCreditRate(modelId, intensity, jobKind)} credits charged (${modelName(modelId)} · ${intensity}${environmentName(environmentId) ? ` · ${environmentName(environmentId)}` : ''}). Plan: ${data?.plan?.stepCount ?? 0} steps.`,
       );
       if (typeof data?.runId === 'string') setSelectedRunId(data.runId);
       await loadJobs();
@@ -431,8 +534,8 @@ export function InvictaStudioApp({
           <p className="text-xs uppercase tracking-wide text-slate-400">Credit balance</p>
           <p className="text-2xl font-bold text-amber-400">{creditBalance ?? '—'}</p>
           <p className="text-xs text-slate-400">
-            {STUDIO_JOB_COST} credits per studio job
-            {typeof BROWSER_JOB_COST === 'number' ? ` · ${BROWSER_JOB_COST} per browser task` : ''}
+            {STUDIO_JOB_COST} credits per studio job on the standard profile
+            {typeof BROWSER_JOB_COST === 'number' ? ` · ${BROWSER_JOB_COST} per browser task` : ''} — model &amp; intensity adjust the rate
           </p>
         </div>
       </header>
@@ -457,7 +560,40 @@ export function InvictaStudioApp({
         {hasActiveJobs && (
           <span className="rounded-full bg-emerald-100 px-3 py-1 font-medium text-emerald-900">Jobs running — refreshing automatically</span>
         )}
+        {sessions && (
+          <span className="rounded-full bg-neutral-100 px-3 py-1 font-medium text-neutral-800">
+            Active sessions: {sessions.active}
+            {sessions.limit !== null ? ` of ${sessions.limit}` : ' (unlimited)'}
+          </span>
+        )}
       </section>
+
+      {jobs.some((job) => !TERMINAL_JOB_STATUSES.has(job.status)) && (
+        <section className="mt-4 rounded-2xl border border-neutral-200 p-4 sm:p-5" aria-label="Running sessions">
+          <h2 className="text-sm font-semibold text-neutral-900">Running sessions</h2>
+          <ul className="mt-2 space-y-2">
+            {jobs
+              .filter((job) => !TERMINAL_JOB_STATUSES.has(job.status))
+              .map((job) => (
+                <li key={job.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-neutral-700">
+                  <span className="font-medium text-neutral-900">{job.goal}</span>
+                  <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-700">
+                    {environmentName(job.environment) ?? 'Auto-detect'}
+                  </span>
+                  <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-700">
+                    {modelName(job.model) ?? 'Platform default model'}
+                    {job.intensity ? ` · ${job.intensity}` : ''}
+                  </span>
+                  <span className="text-xs text-neutral-500">{job.status}</span>
+                </li>
+              ))}
+          </ul>
+          <p className="mt-2 text-xs text-neutral-500">
+            Sessions can run different environments and models side by side — your plan&apos;s parallel-session limit
+            governs how many at once.
+          </p>
+        </section>
+      )}
 
       <section id="workspace" className="mt-6 scroll-mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5">
         <h2 className="text-lg font-semibold text-neutral-900">Your workspace</h2>
@@ -555,7 +691,8 @@ export function InvictaStudioApp({
                   Studio build / repair
                 </span>
                 <span className="mt-1 text-xs text-neutral-600">
-                  Code work in your workspace — {STUDIO_JOB_COST} credits per job.
+                  Code work in your workspace — {STUDIO_JOB_COST} credits on the standard profile; model &amp; intensity
+                  below adjust it.
                 </span>
               </label>
               <label className={`flex flex-col rounded-lg border px-3 py-2 ${jobKind === 'browser' ? 'border-neutral-900 bg-neutral-50' : 'border-neutral-300'} ${typeof BROWSER_JOB_COST !== 'number' ? 'opacity-60' : 'cursor-pointer'}`}>
@@ -572,11 +709,96 @@ export function InvictaStudioApp({
                 </span>
                 <span className="mt-1 text-xs text-neutral-600">
                   {typeof BROWSER_JOB_COST === 'number'
-                    ? `Invicta carries out a task in a browser session for you — ${BROWSER_JOB_COST} credits per task.`
+                    ? `Invicta carries out a task in a browser session for you — ${BROWSER_JOB_COST} credits on the standard profile; model & intensity below adjust it.`
                     : 'Browser tasks are being enabled — available here shortly.'}
                 </span>
               </label>
             </div>
+          </fieldset>
+          <div className="mb-3 grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="invicta-model" className="text-sm font-medium text-neutral-900">
+                Model
+              </label>
+              <select
+                id="invicta-model"
+                value={modelId}
+                onChange={(event) => {
+                  pickerTouchedRef.current = true;
+                  setModelId(event.target.value as InvictaModelId);
+                }}
+                disabled={workspaceKnown && !workspaceReady}
+                className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+              >
+                {[
+                  ...INVICTA_MODELS.filter((model) => prefFavorites.includes(model.id)),
+                  ...INVICTA_MODELS.filter((model) => !prefFavorites.includes(model.id)),
+                ].map((model) => (
+                  <option key={model.id} value={model.id}>
+                    {prefFavorites.includes(model.id) ? '★ ' : ''}
+                    {model.name} — {model.blurb}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-neutral-500">
+                {INVICTA_MODELS.find((model) => model.id === modelId)?.description}
+              </p>
+            </div>
+            <div>
+              <label htmlFor="invicta-environment" className="text-sm font-medium text-neutral-900">
+                Environment
+              </label>
+              <select
+                id="invicta-environment"
+                value={environmentId}
+                onChange={(event) => {
+                  pickerTouchedRef.current = true;
+                  setEnvironmentId(event.target.value as InvictaEnvironmentId);
+                }}
+                disabled={workspaceKnown && !workspaceReady}
+                className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+              >
+                {INVICTA_ENVIRONMENTS.map((env) => (
+                  <option key={env.id} value={env.id}>
+                    {env.name} — {env.blurb}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-neutral-500">
+                {INVICTA_ENVIRONMENTS.find((env) => env.id === environmentId)?.description}
+              </p>
+            </div>
+          </div>
+          <fieldset className="mb-3">
+            <legend className="text-sm font-medium text-neutral-900">Intensity</legend>
+            <div className="mt-2 grid gap-2 sm:grid-cols-3">
+              {INVICTA_INTENSITIES.map((level) => (
+                <label
+                  key={level.id}
+                  className={`flex cursor-pointer flex-col rounded-lg border px-3 py-2 ${intensity === level.id ? 'border-neutral-900 bg-neutral-50' : 'border-neutral-300'}`}
+                >
+                  <span className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
+                    <input
+                      type="radio"
+                      name="invicta-intensity"
+                      value={level.id}
+                      checked={intensity === level.id}
+                      onChange={() => {
+                        pickerTouchedRef.current = true;
+                        setIntensity(level.id);
+                      }}
+                    />
+                    {level.name}
+                  </span>
+                  <span className="mt-1 text-xs text-neutral-600">
+                    {level.blurb} — {invictaCreditRate(modelId, level.id, jobKind)} credits this job
+                  </span>
+                </label>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-neutral-500">
+              {INVICTA_INTENSITIES.find((level) => level.id === intensity)?.description}
+            </p>
           </fieldset>
           <label htmlFor="invicta-goal" className="sr-only">
             {jobKind === 'browser' ? 'Browser task' : 'Job goal'}
@@ -637,8 +859,8 @@ export function InvictaStudioApp({
             {submitting
               ? 'Starting…'
               : jobKind === 'browser'
-                ? `Start browser task — ${BROWSER_JOB_COST} credits`
-                : `Start job — ${STUDIO_JOB_COST} credits`}
+                ? `Start browser task — ${invictaCreditRate(modelId, intensity, 'browser')} credits`
+                : `Start job — ${invictaCreditRate(modelId, intensity, 'studio')} credits`}
           </button>
         </form>
       </section>
@@ -673,6 +895,14 @@ export function InvictaStudioApp({
                       {job.kind === 'browser' ? 'Browser task' : 'Studio job'}
                     </span>
                     {job.status} · {job.steps.completed}/{job.steps.total} steps · {formatDate(job.created_at)}
+                    {(job.model || job.environment) && (
+                      <>
+                        {' · '}
+                        {modelName(job.model) ?? 'Platform default model'}
+                        {job.intensity ? ` (${job.intensity})` : ''}
+                        {job.environment ? ` · ${environmentName(job.environment) ?? job.environment}` : ''}
+                      </>
+                    )}
                   </span>
                 </button>
                 {selectedRunId === job.id && (
@@ -885,6 +1115,118 @@ export function InvictaStudioApp({
               );
             })}
           </ul>
+        )}
+      </section>
+
+      <section className="mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5">
+        <h2 className="text-lg font-semibold text-neutral-900">Your defaults &amp; favorites</h2>
+        <p className="mt-1 text-sm text-neutral-600">
+          Personalize how Invicta works for you. New jobs start with these defaults — you can still change the model,
+          intensity, or environment on any single job. Favorites pin to the top of the model picker.
+        </p>
+        {!account ? (
+          <p className="mt-2 text-sm text-neutral-600">Loading your preferences…</p>
+        ) : (
+          <form onSubmit={savePreferences} className="mt-3">
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <label htmlFor="invicta-pref-model" className="text-sm font-medium text-neutral-900">
+                  Default model
+                </label>
+                <select
+                  id="invicta-pref-model"
+                  value={prefModel}
+                  onChange={(event) => setPrefModel(event.target.value as InvictaModelId)}
+                  className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
+                >
+                  {INVICTA_MODELS.map((model) => (
+                    <option key={model.id} value={model.id}>
+                      {model.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="invicta-pref-intensity" className="text-sm font-medium text-neutral-900">
+                  Default intensity
+                </label>
+                <select
+                  id="invicta-pref-intensity"
+                  value={prefIntensity}
+                  onChange={(event) => setPrefIntensity(event.target.value as InvictaIntensity)}
+                  className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
+                >
+                  {INVICTA_INTENSITIES.map((level) => (
+                    <option key={level.id} value={level.id}>
+                      {level.name} — {level.blurb}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="invicta-pref-environment" className="text-sm font-medium text-neutral-900">
+                  Default environment
+                </label>
+                <select
+                  id="invicta-pref-environment"
+                  value={prefEnvironment}
+                  onChange={(event) => setPrefEnvironment(event.target.value as InvictaEnvironmentId)}
+                  className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
+                >
+                  {INVICTA_ENVIRONMENTS.map((env) => (
+                    <option key={env.id} value={env.id}>
+                      {env.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <fieldset className="mt-3">
+              <legend className="text-sm font-medium text-neutral-900">Favorite models</legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {INVICTA_MODELS.map((model) => {
+                  const active = prefFavorites.includes(model.id);
+                  return (
+                    <label
+                      key={model.id}
+                      className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${active ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-300 text-neutral-800'}`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={active}
+                        onChange={(event) =>
+                          setPrefFavorites((current) =>
+                            event.target.checked
+                              ? [...current, model.id]
+                              : current.filter((id) => id !== model.id),
+                          )
+                        }
+                        className="sr-only"
+                      />
+                      ★ {model.name}
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+            {prefsError && (
+              <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+                {prefsError}
+              </p>
+            )}
+            {prefsNotice && (
+              <p role="status" className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                {prefsNotice}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={savingPrefs}
+              className="mt-3 rounded-lg bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              {savingPrefs ? 'Saving…' : 'Save preferences'}
+            </button>
+          </form>
         )}
       </section>
 

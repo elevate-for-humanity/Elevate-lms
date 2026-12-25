@@ -6,6 +6,22 @@ import { getInvictaAccess } from '@/lib/invicta/access';
 import { getInvictaCreditBalance } from '@/lib/invicta/credits';
 import { INVICTA_CREDIT_COSTS } from '@/lib/invicta/credit-policy';
 import { directInvictaJob, type DirectInvictaJobResult } from '@/lib/invicta/direct-job';
+import {
+  INVICTA_INTENSITIES,
+  INVICTA_MODELS,
+  INVICTA_MODEL_RATES,
+  isInvictaIntensity,
+  isInvictaModelId,
+  type InvictaIntensity,
+  type InvictaModelId,
+} from '@/lib/invicta/model-catalog';
+import {
+  INVICTA_ENVIRONMENTS,
+  isInvictaEnvironmentId,
+  type InvictaEnvironmentId,
+} from '@/lib/invicta/environments';
+import { getInvictaPreferences } from '@/lib/invicta/preferences';
+import { checkInvictaSessionCapacity } from '@/lib/invicta/sessions';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -73,6 +89,7 @@ type StepRollup = {
  * user), newest first, each with a step status rollup, plus the caller's
  * credit balance and canonical Invicta access state.
  */
+
 export async function GET() {
   const resolved = await resolveCustomer();
   if ('response' in resolved) return resolved.response;
@@ -95,6 +112,10 @@ export async function GET() {
   const runRows = runs ?? [];
   const rollups = new Map<string, StepRollup>();
   const kinds = new Map<string, InvictaJobKind>();
+  const selections = new Map<
+    string,
+    { model: string | null; intensity: string | null; environment: string | null }
+  >();
   if (runRows.length > 0) {
     const runIds = runRows.map((run) => run.id);
     const [{ data: steps }, { data: submittedEvents }] = await Promise.all([
@@ -116,20 +137,35 @@ export async function GET() {
       rollups.set(step.run_id, rollup);
     }
     for (const event of submittedEvents ?? []) {
-      const jobKind = (event.payload as Record<string, unknown> | null)?.job_kind;
+      const payload = (event.payload as Record<string, unknown> | null) ?? {};
+      const jobKind = payload.job_kind;
       kinds.set(event.run_id, jobKind === 'browser' ? 'browser' : 'studio');
+      // Model / intensity / environment are recorded on the same
+      // submission event (Dec 24, 2026) — runs submitted before the
+      // picker existed have none and read back as null (they ran on
+      // the platform default at the flat rate).
+      selections.set(event.run_id, {
+        model: typeof payload.model === 'string' ? payload.model : null,
+        intensity: typeof payload.intensity === 'string' ? payload.intensity : null,
+        environment: typeof payload.environment === 'string' ? payload.environment : null,
+      });
     }
   }
 
-  const [access, creditBalance] = await Promise.all([
-    getInvictaAccess(user.id, supabase),
+  const access = await getInvictaAccess(user.id, supabase);
+  const [creditBalance, preferences, sessionCapacity] = await Promise.all([
     getInvictaCreditBalance(db, user.id).catch(() => null),
+    getInvictaPreferences(db, user.id).catch(() => null),
+    checkInvictaSessionCapacity(db, user.id, access).catch(() => null),
   ]);
 
   return NextResponse.json({
     jobs: runRows.map((run) => ({
       ...run,
       kind: kinds.get(run.id) ?? 'studio',
+      model: selections.get(run.id)?.model ?? null,
+      intensity: selections.get(run.id)?.intensity ?? null,
+      environment: selections.get(run.id)?.environment ?? null,
       steps: rollups.get(run.id) ?? { total: 0, byStatus: {}, completed: 0 },
     })),
     creditBalance,
@@ -139,11 +175,24 @@ export async function GET() {
       studio_job: creditCostForKind('studio') ?? null,
       browser_job: creditCostForKind('browser') ?? null,
     },
+    // Model / intensity / environment surface (Dec 24, 2026): the
+    // catalogs and the PROPOSED rate table the picker renders from,
+    // the customer's saved preferences, and the parallel-session
+    // state (active sessions vs the plan catalog's limit).
+    models: INVICTA_MODELS,
+    intensities: INVICTA_INTENSITIES,
+    environments: INVICTA_ENVIRONMENTS,
+    modelRates: INVICTA_MODEL_RATES,
+    preferences,
+    sessions: sessionCapacity
+      ? { active: sessionCapacity.active, limit: sessionCapacity.limit }
+      : null,
   });
 }
 
 /**
- * POST /api/apps/invicta/jobs  { goal, kind?, targetContext? }
+ * POST /api/apps/invicta/jobs
+ * { goal, kind?, targetContext?, model?, intensity?, environment? }
  *
  * kind is 'studio' (build / repair, studio_job operation) or 'browser'
  * (browser-automation task, browser_job operation — a first-class,
@@ -152,19 +201,33 @@ export async function GET() {
  * kinds are included in the free trial through the same credit ledger
  * and neither is free beyond it.
  *
+ * model / intensity / environment are the customer's selection from
+ * the Invicta catalogs (lib/invicta/model-catalog.ts,
+ * lib/invicta/environments.ts): each falls back to the customer's
+ * saved preference, then the catalog default; the job debits the
+ * PROPOSED rate for the combination, and the selection + credits
+ * charged are recorded on the run and its submission ledger event.
+ * A parallel-session check against the plan catalog's
+ * parallel_sessions limit runs before any metering.
+ *
  * Creates a job through THE canonical path — createMasterStudioRun —
  * which checks entitlement and debits credits through the ledger before
  * the run exists. A gate denial surfaces as the thrown error message and
  * is mapped to 403 with the upgrade URL. Before any of that, the strict
- * isolation gate below requires the customer's own workspace (their
- * GitHub repo + their Supabase project) to be ready, and the workspace
- * identifiers are recorded on the run's params so the ledger shows
- * where the work runs.
+ * isolation gate (inside directInvictaJob) requires the customer's own
+ * workspace (their GitHub repo + their Supabase project) to be ready,
+ * and the workspace identifiers are recorded on the run's params so
+ * the ledger shows where the work runs.
+ *
+ * An optional spaceId directs the job into one of the customer's own
+ * spaces: the space's saved defaults join the selection resolution
+ * (explicit > space > preference > catalog) and the created run is
+ * attached to the space.
  */
 export async function POST(request: NextRequest) {
   const resolved = await resolveCustomer();
   if ('response' in resolved) return resolved.response;
-  const { user } = resolved;
+  const { user, supabase } = resolved;
 
   const body = await request.json().catch(() => ({}));
   const rawKind = body?.kind;
@@ -172,6 +235,39 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Job kind must be "studio" or "browser".' }, { status: 400 });
   }
   const kind: InvictaJobKind = rawKind === 'browser' ? 'browser' : 'studio';
+
+  // Model / intensity / environment selection (Dec 24, 2026). Each is
+  // optional: an omitted selection falls back to the directing space's
+  // defaults, then the customer's saved preference, then the catalog
+  // default (resolution lives in lib/invicta/direct-job.ts). A
+  // present-but-unknown value is a 400 — never silently reinterpreted.
+  if (body?.model !== undefined && !isInvictaModelId(body.model)) {
+    return NextResponse.json(
+      { error: 'Unknown model. Pick one of the models in the Invicta catalog.' },
+      { status: 400 },
+    );
+  }
+  if (body?.intensity !== undefined && !isInvictaIntensity(body.intensity)) {
+    return NextResponse.json(
+      { error: 'Unknown intensity. Pick "light", "standard", or "deep".' },
+      { status: 400 },
+    );
+  }
+  if (body?.environment !== undefined && !isInvictaEnvironmentId(body.environment)) {
+    return NextResponse.json(
+      { error: 'Unknown environment. Pick one of the Invicta environments.' },
+      { status: 400 },
+    );
+  }
+  const requestedModel = isInvictaModelId(body?.model) ? (body.model as InvictaModelId) : null;
+  const requestedIntensity = isInvictaIntensity(body?.intensity)
+    ? (body.intensity as InvictaIntensity)
+    : null;
+  const requestedEnvironment = isInvictaEnvironmentId(body?.environment)
+    ? (body.environment as InvictaEnvironmentId)
+    : null;
+  const spaceId =
+    typeof body?.spaceId === 'string' && body.spaceId.trim() ? body.spaceId.trim() : null;
   const goal = typeof body?.goal === 'string' ? body.goal.trim() : '';
   if (!goal) {
     return NextResponse.json(
@@ -195,14 +291,24 @@ export async function POST(request: NextRequest) {
   }
 
   const db = await requireAdminClient();
+  const access = await getInvictaAccess(user.id, supabase);
 
   // The directing sequence itself (credit-cost presence check, the
-  // strict isolation workspace gate, createMasterStudioRun, the
-  // submitted-event append, the balance read) lives in
-  // lib/invicta/direct-job.ts so every hub surface directs work through
-  // one path; this route keeps request validation and the exact
-  // response shapes.
-  const result = await directInvictaJob(db, user.id, { goal, kind, targetContext });
+  // strict isolation workspace gate, selection resolution, the
+  // parallel-session limit, createMasterStudioRun, the submitted-event
+  // append, the balance read) lives in lib/invicta/direct-job.ts so
+  // every hub surface directs work through one path; this route keeps
+  // request validation and the exact response shapes.
+  const result = await directInvictaJob(db, user.id, {
+    goal,
+    kind,
+    targetContext,
+    model: requestedModel,
+    intensity: requestedIntensity,
+    environment: requestedEnvironment,
+    spaceId,
+    access,
+  });
   if (!result.ok) {
     // Extract (not discriminant narrowing): this repo's tsconfig runs
     // with strictNullChecks off, under which `!result.ok` does not
@@ -215,6 +321,9 @@ export async function POST(request: NextRequest) {
           code: failure.code,
           workspaceStatus: failure.workspaceStatus,
           connectUrl: failure.connectUrl,
+          upgradeUrl: failure.upgradeUrl,
+          activeSessions: failure.activeSessions,
+          sessionLimit: failure.sessionLimit,
         },
         { status: failure.status },
       );
@@ -231,6 +340,9 @@ export async function POST(request: NextRequest) {
     {
       runId: result.runId,
       kind: result.kind,
+      model: result.model,
+      intensity: result.intensity,
+      environment: result.environment,
       plan: result.plan,
       creditCost: result.creditCost,
       creditBalance: result.creditBalance,

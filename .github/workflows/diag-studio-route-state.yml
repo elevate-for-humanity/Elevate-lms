@@ -1,0 +1,44 @@
+name: Diagnose studio route state
+
+# Read-only: after the 20:52Z repair attempt, do the serverless NEG and
+# Cloud Run backend exist, and where does the studio-browser matcher point?
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  diagnose:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    environment: production
+    steps:
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+      - name: Route resource state
+        run: |
+          TOKEN="$(gcloud auth print-access-token)"
+          API="https://compute.googleapis.com/compute/v1/projects/elegant-racer-299721"
+          echo "=== NEG elevate-studio-browser-cloud-run-neg ==="
+          curl -s -w '\nHTTP %{http_code}\n' -H "Authorization: Bearer $TOKEN" \
+            "$API/regions/us-central1/networkEndpointGroups/elevate-studio-browser-cloud-run-neg"
+          echo "=== backend elevate-studio-browser-cloud-run-backend ==="
+          curl -s -w '\nHTTP %{http_code}\n' -H "Authorization: Bearer $TOKEN" \
+            "$API/global/backendServices/elevate-studio-browser-cloud-run-backend"
+          echo "=== matcher defaultService ==="
+          curl -s -H "Authorization: Bearer $TOKEN" "$API/global/urlMaps/elevate-public-routes" \
+            | python3 -c 'import json,sys
+          d=json.load(sys.stdin)
+          for m in d.get("pathMatchers",[]):
+              if m.get("name")=="studio-browser": print(json.dumps(m))'
+          echo "=== public health via curl ==="
+          curl -s -o /dev/null -w 'browser.elevateforhumanity.org/health -> %{http_code}\n' https://browser.elevateforhumanity.org/health || true

@@ -82,3 +82,7 @@
 @media (prefers-reduced-motion: reduce) {
   [data-design-quality="premium"] * { scroll-behavior: auto; transition: none; animation: none; }
 }
+
+/* Editorial split photography: professional scale and crop for portraits
+   and tall images, instead of filling the whole column. */
+[data-design-quality="premium"] .tenant-editorial-media img { max-height: 540px; object-position: center 25%; }

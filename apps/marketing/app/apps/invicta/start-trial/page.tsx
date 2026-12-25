@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { getInvictaAccess } from '@/lib/invicta/access';
 import { INVICTA_APP_SLUG } from '@/lib/invicta/plans';
 import { INVICTA_TRIAL } from '@/lib/invicta/credit-policy';
 import { INVICTA_USER_AGREEMENT_URL } from '@/lib/invicta/user-agreement';
@@ -31,33 +32,42 @@ export default async function InvictaStartTrialPage() {
   const user = verifiedSession.user;
   if (!user) redirect('/login?redirect=/apps/invicta/start-trial');
 
-  const { data: existing } = await supabase
+  const { data: existingRows } = await supabase
     .from('user_app_subscriptions')
-    .select('id, status')
+    .select('id, status, trial_ends_at')
     .eq('user_id', user.id)
     .eq('app_slug', INVICTA_APP_SLUG)
-    .maybeSingle();
+    .order('created_at', { ascending: false })
+    .limit(1);
+  const existing = existingRows?.[0] ?? null;
 
   if (existing) redirect('/apps/invicta/studio');
 
+  // The subscription-row read above can miss a live entitlement the Studio
+  // itself honors (the Studio gates on getInvictaAccess). Gate on the same
+  // source of truth so a customer whose trial is already running is told
+  // so — and sent to the Studio — instead of being offered a second trial.
+  const access = await getInvictaAccess(user.id, supabase);
+  if (access.allowed) redirect('/apps/invicta/studio');
+
   return (
     <main className="min-h-screen bg-white text-slate-950">
-      <section className="bg-black px-4 py-12 text-center text-white">
+      <section className="border-b border-amber-100 bg-gradient-to-b from-amber-50 to-white px-4 py-12 text-center">
         <Image
-          src="/images/invicta/phoenix-mark.png"
-          alt="Invicta — the golden phoenix"
-          width={793}
-          height={892}
+          src="/images/invicta/invicta-logo-full.jpg"
+          alt="Invicta — the golden phoenix above the name Invicta written in flames"
+          width={1024}
+          height={1024}
           priority
-          className="mx-auto h-28 w-auto"
+          className="mx-auto h-28 w-28 rounded-3xl object-cover shadow-xl shadow-amber-500/20 ring-1 ring-amber-500/40"
         />
-        <p className="mt-5 text-sm font-black uppercase tracking-widest text-amber-400">
+        <p className="mt-5 text-sm font-black uppercase tracking-widest text-amber-700">
           Invicta free trial
         </p>
-        <h1 className="mt-3 text-4xl font-black tracking-tight text-white sm:text-5xl">
+        <h1 className="mt-3 text-4xl font-black tracking-tight text-slate-950 sm:text-5xl">
           Start your {INVICTA_TRIAL.days}-day free trial
         </h1>
-        <p className="mx-auto mt-5 max-w-2xl leading-7 text-slate-300">
+        <p className="mx-auto mt-5 max-w-2xl leading-7 text-slate-700">
           The trial includes {INVICTA_TRIAL.credits} trial credits, granted to your credit
           wallet and recorded in your credit ledger. No charge is made for starting or ending
           a trial. When the trial ends, access to studio work stops unless you hold a paid

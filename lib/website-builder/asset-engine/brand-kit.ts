@@ -202,8 +202,12 @@ function readExplicitKit(raw: unknown, businessName: string): BrandKit | null {
 }
 
 export type BrandKitResolution =
-  | { ok: true; kit: BrandKit }
-  | { ok: false; missing: string[] };
+  // The repo tsconfig runs with strictNullChecks off, which disables
+  // discriminant narrowing (see lib/invicta/job-gate.ts) — each variant
+  // declares the other variant's field as always-undefined so call
+  // sites can read it off the union directly.
+  | { ok: true; kit: BrandKit; missing?: undefined }
+  | { ok: false; kit?: undefined; missing: string[] };
 
 /**
  * Resolve the brand kit for a generation request, in the order documented

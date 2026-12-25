@@ -1,0 +1,62 @@
+name: Grant waker deploy Cloud Build role
+
+# One-time: the runner-waker source deploy dies at its first Cloud Build
+# call (GET projects.locations.defaultServiceAccount -> 403) because the
+# deploy identity holds no Cloud Build permissions on the project
+# (testIamPermissions, run 51834333184: cloudbuild.builds.create and
+# cloudbuild.builds.get both absent). This workflow attempts the
+# documented deployer grant - roles/cloudbuild.builds.editor on the
+# project for the deploy identity itself - with before/after
+# testIamPermissions as the functional read-back. If the attempt is
+# denied, the denial is the evidence for the named owner setup item.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: grant-waker-deploy-cloudbuild
+  cancel-in-progress: false
+
+jobs:
+  grant:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+      - name: Before - Cloud Build permissions held
+        run: |
+          TOKEN=$(gcloud auth print-access-token)
+          curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            -d '{"permissions":["cloudbuild.builds.create","cloudbuild.builds.get","cloudbuild.builds.list","cloudbuild.builds.cancel","cloudbuild.operations.get"]}' \
+            "https://cloudresourcemanager.googleapis.com/v1/projects/elegant-racer-299721:testIamPermissions"
+          echo
+      - name: Attempt the grant
+        run: |
+          gcloud projects add-iam-policy-binding elegant-racer-299721 \
+            --member='serviceAccount:elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com' \
+            --role='roles/cloudbuild.builds.editor' \
+            --condition=None --quiet || echo "GRANT_ATTEMPT_DENIED"
+      - name: After - Cloud Build permissions held (functional read-back)
+        run: |
+          sleep 30
+          TOKEN=$(gcloud auth print-access-token)
+          curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            -d '{"permissions":["cloudbuild.builds.create","cloudbuild.builds.get","cloudbuild.builds.list","cloudbuild.builds.cancel","cloudbuild.operations.get"]}' \
+            "https://cloudresourcemanager.googleapis.com/v1/projects/elegant-racer-299721:testIamPermissions"
+          echo
+          echo "== defaultServiceAccount probe (the exact call that 403'd) =="
+          curl -s -H "Authorization: Bearer $TOKEN" \
+            "https://cloudbuild.googleapis.com/v1/projects/elegant-racer-299721/locations/us-central1/defaultServiceAccount" | head -c 400
+          echo

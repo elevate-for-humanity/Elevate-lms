@@ -9,6 +9,7 @@ import { INVICTA_GRADES, invictaGradeForPlan } from '@/lib/invicta/addendum';
 import { syncIndividualAppSubscription } from '@/lib/apps/sync-subscription';
 import { listConnectionSurface } from '@/lib/connections/service';
 import { getInvictaWorkspace } from '@/lib/invicta/provisioning';
+import { getInvictaPreferences } from '@/lib/invicta/preferences';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -42,7 +43,7 @@ export async function GET() {
 
   const db = await requireAdminClient();
 
-  const [access, subscription, creditBalance, ledgerResult, connections, workspace] = await Promise.all([
+  const [access, subscription, creditBalance, ledgerResult, connections, workspace, preferences] = await Promise.all([
     getInvictaAccess(user.id, supabase),
     syncIndividualAppSubscription(user.id, INVICTA_APP_SLUG, supabase),
     getInvictaCreditBalance(db, user.id).catch(() => null),
@@ -63,6 +64,12 @@ export async function GET() {
     // customer's OWN GitHub repo and Supabase project. CRM data only —
     // no customer code or credentials are ever stored on the platform.
     getInvictaWorkspace(db, user.id).catch(() => null),
+    // Personalization (migration 20261224250000): the customer's saved
+    // model / intensity / environment defaults and favorites. The
+    // studio initializes its picker from these; job creation resolves
+    // the same values server-side. Best-effort — a preferences read
+    // failure never breaks the account surface.
+    getInvictaPreferences(db, user.id).catch(() => null),
   ]);
 
   // Site grade (Invicta User Agreement Addendum, lib/invicta/addendum.ts):
@@ -182,5 +189,6 @@ export async function GET() {
       : null,
     billingUrl: '/store/account/billing',
     planUrl: `/store/apps/${INVICTA_APP_SLUG}`,
+    preferences,
   });
 }

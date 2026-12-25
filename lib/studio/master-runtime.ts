@@ -87,6 +87,13 @@ export async function createMasterStudioRun(
      */
     operation?: InvictaCreditOperation;
     /**
+     * Per-job credit cost override (Dec 24, 2026), forwarded to the
+     * Invicta job gate: the standalone app prices model/intensity
+     * selections from lib/invicta/model-catalog.ts. Omitted by every
+     * other caller, which keeps the gate's flat policy cost.
+     */
+    creditCost?: number;
+    /**
      * Record-only runs (Dec 23, 2026): the Dev Studio CHAT surface
      * persists the master plan graph as bookkeeping for the
      * conversation it is answering inline with its own tools — it
@@ -112,7 +119,7 @@ export async function createMasterStudioRun(
   // caller is the Admin Dev Studio chat surface; they never queue
   // work), so no job is created and nothing is metered.
   if (!input.recordOnly) {
-    const gate = await authorizeInvictaStudioJob(db, input.actorId, input.operation);
+    const gate = await authorizeInvictaStudioJob(db, input.actorId, input.operation, input.creditCost);
     if (!gate.allowed) {
       throw new Error(gate.error);
     }

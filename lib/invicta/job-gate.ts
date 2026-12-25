@@ -61,6 +61,16 @@ export async function authorizeInvictaStudioJob(
   db: SupabaseClient<any>,
   userId: string,
   operation: InvictaCreditOperation = 'studio_job',
+  /**
+   * Optional per-job credit cost (Dec 24, 2026): the Invicta app's
+   * model/intensity picker prices a job from the PROPOSED rate table
+   * (lib/invicta/model-catalog.ts) and passes the resulting cost here.
+   * When omitted — every pre-existing caller — the flat policy cost
+   * for the operation applies, unchanged. A non-positive or
+   * non-integer override is ignored rather than honored, so a bad
+   * caller can never make work free or fractional.
+   */
+  creditCostOverride?: number,
 ): Promise<InvictaJobGateResult> {
   const access = await getInvictaAccess(userId, db);
 
@@ -83,7 +93,12 @@ export async function authorizeInvictaStudioJob(
     };
   }
 
-  const cost = INVICTA_CREDIT_COSTS[operation];
+  const cost =
+    typeof creditCostOverride === 'number' &&
+    Number.isInteger(creditCostOverride) &&
+    creditCostOverride > 0
+      ? creditCostOverride
+      : INVICTA_CREDIT_COSTS[operation];
   const { data: consumed, error: consumeError } = await db.rpc('consume_app_credits', {
     p_user_id: userId,
     p_app_slug: INVICTA_APP_SLUG,

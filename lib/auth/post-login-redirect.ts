@@ -41,6 +41,8 @@ export function isSharedPostLoginDestination(destination: string): boolean {
       (url.origin === new URL(siteUrls.site).origin &&
         (url.pathname === '/apps/course-builder' || url.pathname === '/apps/website-builder' ||
           url.pathname.startsWith('/apps/website-builder/') ||
+          url.pathname === '/apps/invicta/studio' || url.pathname.startsWith('/apps/invicta/studio/') ||
+          url.pathname === '/apps/invicta/start-trial' || url.pathname === '/apps/invicta/account' ||
           INDIVIDUAL_APP_ACCOUNT_PATHS.has(url.pathname) ||
           CLEANING_ACCOUNT_PATHS.has(url.pathname)))
     );

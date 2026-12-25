@@ -54,11 +54,11 @@ export async function GET() {
       .eq('app_slug', INVICTA_APP_SLUG)
       .order('created_at', { ascending: false })
       .limit(25),
-    // Per-user connected accounts (lib/connections registry). The OAuth
-    // start/callback routes for these providers currently live on the
-    // admin app behind the Dev Studio admin gate, so from this customer
-    // surface the state is read-only: real status, no connect action.
-    listConnectionSurface(user.id).catch(() => null),
+    // Per-user connected accounts (lib/connections registry), read as
+    // the customer surface: platformConfigured reflects the customer
+    // OAuth pair (the apps registered with the customer callback), not
+    // the Admin Dev Studio pair.
+    listConnectionSurface(user.id, 'customer').catch(() => null),
     // The customer's isolated workspace (migration
     // 20261224230000_invicta_customer_workspaces.sql): pointers to the
     // customer's OWN GitHub repo and Supabase project. CRM data only —

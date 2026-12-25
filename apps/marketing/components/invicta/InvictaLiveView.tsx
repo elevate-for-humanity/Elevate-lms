@@ -12,21 +12,18 @@ import { useEffect, useRef, useState } from 'react';
  *   - per-step work: files created/changed (with content when the
  *     record carries it), output, notes, and the checker verdict,
  *   - the event ledger streaming in,
- *   - for browser jobs, a browser panel showing the recorded frames
- *     from the job's own browser session (newest frame live, full
- *     replay after), the page the agent is on, and its narrated
- *     turns with the exact actions taken.
+ *   - for browser jobs, a browser panel showing the page the agent
+ *     is on and its narrated turns with the exact actions taken.
  *
- * Browser frames: the browser service records frames from the job's
- * session as it works (services/studio-browser frame recording) and
- * the agent persists them into the run's own library; this view plays
- * them back from the owner's feed. Frames appear at the recording
- * interval (about one per second), not as a continuous video stream.
+ * Browser honesty: customer browser jobs do not produce a video
+ * stream — the platform's browser runtime records each completed
+ * step (page, summary, actions) as a checkpoint, and this view shows
+ * those checkpoints live as they land. The panel says so.
  */
 
-type WorkFile = { path: string; content: string | null; contentTruncated: boolean };
+export type WorkFile = { path: string; content: string | null; contentTruncated: boolean };
 
-type StepWork = {
+export type StepWork = {
   taskId: string | null;
   tool: string | null;
   evaluationStatus: string | null;
@@ -38,7 +35,7 @@ type StepWork = {
   errorMessage: string | null;
 };
 
-type LiveStep = {
+export type LiveStep = {
   id: string;
   ordinal: number;
   name: string;
@@ -51,7 +48,7 @@ type LiveStep = {
   work: StepWork;
 };
 
-type LiveEvent = {
+export type LiveEvent = {
   id: number;
   step_id: string | null;
   event_type: string;
@@ -60,7 +57,7 @@ type LiveEvent = {
   created_at: string;
 };
 
-type BrowserTurn = {
+export type BrowserTurn = {
   turn: number;
   summary: string;
   url: string;
@@ -69,7 +66,7 @@ type BrowserTurn = {
   durationMs: number | null;
 };
 
-type BrowserNarration = {
+export type BrowserNarration = {
   taskId: string;
   taskStatus: string;
   phase: string;
@@ -79,7 +76,7 @@ type BrowserNarration = {
   turns: BrowserTurn[];
 };
 
-type LiveFeed = {
+export type LiveFeed = {
   run: { id: string; status: string; preview_url: string | null };
   kind: 'studio' | 'browser';
   terminal: boolean;
@@ -88,7 +85,6 @@ type LiveFeed = {
   events: LiveEvent[];
   browser: BrowserNarration | null;
   browserLogs: Array<{ level: string; message: string; created_at: string }>;
-  browserFrames: Array<{ id: string; capturedAt: string; url: string }>;
 };
 
 const POLL_INTERVAL_MS = 2500;
@@ -199,111 +195,13 @@ function StepWorkBlock({ work }: { work: StepWork }) {
   );
 }
 
-function BrowserFrameViewer({
-  frames,
-  live,
-}: {
-  frames: LiveFeed['browserFrames'];
-  live: boolean;
-}) {
-  const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [following, setFollowing] = useState(true);
-  const count = frames.length;
-
-  // While the job runs and the viewer is following, always show the
-  // newest recorded frame.
-  useEffect(() => {
-    if (following && count > 0) setIndex(count - 1);
-  }, [count, following]);
-
-  // Replay: step through the recorded frames at ~4 fps.
-  useEffect(() => {
-    if (!playing) return;
-    const timer = setInterval(() => {
-      setIndex((current) => {
-        if (current >= count - 1) {
-          setPlaying(false);
-          return current;
-        }
-        return current + 1;
-      });
-    }, 250);
-    return () => clearInterval(timer);
-  }, [playing, count]);
-
-  if (!count) {
-    return (
-      <p className="rounded-lg bg-neutral-50 px-3 py-2 text-xs text-neutral-600">
-        Frames from this job's browser session are being recorded as it works — the first frames
-        appear here within seconds, and the full recording stays in this job's library for replay.
-      </p>
-    );
-  }
-  const frame = frames[Math.min(index, count - 1)];
-  return (
-    <figure className="space-y-2">
-      <img
-        src={frame.url}
-        alt="Recorded frame from this job's browser session"
-        className="w-full rounded-lg border border-neutral-200 bg-neutral-900 object-contain"
-      />
-      <figcaption className="flex flex-wrap items-center gap-2 text-xs text-neutral-600">
-        <span>
-          Recorded frame {Math.min(index, count - 1) + 1} of {count}
-          {' · '}
-          {new Date(frame.capturedAt).toLocaleTimeString()}
-          {live && index >= count - 1 ? ' · latest' : ''}
-        </span>
-        <span className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              if (index >= count - 1) setIndex(0);
-              setFollowing(false);
-              setPlaying((value) => !value);
-            }}
-            className="rounded-md border border-neutral-300 bg-white px-2 py-1 font-medium text-neutral-800"
-          >
-            {playing ? 'Pause replay' : 'Replay recording'}
-          </button>
-          {!following && live && (
-            <button
-              type="button"
-              onClick={() => setFollowing(true)}
-              className="rounded-md border border-neutral-300 bg-white px-2 py-1 font-medium text-neutral-800"
-            >
-              Back to latest frame
-            </button>
-          )}
-        </span>
-        <input
-          type="range"
-          min={0}
-          max={count - 1}
-          value={Math.min(index, count - 1)}
-          onChange={(event) => {
-            setPlaying(false);
-            setFollowing(false);
-            setIndex(Number(event.target.value));
-          }}
-          aria-label="Scrub the recorded frames"
-          className="min-w-32 flex-1"
-        />
-      </figcaption>
-    </figure>
-  );
-}
-
 function BrowserPanel({
   browser,
   logs,
-  frames,
   goal,
 }: {
   browser: BrowserNarration | null;
   logs: LiveFeed['browserLogs'];
-  frames: LiveFeed['browserFrames'];
   goal: string;
 }) {
   const turns = browser?.turns ?? [];
@@ -326,15 +224,10 @@ function BrowserPanel({
       </div>
       <div className="space-y-3 px-3 py-3">
         <p className="text-xs text-neutral-500">
-          You are watching frames recorded from this job's own browser session as it works — about
-          one frame a second, with the newest shown live — plus the agent's recorded steps below:
-          the page it is on, what it did, and the exact actions taken. The recording stays in this
-          job's library, so you can replay the whole job here after it finishes.
+          You are watching the agent's recorded steps: each step appears here as the agent completes
+          and checkpoints it — the page it is on, what it did, and the exact actions taken. Customer
+          browser jobs do not send a live video feed; this action record is the live view.
         </p>
-        <BrowserFrameViewer
-          frames={frames}
-          live={Boolean(browser && !['completed', 'failed'].includes(browser.phase))}
-        />
         {browser?.phase === 'awaiting_authentication' && (
           <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
             The agent paused — a sign-in is required.
@@ -424,11 +317,20 @@ export function InvictaLiveView({
   kind,
   runStatus,
   goal,
+  feedFetcher,
 }: {
   runId: string;
   kind?: 'studio' | 'browser';
   runStatus: string;
   goal: string;
+  /**
+   * Optional alternate feed source. Defaults to polling the live
+   * job feed API. A supplied fetcher must be stable across renders
+   * (it is read through a ref) and return the same LiveFeed shape —
+   * used by the product page's recorded-run replay, which drives
+   * this exact view from a recorded run instead of a live job.
+   */
+  feedFetcher?: (after: number) => Promise<LiveFeed>;
 }) {
   const [feed, setFeed] = useState<LiveFeed | null>(null);
   const [events, setEvents] = useState<LiveEvent[]>([]);
@@ -436,6 +338,8 @@ export function InvictaLiveView({
   const [terminal, setTerminal] = useState(TERMINAL_RUN_STATUSES.has(runStatus));
   const [feedError, setFeedError] = useState(false);
   const cursorRef = useRef(0);
+  const feedFetcherRef = useRef(feedFetcher);
+  feedFetcherRef.current = feedFetcher;
   const seenEventsRef = useRef<Set<number>>(new Set());
   const eventsRef = useRef<LiveEvent[]>([]);
   const ledgerRef = useRef<HTMLOListElement | null>(null);
@@ -459,12 +363,17 @@ export function InvictaLiveView({
 
     async function poll() {
       try {
-        const res = await fetch(
-          `/api/apps/invicta/jobs/${runId}/live?after=${cursorRef.current}`,
-          { cache: 'no-store' },
-        );
-        if (!res.ok) throw new Error('live');
-        const data = (await res.json()) as LiveFeed;
+        let data: LiveFeed;
+        if (feedFetcherRef.current) {
+          data = await feedFetcherRef.current(cursorRef.current);
+        } else {
+          const res = await fetch(
+            `/api/apps/invicta/jobs/${runId}/live?after=${cursorRef.current}`,
+            { cache: 'no-store' },
+          );
+          if (!res.ok) throw new Error('live');
+          data = (await res.json()) as LiveFeed;
+        }
         if (cancelled) return;
         cursorRef.current = data.cursor;
         setFeed(data);
@@ -545,7 +454,7 @@ export function InvictaLiveView({
 
       {effectiveKind === 'browser' && (
         <div className="mt-3">
-          <BrowserPanel browser={feed?.browser ?? null} logs={feed?.browserLogs ?? []} frames={feed?.browserFrames ?? []} goal={goal} />
+          <BrowserPanel browser={feed?.browser ?? null} logs={feed?.browserLogs ?? []} goal={goal} />
         </div>
       )}
 

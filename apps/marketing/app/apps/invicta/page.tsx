@@ -13,6 +13,7 @@ import {
   InvictaCreditPacksSection,
   type InvictaCreditPack,
 } from '@/apps/marketing/components/invicta/InvictaPurchasePanel';
+import { InvictaRunDemo } from '@/apps/marketing/components/invicta/InvictaRunDemo';
 
 export const dynamic = 'force-dynamic';
 
@@ -79,15 +80,15 @@ const agentTeam = [
 const howItWorks = [
   {
     title: 'Direct a job',
-    desc: 'Describe the software work you want — a build, a repair, a change — in the Invicta studio.',
+    desc: 'Describe the software work you want — a build, a repair, a change — in plain words, in the Invicta app.',
   },
   {
     title: 'The PARIS team builds, repairs, and ships',
-    desc: 'PARIS leads the job with ELLIE, LIZZY, and ZORA. Studio work is metered in credits; a standard autonomous job costs 2 credits.',
+    desc: 'PARIS leads the job with ELLIE, LIZZY, and ZORA, inside your own connected accounts. Studio work is metered in credits; a standard autonomous job costs 2 credits.',
   },
   {
     title: 'Inspect the run ledger',
-    desc: 'Every job Invicta runs is recorded in a run ledger you can inspect — what ran, what it produced, and what it cost in credits.',
+    desc: 'Every job Invicta runs is recorded in a run ledger you can inspect — what ran, what it produced, and what it cost in credits — alongside the shipped result.',
   },
 ];
 
@@ -107,6 +108,59 @@ const onboarding = [
   {
     title: 'Direct your first job',
     desc: 'Open the studio, describe the work, and watch it land in your repository — recorded in your run ledger.',
+  },
+];
+
+/**
+ * Real jobs the agent team completed on Elevate for Humanity's own
+ * production platform, documented end to end (Dec 24, 2026). Every
+ * number below is quoted from the job's own record — the repair
+ * reports and merge records in the platform's operations files.
+ */
+const realWork = [
+  {
+    title: 'A lesson page section that never appeared',
+    asked:
+      'The \u201CChapter equipment exploration\u201D section on the HVAC lesson page never showed for learners. The acceptance test failed on all five browser engines — find the cause and fix it.',
+    done:
+      'Three suspected causes were ruled out with evidence; the root cause was composition — the section was mounted inside a panel the page hides. One file changed (+7/\u22121): the section now mounts directly under the lesson workspace.',
+    verified:
+      'The old layout reproduced the failure in the playback harness; the fixed layout passes at 1440px and 390px, with part selection working (\u201CSelected part: Air filter\u201D). Suites 14/14, 9/9, and 4/4; LMS typecheck 0 diagnostics.',
+  },
+  {
+    title: 'An acceptance suite that failed before any test ran',
+    asked:
+      'The release\u2019s portal acceptance suite failed in all five legs before a single browser test executed — find out why and fix it.',
+    done:
+      'The contract test\u2019s expected list still counted 18 sign-in bindings; the job had gained a 19th — a WorkOne fixture reference, not a credential. The binding is now listed explicitly, and the exact-match check kept its strictness.',
+    verified:
+      'Contract suite 16/16 locally (CI had run 15/16); neighboring suites 10/10. Before the fix, browser tests executed: zero, in every leg.',
+  },
+  {
+    title: 'A workbook test that kept timing out',
+    asked:
+      'The bookkeeping workbook acceptance test failed at the same navigation assertions three runs in a row — determine whether the product or the test is at fault.',
+    done:
+      'Log timing evidence showed the navigation works and its latency straddles the test\u2019s 5-second default, while the spec\u2019s own standard for navigations is 45 seconds. All seven remaining 5-second assertions were aligned to the spec\u2019s own 45-second standard.',
+    verified:
+      'Every URL expectation byte-identical — no assertion weakened. The corrected spec collects under the exact CI gating settings.',
+  },
+  {
+    title: 'Remove a payment provider from the whole platform',
+    asked: 'Take Stripe out of the platform entirely — billing is QuickBooks and PayPal only.',
+    done:
+      '272 files changed (+748/\u22128,860): the Stripe library, webhook handler, and provider options removed; two migrations narrow the billing tables\u2019 provider lists to QuickBooks and PayPal.',
+    verified:
+      'A live-data check (read twice) caught 3 historical \u201Cstripe\u201D rows that would have failed a migration at apply time; that one alteration was amended out before landing, every other statement byte-identical. After the merge: the Stripe library is absent from main, and all 95 billing invoices on record are QuickBooks.',
+  },
+  {
+    title: 'Repairs that were dispatched but never ran',
+    asked:
+      'PARIS repair jobs were being dispatched and dying before executing a single turn — find out why and fix the machinery.',
+    done:
+      'Three root causes fixed: queued repairs are now admitted through the monitor\u2019s own guarded transition (they previously died on a lease that is empty by construction); a stale result from an earlier run can no longer poison a new dispatch; and failures are recorded under their real error codes instead of one generic bucket.',
+    verified:
+      'Node suites 29/29, diagnostics 17/17, phase-worker 4/4, PARIS unit batch 69/69 (104/104 across 14 files in the wider family); typecheck 0 diagnostics on all three apps; merged as exactly 11 files, +552/\u221217.',
   },
 ];
 
@@ -179,13 +233,15 @@ export default async function InvictaPage() {
               Invicta by Elevate for Humanity
             </p>
             <h1 className="mt-3 max-w-3xl text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl">
-              An autonomous coding studio that works in your accounts — not ours
+              An autonomous coding studio that builds and repairs software in your own accounts
             </h1>
             <p className="mt-6 max-w-2xl text-base font-medium leading-7 text-slate-300 sm:text-lg">
-              Invicta is Elevate&apos;s autonomous coding studio. You direct a job; the agent team —
-              PARIS, with ELLIE, LIZZY, and ZORA — builds, repairs, and ships it inside your own
-              connected accounts and workspaces. Every job is recorded in a run ledger you can
-              inspect.
+              You direct a job in plain words — a build, a change, or a repair. The agent team —
+              PARIS, with ELLIE, LIZZY, and ZORA — plans it, writes the code, checks it, and ships
+              it inside your own GitHub repository and your own Supabase project. A repair means
+              the root cause fixed, not the symptom patched over, and work is verified before it
+              is called done. Every job is recorded in a run ledger you can inspect. The work
+              below is that record.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
@@ -209,7 +265,7 @@ export default async function InvictaPage() {
             </div>
             <p className="mt-5 text-sm font-semibold text-slate-400">
               {INVICTA_TRIAL.days}-day free trial · {INVICTA_TRIAL.credits} trial credits included ·
-              no charge for starting or ending a trial
+              works in your own GitHub and Supabase · no charge to start or end a trial
             </p>
           </div>
           <div className="mx-auto w-full max-w-[380px]">
@@ -221,6 +277,77 @@ export default async function InvictaPage() {
               priority
               className="w-full rounded-3xl shadow-2xl shadow-amber-500/10 ring-1 ring-amber-500/40"
             />
+          </div>
+        </div>
+      </section>
+
+      {/* The commercial — the page's film. The finished spot drops in at
+          /videos/invicta-commercial.mp4 (marketing public dir) at landing;
+          until then the phoenix poster carries the section. */}
+      <section className="border-b border-slate-800 bg-black px-4 py-14 text-white">
+        <div className="mx-auto max-w-6xl">
+          <p className="text-sm font-black uppercase tracking-widest text-amber-400">The commercial</p>
+          <h2 className="mt-2 text-3xl font-black">Watch the Invicta commercial</h2>
+          <figure className="mx-auto mt-8 w-full max-w-sm">
+            <video
+              className="aspect-[9/16] w-full rounded-3xl bg-black shadow-2xl shadow-amber-500/10 ring-1 ring-amber-500/40"
+              controls
+              playsInline
+              preload="none"
+              poster="/images/invicta/invicta-phoenix-gold-wordmark.jpg"
+            >
+              <source src="/videos/invicta-commercial.mp4" type="video/mp4" />
+            </video>
+            <figcaption className="mt-4 text-center text-base font-semibold leading-7 text-slate-200">
+              The strong autonomous AI that actually gets the work done the first time.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      {/* Demo — a recorded run, split-screen */}
+      <section className="border-b border-slate-800 bg-slate-950 px-4 py-14 text-white">
+        <div className="mx-auto max-w-6xl">
+          <p className="text-sm font-black uppercase tracking-widest text-amber-400">The demo</p>
+          <h2 className="mt-2 text-3xl font-black">Watch a recorded run</h2>
+          <p className="mt-3 max-w-3xl leading-7 text-slate-300">
+            Left: the person asking — plain words, zero code. Right: the team coding it, in the
+            same live view you watch in the app while your own jobs run. This is a real repair
+            job, recorded on December 24, 2026, and replayed here.
+          </p>
+          <div className="mt-8">
+            <InvictaRunDemo />
+          </div>
+        </div>
+      </section>
+
+      {/* Real work — documented jobs, quoted from their own records */}
+      <section className="border-b border-slate-200 px-4 py-14">
+        <div className="mx-auto max-w-6xl">
+          <h2 className="text-3xl font-black text-slate-950">Real work, recorded</h2>
+          <p className="mt-3 max-w-3xl leading-7 text-slate-700">
+            Every job below was completed by the agent team on Elevate for Humanity&apos;s own
+            production platform — the platform Invicta runs on — and documented end to end: what
+            was asked, what was done, and the verified result. These are our own jobs, not
+            customer jobs; Invicta&apos;s first customer jobs will be recorded the same way, in
+            the customer&apos;s own ledger. Two rules govern the work: a repair fixes the root
+            cause, not the symptom; and nothing is called done until it is verified.
+          </p>
+          <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {realWork.map((job) => (
+              <article
+                key={job.title}
+                className="flex flex-col rounded-2xl border border-slate-300 bg-white p-6 shadow-sm"
+              >
+                <h3 className="text-lg font-black leading-snug text-slate-950">{job.title}</h3>
+                <p className="mt-4 text-xs font-black uppercase tracking-wide text-amber-700">Asked</p>
+                <p className="mt-1 text-sm font-medium leading-6 text-slate-700">{job.asked}</p>
+                <p className="mt-4 text-xs font-black uppercase tracking-wide text-amber-700">Done</p>
+                <p className="mt-1 text-sm font-medium leading-6 text-slate-700">{job.done}</p>
+                <p className="mt-4 text-xs font-black uppercase tracking-wide text-amber-700">Verified</p>
+                <p className="mt-1 text-sm font-medium leading-6 text-slate-700">{job.verified}</p>
+              </article>
+            ))}
           </div>
         </div>
       </section>

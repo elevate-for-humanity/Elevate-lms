@@ -121,7 +121,7 @@ async function detectWorkspaceEnvironment(
     const credential = await getConnectionCredentialForUser({ userId, provider: 'github' });
     const response = await fetch(`https://api.github.com/repos/${repoFullName}/contents/`, {
       headers: {
-        Authorization: `Bearer ${credential.accessToken}`,
+        Authorization: `Bearer ${credential.token}`,
         Accept: 'application/vnd.github+json',
         'X-GitHub-Api-Version': '2022-11-28',
       },

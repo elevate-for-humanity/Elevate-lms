@@ -1,0 +1,69 @@
+name: Diagnose studio legacy group
+
+# Read-only single-question diagnosis for the studio-browser/repair step 8
+# failure STUDIO_PUBLIC_ROUTE_LEGACY_GROUP_UNVERIFIED: dump exactly what the
+# repair script's inspectLegacyGroup reads, in raw Compute API JSON.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  diagnose:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    environment: production
+    steps:
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+      - name: Raw Compute API reads (the script's own view)
+        run: |
+          TOKEN="$(gcloud auth print-access-token)"
+          API="https://compute.googleapis.com/compute/v1/projects/elegant-racer-299721"
+          echo "=== POST instanceGroups/elevate-studio-browser-group/listInstances {instanceState: ALL} ==="
+          curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            -d '{"instanceState":"ALL"}' \
+            "$API/zones/us-central1-a/instanceGroups/elevate-studio-browser-group/listInstances"
+          echo
+          echo "=== GET instanceGroups/elevate-studio-browser-group ==="
+          curl -s -H "Authorization: Bearer $TOKEN" \
+            "$API/zones/us-central1-a/instanceGroups/elevate-studio-browser-group"
+          echo
+          echo "=== GET instances/elevate-studio-browser-trial (trimmed) ==="
+          curl -s -H "Authorization: Bearer $TOKEN" \
+            "$API/zones/us-central1-a/instances/elevate-studio-browser-trial" \
+            | python3 -c 'import json,sys
+          d=json.load(sys.stdin)
+          keep={k:d.get(k) for k in ("name","status","zone","labels","serviceAccounts","kind","id")}
+          keep["disks"]=[{k:x.get(k) for k in ("source","boot","autoDelete","deviceName")} for x in d.get("disks",[])]
+          print(json.dumps(keep,indent=1))'
+      - name: Route state (url map matcher + backends)
+        run: |
+          TOKEN="$(gcloud auth print-access-token)"
+          API="https://compute.googleapis.com/compute/v1/projects/elegant-racer-299721"
+          echo "=== urlMap elevate-public-routes: studio-browser matcher ==="
+          curl -s -H "Authorization: Bearer $TOKEN" "$API/global/urlMaps/elevate-public-routes" \
+            | python3 -c 'import json,sys
+          d=json.load(sys.stdin)
+          print("hostRules:", json.dumps([r for r in d.get("hostRules",[]) if "studio" in json.dumps(r)]))
+          for m in d.get("pathMatchers",[]):
+              if m.get("name")=="studio-browser": print("matcher:", json.dumps(m))'
+          echo "=== legacy backend elevate-studio-browser-backend (trimmed) ==="
+          curl -s -H "Authorization: Bearer $TOKEN" "$API/global/backendServices/elevate-studio-browser-backend" \
+            | python3 -c 'import json,sys
+          d=json.load(sys.stdin)
+          print(json.dumps({k:d.get(k) for k in ("name","loadBalancingScheme","protocol","backends","selfLink")},indent=1))'
+          echo "=== gcloud group describe ==="
+          gcloud compute instance-groups unmanaged describe elevate-studio-browser-group \
+            --zone=us-central1-a --format='json(name,size,zone)' 2>&1 || true
+          gcloud compute instance-groups unmanaged list-instances elevate-studio-browser-group \
+            --zone=us-central1-a --format='json(instance,status)' 2>&1 || true

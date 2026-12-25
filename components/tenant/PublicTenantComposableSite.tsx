@@ -14,6 +14,7 @@ import { TenantSiteFooter } from './TenantSiteFooter';
 import { TenantGroupedLinks } from './TenantGroupedLinks';
 import { resolveSiteLinkGroups } from '@/lib/tenant/site-navigation';
 import { TenantIntroduction } from '@/components/tenant/TenantIntroduction';
+import { TenantPhoenixHero } from '@/components/tenant/TenantPhoenixHero';
 import { TenantChoiceSection } from '@/components/tenant/TenantChoiceSection';
 import { TenantParis } from '@/components/tenant/TenantParis';
 import { TenantCleaningBooking, TenantCleaningProvider, TenantCleaningOffer } from '@/components/tenant/TenantCleaningNetwork';
@@ -163,6 +164,9 @@ function Section({ section, primary, secondary, basePath, websiteId, businessNam
     const highlights = list(c.highlights);
     const highlightIcons = [ChartNoAxesCombined, UsersRound, Sprout];
     const imageSegment = typeof c.imageSegment === 'number' && c.imageSegment >= 0 && c.imageSegment <= 3 ? c.imageSegment : null;
+    // Opt-in WebGL hero treatment: the phoenix mark, cut from the site's own
+    // artwork, animated in 3D. Static logo remains the fallback.
+    const phoenix3d = section.settings?.heroTreatment === 'phoenix-3d';
     const introduction = text(c.narration).trim() ? <TenantIntroduction narration={text(c.narration)} audioUrl={text(c.audioUrl)} musicUrl={text(c.musicUrl)} narrator={text(c.narrator) || 'warm'} /> : null;
     const introductionAbove = section.settings?.introductionPlacement === 'before-hero';
     return (
@@ -187,7 +191,7 @@ function Section({ section, primary, secondary, basePath, websiteId, businessNam
             {text(c.buttonText) || text(c.secondaryButtonText) ? <div className={`tenant-hero-actions mt-8 flex flex-wrap gap-4 ${centered || !image ? 'justify-center' : ''}`}>{text(c.buttonText) ? <ActionLink href={text(c.buttonHref) || '/contact'} primary={primary} basePath={basePath}>{text(c.buttonText)}</ActionLink> : null}{text(c.secondaryButtonText) ? <ActionLink href={text(c.secondaryButtonHref) || '/services'} primary={secondary} basePath={basePath}>{text(c.secondaryButtonText)}</ActionLink> : null}</div> : null}
             {highlights.length ? <div className="tenant-hero-highlights">{highlights.slice(0, 3).map((item, index) => { const Icon = highlightIcons[index] || Sprout; return <div key={index}><Icon aria-hidden="true" /><strong>{text(item.title)}</strong><span>{text(item.text)}</span></div>; })}</div> : null}
           </div>
-          {image ? <figure className="tenant-hero-media"><div data-image-strip={imageSegment !== null} className="tenant-hero-image-frame overflow-hidden rounded-[2rem] bg-slate-100 shadow-2xl ring-1 ring-black/5"><img src={image} alt={text(c.imageAlt) || text(c.title)} style={{ ...(imageSegment !== null ? { width: '400%', maxWidth: 'none', height: 'auto', minHeight: 0, position: 'absolute' as const, top: '50%', left: 0, transform: `translate(-${imageSegment * 25}%, -50%)` } : text(c.imageMask).startsWith('/images/legacy83/') ? { maskImage: `url("${text(c.imageMask)}")`, maskSize: '100% 100%', maskRepeat: 'no-repeat' } : {}), ...(imageSegment === null && imageFit ? { objectFit: imageFit } : {}) }} className={section.settings?.imageFit === 'contain' ? 'h-full min-h-80 w-full object-contain' : 'h-full min-h-80 w-full object-cover'} /></div>{text(c.imageCaption) ? <figcaption className="mt-6 text-center text-sm">{text(c.imageCaption)}</figcaption> : null}</figure> : null}
+          {image ? (phoenix3d ? <TenantPhoenixHero image={image} imageAlt={text(c.imageAlt) || text(c.title)} caption={text(c.imageCaption)} /> : <figure className="tenant-hero-media"><div data-image-strip={imageSegment !== null} className="tenant-hero-image-frame overflow-hidden rounded-[2rem] bg-slate-100 shadow-2xl ring-1 ring-black/5"><img src={image} alt={text(c.imageAlt) || text(c.title)} style={{ ...(imageSegment !== null ? { width: '400%', maxWidth: 'none', height: 'auto', minHeight: 0, position: 'absolute' as const, top: '50%', left: 0, transform: `translate(-${imageSegment * 25}%, -50%)` } : text(c.imageMask).startsWith('/images/legacy83/') ? { maskImage: `url("${text(c.imageMask)}")`, maskSize: '100% 100%', maskRepeat: 'no-repeat' } : {}), ...(imageSegment === null && imageFit ? { objectFit: imageFit } : {}) }} className={section.settings?.imageFit === 'contain' ? 'h-full min-h-80 w-full object-contain' : 'h-full min-h-80 w-full object-cover'} /></div>{text(c.imageCaption) ? <figcaption className="mt-6 text-center text-sm">{text(c.imageCaption)}</figcaption> : null}</figure>) : null}
         </div>
       </section>
       </>

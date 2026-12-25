@@ -1,0 +1,95 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SupabaseClient } from '@/lib/supabase';
+import type { CandidateJob } from '@/lib/invicta/customer-coding-candidate';
+
+const mocks = vi.hoisted(() => ({
+  chat: vi.fn(),
+  available: vi.fn(),
+  paid: vi.fn(),
+  reserve: vi.fn(),
+  fingerprint: vi.fn(),
+}));
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/ai/providers/elevate', () => ({
+  ElevateProvider: class {
+    chat = mocks.chat;
+    isAvailable = mocks.available;
+  },
+}));
+vi.mock('@/lib/ai/providers/gemini', () => ({ GeminiProvider: class {} }));
+vi.mock('@/lib/ai/providers/openai', () => ({
+  OpenAIProvider: class {
+    chat = mocks.chat;
+    isAvailable = mocks.available;
+  },
+}));
+vi.mock('@/lib/ai/providers/owned-model-config.mjs', () => ({
+  resolveOwnedModelConnection: () => ({ tier: 'cpu' }),
+}));
+vi.mock('@/lib/ai/paid-inference-gateway', () => ({
+  executePaidInference: mocks.paid,
+  reservePaidInference: mocks.reserve,
+  paidArtifactFingerprint: mocks.fingerprint,
+}));
+
+import { createCustomerModelAdapter } from '@/lib/invicta/customer-model-adapter';
+
+const job: CandidateJob = {
+  runId: 'fixture-run', ownerId: 'fictional-owner',
+  scope: { user_id: 'fictional-owner', workspace_id: 'fixture-workspace', repo: 'fictional-owner/repo', project_ref: 'fixture-project' },
+  goal: 'Fictional test', path: 'src/index.ts', baseSha: 'a'.repeat(40),
+  modelId: 'elevate', intensity: 'standard', creditReceiptId: 'fixture-credit',
+  creditCost: 2, state: 'reserved',
+};
+const db = {} as SupabaseClient;
+const input = { dispatchId: 'fixture-dispatch', prompt: 'Synthetic fixture', model: 'elevate-local', maxTokens: 32, intensity: 'standard' as const };
+
+describe('Invicta exact-model provider errors', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mocks.available.mockReturnValue(true);
+  });
+
+  it.each([
+    ['socket timeout with sensitive fixture detail', 'Invicta provider timeout; reconciliation required'],
+    ['provider refused sensitive fixture detail', 'Invicta selected provider rejected the request'],
+  ])('retains original error privately while exposing only the fixed safe message: %s', async (originalMessage, safeMessage) => {
+    const cause = new Error(originalMessage);
+    mocks.chat.mockRejectedValueOnce(cause);
+    const adapter = createCustomerModelAdapter(db, job, { provider: 'elevate', model: 'elevate-local', intensity: 'standard' });
+    expect(adapter).not.toBeNull();
+    const error = await adapter!.invoke(input).catch((reason: unknown) => reason);
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe(safeMessage);
+    expect((error as Error).cause).toBe(cause);
+    expect(mocks.chat).toHaveBeenCalledTimes(1);
+    expect(mocks.paid).not.toHaveBeenCalled();
+    expect(mocks.reserve).not.toHaveBeenCalled();
+  });
+
+  it('hands the same sanitized error to the paid-gateway boundary, without real inference or billing', async () => {
+    const cause = new Error('provider rejected fictional private credential');
+    mocks.chat.mockRejectedValueOnce(cause);
+    // The real gateway records Error.message, not Error.cause. Intercept its
+    // dispatch seam here; no authorization, wallet, provider network or ledger write.
+    const ledgerMessages: string[] = [];
+    mocks.paid.mockImplementationOnce(async ({ dispatch }) => {
+      try { return await dispatch(); }
+      catch (error) {
+        ledgerMessages.push(error instanceof Error ? error.message : String(error));
+        throw error;
+      }
+    });
+    const adapter = createCustomerModelAdapter(db, { ...job, modelId: 'openai-gpt-4-1-mini' },
+      { provider: 'openai', model: 'gpt-4.1-mini', intensity: 'standard' });
+    expect(adapter).not.toBeNull();
+    const error = await adapter!.invoke({ ...input, model: 'gpt-4.1-mini' }).catch((reason: unknown) => reason);
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe('Invicta selected provider rejected the request');
+    expect((error as Error).cause).toBe(cause);
+    expect(ledgerMessages).toEqual(['Invicta selected provider rejected the request']);
+    expect(mocks.paid).toHaveBeenCalledTimes(1);
+    expect(mocks.reserve).not.toHaveBeenCalled();
+  });
+});

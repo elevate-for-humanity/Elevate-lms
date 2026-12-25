@@ -42,8 +42,8 @@ export function createCustomerModelAdapter(
           });
         }catch(cause){
           const message=cause instanceof Error?cause.message:'';
-          if(/timeout|timed out|aborted|connection reset/i.test(message)) throw new Error('Invicta provider timeout; reconciliation required');
-          throw new Error('Invicta selected provider rejected the request');
+          if(/timeout|timed out|aborted|connection reset/i.test(message)) throw new Error('Invicta provider timeout; reconciliation required', { cause });
+          throw new Error('Invicta selected provider rejected the request', { cause });
         }
       };
       let result, billingRequestId:string|undefined;

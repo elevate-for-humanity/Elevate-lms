@@ -16,6 +16,7 @@ const routing = compile('lib/tenant/middleware-tenant-routing.ts');
 const identity = compile('lib/health/public-runtime-service.ts');
 const internalOrigin = compile('lib/routing/internal-origin.ts');
 const { middleware } = compile('apps/marketing/middleware.ts', {
+  '@/lib/invicta/play-distribution': compile('lib/invicta/play-distribution.ts'),
   '@/lib/auth/resolve-session': compile('lib/auth/resolve-session.ts', {
     '@/lib/supabase/auth-errors': compile('lib/supabase/auth-errors.ts'),
   }),
@@ -142,3 +143,55 @@ test('Store does not admit unrelated app APIs through its checkout exception', a
   assert.equal(new URL(response.headers.get('location')).hostname,'www.elevateforhumanity.org');
  }
 }));
+
+
+test('Play-distribution requests preserve exact public health bypasses', async () => {
+  for (const path of ['/api/ping', '/api/ready', '/api/health']) {
+    const response = await middleware(new NextRequest('http://10.0.0.2:3000' + path, {
+      headers: { host: '10.0.0.2:3000', 'x-invicta-distribution': 'google-play' },
+    }));
+    assert.equal(response.headers.get('x-middleware-next'), '1', path);
+    assert.equal(response.headers.get('x-middleware-rewrite'), null);
+    assert.equal(response.headers.get('location'), null);
+    assert.equal(response.headers.get('Cache-Control'), 'no-store');
+  }
+});
+
+test('exact Play app, privacy and deletion routes plus the safety API reach their actual handlers', async () => {
+  const origin = 'https://www.elevateforhumanity.org';
+  const headers = { host: 'www.elevateforhumanity.org', 'x-invicta-distribution': 'google-play' };
+  for (const path of ['/apps/invicta/play', '/apps/invicta/play/privacy', '/apps/invicta/play/delete-account', '/manifest-invicta-play.json']) {
+    const response = await middleware(new NextRequest(origin + path, { headers }));
+    assert.equal(response.headers.get('x-middleware-next'), '1', path);
+    assert.equal(response.headers.get('location'), null);
+  }
+  for (const method of ['GET', 'POST']) {
+    const response = await middleware(new NextRequest(origin + '/api/apps/invicta/play', { headers, method }));
+    assert.equal(response.headers.get('x-middleware-next'), '1', method);
+    assert.equal(response.headers.get('location'), null);
+  }
+});
+
+test('Play commerce and paid mutations are blocked without changing normal website routing', async () => {
+  const origin = 'https://www.elevateforhumanity.org';
+  const headers = { host: 'www.elevateforhumanity.org', referer: origin + '/apps/invicta/play/privacy' };
+  for (const path of ['/store', '/checkout', '/apps/invicta', '/apps/invicta/studio']) {
+    const response = await middleware(new NextRequest(origin + path, { headers }));
+    assert.equal(response.status, 307, path);
+    assert.equal(response.headers.get('location'), origin + '/apps/invicta/play');
+  }
+  for (const path of ['/api/apps/upgrade', '/api/store/cart', '/api/apps/invicta/jobs', '/api/apps/invicta/play/private']) {
+    const response = await middleware(new NextRequest(origin + path, { headers, method: 'POST' }));
+    assert.equal(response.status, 403, path);
+    assert.equal(response.headers.get('Cache-Control'), 'no-store');
+    assert.equal((await response.json()).error, 'Purchases and paid jobs are unavailable in the Android app.');
+  }
+  // A lookalike filename is not the Play route or a descendant of it.
+  for (const referer of [origin + '/apps/invicta/playground', 'https://outside.example/apps/invicta/play']) {
+    const response = await middleware(new NextRequest(origin + '/store', {
+      headers: { host: 'www.elevateforhumanity.org', referer },
+    }));
+    assert.equal(response.status, 307);
+    assert.equal(response.headers.get('location'), 'https://store.elevateforhumanity.org/store');
+  }
+});

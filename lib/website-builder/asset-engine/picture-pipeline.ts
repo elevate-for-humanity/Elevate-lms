@@ -1,0 +1,411 @@
+import type { TenantSiteConfig, TenantSiteSection } from '@/lib/tenant/site-types';
+import { layoutOf } from './layout-library';
+import { PLATFORM_BRAND_CARD, PLATFORM_LIBRARY, type PlatformImage } from './platform-library';
+import { generateBrandGraphic } from './generated-graphics';
+import type { BrandKit } from './brand-kit';
+
+/**
+ * The picture pipeline — every picture on an engine-built site arrives
+ * through here, in this order, with its provenance recorded:
+ *
+ *   (a) the business's own uploaded photos;
+ *   (b) the platform's owned media library (platform-library.ts);
+ *   (c) licensed acquisition through the platform's server-side
+ *       channels (Envato's held session first, the Pexels API as the
+ *       in-request channel — composed in server.ts), downloaded into
+ *       the site's own storage so the picture is the site's asset,
+ *       with the provider's license record kept in the ledger;
+ *   (d) generated graphics — brand-kit SVG artwork, for decorative
+ *       slots only (backdrops, CTA backgrounds, textures).
+ *
+ * Honesty rules, enforced here:
+ * - A placement that presents people as the business's own (team
+ *   portraits, About-page imagery, copy that says "our students / our
+ *   team") resolves ONLY from the business's own uploads. No stock, no
+ *   library people, no generated faces — if the business has not
+ *   uploaded the photo, the slot is left empty, never filled with a
+ *   stranger and never a reason to block anything.
+ * - A picture the generator pre-filled from the old shared hero pool
+ *   (or from another business's partner library) is treated as no
+ *   picture at all and re-resolved through the pipeline.
+ * - Every placed picture is written to the site's asset ledger with
+ *   its source and owner.
+ *
+ * And the standing rule over all of it (owner correction, Dec 25,
+ * 2026): the pipeline NEVER leaves a photographic slot empty and
+ * nothing ever blocks over a picture. When no owned, library or
+ * licensed picture fits, the slot is filled with the site's own brand
+ * artwork — or, when artwork cannot be stored, the platform's brand
+ * card, the always-available right picture — and the fill is logged
+ * as a substitution on the build's record.
+ */
+
+export type LedgerSource = 'own-upload' | 'platform-library' | 'envato' | 'pexels' | 'generated-graphic';
+
+export type AssetLedgerEntry = {
+  url: string;
+  page?: string;
+  sectionId?: string;
+  placement: string;
+  source: LedgerSource;
+  owner: 'site' | 'platform';
+  brief?: string;
+  provider?: string;
+  providerItemId?: string;
+  itemUrl?: string;
+  license?: Record<string, unknown>;
+};
+
+/** A picture cure applied to a build: a slot filled by the
+ * always-available right picture, a leaked picture substituted, or a
+ * people slot left empty rather than filled with a stranger. Logged on
+ * the build's record (and, at save/publish time, on the saved config)
+ * — the record of cures, never a list of blocks. */
+export type PictureSubstitution = {
+  page?: string;
+  sectionId?: string;
+  placement: string;
+  /** The picture that was there ('' when the slot was empty). */
+  from: string;
+  /** The picture that is there now ('' when the slot was cleared). */
+  to: string;
+  action: 'substituted' | 'cleared' | 'filled';
+  reason: string;
+  at: string;
+};
+
+export type OwnAsset = { url: string; name: string };
+
+export type LicensedCandidate = {
+  provider: 'envato' | 'pexels';
+  providerItemId: string;
+  title: string;
+  itemUrl: string;
+  license: Record<string, unknown>;
+};
+
+export type PicturePipelineDeps = {
+  brandKit: BrandKit;
+  /** The site's own uploads (website-assets paths for this website). */
+  listOwnAssets: () => Promise<OwnAsset[]>;
+  /** Licensed channels composed by the server wiring: Envato's held
+   * session first, Pexels API as the channel that answers in-request. */
+  searchLicensed: (brief: string) => Promise<LicensedCandidate[]>;
+  /** Download a licensed candidate into the site's own storage. */
+  storeLicensed: (candidate: LicensedCandidate) => Promise<{ url: string }>;
+  /** Store a generated graphic into the site's own storage. */
+  storeGenerated: (svg: string, nameHint: string) => Promise<{ url: string }>;
+  platformLibrary?: PlatformImage[];
+  /** Platform-library photography of identifiable people may be used
+   * only when the build is for an Elevate-affiliated program site —
+   * where that photography genuinely is the program's own. */
+  allowPlatformPeople?: boolean;
+  /** Bound the licensed-channel work a single generation performs. */
+  maxLicensedResolutions?: number;
+};
+
+const STOPWORDS = new Set([
+  'a', 'an', 'the', 'of', 'in', 'on', 'at', 'with', 'for', 'and', 'or', 'to', 'from', 'by',
+  'photo', 'photograph', 'image', 'picture', 'shot', 'view', 'showing', 'shows', 'show',
+  'wide', 'bright', 'modern', 'close', 'up', 'closeup', 'background', 'foreground',
+  'our', 'their', 'its', 'his', 'her', 'your', 'my', 'we', 'they', 'it', 'is', 'are',
+]);
+
+export function briefTerms(text: string): string[] {
+  const terms = text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, ' ')
+    .split(/[\s-]+/)
+    .filter((term) => term.length >= 3 && !STOPWORDS.has(term));
+  return [...new Set(terms)];
+}
+
+function sharedTerms(a: string[], b: string[]): string[] {
+  const set = new Set(b);
+  return a.filter((term) => set.has(term));
+}
+
+const PEOPLE_PRESENTING = /(\bour\b[^.]{0,48}\b(students|team|staff|instructors|teachers|graduates|barbers|stylists|nurses|class)\b)|(\bheadshot\b)|(\bportrait of\b)|(\bmeet (the|our)\b)/i;
+
+export function presentsOwnPeople(brief: string, placement: string, pageSlug: string): boolean {
+  if (placement === 'team') return true;
+  if (pageSlug === '/about' || pageSlug.startsWith('/about')) return true;
+  return PEOPLE_PRESENTING.test(brief);
+}
+
+type Need = {
+  page: string;
+  sectionId: string;
+  placement: string;
+  brief: string;
+  decorative: boolean;
+  peoplePresenting: boolean;
+  /** Unique per need — seeds the generated artwork so two slots on a
+   * page never receive the identical graphic. */
+  key: string;
+  apply: (url: string, alt?: string) => void;
+  currentAlt: () => string;
+  setAlt: (alt: string) => void;
+};
+
+function text(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function isBackfillUrl(url: string, declaredPartner: string): boolean {
+  if (!url) return false;
+  if (url.includes('/images/heroes/')) return true;
+  const partner = url.match(/\/images\/partners\/([^/]+)\//);
+  if (partner && partner[1].toLowerCase() !== declaredPartner) return true;
+  return false;
+}
+
+function collectNeeds(config: TenantSiteConfig): Need[] {
+  const needs: Need[] = [];
+  let needCounter = 0;
+  const keyFor = (page: string, sectionId: string, placement: string) => `${page}:${sectionId}:${placement}:${needCounter++}`;
+  const declaredPartner = text(config.meta?.partnerSlug).toLowerCase();
+
+  const photoNeed = (
+    page: string, section: TenantSiteSection, placement: string,
+    get: () => string, apply: (url: string) => void, brief: string,
+    decorative = false,
+  ) => {
+    const current = get();
+    if (current && !isBackfillUrl(current, declaredPartner)) return;
+    if (!brief && !current) return;
+    needs.push({
+      page, sectionId: section.id, placement, brief,
+      key: keyFor(page, section.id, placement),
+      decorative,
+      peoplePresenting: presentsOwnPeople(brief, placement, page),
+      apply: (url) => apply(url),
+      currentAlt: () => text(section.content?.imageAlt) || text(section.content?.alt),
+      setAlt: (alt) => { section.content.imageAlt = alt; },
+    });
+  };
+
+  for (const page of config.pages || []) {
+    for (const section of page.sections || []) {
+      if (section.visible === false) continue;
+      const content = section.content || (section.content = {});
+      const brief = text(content.imageBrief);
+      const layout = layoutOf(section);
+
+      if (section.type === 'hero') {
+        photoNeed(page.slug, section, 'hero',
+          () => text(content.image), (url) => { content.image = url; }, brief);
+        if (layout?.id === 'hero-backdrop') {
+          photoNeed(page.slug, section, 'backdrop',
+            () => text(content.backdropImage), (url) => { content.backdropImage = url; },
+            brief || 'brand backdrop texture', true);
+        }
+      } else if (section.type === 'rich_text') {
+        photoNeed(page.slug, section, 'split',
+          () => text(content.image), (url) => { content.image = url; }, brief);
+      } else if (section.type === 'cta') {
+        photoNeed(page.slug, section, 'background',
+          () => text(content.image), (url) => { content.image = url; }, brief, true);
+      } else if (section.type === 'image') {
+        photoNeed(page.slug, section, 'image',
+          () => text(content.image), (url) => { content.image = url; }, brief);
+      } else if (section.type === 'team') {
+        const items = Array.isArray(content.items) ? content.items as Array<Record<string, unknown>> : [];
+        items.forEach((item, index) => {
+          if (text(item.image) && !isBackfillUrl(text(item.image), declaredPartner)) return;
+          const name = text(item.name) || text(item.title);
+          if (!name) return;
+          needs.push({
+            page: page.slug, sectionId: section.id, placement: 'team',
+            key: keyFor(page.slug, section.id, 'team'),
+            brief: `Portrait of ${name}${text(item.role) ? `, ${text(item.role)}` : ''}`,
+            decorative: false, peoplePresenting: true,
+            apply: (url) => { item.image = url; },
+            currentAlt: () => text(item.imageAlt) || text(item.alt),
+            setAlt: (alt) => { item.imageAlt = alt; },
+          });
+          void index;
+        });
+      } else if (section.type === 'gallery') {
+        const items = Array.isArray(content.items) ? content.items as Array<Record<string, unknown>> : [];
+        if (items.length) {
+          items.forEach((item) => {
+            if (text(item.image) && !isBackfillUrl(text(item.image), declaredPartner)) return;
+            needs.push({
+              page: page.slug, sectionId: section.id, placement: 'gallery',
+              key: keyFor(page.slug, section.id, 'gallery'),
+              brief: brief || text(item.title) || text(content.title),
+              decorative: false,
+              peoplePresenting: presentsOwnPeople(brief || text(item.title), 'gallery', page.slug),
+              apply: (url) => { item.image = url; },
+              currentAlt: () => text(item.imageAlt) || text(item.alt),
+              setAlt: (alt) => { item.imageAlt = alt; },
+            });
+          });
+        } else if (brief) {
+          // A gallery the generator briefed but never populated: build
+          // its items from resolved pictures — four slots, each filled
+          // by a distinct picture (the pipeline never repeats a picture
+          // on a page; the always-available fill below is seeded per
+          // slot, so even the fills are distinct).
+          for (let slot = 0; slot < 4; slot += 1) {
+            needs.push({
+              page: page.slug, sectionId: section.id, placement: 'gallery',
+              key: keyFor(page.slug, section.id, 'gallery'),
+              brief, decorative: false,
+              peoplePresenting: presentsOwnPeople(brief, 'gallery', page.slug),
+              apply: (url) => {
+                const list = Array.isArray(content.items) ? content.items as Array<Record<string, unknown>> : (content.items = [] as unknown as Record<string, unknown>[]);
+                (list as Array<Record<string, unknown>>).push({ image: url, imageAlt: '' });
+              },
+              currentAlt: () => '',
+              setAlt: () => undefined,
+            });
+          }
+        }
+      }
+    }
+  }
+  return needs;
+}
+
+function neutralAlt(candidate: LicensedCandidate | PlatformImage): string {
+  const raw = 'title' in candidate ? candidate.title : candidate.tags.join(' ');
+  return raw.replace(/\s+/g, ' ').trim().slice(0, 140);
+}
+
+export async function resolveSitePictures(
+  config: TenantSiteConfig,
+  deps: PicturePipelineDeps,
+): Promise<{ config: TenantSiteConfig; ledger: AssetLedgerEntry[]; substitutions: PictureSubstitution[] }> {
+  const result = structuredClone(config);
+  const library = deps.platformLibrary || PLATFORM_LIBRARY;
+  const ledger: AssetLedgerEntry[] = [];
+  const substitutions: PictureSubstitution[] = [];
+  const stamp = () => new Date().toISOString();
+  const needs = collectNeeds(result);
+  const ownAssets = await deps.listOwnAssets().catch(() => [] as OwnAsset[]);
+  const usedOnPage = new Map<string, Set<string>>();
+  const usedLicensed = new Set<string>();
+  let licensedResolutions = 0;
+  const maxLicensed = deps.maxLicensedResolutions ?? 12;
+
+  const used = (page: string, url: string) => {
+    if (!usedOnPage.has(page)) usedOnPage.set(page, new Set());
+    return usedOnPage.get(page)!.has(url);
+  };
+  const place = (need: Need, url: string, entry: Omit<AssetLedgerEntry, 'url' | 'page' | 'sectionId' | 'placement' | 'brief'>, alt?: string) => {
+    need.apply(url);
+    if (!need.currentAlt()) need.setAlt((alt || need.brief).slice(0, 140));
+    if (!usedOnPage.has(need.page)) usedOnPage.set(need.page, new Set());
+    usedOnPage.get(need.page)!.add(url);
+    ledger.push({ url, page: need.page, sectionId: need.sectionId, placement: need.placement, brief: need.brief, ...entry });
+  };
+
+  for (const need of needs) {
+    const terms = briefTerms(need.brief);
+
+    // (a) The business's own uploads.
+    const ownScored = ownAssets
+      .map((asset) => ({ asset, shared: sharedTerms(terms, briefTerms(asset.name.replace(/[-_]+/g, ' '))) }))
+      .filter((entry) => entry.shared.length >= 1 && !used(need.page, entry.asset.url))
+      .sort((a, b) => b.shared.length - a.shared.length || a.asset.url.localeCompare(b.asset.url));
+    if (ownScored.length) {
+      place(need, ownScored[0].asset.url, { source: 'own-upload', owner: 'site' }, need.brief);
+      continue;
+    }
+    if (need.peoplePresenting) {
+      // A people slot with no matching upload of the business's own is
+      // left empty — cleared of any borrowed picture it arrived with —
+      // and the cure is logged. A stand-in is never published as a real
+      // person, and the empty slot blocks nothing.
+      need.apply('');
+      substitutions.push({
+        page: need.page, sectionId: need.sectionId, placement: need.placement,
+        from: '', to: '', action: 'cleared', at: stamp(),
+        reason: 'This picture presents the business’s own people, so it can only come from the business’s own uploads — and none of their uploads match it. The slot is left empty until the real photo is uploaded; a stand-in is never published as a real person.',
+      });
+      continue;
+    }
+
+    // (b) The platform's owned library.
+    const libraryScored = library
+      .filter((entry) => !entry.people || deps.allowPlatformPeople)
+      .map((entry) => ({ entry, shared: sharedTerms(terms, entry.tags) }))
+      .filter((entry) => entry.shared.length >= 2 && !used(need.page, entry.entry.path))
+      .sort((a, b) => b.shared.length - a.shared.length || a.entry.path.localeCompare(b.entry.path));
+    if (libraryScored.length) {
+      const best = libraryScored[0].entry;
+      place(need, best.path, { source: 'platform-library', owner: 'platform' }, neutralAlt(best));
+      continue;
+    }
+
+    // (c) Licensed acquisition (Envato session, then Pexels API).
+    let placed = false;
+    if (licensedResolutions < maxLicensed) {
+      try {
+        const candidates = await deps.searchLicensed(need.brief);
+        const scored = candidates
+          .filter((candidate) => !usedLicensed.has(`${candidate.provider}:${candidate.providerItemId}`))
+          .map((candidate) => ({ candidate, shared: sharedTerms(terms, briefTerms(candidate.title)) }))
+          .filter((entry) => entry.shared.length >= 2)
+          .sort((a, b) => b.shared.length - a.shared.length || a.candidate.providerItemId.localeCompare(b.candidate.providerItemId));
+        if (scored.length) {
+          const stored = await deps.storeLicensed(scored[0].candidate);
+          usedLicensed.add(`${scored[0].candidate.provider}:${scored[0].candidate.providerItemId}`);
+          licensedResolutions += 1;
+          place(need, stored.url, {
+            source: scored[0].candidate.provider, owner: 'site',
+            provider: scored[0].candidate.provider, providerItemId: scored[0].candidate.providerItemId,
+            itemUrl: scored[0].candidate.itemUrl, license: scored[0].candidate.license,
+          }, neutralAlt(scored[0].candidate));
+          placed = true;
+        }
+      } catch {
+        // A channel failure is a fall-through, never a stop: the
+        // remaining tiers still run.
+      }
+    }
+    if (placed) continue;
+
+    // (d) + (e) The always-available right picture — never a block,
+    // never an empty slot (owner correction, Dec 25, 2026). The site's
+    // own brand artwork, generated from its kit and seeded per slot so
+    // no two slots share one graphic; when artwork cannot be stored
+    // (no target site yet), the platform's brand card fills the slot.
+    // Both are logged as substitutions on the build's record.
+    try {
+      const graphic = generateBrandGraphic(deps.brandKit, need.key);
+      const stored = await deps.storeGenerated(graphic.svg, `${need.placement}-${need.sectionId}`);
+      place(need, stored.url, { source: 'generated-graphic', owner: 'site' }, `${deps.brandKit.businessName} brand artwork`);
+      substitutions.push({
+        page: need.page, sectionId: need.sectionId, placement: need.placement,
+        from: '', to: stored.url, action: 'filled', at: stamp(),
+        reason: 'No owned, library or licensed picture matched this brief, so the site’s own brand artwork fills the slot — a designed fill, never a borrowed picture.',
+      });
+      continue;
+    } catch {
+      // Fall through to the brand card.
+    }
+    place(need, PLATFORM_BRAND_CARD, { source: 'platform-library', owner: 'platform' }, `${deps.brandKit.businessName} — Elevate for Humanity brand card`);
+    substitutions.push({
+      page: need.page, sectionId: need.sectionId, placement: need.placement,
+      from: '', to: PLATFORM_BRAND_CARD, action: 'filled', at: stamp(),
+      reason: 'No owned, library or licensed picture matched this brief and brand artwork could not be stored, so the platform’s brand card fills the slot — the always-available right picture.',
+    });
+  }
+
+  // The share image is the site's own hero, never a platform default:
+  // when the homepage hero resolved and no share image is set, the
+  // hero becomes the share image and the ledger says so.
+  const home = (result.pages || []).find((page) => page.slug === '/');
+  const homeHero = home?.sections.find((section) => section.type === 'hero' && section.visible !== false);
+  const heroUrl = text(homeHero?.content?.image);
+  if (heroUrl && !text(result.homepage?.heroImage)) {
+    result.homepage = { ...(result.homepage || {}), heroImage: heroUrl, heroImageAlt: text(homeHero?.content?.imageAlt) };
+    const heroEntry = ledger.find((entry) => entry.url === heroUrl && entry.placement === 'hero');
+    if (heroEntry) ledger.push({ ...heroEntry, placement: 'share' });
+  }
+
+  return { config: result, ledger, substitutions };
+}

@@ -1,0 +1,118 @@
+name: Inspect runner image
+
+# Quota-free, grant-free inside view of image elevate-runner-jit-v3:
+# boot a throwaway VM FROM THE IMAGE ITSELF with no service account
+# (no actAs check), no external address (does not consume the exhausted
+# IN_USE_ADDRESSES pool), and a diagnostic startup script that lets the
+# baked jit-runner.service play out, then dumps the baked boot script,
+# the service definition and journal, the agent log, and the runner
+# binaries' own --help for config.sh / run.sh to the serial console
+# between DIAG_BEGIN / DIAG_END. The VM is always deleted afterwards.
+# Answers: what did v3 bake, and does its entrypoint accept --jitconfig?
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: inspect-runner-image
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+
+      - name: Write the diagnostic startup script
+        run: |
+          cat > "$RUNNER_TEMP/diag.sh" <<'DIAG_EOF'
+          #!/bin/bash
+          sleep 150
+          exec > /dev/ttyS0 2>&1
+          echo "DIAG_BEGIN"
+          echo "== date =="; date -u +%FT%TZ
+          echo "== systemctl cat jit-runner.service =="
+          systemctl cat jit-runner.service 2>&1
+          echo "== systemctl show jit-runner.service =="
+          systemctl show jit-runner.service -p Type -p User -p ExecStart \
+            -p Result -p ExecMainCode -p ExecMainStatus -p ActiveState \
+            -p SubState 2>&1
+          echo "== journal: jit-runner.service (tail 150) =="
+          journalctl -u jit-runner.service -b --no-pager 2>&1 | tail -n 150
+          echo "== /usr/local/bin/jit-boot.sh =="
+          cat /usr/local/bin/jit-boot.sh 2>&1
+          echo "== /var/log/jit-runner.log (tail 120) =="
+          tail -n 120 /var/log/jit-runner.log 2>&1
+          echo "== runner payload =="
+          ls -la /opt/actions-runner 2>&1 | head -30
+          cat /opt/actions-runner/.runner 2>&1 | head -5
+          ls /opt/actions-runner/_diag 2>&1 | head
+          echo "== config.sh --help (first 45 lines) =="
+          runuser -u runner -- /opt/actions-runner/config.sh --help 2>&1 | head -45
+          echo "== run.sh --help (first 30 lines) =="
+          runuser -u runner -- /opt/actions-runner/run.sh --help 2>&1 | head -30
+          echo "== config.sh --jitconfig probe (5s timeout, stdin closed) =="
+          timeout 5 runuser -u runner -- /opt/actions-runner/config.sh --jitconfig AAAA < /dev/null 2>&1 | head -20
+          echo "config_probe_rc=$?"
+          echo "DIAG_END"
+          DIAG_EOF
+          wc -l "$RUNNER_TEMP/diag.sh"
+
+      - name: Create the inspection VM from the v3 image
+        id: vm
+        run: |
+          VM="jit-inspect-${GITHUB_RUN_ID: -6}"
+          echo "vm=$VM" >> "$GITHUB_OUTPUT"
+          gcloud compute instances create "$VM" \
+            --zone=us-central1-a \
+            --image=elevate-runner-jit-v3 \
+            --image-project=elegant-racer-299721 \
+            --machine-type=e2-small \
+            --no-service-account --no-scopes --no-address \
+            --metadata-from-file startup-script="$RUNNER_TEMP/diag.sh"
+          echo "created $VM"
+
+      - name: Wait for the dump and print it
+        run: |
+          VM="${{ steps.vm.outputs.vm }}"
+          FOUND=false
+          for i in $(seq 1 12); do
+            sleep 45
+            gcloud compute instances get-serial-port-output "$VM" \
+              --zone=us-central1-a --port=1 > "$RUNNER_TEMP/serial.txt" 2>/dev/null || true
+            if grep -qa 'DIAG_END' "$RUNNER_TEMP/serial.txt" 2>/dev/null; then
+              FOUND=true
+              break
+            fi
+            echo "serial poll $i: DIAG_END not seen yet"
+          done
+          echo "dump_complete=$FOUND"
+          if [ "$FOUND" = "true" ]; then
+            sed -n '/DIAG_BEGIN/,/DIAG_END/p' "$RUNNER_TEMP/serial.txt"
+          else
+            echo "=== markers missing; serial tail 80 ==="
+            tail -n 80 "$RUNNER_TEMP/serial.txt" || true
+          fi
+
+      - name: Always delete the inspection VM
+        if: always()
+        run: |
+          VM="${{ steps.vm.outputs.vm }}"
+          if [ -n "$VM" ]; then
+            gcloud compute instances delete "$VM" \
+              --zone=us-central1-a --quiet 2>&1 || echo "DELETE_FAILED"
+          fi
+          echo "cleanup done"

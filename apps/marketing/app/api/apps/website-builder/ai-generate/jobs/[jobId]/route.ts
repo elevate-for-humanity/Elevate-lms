@@ -19,6 +19,8 @@ import { missingRequiredWebsiteAnswers, type WebsiteInterviewAnswers } from '@/l
 import { applyWebsiteDesign, interviewWebsiteDesign, readWebsiteDesign, websiteCatalog } from '@/lib/website-builder/design-choices';
 import { buildLicensedAssetProjectPolicy } from '@/lib/media/licensed-asset-policy';
 import { logger } from '@/lib/logger';
+import { resolveBrandKit, runAssetEngine } from '@/lib/website-builder/asset-engine';
+import { createAssetEngineDeps } from '@/lib/website-builder/asset-engine/server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -214,6 +216,22 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return failJob(`${plan} plan allows ${limit} website${limit === 1 ? '' : 's'}`, 409, { upgradeUrl: '/store/apps/website-builder' });
   }
 
+  // Brand kit, required (builder asset engine, Dec 25, 2026) — the same
+  // rule the synchronous route enforces: no kit, no build, and the job
+  // fails with the ask instead of generating on a default palette.
+  const kitResolution = resolveBrandKit({
+    businessName,
+    explicitKit: body.brandKit,
+    answers,
+    designChosen: Boolean(body.designPreferences),
+    designPreferences,
+    designDirection,
+    existingConfig: (reusable?.site_config as TenantSiteConfig | null) || null,
+  });
+  if (!kitResolution.ok) {
+    return failJob('This build needs your brand before it starts: choose a design direction, or provide your brand colors. The builder never invents a palette for a business.', 422, { code: 'BRAND_KIT_REQUIRED', missing: kitResolution.missing });
+  }
+
   const credit = await consumeWebsiteBuilderCredits(supabase, user.id, 'initial_site_generation', { deferDebitUntilCommit: true });
   if (!credit.allowed) {
     return failJob(credit.error || 'Not enough Website Builder credits', 402, { creditsRemaining: credit.balance, upgradeUrl: credit.upgradeUrl || '/store/apps/website-builder' });
@@ -284,6 +302,20 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     meta: { ...(fallback.meta || {}), ...(designDirection ? { designDirection } : {}), generatedBy: 'paris-autonomous-website-builder', parisInterviewCompleted: true, interview: answers, generatedAt: new Date().toISOString(), licensedAssetPolicy: buildLicensedAssetProjectPolicy({ consumer: 'website_builder', plan }) },
   });
   config = applyWebsiteDesign(config, designPreferences);
+  // Asset engine: kit in force, library layouts on every section,
+  // pictures resolved through the pipeline with provenance recorded —
+  // the identical treatment the synchronous route applies.
+  try {
+    const engineDeps = await createAssetEngineDeps({
+      userId: user.id,
+      websiteId: reusable?.id || null,
+      allowPlatformPeople: /elevate for humanity/i.test(structuredBrief),
+    });
+    config = (await runAssetEngine(config, kitResolution.kit, engineDeps)).config;
+  } catch (error) {
+    logger.error('[website-builder] async asset engine failed', error instanceof Error ? error : new Error(String(error)));
+    return failJob('The asset engine could not dress this draft (brand kit, layouts, pictures). No credits were charged.', 502, { retryable: true });
+  }
   config.products = websiteCatalog(config);
   const validation = validateSiteConfig(config);
   if (!validation.valid) {

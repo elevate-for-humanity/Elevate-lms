@@ -30,7 +30,7 @@ export function HomeFunding() {
             id="funding-heading"
             className="mt-3 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl"
           >
-            Complete your orientation, then connect it to Elevate.
+            Schedule your WorkOne orientation, then connect with Elevate.
           </h2>
           <HomeSectionNarration section="funding" />
           <div className="mt-5 inline-flex rounded-full bg-emerald-100 px-5 py-2 text-sm font-black uppercase tracking-wide text-emerald-900">
@@ -75,7 +75,7 @@ export function HomeFunding() {
                 rel="noreferrer"
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-orange-600 px-5 py-3 text-sm font-black text-white hover:bg-orange-700"
               >
-                <CalendarDays className="h-5 w-5" /> Schedule WorkOne Orientation
+                <CalendarDays className="h-5 w-5" /> Schedule your WorkOne orientation
               </a>
               <Link
                 href="/funding/workone-intake"

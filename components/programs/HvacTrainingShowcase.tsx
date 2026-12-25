@@ -189,18 +189,11 @@ export default function HvacTrainingShowcase({ compact = false }: { compact?: bo
                 rel="noopener noreferrer"
                 className="inline-flex min-h-12 items-center justify-center rounded-xl bg-white px-5 py-3 text-center font-bold text-slate-950 hover:bg-slate-100"
               >
-                Sign up to see if you qualify — WorkOne
+                Schedule your WorkOne orientation
               </a>
-              <Link
-                href="/onboarding/learner/orientation"
-                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-300 px-5 py-3 font-bold text-slate-950 hover:bg-slate-50"
-              >
-                Complete your orientation
-              </Link>
             </div>
             <p className="mt-3 text-sm leading-6 text-slate-600">
-              WorkOne reviews funding eligibility; funding is not guaranteed. Start your orientation
-              to get ready and connect with Elevate.
+              WorkOne reviews funding eligibility; funding is not guaranteed. Schedule your official WorkOne orientation, then connect with Elevate to discuss the next steps.
             </p>
           </div>
         )}

@@ -38,6 +38,18 @@ describe('homepage platform introduction', () => {
     expect(pathways).toContain(
       'programs; eligibility and authorization are determined individually.',
     );
-    expect(funding).toContain('Complete your orientation, then connect it to Elevate.');
+    expect(funding).toContain('Schedule your WorkOne orientation, then connect with Elevate.');
+    expect(funding).toContain('href={WORKONE_INDY_BOOKING_URL}');
   });
+});
+
+// The visible page and recorded speech must change together; stale cached audio is not reused.
+it('uses the scheduling wording in the exact funding narration and recorded asset', () => {
+  const instructions = fs.readFileSync(path.resolve('content/home-introductions.ts'), 'utf8');
+  const recordings = JSON.parse(fs.readFileSync(path.resolve('content/home-introduction-recordings.json'), 'utf8'));
+  expect(recordings.funding.text).toMatch(/^Schedule your WorkOne orientation,/);
+  expect(instructions).toContain(recordings.funding.text);
+  expect(recordings.funding.src).toBe('/audio/home-introductions/funding-schedule-workone.mp3');
+  expect(fs.statSync(path.resolve('public' + recordings.funding.src)).size).toBeGreaterThan(1000);
+  expect(recordings.funding.text).not.toContain('Complete your WorkOne orientation');
 });

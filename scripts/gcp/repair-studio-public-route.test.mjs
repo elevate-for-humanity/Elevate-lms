@@ -12,6 +12,7 @@ const sha='a'.repeat(40),approved='b'.repeat(40),digest='sha256:'+'c'.repeat(64)
 const revision='elevate-studio-browser-00099-zez';
 const image='us-central1-docker.pkg.dev/'+project+'/elevate/studio-browser@'+digest;
 const vmName='elevate-studio-browser-trial',mapPath='global/urlMaps/elevate-public-routes';
+const memberPath='zones/'+zone+'/instanceGroups/elevate-studio-browser-group/listInstances';
 const oldBackend='global/backendServices/elevate-studio-browser-backend';
 const backendPath='global/backendServices/elevate-studio-browser-cloud-run-backend';
 const negPath='regions/'+region+'/networkEndpointGroups/elevate-studio-browser-cloud-run-neg';
@@ -51,7 +52,6 @@ function fixture(){
   run:args=>{f.commands.push(['gcloud',...args]);
    if(args[0]==='auth'){assert.deepEqual(args,['auth','print-access-token']);return token;}
    if(args[0]==='secrets'){assert.equal(args[2],'access');return secret;}
-   if(args[0]==='compute'){assert.deepEqual(args.slice(0,5),['compute','instance-groups','unmanaged','list-instances','elevate-studio-browser-group']);return JSON.stringify(f.members);}
    assert.equal(args[0],'run');assert.equal(args[2],'describe');
    if(args[1]==='services')return JSON.stringify(f.resource);
    assert.equal(args[1],'revisions');return JSON.stringify(f.revision);
@@ -81,6 +81,13 @@ function fixture(){
    assert.equal(options.headers.Authorization,'Bearer '+token);
    const path=url.slice(api.length).split('?')[0];
    f.beforeApi?.({path,method});
+   // The documented listInstances POST is a read operation. It must not
+   // satisfy the mutation mock or require a requestId.
+   if(path===memberPath){
+    assert.equal(method,'POST');assert.deepEqual(JSON.parse(options.body),{instanceState:'ALL'});
+    if(f.memberHttpStatus)return new Response('{}',{status:f.memberHttpStatus});
+    return Response.json({kind:'compute#instanceGroupsListInstances',items:clone(f.members),...(f.memberInventoryDelta??{})});
+   }
    if(method==='GET'){
     if(path===mapPath){f.mapReads++;return Response.json(clone(f.map));}
     if(path==='zones/'+zone+'/instances/'+vmName)return Response.json(clone(f.vm));
@@ -138,7 +145,7 @@ test('repairs only the dead VM edge and retains the exact healthy browser proces
  assert.equal(f.map.defaultService,original.defaultService);assert.deepEqual(f.vm,originalVm);
  assert.equal(f.admissions,5);assert.equal(f.writes.length,3);
  assert.deepEqual(f.writes.map(w=>[w.method,w.path]),[['POST','regions/'+region+'/networkEndpointGroups'],['POST','global/backendServices'],['PATCH',mapPath]]);
- assert.ok(f.commands.every(c=>c[0]==='git'||c[1]==='auth'||c[1]==='secrets'||(c[1]==='run'&&c[3]==='describe')||(c[1]==='compute'&&c[4]==='list-instances')));
+ assert.ok(f.commands.every(c=>c[0]==='git'||c[1]==='auth'||c[1]==='secrets'||(c[1]==='run'&&c[3]==='describe')));
  assert.ok(f.events.every(e=>!/(?:session|exec|restart|delete|iam|disk|certificate|dns)/i.test(new URL(e.url).pathname)));
  assert.ok(!JSON.stringify(result).includes(secret));assert.ok(!JSON.stringify(result).includes(token));
  const body=f.writes[1].body;
@@ -182,6 +189,14 @@ for(const [title,change,error] of [
  ['extra legacy backend',f=>{f.old.backends.push(clone(f.old.backends[0]));},/BACKEND_POLICY_REQUIRES_REVIEW/],
  ['extra legacy VM member',f=>{f.members.push({instance:ref+'/zones/'+zone+'/instances/another-live-vm'});},/LEGACY_GROUP_UNVERIFIED/],
  ['wrong legacy VM member',f=>{f.members[0].instance=ref+'/zones/'+zone+'/instances/another-live-vm';},/LEGACY_GROUP_UNVERIFIED/],
+ ['empty legacy group',f=>{f.members=[];},/LEGACY_GROUP_UNVERIFIED/],
+ ['lookalike member URL',f=>{f.members[0].instance='https://other.example'+ref.slice('https://www.googleapis.com'.length)+'/zones/'+zone+'/instances/'+vmName;},/LEGACY_GROUP_UNVERIFIED/],
+ ['page token',f=>{f.memberInventoryDelta={nextPageToken:'more-members'};},/LEGACY_GROUP_INVENTORY_INCOMPLETE/],
+ ['partial warning',f=>{f.memberInventoryDelta={warning:{code:'PARTIAL_SUCCESS'}};},/LEGACY_GROUP_INVENTORY_INCOMPLETE/],
+ ['invalid membership shape',f=>{f.memberInventoryDelta={items:null};},/LEGACY_GROUP_RESPONSE_UNVERIFIED/],
+ ['wrong resource kind',f=>{f.memberInventoryDelta={kind:'unexpected'};},/LEGACY_GROUP_RESPONSE_UNVERIFIED/],
+ ['membership IAM denied',f=>{f.memberHttpStatus=403;},/LEGACY_GROUP_HTTP_403/],
+ ['membership resource missing',f=>{f.memberHttpStatus=404;},/LEGACY_GROUP_HTTP_404/],
  ['frontend scheme mismatch',f=>{f.scheme='EXTERNAL_MANAGED';},/FRONTEND_SCHEME_UNVERIFIED/],
  ['truncated frontend inventory',f=>{f.pagination=true;},/FRONTEND_INVENTORY_INCOMPLETE/],
  ['canonical credential rejects',f=>{f.canonicalAuthorizationFailure=true;},/AUTHORIZED_WORKSPACE_UNAVAILABLE/],
@@ -269,4 +284,12 @@ test('rollback failures require review and never claim success',async()=>{
 test('errors never expose credential-bearing provider messages',async()=>{
  const f=fixture();f.uncertainPatch=true;f.publicFailure=true;
  await assert.rejects(execute(f),error=>!error.message.includes(token)&&!error.message.includes(secret));
+});
+
+test('accepts the exact Compute API origin for the one verified stopped legacy VM without accepting a suffix',async()=>{
+ const f=fixture();f.members[0].instance=api+'zones/'+zone+'/instances/'+vmName;
+ const result=await execute(f);assert.equal(result.publicRuntimeMatches,true);
+ const reads=f.events.filter(e=>e.url===api+memberPath);
+ assert.equal(reads.length,3);assert.ok(reads.every(e=>e.method==='POST'));
+ assert.ok(!f.commands.some(c=>c[1]==='compute'));
 });

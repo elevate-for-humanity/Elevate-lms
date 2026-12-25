@@ -2,7 +2,7 @@ export const HOME_INTRODUCTIONS = {
   pathways:
     'Choose the career pathway that fits your next step. Explore beauty and barber apprenticeships, HVAC, commercial driving, or business and entrepreneurship. Open a program to review its current schedule, credentials, tuition and application steps.',
   funding:
-    'Complete your WorkOne orientation, then connect with Elevate. Use the official WorkOne scheduling link and submit your Elevate funding intake. The responsible agency confirms individual eligibility and written approval before funded enrollment. Apprenticeship tuition is self-pay unless the exact program documents another approved source.',
+    'Schedule your WorkOne orientation, then connect with Elevate. Use the official WorkOne scheduling link and submit your Elevate funding intake. The responsible agency confirms individual eligibility and written approval before funded enrollment. Apprenticeship tuition is self-pay unless the exact program documents another approved source.',
   employers:
     'Hire, host, or train with Elevate. Connect with credentialed candidates, explore becoming an approved apprenticeship Host Site, or discuss a training cohort for your team. Choose the employer pathway that matches your goal.',
   journey:

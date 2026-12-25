@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import HvacTrainingShowcase, { HvacLabHero, HvacProgramFilm } from '@/components/programs/HvacTrainingShowcase';
 
 describe('server-rendered HVAC hero source', () => {
-  it('connects the homepage feature to the program, official WorkOne signup and existing orientation', () => {
+  it('links the homepage feature directly to public WorkOne orientation scheduling, not learner login', () => {
     const root = document.createElement('div');
     root.innerHTML = renderToStaticMarkup(<HvacTrainingShowcase compact />);
     expect(root.querySelector('video, #hvac-program-film')).toBeNull();
@@ -15,11 +15,12 @@ describe('server-rendered HVAC hero source', () => {
     const workone = root.querySelector(
       'a[href="https://workoneindy.as.me/schedule/e8f310c0/appointment/91381838"]',
     );
-    expect(workone).toHaveTextContent('Sign up to see if you qualify');
+    expect(workone).toHaveTextContent('Schedule your WorkOne orientation');
     expect(workone).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(root.querySelector('a[href="/onboarding/learner/orientation"]')).toHaveTextContent(
-      'Complete your orientation',
-    );
+    expect(root.querySelector('a[href="/onboarding/learner/orientation"]')).toBeNull();
+    expect(root.querySelectorAll('a[href="https://workoneindy.as.me/schedule/e8f310c0/appointment/91381838"]')).toHaveLength(1);
+    expect(root.textContent).toContain('Schedule your WorkOne orientation, then connect with Elevate.');
+    expect(root.textContent).not.toContain('Complete your WorkOne orientation');
   });
   it('keeps the film on the dedicated HVAC program page', () => {
     const root = document.createElement('div');

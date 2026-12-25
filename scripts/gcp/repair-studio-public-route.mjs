@@ -57,11 +57,26 @@ function inspectStoppedVm(instance){
  return {name:instance.name,status:instance.status,disks:copy(disks)};
 }
 
-function inspectLegacyGroup(run){
- let members;
- try{members=JSON.parse(run(['compute','instance-groups','unmanaged','list-instances',oldGroup,
-  '--zone='+zone,'--project='+project,'--format=json']));}catch{throw safe('LEGACY_GROUP_UNVERIFIED');}
- if(!Array.isArray(members)||members.length!==1||members[0].instance!==refRoot+'/zones/'+zone+'/instances/'+vm)
+async function inspectLegacyGroup(api){
+ // Compute listInstances is a read-only POST. Explicit ALL includes the
+ // stopped, preserved legacy VM; do not depend on gcloud's presentation JSON.
+ const path='zones/'+zone+'/instanceGroups/'+oldGroup+'/listInstances';
+ let inventory;
+ try{inventory=await api(path,{method:'POST',body:{instanceState:'ALL'}});}
+ catch(error){
+  const status=/^STUDIO_PUBLIC_ROUTE_COMPUTE_HTTP_(\d{3})$/.exec(error?.message||'');
+  if(status)throw safe('LEGACY_GROUP_HTTP_'+status[1]);
+  throw safe('LEGACY_GROUP_READ_UNVERIFIED');
+ }
+ if(inventory?.kind!=='compute#instanceGroupsListInstances'||!Array.isArray(inventory.items))
+  throw safe('LEGACY_GROUP_RESPONSE_UNVERIFIED');
+ if(inventory.nextPageToken||inventory.warning)throw safe('LEGACY_GROUP_INVENTORY_INCOMPLETE');
+ const members=inventory.items;
+ if(members.length!==1)throw safe('LEGACY_GROUP_UNVERIFIED');
+ const memberPath='/zones/'+zone+'/instances/'+vm;
+ // Both Google Compute API origins are canonical; the full project, zone
+ // and instance must match, never a suffix or an unqualified instance name.
+ if(![refRoot+memberPath,apiRoot+memberPath].includes(members[0]?.instance))
   throw safe('LEGACY_GROUP_UNVERIFIED');
 }
 
@@ -184,7 +199,7 @@ export async function repairStudioPublicRoute({env=process.env,run=google,runGit
 
  if(!route.migrated){
   previousVm=inspectStoppedVm(await api('zones/'+zone+'/instances/'+vm));
-  inspectLegacyGroup(run);
+  await inspectLegacyGroup(api);
   const legacy=await api('global/backendServices/'+oldBackend);
   scheme=inspectBackend(legacy);
   const [proxies,rules]=await Promise.all([api('global/targetHttpsProxies'),api('global/forwardingRules')]);
@@ -212,7 +227,7 @@ export async function repairStudioPublicRoute({env=process.env,run=google,runGit
   await admit(env);
   if(!isDeepStrictEqual(readServingBrowser(command),serving))throw safe('SERVING_RUNTIME_CHANGED');
   if(!isDeepStrictEqual(inspectStoppedVm(await api('zones/'+zone+'/instances/'+vm)),previousVm))throw safe('LEGACY_VM_CHANGED');
-  inspectLegacyGroup(run);
+  await inspectLegacyGroup(api);
   inspectBackend(await api('global/backendServices/'+oldBackend),{scheme});
   inspectNeg(await api(negPath));
   inspectBackend(await api(backendPath),{serverless:true,scheme});
@@ -258,7 +273,7 @@ export async function repairStudioPublicRoute({env=process.env,run=google,runGit
   if(previousMatcher&&!isDeepStrictEqual(finalMap.pathMatchers.filter(m=>m.name!==matcherName),currentMap.pathMatchers.filter(m=>m.name!==matcherName)))
    throw safe('CONCURRENT_MAP_CHANGE');
   if(previousVm&&!isDeepStrictEqual(inspectStoppedVm(await api('zones/'+zone+'/instances/'+vm)),previousVm))throw safe('LEGACY_VM_CHANGED');
-  if(previousVm)inspectLegacyGroup(run);
+  if(previousVm)await inspectLegacyGroup(api);
   inspectNeg(await api(negPath));
   inspectBackend(await api(backendPath),{serverless:true,scheme});
   return {...report,routeChanged:writeAttempted,writeAcknowledged:writeConfirmed,publicBrowserReady:true,

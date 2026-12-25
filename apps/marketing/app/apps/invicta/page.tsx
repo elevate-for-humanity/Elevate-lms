@@ -14,6 +14,7 @@ import {
   type InvictaCreditPack,
 } from '@/apps/marketing/components/invicta/InvictaPurchasePanel';
 import { InvictaRunDemo } from '@/apps/marketing/components/invicta/InvictaRunDemo';
+import { InvictaReveal } from '@/apps/marketing/components/invicta/InvictaReveal';
 
 export const dynamic = 'force-dynamic';
 
@@ -225,72 +226,97 @@ export default async function InvictaPage() {
     <main className="min-h-screen bg-white text-slate-950">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      {/* Hero */}
-      <section className="border-b border-amber-500/30 bg-black px-4 py-10 text-white sm:py-14">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[1fr_380px]">
-          <div>
-            <p className="text-sm font-black uppercase tracking-widest text-amber-400">
+      {/* Launch motion — transform/opacity only (the owner's
+          performance rule). Entrance: phoenix, headline, subline, film,
+          and CTAs stage in. Below the fold, .invicta-reveal sections
+          reveal on scroll via InvictaReveal. prefers-reduced-motion
+          disables all of it. */}
+      <style>{`
+        @keyframes invicta-enter {
+          from { opacity: 0; transform: translateY(18px) scale(0.985); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes invicta-film-in {
+          from { opacity: 0; transform: translateY(28px) scale(0.965); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .invicta-enter {
+          opacity: 0;
+          animation: invicta-enter 0.7s cubic-bezier(0.22, 0.8, 0.3, 1) forwards;
+        }
+        .invicta-film {
+          opacity: 0;
+          animation: invicta-film-in 0.9s cubic-bezier(0.22, 0.8, 0.3, 1) forwards;
+        }
+        .invicta-reveal {
+          opacity: 0;
+          transform: translateY(22px);
+          transition:
+            opacity 0.7s cubic-bezier(0.22, 0.8, 0.3, 1),
+            transform 0.7s cubic-bezier(0.22, 0.8, 0.3, 1);
+        }
+        .invicta-reveal[data-revealed='true'] {
+          opacity: 1;
+          transform: translateY(0);
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .invicta-enter,
+          .invicta-film {
+            animation: none;
+            opacity: 1;
+          }
+          .invicta-reveal {
+            opacity: 1;
+            transform: none;
+            transition: none;
+          }
+        }
+      `}</style>
+
+      {/* Product-launch opener — the commercial leads the page (owner
+          directive, Dec 25, 2026: the commercial is the opening, not a
+          section below the hero). Poster-first with preload="none", so
+          the video's bytes never block first paint; playback starts on
+          the visitor's tap. */}
+      <section className="relative overflow-hidden bg-black px-4 pb-16 pt-10 text-white sm:pt-14">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.16),transparent_65%)]"
+        />
+        <div className="relative mx-auto max-w-4xl text-center">
+          <div className="invicta-enter" style={{ animationDelay: '0ms' }}>
+            <Image
+              src="/icons/invicta/icon-192.png"
+              alt="Invicta — the golden phoenix"
+              width={192}
+              height={192}
+              priority
+              className="mx-auto h-[76px] w-[76px]"
+            />
+            <p className="mt-5 text-sm font-black uppercase tracking-widest text-amber-400">
               Invicta by Elevate for Humanity
             </p>
-            <h1 className="mt-3 max-w-3xl text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl">
-              An autonomous coding studio that builds and repairs software in your own accounts
-            </h1>
-            <p className="mt-6 max-w-2xl text-base font-medium leading-7 text-slate-300 sm:text-lg">
-              You direct a job in plain words — a build, a change, or a repair. The agent team —
-              PARIS, with ELLIE, LIZZY, and ZORA — plans it, writes the code, checks it, and ships
-              it inside your own GitHub repository and your own Supabase project. A repair means
-              the root cause fixed, not the symptom patched over, and work is verified before it
-              is called done. Every job is recorded in a run ledger you can inspect. The work
-              below is that record.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link
-                href="/apps/invicta/start-trial"
-                className="rounded-xl bg-amber-500 px-6 py-3 font-black text-slate-950 hover:bg-amber-400"
-              >
-                Start free trial
-              </Link>
-              <Link
-                href="/apps/invicta/studio"
-                className="rounded-xl border-2 border-amber-500/70 bg-black px-6 py-3 font-bold text-amber-300 hover:bg-amber-500/10"
-              >
-                Open the Invicta app
-              </Link>
-              <Link
-                href="#plans"
-                className="rounded-xl border-2 border-slate-700 bg-black px-6 py-3 font-black text-white hover:bg-slate-900"
-              >
-                See plans
-              </Link>
-            </div>
-            <p className="mt-5 text-sm font-semibold text-slate-400">
-              {INVICTA_TRIAL.days}-day free trial · {INVICTA_TRIAL.credits} trial credits included ·
-              works in your own GitHub and Supabase · no charge to start or end a trial
-            </p>
           </div>
-          <div className="mx-auto w-full max-w-[380px]">
-            <Image
-              src="/images/invicta/invicta-phoenix-gold-wordmark.jpg"
-              alt="Invicta — the golden phoenix breathing the name Invicta in gold"
-              width={1024}
-              height={1024}
-              priority
-              className="w-full rounded-3xl shadow-2xl shadow-amber-500/10 ring-1 ring-amber-500/40"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* The commercial — the page's film. The finished spot drops in at
-          /videos/invicta-commercial.mp4 (marketing public dir) at landing;
-          until then the phoenix poster carries the section. */}
-      <section className="border-b border-slate-800 bg-black px-4 py-14 text-white">
-        <div className="mx-auto max-w-6xl">
-          <p className="text-sm font-black uppercase tracking-widest text-amber-400">The commercial</p>
-          <h2 className="mt-2 text-3xl font-black">Watch the Invicta commercial</h2>
-          <figure className="mx-auto mt-8 w-full max-w-sm">
+          <h1
+            className="invicta-enter mx-auto mt-4 max-w-3xl text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl"
+            style={{ animationDelay: '120ms' }}
+          >
+            An autonomous coding studio that builds and repairs software in your own accounts
+          </h1>
+          <p
+            className="invicta-enter mx-auto mt-5 max-w-2xl text-base font-medium leading-7 text-slate-300 sm:text-lg"
+            style={{ animationDelay: '240ms' }}
+          >
+            Direct a job in plain words. PARIS — with ELLIE, LIZZY, and ZORA — builds it,
+            repairs it at the root, verifies it, and ships it inside your own accounts, on a
+            run ledger you can inspect.
+          </p>
+          <figure
+            className="invicta-film mx-auto mt-10 w-full max-w-[400px]"
+            style={{ animationDelay: '380ms' }}
+          >
             <video
-              className="aspect-[9/16] w-full rounded-3xl bg-black shadow-2xl shadow-amber-500/10 ring-1 ring-amber-500/40"
+              className="aspect-[9/16] w-full rounded-3xl bg-black shadow-2xl shadow-amber-500/20 ring-1 ring-amber-500/40"
               controls
               playsInline
               preload="none"
@@ -302,11 +328,71 @@ export default async function InvictaPage() {
               The strong autonomous AI that actually gets the work done the first time.
             </figcaption>
           </figure>
+          <div
+            className="invicta-enter mt-10 flex flex-wrap justify-center gap-3"
+            style={{ animationDelay: '620ms' }}
+          >
+            <Link
+              href="/apps/invicta/start-trial"
+              className="rounded-xl bg-amber-500 px-6 py-3 font-black text-slate-950 hover:bg-amber-400"
+            >
+              Start free trial
+            </Link>
+            <Link
+              href="/apps/invicta/studio"
+              className="rounded-xl border-2 border-amber-500/70 bg-black px-6 py-3 font-bold text-amber-300 hover:bg-amber-500/10"
+            >
+              Open the Invicta app
+            </Link>
+            <Link
+              href="#plans"
+              className="rounded-xl border-2 border-slate-700 bg-black px-6 py-3 font-black text-white hover:bg-slate-900"
+            >
+              See plans
+            </Link>
+          </div>
+          <p
+            className="invicta-enter mt-5 text-sm font-semibold text-slate-400"
+            style={{ animationDelay: '740ms' }}
+          >
+            {INVICTA_TRIAL.days}-day free trial · {INVICTA_TRIAL.credits} trial credits included ·
+            works in your own GitHub and Supabase · no charge to start or end a trial
+          </p>
         </div>
+      </section>
+
+      {/* What Invicta does — the descriptive copy that led the page
+          before the launch opener, kept in full. */}
+      <section className="border-b border-slate-200 px-4 py-14">
+        <InvictaReveal>
+          <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[1fr_380px]">
+            <div>
+              <h2 className="text-3xl font-black text-slate-950">What Invicta does</h2>
+              <p className="mt-4 max-w-2xl text-base font-medium leading-7 text-slate-700 sm:text-lg">
+                You direct a job in plain words — a build, a change, or a repair. The agent team —
+                PARIS, with ELLIE, LIZZY, and ZORA — plans it, writes the code, checks it, and ships
+                it inside your own GitHub repository and your own Supabase project. A repair means
+                the root cause fixed, not the symptom patched over, and work is verified before it
+                is called done. Every job is recorded in a run ledger you can inspect. The work
+                below is that record.
+              </p>
+            </div>
+            <div className="mx-auto w-full max-w-[380px]">
+              <Image
+                src="/images/invicta/invicta-phoenix-gold-wordmark.jpg"
+                alt="Invicta — the golden phoenix breathing the name Invicta in gold"
+                width={1024}
+                height={1024}
+                className="w-full rounded-3xl shadow-2xl shadow-amber-500/10 ring-1 ring-amber-500/40"
+              />
+            </div>
+          </div>
+        </InvictaReveal>
       </section>
 
       {/* Demo — a recorded run, split-screen */}
       <section className="border-b border-slate-800 bg-slate-950 px-4 py-14 text-white">
+        <InvictaReveal>
         <div className="mx-auto max-w-6xl">
           <p className="text-sm font-black uppercase tracking-widest text-amber-400">The demo</p>
           <h2 className="mt-2 text-3xl font-black">Watch a recorded run</h2>
@@ -319,10 +405,12 @@ export default async function InvictaPage() {
             <InvictaRunDemo />
           </div>
         </div>
+        </InvictaReveal>
       </section>
 
       {/* Real work — documented jobs, quoted from their own records */}
       <section className="border-b border-slate-200 px-4 py-14">
+        <InvictaReveal>
         <div className="mx-auto max-w-6xl">
           <h2 className="text-3xl font-black text-slate-950">Real work, recorded</h2>
           <p className="mt-3 max-w-3xl leading-7 text-slate-700">
@@ -350,10 +438,12 @@ export default async function InvictaPage() {
             ))}
           </div>
         </div>
+        </InvictaReveal>
       </section>
 
       {/* Isolation promise */}
       <section className="border-b border-slate-200 bg-slate-950 px-4 py-14 text-white">
+        <InvictaReveal>
         <div className="mx-auto max-w-6xl">
           <div className="flex items-center gap-3">
             <ShieldCheck className="h-8 w-8 text-amber-400" />
@@ -393,10 +483,12 @@ export default async function InvictaPage() {
             </article>
           </div>
         </div>
+        </InvictaReveal>
       </section>
 
       {/* Agent team */}
       <section className="px-4 py-16">
+        <InvictaReveal>
         <div className="mx-auto max-w-6xl">
           <div className="flex items-center gap-3">
             <Bot className="h-8 w-8 text-amber-700" />
@@ -416,10 +508,12 @@ export default async function InvictaPage() {
             ))}
           </div>
         </div>
+        </InvictaReveal>
       </section>
 
       {/* How it works */}
       <section className="border-y border-slate-200 bg-slate-50 px-4 py-14">
+        <InvictaReveal>
         <div className="mx-auto max-w-5xl">
           <h2 className="text-3xl font-black text-slate-950">How it works</h2>
           <div className="mt-8 grid gap-4 md:grid-cols-3">
@@ -432,10 +526,12 @@ export default async function InvictaPage() {
             ))}
           </div>
         </div>
+        </InvictaReveal>
       </section>
 
       {/* Onboarding / auto-provisioning */}
       <section className="px-4 py-14">
+        <InvictaReveal>
         <div className="mx-auto max-w-5xl">
           <h2 className="text-3xl font-black text-slate-950">How onboarding works</h2>
           <p className="mt-3 max-w-3xl leading-7 text-slate-700">
@@ -452,10 +548,12 @@ export default async function InvictaPage() {
             ))}
           </div>
         </div>
+        </InvictaReveal>
       </section>
 
       {/* Run ledger promise */}
       <section className="border-y border-slate-200 bg-amber-50 px-4 py-14">
+        <InvictaReveal>
         <div className="mx-auto max-w-5xl">
           <h2 className="text-3xl font-black text-slate-950">The run-ledger promise</h2>
           <p className="mt-4 leading-7 text-slate-700">
@@ -475,10 +573,12 @@ export default async function InvictaPage() {
             </Link>
           </div>
         </div>
+        </InvictaReveal>
       </section>
 
       {/* Plans */}
       <section id="plans" className="px-4 py-16">
+        <InvictaReveal>
         <div className="mx-auto max-w-6xl">
           <div className="mb-10 text-center">
             <span className="inline-flex items-center gap-2 rounded-full bg-amber-100 px-4 py-2 text-sm font-bold text-amber-900">
@@ -572,13 +672,17 @@ export default async function InvictaPage() {
             </div>
           )}
         </div>
+        </InvictaReveal>
       </section>
 
       {/* Credit packs */}
-      <InvictaCreditPacksSection packs={packs} />
+      <InvictaReveal>
+        <InvictaCreditPacksSection packs={packs} />
+      </InvictaReveal>
 
       {/* Credit lockdown */}
       <section className="px-4 py-14">
+        <InvictaReveal>
         <div className="mx-auto flex max-w-5xl items-start gap-4">
           <PauseCircle className="mt-1 h-8 w-8 flex-shrink-0 text-amber-700" />
           <div>
@@ -591,10 +695,12 @@ export default async function InvictaPage() {
             </p>
           </div>
         </div>
+        </InvictaReveal>
       </section>
 
       {/* Legal / closing CTA */}
       <section className="border-t border-slate-200 bg-slate-50 px-4 py-14 text-center">
+        <InvictaReveal>
         <h2 className="text-3xl font-black text-slate-950">Start with {INVICTA_TRIAL.days} days free</h2>
         <p className="mx-auto mt-3 max-w-2xl leading-7 text-slate-700">
           The free trial includes {INVICTA_TRIAL.credits} trial credits. When the trial ends,
@@ -626,6 +732,7 @@ export default async function InvictaPage() {
         <p className="mt-8 text-xs text-slate-500">
           Invicta is a product of Elevate for Humanity · App slug: {INVICTA_APP_SLUG}
         </p>
+        </InvictaReveal>
       </section>
     </main>
   );

@@ -721,6 +721,30 @@ function creditTitle(operation: unknown, source: unknown, creditsDelta: number):
   return creditsDelta > 0 ? 'Credits added' : 'Job charged';
 }
 
+/**
+ * Workspace provisioning steps and statuses in the customer's words —
+ * the Feed never shows raw enum values like `supabase_project` or
+ * `succeeded`. Unknown values fall back to a de-snaked rendering.
+ */
+const PROVISIONING_STEP_LABELS: Record<string, string> = {
+  github_repository: 'GitHub repository',
+  supabase_project: 'Supabase project',
+  workspace: 'Workspace setup',
+};
+
+const PROVISIONING_STATUS_LABELS: Record<string, string> = {
+  succeeded: 'Completed',
+  skipped: 'Skipped for now — this step runs once your accounts are connected.',
+  failed: 'Needs attention',
+  pending: 'In progress',
+  running: 'In progress',
+};
+
+function humanizeFeedToken(value: string): string {
+  const words = value.replace(/[_-]+/g, ' ').trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : value;
+}
+
 export async function listInvictaFeed(
   db: SupabaseClient<any>,
   userId: string,
@@ -790,11 +814,16 @@ export async function listInvictaFeed(
     .order('created_at', { ascending: false })
     .limit(100);
   for (const row of (provisioning ?? []) as DbRow[]) {
+    const step = String(row.step ?? '');
+    const status = row.status == null ? null : String(row.status);
     items.push({
       id: `prov:${row.id}`,
       kind: 'provisioning',
-      title: `Workspace ${row.step}`,
-      detail: row.status ?? null,
+      title: `Workspace — ${PROVISIONING_STEP_LABELS[step] ?? humanizeFeedToken(step)}`,
+      detail:
+        status == null
+          ? null
+          : (PROVISIONING_STATUS_LABELS[status] ?? humanizeFeedToken(status)),
       at: row.created_at,
       runId: null,
     });

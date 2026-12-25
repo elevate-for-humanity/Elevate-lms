@@ -75,6 +75,17 @@ test('rejects a serving Admin image that predates the compact private prompt and
  await assert.rejects(activatePrivateCpuModel({base,invokerToken:'test-identity',run:f.run,request:oldRequest,accept:async()=>({passed:true}),probeAdmin:async()=>({verified:true})}),/PRIVATE_TRANSPORT_ADAPTER_NOT_LIVE/);
  assert.equal(f.writes.length,0);
 });
+test('the Admin floor compare is authenticated with the workflow token',async()=>{
+ const f=fixture();let compareHeaders;
+ const newerRequest=async(url,options={})=>{
+  if(String(url).includes('api.github.com')){compareHeaders=options.headers;return Response.json({status:'ahead'});}
+  return Response.json({healthy:true,service:'admin',commit:'4e79ac553bf2c698167655bcbc9c287b38d82cb4'});
+ };
+ const result=await activatePrivateCpuModel({base,invokerToken:'test-identity',run:f.run,request:newerRequest,githubToken:['workflow','token','123'].join('-'),accept:async()=>({passed:true}),probeAdmin:async()=>({verified:true}),activate:async()=>({traffic:100})});
+ assert.equal(result.productionTrafficChanged,true);
+ assert.equal(compareHeaders.Authorization,'Bearer workflow-token-123');
+});
+
 test('candidate validation failure restores the previous configuration instead of leaving a partial endpoint cutover',async()=>{
  const f=fixture();await assert.rejects(activatePrivateCpuModel({base,invokerToken:'test-identity',run:f.run,request,probeAdmin:async()=>({verified:true}),accept:async()=>({passed:true}),activate:async()=>{throw Error('candidate health failed');}}),/candidate health failed/);
  assert.deepEqual(f.current(),config);assert.equal(f.writes.filter(x=>x.args.includes('add')).length,2);

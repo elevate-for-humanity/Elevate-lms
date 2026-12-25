@@ -91,6 +91,7 @@ jobs:
         with: {skip_install: true}
       - name: Recheck actual access and atomically activate all Admin endpoint aliases
         env:
+          GH_TOKEN: ${{ github.token }}
           CPU_MODEL_URL: https://elevate-owned-cpu-llm-aabnh2y32a-ue.a.run.app
           MODEL_INVOKER_TOKEN: ${{ steps.invocation.outputs.id_token }}
         run: node scripts/gcp/activate-owned-cpu-model.mjs

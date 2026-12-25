@@ -170,6 +170,7 @@ jobs:
       - name: Verify the private service and activate every Admin endpoint alias
         id: connect
         env:
+          GH_TOKEN: ${{ github.token }}
           CPU_MODEL_URL: ${{ needs.release.outputs.model_url }}
           CPU_MODEL_REVISION: ${{ needs.release.outputs.model_revision }}
           MODEL_INVOKER_TOKEN: ${{ steps.invocation.outputs.id_token }}

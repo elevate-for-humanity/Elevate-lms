@@ -110,7 +110,7 @@ export async function configureOwnedModelConsumers({base,token,run=google,compon
 }
 
 
-export async function activatePrivateCpuModel({base,invokerToken,expectedRevision,run=google,request=fetch,accept=acceptOwnedCpuModel,activate=activateTestedRevision,probeAdmin=probeServingAdminModel}={}) {
+export async function activatePrivateCpuModel({base,invokerToken,expectedRevision,run=google,request=fetch,accept=acceptOwnedCpuModel,activate=activateTestedRevision,probeAdmin=probeServingAdminModel,githubToken=process.env.GH_TOKEN||process.env.GITHUB_TOKEN||''}={}) {
  const original=loadGoogleConfig('admin',run);
  const token=modelCredential(original);
  const modelService=JSON.parse(run(['run','services','describe',CPU_SERVICE,'--project',PROJECT,'--region',CPU_REGION,'--format=json']));
@@ -137,7 +137,7 @@ export async function activatePrivateCpuModel({base,invokerToken,expectedRevisio
  const body=await health.json();
  if(!health.ok||!body.healthy||body.service!=='admin'||!/^[a-f0-9]{40}$/.test(body.commit??''))fail('LIVE_ADMIN_UNVERIFIED');
  if(body.commit!==REQUIRED_ADMIN_CPU_COMMIT) {
-  const compare=await request(`https://api.github.com/repos/elevate-for-humanity/Elevate-lms/compare/${REQUIRED_ADMIN_CPU_COMMIT}...${body.commit}`,{headers:{Accept:'application/vnd.github+json'},redirect:'error',signal:AbortSignal.timeout(15000)});
+  const compare=await request(`https://api.github.com/repos/elevate-for-humanity/Elevate-lms/compare/${REQUIRED_ADMIN_CPU_COMMIT}...${body.commit}`,{headers:{Accept:'application/vnd.github+json',...(githubToken?{Authorization:'Bearer '+githubToken}:{})},redirect:'error',signal:AbortSignal.timeout(15000)});
   if(!compare.ok||!['ahead','identical'].includes((await compare.json()).status))fail('PRIVATE_TRANSPORT_ADAPTER_NOT_LIVE');
  }
  const acceptance=await accept({base,token,invokerToken});

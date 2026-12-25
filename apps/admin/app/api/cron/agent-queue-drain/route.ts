@@ -40,6 +40,12 @@ async function _GET(request: Request) {
     unifiedClaimed: result.unified?.claimed ?? null,
     unifiedCompleted: result.unified?.completed ?? null,
     staleRecovered: result.staleRecovered,
+    // Studio stages are serialized too (Dec 25, 2026): for months the
+    // step drain's outcomes were computed and then dropped, so a
+    // silently stalled studio queue looked identical to a healthy
+    // empty one in every sweep log.
+    studioStepsExamined: result.studioSteps?.runsExamined ?? null,
+    studioOutcomes: result.studioSteps?.outcomes.map((outcome) => outcome.outcome) ?? null,
     errors: result.errors,
   });
 
@@ -52,6 +58,8 @@ async function _GET(request: Request) {
     zora: result.zora ?? null,
     unified: result.unified,
     staleRecovered: result.staleRecovered,
+    studioDisposition: result.studioDisposition ?? null,
+    studioSteps: result.studioSteps ?? null,
     feed: result.feed ?? null,
     errors: result.errors,
     timestamp: new Date().toISOString(),

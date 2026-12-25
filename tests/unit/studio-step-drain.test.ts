@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
   appendEvent: vi.fn(),
   readCheckpoint: vi.fn(),
+  runInspection: vi.fn(),
 }));
 
 vi.mock('@/lib/secrets', () => ({ getSecret: mocks.getSecret }));
@@ -53,6 +54,9 @@ vi.mock('@/lib/devstudio/studio-run', () => ({
   verifyCanonicalStudioStep: mocks.verify,
   failCanonicalStudioStep: mocks.fail,
   appendStudioRunEvent: mocks.appendEvent,
+}));
+vi.mock('@/lib/invicta/workspace-inspection-worker', () => ({
+  runInvictaWorkspaceInspection: mocks.runInspection,
 }));
 vi.mock('@/lib/devstudio/studio-checkpoint-snapshot', () => ({
   restoreCheckpointGraph: (plan: any, _run: any, snapshot: any) => {
@@ -100,28 +104,33 @@ function snapshotWith(stepStates: Array<{ state: string; task_id?: string | null
   };
 }
 
-function fakeDb(taskSequence: Array<Record<string, unknown> | null>) {
+const PLATFORM_RUN = {
+  id: 'run-1', user_id: 'owner-1', organization_id: null,
+  conversation_id: null, context: { plan_id: 'plan-1' },
+  created_at: '2026-12-20T00:00:00.000Z', lane: 1,
+};
+
+function fakeDb(
+  taskSequence: Array<Record<string, unknown> | null>,
+  runs: Array<Record<string, unknown>> = [PLATFORM_RUN],
+) {
   const queue = [...taskSequence];
   const tasksChain: Record<string, unknown> = {};
   tasksChain.eq = () => tasksChain;
   tasksChain.maybeSingle = async () => ({ data: queue.shift() ?? null, error: null });
   return {
+    // Drain selection is one SQL contract (select_studio_drain_runs_v1,
+    // migration 20261225230000): the same definition the admit/claim
+    // RPCs write and read. The fake serves the caller's runs through
+    // that RPC only — a return to PostgREST table selection in the
+    // drain fails these tests loudly instead of silently selecting
+    // nothing in production, as the jsonb-expression filters did on
+    // Dec 25, 2026.
+    rpc: async (fn: string, _args: Record<string, unknown>) => {
+      if (fn === 'select_studio_drain_runs_v1') return { data: runs, error: null };
+      throw new Error(`Unexpected rpc ${fn}`);
+    },
     from: (table: string) => {
-      if (table === 'studio_runs') {
-        const chain: Record<string, unknown> = {};
-        chain.in = () => chain;
-        chain.not = () => chain;
-        chain.order = () => chain;
-        chain.limit = async () => ({
-          data: [{
-            id: 'run-1', user_id: 'owner-1', organization_id: null,
-            conversation_id: null, context: { plan_id: 'plan-1' },
-            created_at: '2026-12-20T00:00:00.000Z',
-          }],
-          error: null,
-        });
-        return { select: () => chain };
-      }
       if (table === 'studio_run_steps') {
         const chain: Record<string, unknown> = {};
         chain.eq = () => chain;
@@ -214,6 +223,20 @@ describe('studio step drain', () => {
     expect(mocks.runTaskExecution).toHaveBeenCalledOnce();
     expect(mocks.verify).toHaveBeenCalledOnce();
     expect(mocks.fail).not.toHaveBeenCalled();
+  });
+
+  it('routes an admitted Invicta workspace inspection to the inspection worker', async () => {
+    mocks.runInspection.mockResolvedValue({ runId: 'run-insp', outcome: 'observed' });
+    const inspectionRun = {
+      id: 'run-insp', user_id: 'owner-1', organization_id: null,
+      conversation_id: null,
+      context: { plan_id: 'invicta-inspect:p1', invicta_execution_kind: 'workspace_inspection' },
+      created_at: '2026-12-25T22:43:03.000Z', lane: 0,
+    };
+    const summary = await drainStudioSteps(fakeDb([], [inspectionRun]));
+    expect(mocks.runInspection).toHaveBeenCalledWith(expect.anything(), 'run-insp');
+    expect(summary.outcomes).toEqual([{ runId: 'run-insp', outcome: 'observed' }]);
+    expect(mocks.createAiTask).not.toHaveBeenCalled();
   });
 
   it('settles an already-dispatched step from its task without creating a second task', async () => {

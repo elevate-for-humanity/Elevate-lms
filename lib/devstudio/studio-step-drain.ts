@@ -399,26 +399,33 @@ export async function drainStudioSteps(
   db: SupabaseClient,
   runLimit = 3,
 ): Promise<StudioStepDrainSummary> {
-  const { data: candidates, error } = await db
-    .from('studio_runs')
-    .select('id,user_id,organization_id,conversation_id,context,created_at')
-    .in('status', ['planning', 'executing', 'blocked'])
-    .not('context->>plan_id', 'is', null)
-    .order('created_at', { ascending: true })
-    .limit(50);
+  // Selection lives in SQL (select_studio_drain_runs_v1, migration
+  // 20261225230000), beside the admit/claim RPCs that write and consume
+  // these runs. The previous PostgREST jsonb-expression filters —
+  // .in('context->>invicta_execution_kind', ...) for the Invicta lane
+  // and .not('context->>plan_id', 'is', null) for candidates — never
+  // surfaced admitted runs in production: on Dec 25, 2026 a workspace
+  // inspection sat at 'planning' with a 'pending' step across ~17
+  // five-minute ticks that reported no error, while the identical
+  // predicates in SQL matched the run immediately and the claim RPC
+  // succeeded on first call. One SQL definition for who writes a run
+  // and who selects it means the two sides cannot silently disagree
+  // again. The RPC returns the dedicated zero-cost Invicta lane first
+  // (lane 0), then checkpoint candidates (lane 1), oldest first in
+  // each lane, so an admitted customer check is never starved by
+  // older stranded platform graphs.
+  const kinds = process.env.INVICTA_CUSTOMER_CANDIDATE_ENABLED === 'true'
+    ? ['workspace_inspection', 'candidate_patch']
+    : ['workspace_inspection'];
+  const { data: queued, error } = await db.rpc('select_studio_drain_runs_v1', {
+    p_kinds: kinds,
+    p_candidate_limit: 50,
+    p_inspection_limit: 1,
+  });
   if (error) throw new Error(`STUDIO_STEP_DRAIN_FETCH_FAILED: ${error.message}`);
-
-  // Reserve one slot for the dedicated zero-cost lane; older stranded
-  // platform graphs must not prevent an admitted customer check from running.
-  const { data: inspections, error: inspectionError } = await db.from('studio_runs')
-    .select('id,user_id,organization_id,conversation_id,context,created_at')
-    .in('context->>invicta_execution_kind',process.env.INVICTA_CUSTOMER_CANDIDATE_ENABLED==='true'?['workspace_inspection','candidate_patch']:['workspace_inspection'])
-    .in('status',['planning','executing']).order('created_at',{ascending:true}).limit(1);
-  if (inspectionError) throw new Error('INVICTA_INSPECTION_QUEUE_UNAVAILABLE');
-  const queued = [...(inspections ?? []), ...(candidates ?? []).filter(row => !(inspections ?? []).some(inspection => inspection.id === row.id))];
   const outcomes: StudioStepDrainOutcome[] = [];
   let examined = 0;
-  for (const runRow of queued as Array<{
+  for (const runRow of (queued ?? []) as Array<{
     id: string; user_id: string; organization_id: string | null;
     conversation_id: string | null;
     context: Record<string, unknown> | null; created_at: string;

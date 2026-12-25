@@ -30,6 +30,32 @@ import type { VoiceProgressSnapshot } from '@/lib/invicta/voice-narration';
  */
 const GRADE_UPGRADE_OPERATION = 'grade_auto_upgrade';
 
+/**
+ * Credit-history labels in the customer's words, never the ledger's
+ * internal operation codes. Known operations get their plain names;
+ * anything new falls back to a de-snaked, capitalized rendering so a
+ * raw code like `trial_grant` can never reach the customer verbatim.
+ */
+const LEDGER_OPERATION_LABELS: Record<string, string> = {
+  trial_grant: 'Trial grant',
+  studio_job: 'Studio job',
+  browser_job: 'Browser job',
+  credit_purchase: 'Credit pack purchase',
+  purchase: 'Purchase',
+  subscription_grant: 'Plan credits',
+  plan_grant: 'Plan credits',
+  refund: 'Refund',
+  adjustment: 'Adjustment',
+};
+
+function humanizeLedgerToken(value: unknown): string {
+  if (typeof value !== 'string' || !value) return '';
+  const mapped = LEDGER_OPERATION_LABELS[value];
+  if (mapped) return mapped;
+  const words = value.replace(/[_-]+/g, ' ').trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : '';
+}
+
 type AccessProp = {
   allowed: boolean;
   isAdmin: boolean;
@@ -501,17 +527,17 @@ export function InvictaStudioApp({
     const upgradeUrl = access.upgradeUrl || '/store/apps/invicta';
     return (
       <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 py-10">
-        <div className="flex items-center gap-3 rounded-2xl bg-black px-4 py-3">
+        <div className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
           <Image
-            src="/images/invicta/phoenix-mark.png"
+            src="/images/invicta/invicta-logo-full.jpg"
             alt="Invicta — the golden phoenix"
-            width={793}
-            height={892}
-            className="h-11 w-auto"
+            width={1024}
+            height={1024}
+            className="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-amber-500/40"
           />
-          <div>
-            <p className="text-sm font-black uppercase tracking-[0.2em] text-amber-400">Invicta</p>
-            <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">Studio</p>
+          <div className="min-w-0">
+            <p className="text-sm font-black uppercase tracking-[0.2em] text-amber-700">Invicta</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-neutral-500">Studio</p>
           </div>
         </div>
         <h1 className="mt-6 text-3xl font-bold text-neutral-900">{copy.title}</h1>
@@ -556,25 +582,25 @@ export function InvictaStudioApp({
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col px-4 py-6 sm:py-10">
-      <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-black px-4 py-3 sm:px-5">
-        <div className="flex items-center gap-3">
+      <header className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-white px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className="flex min-w-0 items-center gap-3">
           <Image
-            src="/images/invicta/phoenix-mark.png"
+            src="/images/invicta/invicta-logo-full.jpg"
             alt="Invicta — the golden phoenix"
-            width={793}
-            height={892}
-            className="h-12 w-auto"
+            width={1024}
+            height={1024}
+            className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-amber-500/40"
           />
-          <div>
-            <p className="text-xs font-black uppercase tracking-[0.2em] text-amber-400">Invicta Studio</p>
-            <h1 className="mt-0.5 text-xl font-bold text-white sm:text-2xl">Direct a job. Inspect every run.</h1>
-            <p className="text-xs text-slate-400">{userEmail}</p>
+          <div className="min-w-0">
+            <p className="text-xs font-black uppercase tracking-[0.2em] text-amber-700">Invicta Studio</p>
+            <h1 className="mt-0.5 text-xl font-bold text-neutral-900 sm:text-2xl">Direct a job. Inspect every run.</h1>
+            <p className="truncate text-xs text-neutral-500">{userEmail}</p>
           </div>
         </div>
-        <div className="rounded-xl border border-amber-500/40 px-4 py-3 text-right">
-          <p className="text-xs uppercase tracking-wide text-slate-400">Credit balance</p>
-          <p className="text-2xl font-bold text-amber-400">{creditBalance ?? '—'}</p>
-          <p className="text-xs text-slate-400">
+        <div className="w-full shrink-0 rounded-xl border border-amber-200 bg-white px-4 py-3 text-left sm:w-auto sm:max-w-xs sm:text-right">
+          <p className="text-xs uppercase tracking-wide text-neutral-500">Credit balance</p>
+          <p className="text-2xl font-bold text-neutral-900">{creditBalance ?? '—'}</p>
+          <p className="text-xs text-neutral-500">
             {STUDIO_JOB_COST} credits per studio job on the standard profile
             {typeof BROWSER_JOB_COST === 'number' ? ` · ${BROWSER_JOB_COST} per browser task` : ''} — model &amp; intensity adjust the rate
           </p>
@@ -777,7 +803,7 @@ export function InvictaStudioApp({
                 ].map((model) => (
                   <option key={model.id} value={model.id}>
                     {prefFavorites.includes(model.id) ? '★ ' : ''}
-                    {model.name} — {model.blurb}
+                    {model.name}
                   </option>
                 ))}
               </select>
@@ -801,7 +827,7 @@ export function InvictaStudioApp({
               >
                 {INVICTA_ENVIRONMENTS.map((env) => (
                   <option key={env.id} value={env.id}>
-                    {env.name} — {env.blurb}
+                    {env.name}
                   </option>
                 ))}
               </select>
@@ -1165,12 +1191,14 @@ export function InvictaStudioApp({
                       <span className="font-semibold text-indigo-900">
                         {fromGrade && toGrade
                           ? `Automatic upgrade: ${fromGrade} → ${toGrade} — Terms Addendum`
-                          : entry.operation}
+                          : humanizeLedgerToken(entry.operation)}
                       </span>
                     ) : (
-                      entry.operation
+                      humanizeLedgerToken(entry.operation)
                     )}{' '}
-                    <span className="text-neutral-500">· {entry.source}</span>
+                    {humanizeLedgerToken(entry.source) ? (
+                      <span className="text-neutral-500">· {humanizeLedgerToken(entry.source)}</span>
+                    ) : null}
                   </span>
                   <span className="shrink-0 text-neutral-600">
                     <span className={entry.credits_delta < 0 ? 'font-medium text-red-700' : 'font-medium text-emerald-700'}>

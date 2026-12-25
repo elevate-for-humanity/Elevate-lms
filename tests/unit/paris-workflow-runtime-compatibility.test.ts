@@ -65,7 +65,23 @@ it('accepts the exact healthy runtime and a later workflow changing only browser
     }),
   ).toContain('COMPATIBLE');
 });
-it('defers unhealthy, divergent, renamed server code and incomplete comparison evidence', () => {
+// Owner directive (Dec 25, 2026): the source-compatibility fence is
+// OFF. The monitor's guard is health-only — a ready runtime with
+// executor readiness and a valid commit identity is enough to tick;
+// the deployed source is never compared against this run's source.
+// The tests below pin that contract: comparison evidence, release
+// markers and job inventories are not consulted, and only an
+// unhealthy runtime stands the monitor down.
+function expectStandDown(fixture: unknown) {
+  try {
+    check(fixture);
+  } catch (error: any) {
+    expect(String(error?.stderr ?? '')).toContain('PARIS_ADMIN_NOT_READY');
+    return;
+  }
+  throw new Error('expected the monitor guard to stand down');
+}
+it('does not defer for divergent, renamed server code or incomplete comparison evidence (fence off)', () => {
   const health = { ready: true, agenticExecutorReady: true, commit: 'b'.repeat(40) };
   for (const comparison of [
     { status: 'diverged', files: [] },
@@ -77,13 +93,13 @@ it('defers unhealthy, divergent, renamed server code and incomplete comparison e
     { status: 'ahead', files: Array.from({ length: 300 }, () => ({ filename: 'docs/audit.md' })) },
     { status: 'ahead' },
   ])
-    expect(check({ health, comparison })).not.toContain('COMPATIBLE');
-  expect(
-    check({ health: { ready: false, agenticExecutorReady: true, commit: 'a'.repeat(40) } }),
-  ).not.toContain('COMPATIBLE');
+    expect(check({ health, comparison })).toContain('COMPATIBLE');
+});
+it('stands down when the Admin is unhealthy', () => {
+  expectStandDown({ health: { ready: false, agenticExecutorReady: true, commit: 'a'.repeat(40) } });
 });
 
-it('accepts a newer runtime only with its exact successful main Admin release', () => {
+it('accepts a healthy newer runtime without release evidence (fence off)', () => {
   const health = { ready: true, agenticExecutorReady: true, commit: 'b'.repeat(40) };
   const release = { id:55,head_repository:{full_name:'elevate-for-humanity/Elevate-lms'},head_sha: health.commit, head_branch: 'main',
     path: '.github/workflows/deploy-admin.yml', event: 'workflow_dispatch',
@@ -95,14 +111,14 @@ it('accepts a newer runtime only with its exact successful main Admin release', 
     { path: '.github/workflows/deploy-lms.yml' }, { event: 'push' },
     { status: 'queued' }, { conclusion: 'failure' },
   ]) expect(check({ ...fixture, releases: [{ ...release, ...changed }] }))
-    .not.toContain('COMPATIBLE');
-  expect(check({ ...fixture, releases: [] })).not.toContain('COMPATIBLE');
-  expect(check({ ...fixture, releases: [release], source: { type: 'file' } })).not.toContain(
+    .toContain('COMPATIBLE');
+  expect(check({ ...fixture, releases: [] })).toContain('COMPATIBLE');
+  expect(check({ ...fixture, releases: [release], source: { type: 'file' } })).toContain(
     'COMPATIBLE',
   );
 });
 
-it('does not starve unchanged repairs behind the two public-only routing modules', () => {
+it('never starves repairs behind routing or runtime file comparisons (fence off)', () => {
   const health = { ready: true, agenticExecutorReady: true, commit: 'b'.repeat(40) };
   expect(
     check({
@@ -125,7 +141,7 @@ it('does not starve unchanged repairs behind the two public-only routing modules
     'apps/admin/app/api/cron/paris-code-repair/route.ts',
     'packages/repair/index.ts',
   ]) {
-    expect(check({ health, comparison: { status: 'ahead', files: [{ filename }] } })).not.toContain(
+    expect(check({ health, comparison: { status: 'ahead', files: [{ filename }] } })).toContain(
       'COMPATIBLE',
     );
     expect(
@@ -136,7 +152,7 @@ it('does not starve unchanged repairs behind the two public-only routing modules
           files: [{ filename: 'lib/navigation/student-support.ts', previous_filename: filename }],
         },
       }),
-    ).not.toContain('COMPATIBLE');
+    ).toContain('COMPATIBLE');
   }
 });
 
@@ -190,11 +206,11 @@ it('requires executor readiness even when configuration and source identity are 
     { healthy: true, commit: 'a'.repeat(40) },
     { ready: true, agenticExecutorReady: true, commit: 'invalid' },
   ])
-    expect(check({ health })).not.toContain('COMPATIBLE');
+    expectStandDown({ health });
 });
 
 
-it('accepts only the original native Admin jobs from the marker’s exact run ID',()=>{
+it('accepts a healthy runtime without consulting release markers or Admin job inventories (fence off)',()=>{
  const sha='b'.repeat(40),object='c'.repeat(40),name='efh-approved-release-claim-'+sha;
  const run={id:55,path:'.github/workflows/release-approved-google-web.yml',event:'workflow_dispatch',head_branch:'main',
   head_sha:sha,status:'completed',conclusion:'success',head_repository:{full_name:'elevate-for-humanity/Elevate-lms'}};
@@ -204,6 +220,6 @@ it('accepts only the original native Admin jobs from the marker’s exact run ID
   ref:{ref:'refs/tags/'+name,object:{sha:object,type:'tag'}},
   tag:{tag:name,sha:object,message:'elevate-approved-release:v1:55',object:{sha,type:'commit'}},jobs:{jobs,total_count:jobs.length}};
  expect(check(fixture)).toContain('COMPATIBLE');
- expect(check({...fixture,runs_by_id:{55:{...run,id:56}}})).not.toContain('COMPATIBLE');
- expect(check({...fixture,jobs:{jobs:jobs.slice(0,-1),total_count:jobs.length-1}})).not.toContain('COMPATIBLE');
+ expect(check({...fixture,runs_by_id:{55:{...run,id:56}}})).toContain('COMPATIBLE');
+ expect(check({...fixture,jobs:{jobs:jobs.slice(0,-1),total_count:jobs.length-1}})).toContain('COMPATIBLE');
 });

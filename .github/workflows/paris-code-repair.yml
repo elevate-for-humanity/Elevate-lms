@@ -60,14 +60,12 @@ env:
 # independent repair validation/deployment.
 jobs:
   monitor:
-    # No job-level concurrency here: the workflow-level group
-    # (paris-code-repair-${{ inputs.repair_id || 'monitor' }}) already
-    # coalesces monitor runs, and for monitor runs that group is named
-    # exactly "paris-code-repair-monitor" — the same name this job used
-    # to declare for itself. The collision made every monitor job fail
-    # at evaluation (zero steps, no runner, no log) from the moment the
-    # workflow-level group landed (Dec 24), which is why no tick has
-    # executed since. The workflow-level group subsumes the cap.
+    # No concurrency group at any level for the monitor (owner
+    # directive, Dec 25, 2026): the Dec 24 workflow-level group first
+    # deadlocked this job's evaluation by name collision, and once
+    # renamed it superseded pending ticks with newer ones, discarding
+    # created runs. Every created tick now runs; the per-repair job
+    # groups below serialize only each repair's own stages.
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.repair_id == ''))
     runs-on: [self-hosted, elevate-critical]
     timeout-minutes: ${{ fromJSON(vars.PARIS_MONITOR_JOB_TIMEOUT_MINUTES) }}

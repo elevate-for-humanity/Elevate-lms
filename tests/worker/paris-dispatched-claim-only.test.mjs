@@ -28,6 +28,10 @@ test('a queued repair is admitted only through the guarded dispatch transition',
  assert.match(prepare,/owner-directed-dispatch-admitted/);
  // The stale-run check still guards pre-existing dispatches; only an
  // admission created in this call for this verified run skips it.
- assert.match(prepare,/if\(!admitted&&!\(Date\.parse\(run\.created_at\)/);
+ // The stale guard keeps its timestamp rule for unclaimed dispatches,
+ // with the Dec 25, 2026 own-run exemption: a run continuing the
+ // repair it already claimed (workflow_run_id bound at claim) is
+ // never stale against its own dispatch.
+ assert.match(prepare,/if\(!admitted&&snapshot\.workflow_run_id!==runId&&!\(Date\.parse\(run\.created_at\)/);
  assert.match(prepare,/requireLease\(snapshot\)/);
 });

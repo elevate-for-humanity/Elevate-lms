@@ -130,6 +130,14 @@ function fakeDb(taskSequence: Array<Record<string, unknown> | null>) {
         return { select: () => chain };
       }
       if (table === 'ai_tasks') return { select: () => tasksChain };
+      if (table === 'studio_run_events') {
+        // The drain checks for an Invicta submission marker before
+        // resuming a run; the platform runs in these tests have none.
+        const chain: Record<string, unknown> = {};
+        chain.eq = () => chain;
+        chain.limit = async () => ({ data: [], error: null });
+        return { select: () => chain };
+      }
       throw new Error(`Unexpected table ${table}`);
     },
   } as never;

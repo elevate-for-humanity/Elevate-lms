@@ -4,8 +4,8 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const source=readFileSync(new URL('../.github/workflows/paris-code-repair.yml',import.meta.url),'utf8');
 const verifier=readFileSync(new URL('../.github/workflows/verify-paris-production-authorization.yml',import.meta.url),'utf8');
-// The workflow-level group coalesces monitor runs. Parse only the monitor
-// job's authority predicate; fail closed if the guard disappears.
+// Parse only the monitor job's authority predicate; fail closed if the
+// guard disappears.
 const monitorBody=source.split(/^  monitor:\s*$/m)[1]?.split(/^  prepare:\s*$/m)[0];
 assert.ok(monitorBody,'PARIS monitor job is required');
 const condition=monitorBody.match(/^    if: (.+)$/m)?.[1];
@@ -13,11 +13,16 @@ assert.ok(condition,'PARIS monitor authority condition is required');
 function monitor(eventName,repairId='',ref='refs/heads/main',workflowRun={}) {
  return vm.runInNewContext(condition,{github:{ref,event_name:eventName,event:{workflow_run:workflowRun}},inputs:{repair_id:repairId}});
 }
-test('completed main workflows wake recovery on success or failure, but skipped and feature events cannot',()=>{
- for(const conclusion of ['failure','success'])
-  assert.equal(monitor('workflow_run','','refs/heads/main',{head_branch:'main',conclusion}),true);
- for(const workflowRun of [{head_branch:'feature',conclusion:'failure'},{head_branch:'feature',conclusion:'success'},{head_branch:'main',conclusion:'skipped'},{head_branch:'main',conclusion:'cancelled'}])
-  assert.equal(monitor('workflow_run','','refs/heads/main',workflowRun),false);
+test('the monitor wakes on schedule, PARIS-path pushes and repair-less dispatch — never on workflow completions',()=>{
+ // Owner directive (Dec 25, 2026): the workflow_run wake is abolished.
+ // Completion-triggered ticks flooded the queue and superseded each
+ // other; the monitor now wakes on its cadence, on pushes to PARIS's
+ // own paths, and on explicit repair-less dispatch.
+ assert.equal(monitor('schedule'),true);
+ assert.equal(monitor('push'),true);
+ assert.equal(monitor('workflow_dispatch'),true);
+ for(const conclusion of ['failure','success','skipped','cancelled'])
+  assert.equal(monitor('workflow_run','','refs/heads/main',{head_branch:'main',conclusion}),false);
 });
 test('verified live authorization explicitly wakes a monitor without an invented repair ID',()=>{
  assert.equal(monitor('workflow_dispatch'),true);
@@ -45,20 +50,17 @@ test('the update verification bridge cannot recurse from a manually dispatched m
  assert.ok(bridge.includes("if: github.event_name == 'push' && steps.tick.outputs.runtime_sha != ''"));
  assert.match(bridge,/verify-paris-production-authorization\.yml\/dispatches/);
 });
-test('monitor backlog coalesces without discarding owner-authorized repair dispatches',()=>{
+test('nothing created is discarded: no workflow-level coalescing group, per-repair groups queue at max',()=>{
  const prepare=source.split(/^  prepare:\s*$/m)[1]?.split(/^  validate:\s*$/m)[0];
  assert.ok(prepare,'durable PARIS repair prepare job is required');
- const workflowConcurrency=source.match(/^concurrency:\s*\n([\s\S]*?)(?=^[^ #]|^#)/m)?.[1];
- assert.ok(workflowConcurrency,'Workflow-level concurrency must exist');
- assert.match(workflowConcurrency,/group: paris-code-repair-\$\{\{ inputs\.repair_id \|\| 'monitor' \}\}/);
- assert.match(workflowConcurrency,/cancel-in-progress: false/);
- // The monitor must inherit this group, never declare a same-name job group
- // that deadlocks evaluation before a runner is assigned.
+ // Owner directive (Dec 25, 2026): the workflow-level concurrency
+ // group is abolished — it superseded pending monitor ticks with newer
+ // ones, so most created ticks never ran. Every created run now runs;
+ // only each repair's own stages serialize, in per-repair groups that
+ // queue instead of cancelling.
+ const workflowConcurrency=source.match(/^concurrency:/m);
+ assert.equal(workflowConcurrency,null,'Workflow-level concurrency must not exist');
  assert.doesNotMatch(monitorBody,/^    concurrency:/m);
- const group=id=>'paris-code-repair-'+(id||'monitor');
- assert.equal(group(''),'paris-code-repair-monitor');
- assert.notEqual(group('repair-a'),group('repair-b'));
- assert.notEqual(group('repair-a'),group(''));
  assert.match(prepare,/group: paris-code-repair-prepare/);
  assert.match(prepare,/cancel-in-progress: false/);
  assert.match(prepare,/queue: max/);

@@ -741,7 +741,7 @@ export function InvictaStudioApp({
                 ))}
               </select>
               <p className="mt-1 text-xs text-neutral-500">
-                {INVICTA_MODELS.find((model) => model.id === modelId)?.description}
+                {INVICTA_MODELS.find((model) => model.id === modelId)?.blurb}
               </p>
             </div>
             <div>
@@ -765,7 +765,7 @@ export function InvictaStudioApp({
                 ))}
               </select>
               <p className="mt-1 text-xs text-neutral-500">
-                {INVICTA_ENVIRONMENTS.find((env) => env.id === environmentId)?.description}
+                {INVICTA_ENVIRONMENTS.find((env) => env.id === environmentId)?.blurb}
               </p>
             </div>
           </div>
@@ -797,7 +797,7 @@ export function InvictaStudioApp({
               ))}
             </div>
             <p className="mt-2 text-xs text-neutral-500">
-              {INVICTA_INTENSITIES.find((level) => level.id === intensity)?.description}
+              {INVICTA_INTENSITIES.find((level) => level.id === intensity)?.blurb}
             </p>
           </fieldset>
           <label htmlFor="invicta-goal" className="sr-only">

@@ -17,6 +17,11 @@ import {
   type InvictaEnvironmentId,
 } from '@/lib/invicta/environments';
 import { InvictaLiveView } from '@/apps/marketing/components/invicta/InvictaLiveView';
+import {
+  InvictaVoiceControls,
+  type InvictaVoiceApi,
+} from '@/apps/marketing/components/invicta/InvictaVoiceControls';
+import type { VoiceProgressSnapshot } from '@/lib/invicta/voice-narration';
 
 /**
  * Ledger operation recorded by lib/invicta/grade-upgrade.ts when a site
@@ -228,6 +233,15 @@ export function InvictaStudioApp({
   const [candidatePath,setCandidatePath]=useState('');
   const [candidateBaseSha,setCandidateBaseSha]=useState('');
   const inspectionRequest = useRef<{ goal: string; id: string } | null>(null);
+  // Voice controls register their speak/narrate API here when mounted;
+  // submit outcomes and live-view milestones are spoken through it.
+  const voiceApiRef = useRef<InvictaVoiceApi | null>(null);
+  const handleVoiceReady = useCallback((api: InvictaVoiceApi) => {
+    voiceApiRef.current = api;
+  }, []);
+  const handleVoiceProgress = useCallback((snapshot: VoiceProgressSnapshot) => {
+    voiceApiRef.current?.narrateProgress(snapshot);
+  }, []);
   const workspaceInspection = goal.trim().toLowerCase() === 'verify my workspace (read only)';
   const [jobKind, setJobKind] = useState<'studio' | 'browser'>('studio');
   const [targetContext, setTargetContext] = useState('');
@@ -415,12 +429,13 @@ export function InvictaStudioApp({
     };
   }, [selectedRunId, jobs]);
 
-  async function submitJob(event: React.FormEvent) {
-    event.preventDefault();
+  async function submitJob(event?: React.FormEvent) {
+    event?.preventDefault();
     const trimmed = goal.trim();
     if (!trimmed || submitting) return;
     if (jobKind === 'browser' && !targetContext.trim()) {
       setSubmitError('Name the target site or account this browser task runs against.');
+      voiceApiRef.current?.speak('Name the target site or account this browser task runs against.');
       setSubmitErrorTarget({ href: '#workspace', label: 'Review your workspace' });
       return;
     }
@@ -449,9 +464,11 @@ export function InvictaStudioApp({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setSubmitError(
-          typeof data?.error === 'string' ? data.error : 'The job could not be started.',
-        );
+        const errorText =
+          typeof data?.error === 'string' ? data.error : 'The job could not be started.';
+        setSubmitError(errorText);
+        // A refusal is spoken in the same named words the screen shows.
+        voiceApiRef.current?.speak(errorText);
         if (data?.code === 'WORKSPACE_NOT_READY') {
           setSubmitErrorTarget({ href: '#workspace', label: 'Finish connecting your accounts' });
           void loadAccount();
@@ -465,14 +482,15 @@ export function InvictaStudioApp({
       setGoal('');
       inspectionRequest.current = null;
       if (jobKind === 'browser') setTargetContext('');
-      setSubmitNotice(
-        candidate ? data?.plan?.status==='failed' ? 'Candidate did not stage; reserved credits were returned.' : data?.plan?.status==='done' ? 'Source candidate staged; tests and deployment are not verified.' : 'Bounded source candidate admitted; credits reserved. Tests and deployment are not verified.' : 'Workspace verification recorded. Watch its readback evidence below. No model or credits were used.',
-      );
+      const noticeText = candidate ? data?.plan?.status==='failed' ? 'Candidate did not stage; reserved credits were returned.' : data?.plan?.status==='done' ? 'Source candidate staged; tests and deployment are not verified.' : 'Bounded source candidate admitted; credits reserved. Tests and deployment are not verified.' : 'Workspace verification recorded. Watch its readback evidence below. No model or credits were used.';
+      setSubmitNotice(noticeText);
+      voiceApiRef.current?.speak(noticeText);
       if (typeof data?.runId === 'string') setSelectedRunId(data.runId);
       await loadJobs();
       await loadAccount();
     } catch {
       setSubmitError('The job could not be started. Check your connection and try again.');
+      voiceApiRef.current?.speak('The job could not be started. Check your connection and try again.');
     } finally {
       setSubmitting(false);
     }
@@ -878,6 +896,15 @@ export function InvictaStudioApp({
               </p>
             </div>
           )}
+          <InvictaVoiceControls
+            goal={goal}
+            onGoalChange={setGoal}
+            onConfirmSubmit={() => {
+              void submitJob();
+            }}
+            disabled={workspaceKnown && !workspaceReady}
+            onReady={handleVoiceReady}
+          />
           {submitError && (
             <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
               {submitError}{' '}
@@ -955,6 +982,7 @@ export function InvictaStudioApp({
                           kind={detail.kind ?? job.kind}
                           runStatus={detail.run.status}
                           goal={job.goal}
+                          onProgress={handleVoiceProgress}
                         />
                         <div>
                           <h3 className="text-sm font-semibold text-neutral-900">Steps</h3>

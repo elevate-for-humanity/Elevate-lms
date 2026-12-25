@@ -30,6 +30,7 @@
 import {
   ChunkedGenerationError,
   chunkFitTokens,
+  estimateChunkPromptTokens,
   executeChunk,
   recordChunkedJobEvent,
   type ChunkOutcome,
@@ -37,6 +38,7 @@ import {
   type ChunkSpec,
   type ChunkTurnRunner,
 } from '@/lib/ai/chunked-generation';
+import { elevateRequestTimeoutMs } from '@/lib/ai/providers/elevate';
 import { PARIS_SYSTEM_IDENTITY } from '@/lib/ai/paris-identity';
 import type { WebsiteDesignChoices } from './design-choices';
 
@@ -206,50 +208,86 @@ async function distillBriefIfNeeded(
   ctx: ChunkRunContext,
   chunks: ChunkOutcome[],
 ): Promise<ChunkedSiteGenerationInput> {
-  const shell = shellChunkSpec(input);
-  const plan = planChunkSpec(input, 'a', []);
   const minUseful = (spec: ChunkSpec) => spec.minMaxTokens ?? MIN_USEFUL_COMPLETION_TOKENS;
-  const doomed =
-    chunkFitTokens(shell.messages, ctx.timeoutMs) < minUseful(shell) ||
-    chunkFitTokens(plan.messages, ctx.timeoutMs) < minUseful(plan);
-  if (!doomed) return input;
+  const doomedFor = (candidate: ChunkedSiteGenerationInput) => {
+    const shell = shellChunkSpec(candidate);
+    const plan = planChunkSpec(candidate, 'a', []);
+    return (
+      chunkFitTokens(shell.messages, ctx.timeoutMs) < minUseful(shell) ||
+      chunkFitTokens(plan.messages, ctx.timeoutMs) < minUseful(plan)
+    );
+  };
+  if (!doomedFor(input)) return input;
 
   // Size the slices to the actual window: the largest candidate whose
-  // distill pass still fits at the minimum useful completion. If even
-  // the smallest slice cannot fit, this window refuses everything —
-  // fall through with the original brief so the refusal names the
-  // shell chunk, as it did before distillation existed.
-  let sliceChars = 0;
-  for (const candidate of [BRIEF_SLICE_CHARS, 6000, 4000, 2500, 1500]) {
-    const probe = distillChunkSpec('x'.repeat(candidate), 0, 1);
-    if (chunkFitTokens(probe.messages, ctx.timeoutMs) >= minUseful(probe)) {
-      sliceChars = candidate;
-      break;
+  // distill pass still fits at the minimum useful completion. A later
+  // pass over a shrinking digest also tries the digest's own length,
+  // so a digest that fits in ONE distill turn is re-distilled whole
+  // instead of being re-sliced into pieces whose returns come back at
+  // full size. If even the smallest slice cannot fit, this window
+  // refuses everything — fall through with the original brief so the
+  // refusal names the shell chunk, as it did before distillation
+  // existed.
+  const sliceCharsFor = (textLength: number): number => {
+    const candidates = [
+      ...new Set([BRIEF_SLICE_CHARS, 6000, 4000, 2500, 1500, Math.min(textLength, BRIEF_SLICE_CHARS)]),
+    ].sort((a, b) => b - a);
+    for (const candidate of candidates) {
+      const probe = distillChunkSpec('x'.repeat(candidate), 0, 1);
+      if (chunkFitTokens(probe.messages, ctx.timeoutMs) >= minUseful(probe)) return candidate;
     }
-  }
-  if (!sliceChars) return input;
+    return 0;
+  };
+  if (!sliceCharsFor(input.structuredBrief.length)) return input;
 
-  const runDistillPass = async (text: string, pass: number): Promise<string> => {
+  const runDistillPass = async (text: string, pass: number, sliceChars: number): Promise<string> => {
     const slices = sliceBrief(text, sliceChars);
     const parts: string[] = [];
     for (let i = 0; i < slices.length; i++) {
-      // Chunk ids are namespaced per pass: a second distillation pass
-      // over the first pass's digest re-slices DIFFERENT text, so
-      // reusing distill-1..N would make a resumed run's checkpoint map
-      // hand back first-pass content for second-pass slices (and vice
-      // versa) — silent brief corruption on the durable-job path.
+      // Chunk ids are namespaced per pass: a later distillation pass
+      // re-slices DIFFERENT text, so reusing distill-1..N would make a
+      // resumed run's checkpoint map hand back first-pass content for
+      // second-pass slices (and vice versa) — silent brief corruption
+      // on the durable-job path.
       const outcome = await executeChunk(distillChunkSpec(slices[i], i, slices.length, pass), ctx);
       chunks.push(outcome);
-      if (outcome.content) parts.push(outcome.content.trim());
+      if (!outcome.content) continue;
+      // A turn's content is bounded by the completion allowance it
+      // was dispatched with — the provider enforces that bound
+      // itself, so a longer return is a runner artifact, and keeping
+      // it would let the digest GROW across passes instead of
+      // shrinking toward a size the shell and plan passes can carry.
+      // Keep only the budgeted prefix, cut at a bullet-line boundary.
+      let content = outcome.content.trim();
+      const budget = outcome.maxTokens;
+      if (budget && content.length > budget * 3) {
+        const cap = budget * 3;
+        const cut = content.lastIndexOf('\n', cap);
+        content = content.slice(0, cut > 0 ? cut : cap).trim();
+      }
+      if (content) parts.push(content);
     }
     return parts.join('\n');
   };
 
-  let digest = await runDistillPass(input.structuredBrief, 1);
-  if (digest.length > sliceChars) {
-    digest = await runDistillPass(digest, 2);
+  // Distill in passes until the shell and plan passes fit the digest —
+  // not just once or twice: a verbose digest can need several passes,
+  // and each pass is only useful while the text keeps shrinking. The
+  // cap keeps a pathological brief from looping passes forever; if
+  // the digest still does not fit after the last pass, the shell
+  // chunk refuses with CHUNK_CANNOT_FIT and names itself, as before.
+  let text = input.structuredBrief;
+  let distilled = input;
+  for (let pass = 1; pass <= 4; pass += 1) {
+    const sliceChars = sliceCharsFor(text.length);
+    if (!sliceChars) break;
+    const digest = await runDistillPass(text, pass, sliceChars);
+    distilled = { ...input, structuredBrief: digest + verbatimFactsTail(input.structuredBrief) };
+    if (!doomedFor(distilled)) return distilled;
+    if (digest.length >= text.length) break;
+    text = digest;
   }
-  return { ...input, structuredBrief: digest + verbatimFactsTail(input.structuredBrief) };
+  return distilled;
 }
 
 function shellChunkSpec(input: ChunkedSiteGenerationInput): ChunkSpec {
@@ -269,42 +307,22 @@ function shellChunkSpec(input: ChunkedSiteGenerationInput): ChunkSpec {
 
 function planChunkSpec(
   input: ChunkedSiteGenerationInput,
-  part: 'a' | 'b' | 'c' | 'd',
+  part: 'a' | 'b',
   alreadyPlanned: SitePagePlan[],
-  groupSize = 2,
+  groupSize = 4,
 ): ChunkSpec {
   const scope =
     part === 'a'
       ? `Plan the FIRST group of pages: at most ${groupSize}, starting with Home (slug "/"). Set "morePages": true if this business needs more pages than this group, otherwise false.`
-      : `Earlier groups already planned these pages: ${alreadyPlanned.map((page) => `${page.id} (${page.slug})`).join(', ') || 'none'}. Plan the REMAINING pages this business needs: at most ${groupSize} more, never repeating a planned page. Return an empty "pages" array if none are needed. Set "morePages": true only if more pages are still needed after this group, otherwise false.`;
-  return {
-    id: `plan-${part}`,
-    // Desired 450, not 800: measured live (jobs fcfe7de0 + 986e4e41,
-    // Dec 25, 2026) the plan turn against the distilled Paul brief
-    // runs at the full dispatched allowance and the model's plan JSON
-    // overruns it — two attempts in a row failed validation with
-    // truncated output while every other chunk type passed. A 2-page
-    // group (default above) at 450 tokens fits the observed output
-    // size with headroom, and more groups are picked up by the
-    // plan-c/d continuation loop in generateSiteChunked.
-    desiredMaxTokens: 450,
-    // Split seam (Dec 25, 2026): when this plan's desired completion
-    // cannot fit the window, halve the GROUP (plan at most 2 pages per
-    // half) instead of relying on the generic page-section split —
-    // a plan is a list of pages, not page sections, so its halves must
-    // be page subsets whose {pages:[...]} objects the caller merges.
-    // Live job fcfe7de0 died here: the unsplit plan-a prompt left
-    // ~660 tokens at the production window, under its 800 desired.
-    split:
-      groupSize > 1
-        ? () => {
-            const half = Math.ceil(groupSize / 2);
-            return [
-              planChunkSpec(input, part, alreadyPlanned, half),
-              planChunkSpec(input, part, alreadyPlanned, groupSize - half),
-            ].map((sub, index) => ({ ...sub, id: `plan-${part}:g${index + 1}` }));
-          }
-        : undefined,
+      : `The first group already planned these pages: ${alreadyPlanned.map((page) => `${page.id} (${page.slug})`).join(', ') || 'none'}. Plan the REMAINING pages this business needs: at most ${groupSize} more, never repeating a planned page. Return an empty "pages" array if none are needed. Set "morePages": false.`;
+  const spec: ChunkSpec = {
+    id: part === 'a' ? 'plan-a' : 'plan-b',
+    // A planned page costs roughly 175 completion tokens (id, slug,
+    // title, SEO, an 80-word brief excerpt, the section plan), so the
+    // desired completion scales with the group: asking every group
+    // size for the same flat 800 made even a two-page half "not fit"
+    // windows it could have run in whole.
+    desiredMaxTokens: Math.max(MIN_USEFUL_COMPLETION_TOKENS, 175 * groupSize),
     validate: (content) => {
       if (!parsesAsJsonObject(content)) return false;
       return Array.isArray(cleanJson(content).pages);
@@ -317,6 +335,56 @@ function planChunkSpec(
       },
     ],
   };
+  if (groupSize > 1 && part === 'a') {
+    // Split seam: when this plan's desired completion cannot fit the
+    // window, halve the GROUP (plan at most half the pages per half)
+    // instead of relying on the generic page-section split — a plan
+    // is a list of pages, not page sections, so its halves must be
+    // page subsets whose {pages:[...]} objects the caller merges.
+    //
+    // First group only. The second group is defined relative to the
+    // first group's choices ("the REMAINING pages"), so two
+    // uncoordinated halves would each plan a complete remainder —
+    // duplicating pages under variant slugs the caller's dedupe
+    // cannot catch. The first group's halves share one frame (start
+    // with Home, at most N pages) and overlap safely under slug
+    // dedupe; plan-b clamps to the fit instead of splitting.
+    //
+    // The seam fires only when splitting can actually pay. A plan
+    // split does not shrink the prompt (the brief dominates it and
+    // rides in both halves); it buys a second window of decode at
+    // the price of a second full prefill. When the prompt dominates
+    // the window — a whole un-distilled brief — the re-prefill costs
+    // more than the decode it rescues, the halves inherit the
+    // parent's fit, and the split only nests outcomes the caller
+    // must then dig out of children. There the chunk clamps to the
+    // fit and runs whole, exactly as it did before the seam existed.
+    // At the calibrated rates (27.538 prefill tokens/s, 6.8096
+    // decode tokens/s) the re-prefill costs promptTokens / 27.538
+    // seconds and the second turn buys fit / 6.8096 seconds of
+    // decode; the seam requires the re-prefill to cost under three
+    // quarters of that decode (promptTokens < fit * 3.03).
+    spec.split = () => {
+      const windowMs = input.timeoutMs ?? elevateRequestTimeoutMs();
+      const fit = chunkFitTokens(spec.messages, windowMs);
+      if (estimateChunkPromptTokens(spec.messages) >= fit * 3) return null;
+      const half = Math.ceil(groupSize / 2);
+      const children = [
+        planChunkSpec(input, part, alreadyPlanned, half),
+        planChunkSpec(input, part, alreadyPlanned, groupSize - half),
+      ];
+      // Name the halves from THIS spec's id as it stands at split
+      // time, so a half that splits again nests under its own id
+      // (plan-a:g1:g1) instead of re-issuing plan-a:g1 and colliding
+      // with its parent's other half in a resumed run's checkpoint
+      // map (the first seam named children from `part` alone).
+      children.forEach((child, index) => {
+        child.id = `${spec.id}:g${index + 1}`;
+      });
+      return children;
+    };
+  }
+  return spec;
 }
 
 function normalizePagePlan(raw: unknown, index: number): SitePagePlan | null {
@@ -359,6 +427,13 @@ export function buildPageChunkSpec(
   const specFor = (sections: SitePagePlan['sections'], suffix: string, desired: number): ChunkSpec => ({
     id: `page:${page.id}${suffix}`,
     desiredMaxTokens: desired,
+    // A page's finest seam is one section, and one section written in
+    // full (a hero, a rich_text block) fits in ~256 completion
+    // tokens — less than the generic generation floor. Declaring the
+    // smaller minimum keeps tight windows usable: the section groups
+    // clamp at the fit instead of refusing a window that can in fact
+    // write the page section by section.
+    minMaxTokens: 256,
     validate: (content) => {
       if (!parsesAsJsonObject(content)) return false;
       return Array.isArray(cleanJson(content).sections);
@@ -376,6 +451,22 @@ export function buildPageChunkSpec(
         : undefined,
   });
   return specFor(page.sections, '', 1000);
+}
+
+/** Flatten a plan chunk outcome (direct or split into page-group
+ * halves, possibly nested) into its partial {pages:[...]} objects, in
+ * plan order. A split outcome's intermediate halves carry no content
+ * of their own, so the walk must recurse to the leaves — reading one
+ * level only was the fcfe7de0 failure mode: every model turn
+ * succeeded, the halves' contents sat one level deeper than the
+ * caller looked, and the job died with "Page plan chunk returned no
+ * content". */
+export function planPartsFromOutcome(outcome: ChunkOutcome): Record<string, unknown>[] {
+  if (outcome.children) {
+    return outcome.children.flatMap((child) => planPartsFromOutcome(child));
+  }
+  if (!outcome.content) return [];
+  return [cleanJson(outcome.content)];
 }
 
 /** Flatten a page chunk outcome (direct or split into section groups)
@@ -437,13 +528,11 @@ export async function generateSiteChunked(
     chunks.push(planAOutcome);
     if (!planAOutcome.content) {
       // A split outcome carries children instead of content: plan-a
-      // split into section-group halves when its desired completion
-      // could not fit the window, and each half returns a partial
-      // {pages:[...]} object. Merge the halves back into one plan
-      // (later half wins on morePages — it planned last).
-      const planParts = planAOutcome.children?.length
-        ? planAOutcome.children.flatMap((child) => (child.content ? [cleanJson(child.content)] : []))
-        : [];
+      // split into page-group halves when its desired completion
+      // could not fit the window, and each leaf half returns a
+      // partial {pages:[...]} object. Merge the leaves back into one
+      // plan (later half wins on morePages — it planned last).
+      const planParts = planPartsFromOutcome(planAOutcome);
       if (!planParts.length) throw new Error('Page plan chunk returned no content');
       const mergedPlan: Record<string, unknown> = { pages: [] as unknown[], morePages: false };
       for (const part of planParts) {
@@ -465,34 +554,15 @@ export async function generateSiteChunked(
       }
     };
     addPages(planA.pages);
-    // Continuation groups: plan-a covers the first group; while the
-    // plan says more pages are needed (and the 8-page ceiling is not
-    // reached), keep asking for the next group — plan-b, plan-c, …
-    // Each group is small (2 pages) so its JSON fits the dispatched
-    // completion allowance; the loop is what lets a 7-page site plan
-    // completely instead of truncating inside one oversized plan turn.
-    let planPart: 'b' | 'c' | 'd' = 'b';
-    let morePages = planA.morePages === true;
-    while (morePages && pages.length < 8 && planPart <= 'd') {
-      const outcome = await executeChunk(planChunkSpec(input, planPart, pages), ctx);
-      chunks.push(outcome);
-      let partJson: Record<string, unknown> | null = null;
-      if (outcome.content) partJson = cleanJson(outcome.content);
-      else if (outcome.children?.length) {
-        const merged: Record<string, unknown> = { pages: [] as unknown[], morePages: false };
-        for (const child of outcome.children) {
-          if (!child.content) continue;
-          const childJson = cleanJson(child.content);
-          if (Array.isArray(childJson.pages)) (merged.pages as unknown[]).push(...childJson.pages);
-          if (typeof childJson.morePages === 'boolean') merged.morePages = childJson.morePages;
+    if (planA.morePages === true && pages.length < 8) {
+      const planBOutcome = await executeChunk(planChunkSpec(input, 'b', pages), ctx);
+      chunks.push(planBOutcome);
+      if (planBOutcome.content) addPages(cleanJson(planBOutcome.content).pages);
+      else if (planBOutcome.children?.length) {
+        for (const part of planPartsFromOutcome(planBOutcome)) {
+          addPages(part.pages);
         }
-        partJson = merged;
       }
-      if (!partJson) break;
-      const before = pages.length;
-      addPages(partJson.pages);
-      morePages = partJson.morePages === true && pages.length > before;
-      planPart = planPart === 'b' ? 'c' : 'd';
     }
     if (!pages.length) {
       throw new ChunkedGenerationError(

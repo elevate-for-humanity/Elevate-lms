@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { appOrigin, peerOrigin } from './helpers/app-origins';
 import { provisionedIdentity } from './helpers/qa-identity';
 import { waitForHydratedForm } from './helpers/form-hydration';
+import { workoneFixtureEmail } from './helpers/workone-qa-fixture';
 
 /**
  * WorkOne / workforce navigator journey — the missing Journey 5 harness.
@@ -46,14 +47,14 @@ import { waitForHydratedForm } from './helpers/form-hydration';
  *     linked user_id, so in isolated runs the LMS roster truthfully
  *     renders its empty state. The roster leg therefore asserts the queue
  *     surface unconditionally (heading, counts, search, filters) and the
- *     record-open whenever the queue actually holds a record; it never
- *     invents a row.
+ *     record-open only for the explicitly selected fictional fixture; it
+ *     never guesses a row.
  *   - The deterministic record-open is the marketing queue, where the
  *     assigned application itself is the queue row. The isolated fixture
  *     guarantees exactly one ("QA Participant", @qa.invalid). In the
  *     production acceptance run the dedicated CASE_MANAGER identity must
- *     likewise hold at least one assigned QA participant; if it holds
- *     none, the lookup leg FAILS with that diagnosis — the release job's
+ *     hold the explicitly configured fictional E2E_WORKONE_PARTICIPANT_EMAIL.
+ *     If the fixture is missing or unassigned, the lookup leg FAILS — the release job's
  *     identity gate exists so authenticated coverage cannot silently
  *     skip, and a missing fixture is a failure, not a pass.
  *
@@ -67,6 +68,12 @@ import { waitForHydratedForm } from './helpers/form-hydration';
 const BASE = appOrigin('lms');
 const MARKETING_BASE = peerOrigin('marketing');
 const ADMIN_BASE = peerOrigin('admin');
+const PRODUCTION = process.env.PORTAL_E2E_SECRET_SCOPE === 'production';
+
+// Production role credentials alone are not attestation that a participant is fictional.
+// No screenshot, trace or video from this spec may retain production participant data.
+if (PRODUCTION) test.use({ screenshot: 'off', trace: 'off', video: 'off' });
+
 
 const caseManagerIdentity = provisionedIdentity(
   process.env.E2E_CASE_MANAGER_EMAIL,
@@ -271,9 +278,10 @@ test.describe('WorkOne navigator journey (case manager)', () => {
   test('navigator queue: the workforce participants roster renders with search and filters', async ({
     page,
   }) => {
+    const fixtureEmail = workoneFixtureEmail(process.env);
     await login(page, CM_EMAIL, CM_PASSWORD);
 
-    await expectAppRoute(page, BASE, '/workforce/participants', 'Workforce Participants');
+    await expectAppRoute(page, BASE, `/workforce/participants?q=${encodeURIComponent(fixtureEmail)}`, 'Workforce Participants');
     await expect(
       page.getByRole('heading', { name: 'Workforce Participants' }),
     ).toBeVisible();
@@ -295,16 +303,19 @@ test.describe('WorkOne navigator journey (case manager)', () => {
       'No participants match these filters within your authorized workspace.',
       { exact: true },
     );
-    const firstParticipant = page
-      .locator('tbody a[href^="/workforce/participants/"]')
-      .first();
+    const fixtureRow = page.locator('tbody tr').filter({
+      has: page.getByRole('cell', { name: fixtureEmail, exact: true }),
+    });
+    const fixtureParticipant = fixtureRow.locator('a[href^="/workforce/participants/"]');
     await expectEitherVisible(
       page,
-      [emptyState, firstParticipant],
+      [emptyState, fixtureParticipant],
       'The workforce roster must render participant rows or its authorized-workspace empty state',
     );
 
-    if (await firstParticipant.isVisible().catch(() => false)) {
+    if (await fixtureParticipant.isVisible().catch(() => false)) {
+      await expect(fixtureRow).toHaveCount(1);
+      await expect(fixtureParticipant).toHaveCount(1);
       await expect(page.getByRole('columnheader', { name: 'Participant' })).toBeVisible();
       await expect(page.getByRole('columnheader', { name: 'Email' })).toBeVisible();
       await expect(page.getByRole('columnheader', { name: 'Programs' })).toBeVisible();
@@ -314,7 +325,7 @@ test.describe('WorkOne navigator journey (case manager)', () => {
       // Open the learner record the way a navigator would: the roster row
       // links to the participant detail, which carries each enrollment's
       // status and funding source.
-      await firstParticipant.click();
+      await fixtureParticipant.click();
       await expect(
         page.getByRole('link', { name: 'Back to participants' }),
       ).toBeVisible({ timeout: 30_000 });
@@ -350,47 +361,33 @@ test.describe('WorkOne navigator journey (case manager)', () => {
   test('learner lookup: search the assigned queue and open the participant record', async ({
     page,
   }) => {
+    const fixtureEmail = workoneFixtureEmail(process.env);
     await login(page, CM_EMAIL, CM_PASSWORD);
 
-    await expectAppRoute(page, MARKETING_BASE, '/case-manager/participants', 'Participants');
+    await expectAppRoute(page, MARKETING_BASE, `/case-manager/participants?q=${encodeURIComponent(fixtureEmail)}`, 'Participants');
     await expect(
       page.getByRole('heading', { name: 'Participants', exact: true }),
     ).toBeVisible();
 
-    // The lookup needs a real assigned participant. The isolated fixture
-    // guarantees one; production must hold one for the dedicated
-    // identity (see the header) — an empty queue here is a missing
-    // fixture and fails as such, never a silent pass.
-    const viewLinks = page.getByRole('link', { name: 'View' });
-    expect(
-      await viewLinks.count(),
-      'The dedicated case-manager QA identity has no assigned participants. ' +
-        'Provision an assigned QA participant for it (the isolated fixture in ' +
-        'scripts/qa/provision-remaining-portal-e2e.mjs creates "QA Participant") ' +
-        'before this journey can verify learner lookup.',
-    ).toBeGreaterThan(0);
-
-    const firstRow = page.locator('tbody tr').first();
-    const participantName = ((await firstRow.locator('td').first().innerText()) ?? '')
-      .trim()
-      .split('\n')[0]!;
+    // The filtered queue must contain exactly the explicitly attested fixture.
+    // Never read a name or follow an arbitrary participant before this check.
+    const fixtureRow = page.locator('tbody tr').filter({
+      has: page.getByRole('cell', { name: fixtureEmail, exact: true }),
+    });
+    await expect(fixtureRow, 'The assigned fictional QA participant is missing or ambiguous.').toHaveCount(1);
+    const participantName = (await fixtureRow.locator('td').first().innerText()).trim().split('\n')[0]!;
     expect(participantName.length).toBeGreaterThan(0);
 
-    // Search the queue by that participant's name, as a navigator
-    // looking up their learner.
     const searchInput = page.getByLabel('Search assigned participants');
     const searchForm = searchInput.locator('xpath=ancestor::form[1]');
-    await searchInput.fill(participantName);
+    await searchInput.fill(fixtureEmail);
     await searchForm.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page).toHaveURL(/q=/);
     await expect(page.getByText(/matching search/)).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator('tbody tr').first().locator('td').first()).toContainText(
-      participantName,
-    );
-
-    // Open the record: Participant 360 carries the enrollment progress,
-    // funding, credentials and WIOA record a navigator checks.
-    await page.getByRole('link', { name: 'View' }).first().click();
+    await expect(fixtureRow).toHaveCount(1);
+    const fixtureLink = fixtureRow.getByRole('link', { name: 'View', exact: true });
+    await expect(fixtureLink).toHaveCount(1);
+    await fixtureLink.click();
     await expect(page.getByText('Participant 360', { exact: true })).toBeVisible({
       timeout: 30_000,
     });
@@ -452,10 +449,13 @@ test.describe('WorkOne navigator journey (case manager)', () => {
       await expect(page.locator('body')).toContainText('@qa.invalid');
     }
 
-    await page.screenshot({
-      path: test.info().outputPath('workone-participant-360.png'),
-      fullPage: true,
-    });
+    // Detailed evidence is retained only for the run-owned isolated fixture.
+    if (!PRODUCTION && process.env.QA_PORTAL_E2E_RUN_ID) {
+      await page.screenshot({
+        path: test.info().outputPath('workone-participant-360.png'),
+        fullPage: true,
+      });
+    }
   });
 });
 

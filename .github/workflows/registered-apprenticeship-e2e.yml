@@ -235,6 +235,8 @@ jobs:
       E2E_STAFF_PASSWORD: ${{ secrets.PRODUCTION_E2E_STAFF_PASSWORD }}
       E2E_CASE_MANAGER_EMAIL: ${{ secrets.PRODUCTION_E2E_CASE_MANAGER_EMAIL }}
       E2E_CASE_MANAGER_PASSWORD: ${{ secrets.PRODUCTION_E2E_CASE_MANAGER_PASSWORD }}
+      # Explicit fictional subject assignment, not a real participant or arbitrary first row.
+      E2E_WORKONE_PARTICIPANT_EMAIL: ${{ secrets.PRODUCTION_E2E_WORKONE_PARTICIPANT_EMAIL }}
       E2E_ADMIN_EMAIL: ${{ secrets.PRODUCTION_E2E_ADMIN_EMAIL }}
       E2E_ADMIN_PASSWORD: ${{ secrets.PRODUCTION_E2E_ADMIN_PASSWORD }}
     steps:

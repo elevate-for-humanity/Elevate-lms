@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 const source = readFileSync('.github/workflows/paris-code-repair.yml', 'utf8');
 const tick = source.split('      - name: Tick PARIS and dispatch the claimed repair with workflow-owned identity')[1]
   ?.split('      - name: Report blocked recovery')[0];
-const python = tick?.match(/python - <<'PYCODE'\r?\n([\s\S]*?)^          PYCODE\s*$/m)?.[1]
+const python = tick?.match(/python3 - <<'PYCODE'\r?\n([\s\S]*?)^          PYCODE\s*$/m)?.[1]
   .split('\n')
   .map((line) => line.slice(10))
   .join('\n');

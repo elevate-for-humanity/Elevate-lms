@@ -15,19 +15,15 @@
  * stall. This watcher is the safety net with one remedy family for
  * "queued too long" and "runner asleep":
  *
- *   - QUEUE-WATCH: a run of a critical workflow (PARIS tick + the
- *     production deploy set) sitting in queued/pending longer than
- *     QUEUE_STUCK_AFTER_MS is cancelled and its workflow re-dispatched
- *     on main; for tick runs, the JIT waker is also woken for every
- *     still-queued job so a fresh one-job VM is created for it.
- *   - DEPLOY-WATCH: after any push lands on main, if the live
- *     /api/version SHA still differs from the main tip past
- *     DEPLOY_STALE_AFTER_MS, the deployment-coordination workflow is
- *     re-dispatched so the deploy completes instead of sitting.
+ *   - QUEUE-WATCH: re-wake only exact existing queued PARIS jobs,
+ *     never cancel the parent run or create a replacement. The waker
+ *     independently verifies current job ownership and capacity.
+ *   - DEPLOY-WATCH: record a stale serving SHA, without dispatching a
+ *     second deployment from the incomplete recent-run inventory.
+ *     The protected exact-SHA release controller owns rollout.
  *
- * Every remedy is guarded per incident (a run id / a main SHA) inside
- * the heartbeat, so a drain cycle never double-fires, and each
- * incident raises exactly one idempotent owner notification. The
+ * The number of wake requests is bounded per pass and guarded per
+ * incident; a failed/deferred wake is not reported as a repair. The
  * heartbeat lands on PARIS's ai_agents record (metadata.queue_watch):
  * when the watcher ran, what it saw, what it did. A watcher that
  * cannot see GitHub records that fact instead of guessing.
@@ -38,6 +34,7 @@ import { logger } from '@/lib/logger';
 export const QUEUE_STUCK_AFTER_MS = 10 * 60 * 1000;
 export const DEPLOY_STALE_AFTER_MS = 20 * 60 * 1000;
 export const QUEUE_REMEDY_GUARD_MS = 20 * 60 * 1000;
+export const MAX_WAKE_JOBS_PER_PASS = 2;
 
 /** Workflows whose runs must START, never sit: the PARIS tick plus the
  * production deploy path (names confirmed from .github/workflows). */
@@ -134,8 +131,6 @@ type WatchDb = { from: (table: string) => any };
 export interface QueueWatchDeps {
   listRuns?: () => Promise<QueueRunFact[]>;
   fetchLiveSha?: () => Promise<string | null>;
-  cancelRun?: (runId: number) => Promise<unknown>;
-  dispatch?: (workflowFile: string, inputs: Record<string, unknown>) => Promise<unknown>;
   listJobs?: (runId: number) => Promise<Array<{ id: number; status: string }>>;
   wake?: (jobId: number) => Promise<unknown>;
 }
@@ -175,9 +170,8 @@ async function defaultWake(jobId: number): Promise<unknown> {
 }
 
 /**
- * One watcher pass: read the run queue, evaluate, remedy each fresh
- * incident (cancel + re-dispatch, plus a waker wake for stuck tick
- * jobs), persist the heartbeat, notify once per incident.
+ * Observe the queue and wake at most two existing queued PARIS jobs.
+ * Never cancel or replace runs; the exact release controller owns deployments.
  */
 export async function recordQueueWatch(
   db: WatchDb,
@@ -189,14 +183,6 @@ export async function recordQueueWatch(
     return (await listRecentRuns(50)) as QueueRunFact[];
   });
   const fetchLiveSha = deps.fetchLiveSha ?? defaultFetchLiveSha;
-  const cancelRun = deps.cancelRun ?? (async (runId: number) => {
-    const { cancelWorkflowRun } = await import('@/lib/devstudio/github-workflows');
-    return cancelWorkflowRun(runId);
-  });
-  const dispatch = deps.dispatch ?? (async (workflowFile: string, inputs: Record<string, unknown>) => {
-    const { dispatchWorkflow } = await import('@/lib/devstudio/github-workflows');
-    return dispatchWorkflow(workflowFile, inputs);
-  });
   const listJobs = deps.listJobs ?? (async (runId: number) => {
     const { getRun } = await import('@/lib/devstudio/github-workflows');
     const run = await getRun(String(runId));
@@ -217,31 +203,38 @@ export async function recordQueueWatch(
   const priorRemedies: Record<string, string> = prior?.remedies ?? {};
 
   const remedied: string[] = [];
+  const attempted: string[] = [];
   const remedies: Record<string, string> = { ...priorRemedies };
-  for (const incident of verdict.incidents) {
-    const last = priorRemedies[incident.key] ? Date.parse(priorRemedies[incident.key]) : NaN;
-    if (!Number.isNaN(last) && now.getTime() - last <= QUEUE_REMEDY_GUARD_MS) continue;
+  const wakeAttempts: Record<string, string> = { ...(prior?.wake_attempts ?? {}) };
+  let wakes = 0;
+  // Older queued work receives the first available slot. Never wake a
+  // completed/active job, cancel a parent run, or dispatch replacement work.
+  for (const incident of [...verdict.incidents].sort((a,b)=>b.ageMs-a.ageMs)) {
+    if (wakes >= MAX_WAKE_JOBS_PER_PASS) break;
+    if (incident.kind !== 'queue_stuck' || incident.workflow !== 'paris-code-repair.yml' || !incident.runId) continue;
+    const last = Date.parse(wakeAttempts[incident.key] ?? priorRemedies[incident.key] ?? '');
+    if (Number.isFinite(last) && now.getTime() - last <= QUEUE_REMEDY_GUARD_MS) continue;
     try {
-      if (incident.kind === 'queue_stuck' && incident.runId && incident.workflow) {
-        await cancelRun(incident.runId);
-        await dispatch(incident.workflow, {});
-        if (incident.workflow === 'paris-code-repair.yml') {
-          const jobs = await listJobs(incident.runId).catch(() => []);
-          for (const job of jobs) {
-            if (job.status === 'queued' || job.status === 'pending') {
-              await wake(job.id).catch((error) => {
-                logger.error('[PARIS] queue watch wake failed', error);
-              });
-            }
-          }
+      // Read the original run's actual jobs. A pending run can already
+      // own other running jobs; only send a currently queued job id.
+      const jobs = await listJobs(incident.runId);
+      for (const job of jobs) {
+        if (wakes >= MAX_WAKE_JOBS_PER_PASS) break;
+        if (job.status !== 'queued' && job.status !== 'pending') continue;
+        if (!Number.isSafeInteger(job.id) || job.id < 1) continue;
+        wakes++;
+        if (!attempted.includes(incident.key)) attempted.push(incident.key);
+        wakeAttempts[incident.key] = now.toISOString();
+        const result = await wake(job.id) as {ok?: boolean; created?: boolean; reason?: string} | null;
+        // Only a confirmed creation is a remedy. Capacity deferral and
+        // "already exists" are honest attempts, not successful execution.
+        if (result?.ok === true && result.created === true && !remedied.includes(incident.key)) {
+          remedies[incident.key] = now.toISOString();
+          remedied.push(incident.key);
         }
-      } else if (incident.kind === 'deploy_stale') {
-        await dispatch(DEPLOY_COORDINATION_WORKFLOW, {});
       }
-      remedies[incident.key] = now.toISOString();
-      remedied.push(incident.key);
     } catch (error) {
-      logger.error('[PARIS] queue watch remedy failed', error);
+      logger.error('[PARIS] queue watch wake failed', error);
     }
   }
 
@@ -253,6 +246,8 @@ export async function recordQueueWatch(
       live_sha: verdict.liveSha,
       incidents: verdict.incidents.map((i) => i.key),
       remedied,
+      attempted,
+      wake_attempts: wakeAttempts,
       remedies,
     };
     const { error: updateError } = await db
@@ -273,15 +268,9 @@ export async function recordQueueWatch(
     const { error: notifyError } = await db.from('notifications').upsert(
       {
         type: 'queue_watch_stuck',
-        title: 'A critical job sat in the queue and was re-fired',
-        message:
-          incident.kind === 'queue_stuck'
-            ? `Workflow ${incident.workflow} run ${incident.runId} sat queued ` +
-              `for ${Math.round(incident.ageMs / 60000)} minutes without starting. The watcher cancelled it, ` +
-              're-dispatched the workflow on main, and woke the JIT runner service for any still-queued tick jobs.'
-            : `The live site still does not serve the current main tip (${incident.sha}) ` +
-              `${Math.round(incident.ageMs / 60000)} minutes after it landed. The watcher re-dispatched ` +
-              'the deployment-coordination workflow.',
+        title: 'Existing PARIS job received a runner wake',
+        message: `PARIS workflow run ${incident.runId} still had a queued job. ` +
+          'The existing runner waker confirmed creation without cancelling or re-dispatching the run. Execution must still be verified.',
         metadata: { agent: 'PARIS', role: 'REPAIR', incident: incident.key },
         idempotency_key: incident.key,
       },

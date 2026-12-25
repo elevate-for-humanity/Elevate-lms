@@ -101,53 +101,66 @@ function fixtureDb(priorWatch?: Record<string, unknown> | null) {
   return { db, agent, updates, notifications };
 }
 
-it('record: a stuck tick run is cancelled, re-dispatched, woken, and notified once', async () => {
+it('wakes only the original queued PARIS job and leaves the run intact', async () => {
   const { db, agent, notifications } = fixtureDb();
-  const calls: string[] = [];
-  const stuck = run({ createdAt: ago(QUEUE_STUCK_AFTER_MS + 5 * 60_000) });
+  const calls: number[] = [];
   const verdict = await recordQueueWatch(db as any, NOW, {
-    listRuns: async () => [stuck],
+    listRuns: async () => [run({createdAt:ago(QUEUE_STUCK_AFTER_MS+60_000)})],
     fetchLiveSha: async () => null,
-    cancelRun: async (id) => { calls.push(`cancel:${id}`); },
-    dispatch: async (file) => { calls.push(`dispatch:${file}`); },
-    listJobs: async () => [{ id: 555, status: 'queued' }],
-    wake: async (jobId) => { calls.push(`wake:${jobId}`); },
+    listJobs: async () => [{id:555,status:'queued'},{id:556,status:'in_progress'},{id:557,status:'completed'}],
+    wake: async jobId=>{calls.push(jobId);return {ok:true,created:true};},
   });
   expect(verdict.remedied).toEqual(['queue-stuck:1']);
-  expect(calls).toEqual(['cancel:1', 'dispatch:paris-code-repair.yml', 'wake:555']);
+  expect(calls).toEqual([555]);
   expect(notifications).toHaveLength(1);
-  expect(notifications[0]).toMatchObject({ type: 'queue_watch_stuck', idempotency_key: 'queue-stuck:1' });
-  expect(agent.metadata.queue_watch.remedied).toEqual(['queue-stuck:1']);
+  expect(agent.metadata.queue_watch.attempted).toEqual(['queue-stuck:1']);
 });
 
-it('record: the remedy guard suppresses a second remedy inside the window', async () => {
-  const { db, notifications } = fixtureDb({ remedies: { 'queue-stuck:1': ago(5 * 60_000) } });
-  let acted = 0;
-  const verdict = await recordQueueWatch(db as any, NOW, {
-    listRuns: async () => [run({ createdAt: ago(QUEUE_STUCK_AFTER_MS + 5 * 60_000) })],
-    fetchLiveSha: async () => null,
-    cancelRun: async () => { acted++; },
-    dispatch: async () => { acted++; },
-    listJobs: async () => [],
-    wake: async () => { acted++; },
+it('capacity deferral is recorded, throttled, and never claimed as a remedy',async()=>{
+  const {db,agent,notifications}=fixtureDb();let calls=0;
+  const deps={
+    listRuns:async()=>[run({createdAt:ago(QUEUE_STUCK_AFTER_MS+60_000)})],
+    fetchLiveSha:async()=>null, listJobs:async()=>[{id:555,status:'queued'}],
+    wake:async()=>{calls++;return {ok:true,created:false,reason:'runner-address-capacity'};},
+  };
+  expect((await recordQueueWatch(db as any,NOW,deps)).remedied).toEqual([]);
+  expect(agent.metadata.queue_watch.attempted).toEqual(['queue-stuck:1']);
+  expect((await recordQueueWatch(db as any,new Date(NOW.getTime()+60_000),deps)).remedied).toEqual([]);
+  expect(calls).toBe(1);expect(notifications).toHaveLength(0);
+});
+
+it('never fires a new deployment or a replacement monitor from stale-run observations',async()=>{
+  const {db,notifications}=fixtureDb();let acted=0;
+  const verdict=await recordQueueWatch(db as any,NOW,{
+    listRuns:async()=>[
+      run({id:9,workflow:'CI',status:'completed',event:'push',headSha:'abc123',createdAt:ago(DEPLOY_STALE_AFTER_MS+60_000)}),
+      run({id:10,workflow:'release-approved-google-web.yml',createdAt:ago(QUEUE_STUCK_AFTER_MS+60_000)}),
+    ],
+    fetchLiveSha:async()=> 'old999',
+    listJobs:async()=>{acted++;return [];},wake:async()=>{acted++;},
   });
-  expect(verdict.incidents).toHaveLength(1);
+  expect(verdict.incidents).toHaveLength(2);
   expect(verdict.remedied).toEqual([]);
-  expect(acted).toBe(0);
-  expect(notifications).toHaveLength(0);
+  expect(acted).toBe(0);expect(notifications).toHaveLength(0);
 });
 
-it('record: a stale deploy re-dispatches coordination only', async () => {
-  const { db } = fixtureDb();
-  const calls: string[] = [];
-  const verdict = await recordQueueWatch(db as any, NOW, {
-    listRuns: async () => [run({ id: 9, workflow: 'CI', status: 'completed', conclusion: 'success', event: 'push', headSha: 'abc123', createdAt: ago(DEPLOY_STALE_AFTER_MS + 60_000) })],
-    fetchLiveSha: async () => 'old999',
-    cancelRun: async () => { calls.push('cancel'); },
-    dispatch: async (file) => { calls.push(`dispatch:${file}`); },
-    listJobs: async () => [],
-    wake: async () => { calls.push('wake'); },
+it('bounds a queue flood to two exact wakes per pass, oldest work first',async()=>{
+  const {db}=fixtureDb();const calls:number[]=[];
+  const verdict=await recordQueueWatch(db as any,NOW,{
+    listRuns:async()=>Array.from({length:50},(_,i)=>run({id:i+1,createdAt:ago(QUEUE_STUCK_AFTER_MS+(i+1)*60_000)})),
+    fetchLiveSha:async()=>null,listJobs:async id=>[{id,status:'queued'}],
+    wake:async id=>{calls.push(id);return {ok:true,created:true};},
   });
-  expect(verdict.remedied).toEqual(['deploy-stale:abc123']);
-  expect(calls).toEqual(['dispatch:google-unified-deploy.yml']);
+  expect(calls).toEqual([50,49]);expect(verdict.remedied).toEqual(['queue-stuck:50','queue-stuck:49']);
+});
+
+it('a failed wake is not reported as success and does not prevent the next queued job',async()=>{
+  const {db,notifications}=fixtureDb();const calls:number[]=[];
+  const verdict=await recordQueueWatch(db as any,NOW,{
+    listRuns:async()=>[1,2].map(id=>run({id,createdAt:ago(QUEUE_STUCK_AFTER_MS+id*60_000)})),
+    fetchLiveSha:async()=>null,listJobs:async id=>[{id,status:'queued'}],
+    wake:async id=>{calls.push(id);if(id===2)throw Error('fixture failed');return {ok:true,created:true};},
+  });
+  expect(calls).toEqual([2,1]);expect(verdict.remedied).toEqual(['queue-stuck:1']);
+  expect(notifications).toHaveLength(1);
 });

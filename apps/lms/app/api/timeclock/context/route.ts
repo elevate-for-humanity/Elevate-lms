@@ -244,7 +244,6 @@ async function _GET(request: NextRequest) {
     weeklyTheoryVerifiedHours: Math.round(weeklyTheoryVerifiedHours * 100) / 100,
     weeklyOjlMaxHours: APPRENTICE_TIME_POLICY.weeklyOjlMaxHours,
     weeklyTheoryTargetHours: APPRENTICE_TIME_POLICY.weeklyTheoryTargetHours,
-    weeklyTheoryMaxHours: APPRENTICE_TIME_POLICY.weeklyTheoryMaxHours,
     weeklyCombinedMaxHours: APPRENTICE_TIME_POLICY.weeklyCombinedMaxHours,
     outsideGeofenceGraceMinutes: APPRENTICE_TIME_POLICY.outsideGeofenceGraceMinutes,
     canClock: Boolean(enrollment && apprentice && allowedSites.length && !subject.previewing && !completedToday && weeklyOjlHours < APPRENTICE_TIME_POLICY.weeklyOjlMaxHours),

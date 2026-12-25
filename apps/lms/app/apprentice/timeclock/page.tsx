@@ -43,7 +43,6 @@ interface TimeclockContext {
   weeklyTheoryVerifiedHours: number;
   weeklyOjlMaxHours: number;
   weeklyTheoryTargetHours: number;
-  weeklyTheoryMaxHours: number;
   weeklyCombinedMaxHours: number;
   outsideGeofenceGraceMinutes: number;
   canClock: boolean;
@@ -637,7 +636,7 @@ export default function TimeclockPage() {
               <div className="rounded-md bg-white p-3">
                 <p className="font-semibold text-slate-900">Recorded theory</p>
                 <p className="text-brand-blue-700">
-                  {formatHours(context.weeklyTheoryRecordedHours)} / {formatHours(context.weeklyTheoryMaxHours)} hours
+                  {formatHours(context.weeklyTheoryRecordedHours)} hours (target {formatHours(context.weeklyTheoryTargetHours)})
                 </p>
               </div>
               <div className="rounded-md bg-white p-3">
@@ -648,8 +647,8 @@ export default function TimeclockPage() {
             <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-800">
               <li>Do not exceed {context.weeklyOjlMaxHours} OJL/work hours in one week.</li>
               <li>
-                Complete at least {context.weeklyTheoryTargetHours} theory hours weekly; no more
-                than {context.weeklyTheoryMaxHours} may be credited.
+                Complete at least {context.weeklyTheoryTargetHours} theory hours weekly.
+                Theory has no weekly maximum.
               </li>
               <li>
                 Combined OJL and theory may not exceed {context.weeklyCombinedMaxHours} hours per

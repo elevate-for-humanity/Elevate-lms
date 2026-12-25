@@ -89,7 +89,7 @@ describe('timeclock clock-in persistence contract', () => {
   it('shows and enforces the weekly apprenticeship time policy', () => {
     expect(policy).toContain('weeklyOjlMaxHours: 40');
     expect(policy).toContain('weeklyTheoryTargetHours: 3');
-    expect(policy).toContain('weeklyTheoryMaxHours: 10');
+    expect(policy).not.toContain('weeklyTheoryMaxHours');
     expect(policy).toContain('weeklyCombinedMaxHours: 50');
     expect(policy).toContain('outsideGeofenceGraceMinutes: 15');
     expect(route).toContain("code: 'WEEKLY_OJL_LIMIT_REACHED'");

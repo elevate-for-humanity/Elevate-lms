@@ -146,7 +146,7 @@ export function TrainingVisualGuide({ courseHref }: { courseHref?: string }) {
             <article className="rounded-2xl border border-slate-200 p-4"><ClockPicture theory /><h3 className="text-xl font-semibold">Online theory</h3>
               <p className="mt-2 text-2xl font-semibold">Your personal weekly target</p><p className="mt-2 text-sm text-slate-600">Press Start theory timeclock inside your available lesson or workbook. Stop when you finish.</p></article>
           </div>
-          <details className="mt-5 border-t border-slate-200 pt-4"><summary className="cursor-pointer font-semibold">Hour limits and credit</summary><p className="mt-3 text-sm leading-6 text-slate-600">Never run both clocks together. Elevate caps theory at {APPRENTICE_TIME_POLICY.weeklyTheoryMaxHours} hours and combined OJL/theory at {APPRENTICE_TIME_POLICY.weeklyCombinedMaxHours} hours weekly; lower assigned limits apply. These are program scheduling limits. Eligible recorded time requires review before credit. Shop hours do not complete theory lessons.</p></details>
+          <details className="mt-5 border-t border-slate-200 pt-4"><summary className="cursor-pointer font-semibold">Hour limits and credit</summary><p className="mt-3 text-sm leading-6 text-slate-600">Never run both clocks together. Theory has no weekly maximum; Elevate caps combined OJL/theory at {APPRENTICE_TIME_POLICY.weeklyCombinedMaxHours} hours weekly; lower assigned limits apply. These are program scheduling limits. Eligible recorded time requires review before credit. Shop hours do not complete theory lessons.</p></details>
         </div>}
         {active === 2 && <div>
           <h3 className="text-xl font-semibold">Four steps to saved progress</h3>

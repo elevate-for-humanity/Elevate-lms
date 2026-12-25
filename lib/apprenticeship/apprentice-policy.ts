@@ -18,7 +18,7 @@ export const APPRENTICE_TIMECLOCK_RULES = [
   `If you remain outside the geofence for ${APPRENTICE_TIME_POLICY.outsideGeofenceGraceMinutes} continuous minutes, the system may automatically clock you out. No time after that clock-out is accepted.`,
   'If the app will not clock you out while you are still onsite, take a screenshot and contact Elevate and your supervisor immediately. Include the date, clock-in time, and actual clock-out time.',
   `OJL/hands-on work is limited to ${APPRENTICE_TIME_POLICY.weeklyOjlMaxHours} hours per week.`,
-  `Your individual theory plan shows your weekly target; the default is ${APPRENTICE_TIME_POLICY.weeklyTheoryTargetHours} hours and the maximum is ${APPRENTICE_TIME_POLICY.weeklyTheoryMaxHours} hours. Follow any lower assigned limit. An approved catch-up plan may adjust the target without creating training credit.`,
+  `Your individual theory plan shows your weekly target; the default is ${APPRENTICE_TIME_POLICY.weeklyTheoryTargetHours} hours. Theory has no weekly maximum. Follow any lower assigned limit. An approved catch-up plan may adjust the target without creating training credit.`,
   `Combined OJL and RTI may not exceed ${APPRENTICE_TIME_POLICY.weeklyCombinedMaxHours} hours per week, and the two types of time may not overlap.`,
 ] as const;
 

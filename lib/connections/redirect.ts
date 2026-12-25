@@ -19,8 +19,22 @@ export function connectionCallbackPath(provider: ConnectionProvider, callbackPat
   return callbackPath ?? `/api/admin/dev-studio/connections/${provider}/callback`;
 }
 
+/**
+ * The surface that owns a connect flow, selected by its callback path —
+ * the same signal that selects the callback origin. Each surface has its
+ * own registered OAuth app per provider (a provider app carries exactly
+ * one callback URL), so the surface also selects which credential pair
+ * the flow resolves: the customer Invicta pair for customer paths, the
+ * platform pair for everything else (the Dev Studio default).
+ */
+export type ConnectionSurface = 'customer' | 'admin';
+
+export function connectionSurface(callbackPath?: string): ConnectionSurface {
+  return callbackPath?.startsWith('/api/apps/invicta/') ? 'customer' : 'admin';
+}
+
 export function connectionCallbackOrigin(callbackPath?: string): string {
-  return callbackPath?.startsWith('/api/apps/invicta/')
+  return connectionSurface(callbackPath) === 'customer'
     ? PUBLIC_SITE_ORIGIN
     : ADMIN_ORIGIN_URL;
 }

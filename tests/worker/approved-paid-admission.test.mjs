@@ -477,3 +477,30 @@ test('completed enrollment with a recorded-but-unsettled payment is still reject
   assert.equal(isApprovedPaidEnrollment(settled),true);
   assert.deepEqual(diagnoseEnrollmentAdmission(settled),[]);
 });
+
+test('a settled ordinary self-pay invoice offers dashboard access without a grant or completed full application', async () => {
+  const { paidProgramDashboardReady } = await import('../../lib/enrollment/paid-program-handoff.mjs');
+  const invoice = {id:'invoice-1',status:'paid',customer_external_key:'user:student-1',fulfillment_type:'program_enrollment',
+    fulfillment_payload:{student_id:'student-1',enrollment_id:'enrollment-1',program_id:'program-1',full_application_required:true}};
+  const enrollment = {...valid,id:'enrollment-1',student_id:'student-1',program_id:'program-1',funding_source:'self_pay',
+    payment_reference:'invoice-1',paused_at:null,next_required_action:'FULL_APPLICATION',
+    approved_at:null,approved_by:null,self_pay_application_verified_at:'2026-12-25T18:00:00Z'};
+  const evidence = {user:{id:'student-1'},invoice,enrollment,program:{id:'program-1'}};
+  assert.equal(paidProgramDashboardReady(evidence),true);
+  assert.equal(paidProgramDashboardReady(evidence,true),false,'partner school remains on its registration path');
+  for (const row of [
+    {...enrollment,paused_at:'2026-12-25T18:01:00Z'},
+    {...enrollment,status:'paused'}, {...enrollment,status:'pending'}, {...enrollment,access_status:'pending'},
+    {...enrollment,access_granted_at:null}, {...enrollment,self_pay_application_verified_at:null},
+    {...enrollment,payment_status:'pending'}, {...enrollment,refunded_at:'2026-12-25T18:01:00Z'},
+    {...enrollment,revoked_at:'2026-12-25T18:01:00Z'}, {...enrollment,suspended_at:'2026-12-25T18:01:00Z'},
+    {...enrollment,payment_reference:'another-invoice'}, {...enrollment,student_id:'another-student'},
+    {...enrollment,program_id:'another-program'}, {...enrollment,funding_source:'wioa'},
+  ]) assert.equal(paidProgramDashboardReady({...evidence,enrollment:row}),false);
+  for (const row of [
+    {...invoice,status:'open'}, {...invoice,customer_external_key:'user:another-student'},
+    {...invoice,fulfillment_type:'store_order'}, {...invoice,fulfillment_payload:{...invoice.fulfillment_payload,student_id:'another-student'}},
+    {...invoice,fulfillment_payload:{...invoice.fulfillment_payload,enrollment_id:'another-enrollment'}},
+    {...invoice,fulfillment_payload:{...invoice.fulfillment_payload,program_id:'another-program'}},
+  ]) assert.equal(paidProgramDashboardReady({...evidence,invoice:row}),false);
+});

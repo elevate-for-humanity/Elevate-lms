@@ -5,6 +5,9 @@ import { verifyPaidApplication } from '@/lib/enrollment/paid-application';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { refreshOwnedProgramPayment } from '@/lib/billing/verify-program-payment';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { schoolInvoiceSnapshot } from '@/lib/billing/school-invoice-order';
+import { paidProgramDashboardReady } from '@/lib/enrollment/paid-program-handoff.mjs';
+import { APPROVED_LEARNER_DASHBOARD_URL } from '@/lib/enrollment/paid-admission-response';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,10 +40,18 @@ export async function GET(request: NextRequest) {
     if (invoices.error) throw invoices.error;
     for (const invoice of invoices.data || []) {
       await refreshOwnedProgramPayment(db, invoice, user.id);
-      if (await verifyPaidApplication(slug, invoice.id)) {
+      const evidence = await verifyPaidApplication(slug, invoice.id);
+      if (evidence && evidence.user.id === user.id) {
+        const schoolRegistration = Boolean(schoolInvoiceSnapshot(evidence.invoice.fulfillment_payload || {}));
+        const dashboardReady = paidProgramDashboardReady(evidence, schoolRegistration);
         const query = new URLSearchParams({ program: slug, intent: 'enrollment', billing_invoice_id: invoice.id });
-        return NextResponse.json({ paid: true, application_url: `/apply/student/form?${query}` },
-          { headers: { 'Cache-Control': 'private, no-store' } });
+        return NextResponse.json({
+          paid: true,
+          application_url: `/apply/student/form?${query}`,
+          school_registration: schoolRegistration,
+          dashboard_url: dashboardReady ? APPROVED_LEARNER_DASHBOARD_URL : null,
+          application_required: !dashboardReady || evidence.enrollment.next_required_action === 'FULL_APPLICATION',
+        }, { headers: { 'Cache-Control': 'private, no-store' } });
       }
     }
     return NextResponse.json({ paid: false }, { headers: { 'Cache-Control': 'private, no-store' } });

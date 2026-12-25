@@ -36,36 +36,9 @@ describe(live ? 'LIVE: profiles, enrollment and LMS access' : 'ISOLATED SDK FIXT
   });
 
   it('each non-deleted auth user has a profile with the same ID', async () => {
-    let checked = 0;
-    let missing = 0;
-    const seen = new Set<string>();
-    let total: number | null = null;
-    for (let page = 1; ; page++) {
-      const {data,error} = await db.auth.admin.listUsers({page,perPage:100});
-      if (error) throw authInventoryError(page,error);
-      if (!('nextPage' in data) || !Number.isSafeInteger(data.total) || data.total < 0 ||
-          (total !== null && data.total !== total))
-        throw Error('Auth pagination unavailable or inventory changed');
-      total=data.total;
-      for (const user of data.users) {
-        if (seen.has(user.id)) throw Error('Auth pagination repeated an identity');
-        seen.add(user.id);
-      }
-      const ids = data.users.filter(u=>!u.deleted_at).map(u=>u.id);
-      if (ids.length) {
-        const profiles = await db.from('profiles').select('id',{count:'exact',head:true}).in('id',ids);
-        if (profiles.error) throw Error('Profile inventory query failed');
-        if (profiles.count === null) throw Error('Profile count unavailable');
-        checked += ids.length;
-        missing += ids.length - profiles.count;
-      }
-      if (!data.nextPage) break;
-      if (data.nextPage !== page + 1 || data.users.length !== 100)
-        throw Error('Auth pagination is incomplete');
-    }
-    expect(seen.size).toBe(total);
-    expect(checked).toBeGreaterThan(0);
-    expect(missing).toBe(0);
+    const inventory = await readAuthInventory(db);
+    expect(inventory.checked).toBeGreaterThan(0);
+    expect(inventory.missing).toBe(0);
   }, 90000);
 
   it('no profile has a null role', async () => {
@@ -110,6 +83,61 @@ describe(live ? 'LIVE: profiles, enrollment and LMS access' : 'ISOLATED SDK FIXT
     } while (checked < total);
     expect(checked).toBe(total);
   }, 60000);
+});
+
+// The SDK's GoTrueAdminApi.listUsers currently parses only the FIRST
+// character of the Link page number, so page 9's nextPage becomes 1.
+// Explicit numeric offset pages, exact server totals, exact lengths,
+// and duplicate rejection prove coverage without trusting that hint.
+// Keep requests bounded; batch profile counts so URLs remain small.
+async function readAuthInventory(db: import('@supabase/supabase-js').SupabaseClient) {
+  const pageSize = 1000;
+  const seen = new Set<string>();
+  let checked = 0, missing = 0, total: number|null = null;
+  for (let page = 1; ; page++) {
+    const {data,error} = await db.auth.admin.listUsers({page,perPage:pageSize});
+    if (error) throw authInventoryError(page,error);
+    if (!('nextPage' in data) || !Number.isSafeInteger(data.total) || data.total < 0 ||
+        (total !== null && total !== data.total) || !Array.isArray(data.users))
+      throw Error('Auth pagination unavailable or inventory changed');
+    total = data.total;
+    const expected = Math.min(pageSize, total - seen.size);
+    if (expected < 0 || data.users.length !== expected)
+      throw Error(`Auth pagination is incomplete (page=${page}; expected=${expected}; rows=${data.users.length})`);
+    for (const user of data.users) {
+      if (!user.id || typeof user.id !== 'string' || seen.has(user.id))
+        throw Error('Auth pagination repeated or omitted an identity');
+      seen.add(user.id);
+    }
+    const ids = data.users.filter(u=>!u.deleted_at).map(u=>u.id);
+    for (let offset=0; offset<ids.length; offset+=100) {
+      const batch = ids.slice(offset,offset+100);
+      const profiles=await db.from('profiles').select('id',{count:'exact',head:true}).in('id',batch);
+      if (profiles.error) throw Error('Profile inventory query failed');
+      if (profiles.count===null || !Number.isSafeInteger(profiles.count) || profiles.count<0 || profiles.count>batch.length)
+        throw Error('Profile count unavailable');
+      checked+=batch.length;
+      missing+=batch.length-profiles.count;
+    }
+    if (seen.size===total) break;
+    // Ignore broken multi-digit Link parsing, not missing rows or counts.
+    if (data.users.length===0) throw Error('Auth pagination is incomplete');
+  }
+  if (seen.size!==total) throw Error('Auth pagination count does not reconcile');
+  return {checked,missing,total};
+}
+
+it.each(['short-page','repeated-id','changing-total'] as const)('Auth inventory rejects %s while traversing real SDK offset pages', async fault=>{
+  const {createClient}=await import('@supabase/supabase-js');
+  const db=createClient('https://student-lms-fixture.invalid','synthetic-fixture-not-a-real-key',{
+    auth:{persistSession:false,autoRefreshToken:false},global:{fetch:createStudentAccessFixtureFetch(fault)}});
+  await expect(readAuthInventory(db)).rejects.toThrow(/Auth pagination/);
+});
+it('Auth inventory counts a missing active profile without skipping it on multi-digit pages', async ()=>{
+  const {createClient}=await import('@supabase/supabase-js');
+  const db=createClient('https://student-lms-fixture.invalid','synthetic-fixture-not-a-real-key',{
+    auth:{persistSession:false,autoRefreshToken:false},global:{fetch:createStudentAccessFixtureFetch('missing-profile')}});
+  expect(await readAuthInventory(db)).toEqual({checked:206,missing:1,total:10005});
 });
 
 function asEnrollment(row:Record<string,string|null>) {

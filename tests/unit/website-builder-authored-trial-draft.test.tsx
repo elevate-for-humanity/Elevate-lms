@@ -15,10 +15,26 @@ vi.mock('@/lib/tenant/website-claims', () => ({ loadVerifiedWebsiteClaims: async
 vi.mock('@/lib/tenant/published-website-snapshot', () => ({ loadPublishedWebsiteSnapshot: async () => null }));
 vi.mock('@/lib/tenant/site-validation', async original => ({ ...await original<any>(), validateSiteConfig: () => ({ valid: true, errors: [], warnings: [] }) }));
 vi.mock('@/lib/ai/orchestrator', () => ({ runAITask: state.generate }));
+// Preserve the actual brand, composition, provenance and transaction engine;
+// isolate only media provider/storage I/O for the fictional business.
+vi.mock('@/lib/website-builder/asset-engine/server', () => ({
+  createAssetEngineDeps: async ({ userId, websiteId }: { userId: string; websiteId: string | null }) => ({
+    listOwnAssets: async () => [],
+    searchLicensed: async () => [],
+    storeLicensed: async () => { throw new Error('Unexpected licensed asset'); },
+    storeGenerated: async (svg: string, name: string) => {
+      expect(svg).toContain('<svg');
+      return websiteId ? { url: `https://fixture.supabase.co/storage/v1/object/public/website-assets/${userId}/${websiteId}/${name}.svg` } : null;
+    },
+    platformLibrary: [],
+    maxLicensedResolutions: 0,
+  }),
+}));
+
 // Generation is chunked now (lib/website-builder/chunked-site-generation):
 // the service's turns run through aiChat, one call per chunk, so the
 // route's AI seam is aiChat keyed by the chunk correlation id.
-vi.mock('@/lib/ai/ai-service', async original => ({ ...await original<any>(), aiChat: state.generate }));
+vi.mock('@/lib/ai/ai-service', () => ({ aiChat: state.generate }));
 vi.mock('@/lib/apps/website-builder-trial', () => ({ consumeWebsiteBuilderCredits: async () => ({ allowed: true, isTrial: true, balance: 1000 }), WEBSITE_BUILDER_TRIAL: { credits: 1000 } }));
 vi.mock('@/lib/api/withRateLimit', () => ({ applyRateLimit: async () => null }));
 vi.mock('@/lib/audit/withApiAudit', () => ({ withApiAudit: (_path: string, handler: any) => handler }));
@@ -83,7 +99,7 @@ beforeEach(() => {
     throw new Error('Unexpected RPC');
   });
 });
-const brief = { businessName: 'Generated Business', brief: 'Create a professional website for a local training business offering practical workforce education and useful contact information.' };
+const brief = { businessName: 'Generated Business', brandKit: { primaryColor: '#102b3f', accentColor: '#caa96c', backgroundColor: '#fbf8f1', textColor: '#162c3b', templateId: 'executive' }, brief: 'Create a professional website for a local training business offering practical workforce education and useful contact information.' };
 describe('authored trial drafts survive dashboard and generation', () => {
   it('shows a first saved trial draft without falsely completing its interview and never implicitly replaces it', async () => {
     expect(isUntouchedProvisionedWebsite(state.sites[0])).toBe(true);
@@ -113,14 +129,25 @@ describe('authored trial drafts survive dashboard and generation', () => {
     expect(app(await WebsiteBuilderPage()).props.websites).toContainEqual(expect.objectContaining({ id: websiteId }));
     expect((await generate(request(brief, 'POST'))).status).toBe(409); expect(state.generate).not.toHaveBeenCalled();
   });
+  it('asks for a real brand without invoking inference, committing or charging a new site', async () => {
+    await explicitSave(); state.plan = 'professional'; state.rpc.mockClear();
+    const response = await generate(request({...brief,brandKit:null}, 'POST'));
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({error:'BRAND_KIT_REQUIRED'});
+    expect(state.generate).not.toHaveBeenCalled();
+    expect(state.rpc).not.toHaveBeenCalled();
+    expect(state.charges).toBe(0);
+  });
   it('creates an allowed second website instead of silently reusing an authored draft', async () => {
     await explicitSave(); state.plan = 'professional';
     expect((await generate(request(brief, 'POST'))).status).toBe(201);
     expect(state.rpc).toHaveBeenLastCalledWith('commit_website_builder_draft', expect.objectContaining({ p_website_id: null, p_expected_updated_at: null }));
     expect(state.sites[0].site_config.homepage.heroTitle).toBe('Customer-written heading'); expect(state.sites).toHaveLength(2);
+    expect(state.sites[1].site_config.meta.assetEngine.brandKit.source).toBe('owner-supplied');
+    expect(state.sites[1].site_config.branding.primaryColor.toLowerCase()).toBe('#102b3f');
   });
   it('retains compare-and-swap when a customer saves an untouched placeholder during AI generation', async () => {
-    state.duringGeneration = async () => { expect((await explicitSave()).status).toBe(200); };
+    state.duringGeneration = async () => { state.duringGeneration = null; expect((await explicitSave()).status).toBe(200); };
     expect((await generate(request(brief, 'POST'))).status).toBe(409);
     expect(state.rpc).toHaveBeenLastCalledWith('commit_website_builder_draft', expect.objectContaining({ p_website_id: websiteId, p_expected_updated_at: '2026-11-29T12:00:00Z' }));
     expect(state.charges).toBe(0); expect(state.sites[0].site_config.homepage.heroTitle).toBe('Customer-written heading');

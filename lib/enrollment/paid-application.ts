@@ -40,7 +40,7 @@ export async function verifyPaidApplication(programSlug: string, invoiceId?: str
       !Number.isSafeInteger(required) || required <= 0 || row.total_cents < required ||
       !paidInvoiceMatchesProgram(row, program.data, user.email)) return null;
   const enrollment = await db.from('program_enrollments')
-    .select('id,status,student_id,program_id,revoked_at,cancelled_at,suspended_at,refunded_at,access_granted_at,access_status,funding_source,funding_verified,eligibility_status,self_pay_application_verified_at,approved_at,approved_by,payment_reference,payment_status').eq('id', payload.enrollment_id)
+    .select('id,status,student_id,program_id,revoked_at,cancelled_at,suspended_at,refunded_at,paused_at,next_required_action,access_granted_at,access_status,funding_source,funding_verified,eligibility_status,self_pay_application_verified_at,approved_at,approved_by,payment_reference,payment_status').eq('id', payload.enrollment_id)
     .eq('student_id', user.id).eq('program_id', program.data.id).maybeSingle();
   if (enrollment.error) throw new Error('Enrollment verification is temporarily unavailable.');
   if (!enrollment.data || enrollment.data.revoked_at || enrollment.data.cancelled_at ||

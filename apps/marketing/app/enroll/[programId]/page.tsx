@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useParams, useRouter } from 'next/navigation';
 import { EMT_INQUIRY_HREF, isEmtInquiryOnly } from '@/lib/programs/emt-inquiry-only';
@@ -15,6 +15,7 @@ import { enrollmentFundingSource, workforceFundingOfferedFor } from '@/lib/progr
 import { ACCOUNT_EMAIL_REQUIRED_ERROR, isPayerEmail } from '@/lib/billing/payer-identity';
 import { paymentSetupTarget } from '@/lib/enrollment/payment-setup-target';
 import { siteUrls } from '@/lib/utils/site-urls';
+import { PaidEnrollmentHandoff, readVerifiedPaymentHandoff, type VerifiedPaymentHandoff } from '@/components/programs/PaidEnrollmentHandoff';
 
 function getClientSearchParam(name: string) {
   if (typeof window === 'undefined') return null;
@@ -52,6 +53,8 @@ export default function EnrollPage() {
   );
   const [message, setMessage] = useState('');
   const [paymentUrl, setPaymentUrl] = useState('');
+  const [verifiedPayment, setVerifiedPayment] = useState<VerifiedPaymentHandoff | null>(null);
+  const paymentCheckSequence = useRef(0);
   const [apprenticeshipDisclosureAccepted, setApprenticeshipDisclosureAccepted] = useState(false);
   const [downPaymentSelection, setDownPaymentSelection] = useState<{ routeId: string; value: string } | null>(() => {
     const value = getClientSearchParam('down_payment');
@@ -163,24 +166,46 @@ export default function EnrollPage() {
     }
   };
 
-  const verifyPayment = async () => {
+  const verifyPayment = async (signal?: AbortSignal) => {
     if (!program?.slug || onlineSchoolProgram) return;
-    const response = await fetch(`/api/programs/enroll/payment-status?program=${encodeURIComponent(program.slug)}`, { cache: 'no-store' });
-    const result = await response.json();
-    if (!response.ok) {
-      if (response.status !== 401) setMessage(result.error || 'Unable to verify payment.');
-      return;
+    const slug = program.slug;
+    const check = ++paymentCheckSequence.current;
+    try {
+      const response = await fetch(`/api/programs/enroll/payment-status?program=${encodeURIComponent(slug)}`, { cache: 'no-store', signal });
+      const result = await response.json();
+      if (signal?.aborted || check !== paymentCheckSequence.current) return;
+      if (!response.ok) {
+        if (response.status !== 401) setMessage(result.error || 'Unable to verify payment.');
+        // A temporary read failure is not a reason to reopen payment checkout
+        // for an already confirmed invoice. Recheck access before offering it.
+        setVerifiedPayment(current => current?.programSlug === slug
+          ? response.status === 401 ? null : {...current, dashboardReady: false}
+          : current);
+        return;
+      }
+      const handoff = readVerifiedPaymentHandoff(slug, result);
+      // Partner-school payment still follows its established registration path.
+      if (handoff && result.school_registration === true) {
+        window.location.assign(handoff.applicationUrl);
+        return;
+      }
+      setVerifiedPayment(handoff);
+    } catch {
+      if (!signal?.aborted && check === paymentCheckSequence.current) {
+        setMessage('Unable to verify payment. Please try again.');
+        setVerifiedPayment(current => current?.programSlug === slug ? {...current, dashboardReady: false} : current);
+      }
     }
-    if (result.paid && result.application_url) window.location.assign(result.application_url);
   };
 
   useEffect(() => {
     if (!program?.slug || onlineSchoolProgram) return;
-    void verifyPayment();
-    const timer = window.setInterval(() => { void verifyPayment(); }, 15000);
-    const onReturn = () => { void verifyPayment(); };
+    const controller = new AbortController();
+    void verifyPayment(controller.signal);
+    const timer = window.setInterval(() => { void verifyPayment(controller.signal); }, 15000);
+    const onReturn = () => { void verifyPayment(controller.signal); };
     window.addEventListener('pageshow', onReturn);
-    return () => { window.clearInterval(timer); window.removeEventListener('pageshow', onReturn); };
+    return () => { controller.abort(); window.clearInterval(timer); window.removeEventListener('pageshow', onReturn); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [program?.slug, onlineSchoolProgram]);
 
@@ -317,7 +342,7 @@ export default function EnrollPage() {
 
         if (data.url) {
           setPaymentUrl(data.url);
-          setMessage('Opening secure checkout. After payment, return here to continue your full enrollment application.');
+          setMessage('Opening secure checkout. After payment, return here to verify dashboard access and complete your enrollment application.');
           window.location.assign(data.url);
           return;
         }
@@ -411,6 +436,10 @@ export default function EnrollPage() {
     );
   }
 
+  if (!onlineSchoolProgram && verifiedPayment && verifiedPayment.programSlug === program.slug) {
+    return <main className="min-h-screen bg-slate-50 px-4 py-10"><PaidEnrollmentHandoff payment={verifiedPayment} onVerify={() => void verifyPayment()} /></main>;
+  }
+
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Breadcrumbs */}
@@ -478,14 +507,14 @@ export default function EnrollPage() {
                     </label>
                     <label className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 bg-white p-4 ${fundingPath === 'self_pay' ? 'border-blue-600' : 'border-slate-200'}`}>
                       <input type="radio" name="funding-path" value="self_pay" checked={fundingPath === 'self_pay'} onChange={() => setFundingPath('self_pay')} className="mt-1" />
-                      <span><span className="font-bold text-slate-950">Self-pay</span><span className="mt-1 block text-sm text-slate-700">Pay the required deposit or tuition, then submit your full enrollment application. Once payment is verified and the application is submitted, dashboard access activates automatically.</span></span>
+                      <span><span className="font-bold text-slate-950">Self-pay</span><span className="mt-1 block text-sm text-slate-700">Pay the required deposit or tuition. Once payment and active access are verified, open your dashboard and complete your full enrollment application as a follow-up.</span></span>
                     </label>
                   </div>
                   <a className="mt-3 inline-block font-bold underline" href={`/apply/student?program=${encodeURIComponent(program.slug || programId)}&intent=inquiry`}>Only requesting information? Use the Intake Application.</a>
                 </fieldset>
               ) : !onlineSchoolProgram ? <div className="mb-6 rounded-xl border border-blue-200 bg-blue-50 p-5">
                 <h2 className="text-xl font-bold">Self-pay enrollment</h2>
-                <p className="mt-2">Pay the required deposit or tuition and submit your full enrollment application. Once payment is verified and the application is submitted, dashboard access activates automatically. Funded applications require Admissions review. Complete orientation, required documents, and any required Host Shop placement before training starts.</p>
+                <p className="mt-2">Pay the required deposit or tuition. Once payment and active access are verified, open your dashboard and complete your full enrollment application as a follow-up. Funded applications require Admissions review. Complete orientation, required documents, and any required Host Shop placement before training starts.</p>
                 <a className="mt-3 inline-block font-bold underline" href={`/apply/student?program=${encodeURIComponent(program.slug || programId)}&intent=inquiry`}>Only requesting information? Use the Intake Application.</a>
               </div> : null}
               {(fundingPath === 'funded' || fundingPath === 'employer') && !program.is_free && (program.price || program.total_cost) ? (
@@ -496,8 +525,8 @@ export default function EnrollPage() {
               ) : null}
               {paymentUrl && <div className="mb-6 rounded-xl border border-green-300 p-5">
                 <a href={paymentUrl} target="_blank" rel="noopener noreferrer" className="block font-bold underline">Open secure payment checkout</a>
-                <button type="button" onClick={() => void verifyPayment()} className="mt-4 rounded-xl bg-blue-700 px-5 py-3 font-bold text-white">I have paid — verify and continue</button>
-                <p className="mt-2 text-sm">The full application opens only after the payment provider confirms payment. No separate invoice request is needed.</p>
+                <button type="button" onClick={() => void verifyPayment()} className="mt-4 rounded-xl bg-blue-700 px-5 py-3 font-bold text-white">I have paid — check dashboard access</button>
+                <p className="mt-2 text-sm">Once the payment provider confirms payment, this page will show your dashboard access and application next steps. No separate invoice request is needed.</p>
               </div>}
               {message && (
                 <div

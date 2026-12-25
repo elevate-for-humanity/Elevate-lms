@@ -17,12 +17,15 @@ describe('premium website presentation (human editorial)', () => {
     expect(css).not.toContain('.tenant-hero-media::before');
     expect(css).not.toContain('120px 4px 4px 4px');
   });
-  it('keeps the hero on a light, brand-tinted paper wash', () => {
-    expect(css).toContain('--premium-wash');
-    expect(css).toMatch(/\.tenant-hero \{ background: var\(--premium-wash\)/);
+  it("uses the customer's own full-strength primary with paper headline contrast", () => {
+    expect(css).toMatch(/\.tenant-hero \{ background: var\(--tenant-primary\); color: var\(--tenant-paper\)/);
+    expect(css).toMatch(/\.tenant-hero h1 \{[^}]+color: var\(--tenant-paper\)/);
+    expect(css).toMatch(/\.tenant-hero :is\(em, \.tenant-title-highlight\) \{ color: var\(--tenant-accent\)/);
   });
-  it('reserves full brand saturation for the closing call to action', () => {
+  it('uses the brand CTA and preserves the readable compact menu', () => {
     expect(css).toContain('.tenant-cta > div');
+    expect(css).toMatch(/\.tenant-cta a \{[^}]+background: var\(--tenant-accent\) !important; color: var\(--tenant-primary\)/);
+    expect(css).toMatch(/\.tenant-mobile-menu \{ background: var\(--tenant-paper\); color: var\(--tenant-primary\)/);
     expect(css).not.toMatch(/\.tenant-mobile-menu \{ background: var\(--premium-hero\)/);
   });
 });

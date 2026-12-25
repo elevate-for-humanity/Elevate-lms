@@ -46,10 +46,17 @@ describe('shared subscriber compositions', () => {
   });
   it('includes every subscriber destination in keyboard-operable compact navigation', () => {
     render(<PublicTenantComposableSite site={subscriber('rich_text')} basePath="/sites/customer-business" />);
-    const nav = within(screen.getByRole('navigation', { name: 'Mobile navigation', hidden: true }));
-    expect(screen.getByText('Explore the website').closest('details')).toHaveAttribute('open');
+    const summary = screen.getByText('Explore the website');
+    const disclosure = summary.closest('details');
+    expect(summary.tagName).toBe('SUMMARY');
+    expect(disclosure).not.toHaveAttribute('open');
+    summary.focus(); expect(summary).toHaveFocus();
+    fireEvent.click(summary);
+    expect(disclosure).toHaveAttribute('open');
+    const nav = within(screen.getByRole('navigation', { name: 'Mobile navigation' }));
     expect(nav.getByRole('link', { name: 'Home', hidden: true })).toHaveAttribute('aria-current', 'page');
     expect(nav.getByRole('link', { name: 'Contact', hidden: true })).toHaveAttribute('href', '/sites/customer-business/contact');
+    fireEvent.click(summary); expect(disclosure).not.toHaveAttribute('open');
   });
   it('keeps an existing bespoke premium template isolated when design settings are saved', () => {
     const site = subscriber('rich_text');

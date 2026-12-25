@@ -17,17 +17,20 @@ permissions:
   contents: read
   actions: write
 concurrency:
-  # A completed-CI callback is an admission/deduplication check, not a
-  # production deployment. Serialize callbacks with each other so concurrent
-  # callbacks cannot race to dispatch the same candidate, but never let them
-  # consume the production controller's queue. Actual releases keep the
-  # established lock, queue, and non-cancellation behavior.
-  group: ${{ github.event_name == 'workflow_run' && 'google-approved-web-ci-handoff' || 'google-approved-web-release-controller' }}
+  # Keep the active release intact; retain only the newest waiting release.
+  # CI callbacks get their own run-specific outer group so even skipped/stale
+  # callbacks cannot replace a waiting production release. Eligible callbacks
+  # serialize in ci-complete, before dispatching an exact trusted candidate.
+  group: ${{ github.event_name == 'workflow_run' && format('google-approved-web-ci-callback-{0}', github.run_id) || 'google-approved-web-release-controller' }}
   cancel-in-progress: false
-  queue: max
+  queue: single
 jobs:
   ci-complete:
     if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository
+    concurrency:
+      group: google-approved-web-ci-handoff
+      cancel-in-progress: false
+      queue: max
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

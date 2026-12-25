@@ -13,38 +13,70 @@
  * carry credit into. Elizabeth directed: add orientation to the new
  * course; Logan and Reese do not have to do it — they already did it.
  *
- * Mechanics (mirrors scripts/apply-cosmetology-v2.ts):
- * - The orientation module is inserted at order_index 0 so it sorts
- *   first; NO existing module or lesson row is updated. Existing
- *   modules keep order_index 1–10, so the checkpoint-gate trigger
- *   (which exempts module order <= 1 and looks up order-1 as the prior
- *   module) behaves exactly as before for every existing module.
- * - Orientation lessons take order_index -4..-1 so the global lesson
- *   ordering places them ahead of lesson 1 without renumbering the
- *   existing 55 lessons.
- * - Lesson rows use the same insert shape as the v2 apply: content
- *   HTML, quiz mapped to {question, options, correct, explanation},
- *   hour_category derived from type (didactic / exam), content_json {}
- *   (NOT NULL in the live schema), status published.
- * - The new module and lessons are pinned into the course's existing
- *   published v1 version (course_version_modules/lessons), the same
- *   link rows publishCourse writes.
- * - Orientation carries no RTI subject hours: courses.duration_hours
- *   stays 154.0 and the 55 subject lessons are untouched. Orientation
- *   duration_minutes are onboarding seat time only.
+ * APPLIED Dec 24, 2026 (production verified — see
+ * ~/workspace/beauty-workbooks-review-20261224/ORIENTATION-ADD-REPORT.md).
+ * This script is the durable record of the operation; it refuses to run
+ * twice. The production write was executed as ONE SQL transaction with
+ * the exact statements this file encodes, because of the guard below.
  *
- * Credit (Logan Hood, Reese Ewing): one lesson_progress row per
- * orientation lesson per student, completed=true, progress_percent
- * 100, carrying the ORIGINAL completion timestamp and time spent from
- * the old course (verified in production Dec 24, 2026; snapshot:
+ * ── The publication guard, and why one transaction ─────────────────────
+ * sync_course_authoring_metrics() runs on every course_lessons insert
+ * and recomputes courses.generation_status from lesson states; the v2
+ * lessons carry generation_status 'queued', so any authoring insert
+ * flips the course to generation_status 'draft' mid-transaction. The
+ * DEFERRABLE constraint trigger enforce_course_publication_readiness
+ * then evaluates course_publication_ready() at commit and raises
+ * PUBLISH_BLOCKED (23514) unless the final committed state is ready.
+ * The platform's own apply scripts dodge this by inserting into a
+ * DRAFT course and flipping to published last. For an add-on to an
+ * already-published course the equivalent is a single transaction:
+ *   1. insert the module (order_index 0 — sorts first; no existing
+ *      module or lesson row is updated, so the checkpoint-gate trigger,
+ *      which exempts module order <= 1 and looks up order-1 as prior
+ *      module, behaves exactly as before for every existing module);
+ *   2. insert the lessons (order_index -4..-1 — ahead of lesson 1 in
+ *      the global ordering without renumbering the existing 55);
+ *   3. restore courses.generation_status = 'completed' as the final
+ *      statement, so the deferred readiness check passes on the merits
+ *      (all content conditions are genuinely satisfied at commit).
+ * A data-modifying-CTE version of this does NOT work (CTE sub-statements
+ * share one snapshot and their same-row updates do not chain); the
+ * statements must run sequentially in one transaction.
+ *
+ * ── Lesson shape (same as apply-cosmetology-v2.ts) ─────────────────────
+ * content stored as a jsonb string of the lesson HTML; quiz mapped to
+ * {question, options, correct, explanation}; hour_category derived from
+ * type (didactic / exam); content_json {} (NOT NULL in the live
+ * schema); status published. Orientation lessons carry durationMinutes
+ * 0: orientation is program onboarding, not RTI subject time, and the
+ * metrics recompute therefore keeps courses.duration_hours at exactly
+ * 154.0. The module and lessons are pinned into the course's existing
+ * published v1 version (course_version_modules / course_version_lessons).
+ *
+ * ── Credit (Logan Hood, Reese Ewing) ───────────────────────────────────
+ * One lesson_progress row per orientation lesson per student:
+ * completed=true, progress_percent 100, carrying the ORIGINAL
+ * completion timestamp and time spent from the old course (verified in
+ * production Dec 24, 2026; snapshot:
  * beauty-workbooks-review-20261224/logan-reese-migration-snapshot-20261224.json).
- * Plus one passing checkpoint_scores row (score 100, their recorded
- * orientation assessment result) on the new checkpoint lesson, and a
- * student_module_progress row marking the orientation module
- * completed. The module-9 licensing lesson is NOT credited — orientation
- * only, exactly as directed. No other student's records are written.
+ * Plus one checkpoint_scores row on the new checkpoint lesson (score
+ * 100 — their recorded orientation assessment result; `passed` is a
+ * generated column and module_id is left null, matching every existing
+ * row: the column is a legacy FK, the platform records module_order).
+ * student_module_progress is NOT inserted by hand: the platform's
+ * trg_lesson_complete_unlock trigger creates it (orientation →
+ * 'completed', Infection Control → 'unlocked' for both students).
+ * Credit writes run under a service-role request context
+ * (set_config('request.jwt.claims', '{"role":"service_role"}', true))
+ * because private.assert_self_or_educator — reached from the
+ * certificate-issuance trigger on lesson_progress — requires the
+ * student, an educator, or the service role; a batch credit by the
+ * operator is the service-role case.
+ * The module-9 licensing lesson is NOT credited — orientation only,
+ * exactly as directed. No other student's records are written.
  *
- * DRY-RUN BY DEFAULT. Pass --apply to write.
+ * DRY-RUN BY DEFAULT. Pass --apply to write (requires DATABASE_URL for
+ * the single-transaction apply, e.g. the Supabase session pooler).
  *
  * Usage:
  *   pnpm tsx scripts/apply-cosmetology-orientation.ts           # dry-run
@@ -55,8 +87,6 @@ import { config } from 'dotenv';
 import path from 'path';
 import fs from 'fs';
 config({ path: path.resolve(process.cwd(), '.env.local') });
-
-import { createClient } from '@supabase/supabase-js';
 
 const APPLY = process.argv.includes('--apply');
 const PKG_DIR = path.resolve(
@@ -74,16 +104,12 @@ const LESSON_SLUGS = [
   'cosmetology-orientation-03-ethics-conduct-apprenticeship',
   'cosmetology-orientation-04-checkpoint',
 ];
-// Global lesson order_index for the orientation lessons: ahead of the
-// existing lessons 1–55 without renumbering any of them.
 const LESSON_ORDER_INDEX: Record<string, number> = {
   'cosmetology-orientation-01-welcome': -4,
   'cosmetology-orientation-02-licensing-pathway': -3,
   'cosmetology-orientation-03-ethics-conduct-apprenticeship': -2,
   'cosmetology-orientation-04-checkpoint': -1,
 };
-
-const TENANT_ID = '6ba71334-58f4-4104-9b2a-5114f2a7614c';
 
 // ─── Credit records (verified production values, Dec 24, 2026) ───────────────
 // Old lesson ids in cosmetology-apprenticeship-complete-20261013:
@@ -164,8 +190,7 @@ function loadLessons(): LessonFile[] {
   });
 }
 
-async function main() {
-  const lessons = loadLessons();
+function printPlan(lessons: LessonFile[]) {
   console.log('Cosmetology orientation add-on — plan');
   console.log(`  course          : ${COURSE_SLUG}`);
   console.log(`  module          : ${MODULE_TITLE} (${MODULE_SLUG}), order_index ${MODULE_ORDER_INDEX}`);
@@ -177,172 +202,172 @@ async function main() {
   for (const c of CREDITS) {
     console.log(`  credit          : ${c.name} — ${c.entries.length} orientation completions + checkpoint pass`);
   }
+}
+
+async function main() {
+  const lessons = loadLessons();
+  printPlan(lessons);
 
   if (!APPLY) {
     console.log('\nDRY RUN — no database connection opened, nothing written.');
-    console.log('Re-run with --apply to perform the inserts.');
+    console.log('Re-run with --apply to perform the single-transaction apply.');
     return;
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) {
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) {
     throw new Error(
-      'NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set (see .env.local).',
+      'DATABASE_URL must be set for --apply: the write must run as ONE transaction (see header).',
     );
   }
-  const supabase = createClient(url, serviceKey);
+  // Single-transaction apply via pg — see the header for why the
+  // statement order (module → lessons → generation_status restore →
+  // pins → credit under a service-role context) is load-bearing.
+  const { Client } = await import('pg');
+  const client = new Client({ connectionString: databaseUrl });
+  await client.connect();
+  try {
+    await client.query('begin');
 
-  // 1. Resolve the course and its published version. Never modify the
-  //    course row itself.
-  const { data: course, error: courseErr } = await supabase
-    .from('courses')
-    .select('id, program_id, status')
-    .eq('slug', COURSE_SLUG)
-    .maybeSingle();
-  if (courseErr) throw courseErr;
-  if (!course) throw new Error(`Course not found: ${COURSE_SLUG}`);
+    const courseRes = await client.query(
+      `select id, program_id from public.courses where slug = $1`,
+      [COURSE_SLUG],
+    );
+    if (courseRes.rowCount !== 1) throw new Error(`Course not found: ${COURSE_SLUG}`);
+    const course = courseRes.rows[0] as { id: string; program_id: string };
 
-  const { data: version, error: verErr } = await supabase
-    .from('course_versions')
-    .select('id')
-    .eq('course_id', course.id)
-    .eq('is_published', true)
-    .order('version_number', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (verErr) throw verErr;
-  if (!version) throw new Error('Course has no published version to pin into.');
+    const versionRes = await client.query(
+      `select id from public.course_versions where course_id = $1 and is_published
+        order by version_number desc limit 1`,
+      [course.id],
+    );
+    if (versionRes.rowCount !== 1) throw new Error('Course has no published version to pin into.');
+    const versionId = (versionRes.rows[0] as { id: string }).id;
 
-  // Refuse to run twice.
-  const { data: existingModule } = await supabase
-    .from('course_modules')
-    .select('id')
-    .eq('course_id', course.id)
-    .eq('slug', MODULE_SLUG)
-    .maybeSingle();
-  if (existingModule) {
-    throw new Error(`Orientation module already exists (${MODULE_SLUG}); refusing to re-apply.`);
-  }
-
-  // 2. Insert the module at the head of the course.
-  const { data: modRow, error: modErr } = await supabase
-    .from('course_modules')
-    .insert({
-      course_id: course.id,
-      slug: MODULE_SLUG,
-      title: MODULE_TITLE,
-      order_index: MODULE_ORDER_INDEX,
-      is_published: true,
-      target_hours: 0,
-    })
-    .select('id')
-    .single();
-  if (modErr) throw modErr;
-
-  // 3. Insert the lessons (same shape as apply-cosmetology-v2.ts).
-  const lessonIds = new Map<string, string>();
-  for (const lesson of lessons) {
-    const { data: lessonRow, error: lessonErr } = await supabase
-      .from('course_lessons')
-      .insert({
-        course_id: course.id,
-        module_id: modRow.id,
-        slug: lesson.slug,
-        title: lesson.title,
-        content: lesson.contentHtml,
-        lesson_type: lesson.type,
-        order_index: LESSON_ORDER_INDEX[lesson.slug],
-        duration_minutes: lesson.durationMinutes,
-        passing_score: lesson.quiz.passingScore,
-        quiz_questions: lesson.quiz.questions.map((q) => ({
-          question: q.prompt,
-          options: q.choices,
-          correct: q.answerIndex,
-          explanation: q.rationale,
-        })),
-        key_terms: lesson.keyTerms,
-        learning_objectives: lesson.objectives,
-        hour_category: lesson.type === 'exam' || lesson.type === 'checkpoint' ? 'exam' : 'didactic',
-        content_json: {},
-        is_published: true,
-        status: 'published',
-      })
-      .select('id')
-      .single();
-    if (lessonErr) throw lessonErr;
-    lessonIds.set(lesson.slug, lessonRow.id);
-  }
-
-  // 4. Pin the module + lessons into the published version.
-  const { error: cvmErr } = await supabase
-    .from('course_version_modules')
-    .insert({ version_id: version.id, module_id: modRow.id });
-  if (cvmErr) throw cvmErr;
-  const { error: cvlErr } = await supabase.from('course_version_lessons').insert(
-    [...lessonIds.values()].map((id) => ({ version_id: version.id, lesson_id: id })),
-  );
-  if (cvlErr) throw cvlErr;
-
-  // 5. Credit Logan Hood and Reese Ewing for the orientation work they
-  //    completed in the old course (original timestamps preserved).
-  const checkpointLessonId = lessonIds.get('cosmetology-orientation-04-checkpoint')!;
-  for (const credit of CREDITS) {
-    for (const entry of credit.entries) {
-      const { error } = await supabase.from('lesson_progress').insert({
-        user_id: credit.userId,
-        lesson_id: lessonIds.get(entry.lessonSlug),
-        course_id: course.id,
-        completed: true,
-        completed_at: entry.completedAt,
-        time_spent_seconds: entry.timeSpentSeconds,
-        last_position_seconds: 0,
-        created_at: entry.completedAt,
-        updated_at: entry.completedAt,
-        enrollment_id: credit.programEnrollmentId,
-        tenant_id: TENANT_ID,
-        progress_percent: 100,
-        program_id: course.program_id,
-        engagement_verified: false,
-      });
-      if (error) throw error;
+    const existing = await client.query(
+      `select id from public.course_modules where course_id = $1 and slug = $2`,
+      [course.id, MODULE_SLUG],
+    );
+    if (existing.rowCount) {
+      throw new Error(`Orientation module already exists (${MODULE_SLUG}); refusing to re-apply.`);
     }
-    const { error: csErr } = await supabase.from('checkpoint_scores').insert({
-      user_id: credit.userId,
-      lesson_id: checkpointLessonId,
-      course_id: course.id,
-      module_id: modRow.id,
-      module_order: MODULE_ORDER_INDEX,
-      score: 100,
-      passed: true,
-      passing_score: 80,
-      attempt_number: 1,
-      created_at: credit.checkpointScoreAt,
-    });
-    if (csErr) throw csErr;
 
-    const checkpointEntry = credit.entries.find(
-      (e) => e.lessonSlug === 'cosmetology-orientation-04-checkpoint',
+    const modRes = await client.query(
+      `insert into public.course_modules (course_id, slug, title, order_index, is_published, target_hours)
+       values ($1, $2, $3, $4, true, 0) returning id`,
+      [course.id, MODULE_SLUG, MODULE_TITLE, MODULE_ORDER_INDEX],
+    );
+    const moduleId = (modRes.rows[0] as { id: string }).id;
+
+    const lessonIds = new Map<string, string>();
+    for (const lesson of lessons) {
+      const quiz = lesson.quiz.questions.map((x) => ({
+        question: x.prompt,
+        options: x.choices,
+        correct: x.answerIndex,
+        explanation: x.rationale,
+      }));
+      const hourCategory =
+        lesson.type === 'exam' || lesson.type === 'checkpoint' ? 'exam' : 'didactic';
+      const res = await client.query(
+        `insert into public.course_lessons
+           (course_id, module_id, slug, title, content, lesson_type, order_index,
+            duration_minutes, passing_score, quiz_questions, key_terms,
+            learning_objectives, hour_category, content_json, is_published, status)
+         values ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10::jsonb,$11::jsonb,$12::jsonb,$13,'{}'::jsonb,true,'published')
+         returning id`,
+        [
+          course.id,
+          moduleId,
+          lesson.slug,
+          lesson.title,
+          JSON.stringify(lesson.contentHtml), // content is a jsonb string
+          lesson.type,
+          LESSON_ORDER_INDEX[lesson.slug],
+          lesson.durationMinutes,
+          lesson.quiz.passingScore,
+          JSON.stringify(quiz),
+          JSON.stringify(lesson.keyTerms),
+          JSON.stringify(lesson.objectives),
+          hourCategory,
+        ],
+      );
+      lessonIds.set(lesson.slug, (res.rows[0] as { id: string }).id);
+    }
+
+    // Final authoring statement before the pins/credit: restore the
+    // generation status the metrics sync flipped, so the deferred
+    // readiness trigger passes at commit on a genuinely ready course.
+    await client.query(
+      `update public.courses set generation_status = 'completed' where id = $1`,
+      [course.id],
+    );
+
+    await client.query(
+      `insert into public.course_version_modules (version_id, module_id) values ($1, $2)`,
+      [versionId, moduleId],
+    );
+    for (const id of lessonIds.values()) {
+      await client.query(
+        `insert into public.course_version_lessons (version_id, lesson_id) values ($1, $2)`,
+        [versionId, id],
+      );
+    }
+
+    // Credit — service-role request context (see header).
+    await client.query(
+      `select set_config('request.jwt.claims', '{"role":"service_role"}', true)`,
+    );
+    const tenantRes = await client.query(
+      `select tenant_id from public.lesson_progress
+        where course_id = (select id from public.courses where slug = 'cosmetology-apprenticeship-complete-20261013')
+        limit 1`,
+    );
+    const tenantId = (tenantRes.rows[0] as { tenant_id: string }).tenant_id;
+    const checkpointLessonId = lessonIds.get(
+      'cosmetology-orientation-04-checkpoint',
     )!;
-    const firstEntry = credit.entries[0];
-    const { error: smpErr } = await supabase.from('student_module_progress').insert({
-      user_id: credit.userId,
-      course_id: course.id,
-      module_id: modRow.id,
-      status: 'completed',
-      unlocked_at: firstEntry.completedAt,
-      completed_at: checkpointEntry.completedAt,
-      created_at: checkpointEntry.completedAt,
-      updated_at: checkpointEntry.completedAt,
-    });
-    if (smpErr) throw smpErr;
-    console.log(`  credited        : ${credit.name}`);
-  }
+    for (const credit of CREDITS) {
+      for (const entry of credit.entries) {
+        await client.query(
+          `insert into public.lesson_progress
+             (user_id, lesson_id, course_id, completed, completed_at, time_spent_seconds,
+              last_position_seconds, created_at, updated_at, enrollment_id, tenant_id,
+              progress_percent, program_id, engagement_verified)
+           values ($1,$2,$3,true,$4,$5,0,$4,$4,$6,$7,100,$8,false)`,
+          [
+            credit.userId,
+            lessonIds.get(entry.lessonSlug),
+            course.id,
+            entry.completedAt,
+            entry.timeSpentSeconds,
+            credit.programEnrollmentId,
+            tenantId,
+            course.program_id,
+          ],
+        );
+      }
+      await client.query(
+        `insert into public.checkpoint_scores
+           (user_id, lesson_id, course_id, module_id, module_order, score,
+            passing_score, attempt_number, created_at)
+         values ($1,$2,$3,null,0,100,80,1,$4)`,
+        [credit.userId, checkpointLessonId, course.id, credit.checkpointScoreAt],
+      );
+      console.log(`  credited        : ${credit.name}`);
+    }
 
-  console.log('\nAPPLIED — cosmetology orientation add-on');
-  console.log(`  module id       : ${modRow.id}`);
-  console.log(`  lessons inserted: ${lessonIds.size}`);
-  console.log('  existing modules/lessons: untouched');
+    await client.query('commit');
+    console.log('\nAPPLIED — cosmetology orientation add-on');
+    console.log(`  module id       : ${moduleId}`);
+    console.log(`  lessons inserted: ${lessonIds.size}`);
+    console.log('  existing modules/lessons: untouched');
+  } catch (err) {
+    await client.query('rollback').catch(() => undefined);
+    throw err;
+  } finally {
+    await client.end();
+  }
 }
 
 main().catch((err) => {

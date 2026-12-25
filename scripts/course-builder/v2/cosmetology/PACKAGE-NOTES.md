@@ -214,8 +214,10 @@ but they don't have to do it because they already did it"):
 - Applied by `scripts/apply-cosmetology-orientation.ts` (dry-run default),
   which also pins the module/lessons into the published v1 version.
 - Orientation carries **no RTI subject hours**: the 154-hour subject build
-  above is unchanged (courses.duration_hours stays 154.0). Orientation
-  duration_minutes (30/45/45/30) are onboarding seat time only.
+  above is unchanged, and the orientation lessons are authored with
+  durationMinutes 0 so the platform's own metrics recompute keeps
+  courses.duration_hours at exactly 154.0. Orientation is program
+  onboarding ahead of the RTI subjects, not RTI subject time.
 - **Credit:** Logan Hood and Reese Ewing are recorded complete on all four
   orientation lessons with their original old-course completion timestamps
   and time spent, a passing checkpoint score (100, their recorded result),

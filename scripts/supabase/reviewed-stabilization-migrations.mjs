@@ -481,6 +481,17 @@ const parisLeaseHeartbeatMigrations = Object.freeze([
   Object.freeze({version:'20261225210000',name:'paris_lease_heartbeat',sha256:'a1036db8804936aab5d0e2d971c0067aa1737222d1e5ef1938a4baa4635b0873'}),
 ]);
 
+// Registered Dec 25, 2026 for the Invicta plugin trials (Elizabeth's
+// plugin model: the catalog is visible to every customer, use is gated
+// per plugin by minimum Invicta plan tier, the trial is a free-credit
+// allowance in the plugin app's own trial wallet, and continuation is
+// the plugin's own subscription only). It carries the highest version
+// in the reviewed set, so the flat list appends it last (the ordering
+// contract requires version order).
+const invictaPluginTrialsMigrations = Object.freeze([
+  Object.freeze({version:'20261225223000',name:'invicta_plugin_trials',sha256:'6ccb5f95f573506d623df748eeb5571e3cff14bbef9acebc0757cf7b1364ddaa'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -547,6 +558,7 @@ export const reviewedMigrations = Object.freeze([
   ...dec24GateTrainLateMigrations,
   ...invictaExecutionMigrations,
   ...parisLeaseHeartbeatMigrations,
+  ...invictaPluginTrialsMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

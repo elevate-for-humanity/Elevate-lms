@@ -9,6 +9,7 @@ import { InvictaGoals } from './InvictaGoals';
 import { InvictaIdeas } from './InvictaIdeas';
 import { InvictaFeed } from './InvictaFeed';
 import { InvictaConnectors } from './InvictaConnectors';
+import { InvictaPlugins } from './InvictaPlugins';
 
 /**
  * Invicta hub shell.
@@ -35,11 +36,12 @@ type SubscriptionProp = {
   currentPeriodEnd: string | null;
 } | null;
 
-type HubTab = 'chat' | 'studio' | 'library' | 'spaces' | 'goals' | 'ideas' | 'feed' | 'connectors';
+type HubTab = 'chat' | 'studio' | 'plugins' | 'library' | 'spaces' | 'goals' | 'ideas' | 'feed' | 'connectors';
 
 const TABS: Array<{ id: HubTab; label: string }> = [
   { id: 'chat', label: 'Chat' },
   { id: 'studio', label: 'Studio' },
+  { id: 'plugins', label: 'Plugins' },
   { id: 'library', label: 'Library' },
   { id: 'spaces', label: 'Spaces' },
   { id: 'goals', label: 'Goals' },
@@ -124,6 +126,7 @@ export function InvictaHubApp({
         {tab === 'studio' && (
           <InvictaStudioApp userEmail={userEmail} access={access} subscription={subscription} />
         )}
+        {tab === 'plugins' && <InvictaPlugins />}
         {tab === 'library' && <InvictaLibrary />}
         {tab === 'spaces' && <InvictaSpaces />}
         {tab === 'goals' && <InvictaGoals />}

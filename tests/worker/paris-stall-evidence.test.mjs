@@ -74,8 +74,24 @@ test('a terminal inventory never resets an exhausted attempt budget',async()=>{
  assert.equal(await h.run({...repair,attempt_count:3}),'escalated');assert.equal(h.writes(),1);
 });
 test('an active exact workflow cannot be displaced by terminal deployment results',async()=>{
- const h=harness(async path=>path.endsWith('/7')?active(7):{total_count:1,workflow_runs:[done(9)]});
+ const gh=async path=>{
+  if(path.endsWith('/7'))return active(7);
+  if(path==='/actions/runs/7/jobs?per_page=100')return {total_count:1,jobs:[{id:71,name:'Prepare repair',status:'in_progress',conclusion:null}]};
+  return {total_count:1,workflow_runs:[done(9)]};
+ };
+ const evidence=await readStalledRepairRunEvidence(repair,gh);
+ assert.equal(evidence[0].status,'in_progress');
+ assert.equal(stalledRepairDisposition(repair,evidence).reason,'RUN_STILL_ACTIVE');
+ const h=harness(gh);
  assert.equal(await h.run(),false);assert.equal(h.writes(),0);
+});
+test('an active exact workflow with an unreadable or partial jobs inventory defers without mutation',async()=>{
+ for(const inventory of [{total_count:1,workflow_runs:[done(9)]},{total_count:2,jobs:[{id:71,name:'Prepare repair',status:'in_progress'}]}]){
+  const gh=async path=>path.endsWith('/7')?active(7):inventory;
+  await assert.rejects(readStalledRepairRunEvidence(repair,gh),/PARIS_STALL_RUN_JOBS_EVIDENCE_INVALID/);
+  const h=harness(gh);
+  assert.equal(await h.run(),'deferred');assert.equal(h.writes(),0);
+ }
 });
 
 test('deploying without its exact release SHA never authorizes a recovery update',async()=>{

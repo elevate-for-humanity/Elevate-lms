@@ -3,7 +3,7 @@ import { canManageHostedWebsite } from '@/lib/websites/can-manage-hosted-website
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { buildDefaultSiteConfig, mergeSiteConfig } from '@/lib/tenant/default-site-config';
-import { validateSiteConfig } from '@/lib/tenant/site-validation';
+import { runPublishQa } from '@/lib/website-builder/publish-qa';
 import type { TenantSiteConfig } from '@/lib/tenant/site-types';
 import { getWebsiteBuilderAccess } from '@/lib/apps/website-builder-access';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
@@ -38,5 +38,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ web
 
   const base = buildDefaultSiteConfig({ organizationName: site.site_name || 'My Website' });
   const config = site.site_config && typeof site.site_config === 'object' ? mergeSiteConfig(base, site.site_config as Partial<TenantSiteConfig>) : base;
-  return NextResponse.json(validateSiteConfig(config));
+  // The QA endpoint reports the publish verdict, not a weaker draft verdict:
+  // premium is the sole standard (the publish route stamps it on save), and
+  // the full hardened gate is what publish will enforce — so the editor
+  // shows the same named blocking reasons instead of a green light that
+  // publish then contradicts.
+  config.meta = { ...config.meta, designQuality: 'premium' };
+  return NextResponse.json(await runPublishQa(config, { websiteId, ownerUserId: site.user_id || undefined }));
 }

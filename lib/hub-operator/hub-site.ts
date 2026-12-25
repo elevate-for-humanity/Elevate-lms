@@ -4,6 +4,7 @@ import { buildDefaultSiteConfig, mergeSiteConfig } from '@/lib/tenant/default-si
 import { provisionTrialWebsite } from '@/lib/tenant/provision-trial-website';
 import { loadPublishedWebsiteSnapshot } from '@/lib/tenant/published-website-snapshot';
 import { validateSiteConfig } from '@/lib/tenant/site-validation';
+import { validatePublishQuality } from '@/lib/website-builder/publish-qa';
 import { loadVerifiedWebsiteClaims } from '@/lib/tenant/website-claims';
 import { tenantPublicSiteUrl } from '@/lib/tenant/public-site-url';
 import { HUB } from '@/lib/prestige-elevation/hub';
@@ -369,6 +370,10 @@ export function buildHubSiteConfig(input: { operatorEmail?: string | null; opera
       designQuality: 'premium',
       requiresContentReview: false,
       hubSite: true,
+      // The hub IS Prestige Elevation: its own partner-library photography
+      // is declared here so publish QA can tell owned partner imagery from
+      // another business's photos.
+      partnerSlug: 'prestige-elevation',
     },
   });
 }
@@ -479,6 +484,12 @@ export async function provisionHubSite(
   const validation = validateSiteConfig(config, { forPublication: true });
   if (!validation.valid) {
     throw new Error(`The hub website failed pre-publish validation: ${validation.errors.map((issue) => issue.message).join(' ')}`);
+  }
+  // The operator's own site is held to the same hardened publish QA as any
+  // builder site (asset ownership, imagery, design rules).
+  const quality = validatePublishQuality(config, { websiteId: provisioned.websiteId });
+  if (quality.length) {
+    throw new Error(`The hub website failed publish QA: ${quality.map((issue) => issue.message).join(' ')}`);
   }
   config.claims = await loadVerifiedWebsiteClaims(db, provisioned.websiteId);
 

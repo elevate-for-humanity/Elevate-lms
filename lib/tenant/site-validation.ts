@@ -234,7 +234,15 @@ function scanPremiumPublication(config: TenantSiteConfig, issues: SiteValidation
     for (const section of sections) {
       if (text(section.content.imageBrief) && !text(section.content.image)) issues.push({ severity: 'error', code: 'premium_unresolved_image', message: 'Resolve the approved image for this section before publishing.', page: page.slug, sectionId: section.id });
       const sectionImages = [text(section.content.image), text(section.content.backdropImage), ...(Array.isArray(section.content.items) ? section.content.items.map(item => item && typeof item === 'object' ? text((item as Record<string, unknown>).image) : '') : [])];
-      if (sectionImages.some(url => url.includes('/images/partners/'))) issues.push({ severity: 'error', code: 'cross_tenant_partner_image', message: 'Partner photos belong to that partner\u2019s own pages and cannot be published on this site. Use this site\u2019s own approved images.', page: page.slug, sectionId: section.id });
+      // A site that IS the partner (declared in meta.partnerSlug -- e.g. the
+      // Prestige Elevation Hub publishing its own partner-library photos)
+      // publishes its own imagery; every other partner's photos are blocked.
+      const declaredPartner = text(config.meta?.partnerSlug).toLowerCase();
+      const foreignPartnerImage = sectionImages.some(url => {
+        const partner = url.match(/\/images\/partners\/([^/]+)(?:\/|$)/);
+        return partner ? partner[1].toLowerCase() !== declaredPartner : url.includes('/images/partners/');
+      });
+      if (foreignPartnerImage) issues.push({ severity: 'error', code: 'cross_tenant_partner_image', message: 'Partner photos belong to that partner\u2019s own pages and cannot be published on this site. Use this site\u2019s own approved images.', page: page.slug, sectionId: section.id });
     }
   }
 }

@@ -9,6 +9,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { buildDefaultSiteConfig, mergeSiteConfig } from '@/lib/tenant/default-site-config';
 import { bridgeLegacyPatchIntoComposition } from '@/lib/tenant/legacy-composition-bridge';
 import { validateSiteConfig, validateHeroBackdropFields } from '@/lib/tenant/site-validation';
+import { runPublishQa } from '@/lib/website-builder/publish-qa';
 import { isReservedTenantSubdomain } from '@/lib/tenant/middleware-tenant-routing';
 import type { TenantSiteConfig } from '@/lib/tenant/site-types';
 import { getWebsiteBuilderAccess } from '@/lib/apps/website-builder-access';
@@ -83,6 +84,12 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   // editor save upgrades any pre-gate simple-build site instead of
   // preserving the simple build.
   merged.meta = { ...merged.meta, designQuality: 'premium' };
+  // Branding that arrives in the save payload was set deliberately in the
+  // editor; record the choice so publish QA can tell a chosen palette from
+  // the un-chosen scaffold defaults it blocks.
+  if (configPatch.branding && typeof configPatch.branding === 'object') {
+    merged.meta = { ...merged.meta, brandingExplicit: true };
+  }
 
   // Verification state is server authority. Never trust claims embedded in a
   // browser-supplied site_config, even when the rest of the draft is editable.
@@ -107,7 +114,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
   }
 
-  let validation = validateSiteConfig(merged, { forPublication: body.publish === true });
+  // Publishing runs the full hardened QA (owner order, Dec 25, 2026):
+  // structural validation, asset-ownership/imagery/design rules, and
+  // rendered-size sanity. A failure blocks the publish with the named
+  // reasons; drafts remain saveable without it.
+  let validation = body.publish === true
+    ? await runPublishQa(merged, { websiteId, ownerUserId: site.user_id || undefined })
+    : validateSiteConfig(merged);
   if (body.publish === true) {
     const target = requestedSubdomain !== undefined ? requestedSubdomain : site.subdomain;
     if (!target) return NextResponse.json({ error: 'Choose a valid subdomain before publishing' }, { status: 400 });

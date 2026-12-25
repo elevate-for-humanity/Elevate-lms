@@ -19,15 +19,33 @@ export const OWNED_MODEL_ENV_KEYS=['ELEVATE_LLM_URL','ELEVATE_LLM_CPU_URL','ELEV
 const OWNED_MODEL_TOKEN_SECRET='elevate-owned-llm-token';
 const IDENTITY_RE=/^[a-z0-9-]+@elegant-racer-299721\.iam\.gserviceaccount\.com$/;
 
+// The owned model runs on two services: the CPU service
+// (elevate-owned-cpu-llm, us-east1) and the GPU service
+// (elevate-owned-llm, us-central1). The tier a consumer is stamped
+// with follows the service its base URL actually names — the GPU
+// deploy (deploy-owned-llm.mjs) binds consumers through this same
+// configurator, and a CPU-only host check made that step fail for
+// every consumer, silently (naming audit, Dec 25, 2026).
+export function ownedModelTarget(base) {
+ if(/^https:\/\/elevate-owned-cpu-llm-[a-z0-9.-]+\.run\.app$/.test(base??''))
+  return {service:CPU_SERVICE,region:CPU_REGION,tier:'cpu'};
+ if(/^https:\/\/elevate-owned-llm-[a-z0-9.-]+\.run\.app$/.test(base??''))
+  return {service:'elevate-owned-llm',region:'us-central1',tier:'gpu'};
+ return null;
+}
+
 export function prepareOwnedModelConfiguration(config,component,base,token) {
- if(!/^https:\/\/elevate-owned-cpu-llm-[a-z0-9.-]+\.run\.app$/.test(base??''))fail('ENDPOINT_UNVERIFIED');
+ const target=ownedModelTarget(base);
+ if(!target)fail('ENDPOINT_UNVERIFIED');
  if(typeof token!=='string'||token.length<24)fail('APPLICATION_SECRET_REQUIRED');
- return validateConfig({...config,runtimeEnvironment:{...config.runtimeEnvironment,
-  ELEVATE_LLM_URL:base,ELEVATE_LLM_CPU_URL:base,ELEVATE_LLM_SECRET:token,ELEVATE_LLM_CPU_SECRET:token,
-  ELEVATE_LLM_GOOGLE_IAM:'true',PARIS_INFERENCE_TIER:'cpu',PARIS_GPU_ENABLED:'false',
+ const shared={ELEVATE_LLM_URL:base,ELEVATE_LLM_SECRET:token,
+  ELEVATE_LLM_GOOGLE_IAM:'true',
   AI_PROVIDER:'elevate',AI_PROVIDER_ORDER:'elevate',ELEVATE_LLM_TIMEOUT_MS:'270000',ELEVATE_LLM_CONTEXT_TOKENS:'8192',
-  OWNED_MODEL_RUNTIME_CONFIG_PROVIDER:'google-secret-manager',
- }},component);
+  OWNED_MODEL_RUNTIME_CONFIG_PROVIDER:'google-secret-manager'};
+ const tiered=target.tier==='gpu'
+  ?{ELEVATE_LLM_GPU_URL:base,ELEVATE_LLM_GPU_SECRET:token,PARIS_INFERENCE_TIER:'gpu',PARIS_GPU_ENABLED:'true'}
+  :{ELEVATE_LLM_CPU_URL:base,ELEVATE_LLM_CPU_SECRET:token,PARIS_INFERENCE_TIER:'cpu',PARIS_GPU_ENABLED:'false'};
+ return validateConfig({...config,runtimeEnvironment:{...config.runtimeEnvironment,...shared,...tiered}},component);
 }
 
 export function prepareAdminCpuConfiguration(config,base,token) {
@@ -44,6 +62,7 @@ function ensureOwnedModelSecretReader(run,member) {
  *  Best-effort per consumer: a grant that needs a project owner is reported,
  *  never allowed to abort the already-verified admin activation. */
 export async function configureOwnedModelConsumers({base,token,run=google,components=OWNED_MODEL_CONSUMERS,region='us-central1',grantInvoker=true,routedToLatest=true}={}) {
+ const target=ownedModelTarget(base);
  const results=[];
  for(const component of components) {
   const service=`elevate-${component}-migration`;
@@ -59,14 +78,15 @@ export async function configureOwnedModelConsumers({base,token,run=google,compon
    const identity=describe.spec?.template?.spec?.serviceAccountName;
    if(!IDENTITY_RE.test(identity??'')){results.push({component,service,configured:false,code:'CONSUMER_IDENTITY_UNVERIFIED'});continue;}
    ensureOwnedModelSecretReader(run,`serviceAccount:${identity}`);
+   const envKeys=[...OWNED_MODEL_ENV_KEYS,'ELEVATE_LLM_GPU_URL'].filter(key=>next.runtimeEnvironment[key]!==undefined);
    run(['run','services','update',service,'--project',PROJECT,'--region',region,
-    '--update-env-vars='+OWNED_MODEL_ENV_KEYS.map(key=>key+'='+next.runtimeEnvironment[key]).join(','),
-    '--remove-env-vars=ELEVATE_LLM_SECRET,ELEVATE_LLM_CPU_SECRET',
-    '--update-secrets=ELEVATE_LLM_SECRET='+OWNED_MODEL_TOKEN_SECRET+':latest,ELEVATE_LLM_CPU_SECRET='+OWNED_MODEL_TOKEN_SECRET+':latest','--quiet']);
+    '--update-env-vars='+envKeys.map(key=>key+'='+next.runtimeEnvironment[key]).join(','),
+    '--remove-env-vars=ELEVATE_LLM_SECRET,ELEVATE_LLM_CPU_SECRET,ELEVATE_LLM_GPU_SECRET',
+    '--update-secrets=ELEVATE_LLM_SECRET='+OWNED_MODEL_TOKEN_SECRET+':latest,ELEVATE_LLM_CPU_SECRET='+OWNED_MODEL_TOKEN_SECRET+':latest,ELEVATE_LLM_GPU_SECRET='+OWNED_MODEL_TOKEN_SECRET+':latest','--quiet']);
    let invokerGranted=false;
-   if(grantInvoker) {
+   if(grantInvoker&&target) {
     try {
-     run(['run','services','add-iam-policy-binding',CPU_SERVICE,'--project',PROJECT,'--region',CPU_REGION,`--member=serviceAccount:${identity}`,'--role=roles/run.invoker','--condition=None','--quiet']);
+     run(['run','services','add-iam-policy-binding',target.service,'--project',PROJECT,'--region',target.region,`--member=serviceAccount:${identity}`,'--role=roles/run.invoker','--condition=None','--quiet']);
      invokerGranted=true;
     } catch(error) { invokerGranted=false; }
    }

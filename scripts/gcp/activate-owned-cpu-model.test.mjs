@@ -135,9 +135,22 @@ test('every consumer surface receives the same owned-model connection as admin',
   const envVar=update.args.find(a=>a.startsWith('--update-env-vars='));
   assert.match(envVar,/AI_PROVIDER=elevate/);
   assert.match(envVar,/ELEVATE_LLM_CPU_URL=/);
-  assert.ok(update.args.includes('--remove-env-vars=ELEVATE_LLM_SECRET,ELEVATE_LLM_CPU_SECRET'));
+  assert.ok(update.args.includes('--remove-env-vars=ELEVATE_LLM_SECRET,ELEVATE_LLM_CPU_SECRET,ELEVATE_LLM_GPU_SECRET'));
   assert.ok(update.args.some(a=>a.startsWith('--update-secrets=ELEVATE_LLM_SECRET=elevate-owned-llm-token:latest')));
  }
+});
+
+test('the GPU service base prepares a GPU-tier consumer configuration',()=>{
+ const gpuBase='https://elevate-owned-llm-abc123-uc.a.run.app';
+ const token='t'.repeat(32);
+ const cfg=component=>({version:1,component,runtimeEnvironment:{KEEP:'1'},volumes:[],runtimeFiles:{}});
+ const next=prepareOwnedModelConfiguration(cfg('lms'),'lms',gpuBase,token);
+ assert.equal(next.runtimeEnvironment.PARIS_INFERENCE_TIER,'gpu');
+ assert.equal(next.runtimeEnvironment.PARIS_GPU_ENABLED,'true');
+ assert.equal(next.runtimeEnvironment.ELEVATE_LLM_GPU_URL,gpuBase);
+ assert.equal(next.runtimeEnvironment.ELEVATE_LLM_URL,gpuBase);
+ assert.equal(next.runtimeEnvironment.ELEVATE_LLM_CPU_URL,undefined);
+ assert.throws(()=>prepareOwnedModelConfiguration(cfg('lms'),'lms','https://example.run.app',token),/ENDPOINT_UNVERIFIED/);
 });
 
 test('a consumer without a verified identity is reported, never silently misconfigured',async()=>{

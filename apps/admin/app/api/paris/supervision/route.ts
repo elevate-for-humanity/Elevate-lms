@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
   // Aggregate repair counts so a silent stall is visible without reading rows:
   // queued work with zero verified is the signature of the deadlock that went
   // unnoticed for days.
-  const REPAIR_STATUSES = ['queued','dispatched','patching','validating','deploying','verifying','verified','blocked'];
+  const REPAIR_STATUSES = ['queued','dispatched','patching','validating','deploying','verifying','verified','blocked','failed'];
   const repairCounts = await Promise.all(
     REPAIR_STATUSES.map(countRepairs),
   );

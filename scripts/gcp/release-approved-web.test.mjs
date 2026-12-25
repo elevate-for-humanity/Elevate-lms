@@ -19,7 +19,7 @@ test('every course image input reaches the same unfiltered exact-main CI control
 });
 function releaseJobFixture({acceptance=true, deploy=true}={}) {
   const names=['Deploy and verify Admin on Google', 'deploy / deploy (lms)',
-    'Deploy and verify Marketing on Google', 'Deploy and verify Store on Google','admission','build','deploy','dispatch'];
+    'Deploy and verify Marketing on Google', 'Deploy and verify Store on Google','admission','authoring-access','build','deploy'];
   return [
     ...names.map(name => ({name,status:'completed',conclusion:deploy?'success':'skipped',steps:name==='deploy'?[{name:'Verify all five deployed worker image digests and runtime identities',status:'completed',conclusion:deploy?'success':'skipped'}]:undefined})),
     {name:'acceptance',status:'completed',conclusion:acceptance?'success':'skipped'},

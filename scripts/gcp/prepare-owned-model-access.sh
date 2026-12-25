@@ -23,7 +23,8 @@ for MEMBER in "serviceAccount:$IDENTITY" "serviceAccount:$ADMIN_IDENTITY"; do
   gcloud secrets add-iam-policy-binding "$SECRET" --project="$PROJECT" --member="$MEMBER" --role=roles/secretmanager.secretAccessor --condition=None --quiet >/dev/null
 done
 # The deployer already deploys Cloud Run services. Permit policy changes only
-# on this model service so its existing bearer-authenticated API is reachable.
+# on the owned model services (GPU and CPU) so their existing
+# bearer-authenticated APIs are reachable.
 gcloud projects add-iam-policy-binding "$PROJECT" --member="$DEPLOY" --role=roles/run.admin \
-  --condition="expression=resource.name.endsWith('/services/elevate-owned-llm'),title=owned-model-service-only" --quiet >/dev/null
+  --condition="expression=resource.name.endsWith('/services/elevate-owned-llm') || resource.name.endsWith('/services/elevate-owned-cpu-llm'),title=owned-model-services-only" --quiet >/dev/null
 printf 'Dedicated model identity and token access prepared. No GPU compute allocated.\n'

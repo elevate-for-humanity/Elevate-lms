@@ -23,16 +23,14 @@ export default function InvictaDeleteAccountPage() {
       <div className="max-w-4xl mx-auto px-4">
         <div className="bg-white rounded-xl shadow-sm p-8 md:p-12">
           <div className="mb-5 flex items-center gap-4">
-            <span className="inline-flex rounded-xl bg-black p-1.5">
-              <Image
-                src="/images/invicta/phoenix-mark.png"
-                alt="Invicta — the golden phoenix"
-                width={793}
-                height={892}
-                className="h-12 w-auto"
-              />
-            </span>
-            <div className="inline-block px-3 py-1 bg-black text-amber-400 text-sm font-bold uppercase tracking-widest rounded-full">
+            <Image
+              src="/images/invicta/invicta-logo-full.jpg"
+              alt="Invicta — the golden phoenix above the name Invicta written in flames"
+              width={1024}
+              height={1024}
+              className="h-12 w-12 rounded-xl object-cover ring-1 ring-amber-500/40"
+            />
+            <div className="inline-block px-3 py-1 bg-amber-100 text-amber-800 text-sm font-bold uppercase tracking-widest rounded-full">
               Invicta
             </div>
           </div>

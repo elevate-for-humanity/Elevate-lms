@@ -9,7 +9,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { buildDefaultSiteConfig, mergeSiteConfig } from '@/lib/tenant/default-site-config';
 import { bridgeLegacyPatchIntoComposition } from '@/lib/tenant/legacy-composition-bridge';
 import { validateSiteConfig, validateHeroBackdropFields } from '@/lib/tenant/site-validation';
-import { findCrossTenantAssets, runPublishQa } from '@/lib/website-builder/publish-qa';
+import { findCrossTenantAssets, runPublishQa, type PublishQaResult } from '@/lib/website-builder/publish-qa';
 import { correctLeakedPictures } from '@/lib/website-builder/asset-engine/correction';
 import { isReservedTenantSubdomain } from '@/lib/tenant/middleware-tenant-routing';
 import type { TenantSiteConfig } from '@/lib/tenant/site-types';
@@ -138,11 +138,18 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   // Publishing runs the full hardened QA (owner order, Dec 25, 2026):
   // structural validation, asset-ownership/imagery/design rules, and
-  // rendered-size sanity. A failure blocks the publish with the named
-  // reasons; drafts remain saveable without it.
+  // rendered-size sanity. Picture defects are auto-corrected by the
+  // gate on a working copy (owner correction, Dec 25, 2026 — pictures
+  // are cured, never blocked), and the corrected config is what gets
+  // saved and published, with the corrections returned to the caller
+  // and recorded on the config's own meta.pictureSubstitutions
+  // ledger. A non-picture failure still blocks the publish with the
+  // named reasons; drafts remain saveable without QA.
   let validation = body.publish === true
     ? await runPublishQa(merged, { websiteId, ownerUserId: site.user_id || undefined })
     : validateSiteConfig(merged);
+  const effectiveConfig = body.publish === true ? ((validation as PublishQaResult).config ?? merged) : merged;
+  const corrections = body.publish === true ? ((validation as PublishQaResult).corrections ?? []) : [];
   if (body.publish === true) {
     const target = requestedSubdomain !== undefined ? requestedSubdomain : site.subdomain;
     if (!target) return NextResponse.json({ error: 'Choose a valid subdomain before publishing' }, { status: 400 });
@@ -161,7 +168,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     p_expected_updated_at: site.updated_at,
     p_site_name: siteName,
     p_subdomain: requestedSubdomain !== undefined ? requestedSubdomain : site.subdomain,
-    p_site_config: merged,
+    p_site_config: effectiveConfig,
     p_publish: typeof body.publish === 'boolean' ? body.publish : null,
     p_reason: reason,
   });
@@ -176,7 +183,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   validation = validateSiteConfig(saved.site_config as TenantSiteConfig);
   const published = saved.is_published ? await loadPublishedWebsiteSnapshot(admin, { websiteId }) : null;
   const publicUrl = published ? `/sites/${published.subdomain}` : null;
-  return NextResponse.json({ website: saved, publicUrl, validation, backupRevisionId });
+  return NextResponse.json({ website: saved, publicUrl, validation, backupRevisionId, corrections });
 }
 
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ websiteId: string }> }) {

@@ -40,9 +40,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ web
   const config = site.site_config && typeof site.site_config === 'object' ? mergeSiteConfig(base, site.site_config as Partial<TenantSiteConfig>) : base;
   // The QA endpoint reports the publish verdict, not a weaker draft verdict:
   // premium is the sole standard (the publish route stamps it on save), and
-  // the full hardened gate is what publish will enforce — so the editor
-  // shows the same named blocking reasons instead of a green light that
-  // publish then contradicts.
+  // the full hardened gate is what publish will do — picture cures included
+  // (owner correction, Dec 25, 2026) — so the editor shows the same verdict
+  // and the same correction records instead of a green light that publish
+  // then contradicts. The cured working copy itself is not returned here:
+  // nothing is saved from this endpoint; the corrections list is the record
+  // of what publish will apply.
   config.meta = { ...config.meta, designQuality: 'premium' };
-  return NextResponse.json(await runPublishQa(config, { websiteId, ownerUserId: site.user_id || undefined }));
+  const { config: _curedConfig, ...verdict } = await runPublishQa(config, { websiteId, ownerUserId: site.user_id || undefined });
+  return NextResponse.json(verdict);
 }

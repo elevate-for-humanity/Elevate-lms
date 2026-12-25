@@ -2,6 +2,8 @@ import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import type { TenantSiteConfig, TenantSitePage, TenantSiteSection } from '@/lib/tenant/site-types';
 import { validateSiteConfig, type SiteValidationIssue, type SiteValidationResult } from '@/lib/tenant/site-validation';
 import { validateAssetEngineProvenance } from '@/lib/website-builder/asset-engine/gate';
+import { readWebsiteDesign, WEBSITE_TEMPLATES } from './design-choices';
+import { PLATFORM_BRAND_CARD } from './asset-engine/platform-library';
 
 /**
  * Publish QA hardening (owner order, Dec 25, 2026).
@@ -39,6 +41,30 @@ import { validateAssetEngineProvenance } from '@/lib/website-builder/asset-engin
  *   hero pool) is generic atmosphere only. It never appears in team or
  *   about sections, and never with copy that presents its people as the
  *   business's own students, team, or work.
+ *
+ * Auto-correction (owner correction, Dec 25, 2026 — "Don't block
+ * pictures, I didn't want that. Just leaked pictures."): the gate's
+ * PICTURE rules no longer block a publish. runPublishQa first runs
+ * curePublishPictures over a working copy — a leaked picture (another
+ * website's upload, another business's partner photo, a hotlink) is
+ * removed and substituted with the site's own picture or, for the
+ * share image, the platform brand card; a missing hero/share picture
+ * is filled from the site's own assets or the brand card; stock
+ * presented as the business's own people is replaced with owned
+ * imagery or the slot is dropped — then QA judges the corrected
+ * build, and every cure is logged as a correction record (returned to
+ * the caller and appended to meta.pictureSubstitutions on the saved
+ * config). A picture issue the cure cannot resolve is still never a
+ * block: it is converted to a "noted" correction so the publish
+ * proceeds and the follow-up is on the record. The two provenance
+ * rules cure when they honestly can — the scaffold palette is
+ * restored from the site's recorded design choice, and a portrait in
+ * a wide frame gets the designed portrait treatment declared — and
+ * keep their named block only when no honest automatic fix exists.
+ * Non-picture rules (design clutter, structure, proportions) are
+ * unchanged. Selection-time ownership (findCrossTenantAssets /
+ * checkAssetSelectable) is prevention and also unchanged: the picker
+ * never offers another tenant's assets in the first place.
  */
 
 export type PublishQaContext = {
@@ -285,6 +311,14 @@ const SCAFFOLD_PALETTE = {
   backgroundColor: '#ecf0f1',
 } as const;
 
+/**
+ * Copy that presents pictured people as the business's own — used by the
+ * stock quarantine in validatePublishQuality and by the picture cure,
+ * which must never substitute or promote a stock photo into a slot
+ * whose words claim its people as the business's own.
+ */
+const OWN_PEOPLE_CLAIM = /\bour\b[^.!?]{0,40}\b(?:students?|graduates?|apprentices?|team|staff|instructors?|trainers?|barbers?|stylists?|estheticians?|nurses?|chefs?|mechanics?|technicians?|crew|members?)\b|\bmeet (?:our|the)\b|\bstudents? (?:at|of)\b/i;
+
 function flattenStrings(value: unknown, out: string[] = []): string[] {
   if (typeof value === 'string') out.push(value);
   else if (Array.isArray(value)) value.forEach((item) => flattenStrings(item, out));
@@ -371,7 +405,6 @@ export function validatePublishQuality(config: TenantSiteConfig, context: Publis
   // presented — by caption, alt text, or the generator's brief — as the
   // business's own students, team, or work. Team placements are handled in
   // the ownership loop above (stock_in_team_section).
-  const OWN_PEOPLE_CLAIM = /\bour\b[^.!?]{0,40}\b(?:students?|graduates?|apprentices?|team|staff|instructors?|trainers?|barbers?|stylists?|estheticians?|nurses?|chefs?|mechanics?|technicians?|crew|members?)\b|\bmeet (?:our|the)\b|\bstudents? (?:at|of)\b/i;
   for (const ref of refs) {
     if (!isStockPoolImage(ref.url) || ref.placement === 'team') continue;
     const where = { page: ref.page, sectionId: ref.sectionId };
@@ -429,10 +462,10 @@ export function validatePublishQuality(config: TenantSiteConfig, context: Publis
     for (const section of page.sections || []) {
       if (section.visible === false || section.type !== 'gallery') continue;
       const rendered = itemsOf(section).filter((item) => text(item.image)).length;
-      if (rendered < 2) {
+      if (rendered < 1) {
         issues.push({
           severity: 'error', code: 'gallery_without_images', page: page.slug, sectionId: section.id,
-          message: 'This gallery would publish as an empty grid. Give it at least two photos, or remove the gallery section.',
+          message: 'This gallery would publish as an empty grid. Give it at least one photo, or remove the gallery section.',
         });
       }
     }
@@ -513,6 +546,11 @@ export function validatePublishQuality(config: TenantSiteConfig, context: Publis
   // --- Portraits in wide editorial frames (declared intent) ---------------
   for (const ref of refs) {
     if (!['hero', 'backdrop', 'split', 'image', 'gallery', 'cta'].includes(ref.placement)) continue;
+    // A declared imageFit is the designed portrait treatment for the
+    // frame (the same marker validatePublishDimensions honors): the
+    // placement was chosen, not stumbled into, so it is not this defect.
+    const section = (config.pages || []).find((page) => page.slug === ref.page)?.sections.find((candidate) => candidate.id === ref.sectionId);
+    if (typeof section?.settings?.imageFit === 'string' && text(section.settings.imageFit) !== '') continue;
     const declared = `${ref.brief || ''} ${ref.alt || ''}`;
     if (/\b(?:headshot|portrait|selfie)\b/i.test(declared)) {
       issues.push({
@@ -683,36 +721,494 @@ export async function validatePublishDimensions(
 }
 
 /**
- * The full publish gate: structural validation + publish quality +
- * rendered-size sanity, as one verdict in the shape the builder already
- * returns. Used by the publish route and the editor's QA endpoint so what
- * the user sees in the editor is exactly what publish will enforce.
+ * One auto-correction applied by the publish gate. The shape extends the
+ * asset engine's PictureSubstitution ledger entry with the gate rule
+ * that fired, so a site's meta.pictureSubstitutions reads as one record
+ * of cures whichever path applied them. `noted` entries are returned to
+ * the caller only (never written to the ledger): the issue is on the
+ * record, and the publish proceeded anyway.
+ */
+export type PublishCorrection = {
+  code: string;
+  page?: string;
+  sectionId?: string;
+  placement: string;
+  /** The picture that was there ('' when the slot was empty). */
+  from: string;
+  /** The picture that is there now ('' when the slot was cleared). */
+  to: string;
+  action: 'substituted' | 'cleared' | 'filled' | 'noted';
+  reason: string;
+  at: string;
+};
+
+/**
+ * The gate's picture rules. After the cure, a residual issue carrying
+ * one of these codes is converted to a noted correction instead of an
+ * error — a publish is never blocked over a picture. (The branding and
+ * portrait-treatment rules are cured separately, inside
+ * curePublishPictures, and keep their named block when no honest
+ * automatic fix exists; design, structural, and dimension rules are
+ * not picture rules and are untouched.)
+ */
+const PICTURE_RULE_CODES: ReadonlySet<string> = new Set([
+  'cross_tenant_asset', 'partner_image_not_owned', 'cross_tenant_partner_image',
+  'external_image_host', 'team_image_not_owned', 'logo_image_not_owned',
+  'stock_in_team_section', 'stock_on_about_page', 'stock_presented_as_own_people',
+  'premium_missing_hero_image', 'premium_missing_image', 'premium_unresolved_image',
+  'premium_pages_without_images', 'gallery_without_images', 'duplicate_image_on_page',
+]);
+
+type ImageSlot = Omit<SiteImageRef, 'url'> & { get: () => string; set: (url: string) => void };
+
+/**
+ * Every image-bearing field the public renderer reads, with a setter —
+ * the mutable mirror of collectSiteImages (same placements, same
+ * traversal, plus the empty slots the cure may fill).
+ */
+function collectImageSlots(config: TenantSiteConfig): ImageSlot[] {
+  const slots: ImageSlot[] = [];
+  const push = (slot: ImageSlot) => slots.push(slot);
+
+  push({
+    placement: 'logo', get: () => text(config.branding?.logoImage),
+    set: (url) => { if (config.branding) config.branding.logoImage = url; },
+  });
+  push({
+    placement: 'share', alt: text(config.homepage?.heroImageAlt), get: () => text(config.homepage?.heroImage),
+    set: (url) => { if (config.homepage) config.homepage.heroImage = url; },
+  });
+  for (const product of config.products || []) {
+    push({ placement: 'product', alt: text(product.imageAlt), get: () => text(product.image), set: (url) => { product.image = url; } });
+  }
+  for (const program of config.programs || []) {
+    push({ placement: 'program', get: () => text(program.image), set: (url) => { program.image = url; } });
+  }
+
+  for (const page of config.pages || []) {
+    for (const section of page.sections || []) {
+      if (section.visible === false || !section.content) continue;
+      const content = section.content as Record<string, unknown>;
+      const at = { page: page.slug, sectionId: section.id };
+      const brief = text(content.imageBrief);
+      const alt = text(content.imageAlt) || text(content.alt);
+      const caption = text(content.imageCaption) || text(content.caption);
+      const itemSlot = (item: Record<string, unknown>, placement: SiteImagePlacement) => push({
+        ...at, placement,
+        alt: text(item.imageAlt) || text(item.alt),
+        caption: text(item.caption) || text(item.imageCaption),
+        get: () => text(item.image), set: (url) => { item.image = url; },
+      });
+      const rawItems = Array.isArray(content.items) ? content.items.filter((item) => item && typeof item === 'object') as Array<Record<string, unknown>> : [];
+      if (section.type === 'hero') {
+        push({ ...at, placement: 'hero', brief, alt, caption, get: () => text(content.image), set: (url) => { content.image = url; } });
+        push({ ...at, placement: 'backdrop', brief, alt, caption, get: () => text(content.backdropImage), set: (url) => { content.backdropImage = url; } });
+      } else if (section.type === 'rich_text') {
+        push({ ...at, placement: section.settings?.layout === 'split' ? 'split' : 'image', brief, alt, caption, get: () => text(content.image), set: (url) => { content.image = url; } });
+      } else if (section.type === 'cta') {
+        push({ ...at, placement: 'cta', brief, alt, caption, get: () => text(content.image), set: (url) => { content.image = url; } });
+      } else if (section.type === 'image') {
+        push({ ...at, placement: 'image', brief, alt, caption, get: () => text(content.image), set: (url) => { content.image = url; } });
+      } else if (section.type === 'gallery') {
+        for (const item of rawItems) itemSlot(item, 'gallery');
+      } else if (section.type === 'team') {
+        for (const item of rawItems) itemSlot(item, 'team');
+      } else if (section.type === 'features' || section.type === 'services' || section.type === 'pricing') {
+        for (const item of rawItems) itemSlot(item, 'card');
+      } else if (section.type === 'products') {
+        for (const item of rawItems) itemSlot(item, 'product');
+      }
+    }
+  }
+  return slots;
+}
+
+/**
+ * The picture cure: detect → fix → log, in place, on the config it is
+ * given (runPublishQa passes a working copy; the input a caller hands
+ * in is never mutated by the gate itself). Returns the correction
+ * records; the same records are appended to the config's
+ * meta.pictureSubstitutions ledger, so the saved site carries its own
+ * cure history.
+ */
+export function curePublishPictures(config: TenantSiteConfig, context: PublishQaContext = {}): PublishCorrection[] {
+  if (!isBuilderStandard(config)) return [];
+  const corrections: PublishCorrection[] = [];
+  const at = new Date().toISOString();
+  const record = (entry: Omit<PublishCorrection, 'at'>) => { corrections.push({ ...entry, at }); };
+  const declaredPartner = text(config.meta?.partnerSlug).toLowerCase();
+
+  const isForeignAsset = (url: string) => {
+    const source = classifyImageSource(url);
+    if (source.kind !== 'site-asset') return false;
+    const wrongSite = Boolean(context.websiteId) && source.websiteId !== context.websiteId;
+    const wrongOwner = Boolean(context.ownerUserId) && source.userId !== context.ownerUserId;
+    return wrongSite || wrongOwner;
+  };
+  const isOwnUpload = (url: string) => classifyImageSource(url).kind === 'site-asset' && !isForeignAsset(url);
+  /** The site's own usable pictures, in config order: its uploads and
+   * the platform-library imagery it already carries (never stock-pool
+   * photography, never another business's pictures). */
+  const ownPool = () => {
+    const seen = new Set<string>();
+    const pool: string[] = [];
+    for (const ref of collectSiteImages(config)) {
+      const source = classifyImageSource(ref.url);
+      const usable = source.kind === 'site-asset'
+        ? !isForeignAsset(ref.url)
+        : (source.kind === 'platform' || source.kind === 'relative') && !isStockPoolImage(ref.url);
+      if (usable && !seen.has(ref.url)) { seen.add(ref.url); pool.push(ref.url); }
+    }
+    return pool;
+  };
+  const keyOf = (url: string) => url.split('?')[0].split('#')[0];
+  /** An own picture not already rendered on this page (so a cure never
+   * creates a duplicate), or '' when the site has none to spare. */
+  const pickOwn = (page: string | undefined, uploadsOnly = false) => {
+    const used = new Set(collectSiteImages(config).filter((ref) => ref.page === page).map((ref) => keyOf(ref.url)));
+    return ownPool().filter((url) => !uploadsOnly || isOwnUpload(url)).find((url) => !used.has(keyOf(url))) || '';
+  };
+  const substitute = (slot: ImageSlot, code: string, reason: string, uploadsOnly = false) => {
+    const from = slot.get();
+    const to = pickOwn(slot.page, uploadsOnly) || (slot.placement === 'share' ? PLATFORM_BRAND_CARD : '');
+    slot.set(to);
+    record({
+      code, page: slot.page, sectionId: slot.sectionId, placement: slot.placement, from, to,
+      action: to ? 'substituted' : 'cleared', reason,
+    });
+  };
+
+  // --- Leaked pictures: another site's upload, another business's
+  // partner photo, a hotlink — removed and substituted, never blocked.
+  for (const slot of collectImageSlots(config)) {
+    const url = slot.get();
+    if (!url) continue;
+    const source = classifyImageSource(url);
+    if (slot.placement === 'logo' && (source.kind === 'external' || source.kind === 'partner')) {
+      slot.set('');
+      record({
+        code: 'logo_image_not_owned', page: slot.page, sectionId: slot.sectionId, placement: slot.placement,
+        from: url, to: '', action: 'cleared',
+        reason: 'The logo image was another business’s picture or an outside link. It was cleared — the site publishes with its text logo until its own logo is uploaded.',
+      });
+      continue;
+    }
+    if (isForeignAsset(url)) {
+      substitute(slot, 'cross_tenant_asset', 'This picture was uploaded to a different website — a leaked picture. It was removed and substituted with the site’s own picture.');
+      continue;
+    }
+    if (source.kind === 'partner' && source.slug !== declaredPartner) {
+      substitute(slot, slot.page ? 'cross_tenant_partner_image' : 'partner_image_not_owned', `This picture belongs to a different business (the “${source.slug}” partner library) — a leaked picture. It was removed and substituted with the site’s own picture.`);
+      continue;
+    }
+    if (source.kind === 'external' && EDITORIAL_PLACEMENTS.has(slot.placement)) {
+      substitute(slot, 'external_image_host', 'This picture was hotlinked from outside the platform, so its ownership could not be verified. It was removed and substituted with the site’s own picture.');
+      continue;
+    }
+    if (source.kind === 'inline') {
+      substitute(slot, 'external_image_host', 'This picture was embedded inline rather than stored with the website. It was removed and substituted with the site’s own picture.');
+      continue;
+    }
+  }
+
+  // --- Stock presented as the business's own people: replaced with
+  // owned imagery, or the slot is dropped — the misrepresentation is
+  // never published, and the site is never blocked over it.
+  for (const slot of collectImageSlots(config)) {
+    const url = slot.get();
+    if (!url) continue;
+    if (slot.placement === 'team' && !isOwnUpload(url)) {
+      substitute(slot, isStockPoolImage(url) ? 'stock_in_team_section' : 'team_image_not_owned', 'A named person’s photo must be the site’s own upload. The stand-in was removed and substituted with the site’s own picture, or the slot was left empty — a stranger is never published as a real person.', true);
+      continue;
+    }
+    if (!isStockPoolImage(url)) continue;
+    if (slot.page === '/about' && ['hero', 'backdrop', 'split', 'image', 'gallery', 'card'].includes(slot.placement)) {
+      substitute(slot, 'stock_on_about_page', 'This About-page photo came from the shared stock pool. The About page tells the business’s own story — the stock photo was replaced with the business’s own picture, or the slot was dropped.');
+      continue;
+    }
+    if (EDITORIAL_PLACEMENTS.has(slot.placement)) {
+      const claim = `${slot.alt || ''} ${slot.caption || ''} ${slot.brief || ''}`;
+      if (OWN_PEOPLE_CLAIM.test(claim)) {
+        substitute(slot, 'stock_presented_as_own_people', 'This shared stock photo was captioned as the business’s own people or work. It was replaced with the business’s own picture, or the slot was dropped — stock is never presented as the business’s own students, team, or work.');
+      }
+    }
+  }
+
+  // --- Missing pictures are filled, never blocked: the hero/share
+  // image from the site's own assets (or the platform brand card), and
+  // any section the generator briefed for a picture but left empty.
+  const visiblePages = (config.pages || []).filter((page) => page.showInNavigation !== false);
+  const home = visiblePages.find((page) => page.slug === '/');
+  if (home) {
+    const heroSection = home.sections.find((section) => section.type === 'hero' && section.visible !== false);
+    const heroHasImage = Boolean(
+      text(heroSection?.content?.image) || text(heroSection?.content?.backdropImage) || text(config.homepage?.heroImage),
+    );
+    if (!heroHasImage) {
+      const to = ownPool()[0] || PLATFORM_BRAND_CARD;
+      if (config.homepage) config.homepage.heroImage = to;
+      record({
+        code: 'premium_missing_hero_image', page: '/', placement: 'share', from: '', to, action: 'filled',
+        reason: 'The homepage hero had no picture of its own, so the share image would have fallen back to a platform default that is not this business. It was filled from the site’s own pictures (or the platform brand card) — a publish is never blocked over a missing picture.',
+      });
+    }
+  }
+  for (const page of config.pages || []) {
+    for (const section of page.sections || []) {
+      if (section.visible === false || !section.content) continue;
+      if (!['hero', 'rich_text', 'cta', 'image'].includes(section.type)) continue;
+      if (!text(section.content.imageBrief) || text(section.content.image)) continue;
+      const to = pickOwn(page.slug);
+      if (!to) continue;
+      section.content.image = to;
+      record({
+        code: 'premium_unresolved_image', page: page.slug, sectionId: section.id,
+        placement: section.type === 'hero' ? 'hero' : section.type === 'cta' ? 'cta' : 'image',
+        from: '', to, action: 'filled',
+        reason: 'This section was briefed for a picture but had none. It was filled from the site’s own pictures.',
+      });
+    }
+  }
+
+  // --- Galleries that would publish as empty grids: the picture the
+  // generator placed on the section is promoted into the gallery, an
+  // own picture pads it, and only a gallery with nothing at all to
+  // show is removed (it rendered nothing, so nothing is lost).
+  for (const page of config.pages || []) {
+    for (const section of [...(page.sections || [])]) {
+      if (section.visible === false || section.type !== 'gallery' || !section.content) continue;
+      const content = section.content as Record<string, unknown>;
+      const rawItems = Array.isArray(content.items) ? [...content.items] : [];
+      const objectItems = rawItems.filter((item) => item && typeof item === 'object') as Array<Record<string, unknown>>;
+      let rendered = objectItems.filter((item) => text(item.image)).length;
+      if (rendered >= 2) continue;
+      if (rendered === 0) {
+        const candidate = text(content.image);
+        const candidateSource = candidate ? classifyImageSource(candidate) : null;
+        const claim = `${text(content.imageAlt)} ${text(content.imageCaption)} ${text(content.imageBrief)}`;
+        const promotable = Boolean(candidate && candidateSource
+          && !isForeignAsset(candidate)
+          && candidateSource.kind !== 'external' && candidateSource.kind !== 'inline'
+          && !(candidateSource.kind === 'partner' && candidateSource.slug !== declaredPartner)
+          && !(isStockPoolImage(candidate) && OWN_PEOPLE_CLAIM.test(claim)));
+        if (promotable) {
+          const promoted: Record<string, unknown> = { image: candidate };
+          if (text(content.imageAlt)) promoted.imageAlt = text(content.imageAlt);
+          if (text(content.imageCaption)) promoted.caption = text(content.imageCaption);
+          content.items = [...rawItems, promoted];
+          rendered = 1;
+          record({
+            code: 'gallery_without_images', page: page.slug, sectionId: section.id, placement: 'gallery',
+            from: '', to: candidate, action: 'filled',
+            reason: 'This gallery would have published as an empty grid — the renderer shows only gallery items, and the picture sat on the section instead. The section’s own picture was promoted into the gallery.',
+          });
+        }
+      }
+      if (rendered === 1) {
+        const pad = pickOwn(page.slug);
+        if (pad) {
+          const current = Array.isArray(content.items) ? [...content.items] : [];
+          content.items = [...current, { image: pad }];
+          record({
+            code: 'gallery_without_images', page: page.slug, sectionId: section.id, placement: 'gallery',
+            from: '', to: pad, action: 'filled',
+            reason: 'This gallery had a single picture. One of the site’s own pictures was added so the gallery publishes as a gallery, not a lone frame.',
+          });
+        }
+      } else if (rendered === 0) {
+        page.sections = (page.sections || []).filter((candidate) => candidate.id !== section.id);
+        record({
+          code: 'gallery_without_images', page: page.slug, sectionId: section.id, placement: 'gallery',
+          from: '', to: '', action: 'cleared',
+          reason: 'This gallery had no picture to show and the site has no own picture to fill it, so the empty section was removed — it rendered nothing, and a publish is never blocked over a picture.',
+        });
+      }
+    }
+  }
+
+  // --- Broadly picture-less generated sites: when most counted pages
+  // are bare (the defect the standing rule names), an empty picture
+  // slot on a bare page is filled from the site's own pictures (or,
+  // for a hero, the brand card). A deliberate text-first page or two
+  // on an otherwise photographed site is an editorial choice — the
+  // cure leaves it exactly as it is, just as the standing rule does.
+  // A bare page with no picture slot at all is noted, not blocked —
+  // no picture is invented for it.
+  if (text(config.meta?.generatedBy)) {
+    const counted = visiblePages.filter((page) => !TEXT_FIRST_PAGE.test(page.slug));
+    const barePages = counted.filter((page) => !collectSiteImages(config).some((ref) => ref.page === page.slug));
+    const broadlyBare = barePages.length > 0 && (counted.length - barePages.length) * 2 < counted.length;
+    for (const page of broadlyBare ? barePages : []) {
+      const heroSection = page.sections.find((section) => section.type === 'hero' && section.visible !== false);
+      const slotSection = heroSection || page.sections.find((section) => section.visible !== false && section.content && ['rich_text', 'cta', 'image'].includes(section.type));
+      if (slotSection && slotSection.content) {
+        const to = ownPool()[0] || PLATFORM_BRAND_CARD;
+        slotSection.content.image = to;
+        record({
+          code: 'premium_pages_without_images', page: page.slug, sectionId: slotSection.id,
+          placement: slotSection.type === 'hero' ? 'hero' : 'image', from: '', to, action: 'filled',
+          reason: 'This page had no photograph. Its picture slot was filled from the site’s own pictures (or the platform brand card) — a generated premium site is photographed throughout, and a publish is never blocked over a picture.',
+        });
+      } else {
+        record({
+          code: 'premium_pages_without_images', page: page.slug, placement: 'image', from: '', to: '', action: 'noted',
+          reason: 'This page has no photograph and no picture slot to fill. It is logged for follow-up — a publish is never blocked over a picture, and no picture was invented for it.',
+        });
+      }
+    }
+  }
+
+  // --- The same picture twice on one page: later placements are
+  // substituted with another own picture, or dropped.
+  const slotsByPage = new Map<string, ImageSlot[]>();
+  for (const slot of collectImageSlots(config)) {
+    if (!slot.page || slot.placement === 'share' || slot.placement === 'logo' || !slot.get()) continue;
+    const list = slotsByPage.get(slot.page) || [];
+    list.push(slot);
+    slotsByPage.set(slot.page, list);
+  }
+  for (const [slug, pageSlots] of slotsByPage) {
+    const seen = new Set<string>();
+    for (const slot of pageSlots) {
+      const key = keyOf(slot.get());
+      if (!seen.has(key)) { seen.add(key); continue; }
+      const from = slot.get();
+      const to = pickOwn(slug);
+      if (to && keyOf(to) !== key) {
+        slot.set(to);
+        seen.add(keyOf(to));
+        record({
+          code: 'duplicate_image_on_page', page: slug, sectionId: slot.sectionId, placement: slot.placement,
+          from, to, action: 'substituted',
+          reason: 'The same picture appeared more than once on this page. The repeated placement was substituted with another of the site’s own pictures.',
+        });
+      } else {
+        slot.set('');
+        record({
+          code: 'duplicate_image_on_page', page: slug, sectionId: slot.sectionId, placement: slot.placement,
+          from, to: '', action: 'cleared',
+          reason: 'The same picture appeared more than once on this page and the site has no other own picture for this placement, so the repeat was dropped.',
+        });
+      }
+    }
+  }
+
+  // --- The un-chosen scaffold palette, cured from the site's own
+  // recorded design choice (the design direction the build was
+  // generated under) — the palette that WAS chosen, restored through
+  // the same mapping the design system itself applies. With no
+  // recorded choice there is nothing honest to restore, and the
+  // standing rule keeps its block.
+  const branding = config.branding || ({} as TenantSiteConfig['branding']);
+  const scaffoldHits = (Object.keys(SCAFFOLD_PALETTE) as Array<keyof typeof SCAFFOLD_PALETTE>)
+    .filter((key) => backgroundValue(branding[key]) === SCAFFOLD_PALETTE[key]).length;
+  const recordedDesign = config.meta?.designPreferences ?? (config.meta?.designDirection ? { template: config.meta.designDirection } : null);
+  if (scaffoldHits >= 3 && config.meta?.brandingExplicit !== true && recordedDesign) {
+    const choices = readWebsiteDesign(recordedDesign);
+    const template = WEBSITE_TEMPLATES.find((entry) => entry.id === choices.template) || WEBSITE_TEMPLATES[0];
+    const [primary, accent, background] = template.colors;
+    config.branding = {
+      ...branding, primaryColor: primary, secondaryColor: accent, accentColor: accent,
+      backgroundColor: background, textColor: '#17251c',
+    };
+    config.meta = { ...(config.meta || {}), brandingExplicit: true };
+    record({
+      code: 'branding_default_palette', placement: 'branding',
+      from: SCAFFOLD_PALETTE.primaryColor, to: primary, action: 'substituted',
+      reason: `The site was still wearing the generic starter palette nobody chose. The palette of its recorded design choice (“${template.name}”) was restored and the choice recorded — the same mapping the design system applies when a design is picked.`,
+    });
+  }
+
+  // --- A declared headshot/portrait in a wide editorial frame gets
+  // the designed portrait treatment declared for its frame (the
+  // imageFit marker the rebuilt sites carry and the dimension rules
+  // already honor), instead of a block.
+  for (const ref of collectSiteImages(config)) {
+    if (!['hero', 'backdrop', 'split', 'image', 'gallery', 'cta'].includes(ref.placement)) continue;
+    const declared = `${ref.brief || ''} ${ref.alt || ''}`;
+    if (!/\b(?:headshot|portrait|selfie)\b/i.test(declared)) continue;
+    const section = (config.pages || []).find((page) => page.slug === ref.page)?.sections.find((candidate) => candidate.id === ref.sectionId);
+    if (!section || !section.settings) continue;
+    if (typeof section.settings.imageFit === 'string' && text(section.settings.imageFit) !== '') continue;
+    section.settings = { ...section.settings, imageFit: 'cover' };
+    record({
+      code: 'headshot_in_editorial_frame', page: ref.page, sectionId: ref.sectionId, placement: ref.placement,
+      from: ref.url, to: ref.url, action: 'filled',
+      reason: 'A headshot/portrait photo sits in a wide editorial frame. The designed portrait treatment (imageFit) was declared for the frame — the same treatment the platform’s rebuilt sites carry — instead of blocking the publish over the picture.',
+    });
+  }
+
+  // The cure is part of the site's own record: the same ledger the
+  // asset engine writes, capped the same way.
+  const logged = corrections.filter((entry) => entry.action !== 'noted');
+  if (logged.length) {
+    const prior = Array.isArray(config.meta?.pictureSubstitutions) ? config.meta.pictureSubstitutions as unknown[] : [];
+    config.meta = { ...(config.meta || {}), pictureSubstitutions: [...prior, ...logged].slice(-100) };
+  }
+  return corrections;
+}
+
+export type PublishQaResult = SiteValidationResult & {
+  /** Every auto-correction the gate applied (or noted) on the way to
+   * the verdict — the record of cures, never a list of blocks. */
+  corrections: PublishCorrection[];
+  /** The corrected config the verdict judges. When publishing, this
+   * is the config that gets saved and published. */
+  config: TenantSiteConfig;
+};
+
+/**
+ * The full publish gate: picture cure first (detect → fix → log),
+ * then structural validation + publish quality + rendered-size
+ * sanity over the corrected build, as one verdict in the shape the
+ * builder already returns. Used by the publish route and the editor's
+ * QA endpoint so what the user sees in the editor is exactly what
+ * publish will do — cures included.
  */
 export async function runPublishQa(
   config: TenantSiteConfig,
   context: PublishQaContext = {},
   options: { probeDimensions?: boolean } = {},
-): Promise<SiteValidationResult> {
-  const base = validateSiteConfig(config, { forPublication: true });
-  const quality = validatePublishQuality(config, context);
+): Promise<PublishQaResult> {
+  const working = structuredClone(config);
+  const corrections = curePublishPictures(working, context);
+  const base = validateSiteConfig(working, { forPublication: true });
+  const quality = validatePublishQuality(working, context);
   // Asset-engine provenance (builder asset engine, Dec 25, 2026): sites
   // the engine built carry its record in meta.assetEngine, and for those
   // sites the gate additionally verifies the build's design provenance —
   // the brand kit still in force and a library layout on every section.
-  // Pictures are NOT gated here (owner correction, Dec 25, 2026: never
-  // block over a picture): a wrong or leaked picture is cured by
-  // substitution, logged, in the save/publish path before QA runs
-  // (asset-engine/correction.ts). Sites without the record are untouched
-  // by these rules.
-  const engine: SiteValidationIssue[] = validateAssetEngineProvenance(config)
+  // These are design-provenance rules, not picture rules; they judge the
+  // corrected build and keep their named verdict. Sites without the
+  // record are untouched by them.
+  const engine: SiteValidationIssue[] = validateAssetEngineProvenance(working)
     .map((issue) => ({ severity: 'error', code: issue.code, page: issue.page, sectionId: issue.sectionId, message: issue.message }));
-  const dimensions = options.probeDimensions === false ? [] : await validatePublishDimensions(config);
-  const errors = [...base.errors, ...quality, ...engine, ...dimensions];
+  const dimensions = options.probeDimensions === false ? [] : await validatePublishDimensions(working);
+  const errors: SiteValidationIssue[] = [];
+  for (const issue of [...base.errors, ...quality, ...dimensions]) {
+    if (PICTURE_RULE_CODES.has(issue.code)) {
+      // The cure runs before QA; a picture issue that still surfaces
+      // here could not be auto-corrected, and a publish is never
+      // blocked over a picture — it is converted to a noted
+      // correction, on the record, and the publish proceeds.
+      corrections.push({
+        code: issue.code, page: issue.page, sectionId: issue.sectionId, placement: 'image',
+        from: '', to: '', action: 'noted',
+        reason: `Publish QA still names this picture issue after auto-correction: ${issue.message} It is logged here for follow-up instead of blocking the publish — a publish is never blocked over a picture (owner correction, Dec 25, 2026).`,
+        at: new Date().toISOString(),
+      });
+      continue;
+    }
+    errors.push(issue);
+  }
+  errors.push(...engine);
   return {
     valid: errors.length === 0,
     errors,
     warnings: base.warnings,
     pageCount: base.pageCount,
     sectionCount: base.sectionCount,
+    corrections,
+    config: working,
   };
 }

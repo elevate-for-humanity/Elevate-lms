@@ -24,6 +24,7 @@ const ADMIN_PATH_PREFIXES = [
 const MARKETING_PATH_PREFIXES = [
   '/apps/website-builder',
   '/apps/course-builder',
+  '/apps/invicta',
   '/apps/sam-gov',
   '/apps/grants',
   '/store/trial',

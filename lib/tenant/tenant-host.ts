@@ -64,8 +64,14 @@ export const TENANT_HOST_CLASS = 'efh-tenant-host';
 
 /**
  * Inline script for the document <head>: classifies the host before first
- * paint so platform chrome can be suppressed by CSS with no flash of the
- * parent brand on a tenant site. Self-contained on purpose (no imports can
- * run that early); it implements the same rules as `isTenantSiteHost`.
+ * paint so platform chrome can be suppressed with no flash of the parent
+ * brand on a tenant site. Self-contained on purpose (no imports can run
+ * that early); it implements the same rules as `isTenantSiteHost`. On a
+ * tenant host it also injects its own <style> node — deliberately NOT
+ * keyed on the <html> class, because hydration may reset <html> attributes
+ * while an imperatively added style node survives — so the suppression
+ * holds continuously until the chrome boundary removes the chrome from
+ * the DOM. Written with single-quoted JS strings only: an escaped quote
+ * here is a parse error that silently kills the whole snippet.
  */
-export const tenantHostBootstrap = `(function(){try{var h=(location.hostname||"").toLowerCase();var R={www:1,app:1,admin:1,lms:1,portal:1,store:1,testing:1,phone:1,mail:1,email:1,webmail:1,smtp:1,api:1,cdn:1,assets:1,static:1,docs:1,status:1,staging:1,dev:1,preview:1,ns1:1,ns2:1,ns3:1,ftp:1,autodiscover:1};var P={\"elevateforhumanity.org\":1,\"www.elevateforhumanity.org\":1,\"app.elevateforhumanity.org\":1,\"admin.elevateforhumanity.org\":1,\"portal.elevateforhumanity.org\":1,\"store.elevateforhumanity.org\":1,\"testing.elevateforhumanity.org\":1,\"supersonicfastcash.org\":1,\"www.supersonicfastcash.org\":1};var t=false;if(h&&h!==\"localhost\"&&h!==\"127.0.0.1\"&&h!==\"::1\"&&!/\\.(northflank\\.app|run\\.app)$/.test(h)&&!P[h]){if(/\\.elevateforhumanity\\.org$/.test(h)){var s=h.replace(/\\.(app\\.)?elevateforhumanity\\.org$/,\"\");t=!!s&&s.indexOf(\".\")===-1&&!R[s];}else{t=true;}}if(t){document.documentElement.classList.add(\"${TENANT_HOST_CLASS}\");}}catch(e){}})();`;
+export const tenantHostBootstrap = `(function(){try{var h=(location.hostname||'').toLowerCase();var R={www:1,app:1,admin:1,lms:1,portal:1,store:1,testing:1,phone:1,mail:1,email:1,webmail:1,smtp:1,api:1,cdn:1,assets:1,static:1,docs:1,status:1,staging:1,dev:1,preview:1,ns1:1,ns2:1,ns3:1,ftp:1,autodiscover:1};var P={'elevateforhumanity.org':1,'www.elevateforhumanity.org':1,'app.elevateforhumanity.org':1,'admin.elevateforhumanity.org':1,'portal.elevateforhumanity.org':1,'store.elevateforhumanity.org':1,'testing.elevateforhumanity.org':1,'supersonicfastcash.org':1,'www.supersonicfastcash.org':1};var t=false;if(h&&h!=='localhost'&&h!=='127.0.0.1'&&h!=='::1'&&!/\\.(northflank\\.app|run\\.app)$/.test(h)&&!P[h]){if(/\\.elevateforhumanity\\.org$/.test(h)){var s=h.replace(/\\.(app\\.)?elevateforhumanity\\.org$/,'');t=!!s&&s.indexOf('.')===-1&&!R[s];}else{t=true;}}if(t){document.documentElement.classList.add('${TENANT_HOST_CLASS}');var st=document.createElement('style');st.id='efh-tenant-host-style';st.textContent='.platform-chrome{display:none!important}';document.head.appendChild(st);}}catch(e){}})();`;

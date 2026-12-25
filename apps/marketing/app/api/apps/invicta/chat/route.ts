@@ -1,0 +1,175 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@/lib/supabase/server';
+import { requireAdminClient } from '@/lib/supabase/admin';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import {
+  attachRunToGoal,
+  attachRunToSpace,
+  getRunSummaries,
+  listChatMessages,
+  recordChatMessage,
+} from '@/lib/invicta/hub';
+import { directInvictaJob } from '@/lib/invicta/direct-job';
+import type { DirectInvictaJobResult } from '@/lib/invicta/direct-job';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+const MAX_MESSAGE_LENGTH = 4000;
+
+type AuthedUser = { id: string; email?: string };
+
+/**
+ * Shared session resolution for the Invicta customer API, mirroring the
+ * jobs route idiom: a provider outage is a 503 (retryable), a missing
+ * session is a 401. Every query below is scoped to the returned user's id
+ * server-side — a client-supplied user id is never read or trusted.
+ */
+async function resolveCustomer(): Promise<
+  { user: AuthedUser; supabase: Awaited<ReturnType<typeof createClient>> } | { response: NextResponse }
+> {
+  const supabase = await createClient();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return {
+      response: NextResponse.json(
+        {
+          error: 'AUTH_PROVIDER_UNAVAILABLE',
+          message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+        },
+        { status: 503, headers: { 'Retry-After': '30' } },
+      ),
+    };
+  }
+  const user = verifiedSession.user;
+  if (!user?.id) {
+    return { response: NextResponse.json({ error: 'Authentication required' }, { status: 401 }) };
+  }
+  return { user: { id: user.id, email: user.email }, supabase };
+}
+
+/**
+ * GET /api/apps/invicta/chat
+ *
+ * The signed-in customer's hub chat thread (oldest first), plus a
+ * run-summary map for every job referenced by a message in the thread,
+ * so the client can render job cards inline without extra requests.
+ */
+export async function GET() {
+  const resolved = await resolveCustomer();
+  if ('response' in resolved) return resolved.response;
+  const { user } = resolved;
+
+  const db = await requireAdminClient();
+
+  const messages = await listChatMessages(db, user.id);
+  const runIds = [...new Set(messages.map((message) => message.run_id).filter((runId) => Boolean(runId)))];
+  const summaries = await getRunSummaries(db, user.id, runIds as string[]);
+
+  return NextResponse.json({ messages, jobs: Object.fromEntries(summaries) });
+}
+
+/**
+ * POST /api/apps/invicta/chat  { body, direct?, kind?, targetContext?, spaceId?, goalId? }
+ *
+ * Records the customer's message. With direct !== true that is all that
+ * happens (201 { message }). With direct === true the message is also
+ * dispatched immediately as a job through directInvictaJob, and a studio
+ * receipt message is recorded either way: the job summary on success, or
+ * the denial reason on failure (the job error is also returned in the
+ * jobError field so the client can surface upgrade / connect actions).
+ */
+export async function POST(request: NextRequest) {
+  const resolved = await resolveCustomer();
+  if ('response' in resolved) return resolved.response;
+  const { user } = resolved;
+
+  const payload = await request.json().catch(() => ({}));
+  const text = typeof payload?.body === 'string' ? payload.body : '';
+  if (!text.trim()) {
+    return NextResponse.json({ error: 'Message is empty.' }, { status: 400 });
+  }
+  if (text.length > MAX_MESSAGE_LENGTH) {
+    return NextResponse.json(
+      { error: `Message is too long (max ${MAX_MESSAGE_LENGTH} characters).` },
+      { status: 400 },
+    );
+  }
+
+  const db = await requireAdminClient();
+
+  const message = await recordChatMessage(db, user.id, { role: 'customer', body: text });
+
+  if (payload?.direct !== true) {
+    return NextResponse.json({ message }, { status: 201 });
+  }
+
+  const rawKind = payload?.kind;
+  if (rawKind !== undefined && rawKind !== 'studio' && rawKind !== 'browser') {
+    return NextResponse.json({ error: 'Job kind must be "studio" or "browser".' }, { status: 400 });
+  }
+  const kind: 'studio' | 'browser' = rawKind === 'browser' ? 'browser' : 'studio';
+  const targetContext =
+    typeof payload?.targetContext === 'string' ? payload.targetContext : undefined;
+
+  const result = await directInvictaJob(db, user.id, {
+    goal: text.trim(),
+    kind,
+    targetContext,
+  });
+
+  if (!result.ok) {
+    // Extract (not discriminant narrowing): this repo's tsconfig runs
+    // with strictNullChecks off, under which `!result.ok` does not
+    // narrow the union for property access.
+    const failure = result as Extract<DirectInvictaJobResult, { ok: false }>;
+    const receipt = await recordChatMessage(db, user.id, { role: 'studio', body: failure.error });
+    return NextResponse.json(
+      {
+        message,
+        receipt,
+        job: null,
+        jobError: {
+          error: failure.error,
+          code: failure.code ?? null,
+          upgradeUrl: failure.upgradeUrl ?? null,
+          connectUrl: failure.connectUrl ?? null,
+        },
+      },
+      { status: 201 },
+    );
+  }
+
+  const receipt = await recordChatMessage(db, user.id, {
+    role: 'studio',
+    body: `Job started — ${result.creditCost} credits charged. Plan: ${result.plan.stepCount} steps.`,
+    runId: result.runId,
+  });
+
+  // The job is already running at this point; attaching it to the
+  // requested space / goal is bookkeeping and never fails the request.
+  const spaceId = typeof payload?.spaceId === 'string' ? payload.spaceId : '';
+  if (spaceId) {
+    await attachRunToSpace(db, user.id, spaceId, result.runId).catch(() => undefined);
+  }
+  const goalId = typeof payload?.goalId === 'string' ? payload.goalId : '';
+  if (goalId) {
+    await attachRunToGoal(db, user.id, goalId, result.runId).catch(() => undefined);
+  }
+
+  return NextResponse.json(
+    {
+      message,
+      receipt,
+      job: {
+        runId: result.runId,
+        kind: result.kind,
+        creditCost: result.creditCost,
+        creditBalance: result.creditBalance,
+        plan: result.plan,
+        target: result.target,
+      },
+    },
+    { status: 201 },
+  );
+}

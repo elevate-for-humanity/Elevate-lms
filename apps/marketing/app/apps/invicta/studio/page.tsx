@@ -5,7 +5,7 @@ import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { getInvictaAccess } from '@/lib/invicta/access';
 import { syncIndividualAppSubscription } from '@/lib/apps/sync-subscription';
 import { INVICTA_APP_SLUG } from '@/lib/invicta/plans';
-import { InvictaStudioApp } from './InvictaStudioApp';
+import { InvictaHubApp } from '@/apps/marketing/components/invicta/InvictaHubApp';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,7 +42,7 @@ export default async function InvictaStudioPage() {
     : await syncIndividualAppSubscription(user.id, INVICTA_APP_SLUG, supabase);
 
   return (
-    <InvictaStudioApp
+    <InvictaHubApp
       userEmail={user.email ?? ''}
       access={{
         allowed: access.allowed,

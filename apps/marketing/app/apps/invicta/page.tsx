@@ -15,6 +15,7 @@ import {
 } from '@/apps/marketing/components/invicta/InvictaPurchasePanel';
 import { InvictaRunDemo } from '@/apps/marketing/components/invicta/InvictaRunDemo';
 import { InvictaReveal } from '@/apps/marketing/components/invicta/InvictaReveal';
+import { InvictaInstallButton } from '@/apps/marketing/components/invicta/InvictaInstallButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -284,43 +285,21 @@ export default async function InvictaPage() {
           className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.16),transparent_65%)]"
         />
         <div className="relative mx-auto max-w-4xl text-center">
-          <div className="invicta-enter" style={{ animationDelay: '0ms' }}>
-            <Image
-              src="/icons/invicta/icon-192.png"
-              alt="Invicta — the golden phoenix"
-              width={192}
-              height={192}
-              priority
-              className="mx-auto h-[76px] w-[76px]"
-            />
-            <p className="mt-5 text-sm font-black uppercase tracking-widest text-amber-400">
-              Invicta by Elevate for Humanity
-            </p>
-          </div>
-          <h1
-            className="invicta-enter mx-auto mt-4 max-w-3xl text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl"
-            style={{ animationDelay: '120ms' }}
-          >
-            An autonomous coding studio that builds and repairs software in your own accounts
-          </h1>
-          <p
-            className="invicta-enter mx-auto mt-5 max-w-2xl text-base font-medium leading-7 text-slate-300 sm:text-lg"
-            style={{ animationDelay: '240ms' }}
-          >
-            Direct a job in plain words. PARIS — with ELLIE, LIZZY, and ZORA — builds it,
-            repairs it at the root, verifies it, and ships it inside your own accounts, on a
-            run ledger you can inspect.
-          </p>
+          {/* The commercial IS the opener — it sits where the logo sat
+              (owner directive, Dec 25, 2026). Its poster is the
+              commercial's own phoenix-reveal frame, portrait like the
+              film: the square wordmark poster it replaced was cropped
+              by the 9:16 frame, cutting the phoenix's wings. */}
           <figure
-            className="invicta-film mx-auto mt-10 w-full max-w-[400px]"
-            style={{ animationDelay: '380ms' }}
+            className="invicta-film mx-auto w-full max-w-[400px]"
+            style={{ animationDelay: '0ms' }}
           >
             <video
               className="aspect-[9/16] w-full rounded-3xl bg-black shadow-2xl shadow-amber-500/20 ring-1 ring-amber-500/40"
               controls
               playsInline
               preload="none"
-              poster="/images/invicta/invicta-phoenix-gold-wordmark.jpg"
+              poster="/images/invicta/invicta-commercial-poster.jpg"
             >
               <source src="/videos/invicta-commercial.mp4" type="video/mp4" />
             </video>
@@ -328,6 +307,26 @@ export default async function InvictaPage() {
               The strong autonomous AI that actually gets the work done the first time.
             </figcaption>
           </figure>
+          <p
+            className="invicta-enter mt-10 text-sm font-black uppercase tracking-widest text-amber-400"
+            style={{ animationDelay: '120ms' }}
+          >
+            Invicta by Elevate for Humanity
+          </p>
+          <h1
+            className="invicta-enter mx-auto mt-4 max-w-3xl text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl"
+            style={{ animationDelay: '240ms' }}
+          >
+            An autonomous coding studio that builds and repairs software in your own accounts
+          </h1>
+          <p
+            className="invicta-enter mx-auto mt-5 max-w-2xl text-base font-medium leading-7 text-slate-300 sm:text-lg"
+            style={{ animationDelay: '360ms' }}
+          >
+            Direct a job in plain words. PARIS — with ELLIE, LIZZY, and ZORA — builds it,
+            repairs it at the root, verifies it, and ships it inside your own accounts, on a
+            run ledger you can inspect.
+          </p>
           <div
             className="invicta-enter mt-10 flex flex-wrap justify-center gap-3"
             style={{ animationDelay: '620ms' }}
@@ -338,6 +337,7 @@ export default async function InvictaPage() {
             >
               Start free trial
             </Link>
+            <InvictaInstallButton />
             <Link
               href="/apps/invicta/studio"
               className="rounded-xl border-2 border-amber-500/70 bg-black px-6 py-3 font-bold text-amber-300 hover:bg-amber-500/10"
@@ -695,6 +695,35 @@ export default async function InvictaPage() {
             </p>
           </div>
         </div>
+        </InvictaReveal>
+      </section>
+
+      {/* Get the app — the install path. Invicta installs as a PWA
+          today (the same build the Google Play listing wraps); the
+          walk of Dec 25, 2026 found no download path on this page at
+          all, so the commercial's Download call to action led
+          nowhere. */}
+      <section id="get-the-app" className="border-t border-slate-800 bg-black px-4 py-14 text-white">
+        <InvictaReveal>
+          <div className="mx-auto max-w-3xl text-center">
+            <h2 className="text-3xl font-black">Get the app</h2>
+            <p className="mx-auto mt-3 max-w-2xl leading-7 text-slate-300">
+              Invicta installs on your phone or computer as an app — no app-store wait.
+              On Android and desktop Chrome, use the Download button and accept the
+              install prompt. On iPhone or iPad, open this page in Safari, tap Share,
+              then “Add to Home Screen.” Signed in once, the app opens straight into
+              your studio.
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <InvictaInstallButton className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-6 py-3 font-black text-slate-950 hover:bg-amber-400" />
+              <Link
+                href="/apps/invicta/studio"
+                className="inline-flex items-center gap-2 rounded-xl border-2 border-amber-500/70 bg-black px-6 py-3 font-bold text-amber-300 hover:bg-amber-500/10"
+              >
+                Open the Invicta app <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
         </InvictaReveal>
       </section>
 

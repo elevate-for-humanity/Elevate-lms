@@ -40,9 +40,11 @@ COPY services/studio-browser/provider-verification.mjs ./provider-verification.m
 COPY services/studio-browser/course-video-download.mjs ./course-video-download.mjs
 COPY services/studio-browser/learner-runthrough.mjs ./learner-runthrough.mjs
 COPY services/studio-browser/manufacturing-runthrough.mjs ./manufacturing-runthrough.mjs
+COPY services/studio-browser/frame-recorder.mjs ./frame-recorder.mjs
 RUN node --input-type=module -e "await import('./server.mjs')"
 
 ENV NODE_ENV=production PORT=3100 GIT_SHA=${GIT_SHA}
 EXPOSE 3100
 USER studio
 CMD ["node", "server.mjs"]
+

@@ -269,17 +269,25 @@ function shellChunkSpec(input: ChunkedSiteGenerationInput): ChunkSpec {
 
 function planChunkSpec(
   input: ChunkedSiteGenerationInput,
-  part: 'a' | 'b',
+  part: 'a' | 'b' | 'c' | 'd',
   alreadyPlanned: SitePagePlan[],
-  groupSize = 4,
+  groupSize = 2,
 ): ChunkSpec {
   const scope =
     part === 'a'
       ? `Plan the FIRST group of pages: at most ${groupSize}, starting with Home (slug "/"). Set "morePages": true if this business needs more pages than this group, otherwise false.`
-      : `The first group already planned these pages: ${alreadyPlanned.map((page) => `${page.id} (${page.slug})`).join(', ') || 'none'}. Plan the REMAINING pages this business needs: at most ${groupSize} more, never repeating a planned page. Return an empty "pages" array if none are needed. Set "morePages": false.`;
+      : `Earlier groups already planned these pages: ${alreadyPlanned.map((page) => `${page.id} (${page.slug})`).join(', ') || 'none'}. Plan the REMAINING pages this business needs: at most ${groupSize} more, never repeating a planned page. Return an empty "pages" array if none are needed. Set "morePages": true only if more pages are still needed after this group, otherwise false.`;
   return {
-    id: part === 'a' ? 'plan-a' : 'plan-b',
-    desiredMaxTokens: 800,
+    id: `plan-${part}`,
+    // Desired 450, not 800: measured live (jobs fcfe7de0 + 986e4e41,
+    // Dec 25, 2026) the plan turn against the distilled Paul brief
+    // runs at the full dispatched allowance and the model's plan JSON
+    // overruns it — two attempts in a row failed validation with
+    // truncated output while every other chunk type passed. A 2-page
+    // group (default above) at 450 tokens fits the observed output
+    // size with headroom, and more groups are picked up by the
+    // plan-c/d continuation loop in generateSiteChunked.
+    desiredMaxTokens: 450,
     // Split seam (Dec 25, 2026): when this plan's desired completion
     // cannot fit the window, halve the GROUP (plan at most 2 pages per
     // half) instead of relying on the generic page-section split —
@@ -294,7 +302,7 @@ function planChunkSpec(
             return [
               planChunkSpec(input, part, alreadyPlanned, half),
               planChunkSpec(input, part, alreadyPlanned, groupSize - half),
-            ].map((sub, index) => ({ ...sub, id: `${part === 'a' ? 'plan-a' : 'plan-b'}:g${index + 1}` }));
+            ].map((sub, index) => ({ ...sub, id: `plan-${part}:g${index + 1}` }));
           }
         : undefined,
     validate: (content) => {
@@ -457,15 +465,34 @@ export async function generateSiteChunked(
       }
     };
     addPages(planA.pages);
-    if (planA.morePages === true && pages.length < 8) {
-      const planBOutcome = await executeChunk(planChunkSpec(input, 'b', pages), ctx);
-      chunks.push(planBOutcome);
-      if (planBOutcome.content) addPages(cleanJson(planBOutcome.content).pages);
-      else if (planBOutcome.children?.length) {
-        for (const child of planBOutcome.children) {
-          if (child.content) addPages(cleanJson(child.content).pages);
+    // Continuation groups: plan-a covers the first group; while the
+    // plan says more pages are needed (and the 8-page ceiling is not
+    // reached), keep asking for the next group — plan-b, plan-c, …
+    // Each group is small (2 pages) so its JSON fits the dispatched
+    // completion allowance; the loop is what lets a 7-page site plan
+    // completely instead of truncating inside one oversized plan turn.
+    let planPart: 'b' | 'c' | 'd' = 'b';
+    let morePages = planA.morePages === true;
+    while (morePages && pages.length < 8 && planPart <= 'd') {
+      const outcome = await executeChunk(planChunkSpec(input, planPart, pages), ctx);
+      chunks.push(outcome);
+      let partJson: Record<string, unknown> | null = null;
+      if (outcome.content) partJson = cleanJson(outcome.content);
+      else if (outcome.children?.length) {
+        const merged: Record<string, unknown> = { pages: [] as unknown[], morePages: false };
+        for (const child of outcome.children) {
+          if (!child.content) continue;
+          const childJson = cleanJson(child.content);
+          if (Array.isArray(childJson.pages)) (merged.pages as unknown[]).push(...childJson.pages);
+          if (typeof childJson.morePages === 'boolean') merged.morePages = childJson.morePages;
         }
+        partJson = merged;
       }
+      if (!partJson) break;
+      const before = pages.length;
+      addPages(partJson.pages);
+      morePages = partJson.morePages === true && pages.length > before;
+      planPart = planPart === 'b' ? 'c' : 'd';
     }
     if (!pages.length) {
       throw new ChunkedGenerationError(

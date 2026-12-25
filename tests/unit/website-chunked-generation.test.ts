@@ -122,9 +122,12 @@ function fakeRunner(failOnce: Set<string> = new Set()) {
     }
     if (chunkId === 'shell') return { content: JSON.stringify(SHELL) };
     if (chunkId === 'plan-a') {
-      return { content: JSON.stringify({ pages: PLAN_A_PAGES.map(planPageJson), morePages: true }) };
+      return { content: JSON.stringify({ pages: PLAN_A_PAGES.slice(0, 2).map(planPageJson), morePages: true }) };
     }
     if (chunkId === 'plan-b') {
+      return { content: JSON.stringify({ pages: PLAN_A_PAGES.slice(2).map(planPageJson), morePages: true }) };
+    }
+    if (chunkId === 'plan-c') {
       return { content: JSON.stringify({ pages: PLAN_B_PAGES.map(planPageJson), morePages: false }) };
     }
     if (chunkId.startsWith('page:')) {
@@ -183,13 +186,14 @@ describe('chunked website generation — Paul kit shape', () => {
       'shell',
       'plan-a',
       'plan-b',
+      'plan-c',
       'page:home',
       'page:about',
       'page:leadership',
       'page:contact',
       'page:music-media',
     ]);
-    expect(chunks).toHaveLength(8);
+    expect(chunks).toHaveLength(9);
 
     // Assembly: shell fields carried through untouched.
     expect(generated.branding).toEqual(SHELL.branding);
@@ -331,14 +335,17 @@ describe('chunked website generation — Paul kit shape', () => {
         throw new Error('plan-a should have split at this window');
       }
       if (chunkId.startsWith('plan-a')) {
-        // The plan split seam halves the group: g1 plans the first 2
-        // pages, g2 the remaining 2 of the group. The halves cannot
+        // The plan split seam halves the group (2 pages -> 1 + 1):
+        // g1 plans the first page, g2 the second. The halves cannot
         // see each other's choices, so both may lead with Home — the
         // caller's slug dedupe keeps the first occurrence.
-        const group = chunkId === 'plan-a:g1' ? PLAN_A_PAGES.slice(0, 2) : PLAN_A_PAGES.slice(2);
+        const group = chunkId === 'plan-a:g1' ? PLAN_A_PAGES.slice(0, 1) : PLAN_A_PAGES.slice(1, 2);
         return { content: JSON.stringify({ pages: group.map(planPageJson), morePages: true }) };
       }
       if (chunkId === 'plan-b') {
+        return { content: JSON.stringify({ pages: PLAN_A_PAGES.slice(2).map(planPageJson), morePages: true }) };
+      }
+      if (chunkId === 'plan-c') {
         return { content: JSON.stringify({ pages: PLAN_B_PAGES.map(planPageJson), morePages: false }) };
       }
       if (chunkId.startsWith('page:')) {

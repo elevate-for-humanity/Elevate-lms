@@ -33,6 +33,8 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-node@v6
         with: {node-version: '22'}
+      - name: Verify exact runner ownership and capacity reconciliation
+        run: python3 -m unittest discover -s services/runner-waker -p 'test_main.py' -v
       - name: Admit the container build under the shared memory policy
         run: node scripts/check-build-memory-policy.mjs --source-only
       - uses: google-github-actions/auth@v3

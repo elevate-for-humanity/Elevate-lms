@@ -23,7 +23,10 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import time
+import uuid
+from datetime import datetime, timedelta, timezone
 
 import functions_framework
 import google.auth
@@ -101,34 +104,98 @@ def _lane_of(labels) -> str | None:
     return None
 
 
+def _find_runner_registration(name: str, token: str):
+    """Exact-name query, not a bounded prefix of the 1000+ runner inventory."""
+    resp = requests.get(
+        f"{GH}/repos/{OWNER}/{REPO}/actions/runners",
+        params={"name": name, "per_page": 100},
+        headers={"Authorization": f"Bearer {token}",
+                 "Accept": "application/vnd.github+json"}, timeout=30)
+    resp.raise_for_status()
+    data = resp.json()
+    runners = data.get("runners")
+    if not isinstance(runners, list) or data.get("total_count") != len(runners) or len(runners) > 1:
+        raise RuntimeError("RUNNER_REGISTRATION_INVENTORY_UNVERIFIED")
+    if runners and (runners[0].get("name") != name or not isinstance(runners[0].get("id"), int)):
+        raise RuntimeError("RUNNER_REGISTRATION_IDENTITY_UNVERIFIED")
+    return runners[0] if runners else None
+
+
+def _runner_quiescent(runner) -> bool:
+    return runner is None or (runner.get("status") == "offline" and runner.get("busy") is False)
+
+
 def _delete_runner_registration(name: str, token: str) -> bool:
-    """Remove a minted-but-never-used JIT runner registration by name.
+    runner = _find_runner_registration(name, token)
+    if runner is None:
+        return True
+    # Never deregister a live or busy runner because a duplicate mint returned 409.
+    if not _runner_quiescent(runner):
+        return False
+    gone = requests.delete(
+        f"{GH}/repos/{OWNER}/{REPO}/actions/runners/{runner['id']}",
+        headers={"Authorization": f"Bearer {token}",
+                 "Accept": "application/vnd.github+json"}, timeout=30)
+    return gone.status_code in (204, 404)
 
-    A registration whose VM never materialized (or whose agent died
-    before connecting) keeps the runner name taken forever: every later
-    generate-jitconfig for that job returns 409, which bricked the
-    drain's /wake safety net during the Dec 25, 2026 lane freeze. The
-    create path heals itself by deleting the orphan and minting fresh.
-    """
-    headers = {"Authorization": f"Bearer {token}",
-               "Accept": "application/vnd.github+json"}
-    for page in range(1, 11):
-        resp = requests.get(
-            f"{GH}/repos/{OWNER}/{REPO}/actions/runners"
-            f"?per_page=100&page={page}",
-            headers=headers, timeout=30)
-        resp.raise_for_status()
-        runners = resp.json().get("runners") or []
-        for runner in runners:
-            if runner.get("name") == name:
-                gone = requests.delete(
-                    f"{GH}/repos/{OWNER}/{REPO}/actions/runners/"
-                    f"{runner['id']}", headers=headers, timeout=30)
-                return gone.status_code in (204, 404)
-        if len(runners) < 100:
-            break
-    return False
 
+def _read_job(job_id, token=None) -> dict:
+    if not re.fullmatch(r"[1-9][0-9]*", str(job_id)):
+        raise RuntimeError("RUNNER_JOB_ID_INVALID")
+    token = token or _gh_token({"actions": "read", "metadata": "read"})
+    resp = requests.get(
+        f"{GH}/repos/{OWNER}/{REPO}/actions/jobs/{job_id}",
+        headers={"Authorization": f"Bearer {token}",
+                 "Accept": "application/vnd.github+json"}, timeout=30)
+    resp.raise_for_status()
+    data = resp.json()
+    if str(data.get("id")) != str(job_id) or data.get("status") not in ("queued", "in_progress", "completed", "waiting", "pending"):
+        raise RuntimeError("RUNNER_JOB_IDENTITY_UNVERIFIED")
+    return data
+
+
+def _zone_url():
+    return f"{GCE}/projects/{PROJECT}/zones/{ZONE}"
+
+
+def _read_instance(name):
+    resp = requests.get(f"{_zone_url()}/instances/{name}", headers=_gce_headers(), timeout=30)
+    if resp.status_code == 404:
+        return None
+    resp.raise_for_status()
+    return resp.json()
+
+
+def _owned_instance(instance, name, lane, job_id):
+    return (isinstance(instance, dict) and instance.get("name") == name
+            and str(instance.get("id", "")).isdigit()
+            and instance.get("zone") in (f"https://www.googleapis.com/compute/v1/projects/{PROJECT}/zones/{ZONE}", f"{GCE}/projects/{PROJECT}/zones/{ZONE}")
+            and instance.get("labels", {}).get("lane") == lane
+            and instance.get("labels", {}).get("job-id") == str(job_id))
+
+
+def _read_owned_pool():
+    resp = requests.get(f"{_zone_url()}/instances", headers=_gce_headers(), timeout=30)
+    resp.raise_for_status()
+    data = resp.json()
+    if data.get("nextPageToken") or not isinstance(data.get("items", []), list):
+        raise RuntimeError("RUNNER_POOL_INVENTORY_INCOMPLETE")
+    result = []
+    for vm in data.get("items", []):
+        match = re.fullmatch(r"jit-(critical|verify|ci)-([1-9][0-9]*)", vm.get("name", ""))
+        if match and _owned_instance(vm, vm["name"], "elevate-"+match[1], match[2]):
+            result.append((vm, "elevate-"+match[1], match[2]))
+    return result
+
+
+def _address_capacity() -> bool:
+    region = ZONE.rsplit("-", 1)[0]
+    resp = requests.get(f"{GCE}/projects/{PROJECT}/regions/{region}",headers=_gce_headers(),timeout=30)
+    resp.raise_for_status()
+    quotas = [q for q in resp.json().get("quotas", []) if q.get("metric") == "IN_USE_ADDRESSES"]
+    if len(quotas) != 1 or not all(isinstance(quotas[0].get(k), (int,float)) for k in ("limit","usage")):
+        raise RuntimeError("RUNNER_ADDRESS_QUOTA_UNVERIFIED")
+    return quotas[0]["usage"] < quotas[0]["limit"]
 
 def _mint_jitconfig(name: str, labels, token: str) -> str:
     headers = {"Authorization": f"Bearer {token}",
@@ -142,7 +209,8 @@ def _mint_jitconfig(name: str, labels, token: str) -> str:
         # Orphaned registration from an earlier attempt whose VM never
         # ran the job. Delete it and mint once more; never let a stale
         # registration permanently block this job's runner.
-        _delete_runner_registration(name, token)
+        if _read_instance(name) is not None or not _delete_runner_registration(name, token):
+            raise RuntimeError("RUNNER_REGISTRATION_ACTIVE_OR_UNVERIFIED")
         resp = requests.post(
             f"{GH}/repos/{OWNER}/{REPO}/actions/runners/generate-jitconfig",
             headers=headers, json=body, timeout=30)
@@ -187,11 +255,24 @@ def _vm_name(lane: str, job_id) -> str:
 def create_runner_for_job(job_id, labels) -> dict:
     """Mint a JIT config and create its one-job VM. Idempotent by VM name."""
     lane = _lane_of(labels)
-    if not lane or "self-hosted" not in (labels or []):
+    if not lane or "self-hosted" not in (labels or []) or not re.fullmatch(r"[1-9][0-9]*", str(job_id)):
         return {"created": False, "reason": "not-a-lane-job"}
     name = _vm_name(lane, job_id)
+    current = _read_job(job_id)
+    if current.get("status") != "queued" or _lane_of(current.get("labels")) != lane or "self-hosted" not in current.get("labels", []):
+        return {"created": False, "reason": "job-not-authoritatively-queued"}
+    existing = _read_instance(name)
+    if existing is not None:
+        if not _owned_instance(existing, name, lane, job_id):
+            raise RuntimeError("RUNNER_VM_OWNERSHIP_UNVERIFIED")
+        return {"created": False, "reason": "already-exists", "vm": name}
+    # The existing region is capped at eight addresses, four are standing services.
+    # No new infrastructure or quota is requested; defer instead of minting
+    # another orphan registration on every quota-exhausted webhook.
+    if len(_read_owned_pool()) >= 4 or not _address_capacity():
+        return {"created": False, "reason": "runner-address-capacity"}
     token = _gh_token({"administration": "write", "metadata": "read"})
-    jitconfig = _mint_jitconfig(name, labels, token)
+    jitconfig = _mint_jitconfig(name, current["labels"], token)
     body = {
         "name": name,
         "machineType": f"zones/{ZONE}/machineTypes/{LANES[lane]}",
@@ -226,9 +307,17 @@ def create_runner_for_job(job_id, labels) -> dict:
 
 def delete_runner_for_job(job_id, labels) -> dict:
     lane = _lane_of(labels)
-    if not lane:
+    if not lane or not re.fullmatch(r"[1-9][0-9]*", str(job_id)):
         return {"deleted": False, "reason": "not-a-lane-job"}
     name = _vm_name(lane, job_id)
+    job = _read_job(job_id)
+    if job.get("status") != "completed" or job.get("runner_name") != name:
+        return {"deleted": False, "reason": "completed-job-runner-not-bound"}
+    vm = _read_instance(name)
+    if vm is None:
+        return {"deleted": False, "reason": "already-gone", "vm": name}
+    if not _owned_instance(vm, name, lane, job_id):
+        raise RuntimeError("RUNNER_VM_OWNERSHIP_UNVERIFIED")
     resp = requests.delete(
         f"{GCE}/projects/{PROJECT}/zones/{ZONE}/instances/{name}",
         headers=_gce_headers(), timeout=60)
@@ -238,43 +327,72 @@ def delete_runner_for_job(job_id, labels) -> dict:
     return {"deleted": True, "vm": name}
 
 
-def reclaim_zombie_vm(job_id, labels) -> None:
-    """Reclaim a leaked JIT VM on the /wake path.
+def reclaim_zombie_vm(job_id, labels) -> bool:
+    """Reclaim only an exact stale, quiescent disposable VM.
 
-    The waker deletes a VM only on its job's 'completed' webhook, so a
-    VM whose agent never took the job leaks forever, holding one of the
-    region's scarce external addresses (the pool whose exhaustion froze
-    the lane on Dec 25, 2026). The drain watcher calls /wake only for a
-    job that is still queued, so a same-named VM older than 15 minutes
-    is by definition a zombie: delete the VM and its registration so
-    the create that follows starts clean.
+    Old /wake calls were limited to the currently requested job, leaving
+    older leaked instances consuming the entire address pool. Check actual
+    GitHub job state and exact runner registration; an online/busy runner,
+    active job, changed VM identity, or incomplete inventory is never deleted.
     """
     lane = _lane_of(labels)
-    if not lane or not job_id:
-        return
+    if not lane or not re.fullmatch(r"[1-9][0-9]*", str(job_id)):
+        return False
     name = _vm_name(lane, job_id)
-    resp = requests.get(
-        f"{GCE}/projects/{PROJECT}/zones/{ZONE}/instances/{name}",
-        headers=_gce_headers(), timeout=30)
-    if resp.status_code == 404:
-        return
-    resp.raise_for_status()
-    created = resp.json().get("creationTimestamp") or ""
-    # creationTimestamp is RFC3339; a lexicographic compare against a
-    # cutoff computed the same way is exact enough for a 15-minute gate.
-    from datetime import datetime, timedelta, timezone
+    vm = _read_instance(name)
+    if vm is None or not _owned_instance(vm, name, lane, job_id):
+        return False
     try:
-        born = datetime.fromisoformat(created.replace("Z", "+00:00"))
-    except ValueError:
-        return
-    if datetime.now(timezone.utc) - born < timedelta(minutes=15):
-        return
-    requests.delete(
-        f"{GCE}/projects/{PROJECT}/zones/{ZONE}/instances/{name}",
-        headers=_gce_headers(), timeout=60)
+        born = datetime.fromisoformat(vm["creationTimestamp"].replace("Z", "+00:00"))
+    except (KeyError, TypeError, ValueError):
+        return False
+    if born.tzinfo is None or datetime.now(timezone.utc) - born < timedelta(minutes=45):
+        return False
+    actions_token = _gh_token({"actions": "read", "metadata": "read"})
     token = _gh_token({"administration": "write", "metadata": "read"})
+    job = _read_job(job_id, actions_token)
+    if job.get("status") not in ("queued", "completed") or _lane_of(job.get("labels")) != lane:
+        return False
+    if not _runner_quiescent(_find_runner_registration(name, token)):
+        return False
+    # Require terminal one-shot service evidence for a queued job, not merely
+    # elapsed time. Read serial text privately; never return or log it.
+    if job["status"] == "queued":
+        serial = requests.get(f"{_zone_url()}/instances/{name}/serialPort",headers=_gce_headers(),timeout=30,params={"port":1})
+        serial.raise_for_status()
+        if not re.search(r"Job monitor completed with result: (?:Failed|Succeeded|Canceled)", serial.json().get("contents", "")):
+            return False
+    # Re-read the exact instance generation and both GitHub authorities as
+    # close to the delete as possible. The request ID is per VM incarnation.
+    observed = _read_instance(name)
+    if not _owned_instance(observed, name, lane, job_id) or observed["id"] != vm["id"]:
+        return False
+    if _read_job(job_id, actions_token).get("status") != job["status"] or not _runner_quiescent(_find_runner_registration(name, token)):
+        return False
+    request_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"{PROJECT}/{ZONE}/{name}/{vm['id']}"))
+    gone = requests.delete(f"{_zone_url()}/instances/{name}",headers=_gce_headers(),timeout=60,params={"requestId":request_id})
+    if gone.status_code != 404:
+        gone.raise_for_status()
+        operation = gone.json().get("name")
+        if operation:
+            _await_insert_operation(operation, name)
+    # Never mint replacement credentials before deletion has been read back.
+    if _read_instance(name) is not None:
+        return False
     _delete_runner_registration(name, token)
-    print(f"waker reclaimed zombie vm={name} job={job_id}")
+    print(f"waker reclaimed exact quiescent vm={name} job={job_id}")
+    return True
+
+
+def reclaim_stale_pool() -> int:
+    """Bound the existing authorized wake to two old owned VM reconciliations."""
+    count = 0
+    for _vm,lane,job_id in _read_owned_pool():
+        if count >= 2:
+            break
+        if reclaim_zombie_vm(job_id, ["self-hosted",lane]):
+            count += 1
+    return count
 
 
 @functions_framework.http
@@ -297,7 +415,7 @@ def entry(request):
                 resp.raise_for_status()
                 labels = resp.json().get("labels") or []
             try:
-                reclaim_zombie_vm(payload.get("job_id"), labels)
+                reclaim_stale_pool()
             except Exception as reclaim_error:
                 # Reclaim must never block the create attempt itself.
                 print(f"waker reclaim skipped job={payload.get('job_id')}: "

@@ -23,7 +23,12 @@ function persistConsent(choice: ConsentChoice) {
 }
 
 export default function CookieConsent() {
-  const play=isInvictaPlayPath(usePathname()||'');
+  const pathname = usePathname() || '';
+  const play = isInvictaPlayPath(pathname);
+  // No cookie banner inside the Invicta Studio app surface — the banner
+  // renders in page flow and would sit below the application itself.
+  const inApp = pathname === '/apps/invicta/studio' || pathname.startsWith('/apps/invicta/studio/');
+  const suppressed = play || inApp;
   const [showBanner, setShowBanner] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -32,7 +37,7 @@ export default function CookieConsent() {
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {
-    if (!mounted || play) return;
+    if (!mounted || suppressed) return;
 
     const getCookie = (name: string) => {
       const value = `; ${document.cookie}`;
@@ -60,7 +65,7 @@ export default function CookieConsent() {
       window.setTimeout(() => setIsVisible(true), 50);
     }, 700);
     return () => window.clearTimeout(timer);
-  }, [mounted,play]);
+  }, [mounted, suppressed]);
 
   const dismiss = useCallback(() => {
     setIsVisible(false);
@@ -102,7 +107,7 @@ export default function CookieConsent() {
     };
   }, [isVisible, handleKeyDown]);
 
-  if (play || !mounted || !showBanner) return null;
+  if (suppressed || !mounted || !showBanner) return null;
 
   return (
     <div

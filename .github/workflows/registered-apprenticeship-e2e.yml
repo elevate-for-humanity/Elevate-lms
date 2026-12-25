@@ -60,6 +60,7 @@ on:
       - '.github/workflows/registered-apprenticeship-e2e.yml'
       - 'playwright.config.ts'
       - 'tests/e2e/registered-apprenticeship-authenticated.spec.ts'
+      - 'tests/e2e/workone-journey.spec.ts'
       - 'tests/e2e/employer-onboarding.spec.ts'
       - 'tests/e2e/helpers/browser-runtime-errors.ts'
       - 'tests/e2e/portal-responsive-design.spec.ts'
@@ -368,6 +369,19 @@ jobs:
         env:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/functional
         run: pnpm exec playwright test tests/e2e/registered-apprenticeship-authenticated.spec.ts --config playwright.config.ts --output=test-results/functional --trace off --project=desktop-chrome
+      # Journey 5 (WorkOne / workforce), the harness the Dec 24, 2026 QA
+      # baseline found missing (defect D6). It runs exactly like the
+      # functional leg above: the dedicated CASE_MANAGER identity — already
+      # required by the portal identity gate for this job — signs in and
+      # works the workforce portal, the case-manager queue and one assigned
+      # participant record end to end; the spec's funding-queue leg uses
+      # the STAFF identity against the admin origin. Evidence lands in the
+      # job's shared test-results/ + playwright-report/ artifact upload.
+      - name: Run WorkOne navigator journey E2E
+        if: ${{ !cancelled() && steps.portal-identities.outcome == 'success' && !inputs.employer_only }}
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/workone-journey
+        run: pnpm exec playwright test tests/e2e/workone-journey.spec.ts --config playwright.config.ts --output=test-results/workone-journey --trace off --project=desktop-chrome
       - name: Run authenticated cross-device responsive design certification
         if: ${{ !cancelled() && steps.portal-identities.outcome == 'success' && !inputs.employer_only }}
         env:

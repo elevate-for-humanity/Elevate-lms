@@ -74,6 +74,14 @@ jobs:
         run: |
           gcloud compute instances get-serial-port-output jit-critical-160142662657 \
             --zone=us-central1-a --port=1 2>/dev/null | tail -30 || echo "SERIAL_READ_FAILED"
+      - name: Who holds the regional addresses
+        run: |
+          echo "--- all instances in us-central1 zones ---"
+          gcloud compute instances list --filter='zone:(us-central1-a us-central1-b us-central1-c us-central1-f)' \
+            --format='table(name,zone.basename(),status,networkInterfaces[0].accessConfigs[0].natIP)' || true
+          echo "--- regional addresses and their users ---"
+          gcloud compute addresses list --filter='region:(us-central1)' \
+            --format='table(name,address,status,users[0].basename())' || true
       - name: Insert operations and template state
         run: |
           echo "--- template ---"

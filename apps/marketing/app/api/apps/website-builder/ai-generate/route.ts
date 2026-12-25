@@ -125,7 +125,7 @@ async function _POST(request: NextRequest, signal: AbortSignal) {
     designDirection,
     existingConfig: (reusable?.site_config as TenantSiteConfig | null) || null,
   });
-  if (kitResolution.ok === false) {
+  if (!kitResolution.ok) {
     return NextResponse.json(
       {
         error: 'BRAND_KIT_REQUIRED',
@@ -138,6 +138,28 @@ async function _POST(request: NextRequest, signal: AbortSignal) {
 
   const fallback = buildDefaultSiteConfig({ organizationName: businessName, industry, contactEmail: contactEmail || undefined });
   let config: TenantSiteConfig = fallback;
+
+  // The asset engine stores the pictures it acquires (licensed
+  // downloads, generated artwork) under the target site's own storage
+  // prefix, so a build with no reusable provisioned site gets its
+  // draft row first — the same row the commit below then fills. A
+  // first build without a target row would leave the storage tiers
+  // nowhere to write, and every acquired picture would degrade to the
+  // brand-card fallback.
+  let engineWebsiteId: string | null = reusable?.id || null;
+  let engineWebsiteUpdatedAt: string | null = reusable?.updated_at || null;
+  if (!engineWebsiteId) {
+    const adminForDraft = await requireAdminClient();
+    const { data: draftRow } = await adminForDraft
+      .from('user_websites')
+      .insert({ user_id: user.id, site_name: businessName, site_config: fallback, template_id: fallback.template.id })
+      .select('id, updated_at')
+      .single();
+    if (draftRow) {
+      engineWebsiteId = draftRow.id;
+      engineWebsiteUpdatedAt = draftRow.updated_at;
+    }
+  }
   const credit = await consumeWebsiteBuilderCredits(supabase, user.id, 'initial_site_generation', { deferDebitUntilCommit: true });
   if (!credit.allowed) return NextResponse.json({ error: credit.error || 'Not enough Website Builder credits', creditsRemaining: credit.balance, upgradeUrl: credit.upgradeUrl || '/store/apps/website-builder' }, { status: 402 });
 
@@ -162,7 +184,7 @@ async function _POST(request: NextRequest, signal: AbortSignal) {
         phase: 'queued',
         request_body: body,
         context: {
-          reusableWebsiteId: reusable?.id || null,
+          reusableWebsiteId: engineWebsiteId,
           plan: Object.hasOwn(PLAN_SITE_LIMITS, plan) ? plan : 'starter',
           isTrial: credit.isTrial,
         },
@@ -236,7 +258,7 @@ async function _POST(request: NextRequest, signal: AbortSignal) {
   try {
     const engineDeps = await createAssetEngineDeps({
       userId: user.id,
-      websiteId: reusable?.id || null,
+      websiteId: engineWebsiteId,
       allowPlatformPeople: /elevate for humanity/i.test(structuredBrief),
     });
     config = (await runAssetEngine(config, kitResolution.kit, engineDeps)).config;
@@ -261,7 +283,7 @@ async function _POST(request: NextRequest, signal: AbortSignal) {
   const admin = await requireAdminClient();
   signal.throwIfAborted();
   const { data: committed, error, requestId } = await commitWebsiteDraft(admin, {
-    p_actor_id: user.id, p_website_id: reusable?.id || null, p_expected_updated_at: reusable?.updated_at || null,
+    p_actor_id: user.id, p_website_id: engineWebsiteId, p_expected_updated_at: engineWebsiteUpdatedAt,
     p_site_name: businessName, p_template_id: config.template.id, p_site_config: config,
     p_plan: Object.hasOwn(PLAN_SITE_LIMITS, plan) ? plan : 'starter',
     p_operation: 'initial_site_generation', p_charge_trial: credit.isTrial,

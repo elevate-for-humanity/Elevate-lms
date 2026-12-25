@@ -696,7 +696,7 @@ export async function generateSiteChunked(
       if (!partJson) break;
       const before = pages.length;
       addPages(partJson.pages);
-      morePages = partJson.morePages === true && pages.length > before;
+      morePages = (partJson.morePages === true || pages.length < 4) && pages.length > before;
     }
     if (!pages.length) {
       throw new ChunkedGenerationError(
@@ -723,10 +723,31 @@ export async function generateSiteChunked(
       });
     }
 
+    // The shell is written BEFORE the plan exists, so its footer and
+    // navigation link groups name page ids it can only guess — and
+    // the assembled draft then fails validation with
+    // invalid_link_group when the plan chose different ids (live job
+    // 57f5c9a9, Dec 25, 2026: a complete, link-clean draft died on
+    // this). Reconcile deterministically at assembly: keep only ids
+    // the plan actually produced; a group left empty falls back to
+    // the full planned set; a group without a label is dropped.
+    const plannedIds = pages.map((page) => page.id);
+    const reconcileGroups = (groups: unknown): unknown => {
+      if (!Array.isArray(groups)) return groups;
+      return groups
+        .filter((g): g is Record<string, unknown> => !!g && typeof g === 'object' && !Array.isArray(g) && typeof g.label === 'string' && g.label.trim().length > 0)
+        .map((g) => {
+          const kept = Array.isArray(g.pageIds) ? g.pageIds.filter((id) => typeof id === 'string' && plannedIds.includes(id)) : [];
+          return { ...g, pageIds: kept.length ? kept : [...plannedIds] };
+        });
+    };
+    const shellFooter = (shell.footer && typeof shell.footer === 'object' && !Array.isArray(shell.footer))
+      ? { ...(shell.footer as Record<string, unknown>), linkGroups: reconcileGroups((shell.footer as Record<string, unknown>).linkGroups) }
+      : shell.footer;
     const generated: ChunkedSiteGenerationResult['generated'] = {
-      navigationGroups: shell.navigationGroups,
+      navigationGroups: reconcileGroups(shell.navigationGroups) as typeof shell.navigationGroups,
       contact: shell.contact,
-      footer: shell.footer,
+      footer: shellFooter as typeof shell.footer,
       branding: shell.branding,
       seo: shell.seo,
       pages: generatedPages,

@@ -283,7 +283,7 @@ export function InvictaPurchasePanel({
           type="button"
           disabled={busy}
           onClick={startTrial}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-amber-500 py-3 font-bold text-slate-950 transition-colors hover:bg-amber-400 disabled:opacity-60"
+          className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-amber-500 px-4 py-3 text-center font-bold text-slate-950 transition-colors hover:bg-amber-400 disabled:opacity-60"
         >
           {pending === 'trial' ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
           Start {trialDays}-day free trial

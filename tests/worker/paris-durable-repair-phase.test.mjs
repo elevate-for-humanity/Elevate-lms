@@ -7,6 +7,8 @@ import {
   deadLetterValues,
   leaseIsStale,
   leaseValues,
+  repairClaimableByRun,
+  repairDispatchRefusal,
   repairPhaseIdempotencyKey,
   requeueValues,
   resumeCheckpoint,
@@ -106,4 +108,125 @@ test('a resumable failure requeues without clearing the checkpoint', () => {
   assert.equal(values.lease_owner, null);
   assert.equal(values.last_error, 'HTTP 503');
   assert.equal(values.checkpoint, undefined);
+});
+
+test('a known machinery failure keeps its own code instead of the generic bucket', () => {
+  // The incident: a phase job driven after its workflow run ended failed
+  // with REPAIR_WORKFLOW_AUTHORITY_REQUIRED in last_error while its
+  // recorded error_code was the generic PARIS_REPAIR_PHASE_FAILED, so the
+  // next dispatch could only report the generic code.
+  const failure = classifyRepairPhaseFailure(Error('REPAIR_WORKFLOW_AUTHORITY_REQUIRED'));
+  assert.equal(failure.errorCode, 'REPAIR_WORKFLOW_AUTHORITY_REQUIRED');
+  assert.equal(failure.resumable, false);
+  assert.equal(
+    classifyRepairPhaseFailure(Error('PARIS_PATCH_FAILED: PARIS_PLANNER_REPEATED_INSPECTION')).errorCode,
+    'PARIS_PLANNER_REPEATED_INSPECTION',
+  );
+  assert.equal(
+    classifyRepairPhaseFailure({ message: 'PARIS_STALE_EXECUTION', code: 'P0001' }).errorCode,
+    'PARIS_STALE_EXECUTION',
+  );
+  assert.equal(
+    classifyRepairPhaseFailure(Error('REPAIR_ALREADY_CLAIMED')).errorCode,
+    'REPAIR_ALREADY_CLAIMED',
+  );
+});
+
+test('free text and unknown codes still fall into the generic bucket', () => {
+  assert.equal(
+    classifyRepairPhaseFailure(Error('some private provider detail')).errorCode,
+    'PARIS_REPAIR_PHASE_FAILED',
+  );
+  assert.equal(
+    classifyRepairPhaseFailure(Error('PARIS_SOMETHING_UNLISTED')).errorCode,
+    'PARIS_REPAIR_PHASE_FAILED',
+  );
+  // A carried database code keeps the pre-existing passthrough.
+  assert.equal(classifyRepairPhaseFailure({ code: '23505', message: 'duplicate key' }).errorCode, '23505');
+});
+
+test('dispatch refusal names a blocked row and its recorded reason', () => {
+  const blocked = { status: 'blocked', workflow_run_id: null, error_code: 'REPAIR_DISPATCH_FAILED_UNCONFIRMED' };
+  assert.deepEqual(repairDispatchRefusal(blocked, 'prepare', 51681851186), {
+    errorCode: 'PARIS_REPAIR_NOT_DISPATCHABLE',
+    repairStatus: 'blocked',
+    repairErrorCode: 'REPAIR_DISPATCH_FAILED_UNCONFIRMED',
+  });
+  assert.equal(repairClaimableByRun(blocked, 'prepare', 51681851186), false);
+});
+
+test('dispatch refusal follows the handlers claim predicates', () => {
+  // prepare: a dispatched, unbound row is claimable by any fresh run.
+  assert.equal(repairDispatchRefusal({ status: 'dispatched', workflow_run_id: null, error_code: null }, 'prepare', 7), null);
+  // prepare: a patching row is claimable only by the run bound to it.
+  assert.equal(repairDispatchRefusal({ status: 'patching', workflow_run_id: 7, error_code: null }, 'prepare', 7), null);
+  assert.equal(
+    repairDispatchRefusal({ status: 'patching', workflow_run_id: 8, error_code: null }, 'prepare', 7)?.errorCode,
+    'PARIS_REPAIR_NOT_DISPATCHABLE',
+  );
+  // publish: only a validating row bound to this run.
+  assert.equal(repairDispatchRefusal({ status: 'validating', workflow_run_id: 7, error_code: null }, 'publish', 7), null);
+  assert.equal(
+    repairDispatchRefusal({ status: 'validating', workflow_run_id: 7, error_code: null }, 'prepare', 7)?.repairStatus,
+    'validating',
+  );
+  // prepare: a queued row is admissible — prepareParisRepair admits it
+  // through the monitor's guarded dispatch transition, so no refusal.
+  // (Run 51683679479's repair sat queued and died on PARIS_LEASE_REQUIRED
+  // before this path existed.)
+  assert.equal(
+    repairDispatchRefusal({ status: 'queued', workflow_run_id: null, error_code: null }, 'prepare', 7),
+    null,
+  );
+  assert.equal(repairClaimableByRun({ status: 'queued', workflow_run_id: null }, 'prepare', 7), true);
+  // publish never admits a queued row.
+  assert.equal(
+    repairDispatchRefusal({ status: 'queued', workflow_run_id: null, error_code: null }, 'publish', 7)?.repairStatus,
+    'queued',
+  );
+});
+
+test('dispatch refusal is bounded: unknown states and free text never pass', () => {
+  assert.deepEqual(repairDispatchRefusal(null, 'prepare', 7), {
+    errorCode: 'PARIS_REPAIR_NOT_DISPATCHABLE',
+    repairStatus: null,
+    repairErrorCode: null,
+  });
+  assert.deepEqual(
+    repairDispatchRefusal({ status: 'blocked', workflow_run_id: null, error_code: 'free text with spaces' }, 'prepare', 7),
+    { errorCode: 'PARIS_REPAIR_NOT_DISPATCHABLE', repairStatus: 'blocked', repairErrorCode: null },
+  );
+});
+
+test('continuation and transport failures keep their codes on the phase job', () => {
+  const closed = classifyRepairPhaseFailure(Error('PARIS_INFERENCE_CONTINUATION_CLOSED'));
+  assert.equal(closed.errorCode, 'PARIS_INFERENCE_CONTINUATION_CLOSED');
+  assert.equal(closed.resumable, false);
+  assert.equal(
+    classifyRepairPhaseFailure(Error('PARIS_PATCH_FAILED: OWNED_MODEL_NOT_READY')).errorCode,
+    'OWNED_MODEL_NOT_READY',
+  );
+  const notFound = classifyRepairPhaseFailure(Error('PARIS_GITHUB_HTTP_404'));
+  assert.equal(notFound.errorCode, 'PARIS_GITHUB_HTTP_404');
+  assert.equal(notFound.resumable, false);
+  const unavailable = classifyRepairPhaseFailure(Error('PARIS_GITHUB_HTTP_503'));
+  assert.equal(unavailable.errorCode, 'PARIS_GITHUB_HTTP_503');
+  assert.equal(unavailable.resumable, true);
+});
+
+test('lease and admission refusals keep their codes on the phase job', () => {
+  // The exact failure recorded on run 51683679479's phase job: the row
+  // lease refusal must surface as itself, not the generic bucket.
+  assert.equal(
+    classifyRepairPhaseFailure(Error('PARIS_LEASE_REQUIRED')).errorCode,
+    'PARIS_LEASE_REQUIRED',
+  );
+  assert.equal(
+    classifyRepairPhaseFailure(Error('PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED')).errorCode,
+    'PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED',
+  );
+  assert.equal(
+    classifyRepairPhaseFailure(Error('PARIS_REPAIR_REPLAY_FORBIDDEN')).errorCode,
+    'PARIS_REPAIR_REPLAY_FORBIDDEN',
+  );
 });

@@ -5,8 +5,8 @@ import {probeOpenHandsReadiness} from '@/lib/devstudio/paris-openhands-readiness
 import {readParisRepairWorker,authorizeParisWorkflow,authorizeParisDeploymentAppDiagnostic,readParisProtectedMergeWorkflow} from '@/lib/paris-workflow-identity';
 import {NextRequest,NextResponse} from 'next/server';
 import {reportParisRepairFailure,tickParisCodeRepairs,reportParisDispatchFailure,diagnoseParisGitHubCredential,recordParisMergeResult,authorizeParisProtectedMerge} from '@/lib/ai/runtime/code-repair';
-import {REPAIR_PHASE_LEASE_MS} from '@/lib/ai/runtime/repair-phase-queue.mjs';
-import {enqueueParisRepairPhase,getParisRepairPhaseJob,runParisRepairPhaseJob} from '@/lib/ai/runtime/repair-phase-worker';
+import {REPAIR_PHASE_LEASE_MS,repairDispatchRefusal} from '@/lib/ai/runtime/repair-phase-queue.mjs';
+import {enqueueParisRepairPhase,getParisRepairDispatchState,getParisRepairPhaseJob,runParisRepairPhaseJob} from '@/lib/ai/runtime/repair-phase-worker';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export const maxDuration=300;
@@ -15,10 +15,10 @@ export async function POST(request:NextRequest){
  const authorization=request.headers.get('authorization');
  const repairAuthority=await authorizeParisWorkflow(authorization);
  const deploymentDiagnosticOnly=!repairAuthority && await authorizeParisDeploymentAppDiagnostic(authorization);
- if(!repairAuthority && !deploymentDiagnosticOnly)return NextResponse.json({error:'Unauthorized'},{status:401});
+ if(!repairAuthority && !deploymentDiagnosticOnly)return NextResponse.json({error:'Unauthorized',errorCode:'PARIS_WORKFLOW_UNAUTHORIZED'},{status:401});
  const body=await request.json().catch(()=>null);
  if(!body || typeof body!=='object' || Array.isArray(body) || typeof body.phase!=='string')return NextResponse.json({error:'A JSON object with a phase is required'},{status:400});
- if(deploymentDiagnosticOnly && !['app-auth-diagnostic','auth-diagnostic'].includes(body.phase))return NextResponse.json({error:'Unauthorized'},{status:401});
+ if(deploymentDiagnosticOnly && !['app-auth-diagnostic','auth-diagnostic'].includes(body.phase))return NextResponse.json({error:'Unauthorized',errorCode:'PARIS_WORKFLOW_UNAUTHORIZED'},{status:401});
  try{
   if(body.phase==='openhands-auth-diagnostic'){
    // Compatibility receipt proves retirement on this exact revision without
@@ -41,7 +41,7 @@ export async function POST(request:NextRequest){
    const worker = await readParisRepairWorker(authorization);
    const execution = ['prepare','publish','failure'].includes(body.phase);
    if (!worker || (execution && (worker.event !== 'workflow_dispatch' || worker.runId !== body.runId))) {
-    return NextResponse.json({error:'Signed repair workflow identity required.'},{status:403});
+    return NextResponse.json({error:'Signed repair workflow identity required.',errorCode:'PARIS_WORKFLOW_IDENTITY_REQUIRED'},{status:403});
    }
   }
   if(body.phase==='dispatch-failure'){
@@ -74,6 +74,7 @@ export async function POST(request:NextRequest){
     now:Date.now(),
     leaseMs:REPAIR_PHASE_LEASE_MS,
     repairId,
+    runId:Number.isSafeInteger(body.runId)?body.runId:undefined,
    })));
   }
   if(body.phase==='repair-status'){
@@ -88,7 +89,19 @@ export async function POST(request:NextRequest){
    if(!token)return NextResponse.json({error:'Temporary workflow authorization required.',errorCode:'PARIS_WORKFLOW_GITHUB_TOKEN_REQUIRED'},{status:400});
    const phase=body.phase;
    let job=await getParisRepairPhaseJob({repairId:body.repairId,phase,runId:body.runId});
-   if(!job)job=await enqueueParisRepairPhase({repairId:body.repairId,phase,runId:body.runId});
+   if(!job){
+    // A fresh phase job for this run may only be created when the repair
+    // row can actually be claimed by this run. Enqueueing first and
+    // letting the handler discover an unclaimable row (e.g. 'blocked'
+    // after an unconfirmed dispatch) burned the job and reported only
+    // the generic phase failure; the row re-enters execution solely
+    // through the monitor's guarded transitions, so refuse here —
+    // before any job exists — with the row's classified state.
+    const state=await getParisRepairDispatchState({repairId:body.repairId});
+    const refusal=repairDispatchRefusal(state,phase,body.runId);
+    if(refusal)return NextResponse.json({error:'PARIS repair is not dispatchable in its current state; no phase job was created.',...refusal},{status:409});
+    job=await enqueueParisRepairPhase({repairId:body.repairId,phase,runId:body.runId});
+   }
    if(job.status==='completed')return NextResponse.json(job.result??{},{status:200});
    if(job.status==='dead_letter'||job.status==='failed')
     return NextResponse.json({error:'PARIS repair phase failed; see the protected execution log.',errorCode:job.status==='dead_letter'?'PARIS_REPAIR_PHASE_DEAD_LETTER':(job.error_code??'PARIS_REPAIR_PHASE_FAILED'),jobId:job.id,status:job.status},{status:502});
@@ -109,6 +122,7 @@ export async function POST(request:NextRequest){
      now:Date.now(),
      leaseMs:REPAIR_PHASE_LEASE_MS,
      repairId:body.repairId,
+     runId:body.runId,
     });
     const fresh=await getParisRepairPhaseJob({repairId:body.repairId,phase,runId:body.runId});
     if(fresh?.status==='completed')return NextResponse.json(fresh.result??{},{status:200});

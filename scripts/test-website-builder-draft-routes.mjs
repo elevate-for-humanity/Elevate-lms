@@ -3,6 +3,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { resolveBrandKit, runAssetEngine, createAssetEngineDeps, fixtureBrandKit } from './lib/website-builder-asset-fixture.mjs';
 const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
 const compile=(s,dep,returns)=>new Function('d',`const {${Object.keys(dep).join(',')}}=d;`+stripTypeScriptTypes(s).replace(/^import .*;\r?$/gm,'').replace(/^export /gm,'')+`;return ${returns};`)(dep);
 const generationResponse=compile(await read('lib/website-builder/generation-response.ts'),{LONG_JOB_DEADLINE_MS:285_000},'generationResponse');
@@ -23,18 +24,23 @@ const sources={generate:await read('apps/marketing/app/api/apps/website-builder/
 const config={template:{id:'executive'},branding:{logoText:'Example'},seo:{title:'Example',description:'A customer studio.'},homepage:{},footer:{},meta:{parisInterviewCompleted:true},pages:[{id:'home',slug:'/',title:'Home',sections:[{id:'hero',type:'hero',content:{title:'Example',backdropImage:'/approved-studio.svg',image:'/owner.webp'},settings:{backdropPosition:'right',backdropOpacity:20}}]}]};
 function fixture(mode,{user={id:'owner',email:'owner@example.test'},access={allowed:true,plan:'starter'},sites=[],readError=null,rpcError=null,generated=config,realNormalization=false,creditAllowed=true}={}){
  const calls=[];
- let modelCalls=0;
+ let modelCalls=0, creditChecks=0;
  const db={from(table){assert.equal(table,'user_websites');return {select(){return this},eq(){return this},order(){return Promise.resolve({data:sites,error:readError})}}},auth:{getUser:async()=>({data:{user}})}};
  const admin={...db,rpc:async(name,args)=>{calls.push({name,args});return {error:rpcError,data:rpcError?null:{website:{id:'saved'},creditsCharged:60,creditsRemaining:100}}}};
- const deps={generationResponse,createClient:async()=>db,getVerifiedUser:async client=>{const{data,error}=await client.auth.getUser();const user=data?.user??null;return user?{status:'authenticated',user,error:null,refreshed:false}:{status:'anonymous',user:null,error:error??null,refreshed:false};},requireAdminClient:async()=>admin,commitWebsiteDraft,...authorship,
+ const deps={resolveBrandKit,runAssetEngine,createAssetEngineDeps,generationResponse,createClient:async()=>db,getVerifiedUser:async client=>{const{data,error}=await client.auth.getUser();const user=data?.user??null;return user?{status:'authenticated',user,error:null,refreshed:false}:{status:'anonymous',user:null,error:error??null,refreshed:false};},requireAdminClient:async()=>admin,commitWebsiteDraft,...authorship,
   getWebsiteBuilderAccess:async()=>access,buildDefaultSiteConfig:()=>config,ensureComposableSiteConfig:realNormalization?composition.ensureComposableSiteConfig:x=>x,sanitizePages:realNormalization?composition.sanitizePages:x=>x,
   buildLicensedAssetProjectPolicy:()=>({}),NextResponse:{json:(body,options={})=>({body,status:options.status||200})},
   applyRateLimit:async()=>null,hydrateProcessEnv:async()=>{},runAITask:async()=>{modelCalls+=1;return {content:JSON.stringify(generated)}},generateSiteChunked:async()=>{modelCalls+=1;return {generated}},
-  validateHeroBackdropFields,validateFooterContactFields,validateFooterPresentationFields,suppliedFooterSocialLinks,suppliedFooterLogo,suppliedWebsiteContact,validateSiteConfig:realNormalization?realValidateSiteConfig:()=>({valid:true}),consumeWebsiteBuilderCredits:async(_db,_user,operation,options)=>{assert.equal(operation,'initial_site_generation');assert.equal(options.deferDebitUntilCommit,true);return {allowed:creditAllowed,charged:0,isTrial:true}},
+  validateHeroBackdropFields,validateFooterContactFields,validateFooterPresentationFields,suppliedFooterSocialLinks,suppliedFooterLogo,suppliedWebsiteContact,validateSiteConfig:realNormalization?realValidateSiteConfig:()=>({valid:true}),consumeWebsiteBuilderCredits:async(_db,_user,operation,options)=>{creditChecks+=1;assert.equal(operation,'initial_site_generation');assert.equal(options.deferDebitUntilCommit,true);return {allowed:creditAllowed,charged:0,isTrial:true}},
   missingRequiredWebsiteAnswers:()=>[],readWebsiteDesign:realNormalization?realDesign.readWebsiteDesign:x=>x,interviewWebsiteDesign:realNormalization?realDesign.interviewWebsiteDesign:x=>x,applyWebsiteDesign:realNormalization?realDesign.applyWebsiteDesign:x=>x,websiteCatalog:realNormalization?realDesign.websiteCatalog:()=>[],withApiAudit:(_path,fn)=>fn,logger:{error(){},warn(){}}};
- return {calls,get modelCalls(){return modelCalls},post:compile(sources[mode],deps,'POST')};
+ return {calls,get modelCalls(){return modelCalls},get creditChecks(){return creditChecks},post:compile(sources[mode],deps,'POST')};
 }
-const request=(body={})=>({headers:new Headers(),signal:new AbortController().signal,json:async()=>({businessName:'Example',brief:'A sufficiently detailed business description for generation.',...body})});
+const request=(body={})=>({headers:new Headers(),signal:new AbortController().signal,json:async()=>({businessName:'Example',brief:'A sufficiently detailed business description for generation.',brandKit:fixtureBrandKit,...body})});
+test('missing brand kit fails before model work, credit evaluation or draft writes',async()=>{
+ const f=fixture('generate');const response=await f.post(request({brandKit:null}));
+ assert.equal(response.status,422);assert.equal(response.body.error,'BRAND_KIT_REQUIRED');
+ assert.equal(f.creditChecks,0);assert.equal(f.modelCalls,0);assert.equal(f.calls.length,0);
+});
 test('insufficient draft credits stop model work and website writes', async () => {
  const fixtureWithEmptyWallet = fixture('generate', { creditAllowed: false });
  const response = await fixtureWithEmptyWallet.post(request());
@@ -415,4 +421,15 @@ test('generation preserves uppercase HTTPS supplied profile and logo sources thr
  const f=fixture('generate',{generated,realNormalization:true});
  assert.equal((await f.post(request({brief:'An independent studio. LinkedIn:'+profile.url+' Logo:HTTPS://images.example.test/logo.svg'}))).status,201);
  const saved=f.calls[0].args.p_site_config;assert.deepEqual(saved.footer.socialLinks,[profile]);assert.equal(saved.branding.logoImage,generated.branding.logoImage);
+});
+
+
+test('generation commits the actual owner-supplied brand kit and asset-engine receipt',async()=>{
+ const f=fixture('generate');const response=await f.post(request());assert.ok([200,201].includes(response.status));
+ const committed=f.calls[0].args.p_site_config;
+ assert.equal(committed.branding.primaryColor,fixtureBrandKit.primaryColor);
+ assert.equal(committed.branding.accentColor,fixtureBrandKit.accentColor);
+ assert.equal(committed.meta.assetEngine.brandKit.source,'owner-supplied');
+ assert.equal(committed.meta.assetEngine.version,1);
+ assert.ok(committed.meta.assetEngine.pageTemplates['/']);
 });

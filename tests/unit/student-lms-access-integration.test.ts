@@ -42,7 +42,7 @@ describe(live ? 'LIVE: profiles, enrollment and LMS access' : 'ISOLATED SDK FIXT
     let total: number | null = null;
     for (let page = 1; ; page++) {
       const {data,error} = await db.auth.admin.listUsers({page,perPage:100});
-      if (error) throw Error('Auth inventory query failed');
+      if (error) throw authInventoryError(page,error);
       if (!('nextPage' in data) || !Number.isSafeInteger(data.total) || data.total < 0 ||
           (total !== null && data.total !== total))
         throw Error('Auth pagination unavailable or inventory changed');
@@ -131,4 +131,18 @@ it.each(['paused','revoked','suspended','withdrawn','refunded','cancelled'])('ac
   expect(hasLmsAccess(asEnrollment({...row,status}))).toBe(false);
   expect(hasLmsAccess(asEnrollment({...row,access_status:status}))).toBe(false);
   if (status !== 'withdrawn') expect(hasLmsAccess(asEnrollment({...row,[status+'_at']:row.access_granted_at}))).toBe(false);
+});
+
+// Auth errors can contain private response payloads. Expose only the page,
+// numerical HTTP classification and known GoTrue error code, never the body.
+function authInventoryError(page:number,error:{status?:number;code?:string}) {
+  const known = new Set(['not_admin','bad_jwt','invalid_jwt','unexpected_failure','over_request_rate_limit','request_timeout','user_not_found','validation_failed']);
+  const status = typeof error.status==='number' && Number.isInteger(error.status) && error.status>=100 && error.status<=599 ? error.status : 'unknown';
+  const code = typeof error.code==='string' && known.has(error.code) ? error.code : 'unknown';
+  return Error(`Auth inventory query failed (page=${page}; status=${status}; code=${code})`);
+}
+it('Auth inventory diagnostics redact response bodies and unknown codes',()=>{
+  const hostile={status:403,code:'not_admin',message:'private@example.invalid'};
+  expect(authInventoryError(1,hostile).message).toBe('Auth inventory query failed (page=1; status=403; code=not_admin)');
+  expect(authInventoryError(2,{status:500,code:'private@example.invalid'}).message).toBe('Auth inventory query failed (page=2; status=500; code=unknown)');
 });

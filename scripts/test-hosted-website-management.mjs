@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { correctLeakedPictures, findCrossTenantAssets } from './lib/website-builder-asset-fixture.mjs';
 import { canManageHostedWebsite } from '../lib/websites/can-manage-hosted-website.ts';
 function database({owner='owner',organization='legacy',role='admin',membershipRole='org_admin',status='active',membershipOrg='legacy',fail=false}={}) {
  const rows={user_websites:[{id:'site',user_id:owner,organization_id:organization}],profiles:[{id:'actor',role}],organization_users:[{organization_id:membershipOrg,user_id:'actor',role:membershipRole,status}]};
@@ -25,7 +26,7 @@ const validateFooterContactFields=new Function(stripTypeScriptTypes(await readFi
 const validateHeroBackdropFields=new Function(stripTypeScriptTypes(validationSource).replace(/^import .*;\r?$/gm,'').replace(/^export /gm,'')+';return validateHeroBackdropFields;')();
 const markWebsiteDraftAuthored=new Function(stripTypeScriptTypes(await readFile(new URL('../lib/website-builder/draft-authorship.ts',import.meta.url),'utf8')).replace(/^import .*;\r?$/gm,'').replace(/^export /gm,'')+';return markWebsiteDraftAuthored;')();
 const revisionRoute = await readFile(new URL('../apps/marketing/app/api/apps/website-builder/sites/[websiteId]/revisions/route.ts', import.meta.url), 'utf8');
-const dependencyNames = ['randomUUID', 'canManageHostedWebsite', 'NextResponse', 'createClient', 'getVerifiedUser', 'requireAdminClient', 'getWebsiteBuilderAccess', 'buildDefaultSiteConfig', 'mergeSiteConfig', 'bridgeLegacyPatchIntoComposition', 'validateHeroBackdropFields', 'validateFooterContactFields', 'validateFooterPresentationFields', 'validateSiteConfig', 'isReservedTenantSubdomain', 'loadVerifiedWebsiteClaims', 'hydrateProcessEnv', 'aiChat', 'consumeWebsiteBuilderCredits', 'ensureComposableSiteConfig', 'applySiteOperations', 'markWebsiteDraftAuthored', 'longJobDeadlineSignal'];
+const dependencyNames = ['randomUUID', 'canManageHostedWebsite', 'correctLeakedPictures', 'findCrossTenantAssets', 'NextResponse', 'createClient', 'getVerifiedUser', 'requireAdminClient', 'getWebsiteBuilderAccess', 'buildDefaultSiteConfig', 'mergeSiteConfig', 'bridgeLegacyPatchIntoComposition', 'validateHeroBackdropFields', 'validateFooterContactFields', 'validateFooterPresentationFields', 'validateSiteConfig', 'isReservedTenantSubdomain', 'loadVerifiedWebsiteClaims', 'hydrateProcessEnv', 'aiChat', 'consumeWebsiteBuilderCredits', 'ensureComposableSiteConfig', 'applySiteOperations', 'markWebsiteDraftAuthored', 'longJobDeadlineSignal'];
 function compileRoute(source) {
   return new Function('dependencies', `const { ${dependencyNames.join(', ')} } = dependencies;\n` + stripTypeScriptTypes(source).replace(/^import .*;\r?$/gm, '').replace(/^export /gm, '') + '\nreturn { POST: typeof POST === "undefined" ? null : POST, PATCH: typeof PATCH === "undefined" ? null : PATCH };');
 }
@@ -91,7 +92,7 @@ function restoreFixture(options = {}) {
   } };
   const mode = options.mode || 'restore';
   const handlers = routeFactories[mode]({
-    randomUUID,
+    randomUUID, correctLeakedPictures, findCrossTenantAssets,
     canManageHostedWebsite: async () => options.canManage !== false,
     NextResponse: { json: (body, init) => Response.json(body, init) },
     createClient: async () => ({ auth: { getUser: async () => ({ data: { user: options.signedIn === false ? null : { id: 'owner' } } }) } }),
@@ -321,4 +322,17 @@ test('manual save preserves optional footer presentation and unchanged contact/g
  const contact={email:'owner@example.test'};
  const {state,request}=restoreFixture({mode:'save',siteConfig:{pages:[{id:'saved'}],footer,contact}});
  assert.equal((await request()).status,200);assert.deepEqual(state.current.site_config.footer,footer);assert.deepEqual(state.current.site_config.contact,contact);assert.equal(state.backups.length,1);
+});
+
+
+test('save cures a cross-tenant picture before committing without retaining another owner’s asset', async () => {
+  const leaked='https://fixture.supabase.co/storage/v1/object/public/website-assets/other-owner/other-site/photo.webp';
+  const siteConfig={pages:[{id:'home',slug:'/',sections:[{id:'hero',type:'hero',content:{image:leaked,title:'Owned draft'}}]}]};
+  const {state,request}=restoreFixture({mode:'save',siteConfig});
+  assert.equal((await request()).status,200);
+  const committed=state.current.site_config;
+  assert.notEqual(committed.pages[0].sections[0].content.image,leaked);
+  assert.equal(findCrossTenantAssets(committed,{websiteId:'site-a',ownerUserId:'owner'}).length,0);
+  assert.ok(committed.meta.pictureSubstitutions.length>0);
+  assert.equal(state.backups.length,1);
 });

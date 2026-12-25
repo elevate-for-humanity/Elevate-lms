@@ -41,10 +41,17 @@ test('missing, pending, skipped and failed schema jobs cannot permit activation'
 test('PR, fork, wrong SHA/path and older runs cannot substitute the current exact-source receipt',async()=>{
  for(const patch of [{event:'pull_request'},{head_repository:{full_name:'attacker/fork'}},{head_sha:'b'.repeat(40)},{path:'.github/workflows/other.yml'}])await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({runs:[{...run,...patch}]}).request}),/RECEIPT_PENDING/);
 });
-test('identity denial and source movement fail without seeking another authority',async()=>{
+test('identity denial fails without seeking another authority',async()=>{
  await assert.rejects(requireReviewedSchemaRelease({sha,token:''}),/IDENTITY_REQUIRED/);
  const s=fixture({denied:true});await assert.rejects(requireReviewedSchemaRelease({sha,token,request:s.request}),/HTTP_403/);assert.equal(s.calls.length,1);
- await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({head:'b'.repeat(40)}).request}),/MAIN_CHANGED/);
+});
+test('a newer main commit landing mid-release does not invalidate the pinned release',async()=>{
+ // The release is pinned to its admitted SHA; main advancing during
+ // the run supersedes the NEXT release, never this one (owner order,
+ // Dec 25, 2026 — the main-changed recheck starved the Admin leg).
+ const s=fixture({head:'b'.repeat(40)});
+ assert.deepEqual(await requireReviewedSchemaRelease({sha,token,request:s.request}),{verified:true,commit:sha,controllerRunId:123,schemaJobId:456});
+ assert.ok(!s.calls.some(url=>url.endsWith('git/ref/heads/main')));
 });
 test('normal activation CLI checks the schema receipt before executing any traffic activation',()=>{
  const source=readFileSync(new URL('./activate-tested-public-revision.mjs',import.meta.url),'utf8');

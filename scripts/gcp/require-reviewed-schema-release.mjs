@@ -30,8 +30,17 @@ export async function requireReviewedSchemaRelease({sha,token,request=fetch,expe
     createHash('sha256').update(Buffer.from(migrationSource.content||'','base64')).digest('hex')!==migration.sha256){
     throw Error('SCHEMA_RELEASE_SOURCE_VERSION_MISMATCH');
   }
-  const current=await api('git/ref/heads/main');
-  if(current.object?.sha!==sha)throw Error('SCHEMA_RELEASE_MAIN_CHANGED');
+  // This verification judges the PINNED release only: its exact source,
+  // its reviewed migration hash, its claim owner, and its own schema
+  // job. It deliberately does NOT re-check current main. A merge
+  // landing while a release runs supersedes the NEXT release — the
+  // automatic handoff fires one for the new head — it does not
+  // invalidate this already-admitted one. The former
+  // SCHEMA_RELEASE_MAIN_CHANGED rechecks (removed Dec 25, 2026 on the
+  // owner's order) aborted whichever service leg verified next after
+  // any mid-release merge; because the Admin leg verifies last, the
+  // Admin starved at a stale build through a full day of otherwise
+  // healthy releases. Same doctrine as require-marketing-reader.
   const claim = await readApprovedReleaseClaim({sha,token,request});
   const exactController=run=>Number.isSafeInteger(run?.id)&&run.id>0&&run.head_sha===sha&&run.event==='workflow_dispatch'&&run.head_branch==='main'&&
     run.path==='.github/workflows/release-approved-google-web.yml'&&run.head_repository?.full_name===repository;
@@ -67,8 +76,6 @@ export async function requireReviewedSchemaRelease({sha,token,request=fetch,expe
   const schema=executions.sort((a,b)=>(b.run_attempt??1)-(a.run_attempt??1))[0];
   if(schema?.status==='completed'&&schema.conclusion!=='success')throw Error('SCHEMA_RELEASE_REQUIRED_JOB_FAILED');
   if(schema?.status!=='completed')throw Error('SCHEMA_RELEASE_RECEIPT_PENDING');
-  const finalHead=await api('git/ref/heads/main');
-  if(finalHead.object?.sha!==sha)throw Error('SCHEMA_RELEASE_MAIN_CHANGED');
   return {verified:true,commit:sha,controllerRunId:run.id,schemaJobId:schema.id};
 }
 export async function waitForReviewedSchemaRelease(options, {attempts=40,intervalMs=15000,pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}) {

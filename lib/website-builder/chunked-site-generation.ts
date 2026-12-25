@@ -307,22 +307,28 @@ function shellChunkSpec(input: ChunkedSiteGenerationInput): ChunkSpec {
 
 function planChunkSpec(
   input: ChunkedSiteGenerationInput,
-  part: 'a' | 'b',
+  part: 'a' | 'b' | 'c' | 'd',
   alreadyPlanned: SitePagePlan[],
-  groupSize = 4,
+  groupSize = 2,
 ): ChunkSpec {
   const scope =
     part === 'a'
       ? `Plan the FIRST group of pages: at most ${groupSize}, starting with Home (slug "/"). Set "morePages": true if this business needs more pages than this group, otherwise false.`
-      : `The first group already planned these pages: ${alreadyPlanned.map((page) => `${page.id} (${page.slug})`).join(', ') || 'none'}. Plan the REMAINING pages this business needs: at most ${groupSize} more, never repeating a planned page. Return an empty "pages" array if none are needed. Set "morePages": false.`;
+      : `Earlier groups already planned these pages: ${alreadyPlanned.map((page) => `${page.id} (${page.slug})`).join(', ') || 'none'}. Plan the REMAINING pages this business needs: at most ${groupSize} more, never repeating a planned page. Return an empty "pages" array if none are needed. Set "morePages": true only if more pages are still needed after this group, otherwise false.`;
   const spec: ChunkSpec = {
-    id: part === 'a' ? 'plan-a' : 'plan-b',
-    // A planned page costs roughly 175 completion tokens (id, slug,
-    // title, SEO, an 80-word brief excerpt, the section plan), so the
-    // desired completion scales with the group: asking every group
-    // size for the same flat 800 made even a two-page half "not fit"
-    // windows it could have run in whole.
-    desiredMaxTokens: Math.max(MIN_USEFUL_COMPLETION_TOKENS, 175 * groupSize),
+    id: `plan-${part}`,
+    // Desired scales with the group at ~245 tokens per page, not the
+    // original flat 800: measured live (jobs fcfe7de0 + 986e4e41,
+    // Dec 25, 2026) the plan turn against the distilled Paul brief
+    // runs at the full dispatched allowance and the model's plan JSON
+    // overruns it — two attempts in a row failed validation with
+    // truncated output while every other chunk type passed. A 2-page
+    // group (default above) measures ~450 tokens of plan JSON, so a
+    // 490 allowance dispatches the whole group with headroom at
+    // healthy windows, more groups are picked up by the plan-c/d
+    // continuation loop in generateSiteChunked, and the split seam
+    // below still engages at windows too tight for the group.
+    desiredMaxTokens: Math.max(MIN_USEFUL_COMPLETION_TOKENS, 245 * groupSize),
     validate: (content) => {
       if (!parsesAsJsonObject(content)) return false;
       return Array.isArray(cleanJson(content).pages);
@@ -336,34 +342,36 @@ function planChunkSpec(
     ],
   };
   if (groupSize > 1 && part === 'a') {
-    // Split seam: when this plan's desired completion cannot fit the
-    // window, halve the GROUP (plan at most half the pages per half)
-    // instead of relying on the generic page-section split — a plan
-    // is a list of pages, not page sections, so its halves must be
-    // page subsets whose {pages:[...]} objects the caller merges.
+    // Split seam (Dec 25, 2026): when this plan's desired completion
+    // cannot fit the window, halve the GROUP (plan at most half the
+    // pages per half) instead of relying on the generic page-section
+    // split — a plan is a list of pages, not page sections, so its
+    // halves must be page subsets whose {pages:[...]} objects the
+    // caller merges. Live job fcfe7de0 died here: the unsplit plan-a
+    // prompt left ~660 tokens at the production window, under its
+    // 800 desired.
     //
-    // First group only. The second group is defined relative to the
-    // first group's choices ("the REMAINING pages"), so two
+    // First group only. The continuation groups are defined relative
+    // to the earlier groups' choices ("the REMAINING pages"), so two
     // uncoordinated halves would each plan a complete remainder —
     // duplicating pages under variant slugs the caller's dedupe
     // cannot catch. The first group's halves share one frame (start
     // with Home, at most N pages) and overlap safely under slug
-    // dedupe; plan-b clamps to the fit instead of splitting.
+    // dedupe; continuation groups clamp to the fit instead.
     //
-    // The seam fires only when splitting can actually pay. A plan
-    // split does not shrink the prompt (the brief dominates it and
-    // rides in both halves); it buys a second window of decode at
-    // the price of a second full prefill. When the prompt dominates
-    // the window — a whole un-distilled brief — the re-prefill costs
-    // more than the decode it rescues, the halves inherit the
-    // parent's fit, and the split only nests outcomes the caller
-    // must then dig out of children. There the chunk clamps to the
-    // fit and runs whole, exactly as it did before the seam existed.
-    // At the calibrated rates (27.538 prefill tokens/s, 6.8096
-    // decode tokens/s) the re-prefill costs promptTokens / 27.538
-    // seconds and the second turn buys fit / 6.8096 seconds of
-    // decode; the seam requires the re-prefill to cost under three
-    // quarters of that decode (promptTokens < fit * 3.03).
+    // The seam also fires only when splitting can actually pay. A
+    // plan split does not shrink the prompt (the brief dominates it
+    // and rides in both halves); it buys a second window of decode
+    // at the price of a second full prefill. When the prompt
+    // dominates the window — a whole un-distilled brief — the
+    // re-prefill costs more than the decode it rescues and the
+    // halves inherit the parent's fit, so the chunk clamps to the
+    // fit and runs whole. At the calibrated rates (27.538 prefill
+    // tokens/s, 6.8096 decode tokens/s) the re-prefill costs
+    // promptTokens / 27.538 seconds and the second turn buys
+    // fit / 6.8096 seconds of decode; the seam requires the
+    // re-prefill to cost under three quarters of that decode
+    // (promptTokens < fit * 3.03).
     spec.split = () => {
       const windowMs = input.timeoutMs ?? elevateRequestTimeoutMs();
       const fit = chunkFitTokens(spec.messages, windowMs);
@@ -523,7 +531,8 @@ export async function generateSiteChunked(
     if (!shellOutcome.content) throw new Error('Site shell chunk returned no content');
     const shell = cleanJson(shellOutcome.content);
 
-    // Phase 1B — page plan, in up to two groups.
+    // Phase 1B — page plan, first group here; continuation groups
+    // (plan-b/c/d) run in the loop below while more pages are needed.
     let planAOutcome = await executeChunk(planChunkSpec(input, 'a', []), ctx);
     chunks.push(planAOutcome);
     if (!planAOutcome.content) {
@@ -554,15 +563,32 @@ export async function generateSiteChunked(
       }
     };
     addPages(planA.pages);
-    if (planA.morePages === true && pages.length < 8) {
-      const planBOutcome = await executeChunk(planChunkSpec(input, 'b', pages), ctx);
-      chunks.push(planBOutcome);
-      if (planBOutcome.content) addPages(cleanJson(planBOutcome.content).pages);
-      else if (planBOutcome.children?.length) {
-        for (const part of planPartsFromOutcome(planBOutcome)) {
-          addPages(part.pages);
+    // Continuation groups: plan-a covers the first group; while the
+    // plan says more pages are needed (and the 8-page ceiling is not
+    // reached), keep asking for the next group — plan-b, plan-c, …
+    // Each group is small (2 pages) so its JSON fits the dispatched
+    // completion allowance; the loop is what lets a 7-page site plan
+    // completely instead of truncating inside one oversized plan turn.
+    let planPart: 'b' | 'c' | 'd' = 'b';
+    let morePages = planA.morePages === true;
+    while (morePages && pages.length < 8 && planPart <= 'd') {
+      const outcome = await executeChunk(planChunkSpec(input, planPart, pages), ctx);
+      chunks.push(outcome);
+      let partJson: Record<string, unknown> | null = null;
+      if (outcome.content) partJson = cleanJson(outcome.content);
+      else if (outcome.children?.length) {
+        const merged: Record<string, unknown> = { pages: [] as unknown[], morePages: false };
+        for (const childJson of planPartsFromOutcome(outcome)) {
+          if (Array.isArray(childJson.pages)) (merged.pages as unknown[]).push(...childJson.pages);
+          if (typeof childJson.morePages === 'boolean') merged.morePages = childJson.morePages;
         }
+        partJson = merged;
       }
+      if (!partJson) break;
+      const before = pages.length;
+      addPages(partJson.pages);
+      morePages = partJson.morePages === true && pages.length > before;
+      planPart = planPart === 'b' ? 'c' : 'd';
     }
     if (!pages.length) {
       throw new ChunkedGenerationError(

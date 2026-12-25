@@ -61,6 +61,14 @@ test('live checks use dedicated accounts and never provision database fixtures',
     const name = `E2E_${role}_${field}`;
     return [name, '${{ secrets.PRODUCTION_' + name + ' }}'];
   }));
+  // E2E_WORKONE_PARTICIPANT_EMAIL is bound in the same job env but is not a
+  // sign-in credential: it is the explicitly attested fictional participant
+  // the dedicated CASE_MANAGER identity must hold for the WorkOne lookup leg
+  // (tests/e2e/helpers/workone-qa-fixture.ts). It has no PASSWORD pair, is
+  // never signed in with, and is not provisioned by this job — but its
+  // binding is part of the job's exact env contract, so it is listed here
+  // explicitly rather than swept into the role credentials.
+  requiredBindings.push(['E2E_WORKONE_PARTICIPANT_EMAIL', '${{ secrets.PRODUCTION_E2E_WORKONE_PARTICIPANT_EMAIL }}']);
   assert.deepEqual(credentialBindings.sort(), requiredBindings.sort());
   const receipt = job.indexOf('node scripts/gcp/production-acceptance.mjs verify');
   const identity = job.indexOf('node scripts/qa/require-portal-e2e-identities.mjs');

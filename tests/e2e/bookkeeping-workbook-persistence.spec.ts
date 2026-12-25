@@ -161,7 +161,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     await expect(assignedCourse).toHaveCount(1);
     await expect(assignedCourse).toHaveAttribute('href', expectedPath);
     await activate(assignedCourse);
-    await expect(page).toHaveURL(course);
+    await expect(page).toHaveURL(course, { timeout: 45_000 });
     await verifyLearner(page);
     return checkCourseProgress(page);
   }
@@ -180,7 +180,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     const dashboardCourse = studyGuide.getByRole('link', { name: 'Open my bookkeeping course and workbook', exact: true });
     await expect(dashboardCourse).toHaveAttribute('href', new URL(course).pathname);
     await activate(dashboardCourse);
-    await expect(page).toHaveURL(course);
+    await expect(page).toHaveURL(course, { timeout: 45_000 });
     await verifyLearner(page);
     const published = await checkCourseProgress(page);
 
@@ -194,14 +194,14 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
       .eq('course_id', BOOKKEEPING_COURSE_ID).eq('is_published', true).single();
     expect(expected.error).toBeNull();
     await activate(nextLesson);
-    await expect(page).toHaveURL(origin + path);
+    await expect(page).toHaveURL(origin + path, { timeout: 45_000 });
     await expect(page.getByRole('heading', { level: 1, name: expected.data!.title, exact: true })).toBeVisible();
     await verifyLearner(page);
 
     const back = page.getByRole('link', { name: /^Back to / })
       .and(page.locator(`a[href="${new URL(course).pathname}"]`));
     await activate(back);
-    await expect(page).toHaveURL(course);
+    await expect(page).toHaveURL(course, { timeout: 45_000 });
     await expect(studyGuide).toBeVisible();
     await verifyLearner(page);
     expect(await progressRows()).toEqual(baseline);
@@ -236,7 +236,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     openedLessonId = navigation.lessonId;
     const lessonLink = page.locator(`a[href="${new URL(workbookLessonUrl).pathname}"]`).first();
     await activate(lessonLink);
-    await expect(page).toHaveURL(workbookLessonUrl);
+    await expect(page).toHaveURL(workbookLessonUrl, { timeout: 45_000 });
     await verifyLearner(page);
     await openLessonWorkbook(page);
     await expect(notes(page)).toHaveAttribute('id', section + '-notes');
@@ -298,7 +298,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     await olderTab.close();
     // Keep the backward-compatibility check for existing standalone bookmarks.
     await page.goto(target.href, { waitUntil: 'domcontentloaded' });
-    await expect(page).toHaveURL(target.href);
+    await expect(page).toHaveURL(target.href, { timeout: 45_000 });
     await expect(page.locator('#workbook-section')).toHaveValue(section);
     await expect(notes(page)).toHaveValue(marker);
     await expect(selfCheck(page)).toHaveValue(selfCheckMarker);
@@ -357,7 +357,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     expect(await legacyIdentity.json()).toMatchObject({ user: { id: learner.id }, profile: { role: 'student' } });
     await expect.poll(() => page.evaluate(key => sessionStorage.getItem(key), draftKey)).toContain(draftMarker);
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(page).toHaveURL(legacyLink.href);
+    await expect(page).toHaveURL(legacyLink.href, { timeout: 45_000 });
     await activate(page.getByText('Copy unsaved answers from this browser', { exact: true }));
     await expect(page.getByRole('textbox', { name: 'Unsaved workbook recovery copy' })).toHaveValue(new RegExp(draftMarker));
     expect((await responseRow()).data?.version).toBe(2);

@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { decomposePlan, type Plan } from '@/lib/platform/planner';
 import { ensureCanonicalStudioRun, appendStudioRunEvent } from '@/lib/devstudio/studio-run';
 import { authorizeInvictaStudioJob } from '@/lib/invicta/job-gate';
+import type { InvictaCreditOperation } from '@/lib/invicta/credit-policy';
 
 export type MasterStudioSpecialist = 'ELLIE' | 'PARIS' | 'LIZZY' | 'ZORA' | 'OPENHANDS' | 'ROUTER';
 
@@ -78,6 +79,14 @@ export async function createMasterStudioRun(
     goal: string;
     params?: Record<string, string>;
     /**
+     * Which metered Invicta operation this run is (Dec 24, 2026):
+     * 'studio_job' for build/repair work (the default, unchanged for
+     * every existing caller), 'browser_job' for browser-automation jobs
+     * from the standalone Invicta app. Passed straight through to the
+     * job gate so the debit uses the operation's own credit cost.
+     */
+    operation?: InvictaCreditOperation;
+    /**
      * Record-only runs (Dec 23, 2026): the Dev Studio CHAT surface
      * persists the master plan graph as bookkeeping for the
      * conversation it is answering inline with its own tools — it
@@ -103,7 +112,7 @@ export async function createMasterStudioRun(
   // caller is the Admin Dev Studio chat surface; they never queue
   // work), so no job is created and nothing is metered.
   if (!input.recordOnly) {
-    const gate = await authorizeInvictaStudioJob(db, input.actorId);
+    const gate = await authorizeInvictaStudioJob(db, input.actorId, input.operation);
     if (!gate.allowed) {
       throw new Error(gate.error);
     }

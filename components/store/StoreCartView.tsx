@@ -26,6 +26,7 @@ import {
 } from '@/lib/store/resolve-cart-add';
 import { INVICTA_PURCHASE_DISCLOSURE, INVICTA_REFUND_POLICY_URL } from '@/lib/invicta/refund-policy';
 import { INVICTA_USER_AGREEMENT_URL } from '@/lib/invicta/user-agreement';
+import { INVICTA_ADDENDUM_URL } from '@/lib/invicta/addendum';
 
 const shippingReturnKey = 'elevate-store-shipping-return';
 
@@ -46,6 +47,7 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
   const [buyerEmail, setBuyerEmail] = useState('');
   const paymentProvider = 'paypal' as const;
   const [agreementAccepted, setAgreementAccepted] = useState(false);
+  const [addendumAccepted, setAddendumAccepted] = useState(false);
   // Invicta items (plan subscriptions and credit packs) are delivered to an
   // account and require the Invicta User Agreement at purchase time; the
   // server re-validates from the product catalog before payment.
@@ -91,6 +93,10 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
       setMessage('Accept the Invicta User Agreement below to buy Invicta. Invicta purchases are non-refundable.');
       return;
     }
+    if (hasInvictaItems && !addendumAccepted) {
+      setMessage('Accept the Invicta Terms Addendum below to buy Invicta. Invicta purchases are non-refundable.');
+      return;
+    }
     const redirectToLogin = () => {
       window.location.href = storeSignInHref('/store/cart');
     };
@@ -132,7 +138,7 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           items,
-          ...(hasInvictaItems ? { agreementAccepted: true } : {}),
+          ...(hasInvictaItems ? { agreementAccepted: true, addendumAccepted: true } : {}),
           ...(shippingAddress ? { shippingAddress } : {}),
           ...(buyerName.trim() || buyerEmail.trim()
             ? { buyerName: buyerName.trim(), buyerEmail: buyerEmail.trim() }
@@ -335,6 +341,22 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
                     </Link>
                     . Invicta items are delivered to my account, so I must be signed in to
                     check out.
+                  </span>
+                </label>
+                <label className="mt-3 flex items-start gap-2 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={addendumAccepted}
+                    onChange={(event) => setAddendumAccepted(event.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    I agree to the{' '}
+                    <Link href={INVICTA_ADDENDUM_URL} className="font-semibold underline" target="_blank">
+                      Invicta Terms Addendum
+                    </Link>
+                    , which covers the grades of site, credit ceilings and automatic upgrades,
+                    business use, and lost work.
                   </span>
                 </label>
               </div>

@@ -17,7 +17,7 @@ const STORE_ORIGIN = 'https://store.elevateforhumanity.org';
 import { recordStoreOrderFailure } from '@/lib/store/finalize-paypal-store-order';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { enforceInvictaCartAgreement } from '@/lib/invicta/checkout-gate';
-import { invictaAgreementReference } from '@/lib/invicta/agreement';
+import { invictaAddendumReference, invictaAgreementReference } from '@/lib/invicta/agreement';
 import { INVICTA_REFUND_POLICY_URL } from '@/lib/invicta/refund-policy';
 
 export const runtime = 'nodejs';
@@ -240,12 +240,14 @@ export async function POST(request: NextRequest) {
 
   // Invicta items (plans and credit packs) are delivered to an account
   // wallet/subscription and require a recorded Invicta User Agreement
-  // acceptance before any payment session exists. Carts without Invicta
-  // items pass through untouched.
+  // acceptance AND a recorded Invicta Terms Addendum acceptance before
+  // any payment session exists. Carts without Invicta items pass
+  // through untouched.
   const invictaGate = await enforceInvictaCartAgreement(db, {
     user: user ? { id: user.id, email: user.email } : null,
     products: cart.map((row) => row.product ?? {}),
     agreementAccepted: requestBody?.agreementAccepted,
+    addendumAccepted: requestBody?.addendumAccepted,
     signerName: typeof requestBody?.signerName === 'string' ? requestBody.signerName : null,
     headers: request.headers,
   });
@@ -254,7 +256,11 @@ export async function POST(request: NextRequest) {
       {
         error: invictaGate.error,
         ...(invictaGate.status === 400
-          ? { ...invictaAgreementReference(), refundPolicyUrl: INVICTA_REFUND_POLICY_URL }
+          ? {
+              ...invictaAgreementReference(),
+              ...invictaAddendumReference(),
+              refundPolicyUrl: INVICTA_REFUND_POLICY_URL,
+            }
           : {}),
       },
       { status: invictaGate.status },
@@ -425,7 +431,11 @@ export async function POST(request: NextRequest) {
           provider: 'paypal',
           confirmationUrl,
           ...(invictaGate.hasInvictaItems
-            ? { ...invictaAgreementReference(), refundPolicyUrl: INVICTA_REFUND_POLICY_URL }
+            ? {
+                ...invictaAgreementReference(),
+                ...invictaAddendumReference(),
+                refundPolicyUrl: INVICTA_REFUND_POLICY_URL,
+              }
             : {}),
         });
       }

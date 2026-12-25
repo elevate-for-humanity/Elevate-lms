@@ -11,7 +11,9 @@ import { getPublicOrigin } from '@/lib/routing/public-origin';
 import { extractRequestMetadata } from '@/lib/legal/recordAgreementAcceptance';
 import { getInvictaPlan, INVICTA_APP_SLUG } from '@/lib/invicta/plans';
 import {
+  invictaAddendumReference,
   invictaAgreementReference,
+  recordInvictaAddendumAcceptance,
   recordInvictaAgreementAcceptance,
 } from '@/lib/invicta/agreement';
 import { INVICTA_PURCHASE_DISCLOSURE, INVICTA_REFUND_POLICY_URL } from '@/lib/invicta/refund-policy';
@@ -68,6 +70,16 @@ export async function POST(request: NextRequest) {
       { status: 400 },
     );
   }
+  if (body.addendumAccepted !== true) {
+    return NextResponse.json(
+      {
+        error:
+          'Accept the Invicta User Agreement Addendum to subscribe. The addendum covers the grades of site, credit ceilings and automatic upgrades, business use, and lost work.',
+        ...invictaAddendumReference(),
+      },
+      { status: 400 },
+    );
+  }
 
   const db = await requireAdminClient();
   const plan = await getInvictaPlan(db, planSlug).catch(() => null);
@@ -95,6 +107,24 @@ export async function POST(request: NextRequest) {
   if (!acceptance.success) {
     return NextResponse.json(
       { error: 'Your Invicta User Agreement acceptance could not be recorded. No payment was started.' },
+      { status: 500 },
+    );
+  }
+  const addendumAcceptance = await recordInvictaAddendumAcceptance(db, {
+    userId: user.id,
+    userEmail: user.email,
+    userRole: profile?.role || 'customer',
+    signerName:
+      (typeof body.signerName === 'string' && body.signerName.trim()) ||
+      profile?.full_name ||
+      String(user.user_metadata?.full_name || user.email.split('@')[0]),
+    ipAddress,
+    userAgent,
+    context: 'invicta_checkout',
+  });
+  if (!addendumAcceptance.success) {
+    return NextResponse.json(
+      { error: 'Your Invicta User Agreement Addendum acceptance could not be recorded. No payment was started.' },
       { status: 500 },
     );
   }
@@ -139,6 +169,7 @@ export async function POST(request: NextRequest) {
       amountCents: payment.totalCents,
       disclosure: INVICTA_PURCHASE_DISCLOSURE,
       ...invictaAgreementReference(),
+      ...invictaAddendumReference(),
       refundPolicyUrl: INVICTA_REFUND_POLICY_URL,
     });
   } catch {

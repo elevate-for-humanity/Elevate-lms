@@ -2,7 +2,7 @@ import 'server-only';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { extractRequestMetadata } from '@/lib/legal/recordAgreementAcceptance';
-import { recordInvictaAgreementAcceptance } from './agreement';
+import { recordInvictaAddendumAcceptance, recordInvictaAgreementAcceptance } from './agreement';
 import { INVICTA_APP_SLUG } from './plans';
 
 export interface InvictaProductMetadata {
@@ -44,7 +44,11 @@ export type InvictaCartGateResult =
  *    be granted to an account, so guest checkout cannot buy Invicta;
  *  - the buyer must have accepted the Invicta User Agreement in this
  *    checkout (agreementAccepted), and the acceptance is recorded through
- *    the clickwrap ledger BEFORE any payment session is created.
+ *    the clickwrap ledger BEFORE any payment session is created;
+ *  - the buyer must likewise have accepted the Invicta Terms Addendum in
+ *    this checkout (addendumAccepted) — no addendum acceptance, no
+ *    Invicta purchase — and that acceptance is recorded through the same
+ *    ledger, with the addendum's own type and version, before payment.
  *
  * Carts without Invicta items pass through untouched.
  */
@@ -54,6 +58,7 @@ export async function enforceInvictaCartAgreement(
     user: { id: string; email?: string | null } | null;
     products: Array<{ metadata?: unknown }>;
     agreementAccepted: unknown;
+    addendumAccepted: unknown;
     signerName: string | null;
     headers: Headers;
   },
@@ -78,6 +83,14 @@ export async function enforceInvictaCartAgreement(
         'Accept the Invicta User Agreement to buy Invicta. Invicta purchases are non-refundable under the Invicta Refund Policy.',
     };
   }
+  if (input.addendumAccepted !== true) {
+    return {
+      ok: false,
+      status: 400,
+      error:
+        'Accept the Invicta Terms Addendum to buy Invicta. The addendum covers the grades of site, credit ceilings and automatic upgrades, business use, and lost work.',
+    };
+  }
   const { ipAddress, userAgent } = extractRequestMetadata(input.headers);
   const recorded = await recordInvictaAgreementAcceptance(db, {
     userId: input.user.id,
@@ -93,6 +106,22 @@ export async function enforceInvictaCartAgreement(
       ok: false,
       status: 500,
       error: 'Your Invicta User Agreement acceptance could not be recorded. No payment was started.',
+    };
+  }
+  const addendumRecorded = await recordInvictaAddendumAcceptance(db, {
+    userId: input.user.id,
+    userEmail: input.user.email,
+    userRole: 'customer',
+    signerName: input.signerName || input.user.email.split('@')[0],
+    ipAddress,
+    userAgent,
+    context: 'cart_checkout',
+  });
+  if (!addendumRecorded.success) {
+    return {
+      ok: false,
+      status: 500,
+      error: 'Your Invicta Terms Addendum acceptance could not be recorded. No payment was started.',
     };
   }
   return { ok: true, hasInvictaItems: true, acceptanceRecorded: true };

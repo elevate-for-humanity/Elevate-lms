@@ -16,6 +16,15 @@ export const INVICTA_TRIAL = {
 export const INVICTA_CREDIT_COSTS = {
   /** One PARIS-led autonomous studio job (plan creation + execution). */
   studio_job: 2,
+  /**
+   * One browser session (agent-mode task) — longer-running than a studio
+   * job (sustained browser session + guidance loop ≈ 2–3× a studio job's
+   * serving cost); rate PROPOSED Dec 24, 2026 pending Elizabeth's
+   * confirmation (she sets prices; the DB catalog remains the price
+   * source — this file holds credit costs as it already does for
+   * studio_job).
+   */
+  browser_job: 5,
 } as const;
 
 export type InvictaCreditOperation = keyof typeof INVICTA_CREDIT_COSTS;

@@ -35,6 +35,8 @@ export function ensureTaxEncryption({
     env.find((entry) => entry.name === 'SSN_ENCRYPTION_KEY');
   if (bound) {
     let key = bound.value;
+    let boundSecretName = null;
+    let boundSecretVersion = null;
     if (bound.valueFrom?.secretKeyRef) {
       const ref = bound.valueFrom.secretKeyRef;
       const aliases = (
@@ -49,13 +51,45 @@ export function ensureTaxEncryption({
           throw new Error('Unexpected taxpayer secret project');
         name = parts[2];
       }
+      boundSecretName = name;
+      boundSecretVersion = ref.key;
       key = run(['secrets', 'versions', 'access', ref.key, '--secret', name, '--project', PROJECT]);
     }
     if (!validKey(key))
       throw new Error(
         'Existing taxpayer encryption key has an invalid format; preserve it for investigation',
       );
-    return { configured: true, created: false, binding: '' };
+    let binding = '';
+    if (bound.name === 'TAX_DATA_ENCRYPTION_KEY' && boundSecretName === secret) {
+      // Declare the existing binding in the deploy itself: the deploy step
+      // passes this binding to `gcloud run services update --update-secrets`
+      // on every deployment, so the taxpayer key binding is carried by the
+      // deploy configuration instead of surviving only because an update
+      // happens to preserve the running service spec. The key material is
+      // never changed here; the binding re-asserts the exact secret version
+      // the service already references (resolving 'latest' to the current
+      // enabled version, as the provisioning path below does).
+      let version = /^\d+$/.test(boundSecretVersion ?? '') ? boundSecretVersion : null;
+      if (!version) {
+        const versionName = run([
+          'secrets',
+          'versions',
+          'list',
+          secret,
+          '--project',
+          PROJECT,
+          '--filter=state:ENABLED',
+          '--sort-by=~createTime',
+          '--limit=1',
+          '--format=value(name)',
+        ]);
+        version = versionName.split('/').at(-1);
+      }
+      if (!/^\d+$/.test(version ?? ''))
+        throw new Error('No enabled taxpayer encryption key version');
+      binding = `TAX_DATA_ENCRYPTION_KEY=${secret}:${version}`;
+    }
+    return { configured: true, created: false, binding };
   }
   const config = loadGoogleConfig('marketing', run);
   const existing =
@@ -136,3 +170,4 @@ export function ensureTaxEncryption({
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   console.log(JSON.stringify(ensureTaxEncryption()));
 }
+

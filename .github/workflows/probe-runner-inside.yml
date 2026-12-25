@@ -125,7 +125,7 @@ jobs:
       - name: Select a live waker VM as the probe target
         id: target
         run: |
-          # Newest RUNNING jit-* VM aged 2-13 minutes: its first boot has
+          # Newest RUNNING jit-* VM aged 2-55 minutes: its first boot has
           # already played out, and it sits inside the waker's own
           # 15-minute zombie-reclaim window, so nothing else will touch
           # it while we look. Names and timestamps only - no metadata.
@@ -149,7 +149,7 @@ jobs:
                   continue
               age = (now - born).total_seconds() / 60.0
               print(f"candidate {name} age_min={age:.1f}")
-              if not chosen and 2.0 <= age <= 13.0:
+              if not chosen and 2.0 <= age <= 55.0:
                   chosen = name
           with open("/tmp/chosen-vm.txt", "w") as fh:
               fh.write(chosen)

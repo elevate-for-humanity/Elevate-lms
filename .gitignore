@@ -10,7 +10,8 @@ public/videos/barber-lessons/render-*/
 !.env.template.complete
 
 # Dependencies
-node_modules/
+# Ignore both dependency directories and local node_modules symlinks.
+node_modules
 bower_components/
 vendor/
 

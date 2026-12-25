@@ -191,7 +191,7 @@ export const recoveryPrerequisitesQuery = `select exists (
     where i.indexrelid=to_regclass('public.paris_code_repairs_one_active_per_source')
       and i.indrelid=to_regclass('public.paris_code_repairs')
       and i.indisunique and i.indisvalid and i.indimmediate and i.indnkeyatts=1
-      and i.indprs is null and a.attname='source_job_id'
+      and i.indpred is not null and a.attname='source_job_id'
       and position('status = ANY (ARRAY[''dispatched''::text, ''patching''::text, ''validating''::text, ''deploying''::text, ''verifying''::text])' in pg_get_expr(i.indpred,i.indrelid))>0
       and position('source_job_id IS NOT NULL' in pg_get_expr(i.indpred,i.indrelid))>0
   ) and to_regprocedure('auth.role()') is not null

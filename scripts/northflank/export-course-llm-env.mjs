@@ -64,7 +64,7 @@ while (Date.now() < deadline) {
         'content-type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'elevate-local',
+        model: 'elevate-admin-runtime',
         messages: [{ role: 'user', content: 'Reply with exactly: OK' }],
         temperature: 0,
         max_tokens: 8,

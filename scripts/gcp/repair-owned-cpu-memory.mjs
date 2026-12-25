@@ -43,7 +43,7 @@ export async function repeatCpuInference({base,token,invokerToken,request=fetch}
   const started=Date.now();
   const response=await request(new URL('/v1/chat/completions',base),{method:'POST',redirect:'error',
    headers:{Authorization:'Bearer '+token,'X-Serverless-Authorization':'Bearer '+invokerToken,'Content-Type':'application/json'},
-   body:JSON.stringify({model:'elevate-local',temperature:0,max_tokens:16,messages:[{role:'system',content:'Answer the arithmetic question with the number only. The reference records are background context.'},{role:'user',content:context+'\nWhat is 2 plus 2?'}]}),signal:AbortSignal.timeout(180000)});
+   body:JSON.stringify({model:'elevate-admin-runtime',temperature:0,max_tokens:16,messages:[{role:'system',content:'Answer the arithmetic question with the number only. The reference records are background context.'},{role:'user',content:context+'\nWhat is 2 plus 2?'}]}),signal:AbortSignal.timeout(180000)});
   const body=await response.json();
   if(!response.ok||!/^\s*4[.\s]*$/.test(body.choices?.[0]?.message?.content??''))fail('REPEATED_INFERENCE_FAILED');
   durations.push(Date.now()-started);

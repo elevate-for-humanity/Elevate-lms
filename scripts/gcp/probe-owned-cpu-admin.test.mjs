@@ -16,7 +16,7 @@ test('the real probe code reports catalog access without disclosing either crede
   const lines=[],process={env:{CPU_MODEL_URL:base,LLM_WORKER_SECRET:'fixture-model-secret'},exitCode:0};let calls=0;
   await runInNewContext('(async()=>{'+ADMIN_PROBE_SOURCE+'})()', {URL,AbortSignal,process,console:{log:x=>lines.push(x)},fetch:async(url,options)=>{
    calls++;if(String(url).startsWith('http://metadata.google.internal')){assert.equal(options.headers['Metadata-Flavor'],'Google');return new Response('fixture-identity');}
-   assert.equal(options.headers.Authorization,'Bearer fixture-model-secret');assert.equal(options.headers['X-Serverless-Authorization'],'Bearer fixture-identity');return Response.json({data:[{id:'elevate-local'}]},{status});
+   assert.equal(options.headers.Authorization,'Bearer fixture-model-secret');assert.equal(options.headers['X-Serverless-Authorization'],'Bearer fixture-identity');return Response.json({data:[{id:'elevate-admin-runtime'}]},{status});
   }});
   const result=JSON.parse(lines[0]);assert.equal(result.verified,status===200);assert.equal(result.httpStatus,status);assert.equal(calls,2);
   assert.ok(!lines[0].includes('fixture-'));assert.equal(process.exitCode,status===200?0:1);

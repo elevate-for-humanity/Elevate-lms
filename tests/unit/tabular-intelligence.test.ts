@@ -19,7 +19,7 @@ describe('Elevate tabular intelligence', () => {
     aiChatMock.mockResolvedValue({
       content: 'needs documentation',
       provider: 'elevate',
-      model: 'elevate-local',
+      model: 'elevate-admin-runtime',
     });
   });
 
@@ -41,7 +41,7 @@ describe('Elevate tabular intelligence', () => {
       mode: 'summarize',
       outputKey: 'review_summary',
       provider: 'elevate',
-      model: 'elevate-local',
+      model: 'elevate-admin-runtime',
     });
 
     const request = aiChatMock.mock.calls[0][0];

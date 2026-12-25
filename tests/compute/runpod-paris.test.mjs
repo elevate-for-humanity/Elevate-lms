@@ -7,7 +7,7 @@ const base='https://pilot-8080.proxy.runpod.net';
 const env={PARIS_GPU_ENABLED:'true',PARIS_INFERENCE_TIER:'gpu',ELEVATE_LLM_GPU_URL:base,ELEVATE_LLM_GPU_SECRET:'test-token',ELEVATE_LLM_GOOGLE_IAM:'true',ELEVATE_LLM_GPU_GOOGLE_IAM:'false'};
 test('GPU probe accepts authenticated Runpod model readback without Google metadata',async()=>{
  let calls=0;
- const result=await probeOwnedModel({env,request:async(url,options)=>{calls++;assert.equal(url,base+'/v1/models');assert.equal(options.headers.Authorization,'Bearer test-token');assert.equal(options.headers['X-Serverless-Authorization'],undefined);return Response.json({data:[{id:'elevate-local'}]});}});
+ const result=await probeOwnedModel({env,request:async(url,options)=>{calls++;assert.equal(url,base+'/v1/models');assert.equal(options.headers.Authorization,'Bearer test-token');assert.equal(options.headers['X-Serverless-Authorization'],undefined);return Response.json({data:[{id:'elevate-admin-runtime'}]});}});
  assert.equal(result.verified,true);assert.equal(calls,1);
 });
 test('CPU Google IAM remains required when GPU override is configured but not selected',async()=>{
@@ -19,7 +19,7 @@ test('GPU health rejects hostname lookalikes without sending credentials',async(
 test('telephone owned inference maps conversation roles and preserves bounded replies',async()=>{
  let calls=0;
  const answer=await converse([{role:'user',text:'Hello'},{role:'model',text:'Welcome'}],async()=>assert.fail('must not call Vertex'),{env:{PARIS_PHONE_INFERENCE_PROVIDER:'owned',PARIS_PHONE_LLM_URL:base,PARIS_PHONE_LLM_SECRET:'phone-token'},request:async(url,options)=>{
- calls++;assert.equal(url,base+'/v1/chat/completions');assert.equal(options.redirect,'error');assert.equal(options.headers.Authorization,'Bearer phone-token');const body=JSON.parse(options.body);assert.equal(body.model,'elevate-local');assert.equal(body.max_tokens,240);assert.equal(body.messages[0].role,'system');assert.equal(body.messages[2].role,'assistant');return Response.json({choices:[{message:{content:'Hello from PARIS'}}]});
+ calls++;assert.equal(url,base+'/v1/chat/completions');assert.equal(options.redirect,'error');assert.equal(options.headers.Authorization,'Bearer phone-token');const body=JSON.parse(options.body);assert.equal(body.model,'elevate-admin-runtime');assert.equal(body.max_tokens,240);assert.equal(body.messages[0].role,'system');assert.equal(body.messages[2].role,'assistant');return Response.json({choices:[{message:{content:'Hello from PARIS'}}]});
  }});assert.equal(answer,'Hello from PARIS');assert.equal(calls,1);
 });
 test('telephone owned inference refuses invalid endpoint and never falls back on failure',async()=>{

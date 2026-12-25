@@ -11,7 +11,7 @@ export type ModelId = 'elevate' | 'cloudflare-llama-3-3-70b' | 'cloudflare-llama
 export type Intensity = 'light' | 'standard' | 'deep';
 type Provider = 'elevate' | 'cloudflare' | 'gemini' | 'openai';
 const MODEL_ROUTES: Record<ModelId,{provider:Provider;model:string}> = {
-  elevate: {provider:'elevate',model:'elevate-local'},
+  elevate: {provider:'elevate',model:'elevate-admin-runtime'},
   'cloudflare-llama-3-3-70b': {provider:'cloudflare',model:'@cf/meta/llama-3.3-70b-instruct-fp8-fast'},
   'cloudflare-llama-3-1-8b': {provider:'cloudflare',model:'@cf/meta/llama-3.1-8b-instruct-fp8-fast'},
   'gemini-flash': {provider:'gemini',model:'gemini-3.8-flash'},

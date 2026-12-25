@@ -110,7 +110,7 @@ describe('runOwnEngineLoop', () => {
 
     expect(result.engine).toBe('own-engine');
     expect(result.provider).toBe('elevate');
-    expect(result.model).toBe('elevate-local');
+    expect(result.model).toBe('elevate-admin-runtime');
     expect(result.prNumber).toBe(9999);
     expect(runTask).toHaveBeenCalledTimes(1);
     expect(runTask).toHaveBeenCalledWith(

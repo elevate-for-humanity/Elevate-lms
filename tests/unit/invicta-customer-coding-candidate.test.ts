@@ -18,7 +18,7 @@ function fixture(t) {
    const base=git(dir,['rev-parse','HEAD']);owners[name]={dir,n,base,ownerId:uid(n),projectRef:name[0].repeat(20),repo:name+'/invicta-workspace'};
  }
  const jobs=new Map(), checkpoints=new Map(), receipts=new Map();
- const stats={model:0,blob:0,put:0,branch:0,calls:[],lastModel:null};let loseWrite=false,failModel=false,wrongModel=false,hugeUsage=false,wrongAdapter=false,missingBilling=false,actionsEnabled=false,creditOk=true,modelName='elevate-local',provider='elevate';
+ const stats={model:0,blob:0,put:0,branch:0,calls:[],lastModel:null};let loseWrite=false,failModel=false,wrongModel=false,hugeUsage=false,wrongAdapter=false,missingBilling=false,actionsEnabled=false,creditOk=true,modelName='elevate-admin-runtime',provider='elevate';
  const read=(owner,ref,p)=>{const sha=git(owner.dir,['rev-parse',ref+':'+p]);const content=execFileSync('git',['-C',owner.dir,'cat-file','blob',sha]);return {type:'file',path:p,sha,encoding:'base64',content:content.toString('base64')}};
  const ref=(o,branch)=>{try{return git(o.dir,['rev-parse','--verify','refs/heads/'+branch])}catch{return null}};
  const meta=(o,sha)=>{const parents=git(o.dir,['rev-list','--parents','-n','1',sha]).split(' ').slice(1).map(sha=>({sha}));const message=git(o.dir,['show','-s','--format=%B',sha]);const files=git(o.dir,['diff-tree','--no-commit-id','--name-status','-r',sha]).split('\n').filter(Boolean).map(x=>{const [status,filename]=x.split('\t');return {filename,status:status==='M'?'modified':'added',sha:git(o.dir,['rev-parse',sha+':'+filename])}});return {sha,parents,commit:{message},files}};
@@ -57,7 +57,7 @@ function fixture(t) {
 test('two actual disposable Git repos: own branch/commit/change only, exact model and credits, no main or code persistence',async t=>{
  const f=fixture(t),a=f.makeJob('alice'),b=f.makeJob('bob');
  const ca=await prepareCustomerCandidate(f.deps,a.runId,a.ownerId),cb=await prepareCustomerCandidate(f.deps,b.runId,b.ownerId);
- assert.equal(ca.inference.model,'elevate-local');assert.equal(cb.creditReceiptId,b.creditReceiptId);assert.equal(f.stats.model,2);
+ assert.equal(ca.inference.model,'elevate-admin-runtime');assert.equal(cb.creditReceiptId,b.creditReceiptId);assert.equal(f.stats.model,2);
  const ra=await publishCustomerCandidate(f.deps,a.runId,a.ownerId),rb=await publishCustomerCandidate(f.deps,b.runId,b.ownerId);
  for(const [r,o] of [[ra,f.owners.alice],[rb,f.owners.bob]]){assert.equal(r.status,'candidate_staged');assert.equal(r.testsVerified,false);assert.equal(r.deploymentVerified,false);assert.equal(f.ref(o,'main'),o.base);assert.equal(f.git(o.dir,['show',r.commit+':src/index.ts']),'export const value = 2;');assert.equal(f.git(o.dir,['show',r.commit+':src/other.ts']),'export const untouched = true;');assert.equal(f.git(o.dir,['rev-parse',r.commit+'^']),o.base)}
  assert.ok(!JSON.stringify([...f.checkpoints.values()]).includes('export const'));assert.ok(f.stats.calls.every(c=>c.token.includes(c.url.includes('/alice/')?'alice':'bob')));

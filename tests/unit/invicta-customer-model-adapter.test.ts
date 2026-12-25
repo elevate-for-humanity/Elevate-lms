@@ -43,7 +43,7 @@ const job: CandidateJob = {
   creditCost: 2, state: 'reserved',
 };
 const db = {} as SupabaseClient;
-const input = { dispatchId: 'fixture-dispatch', prompt: 'Synthetic fixture', model: 'elevate-local', maxTokens: 32, intensity: 'standard' as const };
+const input = { dispatchId: 'fixture-dispatch', prompt: 'Synthetic fixture', model: 'elevate-admin-runtime', maxTokens: 32, intensity: 'standard' as const };
 
 describe('Invicta exact-model provider errors', () => {
   beforeEach(() => {
@@ -57,7 +57,7 @@ describe('Invicta exact-model provider errors', () => {
   ])('retains original error privately while exposing only the fixed safe message: %s', async (originalMessage, safeMessage) => {
     const cause = new Error(originalMessage);
     mocks.chat.mockRejectedValueOnce(cause);
-    const adapter = createCustomerModelAdapter(db, job, { provider: 'elevate', model: 'elevate-local', intensity: 'standard' });
+    const adapter = createCustomerModelAdapter(db, job, { provider: 'elevate', model: 'elevate-admin-runtime', intensity: 'standard' });
     expect(adapter).not.toBeNull();
     const error = await adapter!.invoke(input).catch((reason: unknown) => reason);
     expect(error).toBeInstanceOf(Error);

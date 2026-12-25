@@ -1413,12 +1413,12 @@ async function _POST(req: NextRequest) {
             assistant_response: content,
             file_context: fileContext || null,
             provider: 'elevate',
-            model: 'elevate-local',
+            model: 'elevate-admin-runtime',
           });
           if (logError) logger.warn('[devstudio/chat] owned response log failed', { reason: logError.message });
           if (masterExecution) {
             await appendStudioRunEvent(masterDb, masterExecution.studioRunId, 'chat.answered', 'PARIS answered the operator', {
-              provider: 'elevate', model: 'elevate-local', attemptedTools: toolCalls.map(call => call.tool),
+              provider: 'elevate', model: 'elevate-admin-runtime', attemptedTools: toolCalls.map(call => call.tool),
             });
           }
         } catch (error) {
@@ -1426,7 +1426,7 @@ async function _POST(req: NextRequest) {
         }
         return {
           provider: 'elevate',
-          model: 'elevate-local',
+          model: 'elevate-admin-runtime',
           providerPreference: OWNED_STUDIO_PROVIDER,
           availableProviders: { [OWNED_STUDIO_PROVIDER]: true },
           toolCalls,

@@ -16,7 +16,7 @@ fi
 
 exec python3 -m vllm.entrypoints.openai.api_server \
   --model "${LLM_MODEL}" \
-  --served-model-name elevate-local \
+  --served-model-name elevate-admin-runtime \
   --api-key "${LLM_WORKER_SECRET}" \
   --host 0.0.0.0 \
   --port "${PORT}" \

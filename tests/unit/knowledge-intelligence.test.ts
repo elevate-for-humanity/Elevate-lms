@@ -19,7 +19,7 @@ describe('Elevate knowledge intelligence', () => {
         sourceIds: ['policy-v2'],
       }),
       provider: 'elevate',
-      model: 'elevate-local',
+      model: 'elevate-admin-runtime',
     });
   });
 

@@ -22,7 +22,7 @@ export function createCustomerModelAdapter(
 ): ExactModelAdapter | null {
   const catalog=getInvictaModel(job.modelId);
   const expectedProvider=job.modelId==='elevate'?'elevate':job.modelId.startsWith('cloudflare-')?'cloudflare':job.modelId==='gemini-flash'?'gemini':'openai';
-  const expectedModel=job.modelId==='elevate'?'elevate-local':catalog.modelName;
+  const expectedModel=job.modelId==='elevate'?'elevate-admin-runtime':catalog.modelName;
   if (profile.provider!==expectedProvider||profile.model!==expectedModel||profile.intensity!==job.intensity) return null;
   if (profile.provider==='cloudflare') return null; // no actual usage receipt
   const client=profile.provider==='elevate'? new ElevateProvider() : profile.provider==='gemini'? new GeminiProvider() : new OpenAIProvider({maxRetries:0});

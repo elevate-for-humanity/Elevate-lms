@@ -10,7 +10,7 @@ One loop, owned end to end:
 
 ```
 goal
-  -> brain:   elevate-local (Qwen2.5-7B-Instruct, Q4_K_M, owned CPU worker)
+  -> brain:   elevate-admin-runtime (Qwen2.5-7B-Instruct, Q4_K_M, owned CPU worker)
   -> router:  runAITask({ task: 'code_repair' }) — providerPolicy 'owned-only'
   -> loop:    lib/devstudio/own-engine/agent-loop.ts
                 prompt -> model JSON -> structural verify -> bounded retry
@@ -111,7 +111,7 @@ are bounded; exhaustion records the repair `blocked` on the ledger.
 Staying on the 7B CPU worker costs nothing new but keeps the 210s timeout
 and small-model limits. A GPU host (Runpod pilot per
 `services/llm-gpu-worker/README.md`, or another host) would serve the same
-`elevate-local` model faster with more headroom, but it is a new recurring
+`elevate-admin-runtime` model faster with more headroom, but it is a new recurring
 cost with no price in this repo — no quote, no commitment, no provisioning
 in this PR. Decide after the first live CPU runs show whether the 7B CPU
 model is good enough for the repairs being asked of it.

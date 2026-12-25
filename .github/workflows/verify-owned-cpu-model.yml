@@ -132,7 +132,7 @@ jobs:
           const completionResponse = await fetch(new URL('/v1/chat/completions', base), {
             method: 'POST',
             headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'},
-            body: JSON.stringify({model: 'elevate-local', messages: [{role: 'user', content: 'What is 2 plus 2? Answer with the number only.'}], temperature: 0, max_tokens: 16}),
+            body: JSON.stringify({model: 'elevate-admin-runtime', messages: [{role: 'user', content: 'What is 2 plus 2? Answer with the number only.'}], temperature: 0, max_tokens: 16}),
             signal: AbortSignal.timeout(180000),
           });
           const completionPayload = await completionResponse.json().catch(() => null);
@@ -142,7 +142,7 @@ jobs:
           const stream = await fetch(new URL('/v1/chat/completions', base), {
             method: 'POST',
             headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'},
-            body: JSON.stringify({model: 'elevate-local', messages: [{role: 'user', content: 'Say hello in one short sentence.'}], temperature: 0, max_tokens: 32, stream: true}),
+            body: JSON.stringify({model: 'elevate-admin-runtime', messages: [{role: 'user', content: 'Say hello in one short sentence.'}], temperature: 0, max_tokens: 32, stream: true}),
             signal: AbortSignal.timeout(180000),
           });
           if (!stream.ok || !stream.body) fail('STREAM_FAILED');

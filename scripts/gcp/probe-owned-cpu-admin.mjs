@@ -22,7 +22,7 @@ try {
  const token=(await identity.text()).trim();
  const response=await fetch(new URL('/v1/models',base),{headers:{Authorization:'Bearer '+process.env.LLM_WORKER_SECRET,'X-Serverless-Authorization':'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(90000)});
  const body=await response.json().catch(()=>({}));
- report.httpStatus=response.status;report.verified=response.ok&&Array.isArray(body.data)&&body.data.some(model=>model?.id==='elevate-local');
+ report.httpStatus=response.status;report.verified=response.ok&&Array.isArray(body.data)&&body.data.some(model=>model?.id==='elevate-admin-runtime');
 } catch {report.error='MODEL_DISCOVERY_FAILED';}
 console.log(JSON.stringify(report));process.exitCode=report.verified?0:1;
 `;

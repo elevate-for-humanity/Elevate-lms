@@ -45,10 +45,10 @@ export async function acceptOwnedModel(url, token, {request=fetch}={}) {
   const denied=await call('/v1/models',undefined,false);
   if(denied.response.status!==401)throw new Error('model_bearer_authentication_not_enforced');
   const listed=await call('/v1/models');
-  if(!listed.response.ok||!listed.payload.data?.some(row=>row.id==='elevate-local'))throw new Error('owned_model_catalog_unverified');
-  const completion=await call('/v1/chat/completions',{model:'elevate-local',messages:[{role:'user',content:'What is 2 plus 2? Answer with the number only.'}],temperature:0,max_tokens:16});
+  if(!listed.response.ok||!listed.payload.data?.some(row=>row.id==='elevate-admin-runtime'))throw new Error('owned_model_catalog_unverified');
+  const completion=await call('/v1/chat/completions',{model:'elevate-admin-runtime',messages:[{role:'user',content:'What is 2 plus 2? Answer with the number only.'}],temperature:0,max_tokens:16});
   if(!completion.response.ok||!/^\s*4[.\s]*$/.test(completion.payload.choices?.[0]?.message?.content??''))throw new Error('owned_model_inference_unverified');
-  const tool=await call('/v1/chat/completions',{model:'elevate-local',messages:[{role:'user',content:'Use the supplied addition function to add 2 and 2.'}],temperature:0,max_tokens:128,
+  const tool=await call('/v1/chat/completions',{model:'elevate-admin-runtime',messages:[{role:'user',content:'Use the supplied addition function to add 2 and 2.'}],temperature:0,max_tokens:128,
     tools:[{type:'function',function:{name:'add_numbers',description:'Add two numbers',parameters:{type:'object',properties:{a:{type:'number'},b:{type:'number'}},required:['a','b'],additionalProperties:false}}}],
     tool_choice:{type:'function',function:{name:'add_numbers'}}});
   const fn=tool.payload.choices?.[0]?.message?.tool_calls?.[0]?.function;
@@ -56,7 +56,7 @@ export async function acceptOwnedModel(url, token, {request=fetch}={}) {
   if(!tool.response.ok||fn?.name!=='add_numbers'||argumentsValue?.a!==2||argumentsValue?.b!==2)throw new Error('owned_model_tool_call_unverified');
   const streamed=await request(url+'/v1/chat/completions',{method:'POST',redirect:'manual',
     headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},
-    body:JSON.stringify({model:'elevate-local',messages:[{role:'user',content:'Say hello in one short sentence.'}],temperature:0,max_tokens:32,stream:true}),signal:AbortSignal.timeout(900000)});
+    body:JSON.stringify({model:'elevate-admin-runtime',messages:[{role:'user',content:'Say hello in one short sentence.'}],temperature:0,max_tokens:32,stream:true}),signal:AbortSignal.timeout(900000)});
   if(!streamed.ok||!streamed.headers.get('content-type')?.includes('text/event-stream')||!streamed.body)
     throw new Error('owned_model_stream_unverified');
   const reader=streamed.body.getReader();const decoder=new TextDecoder();let pending='',tokens=0,done=false;

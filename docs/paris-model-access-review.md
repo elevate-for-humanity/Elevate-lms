@@ -61,7 +61,7 @@ stays portal-specific; only the model connection is shared.
 - **2026-11-13:** Workflow run `43341661249` (`verify-owned-cpu-access.yml`,
   `workflow_dispatch`) completed with **verify: success** and **connect: success**.
   The verify job includes the Admin-identity model-discovery probe, so the Admin
-  identity could discover `elevate-local` on that date, and the connect job ran
+  identity could discover `elevate-admin-runtime` on that date, and the connect job ran
   `activate-owned-cpu-model.mjs`, staging an Admin revision carrying
   `ELEVATE_LLM_URL` / `ELEVATE_LLM_CPU_URL` + `ELEVATE_LLM_GOOGLE_IAM=true` and
   routing traffic to it. That is the last successful live proof on record.

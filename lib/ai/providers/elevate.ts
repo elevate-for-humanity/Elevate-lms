@@ -19,7 +19,7 @@ export function elevateRequestTimeoutMs(): number {
   // cancellation/cleanup margin rather than waiting for the platform 504.
   return Math.min(270_000, Math.max(30_000, configured));
 }
-const SERVED_MODEL = 'elevate-local';
+const SERVED_MODEL = 'elevate-admin-runtime';
 
 function configuredContextTokens(): number {
   const configured = Number.parseInt(process.env.ELEVATE_LLM_CONTEXT_TOKENS ?? '', 10);

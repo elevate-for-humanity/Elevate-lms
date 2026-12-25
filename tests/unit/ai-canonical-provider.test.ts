@@ -33,7 +33,7 @@ describe('canonical AI provider authority', () => {
     vi.stubEnv('ELEVATE_LLM_URL', 'https://owned-provider.test');
     vi.stubEnv('ELEVATE_LLM_SECRET', 'owned-secret');
     const request = vi.fn().mockResolvedValue(new Response(JSON.stringify({
-      model: 'elevate-local', choices: [{ message: { content: 'owned response' } }],
+      model: 'elevate-admin-runtime', choices: [{ message: { content: 'owned response' } }],
     }), { status: 200, headers: { 'content-type': 'application/json' } }));
     vi.stubGlobal('fetch', request);
     const { aiChat } = await import('@/lib/ai/ai-service');
@@ -116,7 +116,7 @@ describe('canonical AI provider authority', () => {
     const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
     const request = vi.fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({
-        model: 'elevate-local', choices: [{ message: { content: 'owned response' } }],
+        model: 'elevate-admin-runtime', choices: [{ message: { content: 'owned response' } }],
       }), { status: 200, headers: { 'content-type': 'application/json' } }))
       .mockResolvedValueOnce(new Response(
         'data: {"choices":[{"delta":{"content":"owned stream"}}]}\n\ndata: [DONE]\n\n',
@@ -145,7 +145,7 @@ describe('canonical AI provider authority', () => {
     vi.stubEnv('ELEVATE_LLM_SECRET', 'test-secret');
     vi.stubEnv('OPENAI_API_KEY', 'external-key-must-not-be-used');
     const request = vi.fn().mockResolvedValue(new Response(JSON.stringify({
-      model: 'elevate-local', choices: [{ message: { content: 'owned response' } }],
+      model: 'elevate-admin-runtime', choices: [{ message: { content: 'owned response' } }],
     }), { status: 200, headers: { 'content-type': 'application/json' } }));
     vi.stubGlobal('fetch', request);
     const { aiChat } = await import('@/lib/ai/ai-service');
@@ -172,7 +172,7 @@ describe('canonical AI provider authority', () => {
     const request = vi.fn().mockResolvedValue(
       new Response(
         JSON.stringify({
-          model: 'elevate-local',
+          model: 'elevate-admin-runtime',
           choices: [{ message: { content: 'owned response' } }],
           usage: { prompt_tokens: 2, completion_tokens: 2, total_tokens: 4 },
         }),

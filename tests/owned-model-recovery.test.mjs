@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { probeOwnedModel } from '../lib/ai/providers/owned-model-health.mjs';
 
 const env = { ELEVATE_LLM_CPU_URL: 'https://fixture.run.app', ELEVATE_LLM_CPU_SECRET: 'fixture-private-token' };
-const healthy = () => Response.json({data:[{id:'elevate-local'}]});
+const healthy = () => Response.json({data:[{id:'elevate-admin-runtime'}]});
 const invoke = (request, options={}) => probeOwnedModel({env,request,timeoutMs:250,recoverTransient:true,...options});
 
 test('PARIS recovers a transient model readiness failure on the same authenticated endpoint', async () => {

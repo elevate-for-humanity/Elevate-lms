@@ -18,14 +18,14 @@ export async function acceptOwnedCpuModel({base,token,invokerToken,loopback=fals
  const denied=await call('/v1/models',undefined,false);
  if(denied.response.status!==401)fail('APPLICATION_AUTH_NOT_ENFORCED');
  const catalog=await call('/v1/models');
- if(!catalog.response.ok||!catalog.payload.data?.some(x=>x.id==='elevate-local'))fail('CATALOG_INVALID');
- const completion=await call('/v1/chat/completions',{model:'elevate-local',messages:[{role:'user',content:'What is 2 plus 2? Answer with the number only.'}],temperature:0,max_tokens:16});
+ if(!catalog.response.ok||!catalog.payload.data?.some(x=>x.id==='elevate-admin-runtime'))fail('CATALOG_INVALID');
+ const completion=await call('/v1/chat/completions',{model:'elevate-admin-runtime',messages:[{role:'user',content:'What is 2 plus 2? Answer with the number only.'}],temperature:0,max_tokens:16});
  if(!completion.response.ok||!/^\s*4[.\s]*$/.test(completion.payload.choices?.[0]?.message?.content??''))fail('INFERENCE_FAILED');
- const tool=await call('/v1/chat/completions',{model:'elevate-local',messages:[{role:'user',content:'Use the supplied addition function to add 2 and 2.'}],temperature:0,max_tokens:128,tools:[{type:'function',function:{name:'add_numbers',description:'Add two numbers',parameters:{type:'object',properties:{a:{type:'number'},b:{type:'number'}},required:['a','b'],additionalProperties:false}}}],tool_choice:{type:'function',function:{name:'add_numbers'}}});
+ const tool=await call('/v1/chat/completions',{model:'elevate-admin-runtime',messages:[{role:'user',content:'Use the supplied addition function to add 2 and 2.'}],temperature:0,max_tokens:128,tools:[{type:'function',function:{name:'add_numbers',description:'Add two numbers',parameters:{type:'object',properties:{a:{type:'number'},b:{type:'number'}},required:['a','b'],additionalProperties:false}}}],tool_choice:{type:'function',function:{name:'add_numbers'}}});
  const fn=tool.payload.choices?.[0]?.message?.tool_calls?.[0]?.function;
  let args;try{args=JSON.parse(fn?.arguments??'');}catch{}
  if(!tool.response.ok||fn?.name!=='add_numbers'||args?.a!==2||args?.b!==2)fail('TOOL_CALL_FAILED');
- let stream;try{stream=await request(new URL('/v1/chat/completions',origin),{method:'POST',redirect:'error',headers:{...common,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({model:'elevate-local',messages:[{role:'user',content:'Say hello in one short sentence.'}],temperature:0,max_tokens:32,stream:true}),signal:AbortSignal.timeout(180000)});}catch{fail('STREAM_REQUEST_FAILED');}
+ let stream;try{stream=await request(new URL('/v1/chat/completions',origin),{method:'POST',redirect:'error',headers:{...common,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({model:'elevate-admin-runtime',messages:[{role:'user',content:'Say hello in one short sentence.'}],temperature:0,max_tokens:32,stream:true}),signal:AbortSignal.timeout(180000)});}catch{fail('STREAM_REQUEST_FAILED');}
  if(!stream.ok||!stream.headers.get('content-type')?.includes('text/event-stream')||!stream.body)fail('STREAM_UNAVAILABLE');
  const reader=stream.body.getReader(),decoder=new TextDecoder();let pending='',done=false,tokens=0;
  try {
@@ -44,7 +44,7 @@ export async function acceptOwnedCpuModel({base,token,invokerToken,loopback=fals
   }
   if(!done||tokens===0)fail('STREAM_INCOMPLETE');
  } finally {await reader.cancel().catch(()=>{});reader.releaseLock();}
- return {passed:true,model:'elevate-local',applicationAuthentication:true,inference:true,forcedToolCall:true,streaming:true,gpu:false,productionActivated:false};
+ return {passed:true,model:'elevate-admin-runtime',applicationAuthentication:true,inference:true,forcedToolCall:true,streaming:true,gpu:false,productionActivated:false};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
  acceptOwnedCpuModel({base:process.env.CPU_MODEL_URL,token:process.env.LLM_WORKER_SECRET,invokerToken:process.env.MODEL_INVOKER_TOKEN,loopback:process.env.CPU_MODEL_LOCAL_TEST==='true'}).then(r=>console.log(JSON.stringify(r))).catch(e=>{console.error(JSON.stringify({passed:false,error:e.message?.startsWith('OWNED_CPU_MODEL_')?e.message:'OWNED_CPU_MODEL_CHECK_FAILED'}));process.exitCode=1;});

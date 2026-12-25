@@ -8,7 +8,7 @@ const env = { ELEVATE_LLM_CPU_URL: 'https://fixture.run.app', ELEVATE_LLM_CPU_SE
 
 function slowRequest(_url, { signal }) {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => resolve(new Response(JSON.stringify({ data: [{ id: 'elevate-local' }] }))), 1000);
+    const timer = setTimeout(() => resolve(new Response(JSON.stringify({ data: [{ id: 'elevate-admin-runtime' }] }))), 1000);
     signal.addEventListener('abort', () => { clearTimeout(timer); reject(signal.reason); }, { once: true });
   });
 }
@@ -23,7 +23,7 @@ test('a slow model returns a classified timeout before the enclosing health chec
   assert.doesNotMatch(JSON.stringify(probe), /fixture-private-token|fixture\.run\.app/);
 });
 test('a responsive model retains verified model identity', async () => {
-  const result = await probeOwnedModel({ env, timeoutMs: 50, request: async () => new Response(JSON.stringify({ data: [{ id: 'elevate-local' }] })) });
+  const result = await probeOwnedModel({ env, timeoutMs: 50, request: async () => new Response(JSON.stringify({ data: [{ id: 'elevate-admin-runtime' }] })) });
   assert.equal(result.verified, true);
   assert.equal(result.status, 'reachable');
 });
@@ -47,7 +47,7 @@ test('the Studio runtime probe recovers a transient model failure within its bud
     env, timeoutMs: 250, recoverTransient: true,
     request: async () => (++calls === 1
       ? new Response(null, { status: 503 })
-      : new Response(JSON.stringify({ data: [{ id: 'elevate-local' }] }))),
+      : new Response(JSON.stringify({ data: [{ id: 'elevate-admin-runtime' }] }))),
   });
   assert.equal(result.verified, true);
   assert.equal(result.status, 'reachable');

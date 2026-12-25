@@ -5,7 +5,7 @@
  * retry -> hands (muse-loop: branch -> commit -> draft PR -> CI check).
  *
  * Brain:  Qwen2.5-7B-Instruct (Q4_K_M) behind the owned worker, served as
- *         `elevate-local` through ElevateProvider.
+ *         `elevate-admin-runtime` through ElevateProvider.
  * Router: lib/ai/orchestrator.ts runAITask({ task: 'code_repair' }), which is
  *         pinned to providerPolicy 'owned-only' for this task — any other
  *         provider, or a missing model URL/secret, fails closed.
@@ -115,7 +115,7 @@ export type OwnEngineAttempt = {
 export type OwnEngineResult = {
   engine: 'own-engine';
   provider: 'elevate';
-  model: 'elevate-local';
+  model: 'elevate-admin-runtime';
   repairId: string;
   branch: string;
   prNumber: number;
@@ -164,7 +164,7 @@ export function planOwnEngineLoop(input: OwnEngineTaskInput): { order: number; s
   return [
     { order: 1, step: 'check-model', detail: 'Fail closed unless the owned model (ELEVATE_LLM_CPU_URL / ELEVATE_LLM_SECRET) is configured.' },
     { order: 2, step: 'check-approval', detail: `Verify PARIS approval for repair ${input.repairId} and record the attempt on the ledger.` },
-    { order: 3, step: 'prompt-model', detail: 'Ask the owned model (elevate-local, owned-only) for file changes as JSON.' },
+    { order: 3, step: 'prompt-model', detail: 'Ask the owned model (elevate-admin-runtime, owned-only) for file changes as JSON.' },
     { order: 4, step: 'verify-changes', detail: `Validate paths (repair boundary, max ${OWN_ENGINE_MAX_CHANGED_FILES} files), shape, and JSON validity. Retry on failure, at most ${OWN_ENGINE_MAX_ATTEMPTS} attempts.` },
     { order: 5, step: 'hands', detail: `Hand the changes to the muse-loop: branch ${input.branch} -> commit -> draft PR -> CI check. Never merges.` },
   ];
@@ -376,7 +376,7 @@ export async function runOwnEngineLoop(
   return {
     engine: 'own-engine',
     provider: 'elevate',
-    model: 'elevate-local',
+    model: 'elevate-admin-runtime',
     repairId: input.repairId,
     branch: input.branch,
     prNumber: hands.prNumber,

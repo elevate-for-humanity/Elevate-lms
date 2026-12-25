@@ -8,7 +8,7 @@ const roles = ['PARIS', 'ELLIE', 'LIZZY', 'ZORA'] as const;
 const input = { brief: 'Review a reusable course workbook.', correlationId: 'job-A' };
 const result = (role: string) => ({
   provider: 'elevate',
-  model: 'elevate-local',
+  model: 'elevate-admin-runtime',
   content: `specific ${role} assessment`,
 });
 beforeEach(() => {
@@ -67,7 +67,7 @@ describe('owned-only PARIS team review', () => {
     }
     expect(active).toBe(5);
     expect(prompts.size).toBe(4);
-    expect(out).toMatchObject({ roles, complete: true, synthesisModel: 'elevate-local' });
+    expect(out).toMatchObject({ roles, complete: true, synthesisModel: 'elevate-admin-runtime' });
     expect(out.content).toContain('Roles that contributed: PARIS, ELLIE, LIZZY, ZORA.');
     expect(out.contributions.map((draft) => draft.content)).toEqual(
       roles.map((role) => result(role).content),
@@ -83,7 +83,7 @@ describe('owned-only PARIS team review', () => {
     expect(out).toMatchObject({
       roles: ['ZORA'],
       complete: false,
-      synthesisModel: 'elevate-local',
+      synthesisModel: 'elevate-admin-runtime',
     });
     expect(out.content).toContain('No response from PARIS, ELLIE, LIZZY.');
     expect(mock.chat.mock.calls[4]![0].messages.at(-1).content).not.toContain(

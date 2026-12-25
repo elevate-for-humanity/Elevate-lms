@@ -49,7 +49,7 @@ content/source recovery path. Verify the deployed Admin commit is at or after
 `attempt_count: 0`; the repair workflow runs are `skipped` or short.
 
 **Why:** before dispatching any repair, the tick probes the internal model
-(`elevate-local`). If the probe fails, every repair is held. The probe result is
+(`elevate-admin-runtime`). If the probe fails, every repair is held. The probe result is
 visible in `platform_integrations`:
 
 ```sql
@@ -75,15 +75,15 @@ Rules the URL must satisfy (enforced by `owned-model-config.mjs` and
 - `https://` scheme, no port, no username/password, no query, no hash, path `/`.
 - Host must end in `.run.app` (CPU tier) or be a `*.proxy.runpod.net` host when
   `PARIS_GPU_ENABLED=true` and `PARIS_INFERENCE_TIER=gpu`.
-- The service must answer `GET <url>/v1/models` with `elevate-local` in `data`.
+- The service must answer `GET <url>/v1/models` with `elevate-admin-runtime` in `data`.
 
 Steps:
 
-1. Confirm the model service is running and serving `elevate-local`:
+1. Confirm the model service is running and serving `elevate-admin-runtime`:
 
    ```bash
    curl -s -H "Authorization: Bearer $ELEVATE_LLM_CPU_SECRET" \
-     "$ELEVATE_LLM_CPU_URL/v1/models" | grep -o 'elevate-local'
+     "$ELEVATE_LLM_CPU_URL/v1/models" | grep -o 'elevate-admin-runtime'
    ```
 
 2. If the URL or secret is missing or wrong, set them in `platform_secrets`:

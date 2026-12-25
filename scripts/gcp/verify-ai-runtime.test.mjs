@@ -25,9 +25,9 @@ test('untrusted or malformed Studio delivery URLs cannot certify the Google runt
     assert.equal(isReadyStudioCloudRun({...studio,status:{...studio.status,url}}),false);
 });
 test('requires the exact approved served model, not credentials alone',async()=>{
-  for(const model of ['wrong-model','elevate-local']){
+  for(const model of ['wrong-model','elevate-admin-runtime']){
     const result=await verifyOwnedModel(env,{request:async()=>new Response(JSON.stringify({data:[{id:model}]}))});
-    assert.equal(result.verified,model==='elevate-local');
+    assert.equal(result.verified,model==='elevate-admin-runtime');
     assert.ok(!JSON.stringify(result).includes(env.ELEVATE_LLM_SECRET));
   }
 });
@@ -45,7 +45,7 @@ test('runtime diagnostics contain categories instead of secret-bearing applicati
 
 test('prefers the authoritative CPU endpoint over a stale legacy endpoint', async () => {
   const result = await verifyOwnedModel({...env,ELEVATE_LLM_URL:'https://retired.code.run',ELEVATE_LLM_CPU_URL:'https://elevate-owned-cpu-llm-123.run.app'}, {
-    request: async (url) => { assert.equal(url, 'https://elevate-owned-cpu-llm-123.run.app/v1/models'); return Response.json({data:[{id:'elevate-local'}]}); }
+    request: async (url) => { assert.equal(url, 'https://elevate-owned-cpu-llm-123.run.app/v1/models'); return Response.json({data:[{id:'elevate-admin-runtime'}]}); }
   });
   assert.equal(result.verified, true);
 });
@@ -54,7 +54,7 @@ test('uses the private Google invocation adapter for model health', async () => 
   let calls = 0;
   const result = await probeOwnedModel({env:{...env,ELEVATE_LLM_GOOGLE_IAM:'true'},
     headersFor: async (_base, token, {env: config}) => { assert.equal(config.ELEVATE_LLM_GOOGLE_IAM,'true'); return {Authorization:'Bearer '+token,'X-Serverless-Authorization':'Bearer private-identity'}; },
-    request: async (_url, options) => { calls++; assert.equal(options.headers['X-Serverless-Authorization'],'Bearer private-identity'); return Response.json({data:[{id:'elevate-local'}]}); }
+    request: async (_url, options) => { calls++; assert.equal(options.headers['X-Serverless-Authorization'],'Bearer private-identity'); return Response.json({data:[{id:'elevate-admin-runtime'}]}); }
   });
   assert.equal(result.verified,true); assert.equal(calls,1);
   assert.ok(!JSON.stringify(result).includes('private-identity'));
@@ -68,7 +68,7 @@ test('owned health cancellation covers identity acquisition and prevents a later
       identitySignal=signal;
       return new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true}));
     },
-    request: async()=>{modelRequests++;return Response.json({data:[{id:'elevate-local'}]});},
+    request: async()=>{modelRequests++;return Response.json({data:[{id:'elevate-admin-runtime'}]});},
   });
   controller.abort();
   assert.equal(identitySignal.aborted,true);
@@ -97,7 +97,7 @@ test('off-Google verification sends the workflow invoker identity instead of cal
     assert.notEqual(new URL(url).hostname,'metadata.google.internal');
     assert.equal(opts.headers['X-Serverless-Authorization'],'Bearer invoker-fixture');
     assert.equal(opts.headers.Authorization,'Bearer private-fixture');
-    return new Response(JSON.stringify({data:[{id:'elevate-local'}]}));
+    return new Response(JSON.stringify({data:[{id:'elevate-admin-runtime'}]}));
   }});
   assert.equal(result.verified,true);
 });
@@ -107,7 +107,7 @@ test('retries a cold-starting model before reporting it unreachable', async () =
     calls++;
     if(calls===1) throw Object.assign(new Error('slow'),{name:'TimeoutError'});
     if(calls===2) return new Response('starting',{status:503});
-    return Response.json({data:[{id:'elevate-local'}]});
+    return Response.json({data:[{id:'elevate-admin-runtime'}]});
   }});
   assert.equal(calls,3);assert.equal(result.verified,true);assert.equal(result.attempts,3);
 });

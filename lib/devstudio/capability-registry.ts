@@ -45,7 +45,7 @@ export const DEV_STUDIO_CAPABILITIES: DevStudioCapability[] = [
   {
     id: 'code-fix-own-engine',
     capability: 'Code fix — read repo, change, PR, check CI (owned engine)',
-    engine: 'Own engine: runAITask code_repair (owned-only, elevate-local) + agent loop (lib/devstudio/own-engine/agent-loop.ts) + muse-loop hands',
+    engine: 'Own engine: runAITask code_repair (owned-only, elevate-admin-runtime) + agent loop (lib/devstudio/own-engine/agent-loop.ts) + muse-loop hands',
     status: 'implemented-unverified',
     evidence: 'This PR. Unit-tested with mocked model/hands/ledger; no live run yet — first live run must be a small reviewed change via POST /api/admin/dev-studio/own-engine.',
   },

@@ -57,7 +57,7 @@ interface AIChatProps {
 }
 
 type ProviderId = 'auto';
-const MODEL_OPTIONS: Record<ProviderId, string[]> = { auto: ['elevate-local'] };
+const MODEL_OPTIONS: Record<ProviderId, string[]> = { auto: ['elevate-admin-runtime'] };
 const PROVIDER_LABELS: Record<ProviderId, string> = { auto: 'Elevate-owned AI' };
 
 export const TOOL_META: Record<
@@ -478,7 +478,7 @@ export default function AIChat({ fileContext, onApplyCode, ellieMode = false }: 
   const [aiStatus, setAiStatus] = useState<'checking' | 'ready' | 'unconfigured'>('checking');
   const [aiProvider, setAiProvider] = useState<string>('');
   const [selectedProvider, setSelectedProvider] = useState<ProviderId>('auto');
-  const [selectedModel, setSelectedModel] = useState('elevate-local');
+  const [selectedModel, setSelectedModel] = useState('elevate-admin-runtime');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 

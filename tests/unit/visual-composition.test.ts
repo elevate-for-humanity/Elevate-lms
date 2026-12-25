@@ -27,7 +27,7 @@ describe('Elevate visual composition intelligence', () => {
         accessibility: { altText: 'Students training in a clinical classroom', readingOrder: ['title', 'outcome', 'cta'] },
       }),
       provider: 'elevate',
-      model: 'elevate-local',
+      model: 'elevate-admin-runtime',
     });
   });
 

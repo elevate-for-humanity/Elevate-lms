@@ -6,7 +6,7 @@ function fixture({auth=401,answer='4',toolName='add_numbers',complete=true}={}) 
  const request=async(url,options)=>{
   calls.push({url:String(url),options});
   if(!options.headers.Authorization)return Response.json({error:'unauthorized'},{status:auth});
-  if(url.pathname==='/v1/models')return Response.json({data:[{id:'elevate-local'}]});
+  if(url.pathname==='/v1/models')return Response.json({data:[{id:'elevate-admin-runtime'}]});
   const body=JSON.parse(options.body);
   if(body.stream)return new Response('data: '+JSON.stringify({choices:[{delta:{content:'Hello'}}]})+'\n\n'+(complete?'data: [DONE]\n\n':''),{headers:{'Content-Type':'text/event-stream'}});
   if(body.tools)return Response.json({choices:[{message:{tool_calls:[{function:{name:toolName,arguments:'{"a":2,"b":2}'}}]}}]});

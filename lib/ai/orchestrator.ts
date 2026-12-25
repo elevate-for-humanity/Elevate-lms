@@ -421,7 +421,7 @@ async function runAITaskInternal(input: AITaskInput): Promise<AITaskResult> {
       // commercial provider. jsonMode requests provider-native JSON output;
       // the agent loop still validates the reply structurally. The `model`
       // name below is ignored by ElevateProvider (it always serves
-      // `elevate-local`); it only matters for non-owned providers, which
+      // `elevate-admin-runtime`); it only matters for non-owned providers, which
       // code_repair never reaches.
       result = await aiChat({
         signal: input.signal,

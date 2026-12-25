@@ -2,7 +2,7 @@
 
 Service: `elevate-owned-cpu-llm`, project `elegant-racer-299721`, region `us-east1`.
 Private URL: https://elevate-owned-cpu-llm-aabnh2y32a-ue.a.run.app
-Model: `elevate-local` (Qwen2.5-7B-Instruct, Q4_K_M), 4 CPU / 8 GiB, concurrency 1,
+Model: `elevate-admin-runtime` (Qwen2.5-7B-Instruct, Q4_K_M), 4 CPU / 8 GiB, concurrency 1,
 min 0 / max 1. Admin connects via `ELEVATE_LLM_CPU_URL` + `ELEVATE_LLM_CPU_SECRET`
 with `ELEVATE_LLM_GOOGLE_IAM=true`.
 
@@ -11,7 +11,7 @@ with `ELEVATE_LLM_GOOGLE_IAM=true`.
 Dispatch the verification workflow with the connect job turned off. It runs the
 same checks that passed on 2026-11-13: unit contracts, real private inference as
 the deployment identity (`accept-owned-cpu-model.mjs`: auth enforced, catalog
-lists `elevate-local`, 2+2 inference, forced tool call, streaming), and model
+lists `elevate-admin-runtime`, 2+2 inference, forced tool call, streaming), and model
 discovery under the actual serving Admin identity (`probe-owned-cpu-admin.mjs`).
 
 ```bash
@@ -19,7 +19,7 @@ gh workflow run verify-owned-cpu-access.yml --ref main -f connect=false
 ```
 
 Success looks like: `verify` job green; the Admin-identity probe reports
-`verified: true` with `discovery.httpStatus: 200` and `elevate-local` in the
+`verified: true` with `discovery.httpStatus: 200` and `elevate-admin-runtime` in the
 model catalog. The `connect` job is skipped. If `verify` fails, do not activate
 anything — preserve the current Admin configuration and serving revision.
 
@@ -37,7 +37,7 @@ the path that ran successfully on 2026-11-13 (run `43341661249`).
 ## 3. Live PARIS chat proof (release step 7, still open)
 
 After a green verify, prove a real PARIS chat turn and one internal code-repair
-turn through the owned provider and record the receipts (model `elevate-local`,
+turn through the owned provider and record the receipts (model `elevate-admin-runtime`,
 latency, result). A healthy `/v1/models` response alone is not acceptance.
 
 ## Notes

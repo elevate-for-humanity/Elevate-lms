@@ -110,7 +110,7 @@ function deploymentPayload(volumeId: string): R {
   const command = [
     'exec python3 -m vllm.entrypoints.openai.api_server' +
       ' --model "$LLM_MODEL"' +
-      ' --served-model-name elevate-local' +
+      ' --served-model-name elevate-admin-runtime' +
       ' --api-key "$LLM_WORKER_SECRET"' +
       ' --host 0.0.0.0 --port "$PORT"' +
       ' --gpu-memory-utilization "${GPU_MEMORY_UTILIZATION:-0.90}"' +
@@ -297,7 +297,7 @@ async function acceptanceChat(publicUrl: string, secret: string) {
         method: 'POST',
         headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json' },
         body: JSON.stringify({
-          model: 'elevate-local',
+          model: 'elevate-admin-runtime',
           messages: [{ role: 'user', content: 'Reply with exactly: OK' }],
           max_tokens: 8,
         }),

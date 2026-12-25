@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     ok: true,
     engine: {
       id: 'own-engine',
-      brain: 'elevate-local (Qwen2.5-7B-Instruct Q4_K_M, owned CPU worker)',
+      brain: 'elevate-admin-runtime (Qwen2.5-7B-Instruct Q4_K_M, owned CPU worker)',
       router: 'Signed PARIS repair queue',
       gate: 'Active admin policy and workflow ownership',
     },

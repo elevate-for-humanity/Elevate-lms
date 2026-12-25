@@ -67,7 +67,7 @@ export async function converse(history,request=googleJson,{env=process.env,reque
     const response=await ownedRequest(url.origin+'/v1/chat/completions',{
       method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
       headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-      body:JSON.stringify({model:'elevate-local',stream:false,temperature:0.25,max_tokens:240,
+      body:JSON.stringify({model:'elevate-admin-runtime',stream:false,temperature:0.25,max_tokens:240,
         messages:[{role:'system',content:system},...history.map(h=>({role:h.role==='model'?'assistant':'user',content:h.text}))]}),
     });
     if(!response.ok){await response.body?.cancel();throw Error('PARIS_PHONE_LLM_HTTP_'+response.status);}

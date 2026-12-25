@@ -9,7 +9,7 @@ describe('PARIS owned-runtime readiness', () => {
     expect(source).toContain("ownedModel.verified");
     const probe = readFileSync('lib/ai/providers/owned-model-health.mjs', 'utf8');
     expect(probe).toContain("response.ok");
-    expect(probe).toContain("model?.id==='elevate-local'");
+    expect(probe).toContain("model?.id==='elevate-admin-runtime'");
     expect(probe).toContain("headersFor(base, token");
   });
   it('does not enable or create GPU resources from the health endpoint', () => {

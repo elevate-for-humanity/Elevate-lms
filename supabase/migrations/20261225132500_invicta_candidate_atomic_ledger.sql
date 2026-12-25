@@ -140,7 +140,7 @@ begin
  if not exists(select 1 from public.user_app_credit_ledger c where c.id=j.credit_receipt_id and c.user_id=j.owner_id
     and c.app_slug='invicta' and c.credits_delta=-j.credit_cost and c.metadata->>'invicta_run_id'=j.run_id::text) then return null; end if;
  v_provider:=case j.model_id when 'elevate' then 'elevate' when 'gemini-flash' then 'gemini' else 'openai' end;
- v_model:=case j.model_id when 'elevate' then 'elevate-local' when 'gemini-flash' then 'gemini-3.8-flash' else 'gpt-4.1-mini' end;
+ v_model:=case j.model_id when 'elevate' then 'elevate-admin-runtime' when 'gemini-flash' then 'gemini-3.8-flash' else 'gpt-4.1-mini' end;
  v_max:=case j.intensity when 'light' then 512 when 'standard' then 1536 else 4096 end;
 
  if p_action='begin_inference' then

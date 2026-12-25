@@ -20,7 +20,7 @@ test('a catalog response cannot substitute for inference and tool verification',
   let calls=0;
   await assert.rejects(acceptOwnedModel('https://owned.run.app','secret',{request:async()=>{
     calls++;
-    return Response.json(calls===2?{data:[{id:'elevate-local'}]}:{},{status:calls===1?401:200});
+    return Response.json(calls===2?{data:[{id:'elevate-admin-runtime'}]}:{},{status:calls===1?401:200});
   }}),/inference_unverified/);
   assert.equal(calls,3);
 });
@@ -35,7 +35,7 @@ test('real response contract includes streamed deltas, terminal marker and tools
   const result=await acceptOwnedModel('https://owned.run.app','secret',{request:async()=>{
     call++;
     if(call===1)return Response.json({},{status:401});
-    if(call===2)return Response.json({data:[{id:'elevate-local'}]});
+    if(call===2)return Response.json({data:[{id:'elevate-admin-runtime'}]});
     if(call===3)return Response.json({choices:[{message:{content:'4'}}]});
     if(call===4)return Response.json({choices:[{message:{tool_calls:[{function:{name:'add_numbers',arguments:'{"a":2,"b":2}'}}]}}]});
     return new Response('data: {"choices":[{"delta":{"content":"Hello"}}]}\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream'}});

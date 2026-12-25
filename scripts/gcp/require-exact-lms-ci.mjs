@@ -74,9 +74,30 @@ export async function inspectExactMainCI({ sha, token, request = fetch }) {
       run.path === workflowFile && run.head_branch === 'main' && run.head_repository?.full_name === repository)
     .sort((a, b) => b.id - a.id || (b.run_attempt || 1) - (a.run_attempt || 1));
   if (!runs.length) return { status: 'pending', reason: 'LMS_RELEASE_EXACT_MAIN_CI_MISSING' };
-  const run = runs[0];
-  if (run.status !== 'completed') return { status: 'pending', reason: 'LMS_RELEASE_CI_PENDING', runId: run.id };
-  if (run.conclusion !== 'success') throw new Error('LMS_RELEASE_REQUIRED_CI_FAILED:' + run.id);
+  // Judge the SHA's CI evidence, not its newest attempt. CI's
+  // concurrency group retains only the newest pending run per ref, so
+  // under continuous merge flow a middle commit's queued CI is
+  // CANCELLED by the next push — a cancellation is the absence of a
+  // verdict, not a failure (Dec 25, 2026: the 18f9cf1 LMS leg died in
+  // 18s on LMS_RELEASE_REQUIRED_CI_FAILED for a run whose conclusion
+  // was 'cancelled'). Rules: a completed failure newer than any
+  // success fails closed; a completed success stands unless a newer
+  // failure supersedes it; cancellations alone leave the SHA pending
+  // and name the newest cancelled run so the waiter can re-run it —
+  // a re-run preserves the exact SHA, a fresh dispatch would not.
+  const completed = runs.filter(run => run.status === 'completed');
+  const newestSuccess = completed.find(run => run.conclusion === 'success');
+  const newestFailure = completed.find(run => run.conclusion === 'failure');
+  if (newestFailure && (!newestSuccess || newestFailure.id > newestSuccess.id))
+    throw new Error('LMS_RELEASE_REQUIRED_CI_FAILED:' + newestFailure.id);
+  if (!newestSuccess) {
+    const inFlight = runs.find(run => run.status !== 'completed');
+    if (inFlight) return { status: 'pending', reason: 'LMS_RELEASE_CI_PENDING', runId: inFlight.id };
+    const cancelled = completed.find(run => run.conclusion === 'cancelled');
+    if (cancelled) return { status: 'pending', reason: 'LMS_RELEASE_CI_CANCELLED', runId: cancelled.id, cancelledRunId: cancelled.id };
+    return { status: 'pending', reason: 'LMS_RELEASE_EXACT_MAIN_CI_MISSING' };
+  }
+  const run = newestSuccess;
 
   const jobs = await api('actions/runs/' + run.id + '/jobs?per_page=100');
   if (!Array.isArray(jobs.jobs)) throw new Error('LMS_RELEASE_REQUIRED_JOBS_UNAVAILABLE');
@@ -94,9 +115,28 @@ export async function requireExactLmsCI(
     attempts = 180, intervalMs = 20000 } = {},
 ) {
   const sha = validateLmsReleaseIdentity(env);
+  const rerunAttempted = new Set();
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     const state = await inspectExactMainCI({ sha, token: env.GH_TOKEN, request });
     if (state.status === 'verified') return state;
+    // A cancelled exact-SHA CI is re-run once per run id: the re-run
+    // keeps the same head SHA, so the release's evidence can still be
+    // produced after CI's concurrency group discarded the queued run.
+    if (state.reason === 'LMS_RELEASE_CI_CANCELLED' && state.cancelledRunId && !rerunAttempted.has(state.cancelledRunId)) {
+      rerunAttempted.add(state.cancelledRunId);
+      try {
+        await request('https://api.github.com/repos/' + repository + '/actions/runs/' + state.cancelledRunId + '/rerun', {
+          method: 'POST',
+          redirect: 'error',
+          headers: {
+            'Authorization': 'Bearer ' + env.GH_TOKEN,
+            Accept: 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28',
+          },
+          signal: AbortSignal.timeout(15000),
+        });
+      } catch { /* A refused re-run leaves the wait to time out closed. */ }
+    }
     if (attempt < attempts) await sleep(intervalMs);
   }
   throw new Error('LMS_RELEASE_REQUIRED_CI_TIMEOUT');

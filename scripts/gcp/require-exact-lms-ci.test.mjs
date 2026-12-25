@@ -95,6 +95,46 @@ test('main advancing before or after the CI check does not invalidate the pinned
   assert.equal(movedMidCheck.status, 'verified');
 });
 
+test('a cancelled CI run is pending evidence, never a failure', async () => {
+  const cancelled = { ...ci, id: 130, conclusion: 'cancelled' };
+  const result = await inspectExactMainCI({ sha, token, request: fixture({ runs: [cancelled] }).request });
+  assert.equal(result.status, 'pending');
+  assert.equal(result.reason, 'LMS_RELEASE_CI_CANCELLED');
+  assert.equal(result.cancelledRunId, 130);
+});
+
+test('an older success stands when a newer re-attempt was cancelled', async () => {
+  const cancelled = { ...ci, id: 131, conclusion: 'cancelled' };
+  const result = await inspectExactMainCI({ sha, token, request: fixture({ runs: [cancelled, ci] }).request });
+  assert.equal(result.status, 'verified');
+  assert.equal(result.runId, 123);
+});
+
+test('a failure newer than the success still fails closed', async () => {
+  const failed = { ...ci, id: 132, conclusion: 'failure' };
+  await assert.rejects(inspectExactMainCI({ sha, token, request: fixture({ runs: [failed, ci] }).request }),
+    /REQUIRED_CI_FAILED:132/);
+});
+
+test('the waiter re-runs a cancelled exact-SHA CI run once and then verifies', async () => {
+  const cancelled = { ...ci, id: 133, conclusion: 'cancelled' };
+  let posts = 0, polls = 0;
+  const request = async (url, options) => {
+    if (options.method === 'POST') {
+      posts += 1;
+      assert.ok(url.endsWith('/actions/runs/133/rerun'));
+      return reply({});
+    }
+    polls += 1;
+    if (url.includes('/actions/workflows/ci.yml/runs?')) return reply({ workflow_runs: polls < 3 ? [cancelled] : [{ ...ci, id: 133 }] });
+    if (url.includes('/actions/runs/133/jobs?')) return reply({ jobs: [job] });
+    throw new Error('Unexpected GitHub API request: ' + url);
+  };
+  const result = await requireExactLmsCI(env, { request, attempts: 5, intervalMs: 1, sleep: async () => {} });
+  assert.equal(result.status, 'verified');
+  assert.equal(posts, 1);
+});
+
 test('waits for pending CI and times out closed without dispatching any release', async () => {
   let sleeps = 0;
   const result = await requireExactLmsCI(env, { request: fixture({ runs: [{ ...ci, status: 'in_progress', conclusion: null }] }).request,

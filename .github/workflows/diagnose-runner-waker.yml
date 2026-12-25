@@ -82,6 +82,16 @@ jobs:
           echo "--- regional addresses and their users ---"
           gcloud compute addresses list --filter='region:(us-central1)' \
             --format='table(name,address,status,users[0].basename())' || true
+      - name: Why the probe VM agent never connects
+        run: |
+          echo "--- template metadata keys and startup script head ---"
+          gcloud compute instance-templates describe elevate-runner-jit \
+            --format='json(properties.metadata)' 2>/dev/null | head -60 || echo "TEMPLATE_READ_FAILED"
+          echo "--- probe VM serial: agent/service lines ---"
+          gcloud compute instances get-serial-port-output jit-critical-160230292777 \
+            --zone=us-central1-a --port=1 2>/dev/null \
+            | grep -aiE 'jit-runner|runner\.listener|connected to github|listening for jobs|actions-runner|config\.sh|terminal|failed|error' \
+            | grep -avE 'kernel:|gce-workload|sysstat' | head -40 || echo "NO_AGENT_LINES"
       - name: Insert operations and template state
         run: |
           echo "--- template ---"

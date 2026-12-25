@@ -353,7 +353,7 @@ function planChunkSpec(
   const scope =
     part === 'a'
       ? `Plan the FIRST group of pages: at most ${groupSize}, starting with Home (slug "/"). Set "morePages": true if this business needs more pages than this group, otherwise false.`
-      : `Earlier groups already planned these pages: ${alreadyPlanned.map((page) => `${page.id} (${page.slug})`).join(', ') || 'none'}. Plan the REMAINING pages this business needs: at most ${groupSize} more, never repeating a planned page. Return an empty "pages" array if none are needed. Set "morePages": true only if more pages are still needed after this group, otherwise false.`;
+      : `Earlier groups already planned these pages: ${alreadyPlanned.map((page) => `${page.id} (${page.slug})`).join(', ') || 'none'}. Return exactly ${groupSize} page object${groupSize === 1 ? '' : 's'} in your "pages" array: the next page${groupSize === 1 ? '' : 's'} this business needs. Do NOT restate, repeat, or re-plan any already-planned page — not even Home; your first page must be a brand-new page that is not in the list above. Return an empty "pages" array if no more pages are needed. Set "morePages": true only if more pages are still needed after this group, otherwise false.`;
   const spec: ChunkSpec = {
     id: `plan-${part}`,
     // Desired scales with the group at ~500 tokens per page, and the

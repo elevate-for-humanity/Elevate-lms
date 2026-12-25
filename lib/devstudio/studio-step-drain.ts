@@ -14,6 +14,7 @@ import {
   type CanonicalStudioRun,
 } from '@/lib/devstudio/studio-run';
 import { restoreCheckpointGraph } from '@/lib/devstudio/studio-checkpoint-snapshot';
+import { stepWorkEventForOutcome } from '@/lib/devstudio/studio-work-evidence';
 import { createAiTask, runTaskExecution } from '@/lib/devstudio/os/task-runner';
 import {
   hasOriginalDispatchProof,
@@ -154,6 +155,31 @@ function allStepsSettled(plan: Plan): boolean {
     ['done', 'failed', 'skipped'].includes(step.status));
 }
 
+/**
+ * Record a step's work on the run's event ledger (Dec 24, 2026) so a
+ * run's live view streams what each step actually did — files, summary,
+ * verdict — as it settles, instead of the ledger holding only plan
+ * lifecycle events. Best-effort by design: the step's checkpointed
+ * output column remains the durable evidence, and a failed event
+ * insert must never strand the settle itself.
+ */
+async function appendStepWorkEvent(
+  db: SupabaseClient,
+  run: CanonicalStudioRun,
+  step: PlanStep,
+  event: ReturnType<typeof stepWorkEventForOutcome>,
+) {
+  await appendStudioRunEvent(
+    db,
+    run.id,
+    event.eventType,
+    event.message,
+    event.payload,
+    run.stepIds.get(step.id),
+    event.level,
+  ).catch(() => undefined);
+}
+
 async function settleStepFromTask(
   db: SupabaseClient,
   run: CanonicalStudioRun,
@@ -161,12 +187,20 @@ async function settleStepFromTask(
   step: PlanStep,
   task: TaskRecord,
 ): Promise<'awaiting_approval' | 'still_running' | 'settled'> {
+  const previousStatus = step.status;
   const phase = plannerTaskPhase(task.status);
   if (phase === 'awaiting_approval') {
     step.status = 'awaiting_approval';
     step.evaluation = 'REQUIRES_HUMAN_REVIEW';
     step.output = String(task.approval_reason ?? 'Human approval required');
     await syncCanonicalStudioRunCheckpoint(db, run, plan, false);
+    if (previousStatus !== 'awaiting_approval') {
+      await appendStepWorkEvent(db, run, step, stepWorkEventForOutcome({
+        outcome: 'awaiting_approval',
+        stepTitle: step.title,
+        stepOutput: step.output,
+      }));
+    }
     return 'awaiting_approval';
   }
   if (phase === 'running') {
@@ -194,6 +228,13 @@ async function settleStepFromTask(
   } else if (evaluation.status === 'REQUIRES_HUMAN_REVIEW') {
     step.status = 'awaiting_approval';
     await syncCanonicalStudioRunCheckpoint(db, run, plan, false);
+    if (previousStatus !== 'awaiting_approval') {
+      await appendStepWorkEvent(db, run, step, stepWorkEventForOutcome({
+        outcome: 'awaiting_approval',
+        stepTitle: step.title,
+        stepOutput: step.output,
+      }));
+    }
     return 'awaiting_approval';
   } else {
     step.status = 'failed';
@@ -205,6 +246,13 @@ async function settleStepFromTask(
       }
     }
   }
+  await appendStepWorkEvent(db, run, step, stepWorkEventForOutcome({
+    outcome: evaluation.status === 'PASS' ? 'verified' : 'failed',
+    stepTitle: step.title,
+    stepOutput: step.output,
+    stepError: step.error,
+    failureMessage: step.error ?? null,
+  }));
   await syncCanonicalStudioRunCheckpoint(db, run, plan, allStepsSettled(plan));
   return 'settled';
 }
@@ -315,6 +363,13 @@ async function resumeStudioRun(
   step.task_id = String(created.id);
   let task = await currentTask(db, step.task_id, runRow.user_id);
   if (!task) return { runId: runRow.id, outcome: 'error', stepId: step.id, detail: 'created task could not be reloaded' };
+  // Ledger the start of work (best-effort, like the settle events):
+  // the run's live view shows a step the moment its task exists.
+  await appendStudioRunEvent(db, run.id, 'step.started', `${step.title} started`, {
+    task_id: step.task_id,
+    tool: task.tool_name ?? null,
+    step_name: step.title,
+  }, stepId).catch(() => undefined);
   if (hasOriginalDispatchProof(task)) {
     await runTaskExecution(db, String(task.id), runRow.user_id, {
       actorRoles: [],

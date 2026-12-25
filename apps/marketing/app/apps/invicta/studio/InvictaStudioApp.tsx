@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { INVICTA_CREDIT_COSTS } from '@/lib/invicta/credit-policy';
 import { INVICTA_ADDENDUM_VERSION, INVICTA_GRADES } from '@/lib/invicta/addendum';
+import { InvictaLiveView } from '@/apps/marketing/components/invicta/InvictaLiveView';
 
 /**
  * Ledger operation recorded by lib/invicta/grade-upgrade.ts when a site
@@ -679,6 +680,12 @@ export function InvictaStudioApp({
                     {detailLoading && <p className="text-sm text-neutral-500">Loading run ledger…</p>}
                     {!detailLoading && detail && detail.run.id === job.id && (
                       <div className="space-y-4">
+                        <InvictaLiveView
+                          runId={job.id}
+                          kind={detail.kind ?? job.kind}
+                          runStatus={detail.run.status}
+                          goal={job.goal}
+                        />
                         <div>
                           <h3 className="text-sm font-semibold text-neutral-900">Steps</h3>
                           {detail.steps.length === 0 ? (

@@ -1,0 +1,226 @@
+import 'server-only';
+
+import type { SupabaseClient } from '@supabase/supabase-js';
+import {
+  extractStepWorkEvidence,
+  shapeBrowserNarration,
+  type BrowserNarration,
+  type StepWorkEvidence,
+} from '@/lib/devstudio/studio-work-evidence';
+
+/**
+ * Invicta live feed — the data behind the standalone app's live view
+ * (Dec 24, 2026).
+ *
+ * The customer watches a job work the way Replit shows work: the run's
+ * steps as they start and settle, the files and output each step
+ * produced, and — for browser jobs — the agent's narrated browser
+ * turns with the exact actions it took. Everything here is read from
+ * the platform's real run records (studio_runs / studio_run_steps /
+ * studio_run_events / studio_run_artifacts, plus the bound
+ * browser.execute ai_task's persisted checkpoints). Nothing is
+ * synthesized for display.
+ *
+ * Delivery follows the platform's existing pattern for run updates —
+ * the studio app already polls the jobs list; this feed is the
+ * per-run, cursor-based version of that poll: pass `afterEventId`
+ * from the previous response's `cursor` and only newer ledger events
+ * come back. Steps and browser narration are returned whole each
+ * time (they are small, bounded records).
+ *
+ * Ownership: the run lookup is scoped by BOTH the run id and the
+ * caller's user id, exactly like the job detail route — another
+ * customer's run returns null here and 404 at the route.
+ */
+
+export const INVICTA_TERMINAL_RUN_STATUSES = new Set(['completed', 'failed', 'canceled']);
+
+const MAX_EVENTS_PER_POLL = 300;
+const MAX_BROWSER_LOG_LINES = 100;
+
+export type InvictaLiveStep = {
+  id: string;
+  ordinal: number;
+  name: string;
+  specialist: string | null;
+  tool_name: string | null;
+  status: string;
+  required: boolean;
+  attempts: number;
+  max_attempts: number;
+  started_at: string | null;
+  completed_at: string | null;
+  /** What the step actually did, shaped from its recorded output. */
+  work: StepWorkEvidence;
+};
+
+export type InvictaLiveEvent = {
+  id: number;
+  step_id: string | null;
+  event_type: string;
+  level: string;
+  message: string;
+  payload: Record<string, unknown> | null;
+  created_at: string;
+};
+
+export type InvictaLiveFeed = {
+  run: {
+    id: string;
+    goal: string;
+    status: string;
+    preview_url: string | null;
+    active_step_id: string | null;
+    started_at: string | null;
+    completed_at: string | null;
+    created_at: string;
+    updated_at: string;
+  };
+  kind: 'studio' | 'browser';
+  terminal: boolean;
+  /** Pass back as `afterEventId` on the next poll. */
+  cursor: number;
+  steps: InvictaLiveStep[];
+  events: InvictaLiveEvent[];
+  artifacts: Array<{
+    id: string;
+    step_id: string | null;
+    artifact_type: string;
+    name: string;
+    uri: string | null;
+    status: string;
+    created_at: string;
+  }>;
+  /** Browser jobs only: the bound browser task's narrated turns. */
+  browser: BrowserNarration | null;
+  /** Browser jobs only: the browser task's own log lines, oldest first. */
+  browserLogs: Array<{ level: string; message: string; created_at: string }>;
+};
+
+export async function getInvictaLiveFeed(
+  db: SupabaseClient,
+  userId: string,
+  runId: string,
+  afterEventId = 0,
+): Promise<InvictaLiveFeed | null> {
+  const { data: run, error } = await db
+    .from('studio_runs')
+    .select(
+      'id, goal, status, preview_url, active_step_id, started_at, completed_at, created_at, updated_at',
+    )
+    .eq('id', runId)
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!run) return null;
+
+  const [{ data: steps }, { data: events }, { data: artifacts }, { data: submitted }] =
+    await Promise.all([
+      db
+        .from('studio_run_steps')
+        .select(
+          'id, ordinal, name, specialist, tool_name, status, required, output, error, attempts, max_attempts, started_at, completed_at',
+        )
+        .eq('run_id', run.id)
+        .order('ordinal', { ascending: true }),
+      db
+        .from('studio_run_events')
+        .select('id, step_id, event_type, level, message, payload, created_at')
+        .eq('run_id', run.id)
+        .gt('id', Math.max(0, Math.floor(afterEventId) || 0))
+        .order('id', { ascending: true })
+        .limit(MAX_EVENTS_PER_POLL),
+      db
+        .from('studio_run_artifacts')
+        .select('id, step_id, artifact_type, name, uri, status, created_at')
+        .eq('run_id', run.id)
+        .order('created_at', { ascending: true }),
+      // Job kind lives on the run's submission event (see the jobs
+      // route); it is fetched outside the cursor window so the kind
+      // is stable across polls.
+      db
+        .from('studio_run_events')
+        .select('payload')
+        .eq('run_id', run.id)
+        .eq('event_type', 'invicta.job.submitted')
+        .order('id', { ascending: true })
+        .limit(1),
+    ]);
+
+  const kind =
+    (submitted?.[0]?.payload as Record<string, unknown> | undefined)?.job_kind === 'browser'
+      ? 'browser'
+      : 'studio';
+
+  const eventRows = (events ?? []) as InvictaLiveEvent[];
+  const cursor = eventRows.length > 0 ? eventRows[eventRows.length - 1].id : Math.max(0, Math.floor(afterEventId) || 0);
+
+  let browser: BrowserNarration | null = null;
+  let browserLogs: InvictaLiveFeed['browserLogs'] = [];
+  if (kind === 'browser') {
+    // The browser work itself is a browser.execute ai_task bound to
+    // this run and owned by the same customer (the binding the
+    // platform's own acquisition checkpoint recovery uses).
+    const { data: browserTasks } = await db
+      .from('ai_tasks')
+      .select('id, status, error_message, result_json, tool_output, created_at, updated_at')
+      .eq('studio_run_id', run.id)
+      .eq('requested_by', userId)
+      .eq('tool_name', 'browser.execute')
+      .order('created_at', { ascending: false })
+      .limit(1);
+    const browserTask = (browserTasks?.[0] ?? null) as Record<string, unknown> | null;
+    browser = shapeBrowserNarration(browserTask);
+    if (browser) {
+      // The browser agent's own log lines ("Browser checkpoint 3
+      // persisted (2 actions)") are part of the narration. Best-effort:
+      // a log read failure never breaks the feed.
+      try {
+        const { data: logs } = await db
+          .from('ai_task_logs')
+          .select('level, message, created_at')
+          .eq('task_id', browser.taskId)
+          .order('created_at', { ascending: true })
+          .limit(MAX_BROWSER_LOG_LINES);
+        browserLogs = (logs ?? []) as InvictaLiveFeed['browserLogs'];
+      } catch {
+        browserLogs = [];
+      }
+    }
+  }
+
+  return {
+    run: {
+      id: run.id,
+      goal: run.goal,
+      status: run.status,
+      preview_url: run.preview_url,
+      active_step_id: run.active_step_id,
+      started_at: run.started_at,
+      completed_at: run.completed_at,
+      created_at: run.created_at,
+      updated_at: run.updated_at,
+    },
+    kind,
+    terminal: INVICTA_TERMINAL_RUN_STATUSES.has(run.status),
+    cursor,
+    steps: (steps ?? []).map((step) => ({
+      id: step.id,
+      ordinal: step.ordinal,
+      name: step.name,
+      specialist: step.specialist,
+      tool_name: step.tool_name,
+      status: step.status,
+      required: step.required,
+      attempts: step.attempts,
+      max_attempts: step.max_attempts,
+      started_at: step.started_at,
+      completed_at: step.completed_at,
+      work: extractStepWorkEvidence(step.output, step.error),
+    })),
+    events: eventRows,
+    artifacts: (artifacts ?? []) as InvictaLiveFeed['artifacts'],
+    browser,
+    browserLogs,
+  };
+}

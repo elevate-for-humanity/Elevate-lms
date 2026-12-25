@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { isConfirmedWebKitCancellation, isTrackedClientRead, isSettlingClientRead } from '../e2e/helpers/browser-runtime-errors';
+import { isConfirmedWebKitCancellation, isTrackedClientRead, isSettlingClientRead, isConfirmedCrossOriginPrefetchAbort, isPrefetchOrRscRequest } from '../e2e/helpers/browser-runtime-errors';
 const url = 'https://lms.elevateforhumanity.org/api/health/build-version';
 const error = { message: '/lms.elevateforhumanity.org/api/health/build-version due to access control checks.', stack: `Fetch API cannot load ${url} due to access control checks.\n at navigation`, time: 1000 };
 const cancelled = { url, errorText: 'Load request cancelled', time: 1001 };
@@ -193,6 +193,138 @@ it('preserves a failed notification read even when another cutoff succeeded near
   expect(isConfirmedWebKitCancellation(notifError, [cancellation], 'webkit', [failure, success])).toBe(false);
   const transportFailure = { url: failedUrl, errorText: 'Connection lost', time: 10010 };
   expect(isConfirmedWebKitCancellation(notifError, [transportFailure], 'webkit', [success])).toBe(false);
+});
+
+// Dec 24, 2026 production evidence: public pages carry same-origin <Link>s
+// whose paths the portal router answers with a 307 to another subdomain.
+// WebKit reports the CORS-blocked prefetch of such a link as an "access
+// control checks" page error; clicking the link navigates normally.
+const orientationTarget =
+  'https://lms.elevateforhumanity.org/login?redirect=https%3A%2F%2Fwww.elevateforhumanity.org%2Fonboarding%2Flearner%2Forientation';
+const orientationError = {
+  message: `/${orientationTarget.replace('https://', '')} due to access control checks.`,
+  stack: '',
+  time: 5000,
+};
+const orientationRedirect = {
+  url: 'https://www.elevateforhumanity.org/onboarding/learner/orientation',
+  redirectUrl: orientationTarget,
+  status: 307,
+  prefetch: true,
+  time: 4900,
+};
+it('recognizes a WebKit error backed by the exact cross-origin prefetch redirect', () => {
+  expect(isConfirmedCrossOriginPrefetchAbort(orientationError, [orientationRedirect], 'webkit')).toBe(true);
+  // The store case: the redirect target carries a query with a literal '+'.
+  const storeError = {
+    message: '/www.elevateforhumanity.org/contact?subject=AI+Team+Orchestrator+Enterprise due to access control checks.',
+    stack: '',
+    time: 5000,
+  };
+  const storeRedirect = {
+    url: 'https://store.elevateforhumanity.org/contact?subject=AI+Team+Orchestrator+Enterprise',
+    redirectUrl: 'https://www.elevateforhumanity.org/contact?subject=AI+Team+Orchestrator+Enterprise',
+    status: 307,
+    prefetch: true,
+    time: 4800,
+  };
+  expect(isConfirmedCrossOriginPrefetchAbort(storeError, [storeRedirect], 'webkit')).toBe(true);
+});
+it('keeps cross-origin prefetch errors as failures without the full evidence standard', () => {
+  // No redirect observed at all.
+  expect(isConfirmedCrossOriginPrefetchAbort(orientationError, [], 'webkit')).toBe(false);
+  // The redirecting request was an unmarked application fetch, not a prefetch/RSC load.
+  expect(isConfirmedCrossOriginPrefetchAbort(orientationError, [{ ...orientationRedirect, prefetch: false }], 'webkit')).toBe(false);
+  // Same-origin redirect: not the cross-subdomain artifact.
+  expect(isConfirmedCrossOriginPrefetchAbort(orientationError, [{
+    ...orientationRedirect,
+    redirectUrl: 'https://www.elevateforhumanity.org/login?redirect=https%3A%2F%2Fwww.elevateforhumanity.org%2Fonboarding%2Flearner%2Forientation',
+  }], 'webkit')).toBe(false);
+  // A redirect to a different URL proves nothing about this error.
+  expect(isConfirmedCrossOriginPrefetchAbort(orientationError, [{
+    ...orientationRedirect,
+    redirectUrl: orientationTarget + '&other=1',
+  }], 'webkit')).toBe(false);
+  // Stale redirect evidence outside the correlation window.
+  expect(isConfirmedCrossOriginPrefetchAbort(orientationError, [{ ...orientationRedirect, time: 0 }], 'webkit')).toBe(false);
+  // Other browsers never use this excuse.
+  expect(isConfirmedCrossOriginPrefetchAbort(orientationError, [orientationRedirect], 'chromium')).toBe(false);
+  // A JavaScript exception is not an access-control report.
+  const jsError = { message: 'TypeError: undefined is not an object', stack: '', time: 5000 };
+  expect(isConfirmedCrossOriginPrefetchAbort(jsError, [orientationRedirect], 'webkit')).toBe(false);
+});
+// Playwright's WebKit exposes neither the redirect response nor the chain
+// for a CORS-blocked prefetch (verified live, Dec 24, 2026): the observables
+// are the prefetch request failing with a preflight error and the page error
+// naming the target. The classifier pairs those two records instead.
+const orientationPrefetchFailure = {
+  url: 'https://www.elevateforhumanity.org/onboarding/learner/orientation?_rsc=1p-R_iEY6bj0jY31',
+  errorText: 'Preflight response is not successful. Status code: 400',
+  prefetch: true,
+  time: 5100,
+};
+it('recognizes a WebKit error backed by the failed prefetch that caused it', () => {
+  // Login hand-off: the target's redirect parameter is the source URL.
+  expect(isConfirmedCrossOriginPrefetchAbort(orientationError, [], 'webkit', [orientationPrefetchFailure])).toBe(true);
+  // Subdomain hand-off: same path and query on a different origin.
+  const complianceError = {
+    message: '/store.elevateforhumanity.org/store/compliance due to access control checks.',
+    stack: '',
+    time: 5000,
+  };
+  const complianceFailure = {
+    url: 'https://www.elevateforhumanity.org/store/compliance?_rsc=xyz',
+    errorText: 'Preflight response is not successful. Status code: 400',
+    prefetch: true,
+    time: 5050,
+  };
+  expect(isConfirmedCrossOriginPrefetchAbort(complianceError, [], 'webkit', [complianceFailure])).toBe(true);
+  // The store contact link, exactly as observed live: the request URL
+  // encodes spaces as %20 while the error message carries '+'.
+  const storeContactError = {
+    message: '/www.elevateforhumanity.org/contact?subject=AI+Team+Orchestrator+Enterprise due to access control checks.',
+    stack: '',
+    time: 5000,
+  };
+  const storeContactFailure = {
+    url: 'https://store.elevateforhumanity.org/contact?subject=AI%20Team%20Orchestrator%20Enterprise&_rsc=xyz',
+    errorText: 'Preflight response is not successful. Status code: 400',
+    prefetch: true,
+    time: 5050,
+  };
+  expect(isConfirmedCrossOriginPrefetchAbort(storeContactError, [], 'webkit', [storeContactFailure])).toBe(true);
+  // A different subject value is a different query and must not pair.
+  expect(isConfirmedCrossOriginPrefetchAbort(storeContactError, [], 'webkit', [{
+    ...storeContactFailure,
+    url: 'https://store.elevateforhumanity.org/contact?subject=Other%20Product&_rsc=xyz',
+  }])).toBe(false);
+});
+it('keeps prefetch errors as failures when the failed-request pairing is incomplete', () => {
+  // The failed request was an unmarked application fetch.
+  expect(isConfirmedCrossOriginPrefetchAbort(orientationError, [], 'webkit', [{ ...orientationPrefetchFailure, prefetch: false }])).toBe(false);
+  // The failure signature is not WebKit's blocked cross-origin follow.
+  expect(isConfirmedCrossOriginPrefetchAbort(orientationError, [], 'webkit', [{ ...orientationPrefetchFailure, errorText: 'Load request cancelled' }])).toBe(false);
+  // A prefetch of a different path failed nearby.
+  expect(isConfirmedCrossOriginPrefetchAbort(orientationError, [], 'webkit', [{ ...orientationPrefetchFailure, url: 'https://www.elevateforhumanity.org/programs?_rsc=xyz' }])).toBe(false);
+  // The redirect parameter names a different source than the failed request.
+  const otherError = {
+    message: '/lms.elevateforhumanity.org/login?redirect=https%3A%2F%2Fwww.elevateforhumanity.org%2Fprograms due to access control checks.',
+    stack: '',
+    time: 5000,
+  };
+  expect(isConfirmedCrossOriginPrefetchAbort(otherError, [], 'webkit', [orientationPrefetchFailure])).toBe(false);
+  // Stale pairing outside the correlation window.
+  expect(isConfirmedCrossOriginPrefetchAbort(orientationError, [], 'webkit', [{ ...orientationPrefetchFailure, time: 0 }])).toBe(false);
+  // Other browsers never use this excuse.
+  expect(isConfirmedCrossOriginPrefetchAbort(orientationError, [], 'chromium', [orientationPrefetchFailure])).toBe(false);
+});
+
+it('detects Next.js prefetch and RSC request markers', () => {
+  expect(isPrefetchOrRscRequest({ 'next-router-prefetch': '1' })).toBe(true);
+  expect(isPrefetchOrRscRequest({ rsc: '1' })).toBe(true);
+  expect(isPrefetchOrRscRequest({ 'sec-purpose': 'prefetch;prerender' })).toBe(true);
+  expect(isPrefetchOrRscRequest({})).toBe(false);
+  expect(isPrefetchOrRscRequest({ 'content-type': 'application/json', accept: '*/*' })).toBe(false);
 });
 
 it('keeps cutoff values distinct outside the notifications filter', () => {

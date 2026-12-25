@@ -6,15 +6,19 @@ import {load} from 'js-yaml';
 const workflow=readFileSync(new URL('../../.github/workflows/paris-code-repair.yml',import.meta.url),'utf8');
 const monitor=workflow.split(/\n  monitor:\n/)[1]?.split(/\n  prepare:\n/)[0]??'';
 
-test('PARIS monitor wakes on both successful and failed completed prerequisites',()=>{
- const trigger=load(workflow).on.workflow_run;
- assert.deepEqual(trigger.branches,['main']);
- assert.deepEqual(trigger.types,['completed']);
- assert.ok(trigger.workflows.includes('CI'));
- assert.ok(trigger.workflows.includes('Deploy Admin'));
- assert.match(monitor,/github\.event\.workflow_run\.conclusion == 'success'/);
- assert.match(monitor,/github\.event\.workflow_run\.conclusion == 'failure'/);
- assert.doesNotMatch(monitor,/workflow_run\.name == 'Deploy Admin' && github\.event\.workflow_run\.conclusion == 'success'/);
+test('PARIS monitor wakes on schedule, PARIS-code pushes and dispatch — never on other workflows completing',()=>{
+ const on=load(workflow).on;
+ // The workflow_run trigger was the tick flood: every completion of 13
+ // other workflows minted a tick, and the workflow-level concurrency
+ // group then superseded each pending tick, so most created ticks
+ // never ran. Owner directive (Dec 25, 2026): cure the flood at the
+ // source and never discard a created run.
+ assert.equal(on.workflow_run,undefined);
+ assert.deepEqual(on.schedule,[{cron:'*/10 * * * *'}]);
+ assert.deepEqual(on.push.branches,['main']);
+ assert.ok(on.workflow_dispatch);
+ assert.doesNotMatch(workflow,/^concurrency:/m);
+ assert.doesNotMatch(monitor,/workflow_run/);
 });
 
 test('PARIS main pushes that update model, planner or recovery migrations trigger a monitor',()=>{

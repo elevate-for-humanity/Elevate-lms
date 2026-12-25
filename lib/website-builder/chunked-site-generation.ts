@@ -372,7 +372,7 @@ function planChunkSpec(
       systemMessage(),
       {
         role: 'user',
-        content: `${SITE_DESIGN_RULES}\n\n${designSummary(input)}\n\nPHASE 1B — PAGE PLAN. From the verified business brief below, plan the pages this business truly needs (4-8 total including Home; never create empty interior pages). ${scope} For each page, "briefExcerpt" distills the facts from the brief that page cannot be written without — at most 80 words, inventing nothing. Plan 3-7 sections per page (Home 6-9), each with a one-line purpose. Return ONLY JSON in this shape:\n${PLAN_SHAPE}\n\nBrief:\n${input.structuredBrief}`,
+        content: `${SITE_DESIGN_RULES}\n\n${designSummary(input)}\n\nPHASE 1B — PAGE PLAN. From the verified business brief below, plan ONLY the pages this group asks for — the site totals 4-8 pages across groups, and later groups plan the rest; never create empty interior pages. ${scope} For each page, "briefExcerpt" distills the facts from the brief that page cannot be written without — at most 40 words, inventing nothing. Plan 3-7 sections per page (Home 6-9), each with a one-line purpose. Return ONLY JSON in this shape:\n${PLAN_SHAPE}\n\nBrief:\n${input.structuredBrief}`,
       },
     ],
   };

@@ -15,12 +15,13 @@ import { getConnectionCredential } from './agent-credentials';
 import {
   buildAuthorizeUrl,
   exchangeCode,
-  getProviderClientConfig,
+  getProviderClientConfigForSurface,
+  isProviderConfiguredForSurface,
   resolveIdentity,
   revokeProviderGrant,
 } from './oauth';
 import { CONNECTION_STATE_SECRET_KEY, PROVIDERS, providerDefinition } from './providers';
-import { connectionRedirectUri } from './redirect';
+import { connectionRedirectUri, connectionSurface, type ConnectionSurface } from './redirect';
 import {
   createConnection,
   getConnectionById,
@@ -38,7 +39,8 @@ import {
   type ConnectionPublicStatus,
 } from './types';
 
-export { connectionCallbackPath, connectionRedirectUri } from './redirect';
+export { connectionCallbackPath, connectionRedirectUri, connectionSurface } from './redirect';
+export type { ConnectionSurface } from './redirect';
 
 async function buildDeps(): Promise<RegistryDeps & AgentCredentialDeps> {
   const db = await getAdminClient();
@@ -60,25 +62,30 @@ export interface ProviderConnectionSurface {
   connection: ConnectionPublicStatus | null;
 }
 
-export async function listConnectionSurface(userId: string): Promise<ProviderConnectionSurface[]> {
+export async function listConnectionSurface(
+  userId: string,
+  surface: ConnectionSurface = 'admin',
+): Promise<ProviderConnectionSurface[]> {
   const deps = await buildDeps();
   const rows = await listConnections(deps, userId);
-  const surface: ProviderConnectionSurface[] = [];
+  const entries: ProviderConnectionSurface[] = [];
   for (const def of Object.values(PROVIDERS)) {
-    const [clientId, clientSecret] = await Promise.all([
-      getSecret(def.clientIdKey),
-      getSecret(def.clientSecretKey),
-    ]);
+    // platformConfigured reflects the pair that owns THIS surface: the
+    // customer surface is configured only by the customer pair, never by
+    // the platform (Admin) pair whose apps carry the Admin callback.
+    const platformConfigured = await isProviderConfiguredForSurface(def.id, surface, (key) =>
+      getSecret(key),
+    );
     const live = rows.find((row) => row.provider === def.id && row.status === 'connected') ?? null;
-    surface.push({
+    entries.push({
       provider: def.id,
       displayName: def.displayName,
       blurb: def.blurb,
-      platformConfigured: Boolean(clientId?.trim() && clientSecret?.trim()),
+      platformConfigured,
       connection: live ? toPublicStatus(live) : null,
     });
   }
-  return surface;
+  return entries;
 }
 
 /** Begin a connect flow: returns the provider authorize URL to send the user to. */
@@ -91,7 +98,9 @@ export async function startConnection(input: {
   const def = providerDefinition(input.provider);
   const [stateSecret, config] = await Promise.all([
     getSecret(CONNECTION_STATE_SECRET_KEY),
-    getProviderClientConfig(input.provider, (key) => getSecret(key)),
+    getProviderClientConfigForSurface(input.provider, connectionSurface(input.callbackPath), (key) =>
+      getSecret(key),
+    ),
   ]);
   if (!stateSecret?.trim()) throw new ConnectionError('CONNECTION_NOT_CONFIGURED');
   const state = createConnectionState(stateSecret.trim(), {
@@ -125,7 +134,10 @@ export async function completeConnection(input: {
   if (!payload) throw new ConnectionError('CONNECTION_STATE_INVALID');
 
   const def = providerDefinition(input.provider);
-  const config = await getProviderClientConfig(input.provider, (key) => getSecret(key));
+  const surface = connectionSurface(input.callbackPath);
+  const config = await getProviderClientConfigForSurface(input.provider, surface, (key) =>
+    getSecret(key),
+  );
   const redirectUri = connectionRedirectUri(input.provider, input.callbackPath);
   const tokens = await exchangeCode(def, config, { code: input.code, redirectUri });
   const identity = await resolveIdentity(input.provider, tokens.accessToken);
@@ -137,7 +149,9 @@ export async function completeConnection(input: {
     provider: input.provider,
     tokens,
     identity,
-    metadata: { flow: 'oauth-web' },
+    // The issuing surface is recorded so disconnect revokes the grant
+    // against the app that actually issued it.
+    metadata: { flow: 'oauth-web', surface },
   });
   return toPublicStatus(row);
 }
@@ -153,9 +167,11 @@ export async function disconnectConnection(input: {
   if (row.status === 'connected') {
     const token = await readConnectionToken(deps, row).catch(() => undefined);
     if (token) {
-      const config = await getProviderClientConfig(row.provider, (key) => getSecret(key)).catch(
-        () => null,
-      );
+      const issuingSurface: ConnectionSurface =
+        row.metadata?.surface === 'customer' ? 'customer' : 'admin';
+      const config = await getProviderClientConfigForSurface(row.provider, issuingSurface, (key) =>
+        getSecret(key),
+      ).catch(() => null);
       if (config) {
         await revokeProviderGrant(providerDefinition(row.provider), config, token).catch(
           () => false,

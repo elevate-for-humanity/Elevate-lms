@@ -8,6 +8,7 @@ const policy = JSON.parse(
 function harness({
   existingKey,
   boundKey,
+  boundRef,
   boundName = 'TAX_DATA_ENCRYPTION_KEY',
   secretExists = false,
   denied = false,
@@ -23,7 +24,15 @@ function harness({
           template: {
             spec: {
               serviceAccountName: policy.components.marketing.identity,
-              containers: [{ env: boundKey ? [{ name: boundName, value: boundKey }] : [] }],
+              containers: [
+                {
+                  env: boundRef
+                    ? [{ name: boundName, valueFrom: { secretKeyRef: boundRef } }]
+                    : boundKey
+                      ? [{ name: boundName, value: boundKey }]
+                      : [],
+                },
+              ],
             },
           },
         },
@@ -99,6 +108,41 @@ test('refuses a key with public access instead of binding it to taxpayer storage
   );
 });
 
+test('declares the existing canonical secret binding so the deploy itself carries it', () => {
+  const h = harness({
+    boundRef: { name: 'elevate-marketing-tax-data-encryption-key', key: '3' },
+  });
+  assert.deepEqual(ensureTaxEncryption({ run: h.run }), {
+    configured: true,
+    created: false,
+    binding: 'TAX_DATA_ENCRYPTION_KEY=elevate-marketing-tax-data-encryption-key:3',
+  });
+  assert.equal(
+    h.calls.some((c) => c.args[1] === 'create'),
+    false,
+  );
+});
+
+test('resolves a latest secret reference to the current enabled version for the deploy binding', () => {
+  const h = harness({
+    boundRef: { name: 'elevate-marketing-tax-data-encryption-key', key: 'latest' },
+  });
+  const result = ensureTaxEncryption({ run: h.run });
+  assert.equal(
+    result.binding,
+    'TAX_DATA_ENCRYPTION_KEY=elevate-marketing-tax-data-encryption-key:1',
+  );
+});
+
+test('never swaps a taxpayer key bound through a different secret into the canonical one', () => {
+  const h = harness({ boundRef: { name: 'some-other-secret', key: '2' } });
+  assert.deepEqual(ensureTaxEncryption({ run: h.run }), {
+    configured: true,
+    created: false,
+    binding: '',
+  });
+});
+
 test('preserves a direct legacy SSN key used by existing taxpayer records', () => {
   const h = harness({ boundKey: 'ab'.repeat(32), boundName: 'SSN_ENCRYPTION_KEY' });
   assert.deepEqual(ensureTaxEncryption({ run: h.run }), {
@@ -108,3 +152,4 @@ test('preserves a direct legacy SSN key used by existing taxpayer records', () =
   });
   assert.equal(h.calls.length, 1);
 });
+

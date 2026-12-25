@@ -346,9 +346,9 @@ function shellChunkSpec(input: ChunkedSiteGenerationInput): ChunkSpec {
 
 function planChunkSpec(
   input: ChunkedSiteGenerationInput,
-  part: 'a' | 'b' | 'c' | 'd',
+  part: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h',
   alreadyPlanned: SitePagePlan[],
-  groupSize = 2,
+  groupSize = 1,
 ): ChunkSpec {
   const scope =
     part === 'a'
@@ -356,18 +356,17 @@ function planChunkSpec(
       : `Earlier groups already planned these pages: ${alreadyPlanned.map((page) => `${page.id} (${page.slug})`).join(', ') || 'none'}. Plan the REMAINING pages this business needs: at most ${groupSize} more, never repeating a planned page. Return an empty "pages" array if none are needed. Set "morePages": true only if more pages are still needed after this group, otherwise false.`;
   const spec: ChunkSpec = {
     id: `plan-${part}`,
-    // Desired scales with the group at ~245 tokens per page, not the
-    // original flat 800: measured live (jobs fcfe7de0 + 986e4e41,
-    // Dec 25, 2026) the plan turn against the distilled Paul brief
-    // runs at the full dispatched allowance and the model's plan JSON
-    // overruns it — two attempts in a row failed validation with
-    // truncated output while every other chunk type passed. A 2-page
-    // group (default above) measures ~450 tokens of plan JSON, so a
-    // 490 allowance dispatches the whole group with headroom at
-    // healthy windows, more groups are picked up by the plan-c/d
-    // continuation loop in generateSiteChunked, and the split seam
-    // below still engages at windows too tight for the group.
-    desiredMaxTokens: Math.max(MIN_USEFUL_COMPLETION_TOKENS, 245 * groupSize),
+    // Desired scales with the group at ~500 tokens per page, and the
+    // default group is ONE page. Measured live from the failure
+    // diagnostic (job 275791d6, Dec 25, 2026): the model's plan JSON
+    // opens exactly in shape — {"pages":[{"id":"home",…,"seo":{… —
+    // and is cut mid-document by the allowance. A single planned page
+    // (id, slug, title, nav, SEO trio, an 80-word brief excerpt, 3-7
+    // section purposes) measures ~450-500 tokens, so every earlier
+    // sizing (800 flat for 4 pages, 490 for 2) truncated. One page per
+    // turn at 500 always fits the dispatched allowance; the plan-b..h
+    // continuation loop in generateSiteChunked picks up the rest.
+    desiredMaxTokens: Math.max(MIN_USEFUL_COMPLETION_TOKENS, 500 * groupSize),
     validate: (content) => planJsonFromContent(content) !== null,
     messages: [
       systemMessage(),
@@ -600,15 +599,16 @@ export async function generateSiteChunked(
       }
     };
     addPages(planA.pages);
-    // Continuation groups: plan-a covers the first group; while the
+    // Continuation groups: plan-a covers the first page; while the
     // plan says more pages are needed (and the 8-page ceiling is not
-    // reached), keep asking for the next group — plan-b, plan-c, …
-    // Each group is small (2 pages) so its JSON fits the dispatched
+    // reached), keep asking for the next page — plan-b, plan-c, …
+    // One page per group keeps each plan JSON inside the dispatched
     // completion allowance; the loop is what lets a 7-page site plan
     // completely instead of truncating inside one oversized plan turn.
-    let planPart: 'b' | 'c' | 'd' = 'b';
+    const continuationParts = ['b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
     let morePages = planA.morePages === true;
-    while (morePages && pages.length < 8 && planPart <= 'd') {
+    for (const planPart of continuationParts) {
+      if (!morePages || pages.length >= 8) break;
       const outcome = await executeChunk(planChunkSpec(input, planPart, pages), ctx);
       chunks.push(outcome);
       let partJson: { pages: unknown[]; morePages: boolean } | Record<string, unknown> | null = null;
@@ -625,7 +625,6 @@ export async function generateSiteChunked(
       const before = pages.length;
       addPages(partJson.pages);
       morePages = partJson.morePages === true && pages.length > before;
-      planPart = planPart === 'b' ? 'c' : 'd';
     }
     if (!pages.length) {
       throw new ChunkedGenerationError(

@@ -14,6 +14,11 @@ const STANDALONE_BRAND_PREFIXES = [
   '/sites',
   '/tenant-site',
   '/apps/invicta/play',
+  // The Invicta Studio is an application, not a marketing page: it carries
+  // its own Invicta chrome (branded header, signed-in state, sign-out) and
+  // must never be wrapped in the Elevate marketing header, footer, or the
+  // public PARIS launcher.
+  '/apps/invicta/studio',
   '/tax',
   '/tax-software',
 ] as const;

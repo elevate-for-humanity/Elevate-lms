@@ -111,13 +111,28 @@ const STOPWORDS = new Set([
   'our', 'their', 'its', 'his', 'her', 'your', 'my', 'we', 'they', 'it', 'is', 'are',
 ]);
 
+function stemTerm(term: string): string {
+  if (term.length > 5 && term.endsWith('ing')) return term.slice(0, -3);
+  if (term.length > 4 && term.endsWith('ies')) return `${term.slice(0, -3)}y`;
+  if (term.length > 4 && term.endsWith('es')) return term.slice(0, -2);
+  if (term.length > 3 && term.endsWith('s')) return term.slice(0, -1);
+  return term;
+}
+
 export function briefTerms(text: string): string[] {
   const terms = text
     .toLowerCase()
     .replace(/[^a-z0-9\s-]/g, ' ')
     .split(/[\s-]+/)
-    .filter((term) => term.length >= 3 && !STOPWORDS.has(term));
+    .filter((term) => term.length >= 3 && !STOPWORDS.has(term))
+    .map(stemTerm);
   return [...new Set(terms)];
+}
+
+/** Library tags normalized with the same stemming briefs get, so
+ * "remodeling" in a brief meets "remodel" in a tag list. */
+function tagTerms(tags: string[]): string[] {
+  return [...new Set(tags.map((tag) => stemTerm(tag.toLowerCase())))];
 }
 
 function sharedTerms(a: string[], b: string[]): string[] {
@@ -143,6 +158,10 @@ type Need = {
   /** Unique per need — seeds the generated artwork so two slots on a
    * page never receive the identical graphic. */
   key: string;
+  /** This need creates a new item when filled (a briefed-but-empty
+   * gallery). A duplicate fill for a created item is dropped instead —
+   * the same picture never appears twice on a page. */
+  createsItem?: boolean;
   apply: (url: string, alt?: string) => void;
   currentAlt: () => string;
   setAlt: (alt: string) => void;
@@ -160,6 +179,10 @@ function isBackfillUrl(url: string, declaredPartner: string): boolean {
   return false;
 }
 
+function pageTitleOf(config: TenantSiteConfig, slug: string): string {
+  return text((config.pages || []).find((page) => page.slug === slug)?.title);
+}
+
 function collectNeeds(config: TenantSiteConfig): Need[] {
   const needs: Need[] = [];
   let needCounter = 0;
@@ -173,7 +196,17 @@ function collectNeeds(config: TenantSiteConfig): Need[] {
   ) => {
     const current = get();
     if (current && !isBackfillUrl(current, declaredPartner)) return;
-    if (!brief && !current) return;
+    if (!brief && !current) {
+      // The generator does not always write an image brief (whole
+      // heroes arrive unbriefed). A missing brief is not a missing
+      // picture: derive one from the section's own title, the page
+      // title and the business name, so the slot still resolves
+      // through the pipeline instead of shipping bare.
+      const derived = [text(section.content?.title), pageTitleOf(config, page), text(config.branding?.logoText)]
+        .filter(Boolean).join(' ');
+      if (!derived) return;
+      brief = derived;
+    }
     needs.push({
       page, sectionId: section.id, placement, brief,
       key: keyFor(page, section.id, placement),
@@ -254,6 +287,7 @@ function collectNeeds(config: TenantSiteConfig): Need[] {
               key: keyFor(page.slug, section.id, 'gallery'),
               brief, decorative: false,
               peoplePresenting: presentsOwnPeople(brief, 'gallery', page.slug),
+              createsItem: true,
               apply: (url) => {
                 const list = Array.isArray(content.items) ? content.items as Array<Record<string, unknown>> : (content.items = [] as unknown as Record<string, unknown>[]);
                 (list as Array<Record<string, unknown>>).push({ image: url, imageAlt: '' });
@@ -331,7 +365,7 @@ export async function resolveSitePictures(
     // (b) The platform's owned library.
     const libraryScored = library
       .filter((entry) => !entry.people || deps.allowPlatformPeople)
-      .map((entry) => ({ entry, shared: sharedTerms(terms, entry.tags) }))
+      .map((entry) => ({ entry, shared: sharedTerms(terms, tagTerms(entry.tags)) }))
       .filter((entry) => entry.shared.length >= 2 && !used(need.page, entry.entry.path))
       .sort((a, b) => b.shared.length - a.shared.length || a.entry.path.localeCompare(b.entry.path));
     if (libraryScored.length) {
@@ -387,6 +421,17 @@ export async function resolveSitePictures(
     } catch {
       // Fall through to the brand card.
     }
+    if (need.createsItem && used(need.page, PLATFORM_BRAND_CARD)) {
+      // A created item filled with the same brand card already on this
+      // page would publish as a duplicate picture. Drop the created
+      // slot instead — the gallery keeps the one card it has.
+      substitutions.push({
+        page: need.page, sectionId: need.sectionId, placement: need.placement,
+        from: '', to: '', action: 'cleared', at: stamp(),
+        reason: 'This created gallery slot would have repeated the platform brand card already on the page, so the slot was dropped rather than duplicating a picture.',
+      });
+      continue;
+    }
     place(need, PLATFORM_BRAND_CARD, { source: 'platform-library', owner: 'platform' }, `${deps.brandKit.businessName} — Elevate for Humanity brand card`);
     substitutions.push({
       page: need.page, sectionId: need.sectionId, placement: need.placement,
@@ -401,10 +446,8 @@ export async function resolveSitePictures(
   const home = (result.pages || []).find((page) => page.slug === '/');
   const homeHero = home?.sections.find((section) => section.type === 'hero' && section.visible !== false);
   const heroUrl = text(homeHero?.content?.image);
-  if (heroUrl && result.homepage && !text(result.homepage.heroImage)) {
-    // Preserve required homepage content; never manufacture a partial homepage
-    // object for a malformed legacy draft just to assign a share image.
-    result.homepage = { ...result.homepage, heroImage: heroUrl, heroImageAlt: text(homeHero?.content?.imageAlt) };
+  if (heroUrl && !text(result.homepage?.heroImage)) {
+    result.homepage = { ...(result.homepage || {}), heroImage: heroUrl, heroImageAlt: text(homeHero?.content?.imageAlt) };
     const heroEntry = ledger.find((entry) => entry.url === heroUrl && entry.placement === 'hero');
     if (heroEntry) ledger.push({ ...heroEntry, placement: 'share' });
   }

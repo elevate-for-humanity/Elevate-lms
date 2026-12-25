@@ -311,9 +311,13 @@ jobs:
         run: gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/verify-paris-production-authorization.yml/dispatches" -f ref=main -f "inputs[expected_sha]=$EXPECTED_SHA" -f 'inputs[credential_source]=runtime-token'
   prepare:
     # A manual repair_id is durable and must not be discarded by a later
-    # workflow_run monitor event; keep all requested prepares serialized.
+    # workflow_run monitor event; keep a repair's own prepares serialized
+    # (its turns advance one at a time). Bounded parallelism (Dec 24,
+    # 2026): the group is keyed by repair_id, so different repairs
+    # prepare concurrently up to the admission cap instead of queueing
+    # behind one global prepare group.
     concurrency:
-      group: paris-code-repair-prepare
+      group: paris-code-repair-prepare-${{ inputs.repair_id }}
       cancel-in-progress: false
       queue: max
     permissions:

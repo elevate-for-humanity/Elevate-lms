@@ -25,6 +25,28 @@ test('502/503/504 gateway failures are resumable on the same repair id', () => {
   assert.equal(classifyRepairPhaseFailure(Error('PARIS_GITHUB_HTTP_401')).resumable, false);
 });
 
+test('active-set unique violations classify by name, never as a raw SQLSTATE (bounded parallelism)', () => {
+  // The Dec 24, 2026 proof dispatch died on exactly this shape and the
+  // workflow received the bare code '23505' at HTTP 502.
+  assert.deepEqual(
+    classifyRepairPhaseFailure({code: '23505', message: 'duplicate key value violates unique constraint "paris_code_repairs_one_active_per_source"'}),
+    {resumable: false, status: 409, errorCode: 'PARIS_ACTIVE_REPAIR_TARGET_OCCUPIED'});
+  // The retired global index is still named during a mixed rollout.
+  assert.deepEqual(
+    classifyRepairPhaseFailure({code: '23505', message: 'duplicate key value violates unique constraint "paris_code_repairs_one_active"'}),
+    {resumable: false, status: 409, errorCode: 'PARIS_ACTIVE_REPAIR_SLOT_OCCUPIED'});
+  // An unrelated unique violation is NOT reclassified: it keeps the
+  // pre-existing passthrough so other constraints are diagnosed as-is.
+  assert.equal(
+    classifyRepairPhaseFailure({code: '23505', message: 'duplicate key value violates unique constraint "paris_code_repairs_pkey"'}).errorCode,
+    '23505');
+});
+
+test('at capacity is a resumable waiting state under its named code', () => {
+  assert.deepEqual(classifyRepairPhaseFailure(Error('PARIS_REPAIR_AT_CAPACITY')),
+    {resumable: true, status: 503, errorCode: 'PARIS_REPAIR_AT_CAPACITY'});
+});
+
 test('resume continues from the last saved checkpoint', () => {
   const repair = {
     candidate: {

@@ -180,13 +180,20 @@ export const recoveryPrerequisitesQuery = `select exists (
         and i.indnkeyatts=1 and i.indpred is null and a.attname='signature')
   ) and not exists (
     ${missingRecoveryColumns}
-  ) and exists (
+  ) and not exists (
+    -- Bounded parallelism (migration 20261225010000): the single global
+    -- active-repair slot is retired; its absence is part of the
+    -- reviewed state, and the per-source index below replaces it.
     select 1 from pg_index i
     where i.indexrelid=to_regclass('public.paris_code_repairs_one_active')
+  ) and exists (
+    select 1 from pg_index i join pg_attribute a on a.attrelid=i.indrelid and a.attnum=i.indkey[0]
+    where i.indexrelid=to_regclass('public.paris_code_repairs_one_active_per_source')
       and i.indrelid=to_regclass('public.paris_code_repairs')
       and i.indisunique and i.indisvalid and i.indimmediate and i.indnkeyatts=1
-      and pg_get_expr(i.indexprs,i.indrelid)='true'
-      and pg_get_expr(i.indpred,i.indrelid)=$predicate$(status = ANY (ARRAY['dispatched'::text, 'patching'::text, 'validating'::text, 'deploying'::text, 'verifying'::text]))$predicate$
+      and i.indprs is null and a.attname='source_job_id'
+      and position('status = ANY (ARRAY[''dispatched''::text, ''patching''::text, ''validating''::text, ''deploying''::text, ''verifying''::text])' in pg_get_expr(i.indpred,i.indrelid))>0
+      and position('source_job_id IS NOT NULL' in pg_get_expr(i.indpred,i.indrelid))>0
   ) and to_regprocedure('auth.role()') is not null
     and to_regprocedure('public.ultimate_autopilot_job_ready(uuid)') is not null
     and exists (select 1 from pg_enum where enumtypid=to_regtype('public.course_status')

@@ -5,54 +5,208 @@ import Image from 'next/image';
 import { BEAUTY_TRADES } from '@/lib/programs/beauty-trade-navigation';
 import { getHostShopNetwork } from '@/lib/programs/host-shop-network';
 import { matchesHostShopProgram } from '@/lib/programs/host-shop-programs';
+import { getFeaturedHostPartnerBySlug } from '@/lib/apprenticeship-programs/host-partners';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Indiana Barber, Salon, Esthetics & Nail Host Shops | Elevate for Humanity',
-  description: 'Choose a licensed trade to browse approved apprenticeship host businesses in Indiana, or apply free to become a Host Shop.',
+  title: 'Become a Host Shop | Elevate for Humanity',
+  description:
+    'Host an Elevate for Humanity apprentice in your barbershop or salon. You train them your way — Elevate handles the program paperwork. Joining the Host Shop network is free.',
   alternates: { canonical: 'https://www.elevateforhumanity.org/partners/host-shops' },
   robots: { index: true, follow: true },
 };
 
-/**
- * One clear entry page; trade-specific directories own their portfolios.
- * Never flatten four occupations and hundreds of images into one scrolling page.
- */
+const APPLY_HREF = '/partners/host-shop/apply';
+const PHONE_DISPLAY = '(317) 760-7908';
+const PHONE_HREF = 'tel:+13177607908';
+
 export default async function HostShopsPage() {
   const shops = await getHostShopNetwork().catch(cause => {
     logger.error('[host-shop-directory] approved roster unavailable', cause);
     return null;
   });
   const alphabetical = [...(shops ?? [])].sort((left, right) => left.name.localeCompare(right.name) || left.city.localeCompare(right.city));
+  const salonSaloon = getFeaturedHostPartnerBySlug('salon-saloon');
+
   return (
     <main className="min-h-screen bg-white text-slate-950">
-      <header className="border-b border-slate-200 bg-slate-950 px-4 py-16 text-white sm:py-20">
+      <header className="px-4 pt-14 sm:pt-20">
         <div className="mx-auto max-w-6xl">
-          <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-red-300">Elevate for Humanity · Host Shop Network</p>
-          <h1 className="mt-4 max-w-4xl text-4xl font-black leading-tight tracking-tight sm:text-6xl">Find the right training environment for your craft.</h1>
-          <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-200">Choose your trade below to see businesses approved for that occupation. Every shop has its own profile, photos and contact information. Placement availability is confirmed separately.</p>
-          <div className="relative mt-8 aspect-[16/7] max-w-3xl overflow-hidden rounded-2xl border border-white/20 bg-slate-800">
-            <Image src="/images/partners/kountry-kutz/interior-active-enhanced-2026.webp" alt="Professional barbers at an approved Elevate apprenticeship Host Shop" fill sizes="(min-width: 768px) 768px, 100vw" className="object-cover" priority />
+          <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-red-700">Elevate for Humanity · Host Shop Network</p>
+          <h1 className="mt-4 max-w-4xl text-4xl font-black leading-tight tracking-tight sm:text-6xl">
+            Your next great hire could be training in your shop right now.
+          </h1>
+          <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-700">
+            Host an Elevate for Humanity apprentice and you get motivated help learning your trade, your standards, your
+            way — while Elevate handles the program paperwork. Barbershops, salons, and trade shops across Indiana are
+            already doing it. Joining the network is free.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-4">
+            <Link
+              href={APPLY_HREF}
+              className="inline-flex min-h-12 items-center rounded-xl bg-red-700 px-6 font-bold text-white hover:bg-red-800"
+            >
+              Apply to Become a Host Shop — Free
+            </Link>
+            <a href={PHONE_HREF} className="inline-flex min-h-12 items-center rounded-xl border border-slate-300 px-6 font-bold text-slate-900 hover:bg-slate-50">
+              Call {PHONE_DISPLAY}
+            </a>
           </div>
-          <Link href="/apprenticeships/indiana" className="mt-6 block w-fit font-bold text-white underline">
-            Search the Indiana map and directory
-          </Link>
-          <Link href="/partners/host-shop/apply" className="mt-8 inline-flex min-h-12 items-center rounded-xl bg-white px-6 font-bold text-slate-950 hover:bg-slate-100">
-            Own a shop? Apply to host apprentices — Free
-          </Link>
-          <a href="#all-approved-host-shops" className="ml-0 mt-4 block w-fit font-semibold text-white underline underline-offset-4 sm:ml-5 sm:inline-block">See the full approved roster</a>
+          <div className="relative mt-10 aspect-[16/8] overflow-hidden rounded-2xl">
+            <Image
+              src="/images/partners/salon-saloon/team-commercial-2026.webp"
+              alt="The Salon Saloon team in front of the salon sign at their South Bend host salon"
+              fill
+              sizes="(min-width: 1152px) 1152px, 100vw"
+              className="object-cover"
+              priority
+            />
+          </div>
+          <p className="mt-3 text-sm text-slate-500">Salon Saloon in South Bend — an Elevate for Humanity host shop, where cosmetology apprentices train on a real salon floor.</p>
         </div>
       </header>
-      <section className="px-4 py-14 sm:py-16" aria-labelledby="choose-trade-heading">
+
+      <section className="px-4 py-14 sm:py-16" aria-labelledby="what-is-heading">
         <div className="mx-auto max-w-6xl">
-          <p className="text-xs font-bold uppercase tracking-[0.15em] text-red-700">Four distinct pathways</p>
-          <h2 id="choose-trade-heading" className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Choose your Host Shop category</h2>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <h2 id="what-is-heading" className="text-3xl font-black tracking-tight sm:text-4xl">What is a host shop?</h2>
+          <div className="mt-5 max-w-3xl space-y-5 text-lg leading-8 text-slate-700">
+            <p>
+              A host shop is a licensed barbershop, salon, or trade business that takes on a registered apprentice from
+              Elevate for Humanity. The apprentice trains in your shop, on your floor, under your licensed
+              professionals — learning the real work with real clients, not just classroom theory.
+            </p>
+            <p>
+              Elevate for Humanity is the apprenticeship sponsor. We handle the program paperwork and the registered
+              apprenticeship administration: enrollment, related instruction, training records, and progress
+              tracking. You provide the workplace, the supervision, and the standards your shop runs on.
+            </p>
+          </div>
+
+          <h2 className="mt-14 text-3xl font-black tracking-tight sm:text-4xl">What your shop gets</h2>
+          <div className="mt-5 max-w-3xl space-y-5 text-lg leading-8 text-slate-700">
+            <p>
+              <strong className="text-slate-950">Help that is learning your way.</strong> Your apprentice is trained to
+              your shop&apos;s standards from day one — how you greet clients, how you keep a station, how you do the
+              work. Shops in the network are building their own future hires instead of competing for whoever is
+              available.
+            </p>
+            <p>
+              <strong className="text-slate-950">The paperwork handled for you.</strong> Program enrollment, related
+              instruction, documented training hours, and competency records run through Elevate. You approve your
+              apprentice&apos;s hours and competencies through the host shop portal — you are not chasing forms.
+            </p>
+            <p>
+              <strong className="text-slate-950">A voice in the training.</strong> As the host, you confirm placement,
+              schedule, and supervision before training begins, and you sign off on the skills your apprentice
+              demonstrates in your shop.
+            </p>
+          </div>
+
+          <h2 className="mt-14 text-3xl font-black tracking-tight sm:text-4xl">How it works</h2>
+          <div className="mt-5 max-w-3xl space-y-5 text-lg leading-8 text-slate-700">
+            <p>
+              <strong className="text-slate-950">Apply.</strong> The application is free and takes a few minutes. Tell
+              us about your shop, your license, and the trade you want to host.
+            </p>
+            <p>
+              <strong className="text-slate-950">Get approved.</strong> Elevate reviews your shop and confirms it as a
+              host location for the apprenticeship program.
+            </p>
+            <p>
+              <strong className="text-slate-950">Meet your apprentice.</strong> Placement, schedule, and supervision
+              are confirmed with you before training starts. Nothing begins in your shop without your sign-off.
+            </p>
+            <p>
+              <strong className="text-slate-950">Train them your way.</strong> Your apprentice works and learns in your
+              shop while Elevate delivers the related instruction and keeps the training record. You approve hours and
+              competencies as they progress.
+            </p>
+          </div>
+
+          <h2 className="mt-14 text-3xl font-black tracking-tight sm:text-4xl">Funding, in plain words</h2>
+          <div className="mt-5 max-w-3xl space-y-5 text-lg leading-8 text-slate-700">
+            <p>
+              Joining the Host Shop network costs nothing. There are no fees and no tiers to buy into — onboarding is
+              free.
+            </p>
+            <p>
+              Shops ask us about funding openly, and we answer openly. Before any apprentice is placed, Elevate walks
+              you through the full picture for that program: the program cost, any weekly amounts, and exactly what the
+              shop pays the apprentice. In barbering, for example, the shop-paid apprentice wage starts at $8.00 an
+              hour and steps up as the apprentice progresses. You see the numbers for your trade before you commit to
+              anything.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {salonSaloon && (
+        <section className="border-t border-slate-200 px-4 py-14 sm:py-16" aria-labelledby="featured-shop-heading">
+          <div className="mx-auto max-w-6xl">
+            <p className="text-xs font-bold uppercase tracking-[0.15em] text-red-700">Featured host shop</p>
+            <h2 id="featured-shop-heading" className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">
+              Salon Saloon — South Bend, Indiana
+            </h2>
+            <div className="mt-6 grid items-start gap-8 lg:grid-cols-2">
+              <div className="relative aspect-[3/4] overflow-hidden rounded-2xl">
+                <Image
+                  src="/images/partners/salon-saloon/team-interior-enhanced-2026.webp"
+                  alt="Salon Saloon team inside the salon, surrounded by styling stations and mirrors"
+                  fill
+                  sizes="(min-width: 1024px) 560px, 100vw"
+                  className="object-cover"
+                />
+              </div>
+              <div>
+                <div className="space-y-5 text-lg leading-8 text-slate-700">
+                  <p>
+                    Salon Saloon is a working salon on South Bend Avenue — an open service floor, professional styling
+                    stations, and a team that serves clients every day. It is also an Elevate for Humanity host salon,
+                    where cosmetology apprentices train hands-on in the real environment.
+                  </p>
+                  <p>
+                    In a host salon like this one, apprentices learn how to prepare and sanitize a station, disinfect
+                    tools, run a professional client consultation, evaluate hair and scalp needs, and build supervised
+                    skills in cutting, coloring, styling, and finishing — along with the workplace routines every
+                    professional is expected to master: safety, organization, communication, and scheduling.
+                  </p>
+                  <p>
+                    That is what hosting looks like: your floor, your team, your standards — and an apprentice growing
+                    into them.
+                  </p>
+                </div>
+                <div className="relative mt-8 aspect-[3/4] max-w-sm overflow-hidden rounded-2xl">
+                  <Image
+                    src="/images/partners/salon-saloon/team-studio.webp"
+                    alt="Salon Saloon team in the studio service area of the salon"
+                    fill
+                    sizes="(min-width: 1024px) 384px, 100vw"
+                    className="object-cover"
+                  />
+                </div>
+                <Link href="/host-shops/salon-saloon" className="mt-6 inline-block font-bold text-blue-900 underline underline-offset-4">
+                  See Salon Saloon&apos;s host shop profile
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="border-t border-slate-200 px-4 py-14 sm:py-16" aria-labelledby="network-heading">
+        <div className="mx-auto max-w-6xl">
+          <h2 id="network-heading" className="text-3xl font-black tracking-tight sm:text-4xl">Shops already hosting with us</h2>
+          <p className="mt-5 max-w-3xl text-lg leading-8 text-slate-700">
+            Executive Cuts, DBO Hair Studios, Kountry Kutz, Top Shelf Barber Lounge, and B-52&apos;s Barber Shop are
+            among the businesses already training Elevate apprentices in their shops — and the network is growing across
+            Indiana. Browse the trade directories below to see approved host shops, their photos, and their profiles.
+          </p>
+          <div className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {BEAUTY_TRADES.map(trade => {
               const count = shops?.filter(shop => matchesHostShopProgram(shop, trade.programSlug)).length;
               return (
-                <article key={trade.key} className="flex flex-col min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                <article key={trade.key} className="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                   {count !== undefined && (
                     <p className="text-xs font-extrabold uppercase tracking-widest text-red-700">{count} approved {count === 1 ? 'location' : 'locations'}</p>
                   )}
@@ -66,8 +220,12 @@ export default async function HostShopsPage() {
               );
             })}
           </div>
+          <Link href="/apprenticeships/indiana" className="mt-8 inline-block font-bold text-blue-900 underline underline-offset-4">
+            Search the Indiana map and directory
+          </Link>
         </div>
       </section>
+
       <section id="all-approved-host-shops" className="border-t border-slate-200 px-4 py-12" aria-labelledby="all-approved-host-shops-heading">
         <div className="mx-auto max-w-6xl">
           <h2 id="all-approved-host-shops-heading" className="text-3xl font-black tracking-tight">All approved Host Shops</h2>
@@ -95,11 +253,25 @@ export default async function HostShopsPage() {
           </ul>
         </div>
       </section>
-      <section className="border-t border-slate-200 bg-slate-50 px-4 py-12">
+
+      <section className="border-t border-slate-200 px-4 py-14 sm:py-16" aria-labelledby="cta-heading">
         <div className="mx-auto max-w-6xl">
-          <h2 className="text-2xl font-black">For licensed businesses</h2>
-          <p className="mt-3 max-w-3xl leading-7 text-slate-700">Host Shop applications are free. Approved businesses provide a licensed supervisor, a safe training environment and supervised hands-on practice. Elevate coordinates the related instruction and required training records. Approval and placement are not automatic.</p>
-          <Link href="/partners/host-shop/apply" className="mt-5 inline-flex min-h-12 items-center rounded-xl bg-red-700 px-5 font-bold text-white hover:bg-red-800">Apply to become a Host Shop</Link>
+          <h2 id="cta-heading" className="text-3xl font-black tracking-tight sm:text-4xl">Put an apprentice to work in your shop</h2>
+          <p className="mt-5 max-w-3xl text-lg leading-8 text-slate-700">
+            Applying is free, and there is no obligation. Tell us about your shop today, or call us and ask anything —
+            including the funding questions. We would rather show you the numbers than make you wonder about them.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-4">
+            <Link
+              href={APPLY_HREF}
+              className="inline-flex min-h-12 items-center rounded-xl bg-red-700 px-6 font-bold text-white hover:bg-red-800"
+            >
+              Apply to Become a Host Shop — Free
+            </Link>
+            <a href={PHONE_HREF} className="inline-flex min-h-12 items-center rounded-xl border border-slate-300 px-6 font-bold text-slate-900 hover:bg-slate-50">
+              Call {PHONE_DISPLAY}
+            </a>
+          </div>
         </div>
       </section>
     </main>

@@ -152,6 +152,12 @@ export function planJsonFromContent(content: string): { pages: unknown[]; morePa
   if (direct) return direct;
   if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
     for (const value of Object.values(parsed as Record<string, unknown>)) {
+      // The nested envelope is a plan OBJECT one level down (e.g.
+      // {"plan": {"pages": [...]}}). A bare array under an arbitrary
+      // key is NOT a plan — {"sections": []} is a page fragment, and
+      // accepting its array as an empty page list would wave a
+      // non-plan through validation as a valid empty plan.
+      if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
       const nested = asPlan(value);
       if (nested) return nested;
     }
@@ -250,10 +256,30 @@ async function distillBriefIfNeeded(
   const minUseful = (spec: ChunkSpec) => spec.minMaxTokens ?? MIN_USEFUL_COMPLETION_TOKENS;
   const doomedFor = (candidate: ChunkedSiteGenerationInput) => {
     const shell = shellChunkSpec(candidate);
-    const plan = planChunkSpec(candidate, 'a', []);
+    const plan = planChunkSpec(candidate, 'a', [], 2);
+    // The binding constraint is not plan-a: it is the LAST
+    // continuation group, whose prompt carries the same brief PLUS
+    // the list of every page planned before it. A digest sized to
+    // pass plan-a alone can still leave plan-c a few tokens under
+    // the minimum useful completion (live shape, Dec 25, 2026:
+    // plan-c prompt 1760 tokens, fit 381 against a 384 floor, while
+    // shell and plan-a both fit). Probe a continuation group
+    // carrying a full already-planned list so distillation only
+    // stops when every plan pass the loop can dispatch fits.
+    const fullestPlanned = [
+      { id: 'home', slug: '/' },
+      { id: 'about', slug: '/about' },
+      { id: 'leadership', slug: '/leadership' },
+      { id: 'music-media', slug: '/music-media' },
+      { id: 'services', slug: '/services' },
+      { id: 'programs', slug: '/programs' },
+      { id: 'contact', slug: '/contact' },
+    ] as SitePagePlan[];
+    const continuation = planChunkSpec(candidate, 'c', fullestPlanned);
     return (
       chunkFitTokens(shell.messages, ctx.timeoutMs) < minUseful(shell) ||
-      chunkFitTokens(plan.messages, ctx.timeoutMs) < minUseful(plan)
+      chunkFitTokens(plan.messages, ctx.timeoutMs) < minUseful(plan) ||
+      chunkFitTokens(continuation.messages, ctx.timeoutMs) < minUseful(continuation)
     );
   };
   if (!doomedFor(input)) return input;
@@ -297,10 +323,19 @@ async function distillBriefIfNeeded(
       // it would let the digest GROW across passes instead of
       // shrinking toward a size the shell and plan passes can carry.
       // Keep only the budgeted prefix, cut at a bullet-line boundary.
+      // The kept prefix is also bounded by the slice itself: an
+      // extraction can never be longer than the text it extracts
+      // from, and a runner that answers a one-slice digest with a
+      // full-size block would otherwise re-inflate the digest on
+      // every later pass, no matter how small the digest had become.
       let content = outcome.content.trim();
       const budget = outcome.maxTokens;
-      if (budget && content.length > budget * 3) {
-        const cap = budget * 3;
+      // The estimator counts a message at ceil(chars / 3) + 12, so a
+      // return inside a `budget`-token allowance holds at most
+      // (budget - 12) * 3 characters; anything longer is the runner
+      // artifact described above, never a real provider return.
+      const cap = Math.min(budget ? (budget - 12) * 3 : Number.POSITIVE_INFINITY, slices[i].length);
+      if (content.length > cap) {
         const cut = content.lastIndexOf('\n', cap);
         content = content.slice(0, cut > 0 ? cut : cap).trim();
       }
@@ -312,21 +347,35 @@ async function distillBriefIfNeeded(
   // Distill in passes until the shell and plan passes fit the digest —
   // not just once or twice: a verbose digest can need several passes,
   // and each pass is only useful while the text keeps shrinking. The
-  // cap keeps a pathological brief from looping passes forever; if
-  // the digest still does not fit after the last pass, the shell
+  // shrink check below is what keeps a pathological brief from
+  // looping passes forever (a pass that stops shrinking ends the
+  // loop); the pass ceiling is only a backstop, set high enough for
+  // a stubborn digest whose returns stay near the per-turn cap —
+  // four passes of that shape still left a digest whose plan-c sat
+  // at 381 of the 384-token floor (Dec 25, 2026), and each further
+  // pass shaves roughly one bullet line per slice, so the ceiling
+  // leaves real headroom under the floor instead of a knife edge.
+  // If the digest still does not fit after the last pass, the shell
   // chunk refuses with CHUNK_CANNOT_FIT and names itself, as before.
   let text = input.structuredBrief;
   let distilled = input;
-  for (let pass = 1; pass <= 4; pass += 1) {
+  let best = input;
+  for (let pass = 1; pass <= 12; pass += 1) {
     const sliceChars = sliceCharsFor(text.length);
     if (!sliceChars) break;
     const digest = await runDistillPass(text, pass, sliceChars);
     distilled = { ...input, structuredBrief: digest + verbatimFactsTail(input.structuredBrief) };
+    // Keep the smallest digest the passes have produced: a pass
+    // whose returns re-inflate the text (a runner answering a small
+    // digest with a full-size block) must not replace a better
+    // earlier digest — the passes exist to shrink the brief, and a
+    // pass that did not shrink it has produced nothing worth using.
+    if (distilled.structuredBrief.length < best.structuredBrief.length) best = distilled;
     if (!doomedFor(distilled)) return distilled;
     if (digest.length >= text.length) break;
     text = digest;
   }
-  return distilled;
+  return best;
 }
 
 function shellChunkSpec(input: ChunkedSiteGenerationInput): ChunkSpec {
@@ -410,6 +459,14 @@ function planChunkSpec(
     spec.split = () => {
       const windowMs = input.timeoutMs ?? elevateRequestTimeoutMs();
       const fit = chunkFitTokens(spec.messages, windowMs);
+      // A split buys a second decode window at the price of a second
+      // full prefill. When one window already holds the minimum
+      // useful completion of BOTH halves (2x the floor), the parent
+      // can produce its plan in a single turn and the seam's cost
+      // buys nothing — run the parent clamped instead. Below that,
+      // neither half could be written whole in the parent's window,
+      // so the split is the only way the plan gets written at all.
+      if (fit >= 2 * (spec.minMaxTokens ?? MIN_USEFUL_COMPLETION_TOKENS)) return null;
       if (estimateChunkPromptTokens(spec.messages) >= fit * 3) return null;
       const half = Math.ceil(groupSize / 2);
       const children = [
@@ -569,7 +626,12 @@ export async function generateSiteChunked(
 
     // Phase 1B — page plan, first group here; continuation groups
     // (plan-b/c/d) run in the loop below while more pages are needed.
-    let planAOutcome = await executeChunk(planChunkSpec(input, 'a', []), ctx);
+    // The first group asks for TWO pages: that is what arms the split
+    // seam in planChunkSpec (groupSize > 1), so a window too tight for
+    // the pair splits plan-a into page halves the merge below reads,
+    // instead of the chunk dying whole. At a roomy window the seam's
+    // own prompt-dominance guard declines and plan-a runs as one turn.
+    let planAOutcome = await executeChunk(planChunkSpec(input, 'a', [], 2), ctx);
     chunks.push(planAOutcome);
     if (!planAOutcome.content) {
       // A split outcome carries children instead of content: plan-a

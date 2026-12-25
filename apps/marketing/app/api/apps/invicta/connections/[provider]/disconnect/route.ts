@@ -43,7 +43,7 @@ export async function POST(
     return NextResponse.json({ error: 'CONNECTION_PROVIDER_UNKNOWN' }, { status: 400 });
   }
 
-  const surface = await listConnectionSurface(user.id);
+  const surface = await listConnectionSurface(user.id, 'customer');
   const entry = surface.find((candidate) => candidate.provider === provider);
   if (!entry?.connection) {
     return NextResponse.json({ error: 'CONNECTION_NOT_FOUND' }, { status: 404 });

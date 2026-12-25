@@ -1,6 +1,7 @@
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import type { TenantSiteConfig, TenantSitePage, TenantSiteSection } from '@/lib/tenant/site-types';
 import { validateSiteConfig, type SiteValidationIssue, type SiteValidationResult } from '@/lib/tenant/site-validation';
+import { validateAssetEngineProvenance } from '@/lib/website-builder/asset-engine/gate';
 
 /**
  * Publish QA hardening (owner order, Dec 25, 2026).
@@ -694,8 +695,19 @@ export async function runPublishQa(
 ): Promise<SiteValidationResult> {
   const base = validateSiteConfig(config, { forPublication: true });
   const quality = validatePublishQuality(config, context);
+  // Asset-engine provenance (builder asset engine, Dec 25, 2026): sites
+  // the engine built carry its record in meta.assetEngine, and for those
+  // sites the gate additionally verifies the build's design provenance —
+  // the brand kit still in force and a library layout on every section.
+  // Pictures are NOT gated here (owner correction, Dec 25, 2026: never
+  // block over a picture): a wrong or leaked picture is cured by
+  // substitution, logged, in the save/publish path before QA runs
+  // (asset-engine/correction.ts). Sites without the record are untouched
+  // by these rules.
+  const engine: SiteValidationIssue[] = validateAssetEngineProvenance(config)
+    .map((issue) => ({ severity: 'error', code: issue.code, page: issue.page, sectionId: issue.sectionId, message: issue.message }));
   const dimensions = options.probeDimensions === false ? [] : await validatePublishDimensions(config);
-  const errors = [...base.errors, ...quality, ...dimensions];
+  const errors = [...base.errors, ...quality, ...engine, ...dimensions];
   return {
     valid: errors.length === 0,
     errors,

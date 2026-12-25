@@ -95,6 +95,14 @@ export type InvictaLiveFeed = {
   browser: BrowserNarration | null;
   /** Browser jobs only: the browser task's own log lines, oldest first. */
   browserLogs: Array<{ level: string; message: string; created_at: string }>;
+  /**
+   * Browser jobs only: frames recorded from this job's own browser
+   * session and persisted into the run's library ('browser_frame'
+   * artifacts). `url` is a short-lived signed URL minted server-side
+   * for the run's owner — this feed is owner-scoped end to end, so
+   * another customer never receives another customer's frames.
+   */
+  browserFrames: Array<{ id: string; capturedAt: string; url: string }>;
 };
 
 export async function getInvictaLiveFeed(
@@ -132,7 +140,7 @@ export async function getInvictaLiveFeed(
         .limit(MAX_EVENTS_PER_POLL),
       db
         .from('studio_run_artifacts')
-        .select('id, step_id, artifact_type, name, uri, status, created_at')
+        .select('id, step_id, artifact_type, name, uri, status, created_at, metadata')
         .eq('run_id', run.id)
         .order('created_at', { ascending: true }),
       // Job kind lives on the run's submission event (see the jobs
@@ -157,7 +165,52 @@ export async function getInvictaLiveFeed(
 
   let browser: BrowserNarration | null = null;
   let browserLogs: InvictaLiveFeed['browserLogs'] = [];
+  let browserFrames: InvictaLiveFeed['browserFrames'] = [];
   if (kind === 'browser') {
+    // Recorded frames for this job's browser session, persisted into
+    // the run's library by the browser agent (browser_frame
+    // artifacts). Signed URLs are minted here, server-side, only for
+    // rows on THIS owner's run — the run lookup above is already
+    // id + user_id scoped, so another customer's frames can never
+    // appear. Best-effort: a signing failure yields no frames, never
+    // a broken feed. (Bucket literal matches BROWSER_FRAMES_BUCKET in
+    // lib/devstudio/browser-frame-recording.ts.)
+    try {
+      const frameRows = ((artifacts ?? []) as Array<{
+        id: string;
+        artifact_type: string;
+        uri: string | null;
+        created_at: string;
+        metadata: unknown;
+      }>).filter((row) => row.artifact_type === 'browser_frame' && row.uri);
+      if (frameRows.length && db.storage?.from) {
+        const { data: signed } = await db.storage
+          .from('documents')
+          .createSignedUrls(
+            frameRows.map((row) => row.uri as string),
+            3600,
+          );
+        const urlByPath = new Map<string, string>();
+        for (const entry of (signed ?? []) as Array<{ path?: string; signedUrl?: string }>) {
+          if (entry.path && entry.signedUrl) urlByPath.set(entry.path, entry.signedUrl);
+        }
+        browserFrames = frameRows
+          .map((row) => {
+            const url = urlByPath.get(row.uri as string);
+            if (!url) return null;
+            const capturedAt = (row.metadata as { captured_at?: unknown } | null)?.captured_at;
+            return {
+              id: row.id,
+              capturedAt: typeof capturedAt === 'string' ? capturedAt : row.created_at,
+              url,
+            };
+          })
+          .filter((frame): frame is NonNullable<typeof frame> => frame !== null)
+          .sort((a, b) => (a.capturedAt < b.capturedAt ? -1 : a.capturedAt > b.capturedAt ? 1 : 0));
+      }
+    } catch {
+      browserFrames = [];
+    }
     // The browser work itself is a browser.execute ai_task bound to
     // this run and owned by the same customer (the binding the
     // platform's own acquisition checkpoint recovery uses).
@@ -222,5 +275,6 @@ export async function getInvictaLiveFeed(
     artifacts: (artifacts ?? []) as InvictaLiveFeed['artifacts'],
     browser,
     browserLogs,
+    browserFrames,
   };
 }

@@ -6,6 +6,10 @@ import { createAiTask } from '@/lib/devstudio/os/task-runner';
 import { resolveTenantIdForUser } from '@/lib/platform/resolve-tenant-for-user';
 import { runWithPaidInferenceContext } from '@/lib/ai/paid-inference-context';
 import { findAcquisitionBrowserCheckpoint } from '@/lib/devstudio/browser-acquisition-checkpoint';
+import {
+  enableBrowserFrameRecording,
+  syncBrowserFramesToRun,
+} from '@/lib/devstudio/browser-frame-recording';
 import { currentMediaRequest, SceneReviewError } from '@/lib/ultimate-course-builder/worker/scene-media-review';
 import {
   browserActionRecords,
@@ -238,6 +242,7 @@ export async function POST(req: NextRequest) {
     model?: string,
     mode: 'authentication' | 'interaction' = 'authentication',
   ) => {
+    await syncRecordedFrames(true);
     await db
       .from('ai_task_steps')
       .update({
@@ -295,6 +300,33 @@ export async function POST(req: NextRequest) {
     error: 'This browser checkpoint is being used by another request.', taskId, running: true,
   }, { status: 409 });
 
+  // Frame recording (Dec 24, 2026): tasks bound to a studio run — every
+  // Invicta customer browser job — get their browser session recorded
+  // (the worker captures frames on an interval into the session owner's
+  // store; see services/studio-browser/frame-recorder.mjs). The frames
+  // are synced into the run's own library at each checkpoint and at
+  // settle, so the customer can watch the latest frame live and replay
+  // the job afterwards. Strictly best-effort: recording never fails,
+  // blocks, or slows the browser job itself.
+  const frameRecordingRunId = String(task.studio_run_id || acquisitionRunId || '');
+  let lastFrameSyncAt = 0;
+  const syncRecordedFrames = async (force = false) => {
+    if (!frameRecordingRunId) return;
+    const now = Date.now();
+    if (!force && now - lastFrameSyncAt < 10_000) return;
+    lastFrameSyncAt = now;
+    await syncBrowserFramesToRun(db, {
+      workerUrl,
+      sessionId,
+      sessionToken,
+      runId: frameRecordingRunId,
+      userId: auth.id,
+    }).catch(() => null);
+  };
+  if (frameRecordingRunId) {
+    void enableBrowserFrameRecording({ workerUrl, sessionId, sessionToken });
+  }
+
   // Transport lifetime must not invalidate the action already submitted to the
   // worker. Finish its checkpoint, then release this same task for resumption.
   let disconnected = req.signal.aborted;
@@ -345,6 +377,7 @@ export async function POST(req: NextRequest) {
             Math.max(100, Number(process.env.STUDIO_BROWSER_MAX_TASK_STEPS) || 400),
           );
           const continueFromCheckpoint = async () => {
+            await syncRecordedFrames(true);
             await updateTask({
               status: 'queued',
               completed_at: null,
@@ -489,6 +522,7 @@ export async function POST(req: NextRequest) {
                 },
               });
               await appendLog(`Browser workflow completed after ${steps.length} action steps.`);
+              await syncRecordedFrames(true);
               emit({
                 type: 'done',
                 ok: true,
@@ -607,6 +641,7 @@ export async function POST(req: NextRequest) {
             await appendLog(
               `Browser checkpoint ${turn + 1} persisted (${actions.length} actions).`,
             );
+            await syncRecordedFrames();
           }
           await continueFromCheckpoint();
           return;

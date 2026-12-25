@@ -28,6 +28,7 @@ import { browserSessionExpired } from './session-expiration.mjs';
 import { requiresHumanVerification, redactBrowserEvidence } from './provider-verification.mjs';
 import { prepareCourseVideoDownload } from './course-video-download.mjs';
 import { runLearnerTest, credentialMatches, learnerSetupReady } from './learner-runthrough.mjs';
+import { BrowserFrameRecorder, clampRecordingIntervalMs } from './frame-recorder.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -498,6 +499,7 @@ async function destroySession(id, {force=false, canRetire=()=>true} = {}) {
     retire:async()=>{
       sessions.delete(id);
       if (session.frameTimer) clearTimeout(session.frameTimer);
+      if (session.recording?.timer) clearTimeout(session.recording.timer);
       for (const stream of session.streams) stream.end();
       await session.context.close().catch(() => undefined);
       await fs.promises.rm(session.downloadDir, {recursive:true,force:true}).catch(()=>undefined);
@@ -1047,6 +1049,7 @@ async function createSession(target, viewport, authCookies = [], ownerId, dispos
         frameInFlight: false,
         framesSent: 0,
         framesDropped: 0,
+        recording: null,
         events: [],
         downloads: restoredDownloads,
         downloadDir,
@@ -1476,16 +1479,20 @@ export function writeBrowserFrame(stream, image) {
   return true;
 }
 
+async function captureSessionFrame(session) {
+  return session.page.screenshot({
+    type: 'jpeg',
+    quality: frameQuality,
+    animations: 'allow',
+  });
+}
+
 async function broadcastFrame(session) {
   if (session.frameInFlight || !session.streams.size || !sessions.has(session.id)) return;
   session.frameInFlight = true;
   const startedAt = Date.now();
   try {
-    const image = await session.page.screenshot({
-      type: 'jpeg',
-      quality: frameQuality,
-      animations: 'allow',
-    });
+    const image = await captureSessionFrame(session);
     for (const stream of [...session.streams]) {
       if (stream.destroyed) { session.streams.delete(stream); continue; }
       if (!writeBrowserFrame(stream, image)) session.framesDropped += 1;
@@ -1497,6 +1504,89 @@ async function broadcastFrame(session) {
     session.frameInFlight = false;
     scheduleFrame(session, Math.max(0, frameIntervalMs - (Date.now() - startedAt)));
   }
+}
+
+// ─── Frame recording ────────────────────────────────────────────────
+// The stream above only captures while a viewer is attached, and the
+// frames it sends are gone the moment they are written. Recording is
+// the persistent form of the same capture: when enabled on a session,
+// frames are captured on the recording interval whether or not anyone
+// is watching, and each one is saved through the owner-scoped
+// BrowserFileStore (frame-recorder.mjs), so the session's owner can
+// replay the session after it ends. Recording never blocks or fails
+// the session: a capture or store failure only drops that frame.
+
+function scheduleRecordingFrame(session, delay) {
+  const recording = session.recording;
+  if (!recording || recording.timer || !sessions.has(session.id)) return;
+  recording.timer = setTimeout(() => {
+    recording.timer = undefined;
+    void recordSessionFrame(session);
+  }, delay);
+  recording.timer.unref();
+}
+
+async function recordSessionFrame(session) {
+  const recording = session.recording;
+  if (!recording || recording.inFlight || !sessions.has(session.id)) return;
+  recording.inFlight = true;
+  const startedAt = Date.now();
+  try {
+    const image = await captureSessionFrame(session);
+    await recording.recorder.recordFrame(image);
+  } catch {
+    recording.recorder.framesDropped += 1;
+  } finally {
+    recording.inFlight = false;
+    scheduleRecordingFrame(
+      session,
+      Math.max(0, recording.intervalMs - (Date.now() - startedAt)),
+    );
+  }
+}
+
+function startFrameRecording(session, { intervalMs } = {}) {
+  if (session.recording) {
+    session.recording.intervalMs = clampRecordingIntervalMs(intervalMs ?? session.recording.intervalMs);
+    return session.recording;
+  }
+  const recording = {
+    recorder: new BrowserFrameRecorder({
+      store: browserFiles,
+      ownerId: session.ownerId,
+      scratchDir: session.downloadDir,
+    }),
+    intervalMs: clampRecordingIntervalMs(intervalMs),
+    timer: undefined,
+    inFlight: false,
+    startedAt: new Date().toISOString(),
+  };
+  session.recording = recording;
+  void recordSessionFrame(session);
+  return recording;
+}
+
+function stopFrameRecording(session) {
+  const recording = session.recording;
+  if (recording?.timer) clearTimeout(recording.timer);
+  session.recording = null;
+  return recording;
+}
+
+function recordingSummary(session, { withFrames = false } = {}) {
+  const recording = session.recording;
+  if (!recording) return { recording: false, frames: [] };
+  const summary = recording.recorder.summary();
+  return {
+    recording: true,
+    startedAt: recording.startedAt,
+    intervalMs: recording.intervalMs,
+    available: summary.available,
+    framesRecorded: summary.framesRecorded,
+    framesDropped: summary.framesDropped,
+    frames: withFrames ? recording.recorder.entries() : [],
+    framesRetained: summary.framesRetained,
+  };
 }
 
 export function browserReadiness(lifecycle, providerAuthStorage, activeSessions, sessionLimit) {
@@ -1738,18 +1828,21 @@ const server = http.createServer(async (req, res) => {
       let session;
       try { session = await creation; }
       finally { if (scope && providerSessionCreations.get(scope) === creation) providerSessionCreations.delete(scope); }
+      if (body.recordFrames === true)
+        startFrameRecording(session, { intervalMs: body.recordingIntervalMs });
       return json(res, 201, {
         engine: 'direct-cdp-chromium',
         id: session.id,
         token: session.token,
         url: session.page.url(),
         restored:Boolean(session.restored),
+        recording: Boolean(session.recording),
         viewport: {...session.viewport},
         expiresAt: new Date(Date.now() + sessionTtlMs).toISOString(),
       });
     }
     const match = url.pathname.match(
-      /^\/sessions\/([^/]+)(?:\/(stream|screenshot|snapshot|actions|events|audit|downloads|imports|batch-imports|uploads|file|identity|cdp))?$/,
+      /^\/sessions\/([^/]+)(?:\/(stream|screenshot|snapshot|actions|events|audit|downloads|imports|batch-imports|uploads|file|identity|cdp|recording))?$/,
     );
     if (!match) return json(res, 404, { error: 'Not found' });
     const session = sessions.get(match[1]);
@@ -1766,6 +1859,31 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { ...corsHeaders(), 'content-type': 'application/octet-stream', 'content-disposition': `attachment; filename="${safeFileName(download.fileName)}"`, 'content-length': download.size });
       await pipeline(fs.createReadStream(download.filePath), res);
       return;
+    }
+    if (req.method === 'GET' && match[2] === 'recording') {
+      const frameId = url.searchParams.get('frame');
+      if (frameId) {
+        const frame = session.recording
+          ? await session.recording.recorder.readFrame(frameId)
+          : null;
+        if (!frame) return json(res, 404, { error: 'BROWSER_FRAME_NOT_FOUND' });
+        session.lastSeen = Date.now();
+        res.writeHead(200, {
+          ...corsHeaders(),
+          'content-type': frame.contentType,
+          'content-length': frame.bytes.length,
+          'cache-control': 'private, no-store',
+        });
+        return res.end(frame.bytes);
+      }
+      return json(res, 200, recordingSummary(session, { withFrames: true }));
+    }
+    if (req.method === 'POST' && match[2] === 'recording') {
+      const body = await bodyJson(req);
+      if (body.enabled === true)
+        startFrameRecording(session, { intervalMs: body.intervalMs });
+      else if (body.enabled === false) stopFrameRecording(session);
+      return json(res, 200, recordingSummary(session));
     }
     if (req.method === 'GET' && match[2] === 'stream') return streamFrames(req, res, session);
     if (req.method === 'GET' && match[2] === 'screenshot') {

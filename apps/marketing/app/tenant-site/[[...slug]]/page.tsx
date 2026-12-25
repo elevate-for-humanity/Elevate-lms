@@ -29,6 +29,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     keywords: page?.seo?.keywords?.length ? page.seo.keywords : config.seo?.keywords,
     robots: { index: true, follow: true },
     openGraph: { title, description, type: 'website', images: heroImage ? [{ url: heroImage }] : undefined },
+    // Tenant pages must never inherit the platform root layout's default
+    // share image. Use this site's own hero image, or no image at all.
+    twitter: { card: heroImage ? 'summary_large_image' : 'summary', images: heroImage ? [heroImage] : undefined },
   };
 }
 

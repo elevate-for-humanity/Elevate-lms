@@ -170,7 +170,7 @@ export default async function InvictaStorePage({
         <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[1fr_380px]">
           <div>
             <p className="text-sm font-black uppercase tracking-widest text-amber-400">
-              Direct it. The team builds it. In your accounts.
+              Invicta by Elevate for Humanity
             </p>
             <h1 className="mt-3 max-w-3xl text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl">
               Invicta — the autonomous coding studio
@@ -193,6 +193,10 @@ export default async function InvictaStorePage({
                 Full product page
               </Link>
             </div>
+            <p className="mt-5 text-sm font-semibold text-slate-400">
+              {INVICTA_TRIAL.days}-day free trial · {INVICTA_TRIAL.credits} trial credits included ·
+              works in your own GitHub and Supabase · no charge to start or end a trial
+            </p>
           </div>
           <div className="mx-auto w-full max-w-[380px]">
             <Image

@@ -27,6 +27,10 @@ jobs:
     timeout-minutes: 10
     environment: production
     steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Test current runner diagnostic
+        run: python3 -m unittest discover -s scripts/gcp -p 'test_diagnose_runner_registration.py' -v
       - uses: google-github-actions/auth@v3
         with:
           project_id: elegant-racer-299721
@@ -74,11 +78,7 @@ jobs:
           gcloud logging read \
             'resource.type="cloud_run_revision" AND resource.labels.service_name="runner-waker" AND httpRequest.status>=400' \
             --limit=5 --order=desc \
-            --format='value(timestamp,httpRequest.status,httpRequest.requestUrl)' | cut -c1-200 || true
-      - name: Zombie VM serial console tail
-        run: |
-          gcloud compute instances get-serial-port-output jit-critical-160142662657 \
-            --zone=us-central1-a --port=1 2>/dev/null | tail -30 || echo "SERIAL_READ_FAILED"
+            --format='value(timestamp,httpRequest.status)' | cut -c1-200 || true
       - name: Who holds the regional addresses
         run: |
           echo "--- all instances in us-central1 zones ---"
@@ -87,16 +87,8 @@ jobs:
           echo "--- regional addresses and their users ---"
           gcloud compute addresses list --filter='region:(us-central1)' \
             --format='table(name,address,status,users[0].basename())' || true
-      - name: Why the probe VM agent never connects
-        run: |
-          echo "--- template metadata keys and startup script head ---"
-          gcloud compute instance-templates describe elevate-runner-jit \
-            --format='json(properties.metadata)' 2>/dev/null | head -60 || echo "TEMPLATE_READ_FAILED"
-          echo "--- probe VM serial: agent/service lines ---"
-          gcloud compute instances get-serial-port-output jit-critical-160230292777 \
-            --zone=us-central1-a --port=1 2>/dev/null \
-            | grep -aiE 'jit-runner|runner\.listener|connected to github|listening for jobs|actions-runner|config\.sh|terminal|failed|error' \
-            | grep -avE 'kernel:|gce-workload|sysstat' | head -40 || echo "NO_AGENT_LINES"
+      - name: Current owned runner startup evidence (redacted)
+        run: python3 scripts/gcp/diagnose_runner_registration.py
       - name: Insert operations and template state
         run: |
           echo "--- template ---"
@@ -107,9 +99,6 @@ jobs:
             --filter='zone:(us-central1-a) AND operationType:(insert delete)' \
             --sort-by='~startTime' --limit=10 \
             --format='table(operationType,status,startTime,error.errors[0].code,error.errors[0].message,targetLink.basename())' || echo "OPS_LIST_FAILED"
-          echo "--- boot-window serial lines mentioning the runner agent ---"
-          gcloud compute instances get-serial-port-output jit-critical-160142662657 \
-            --zone=us-central1-a --port=1 2>/dev/null | grep -iE 'jit|runner|actions' | head -25 || echo "NO_RUNNER_LINES"
   wake-existing-monitor:
     if: github.ref == 'refs/heads/main' && inputs.existing_monitor_job_id != ''
     runs-on: ubuntu-24.04

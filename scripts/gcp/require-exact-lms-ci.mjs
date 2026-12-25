@@ -1,5 +1,4 @@
 import { pathToFileURL } from 'node:url';
-import { supersededError } from './release-coordination.mjs';
 
 const repository = 'elevate-for-humanity/Elevate-lms';
 const shaPattern = /^[a-f0-9]{40}$/;
@@ -57,14 +56,14 @@ export async function inspectExactMainCI({ sha, token, request = fetch }) {
       throw error;
     }
   }
-  const head = await api('git/ref/heads/main');
-  // Main moving before admission means this candidate is superseded, not
-  // failed: name the successor so the release reconciles as superseded.
-  if (head.object?.sha !== sha) {
-    const error = supersededError({ pinnedSha: sha, successorSha: head.object?.sha });
-    error.message = 'LMS_RELEASE_MAIN_CHANGED:' + error.message;
-    throw error;
-  }
+  // This check judges the PINNED SHA's own CI only. It deliberately
+  // does NOT re-check current main: the LMS deploys the release
+  // controller's pinned revision so all services land on the same
+  // SHA, and a merge landing mid-release supersedes the NEXT release,
+  // not this one (owner order, Dec 25, 2026 — the former
+  // LMS_RELEASE_MAIN_CHANGED rechecks here and in
+  // resolve-main-release starved the LMS leg under continuous merge
+  // flow while the other services advanced).
 
   // A protected workflow-token merge does not emit push-triggered workflows.
   // The signed PARIS reconciler dispatches the same full CI on exact main.
@@ -86,12 +85,6 @@ export async function inspectExactMainCI({ sha, token, request = fetch }) {
   if (gate.status !== 'completed') return { status: 'pending', reason: 'LMS_RELEASE_REQUIRED_GATE_PENDING', runId: run.id };
   if (gate.conclusion !== 'success') throw new Error('LMS_RELEASE_REQUIRED_GATE_FAILED:' + run.id);
 
-  const finalHead = await api('git/ref/heads/main');
-  if (finalHead.object?.sha !== sha) {
-    const error = supersededError({ pinnedSha: sha, successorSha: finalHead.object?.sha });
-    error.message = 'LMS_RELEASE_MAIN_CHANGED:' + error.message;
-    throw error;
-  }
   return { status: 'verified', sha, runId: run.id, gate: requiredGate };
 }
 

@@ -6,14 +6,24 @@ const shaPattern = /^[a-f0-9]{40}$/;
 export function resolveMainRelease({ ref, current, requested, latest }) {
   if (ref !== 'refs/heads/main') throw new Error('Production releases require main');
   if (
-    ![current, latest].every((value) => shaPattern.test(value || '')) ||
-    (requested && !shaPattern.test(requested))
+    !shaPattern.test(current || '') ||
+    (requested && !shaPattern.test(requested)) ||
+    (latest && !shaPattern.test(latest))
   )
     throw new Error('Invalid release SHA');
-  // A queued dispatch may start after main has advanced. Hand off once using
-  // the observed main SHA; never build a mismatched or superseded revision.
-  const ready = current === latest && (!requested || requested === current);
-  return { ready, successor: ready ? null : latest };
+  // A service child dispatched by the release controller builds the
+  // controller's pinned revision, so every service lands on the SAME
+  // SHA (owner requirement, Dec 25, 2026). Main advancing after the
+  // dispatch does NOT stand the child down: the newer head gets its
+  // own release from its own CI handoff. The former rule — ready only
+  // while this run's SHA was still the exact main head — starved the
+  // LMS and store legs under continuous merge flow: their validate
+  // step almost always ran after the next merge, so they skipped
+  // while marketing and admin advanced, leaving services split across
+  // SHAs. A dispatch naming a DIFFERENT revision than the checked-out
+  // code is still not ready (genuine identity mismatch, not movement).
+  if (requested && requested !== current) return { ready: false, successor: current };
+  return { ready: true, successor: null };
 }
 
 export function hasPendingSuccessor(inventory, sha) {
@@ -47,9 +57,9 @@ export function run(env = process.env, execute = execFileSync) {
     latest,
   });
   if (result.successor) {
-    // The successor's exact-main CI owns its release request. A stale child
-    // must never try to replace itself or nominate a new approved commit.
-    console.log(`Superseded by main ${result.successor}; waiting for the existing CI release controller.`);
+    // The dispatch named a different revision than this checkout; that
+    // revision's own run owns its release. Never build a mismatched one.
+    console.log(`Dispatch requested ${env.REQUESTED_SHA}; this checkout is ${env.GITHUB_SHA}. Standing down for the matching run.`);
   }
   appendFileSync(env.GITHUB_OUTPUT, `ready=${result.ready}\n`);
   return result;

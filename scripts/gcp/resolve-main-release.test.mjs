@@ -7,8 +7,11 @@ const input = { ref: 'refs/heads/main', current, requested: current, latest: cur
 test('current main is eligible for exact revision verification', () => {
   assert.deepEqual(resolveMainRelease(input), { ready: true, successor: null });
 });
-test('superseded main hands off without authorizing stale deployment', () => {
-  assert.deepEqual(resolveMainRelease({ ...input, latest }), { ready: false, successor: latest });
+test('main advancing after dispatch does not stand the pinned release down', () => {
+  // All services land on the release controller's pinned SHA (owner
+  // requirement, Dec 25, 2026); the newer head gets its own release.
+  assert.deepEqual(resolveMainRelease({ ...input, latest }), { ready: true, successor: null });
+  assert.deepEqual(resolveMainRelease({ ...input, latest: '' }), { ready: true, successor: null });
 });
 test('manual dispatch can omit requested SHA', () => {
   assert.equal(resolveMainRelease({ ...input, requested: '' }).ready, true);
@@ -23,7 +26,6 @@ test('non-main and malformed requests remain blocked', () => {
   for (const patch of [
     { ref: 'refs/heads/fix' },
     { current: 'unknown' },
-    { latest: '' },
     { requested: 'invalid' },
   ]) {
     assert.throws(() => resolveMainRelease({ ...input, ...patch }));
@@ -61,7 +63,7 @@ test('failed, completed, other-branch and other-commit runs cannot suppress a re
   assert.throws(() => hasPendingSuccessor({}, latest), /inventory unavailable/);
 });
 
-test('every stale successor caller returns not-ready without another request or any write', async () => {
+test('every caller proceeds on its pinned revision even when main has advanced', async () => {
  const {mkdtempSync,readFileSync,rmSync}=await import('node:fs');
  const {tmpdir}=await import('node:os');
  const {join}=await import('node:path');
@@ -74,8 +76,10 @@ test('every stale successor caller returns not-ready without another request or 
        assert.ok(!args.includes('POST'));
        return latest;
      });
-     assert.deepEqual(result,{ready:false,successor:latest});
-     assert.equal(readFileSync(target,'utf8'),'ready=false\n');
+     // Main has moved to `latest`; the pinned release still proceeds so
+     // every service lands on the same SHA (owner order, Dec 25, 2026).
+     assert.deepEqual(result,{ready:true,successor:null});
+     assert.equal(readFileSync(target,'utf8'),'ready=true\n');
    }
  }finally{rmSync(dir,{recursive:true,force:true});}
 });

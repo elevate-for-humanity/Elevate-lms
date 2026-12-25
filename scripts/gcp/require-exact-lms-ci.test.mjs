@@ -39,14 +39,16 @@ test('passes only after same exact SHA push workflow and successful required gat
   const { request, calls } = fixture();
   const result = await inspectExactMainCI({ sha, token, request });
   assert.deepEqual(result, { status: 'verified', sha, runId: 123, gate: 'CI Required Gate' });
-  assert.equal(calls.filter(url => url.endsWith('/git/ref/heads/main')).length, 2);
+  // The pinned SHA's CI is judged on its own record; current main is
+  // never re-read (owner order, Dec 25, 2026).
+  assert.equal(calls.filter(url => url.endsWith('/git/ref/heads/main')).length, 0);
 });
 
 test('retries a transient GitHub failure instead of failing verification', async () => {
   const { request } = fixture();
   let failed = false;
   const flaky = async (url, options) => {
-    if (!failed && url.endsWith('/git/ref/heads/main')) { failed = true; return { ok: false, status: 503, json: async () => ({}) }; }
+    if (!failed && url.includes('/actions/workflows/ci.yml/runs?')) { failed = true; return { ok: false, status: 503, json: async () => ({}) }; }
     return request(url, options);
   };
   const result = await inspectExactMainCI({ sha, token, request: flaky });
@@ -77,14 +79,20 @@ test('does not substitute a successful PR, other SHA, branch or unrelated workfl
   assert.equal(result.status, 'pending');
 });
 
-test('rejects main SHA changes both before and after checking CI', async () => {
-  await assert.rejects(inspectExactMainCI({ sha, token, request: fixture({ head: otherSha }).request }), /MAIN_CHANGED/);
+test('main advancing before or after the CI check does not invalidate the pinned SHA', async () => {
+  // The LMS deploys the release controller's pinned revision so all
+  // services land on the same SHA; a mid-release merge supersedes the
+  // NEXT release, not this one (owner order, Dec 25, 2026). The exact
+  // SHA's own green CI + Required Gate remain mandatory.
+  const moved = await inspectExactMainCI({ sha, token, request: fixture({ head: otherSha }).request });
+  assert.equal(moved.status, 'verified');
   const { request } = fixture();
   let reads = 0;
-  await assert.rejects(inspectExactMainCI({ sha, token, request: (url, opts) => {
+  const movedMidCheck = await inspectExactMainCI({ sha, token, request: (url, opts) => {
     if (url.endsWith('/git/ref/heads/main') && ++reads === 2) return Promise.resolve(reply({ object: { sha: otherSha } }));
     return request(url, opts);
-  } }), /MAIN_CHANGED/);
+  } });
+  assert.equal(movedMidCheck.status, 'verified');
 });
 
 test('waits for pending CI and times out closed without dispatching any release', async () => {

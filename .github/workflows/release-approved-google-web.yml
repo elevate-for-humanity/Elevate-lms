@@ -53,6 +53,7 @@ jobs:
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
       - name: Require cleared release hold and exact-main revision before schema writes
+        id: gate
         env:
           GH_TOKEN: ${{ github.token }}
           GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
@@ -64,8 +65,23 @@ jobs:
             exit 1
           fi
           test "$GOOGLE_RELEASE_HOLD" = 'false'
+          # Coalesce superseded release requests: this run may have waited in
+          # the controller concurrency queue while newer commits landed. If
+          # main has moved past the requested revision, do not spend a full
+          # release cycle deploying a stale SHA — complete as a no-op and let
+          # the newest request (dispatched by the CI-completion path for the
+          # current tip) carry the train. Without this, every queued request
+          # releases its own stale SHA serially and the train never catches up.
+          LIVE_MAIN_SHA="$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$GITHUB_REPOSITORY/git/ref/heads/main" | jq -er .object.sha)"
+          if [[ "$REQUESTED_SHA" != "$LIVE_MAIN_SHA" ]]; then
+            echo "::notice::RELEASE_COALESCED_SUPERSEDED: requested $REQUESTED_SHA but main is now $LIVE_MAIN_SHA. This queued request completes without claiming the release lock or deploying; the newest request owns the release."
+            echo "superseded=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "superseded=false" >> "$GITHUB_OUTPUT"
       - name: Claim exactly one release controller run for this commit
         id: claim
+        if: steps.gate.outputs.superseded != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}

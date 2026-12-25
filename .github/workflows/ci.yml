@@ -161,6 +161,11 @@ jobs:
           tests/unit/hvac-3d-scene-adapter.test.tsx
           tests/unit/course-builder/publish-checklist.test.ts
           --maxWorkers=2
+      - name: Verify live student LMS access on trusted main
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+        env:
+          LIVE_DB_INTEGRATION: '1'
+        run: pnpm exec vitest run tests/unit/student-lms-access-integration.test.ts --environment node --maxWorkers=1
       - name: Student funding and permission regression tests
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: >-

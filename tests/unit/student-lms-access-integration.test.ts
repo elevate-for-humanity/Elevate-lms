@@ -1,55 +1,83 @@
+// @vitest-environment node
 /**
  * Read-only integration against the auth and REST APIs. Opt in only in a
  * trusted environment. Never expose an admin key to pull request code.
  * The companion SQL audit checks the same population without exporting IDs.
  */
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { hasLmsAccess } from '@/lib/enrollment/resolver';
+import { createStudentAccessFixtureFetch } from '../helpers/student-lms-access-fixture';
 
 const live = process.env.LIVE_DB_INTEGRATION === '1';
 const blocked = ['paused','withdrawn','revoked','rejected','suspended','cancelled','canceled','refunded','blocked','denied'];
 
-describe.skipIf(!live)('DB: profiles, enrollment and LMS access', () => {
+describe(live ? 'LIVE: profiles, enrollment and LMS access' : 'ISOLATED SDK FIXTURE: profiles, enrollment and LMS access', () => {
   let db: import('@supabase/supabase-js').SupabaseClient;
+  let setupFailed=false;
   beforeAll(async () => {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!url?.startsWith('https://') || !key) throw Error('LIVE_DB_INTEGRATION requires a trusted project URL and service key');
-    const {createClient} = await import('@supabase/supabase-js');
-    db = createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+    try {
+      const {createClient} = await import('@supabase/supabase-js');
+      const auth={persistSession:false,autoRefreshToken:false};
+      if (!live) {
+        db=createClient('https://student-lms-fixture.invalid','synthetic-fixture-not-a-real-key',{auth,global:{fetch:createStudentAccessFixtureFetch()}});
+        return;
+      }
+      const url=process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+      const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
+      const expected='https://cuxzzpsyufcewtmicszk.supabase.co';
+      if (url?.replace(/\/$/,'')!==expected || !key || (process.env.GITHUB_ACTIONS==='true' &&
+          (process.env.GITHUB_REF!=='refs/heads/main' || !['push','workflow_dispatch'].includes(process.env.GITHUB_EVENT_NAME||''))))
+        throw Error('LIVE_DB_INTEGRATION requires the trusted production project and protected main credentials');
+      db=createClient(expected,key,{auth});
+    } catch { setupFailed=true; }
+  });
+  beforeEach(() => {
+    if(setupFailed) throw Error('Student access integration setup failed: trusted production project and protected main credentials required');
   });
 
   it('each non-deleted auth user has a profile with the same ID', async () => {
     let checked = 0;
     let missing = 0;
+    const seen = new Set<string>();
+    let total: number | null = null;
     for (let page = 1; ; page++) {
       const {data,error} = await db.auth.admin.listUsers({page,perPage:100});
-      if (error) throw error;
-      if (!('nextPage' in data)) throw Error('Auth pagination unavailable');
+      if (error) throw Error('Auth inventory query failed');
+      if (!('nextPage' in data) || !Number.isSafeInteger(data.total) || data.total < 0 ||
+          (total !== null && data.total !== total))
+        throw Error('Auth pagination unavailable or inventory changed');
+      total=data.total;
+      for (const user of data.users) {
+        if (seen.has(user.id)) throw Error('Auth pagination repeated an identity');
+        seen.add(user.id);
+      }
       const ids = data.users.filter(u=>!u.deleted_at).map(u=>u.id);
       if (ids.length) {
         const profiles = await db.from('profiles').select('id',{count:'exact',head:true}).in('id',ids);
-        expect(profiles.error).toBeNull();
+        if (profiles.error) throw Error('Profile inventory query failed');
         if (profiles.count === null) throw Error('Profile count unavailable');
         checked += ids.length;
         missing += ids.length - profiles.count;
       }
       if (!data.nextPage) break;
+      if (data.nextPage !== page + 1 || data.users.length !== 100)
+        throw Error('Auth pagination is incomplete');
     }
+    expect(seen.size).toBe(total);
     expect(checked).toBeGreaterThan(0);
     expect(missing).toBe(0);
   }, 90000);
 
   it('no profile has a null role', async () => {
     const {count,error}=await db.from('profiles').select('id',{count:'exact',head:true}).is('role',null);
-    expect(error).toBeNull();
+    if (error) throw Error('Student access inventory query failed');
     expect(count).toBe(0);
   });
 
   it('no enrollment uses a removed state', async () => {
     const {count,error}=await db.from('program_enrollments').select('id',{count:'exact',head:true})
       .in('enrollment_state',['documents_complete','confirmed','orientation_complete']);
-    expect(error).toBeNull();
+    if (error) throw Error('Student access inventory query failed');
     expect(count).toBe(0);
   });
 
@@ -57,7 +85,7 @@ describe.skipIf(!live)('DB: profiles, enrollment and LMS access', () => {
     // A state alone never authorizes access. Never backfill a grant from updated_at.
     const {data,error}=await db.from('program_enrollments').select('enrollment_state,access_granted_at,status')
       .in('enrollment_state',['active','enrolled']).is('access_granted_at',null);
-    expect(error).toBeNull();
+    if (error) throw Error('Student access inventory query failed');
     expect(data).not.toBeNull();
     for (const row of data!) expect(hasLmsAccess(asEnrollment(row))).toBe(false);
   });
@@ -69,7 +97,7 @@ describe.skipIf(!live)('DB: profiles, enrollment and LMS access', () => {
       const {data,error,count}=await db.from('program_enrollments')
         .select('status,enrollment_state,access_status,access_granted_at,paused_at,revoked_at,suspended_at,cancelled_at,refunded_at',{count:'exact'})
         .in('enrollment_state',['active','enrolled']).order('id').range(checked,checked+199);
-      expect(error).toBeNull();
+      if (error) throw Error('Student access inventory query failed');
       if (count === null || !data?.length || (total !== null && count !== total)) throw Error('Incomplete or changing access inventory');
       total = count;
       for (const row of data) {
@@ -95,7 +123,8 @@ function asEnrollment(row:Record<string,string|null>) {
   };
 }
 
-// Exercise grant checks in ordinary CI too. Real account checks stay explicit.
+// All five contract tests execute in ordinary CI on the synthetic SDK fixture.
+// The protected main preflight independently executes them on the real database.
 it.each(['paused','revoked','suspended','withdrawn','refunded','cancelled'])('active state cannot override %s', status=>{
   const row={enrollment_state:'active',status:'active',access_granted_at:'2026-12-01T00:00:00Z'};
   expect(hasLmsAccess(asEnrollment(row))).toBe(true);

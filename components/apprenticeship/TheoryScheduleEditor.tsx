@@ -56,8 +56,8 @@ export default function TheoryScheduleEditor() {
       {data && (
         <p className="mt-3 text-slate-600">
           {flexible
-            ? 'Study released lessons any day, at any time, up to your weekly limit. Clock out of the shop before starting theory. Your saved times are reminders.'
-            : 'Theory opens during your assigned study times. To reschedule, choose days and times outside your shop hours and save your changes.'}
+            ? 'Study released lessons any day, at any time — there is no weekly theory limit. Clock out of the shop before starting theory. Your saved times are reminders.'
+            : 'Your saved times are reminders — you can study any day, at any time. To change your reminders, choose days and times and save your changes.'}
         </p>
       )}
       {error ? (
@@ -73,8 +73,8 @@ export default function TheoryScheduleEditor() {
             <div className="rounded-2xl bg-slate-50 p-5"><p className="text-sm text-slate-500">Your selected time</p><p className="mt-2 text-3xl font-semibold text-teal-800">{(selectedMinutes / 60).toLocaleString('en-US', { maximumFractionDigits: 2 })}<span className="text-base"> hours</span></p></div>
           </div>
           <details className="mt-4 rounded-xl border border-slate-200 p-4">
-            <summary className="cursor-pointer text-sm font-semibold text-slate-800">Weekly limits &amp; reminders</summary>
-            <p className="mt-3 text-sm leading-6 text-slate-600">Maximum: {Math.min(data.schedule.weekly_max_minutes, 600) / 60} theory hours weekly. These are Elevate scheduling limits. Approved program totals apply. Lessons follow your release plan; future lessons stay locked. Inactive time earns no hours.</p>
+            <summary className="cursor-pointer text-sm font-semibold text-slate-800">Targets &amp; reminders</summary>
+            <p className="mt-3 text-sm leading-6 text-slate-600">There is no weekly theory limit — study as much as you want, whenever you want. Approved program totals apply. Inactive time earns no hours.</p>
             <p className="mt-2 text-sm leading-6 text-slate-600">After saving your schedule, start/stop reminders follow your study blocks. If your weekly target remains unfinished, you receive an end-of-week reminder. Finish by Sunday at 11:59 PM ({data.schedule.timezone}).</p>
           </details>
           {data.readOnly ? (
@@ -140,7 +140,7 @@ export default function TheoryScheduleEditor() {
               <p role="status" className="font-bold text-emerald-800">
                 {flexible
                   ? 'Reminders saved. You can still study outside these times.'
-                  : 'Your study times are saved. Your course uses these windows and the weekly limit.'}
+                  : 'Your reminder times are saved. You can still study outside these times — there is no weekly limit.'}
               </p>
             ) : null}
           </form>

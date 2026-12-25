@@ -101,7 +101,12 @@ export function ParisFloatingButton({
 
   // Keep information-dense and embedded-PARIS surfaces unobstructed. PARIS
   // remains available throughout authenticated portals and other public pages.
-  if (surface === 'public' && (pathname === '/programs/bookkeeping' || hasEmbeddedParisWorkspace)) {
+  // Invicta customer surfaces are excluded too: the Studio carries its own
+  // in-app Chat tab, and on the product/trial/account pages the floating
+  // launcher repeatedly covered headlines, the film, and form fields at
+  // phone width.
+  const isInvictaSurface = pathname === '/apps/invicta' || pathname.startsWith('/apps/invicta/');
+  if (surface === 'public' && (pathname === '/programs/bookkeeping' || hasEmbeddedParisWorkspace || isInvictaSurface)) {
     return null;
   }
 
@@ -268,7 +273,7 @@ export function ParisFloatingButton({
           className={`${videoDock ? 'relative' : 'fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-3 sm:right-4 md:bottom-6 md:right-6'} z-50 inline-flex min-h-12 items-center gap-2 rounded-full bg-brand-red-600 px-3 py-3 font-bold text-white shadow-xl transition-all hover:bg-brand-red-700 active:scale-95 sm:px-4`}
         >
           <ParisAvatar size={24} className="h-6 w-6 shrink-0 ring-2 ring-white/80" fallbackIconClassName="h-5 w-5" />
-          <Mic className={learnerSurface ? "hidden h-5 w-5 shrink-0 sm:block" : "h-5 w-5 shrink-0"} aria-hidden="true" />
+          <Mic className="hidden h-5 w-5 shrink-0 sm:block" aria-hidden="true" />
           <span className="hidden sm:inline">
             {learnerSurface
               ? 'Ask PARIS · Course help'

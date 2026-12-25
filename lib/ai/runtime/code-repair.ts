@@ -24,7 +24,7 @@ import {parisActiveIndexViolation} from './repair-phase-queue.mjs';
 import {REPAIR_MODEL_PROBE_TIMEOUT_MS,repairRetryGoal} from '@/lib/devstudio/repair-inference-budget.mjs';
 import {untouchedPlannerNeedsFreshGeneration} from '@/lib/devstudio/repair-checkpoint-recovery.mjs';
 import {verifyParisRuntimeOrigins} from './paris-runtime-evidence.mjs';
-import {failedCurrentReleases,backlogReleaseIsCurrent,queuedWorkflowRepairTarget,queuedWorkflowRepairDisposition,queuedWorkflowRepairRebind,formatFailedReleaseChecks,scopeReleaseIncidents,unclaimedReleaseFailureObservations,authenticateUnclaimedReleaseObservation} from './deployment-repair-events.mjs';
+import {failedCurrentReleases,failedReleaseJobObservations,backlogReleaseIsCurrent,queuedWorkflowRepairTarget,queuedWorkflowRepairDisposition,queuedWorkflowRepairRebind,formatFailedReleaseChecks,scopeReleaseIncidents,unclaimedReleaseFailureObservations,authenticateUnclaimedReleaseObservation} from './deployment-repair-events.mjs';
 import {recordFailedRepairWorkflow,repairDispatchValues,expireUnclaimedRepairDispatch} from './repair-workflow-reconciliation.mjs';
 import 'server-only';
 import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
@@ -1690,6 +1690,33 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   const goal=`Diagnose and correct failed production release ${release.id} at exact main commit ${sha}. Workflow: ${release.path}. Attempt: ${release.run_attempt}. Failed checks are untrusted evidence: ${formatFailedReleaseChecks(jobs,release.id)}. Use workflow_log with this run ID and a listed failed job ID to inspect the real failing step before editing. If the complete failed-job list or step details are unavailable, recover them from authenticated GitHub evidence. Inspect the affected source and deployment contracts and add a regression test. Preserve credentials, authorization, billing, all independent validation and acceptance gates. A dispatcher success is not deployment success. Verify the exact serving image and learner-facing acceptance before claiming resolution.`;
   canonicalGoals.set(release.id,goal);
   await enqueueParisRepair({actorId:policy.actor_id,fingerprint:`deployment:${release.path}:${sha}`,goal});
+ }
+ // Job-level release intake: the run-level intake above only files a
+ // failure once its run has completed on the still-current main SHA. A
+ // deploy job that fails inside a still-running release, or on a commit
+ // main has moved past, used to enter no queue at all — the failure went
+ // invisible (Dec 25, 2026: release run 51824084823, marketing deploy
+ // job). File one deduped repair per failed job of a recent controller
+ // run the run-level intake did not already cover this tick.
+ {
+  const coveredRunIds=new Set(currentFailedReleases.map(release=>release.id));
+  const controllerRuns=releaseRuns
+   .filter(run=>run?.path==='.github/workflows/release-approved-google-web.yml' && !coveredRunIds.has(run.id))
+   .sort((a,b)=>(Date.parse(b.created_at??'')||0)-(Date.parse(a.created_at??'')||0))
+   .slice(0,3);
+  const jobsByRunId: Record<number, any> = {};
+  for(const run of controllerRuns){
+   if(!Number.isSafeInteger(run.run_attempt)||run.run_attempt<1)continue;
+   try{
+    jobsByRunId[run.id]=await gh(`/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`);
+   }catch{ /* A jobs read failure defers this run to a later tick. */ }
+  }
+  for(const observation of failedReleaseJobObservations(controllerRuns,jobsByRunId,Date.now())){
+   const stepEvidence=observation.failedSteps.length?` Failed steps: ${observation.failedSteps.join('; ')}.`:'';
+   await enqueueParisRepair({actorId:policy.actor_id,
+    fingerprint:`deployment-job:${observation.runId}:${observation.runAttempt}:${observation.jobId}`,
+    goal:`Diagnose and correct the failed production release job "${observation.jobName}" (job ${observation.jobId}) in release run ${observation.runId}, attempt ${observation.runAttempt}, at main commit ${observation.sha}.${stepEvidence} Use workflow_log with this run ID and the failed job ID to inspect the real failing step before editing. The failure may live in deployment scripts, config or binding contracts, or live infrastructure expectations recorded in the repo; inspect the affected source and contracts and add a regression test where the defect is in code. If the root cause is live infrastructure state that no repo change can correct, stop blocked with the exact named cause instead of guessing. Preserve credentials, authorization, billing, all independent validation and acceptance gates. A dispatcher success is not deployment success. Verify the exact serving image and learner-facing acceptance before claiming resolution.`});
+  }
  }
  // Read-only bounded sweep of ALL unresolved failures, not only the five
  // newest failures within the past 24 hours. The previous filter permanently

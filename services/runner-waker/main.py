@@ -101,6 +101,85 @@ def _lane_of(labels) -> str | None:
     return None
 
 
+def _delete_runner_registration(name: str, token: str) -> bool:
+    """Remove a minted-but-never-used JIT runner registration by name.
+
+    A registration whose VM never materialized (or whose agent died
+    before connecting) keeps the runner name taken forever: every later
+    generate-jitconfig for that job returns 409, which bricked the
+    drain's /wake safety net during the Dec 25, 2026 lane freeze. The
+    create path heals itself by deleting the orphan and minting fresh.
+    """
+    headers = {"Authorization": f"Bearer {token}",
+               "Accept": "application/vnd.github+json"}
+    for page in range(1, 11):
+        resp = requests.get(
+            f"{GH}/repos/{OWNER}/{REPO}/actions/runners"
+            f"?per_page=100&page={page}",
+            headers=headers, timeout=30)
+        resp.raise_for_status()
+        runners = resp.json().get("runners") or []
+        for runner in runners:
+            if runner.get("name") == name:
+                gone = requests.delete(
+                    f"{GH}/repos/{OWNER}/{REPO}/actions/runners/"
+                    f"{runner['id']}", headers=headers, timeout=30)
+                return gone.status_code in (204, 404)
+        if len(runners) < 100:
+            break
+    return False
+
+
+def _mint_jitconfig(name: str, labels, token: str) -> str:
+    headers = {"Authorization": f"Bearer {token}",
+               "Accept": "application/vnd.github+json"}
+    body = {"name": name, "runner_group_id": 1,
+            "labels": list(labels), "work_folder": "_work"}
+    resp = requests.post(
+        f"{GH}/repos/{OWNER}/{REPO}/actions/runners/generate-jitconfig",
+        headers=headers, json=body, timeout=30)
+    if resp.status_code == 409:
+        # Orphaned registration from an earlier attempt whose VM never
+        # ran the job. Delete it and mint once more; never let a stale
+        # registration permanently block this job's runner.
+        _delete_runner_registration(name, token)
+        resp = requests.post(
+            f"{GH}/repos/{OWNER}/{REPO}/actions/runners/generate-jitconfig",
+            headers=headers, json=body, timeout=30)
+    resp.raise_for_status()
+    return resp.json()["encoded_jit_config"]
+
+
+def _await_insert_operation(operation: str, name: str) -> None:
+    """Surface asynchronous insert failures instead of hiding them.
+
+    The insert call returns HTTP 200 with a pending operation even when
+    the VM can never be created (the Dec 25, 2026 freeze: every insert
+    failed with QUOTA_EXCEEDED IN_USE_ADDRESSES while this function
+    reported success). Poll the operation briefly; on a terminal error,
+    raise so the failure is logged and answered as an error, and the
+    caller's retry path can heal. A still-running operation is fine:
+    the VM may yet materialize, and a later re-wake is now safe.
+    """
+    deadline = time.time() + 50
+    while time.time() < deadline:
+        resp = requests.get(
+            f"{GCE}/projects/{PROJECT}/zones/{ZONE}/operations/{operation}",
+            headers=_gce_headers(), timeout=30)
+        resp.raise_for_status()
+        payload = resp.json()
+        if payload.get("status") == "DONE":
+            error = payload.get("error") or {}
+            errors = error.get("errors") or []
+            if errors:
+                first = errors[0]
+                raise RuntimeError(
+                    f"GCE insert operation failed for {name}: "
+                    f"{first.get('code')}: {first.get('message')}")
+            return
+        time.sleep(5)
+
+
 def _vm_name(lane: str, job_id) -> str:
     return f"jit-{lane.replace('elevate-', '')}-{job_id}"
 
@@ -112,14 +191,7 @@ def create_runner_for_job(job_id, labels) -> dict:
         return {"created": False, "reason": "not-a-lane-job"}
     name = _vm_name(lane, job_id)
     token = _gh_token({"administration": "write", "metadata": "read"})
-    resp = requests.post(
-        f"{GH}/repos/{OWNER}/{REPO}/actions/runners/generate-jitconfig",
-        headers={"Authorization": f"Bearer {token}",
-                 "Accept": "application/vnd.github+json"},
-        json={"name": name, "runner_group_id": 1,
-              "labels": list(labels), "work_folder": "_work"}, timeout=30)
-    resp.raise_for_status()
-    jitconfig = resp.json()["encoded_jit_config"]
+    jitconfig = _mint_jitconfig(name, labels, token)
     body = {
         "name": name,
         "machineType": f"zones/{ZONE}/machineTypes/{LANES[lane]}",
@@ -145,8 +217,11 @@ def create_runner_for_job(job_id, labels) -> dict:
         return {"created": False, "reason": "already-exists", "vm": name}
     if ins.status_code >= 400:
         raise RuntimeError(f"GCE insert {ins.status_code}: {ins.text[:400]}")
+    operation = ins.json().get("name")
+    if operation:
+        _await_insert_operation(operation, name)
     return {"created": True, "vm": name, "lane": lane,
-            "operation": ins.json().get("name")}
+            "operation": operation}
 
 
 def delete_runner_for_job(job_id, labels) -> dict:
@@ -161,6 +236,45 @@ def delete_runner_for_job(job_id, labels) -> dict:
         return {"deleted": False, "reason": "already-gone", "vm": name}
     resp.raise_for_status()
     return {"deleted": True, "vm": name}
+
+
+def reclaim_zombie_vm(job_id, labels) -> None:
+    """Reclaim a leaked JIT VM on the /wake path.
+
+    The waker deletes a VM only on its job's 'completed' webhook, so a
+    VM whose agent never took the job leaks forever, holding one of the
+    region's scarce external addresses (the pool whose exhaustion froze
+    the lane on Dec 25, 2026). The drain watcher calls /wake only for a
+    job that is still queued, so a same-named VM older than 15 minutes
+    is by definition a zombie: delete the VM and its registration so
+    the create that follows starts clean.
+    """
+    lane = _lane_of(labels)
+    if not lane or not job_id:
+        return
+    name = _vm_name(lane, job_id)
+    resp = requests.get(
+        f"{GCE}/projects/{PROJECT}/zones/{ZONE}/instances/{name}",
+        headers=_gce_headers(), timeout=30)
+    if resp.status_code == 404:
+        return
+    resp.raise_for_status()
+    created = resp.json().get("creationTimestamp") or ""
+    # creationTimestamp is RFC3339; a lexicographic compare against a
+    # cutoff computed the same way is exact enough for a 15-minute gate.
+    from datetime import datetime, timedelta, timezone
+    try:
+        born = datetime.fromisoformat(created.replace("Z", "+00:00"))
+    except ValueError:
+        return
+    if datetime.now(timezone.utc) - born < timedelta(minutes=15):
+        return
+    requests.delete(
+        f"{GCE}/projects/{PROJECT}/zones/{ZONE}/instances/{name}",
+        headers=_gce_headers(), timeout=60)
+    token = _gh_token({"administration": "write", "metadata": "read"})
+    _delete_runner_registration(name, token)
+    print(f"waker reclaimed zombie vm={name} job={job_id}")
 
 
 @functions_framework.http
@@ -182,6 +296,12 @@ def entry(request):
                              "Accept": "application/vnd.github+json"}, timeout=30)
                 resp.raise_for_status()
                 labels = resp.json().get("labels") or []
+            try:
+                reclaim_zombie_vm(payload.get("job_id"), labels)
+            except Exception as reclaim_error:
+                # Reclaim must never block the create attempt itself.
+                print(f"waker reclaim skipped job={payload.get('job_id')}: "
+                      f"{reclaim_error}")
             result = create_runner_for_job(payload.get("job_id"), labels)
         except Exception as e:  # surfaced to the watcher, which retries
             return (json.dumps({"ok": False, "error": str(e)[:200]}), 502)

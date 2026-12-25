@@ -195,3 +195,32 @@ the real Indiana exam format. **Prices and funding statements were not changed.*
 - Module minute sums equal subject hours × 60 for all 10 modules; course total 9,240 min.
 - Workbook: 55 sections; teaching ≥600 chars each; 385/385 prompt strings unique.
 - No lesson content body duplicated; no quiz prompt repeated anywhere in the course.
+
+## Addendum — Orientation & Program Foundations (2026-12-24, owner directive)
+
+The v2 course as applied had no orientation unit, so the orientation work two
+students completed in the old course had no counterpart to carry credit into.
+Per Elizabeth's directive (Dec 24, 2026 — "add orientation to the new course
+but they don't have to do it because they already did it"):
+
+- New module `cosmetology-orientation-program-foundations` ("Orientation &
+  Program Foundations") inserted at the head of the course (order_index 0;
+  existing modules keep order_index 1–10, untouched) with four lessons:
+  `cosmetology-orientation-01-welcome`, `-02-licensing-pathway`,
+  `-03-ethics-conduct-apprenticeship`, `-04-checkpoint` (checkpoint, 10
+  questions). Licensing content states the corrected law exactly as Module 9
+  states it (IC 25-8-9-3: 17 / tenth grade / good moral character; Board →
+  820 IAC; PLA administers; PSI examines; four-year renewal).
+- Applied by `scripts/apply-cosmetology-orientation.ts` (dry-run default),
+  which also pins the module/lessons into the published v1 version.
+- Orientation carries **no RTI subject hours**: the 154-hour subject build
+  above is unchanged (courses.duration_hours stays 154.0). Orientation
+  duration_minutes (30/45/45/30) are onboarding seat time only.
+- **Credit:** Logan Hood and Reese Ewing are recorded complete on all four
+  orientation lessons with their original old-course completion timestamps
+  and time spent, a passing checkpoint score (100, their recorded result),
+  and the orientation module marked completed in student_module_progress.
+  No other new-course lesson (including Module 9's licensing lesson) is
+  credited to them, and no other student's records were written.
+- Workbook: unchanged — sections remain the 55 subject lessons; orientation
+  has no workbook sections (flagged follow-up if the owner wants them).

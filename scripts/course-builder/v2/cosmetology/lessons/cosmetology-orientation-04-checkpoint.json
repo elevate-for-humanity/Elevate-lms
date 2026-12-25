@@ -1,0 +1,161 @@
+{
+  "contentHtml": "<h2>Checkpoint: Orientation &amp; Professional Standards</h2><p>This checkpoint verifies the orientation unit before the subject modules begin: the Board's authority and the professional standards that govern every service; the licensing map — statute, Board, PLA, vendor — and the two training routes that converge on one license; and the fundamentals of your own program, from confidentiality and time-clock integrity to the distinction between completing an apprenticeship and holding a license. Answer from the lessons, not from salon custom. Eighty percent passes, and this checkpoint is the gate: the modules that follow build on exactly this ground.</p><h3>Guided review — work these aloud before you begin</h3><p>Name the Board and its rules: the State Board of Cosmetology and Barber Examiners, rules at 820 IAC, standards for sanitation, safety and consultation. Recite the statute as a list: IC 25-8-9-3 — 17 years old, tenth grade or equivalent, good moral character, required training. Assign the three institutions their work: Board makes rules; PLA takes applications, judges eligibility, issues and renews; PSI administers the examination. State the two routes and their evidence: 1,500 school hours with school certification; 2,000–2,500 apprenticeship hours with 154 RTI, evidenced by apprentice number and completion certificate — same examination, same license. Then your own program: sponsor 2Exclusive LLC-S, registration 2025-IN-132301; host salon supervises and verifies; you record only time actually trained, lunch excluded, errors reported at once. Finish with the two finish lines, in order, and the sentence that keeps them separate: completing the apprenticeship does not grant the license.</p><p>Two habits decide more of your record than any examination question. The first is record honesty: hours, completions and scores in this program are licensing documents, and a record that overstates — an unworked hour claimed, a lunch left in, a completion asserted for work not done — is a defect with your name on it, correctable only if it is reported as soon as it is found. The second is scope honesty: an apprentice works under supervision, attempts unfamiliar services only with a mentor's guidance, and never lets a client's request widen what the law and the program allow. Orientation ends here because everything after it assumes both habits. Infection control will ask what lives on a surface; chemistry will ask what a product does to hair; the law module will ask what the state permits. Each answer is only as good as the record and the conduct behind it.</p><p><strong>Scope and sign-off honesty:</strong> this checkpoint verifies orientation knowledge only. Passing it does not establish practical competence and does not award supervised hours — hands-on performance is signed off only by your instructor or host-salon trainer after direct observation.</p>",
+  "durationMinutes": 30,
+  "hourCategory": "Orientation & Program Foundations",
+  "keyTerms": [
+    {
+      "definition": "The course rule that a module's checkpoint must be passed before the next module's lessons can be completed; orientation's checkpoint opens the rest of the course.",
+      "term": "Checkpoint gate"
+    },
+    {
+      "definition": "The records a training route produces — for the apprenticeship, the apprentice number and certificate of completion — which the licensing application requires.",
+      "term": "Completion evidence"
+    },
+    {
+      "definition": "Apprenticeship completion (federal, through the sponsor) and cosmetology licensure (state, through the PLA and the examination) are separate events, reached in that order.",
+      "term": "Two finish lines"
+    },
+    {
+      "term": "820 IAC",
+      "definition": "The Indiana administrative rules published by the State Board of Cosmetology and Barber Examiners, carrying the sanitation, safety and practice standards every licensee works under."
+    },
+    {
+      "term": "Time-clock integrity",
+      "definition": "Recording only time actually trained, at the approved site, with meal breaks excluded — and reporting clock errors to the supervisor and Elevate immediately rather than claiming unworked time."
+    }
+  ],
+  "moduleSlug": "cosmetology-orientation-program-foundations",
+  "objectives": [
+    "Verify the Board's role, the professional-practice standards and station readiness from the welcome lesson",
+    "Verify statutory eligibility, agency roles and the two training routes from the licensing lesson",
+    "Verify ethics, program parameters, time-clock integrity and the completion-versus-licensure distinction from the fundamentals lesson"
+  ],
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "answerIndex": 0,
+        "choices": [
+          "The State Board of Cosmetology and Barber Examiners",
+          "The Professional Licensing Agency",
+          "The Department of Labor",
+          "The salon licensing council"
+        ],
+        "prompt": "The Indiana board whose rules (820 IAC) set cosmetology sanitation, safety and consultation standards is:",
+        "rationale": "The Board makes the rules at 820 IAC; the PLA administers licensing under them.",
+        "type": "recall"
+      },
+      {
+        "answerIndex": 1,
+        "choices": [
+          "16; a high school diploma",
+          "17; tenth grade or its equivalent",
+          "18; a GED",
+          "21; tenth grade"
+        ],
+        "prompt": "Under IC 25-8-9-3, an initial cosmetology applicant must be at least ___ years old with ___ education.",
+        "rationale": "IC 25-8-9-3: at least 17, tenth grade or equivalent, good moral character, required training complete.",
+        "type": "recall"
+      },
+      {
+        "answerIndex": 1,
+        "choices": [
+          "PSI, the examination vendor",
+          "The PLA, which determines eligibility",
+          "The host salon owner",
+          "The sponsor's marketing office"
+        ],
+        "prompt": "Route the question: 'Am I eligible for licensure with my record?' goes to —",
+        "rationale": "Eligibility is the PLA's determination. Scheduling belongs to the vendor; the rules belong to the Board.",
+        "type": "application"
+      },
+      {
+        "answerIndex": 2,
+        "choices": [
+          "A host-shop attendance printout",
+          "A receipt for coursework",
+          "The apprentice number and the certificate of completion of the registered apprenticeship",
+          "A photo of the apprentice at work"
+        ],
+        "prompt": "An apprentice's completion evidence for the licensing application consists of:",
+        "rationale": "For the registered-apprenticeship route, the PLA requires the apprentice number and completion certificate; attendance records and receipts alone do not establish completion.",
+        "type": "recall"
+      },
+      {
+        "answerIndex": 2,
+        "choices": [
+          "School route 2,000 hours; apprenticeship route 1,500 hours",
+          "School route 1,500 hours; apprenticeship route 2,000–2,500 hours with 154 RTI — and the two routes earn different licenses",
+          "School route 1,500 hours; apprenticeship route 2,000–2,500 hours with 154 RTI — same examination, same license",
+          "Both routes are 1,500 hours"
+        ],
+        "prompt": "Which pairing is correct?",
+        "rationale": "The routes differ in structure and completion evidence only; they converge on the same examination and the identical license.",
+        "type": "recall"
+      },
+      {
+        "answerIndex": 1,
+        "choices": [
+          "Mention it to the next client as a cautionary example",
+          "Keep it confidential; record only the treatment details you are authorized to record",
+          "Post about it without using her name",
+          "Discuss it openly at the station — she mentioned it in public"
+        ],
+        "prompt": "A client confides a health condition relevant to her service. The professional standard is:",
+        "rationale": "Confidentiality: client information stays private, and records carry only authorized treatment details.",
+        "type": "scenario"
+      },
+      {
+        "answerIndex": 2,
+        "choices": [
+          "Start it — the client consented",
+          "Ask another apprentice to supervise you",
+          "Wait for qualified mentor guidance before attempting the service",
+          "Start it but skip steps you are unsure of"
+        ],
+        "prompt": "Mid-service, your mentor steps away and the client asks you to start a chemical service you have never performed. You:",
+        "rationale": "An unfamiliar service waits for the mentor. Client consent does not substitute for qualified supervision.",
+        "type": "scenario"
+      },
+      {
+        "answerIndex": 2,
+        "choices": [
+          "Clock in now and claim the full day",
+          "Say nothing and hope payroll catches it",
+          "Notify your supervisor and Elevate immediately with the date and actual times; claim only time actually trained",
+          "Ask a classmate to clock you in retroactively"
+        ],
+        "prompt": "Your clock-in failed this morning and you trained four hours before noticing. The correct handling is:",
+        "rationale": "Time-clock integrity: errors are reported at once with actual times, and only time actually trained is ever claimed.",
+        "type": "scenario"
+      },
+      {
+        "answerIndex": 1,
+        "choices": [
+          "Issue the cosmetology license",
+          "Supervise the apprentice's practice and verify work and skills",
+          "Administer the state examination",
+          "Set the Board's sanitation rules"
+        ],
+        "prompt": "In this program, the host salon's role is to:",
+        "rationale": "The sponsor coordinates and confirms completion; the host salon supervises practice and verifies work and skills; the apprentice trains, records time accurately and completes instruction.",
+        "type": "recall"
+      },
+      {
+        "answerIndex": 2,
+        "choices": [
+          "Completing the apprenticeship automatically grants the Indiana cosmetology license",
+          "Licensure comes first; the apprenticeship is optional afterward",
+          "Apprenticeship completion and licensure are separate: completion through the sponsor, then licensure through the PLA application and passing PSI examination",
+          "The sponsor issues the license when the course ends"
+        ],
+        "prompt": "Which statement about the two finish lines is true?",
+        "rationale": "Two finish lines, in order: federal program completion, then state licensure via the PLA and the examination. Neither substitutes for the other.",
+        "type": "recall"
+      }
+    ]
+  },
+  "slug": "cosmetology-orientation-04-checkpoint",
+  "title": "Checkpoint: Orientation & Professional Standards",
+  "type": "checkpoint"
+}

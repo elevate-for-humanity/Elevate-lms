@@ -466,6 +466,20 @@ const dec24GateTrainLateMigrations = Object.freeze([
   Object.freeze({version:'20261224160000',name:'milady_columns_retirement',sha256:'827a1fd8bc2140a00cba9c7badaef9c080f4c9595f44515860f0dbdd20eba297'}),
   Object.freeze({version:'20261224170000',name:'ci_schema_contract_repairs',sha256:'fced822953109df1502fa7e033298cbb1ba47b673389d0d93c5ea400773015f3'}),
 ]);
+// Dec 25, 2026: PARIS lease heartbeat. The SQL landed in a08b16df9 as a
+// file but was never enrolled here, so release schema jobs reported
+// success while applying nothing for it (production had no
+// schema_migrations row for 20261225210000 and the live
+// guard_paris_execution() kept the pre-heartbeat body). It carries the
+// highest version in the reviewed set, so the flat list appends it last
+// (the ordering contract requires version order). This migration
+// re-creates guard_paris_execution(), so the execution-guard body pin in
+// verifyExecutionGuard below is updated in the same landing to the new
+// body's digest — the same repair d5d863d9e made when 20261223120000
+// replaced the guard.
+const parisLeaseHeartbeatMigrations = Object.freeze([
+  Object.freeze({version:'20261225210000',name:'paris_lease_heartbeat',sha256:'a1036db8804936aab5d0e2d971c0067aa1737222d1e5ef1938a4baa4635b0873'}),
+]);
 
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
@@ -532,6 +546,7 @@ export const reviewedMigrations = Object.freeze([
   ...dec24SupersonicRepairMigrations,
   ...dec24GateTrainLateMigrations,
   ...invictaExecutionMigrations,
+  ...parisLeaseHeartbeatMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -1191,7 +1206,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
         and tgname='paris_execution_guard' and tgenabled in ('O','A') and tgtype=23
         and tgfoid=to_regprocedure('public.guard_paris_execution()'))
       and (select count(*)=3 from (values
-        ('public.guard_paris_execution()', 'a1c8e482fe0c53652b0ec485c3d170785f305808ec4212f21751e3975094b71a'),
+        ('public.guard_paris_execution()', 'd4d9186e6e229cf1ca5ea4c4274b2ad2c35221b193a7a777134c0838c7621e34'),
         ('public.claim_exact_paris_merge_owner_v3(uuid,bigint,bigint,text,bigint,integer,text)', '892628164a34cd6e4a0a82f975af7b0653402786ffd99ecf08223fd2eae800c3'),
         ('public.record_exact_paris_merge_receipt_v3(uuid,bigint,bigint,text,bigint,integer,text,jsonb)', '51318e6e8e378e448e9d197b6a028f8f9882498d2244ec5f01393dea554de341')
       ) as expected(signature,digest) join pg_proc p on p.oid=to_regprocedure(signature)

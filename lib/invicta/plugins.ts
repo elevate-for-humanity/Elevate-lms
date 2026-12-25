@@ -389,9 +389,22 @@ export async function getInvictaPluginStates(
 }
 
 export type StartPluginTrialResult =
-  | { ok: true; state: PluginState }
+  | {
+      ok: true;
+      state: PluginState;
+      // The repo tsconfig runs with strictNullChecks off, which
+      // disables discriminant narrowing (see lib/invicta/job-gate.ts)
+      // — the denial fields are declared as always-undefined on the
+      // success variant so call sites can read them off the union.
+      code?: undefined;
+      message?: undefined;
+      requiredPlanName?: undefined;
+      upgradeUrl?: undefined;
+      subscriptionUrl?: undefined;
+    }
   | {
       ok: false;
+      state?: undefined;
       code: 'PLAN_TIER_REQUIRED' | 'PLUGIN_NOT_LIVE' | 'ALREADY_SUBSCRIBED' | 'TRIAL_UNAVAILABLE';
       message: string;
       requiredPlanName?: string;
@@ -518,9 +531,20 @@ export async function startWebsiteBuilderPluginTrial(
 }
 
 export type PluginGenerationGate =
-  | { ok: true; state: PluginState }
+  | {
+      ok: true;
+      state: PluginState;
+      // strictNullChecks is off repo-wide (see StartPluginTrialResult):
+      // denial fields ride the success variant as always-undefined.
+      httpStatus?: undefined;
+      code?: undefined;
+      message?: undefined;
+      upgradeUrl?: undefined;
+      subscriptionUrl?: undefined;
+    }
   | {
       ok: false;
+      state?: undefined;
       httpStatus: number;
       code:
         | 'PLAN_TIER_REQUIRED'

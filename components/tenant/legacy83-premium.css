@@ -95,11 +95,11 @@
 .legacy83-premium .tenant-hero[data-variant=reference] .tenant-hero-image-frame:after{display:none}
 .legacy83-premium .tenant-hero[data-variant=reference] .tenant-hero-image-frame img{border-radius:0;box-shadow:none;object-fit:contain;min-height:0}
 .legacy83-premium .tenant-hero[data-variant=reference] figcaption{position:absolute;right:24px;bottom:18px;margin:0;padding:7px 12px;background:#062819da;font-size:11px;max-width:220px}
-.tenant-hero-highlights{display:flex;gap:26px;margin-top:30px;max-width:470px}
-.tenant-hero-highlights>div{display:flex;flex:1;flex-direction:column;gap:6px}
-.tenant-hero-highlights svg{width:36px;height:36px;stroke:#d7b46a;stroke-width:1.2;margin-bottom:4px}
-.tenant-hero-highlights strong{color:#e3c77f;font-size:11px;text-transform:uppercase;letter-spacing:.14em}
-.tenant-hero-highlights span{font-size:11px;color:#eee8dc;line-height:1.4}
+.legacy83-premium .tenant-hero-highlights{display:flex;gap:26px;margin-top:30px;max-width:470px}
+.legacy83-premium .tenant-hero-highlights>div{display:flex;flex:1;flex-direction:column;gap:6px}
+.legacy83-premium .tenant-hero-highlights svg{width:36px;height:36px;stroke:#d7b46a;stroke-width:1.2;margin-bottom:4px}
+.legacy83-premium .tenant-hero-highlights strong{color:#e3c77f;font-size:11px;text-transform:uppercase;letter-spacing:.14em}
+.legacy83-premium .tenant-hero-highlights span{font-size:11px;color:#eee8dc;line-height:1.4}
 .tenant-card-image-strip{position:relative;aspect-ratio:16/9;overflow:hidden}
 .tenant-card-image-strip img{position:absolute;width:400%;max-width:none;height:auto;left:0;top:50%}
 .legacy83-premium .tenant-hero[data-variant=editorial]>div{padding:64px 32px;gap:65px}

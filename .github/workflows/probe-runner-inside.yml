@@ -1,0 +1,248 @@
+name: Probe runner from inside
+
+# Boot ONE VM from the production JIT template exactly as the waker boots
+# them (a real, freshly minted JIT config in the `jitconfig` metadata key)
+# plus a diagnostic startup script, then dump the baked runner service's
+# definition, journal, agent _diag logs, the jitconfig metadata SHAPE
+# (length / decodability / JSON keys only - the value is never printed),
+# and egress checks to the serial console between DIAG_BEGIN / DIAG_END.
+# The probe VM is always deleted. Built to answer one question: why does
+# jit-runner.service exit cleanly in ~106s without the agent registering?
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: probe-runner-inside
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+
+      - name: Mint a real JIT config for the probe (value never printed)
+        id: mint
+        run: |
+          set -u
+          MINTED=false
+          KEY="$RUNNER_TEMP/app-key.pem"
+          JITFILE="$RUNNER_TEMP/jitconfig.txt"
+          if gcloud secrets versions access latest \
+               --secret=paris-github-app-private-key \
+               --project=elegant-racer-299721 \
+               --format='get(payload.data)' 2>/dev/null \
+             | base64 -d > "$KEY" && grep -q 'PRIVATE KEY' "$KEY"; then
+            chmod 600 "$KEY"
+            b64u() { base64 -w0 | tr '+/' '-_' | tr -d '='; }
+            HEADER=$(printf '%s' '{"alg":"RS256","typ":"JWT"}' | b64u)
+            NOW=$(date +%s)
+            CLAIMS=$(printf '{"iat":%s,"exp":%s,"iss":"5477907"}' \
+              "$((NOW-60))" "$((NOW+540))" | b64u)
+            SIGNING="$HEADER.$CLAIMS"
+            SIG=$(printf '%s' "$SIGNING" \
+              | openssl dgst -sha256 -sign "$KEY" | b64u || true)
+            JWT="$SIGNING.$SIG"
+            TOKEN=$(curl -s -X POST \
+              -H "Authorization: Bearer $JWT" \
+              -H "Accept: application/vnd.github+json" \
+              https://api.github.com/app/installations/178075626/access_tokens \
+              -d '{"repositories":["Elevate-lms"],"permissions":{"administration":"write","metadata":"read"}}' \
+              | jq -r '.token // empty' || true)
+            if [ -n "$TOKEN" ]; then
+              curl -s -X POST \
+                -H "Authorization: Bearer $TOKEN" \
+                -H "Accept: application/vnd.github+json" \
+                https://api.github.com/repos/elevate-for-humanity/Elevate-lms/actions/runners/generate-jitconfig \
+                -d '{"name":"jit-probe-inside","runner_group_id":1,"labels":["self-hosted","Linux","X64","elevate-probe"],"work_folder":"_work"}' \
+                | jq -r '.encoded_jit_config // empty' > "$JITFILE" || true
+              if [ -s "$JITFILE" ]; then
+                echo "jitconfig minted; encoded length: $(wc -c < "$JITFILE")"
+                MINTED=true
+              fi
+            fi
+            echo "mint step done (minted=$MINTED)"
+          else
+            echo "App key NOT readable by elevate-github-deploy@; probe boots WITHOUT a jitconfig (fallback evidence)."
+          fi
+          rm -f "$KEY"
+          echo "minted=$MINTED" >> "$GITHUB_OUTPUT"
+
+      - name: Write the diagnostic startup script
+        run: |
+          cat > "$RUNNER_TEMP/diag.sh" <<'DIAG_EOF'
+          #!/bin/bash
+          # Probe payload: let the baked jit-runner.service live its boot
+          # life first, then dump everything that explains it to serial.
+          sleep 150
+          exec > /dev/ttyS0 2>&1
+          echo "DIAG_BEGIN"
+          echo "== date =="; date -u +%FT%TZ
+          echo "== uname =="; uname -a
+          echo "== systemctl cat jit-runner.service =="
+          systemctl cat jit-runner.service 2>&1
+          echo "== systemctl show jit-runner.service =="
+          systemctl show jit-runner.service -p Type -p User -p ExecStart \
+            -p Result -p ExecMainCode -p ExecMainStatus -p ActiveState \
+            -p SubState 2>&1
+          echo "== journal: jit-runner.service (tail 150) =="
+          journalctl -u jit-runner.service -b --no-pager 2>&1 | tail -n 150
+          echo "== /usr/local/bin listing =="
+          ls -la /usr/local/bin 2>&1
+          echo "== /usr/local/bin/jit-boot.sh =="
+          cat /usr/local/bin/jit-boot.sh 2>&1
+          echo "== /var/log/jit-runner.log (tail 120) =="
+          tail -n 120 /var/log/jit-runner.log 2>&1
+          echo "== runner payload dirs =="
+          ls -la /opt/actions-runner 2>&1 | head -30
+          ls -la /home/runner 2>&1
+          echo "== runner processes =="
+          ps aux 2>&1 | grep -iE 'runner|config\.sh|run\.sh' | grep -v grep
+          echo "== _diag logs =="
+          for d in $(find /home/runner /opt/actions-runner -maxdepth 3 -type d -name _diag 2>/dev/null); do
+            echo "--- diag dir: $d"
+            ls -lt "$d" 2>&1 | head -12
+            for f in $(ls -t "$d"/*.log 2>/dev/null | head -3); do
+              echo ">>> tail of $f"
+              tail -n 60 "$f" 2>&1
+            done
+          done
+          echo "== metadata attribute keys =="
+          curl -s -H "Metadata-Flavor: Google" \
+            "http://metadata.google.internal/computeMetadata/v1/instance/attributes/" 2>&1
+          echo
+          echo "== jitconfig metadata shape (value never printed) =="
+          CODE=$(curl -s -o /tmp/jitc.b64 -w "%{http_code}" \
+            -H "Metadata-Flavor: Google" \
+            "http://metadata.google.internal/computeMetadata/v1/instance/attributes/jitconfig")
+          echo "http_code=$CODE bytes=$(wc -c < /tmp/jitc.b64 2>/dev/null || echo 0)"
+          python3 -c '
+          import base64, json, sys
+          try:
+              raw = open("/tmp/jitc.b64","rb").read().strip()
+          except Exception as e:
+              print("shape: unreadable", type(e).__name__); sys.exit(0)
+          print("b64_len:", len(raw))
+          try:
+              dec = base64.b64decode(raw)
+              print("b64_decodes: yes decoded_bytes:", len(dec))
+          except Exception:
+              print("b64_decodes: no"); sys.exit(0)
+          try:
+              obj = json.loads(dec)
+              print("json_keys:", sorted(obj.keys()) if isinstance(obj, dict) else type(obj).__name__)
+          except Exception:
+              print("json: no (opaque payload)")
+          '
+          echo "== egress =="
+          echo "-- metadata server:"
+          curl -s -o /dev/null -w "%{http_code} %{time_total}s\n" --max-time 10 \
+            -H "Metadata-Flavor: Google" \
+            "http://metadata.google.internal/computeMetadata/v1/instance/name" 2>&1
+          echo "-- DNS:"
+          getent hosts github.com api.github.com metadata.google.internal 2>&1
+          echo "-- https github.com:"
+          curl -s -o /dev/null -w "%{http_code} %{time_total}s\n" --max-time 15 https://github.com 2>&1
+          echo "-- https api.github.com:"
+          curl -s -o /dev/null -w "%{http_code} %{time_total}s\n" --max-time 15 https://api.github.com 2>&1
+          echo "== journal boot lines mentioning the agent (bounded) =="
+          journalctl -b --no-pager 2>&1 \
+            | grep -aiE 'jit|actions-runner|runner\.listener|connected to github|listening for jobs' \
+            | grep -avE 'kernel:|gce-workload' | head -40
+          echo "DIAG_END"
+          DIAG_EOF
+          wc -l "$RUNNER_TEMP/diag.sh"
+
+      - name: Create the probe VM from the production template
+        run: |
+          META="startup-script=$RUNNER_TEMP/diag.sh"
+          if [ "${{ steps.mint.outputs.minted }}" = "true" ]; then
+            META="$META,jitconfig=$RUNNER_TEMP/jitconfig.txt"
+          fi
+          gcloud compute instances create jit-probe-inside \
+            --zone=us-central1-a \
+            --source-instance-template=elevate-runner-jit \
+            --metadata-from-file "$META" \
+            --format='value(name,status,creationTimestamp)'
+
+      - name: Wait for the dump and print it
+        run: |
+          FOUND=false
+          for i in $(seq 1 12); do
+            sleep 45
+            gcloud compute instances get-serial-port-output jit-probe-inside \
+              --zone=us-central1-a --port=1 > "$RUNNER_TEMP/serial.txt" 2>/dev/null || true
+            if grep -qa 'DIAG_END' "$RUNNER_TEMP/serial.txt" 2>/dev/null; then
+              FOUND=true
+              break
+            fi
+            echo "serial poll $i: DIAG_END not seen yet"
+          done
+          echo "dump_complete=$FOUND"
+          if [ "$FOUND" = "true" ]; then
+            sed -n '/DIAG_BEGIN/,/DIAG_END/p' "$RUNNER_TEMP/serial.txt"
+          else
+            echo "=== markers missing; serial tail 80 ==="
+            tail -n 80 "$RUNNER_TEMP/serial.txt" || true
+          fi
+
+      - name: Always delete the probe VM and its registration
+        if: always()
+        run: |
+          gcloud compute instances delete jit-probe-inside \
+            --zone=us-central1-a --quiet 2>&1 || echo "VM_DELETE_FAILED_OR_ABSENT"
+          if [ "${{ steps.mint.outputs.minted }}" = "true" ]; then
+            KEY="$RUNNER_TEMP/app-key2.pem"
+            if gcloud secrets versions access latest \
+                 --secret=paris-github-app-private-key \
+                 --project=elegant-racer-299721 \
+                 --format='get(payload.data)' 2>/dev/null \
+               | base64 -d > "$KEY" && grep -q 'PRIVATE KEY' "$KEY"; then
+              chmod 600 "$KEY"
+              b64u() { base64 -w0 | tr '+/' '-_' | tr -d '='; }
+              HEADER=$(printf '%s' '{"alg":"RS256","typ":"JWT"}' | b64u)
+              NOW=$(date +%s)
+              CLAIMS=$(printf '{"iat":%s,"exp":%s,"iss":"5477907"}' \
+                "$((NOW-60))" "$((NOW+540))" | b64u)
+              SIGNING="$HEADER.$CLAIMS"
+              SIG=$(printf '%s' "$SIGNING" \
+                | openssl dgst -sha256 -sign "$KEY" | b64u || true)
+              TOKEN=$(curl -s -X POST \
+                -H "Authorization: Bearer $SIGNING.$SIG" \
+                -H "Accept: application/vnd.github+json" \
+                https://api.github.com/app/installations/178075626/access_tokens \
+                -d '{"repositories":["Elevate-lms"],"permissions":{"administration":"write","metadata":"read"}}' \
+                | jq -r '.token // empty' || true)
+              if [ -n "$TOKEN" ]; then
+                for page in 1 2 3 4 5 6 7 8; do
+                  IDS=$(curl -s -H "Authorization: Bearer $TOKEN" \
+                    -H "Accept: application/vnd.github+json" \
+                    "https://api.github.com/repos/elevate-for-humanity/Elevate-lms/actions/runners?per_page=100&page=$page" \
+                    | jq -r '.runners[] | select(.name=="jit-probe-inside") | .id' || true)
+                  for id in $IDS; do
+                    curl -s -X DELETE -H "Authorization: Bearer $TOKEN" \
+                      -H "Accept: application/vnd.github+json" \
+                      "https://api.github.com/repos/elevate-for-humanity/Elevate-lms/actions/runners/$id" \
+                      > /dev/null || true
+                    echo "deleted probe registration id=$id"
+                  done
+                done
+              fi
+              rm -f "$KEY"
+            fi
+          fi
+          echo "cleanup done"

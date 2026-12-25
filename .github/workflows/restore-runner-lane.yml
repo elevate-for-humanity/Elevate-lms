@@ -1,0 +1,54 @@
+name: Restore runner lane
+
+# One-purpose remedy (Dec 25, 2026): the JIT runner lane died when the
+# us-central1 IN_USE_ADDRESSES quota (limit 8) filled. Four zombie JIT VMs
+# from the 14:32-14:37Z flood window booted but never took their jobs and
+# never die on their own (the waker deletes a VM only on its job's
+# 'completed' webhook, which a queued job never emits). They hold half
+# the region's external-IP pool; every later GCE insert fails
+# asynchronously with QUOTA_EXCEEDED IN_USE_ADDRESSES, which the waker
+# never polls for. Deleting exactly these four named zombie VMs frees
+# the pool so new inserts can succeed again. Idempotent: a missing VM is
+# reported, not an error.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: restore-runner-lane
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+      - name: Delete the four zombie JIT VMs
+        run: |
+          for vm in jit-critical-160141521265 jit-critical-160142662657 jit-critical-160143229600 jit-critical-160143327461; do
+            if gcloud compute instances describe "$vm" --zone=us-central1-a >/dev/null 2>&1; then
+              gcloud compute instances delete "$vm" --zone=us-central1-a --quiet && echo "deleted $vm"
+            else
+              echo "already absent: $vm"
+            fi
+          done
+      - name: Prove the address pool has room again
+        run: |
+          echo "remaining jit instances:"
+          gcloud compute instances list --filter='name~^jit-' --format='value(name)' | wc -l
+          gcloud compute regions describe us-central1 \
+            --format='value(quotas.metric,quotas.limit,quotas.usage)' 2>/dev/null \
+            | grep -E 'IN_USE_ADDRESSES' || true

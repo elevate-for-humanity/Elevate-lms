@@ -6,14 +6,23 @@
  * provider means adding one definition here plus its identity resolver
  * in oauth.ts; the registry, routes and credential helper are generic.
  *
- * Client credentials are the PLATFORM's OAuth app credentials (one app
+ * Client credentials are the PLATFORM's OAuth app credentials (apps
  * registered by Elevate per provider, exactly like the platform's own
  * QuickBooks app). They are read through lib/secrets (platform_secrets
  * scope 'runtime', env fallback) — never hardcoded, never per-user.
- * The callback URL each provider app must register is:
- *   https://admin.elevateforhumanity.org/api/admin/dev-studio/connections/<provider>/callback
- * (the routes derive the redirect URI from the request origin, so a
- * staging origin works with its own registered callback.)
+ *
+ * A provider OAuth app carries exactly ONE registered callback URL, and
+ * the platform runs two connect surfaces with different callbacks, so
+ * each provider has two registered apps and two credential pairs:
+ *   - the platform pair (clientIdKey / clientSecretKey), whose apps
+ *     register the Dev Studio callback
+ *       https://admin.elevateforhumanity.org/api/admin/dev-studio/connections/<provider>/callback
+ *   - the customer pair (customerClientIdKey / customerClientSecretKey),
+ *     whose apps register the customer Invicta callback
+ *       https://www.elevateforhumanity.org/api/apps/invicta/connections/<provider>/callback
+ * The surface is selected by callback path (lib/connections/redirect);
+ * the Admin flows never read the customer keys and the customer flows
+ * prefer the customer keys (see lib/connections/oauth).
  */
 
 import type { ConnectionProvider } from './types';
@@ -34,6 +43,9 @@ export interface ProviderDefinition {
   /** platform_secrets / env key names for the platform's OAuth app. */
   clientIdKey: string;
   clientSecretKey: string;
+  /** platform_secrets / env key names for the customer-surface OAuth app. */
+  customerClientIdKey: string;
+  customerClientSecretKey: string;
 }
 
 export const CONNECTION_STATE_SECRET_KEY = 'CONNECTIONS_STATE_SECRET';
@@ -53,6 +65,8 @@ export const PROVIDERS: Record<ConnectionProvider, ProviderDefinition> = {
     defaultScopes: ['repo', 'read:user'],
     clientIdKey: 'GITHUB_OAUTH_CLIENT_ID',
     clientSecretKey: 'GITHUB_OAUTH_CLIENT_SECRET',
+    customerClientIdKey: 'INVICTA_GITHUB_OAUTH_CLIENT_ID',
+    customerClientSecretKey: 'INVICTA_GITHUB_OAUTH_CLIENT_SECRET',
   },
   supabase: {
     id: 'supabase',
@@ -67,6 +81,8 @@ export const PROVIDERS: Record<ConnectionProvider, ProviderDefinition> = {
     defaultScopes: [],
     clientIdKey: 'SUPABASE_OAUTH_CLIENT_ID',
     clientSecretKey: 'SUPABASE_OAUTH_CLIENT_SECRET',
+    customerClientIdKey: 'INVICTA_SUPABASE_OAUTH_CLIENT_ID',
+    customerClientSecretKey: 'INVICTA_SUPABASE_OAUTH_CLIENT_SECRET',
   },
 };
 

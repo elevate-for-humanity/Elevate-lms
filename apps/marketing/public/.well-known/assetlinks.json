@@ -1,1 +1,12 @@
-[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"org.elevateforhumanity.invicta","sha256_cert_fingerprints":["REPLACE_WITH_PLAY_APP_SIGNING_SHA256_FINGERPRINT"]}}]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.elevateforhumanity.invicta",
+      "sha256_cert_fingerprints": [
+        "43:17:DC:E7:1D:64:B0:F9:18:27:D0:F4:22:B7:F7:C5:DF:F8:D6:1D:70:88:27:C1:99:7B:11:C0:3E:9C:C5:02"
+      ]
+    }
+  }
+]

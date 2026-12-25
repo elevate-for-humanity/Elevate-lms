@@ -518,6 +518,27 @@ export async function prepareParisRepair(id:string,runId:number){
   // evidence in attempt history. New repairs and planner checkpoints use
   // the owned internal engine, and a historical OpenHands checkpoint is
   // restaged on the owned engine rather than waiting.
+  // A stored candidate of a foreign kind that carries no branch evidence
+  // can never be validated: it is residue from another surface (for
+  // example a seat-time exception recorded against this ledger), not a
+  // repair candidate. Archive it into attempt history and restage the
+  // repair on the owned engine instead of dying on the evidence check
+  // below with the stale candidate still attached, attempt after attempt.
+  // A foreign candidate WITH valid branch evidence keeps its bypass and
+  // its completion accounting. (Owner queue audit, Dec 25, 2026.)
+  if(candidate && candidate.kind!=='planner-checkpoint' && candidate.kind!=='openhands-checkpoint' &&
+   (!/^[a-f0-9]{40}$/.test(candidate.branch?.sha??'')||!/^[a-f0-9]{40}$/.test(candidate.base_sha??''))) {
+   const history=[...(claimed.attempt_history??[]),{event:'foreign-candidate-without-evidence-archived',
+    at:new Date().toISOString(),attempt:claimed.attempt_count,candidate}];
+   const archived=await db.from('paris_code_repairs').update({transition_guard:executionGuard(claimed,'worker'),candidate:null,attempt_history:history,
+    updated_at:new Date().toISOString()}).eq('id',id).eq('workflow_run_id',runId).eq('status','patching')
+    .eq('attempt_count',claimed.attempt_count).eq('ledger_revision',claimed.ledger_revision).select('id,ledger_revision').maybeSingle();
+   if(archived.error)throw archived.error;
+   if(!archived.data)throw Error('PARIS_REPAIR_CHECKPOINT_OWNERSHIP_LOST');
+   claimed.ledger_revision=archived.data.ledger_revision;
+   generationHistory=history;
+   candidate=null;
+  }
   // A stored candidate of a foreign kind is the only shape that can skip
   // the owned engine below. Record that before staging replaces it, so the
   // completion accounting further down can be demanded of exactly the

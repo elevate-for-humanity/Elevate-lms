@@ -22,6 +22,7 @@ import { getPublicRuntimeService } from '@/lib/health/public-runtime-service';
 import { PublicParisLauncher } from './PublicParisLauncher';
 import { I18nProvider } from '@/lib/i18n/context';
 import { chunkRecoveryBootstrap } from '@/lib/browser/chunk-recovery-bootstrap';
+import { tenantHostBootstrap } from '@/lib/tenant/tenant-host';
 import { MarketingPwaClient } from '@/components/pwa/MarketingPwaClient';
 import { SupabasePublicConfigScript } from '@/components/supabase/SupabasePublicConfigScript';
 import { SupabaseConfigBootstrap } from '@/components/supabase/SupabaseConfigBootstrap';
@@ -101,6 +102,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <head>
         <script id="marketing-chunk-recovery" dangerouslySetInnerHTML={{ __html: chunkRecoveryBootstrap() }} />
+        <script id="tenant-host-bootstrap" dangerouslySetInnerHTML={{ __html: tenantHostBootstrap }} />
         <SupabasePublicConfigScript />
         <script
           type="application/ld+json"

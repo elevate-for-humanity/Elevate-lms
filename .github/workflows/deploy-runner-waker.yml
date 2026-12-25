@@ -1,0 +1,46 @@
+name: Deploy runner waker
+
+# Deploys services/runner-waker to its Cloud Run service. The waker is
+# infrastructure (see services/runner-waker/README.md): the deploy keeps
+# the existing service account and public, HMAC-gated endpoint.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-runner-waker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+      - name: Deploy the waker from source
+        run: |
+          gcloud run deploy runner-waker \
+            --source services/runner-waker \
+            --region=us-central1 \
+            --project=elegant-racer-299721 \
+            --service-account=runner-waker@elegant-racer-299721.iam.gserviceaccount.com \
+            --allow-unauthenticated \
+            --quiet
+      - name: Report the serving revision
+        run: |
+          gcloud run services describe runner-waker --region=us-central1 \
+            --format='value(status.conditions[0].status,status.latestReadyRevisionName,status.traffic[0].revisionName)'

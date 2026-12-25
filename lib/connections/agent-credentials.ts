@@ -25,7 +25,7 @@ import {
   updateConnectionTokens,
   type RegistryDeps,
 } from './registry';
-import { getProviderClientConfig, refreshTokens, type ConnectionFetch, type SecretGetter } from './oauth';
+import { getProviderClientConfigForSurface, refreshTokens, type ConnectionFetch, type SecretGetter } from './oauth';
 import { ConnectionError, type ConnectionProvider } from './types';
 
 export interface AgentCredentialDeps extends RegistryDeps {
@@ -70,7 +70,14 @@ export async function getConnectionCredential(
     const refreshToken = await deps.secrets.get(row.refreshSecretKey);
     if (!refreshToken) throw new ConnectionError('CONNECTION_TOKEN_EXPIRED');
     try {
-      const config = await getProviderClientConfig(row.provider, deps.getSecretValue);
+      // Refresh against the app that issued the grant: the surface is
+      // recorded on the row at connect time (customer connections were
+      // issued by the customer-surface apps, not the platform pair).
+      const config = await getProviderClientConfigForSurface(
+        row.provider,
+        row.metadata?.surface === 'customer' ? 'customer' : 'admin',
+        deps.getSecretValue,
+      );
       const refreshed = await refreshTokens(
         providerDefinition(row.provider),
         config,

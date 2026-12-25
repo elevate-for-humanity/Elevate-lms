@@ -57,7 +57,11 @@ vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from
         else if (filters.status === 'queued' || filters.status === 'blocked') data = rows().filter(row=>row.status===filters.status);
         else if (Array.isArray(filters.status) && filters.status.includes('patching')) {
           data = h.active.filter(row=>filters.status.includes(row.status));
-          if(projection==='id' && h.concurrentOwner) data=[{id:'33333333-3333-4333-8333-333333333333'}];
+          // A concurrent owner appearing mid-tick, visible to every
+          // active-set read with a fully shaped row (the capacity count
+          // goes through the validated inventory read, not a bare id
+          // projection).
+          if(h.concurrentOwner) data=[{id:'33333333-3333-4333-8333-333333333333',status:'dispatched',workflow_run_id:null,updated_at:new Date().toISOString()}];
         }
       }
       if (table === 'ultimate_build_jobs' && filters.id) {
@@ -77,6 +81,7 @@ vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from
 } }) }));
 import { tickParisCodeRepairs } from '@/lib/ai/runtime/code-repair';
 beforeEach(() => {
+  vi.unstubAllEnvs();
   h.queue = []; h.active = []; h.concurrentOwner=false; h.writes = []; h.stageLookups = []; h.releases = []; h.olderReleases = []; h.enqueues = []; h.persisted.clear(); h.transitions.clear(); h.markerSource=false;h.marker=null;h.token = true; h.claimLost = false; h.dispositionLost = false; h.sourceError = false; h.pilot = null;
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     const evidence=h.marker?.request(url);if(evidence)return evidence;
@@ -95,6 +100,10 @@ beforeEach(() => {
   }));
 });
 it('durably hands a failed deployment to PARIS while preserving the active repair and duplicate incident identity', async () => {
+ // Capacity pinned to the historical single-flight value: with the
+ // house full at one, the tick records the incident and stands down,
+ // exactly the pre-parallelism behavior this test was written against.
+ vi.stubEnv('PARIS_MAX_CONCURRENT_REPAIRS','1');
  h.active=[{id:'33333333-3333-4333-8333-333333333333',status:'dispatched',updated_at:new Date().toISOString()}];
  h.releases=[{id:42,run_attempt:1,head_branch:'main',head_sha:'a'.repeat(40),path:'.github/workflows/deploy-google-lms-trigger.yml',event:'workflow_dispatch',status:'completed',conclusion:'failure'}];
  for(let tick=0;tick<2;tick++)expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({active:true,dispatched:0});
@@ -155,13 +164,26 @@ it('rejects a lost compare-and-swap on paused-source disposition without dispatc
   });
 });
 
-it('does not spend an attempt when a new owner appears between inventory and claim', async () => {
+it('does not spend an attempt when the house fills between inventory and claim', async () => {
+  // Bounded parallelism (Dec 24, 2026): the pre-claim recheck is a count
+  // against the cap. With the cap pinned to one, a concurrent owner
+  // appearing mid-tick fills the house and the candidate keeps waiting
+  // — no claim write, no attempt spent.
+  vi.stubEnv('PARIS_MAX_CONCURRENT_REPAIRS','1');
   h.queue = [{ id: 'eligible', attempt_count: 0, source_job_id: null }];
   h.concurrentOwner = true;
   expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({
-    dispatched: 0, active: true, reason: 'ACTIVE_REPAIR_RECHECK',
+    dispatched: 0, active: true, atCapacity: true, reason: 'PARIS_REPAIR_AT_CAPACITY',
   });
   expect(h.writes).toEqual([]);
+});
+it('admits alongside a concurrent owner while capacity remains', async () => {
+  // The same mid-tick arrival under the default cap is no obstacle:
+  // one active owner plus this claim is two concurrent repairs, which
+  // is the redesign working as directed.
+  h.queue = [{ id: 'eligible', attempt_count: 0, source_job_id: null }];
+  h.concurrentOwner = true;
+  expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ dispatchRequired: true, repairId: 'eligible' });
 });
 it('cannot dispatch after losing the compare-and-set claim', async () => {
   h.queue = [{ id: 'eligible', attempt_count: 0, source_job_id: 'failed' }]; h.claimLost = true;
@@ -169,7 +191,10 @@ it('cannot dispatch after losing the compare-and-set claim', async () => {
 });
 it('preserves an active repair and refuses a background call without workflow authority', async () => {
   h.active = [{ id: '33333333-3333-4333-8333-333333333333', status: 'dispatched', updated_at: new Date().toISOString() }];
-  expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ active: true });
+  // Bounded parallelism (Dec 24, 2026): one active repair no longer
+  // stands the tick down by itself — the tick scans, finds no queued
+  // work, and leaves the active repair exactly as it was.
+  expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ dispatched: 0, reason: 'NO_ELIGIBLE_REPAIR_IN_SCANNED_QUEUE' });
   expect(h.writes).toEqual([]);
   h.token = false;
   expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ awaitingWorkflow: true });
@@ -237,7 +262,11 @@ it('settles a budget-exhausted queued repair as a terminal failed record, never 
   expect(h.writes.every(w => w.values.status !== 'blocked')).toBe(true);
 });
 it('re-drives a blocked repair into the queue and claims it in the same pass (owner cure)', async () => {
-  h.queue = [{ id: 'stuck-blocked', status: 'blocked', attempt_count: 0, attempt_history: [], source_job_id: null, workflow_run_id: null, candidate: null, release_sha: null, dispatched_at: null, error_code: 'PARIS_PATCH_FAILED: boom', verification: null, goal: 'Fix the thing', fingerprint: 'manual:stuck', updated_at: '2026-12-20T00:00:00.000Z' }];
+  // The row's error is requeue_eligible under the settled backlog
+  // classifier (TIME_BUDGET): the auto-advance gate leaves it to the
+  // ordinary paths. (An unrecognised detail would be manual_review
+  // and gated — see the d94c4c8d gate test below.)
+  h.queue = [{ id: 'stuck-blocked', status: 'blocked', attempt_count: 0, attempt_history: [], source_job_id: null, workflow_run_id: null, candidate: null, release_sha: null, dispatched_at: null, error_code: 'PARIS_PATCH_FAILED: TIME_BUDGET', verification: null, goal: 'Fix the thing', fingerprint: 'manual:stuck', updated_at: '2026-12-20T00:00:00.000Z' }];
   expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ dispatchRequired: true, repairId: 'stuck-blocked' });
   const redrive = h.writes.find(w => w.values.status === 'queued' && Array.isArray(w.values.attempt_history));
   expect(redrive).toMatchObject({ filters: { id: 'stuck-blocked', status: 'blocked', attempt_count: 0 }, values: { error_code: null, attempt_history: [{ retryReason: 'blocked-redrive' }] } });
@@ -253,4 +282,57 @@ it('settles a budget-spent blocked repair as a terminal failed record in the rem
     filters: { id: 'spent-blocked', status: 'blocked', attempt_count: 2 },
   });
   expect(h.writes.every(w => w.values.status !== 'blocked')).toBe(true);
+});
+it('runs two repairs concurrently: a queued repair is claimed while another is already active (bounded parallelism)', async () => {
+  h.active = [{ id: '33333333-3333-4333-8333-333333333333', status: 'dispatched', workflow_run_id: null, updated_at: new Date().toISOString() }];
+  h.queue = [{ id: 'eligible', attempt_count: 0, source_job_id: null }];
+  expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ dispatchRequired: true, repairId: 'eligible' });
+  // The already-active repair is never written by the claim.
+  expect(h.writes.every(w => w.filters.id !== '33333333-3333-4333-8333-333333333333')).toBe(true);
+  expect(h.writes.some(w => w.filters.id === 'eligible' && w.values.status === 'dispatched')).toBe(true);
+});
+it('holds the queue at capacity as a named waiting state, not an error (bounded parallelism)', async () => {
+  const now = new Date().toISOString();
+  h.active = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', '33333333-3333-4333-8333-333333333333']
+    .map(id => ({ id, status: 'dispatched', workflow_run_id: null, updated_at: now }));
+  h.queue = [{ id: 'eligible', attempt_count: 0, source_job_id: null }];
+  expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({
+    dispatched: 0, active: true, atCapacity: true, activeCount: 3, reason: 'PARIS_REPAIR_AT_CAPACITY',
+  });
+  expect(h.writes).toEqual([]);
+});
+it('never runs two repairs on the same target: a queued generation of an active source waits untouched', async () => {
+  const now = new Date().toISOString();
+  h.active = [{ id: '44444444-4444-4444-8444-444444444444', status: 'deploying', workflow_run_id: null, release_sha: null, source_job_id: 'shared-source', updated_at: now }];
+  h.queue = [{ id: 'next-generation', attempt_count: 0, source_job_id: 'shared-source' }];
+  const result = await tickParisCodeRepairs({ workflowOwnedDispatch: true });
+  expect(result).toMatchObject({ dispatched: 0, reason: 'NO_ELIGIBLE_REPAIR_IN_SCANNED_QUEUE' });
+  expect((result as any).queueScan?.targetOccupied).toBe(1);
+  // No claim, no disposition write: the row simply stays queued.
+  expect(h.writes.every(w => w.filters.id !== 'next-generation')).toBe(true);
+});
+it('never auto-advances a gated owner-observation repair through the remainder pass (the d94c4c8d defect)', async () => {
+  // The Dec 24, 2026 incident shape: an evidence-only release-ownership
+  // observation resting blocked under REPAIR_DISPATCH_FAILED_UNCONFIRMED
+  // (manual_review by design), claim-admissible on counters alone. The
+  // remainder pass re-drove exactly this row into the active slot.
+  h.persisted.set('deployment:observation', {
+    id: 'd94c4c8d-25f0-4b59-bd52-d5de2a3c8b6c', status: 'blocked', attempt_count: 1, attempt_history: [],
+    ledger_revision: 0, source_job_id: null, workflow_run_id: null, candidate: null, release_sha: null,
+    dispatched_at: null, error_code: 'REPAIR_DISPATCH_FAILED_UNCONFIRMED', actor_id: 'owner',
+    fingerprint: 'deployment:observation', goal: 'Resolve protected release ownership before acting on the observed failure',
+    verification: { unclaimedReleaseObservation: { runId: 49058274996, runAttempt: 1, verified: false } },
+    updated_at: '2026-12-24T21:49:39.000Z',
+  });
+  const result = await tickParisCodeRepairs({ workflowOwnedDispatch: true });
+  expect(result).not.toMatchObject({ dispatchRequired: true });
+  // The row is never re-driven, claimed, or terminal-settled: every
+  // write that touches it (the gate note) leaves it blocked.
+  for (const write of h.writes.filter(w => w.filters.id === 'd94c4c8d-25f0-4b59-bd52-d5de2a3c8b6c'))
+    expect(write.values.status ?? 'blocked').toBe('blocked');
+  const final = h.transitions.get('d94c4c8d-25f0-4b59-bd52-d5de2a3c8b6c');
+  if (final) expect(final.status).toBe('blocked');
+  // And the gate is recorded on the row, naming why it did not move.
+  const note = h.writes.find(w => w.filters.id === 'd94c4c8d-25f0-4b59-bd52-d5de2a3c8b6c' && w.values.verification?.autoAdvanceGate);
+  expect(note?.values.verification?.autoAdvanceGate).toMatchObject({ disposition: 'manual_review', reasonCode: 'RELEASE_OWNERSHIP_REVIEW' });
 });

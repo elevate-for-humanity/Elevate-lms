@@ -19,9 +19,13 @@ test('dispatch retires the previous run before a new workflow can claim the retr
  assert.deepEqual(values.attempt_history[1],{event:'prior-workflow-association-retired',runId:42388314796,attempt:2,at});
  assert.equal(prior.workflow_run_id,42388314796);assert.equal(prior.attempt_history.length,1);
 });
-test('first dispatch retains history without fabricating an earlier workflow',()=>{
+test('first dispatch fabricates no earlier workflow but records its own claim',()=>{
  const values=repairDispatchValues({attempt_count:0,workflow_run_id:null,attempt_history:[]},at);
- assert.equal(values.attempt_count,1);assert.deepEqual(values.attempt_history,[]);
+ assert.equal(values.attempt_count,1);
+ // No retired-association entry is invented for a row that never had a
+ // run — but the claim itself is always traced (Dec 24, 2026): a status
+ // transition that leaves no history entry is not acceptable.
+ assert.deepEqual(values.attempt_history,[{event:'dispatch-claimed',attempt:1,at}]);
  assert.equal(values.dispatched_at,at);assert.equal(values.updated_at,at);
 });
 test('a dispatched retry cannot be blocked by the previous failed workflow before claim',async()=>{

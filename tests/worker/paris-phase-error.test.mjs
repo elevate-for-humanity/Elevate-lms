@@ -132,3 +132,24 @@ test('the signed-run authority refusal is a classified 403, not a 502',()=>{
   assert.deepEqual(classifyParisPhaseError(new Error('REPAIR_WORKFLOW_AUTHORITY_REQUIRED')),
     {errorCode:'REPAIR_WORKFLOW_AUTHORITY_REQUIRED',status:403});
 });
+
+test('bounded-parallelism states classify by name at the route (Dec 24, 2026)',()=>{
+  // A full house is backpressure (503), never an error bucket.
+  assert.deepEqual(classifyParisPhaseError(new Error('PARIS_REPAIR_AT_CAPACITY')),
+    {errorCode:'PARIS_REPAIR_AT_CAPACITY',status:503});
+  // Same-target conflicts are 409s, bare or carrying the occupier id
+  // the admission path appends as a diagnostic suffix.
+  assert.deepEqual(classifyParisPhaseError(new Error('PARIS_ACTIVE_REPAIR_TARGET_OCCUPIED')),
+    {errorCode:'PARIS_ACTIVE_REPAIR_TARGET_OCCUPIED',status:409});
+  assert.deepEqual(classifyParisPhaseError(new Error('PARIS_ACTIVE_REPAIR_TARGET_OCCUPIED: d94c4c8d-25f0-4b59-bd52-d5de2a3c8b6c')),
+    {errorCode:'PARIS_ACTIVE_REPAIR_TARGET_OCCUPIED',status:409});
+  assert.deepEqual(classifyParisPhaseError(new Error('PARIS_ACTIVE_REPAIR_SLOT_OCCUPIED')),
+    {errorCode:'PARIS_ACTIVE_REPAIR_SLOT_OCCUPIED',status:409});
+  // A raw 23505 naming either active-set index classifies by name
+  // instead of falling into PARIS_DATABASE_23505 — the exact bucket
+  // that hid the Dec 24 slot conflict as a bare SQLSTATE.
+  assert.deepEqual(classifyParisPhaseError({code:'23505',message:'duplicate key value violates unique constraint "paris_code_repairs_one_active_per_source"'}),
+    {errorCode:'PARIS_ACTIVE_REPAIR_TARGET_OCCUPIED',status:409});
+  assert.deepEqual(classifyParisPhaseError({code:'23505',message:'duplicate key value violates unique constraint "paris_code_repairs_one_active"'}),
+    {errorCode:'PARIS_ACTIVE_REPAIR_SLOT_OCCUPIED',status:409});
+});

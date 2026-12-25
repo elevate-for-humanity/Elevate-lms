@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readActiveRepairInventory,hasActiveRepair} from '../../lib/ai/runtime/active-repair-inventory.mjs';
+import {readActiveRepairInventory,hasActiveRepair,countActiveRepairs,PARIS_ACTIVE_REPAIR_STATUSES} from '../../lib/ai/runtime/active-repair-inventory.mjs';
 
 const row = (i, status='patching') => ({id:`00000000-0000-0000-0000-${String(i).padStart(12,'0')}`,status,updated_at:new Date(1700000000000-i*1000).toISOString()});
 function fixture(rows,{cap=100,reply}={}) {
@@ -53,4 +53,14 @@ test('an incomplete bounded scan fails closed instead of returning a partial inv
 });
 test('preclaim read fails closed on missing data, inconsistent count and database error',async()=>{
  for(const reply of [r=>({...r,data:null}),r=>({...r,data:[],count:1}),r=>({...r,error:Error('database unavailable')})])await assert.rejects(hasActiveRepair(fixture([row(1)],{reply}).db));
+});
+test('the capacity count is the validated inventory length (bounded parallelism)',async()=>{
+ assert.equal(await countActiveRepairs(fixture([]).db),0);
+ assert.equal(await countActiveRepairs(fixture([row(1),row(2,'deploying'),row(3,'queued')]).db),2);
+ assert.equal(await countActiveRepairs(fixture(Array.from({length:137},(_,i)=>row(i+1))).db),137);
+ assert.deepEqual(PARIS_ACTIVE_REPAIR_STATUSES,['dispatched','patching','validating','deploying','verifying']);
+});
+test('the capacity count fails closed on a malformed inventory reply',async()=>{
+ for(const reply of [r=>({...r,data:null}),r=>({...r,data:[],count:1}),r=>({...r,error:Error('database unavailable')})])
+  await assert.rejects(countActiveRepairs(fixture([row(1)],{reply}).db));
 });

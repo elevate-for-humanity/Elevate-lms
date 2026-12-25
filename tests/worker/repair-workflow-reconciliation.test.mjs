@@ -72,7 +72,12 @@ test('database failures still propagate and do not become success',async()=>{
  const err=Error('database unavailable');await assert.rejects(recordFailedRepairWorkflow(database(snapshot,{error:err}),snapshot,failed),/database unavailable/);await assert.rejects(expireUnclaimedRepairDispatch(database(unclaimed,{error:err}),unclaimed,later),/database unavailable/);
 });
 test('dispatch payload retains history and increments exactly once',()=>{
- const values=repairDispatchValues({...snapshot,attempt_history:[{error:'prior'}]},'2026-11-07T15:00:00Z');assert.equal(values.attempt_count,2);assert.equal(values.workflow_run_id,null);assert.equal(values.attempt_history.length,2);
+ const values=repairDispatchValues({...snapshot,attempt_history:[{error:'prior'}]},'2026-11-07T15:00:00Z');assert.equal(values.attempt_count,2);assert.equal(values.workflow_run_id,null);
+ // Prior entry, the retired-association record, and the claim's own
+ // trace entry (Dec 24, 2026) — the claim never leaves the row without
+ // a history record of the transition.
+ assert.equal(values.attempt_history.length,3);
+ assert.deepEqual(values.attempt_history[2],{event:'dispatch-claimed',attempt:2,at:'2026-11-07T15:00:00Z'});
 });
 test('release-owned or protected merge repairs stay with their dedicated reconciler',async()=>{
  for(const change of [{release_sha:'a'.repeat(40)},{verification:{pullRequest:{number:42}}}]){

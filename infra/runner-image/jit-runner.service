@@ -1,0 +1,12 @@
+[Unit]
+Description=One-shot JIT GitHub Actions runner
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/jit-boot.sh
+User=root
+
+[Install]
+WantedBy=multi-user.target

@@ -43,8 +43,8 @@ export const DRUG_TEST_COLLECTION: ProgramSchema = {
   sector: 'healthcare',
   category: 'Healthcare',
   programType: 'certification',
-  heroImage: '/hero-images/drug-collector-hero.webp',
-  heroImageAlt: 'Drug and alcohol specimen collector following a documented collection process',
+  heroImage: '/images/programs/drug-test-collection-documentation-illustration.svg',
+  heroImageAlt: 'Illustration of unused sample collection supplies and anonymous documentation on a training tray',
   deliveryMode: 'hybrid',
   deliveredBy: 'Elevate',
   // Short-format program measured in training hours, not calendar

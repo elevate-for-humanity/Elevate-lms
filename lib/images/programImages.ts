@@ -79,18 +79,14 @@ export const PROGRAM_IMAGES: Record<string, ProgramImageEntry> = {
     alt: 'Illustrative Dental assistant instructor supervising instrument preparation in a skills lab',
   },
   'drug-alcohol-specimen-collector': {
-    card: `${P}/drug-testing-page-4.webp`,
-    hero: '/hero-images/drug-collector-hero.webp',
-    alt: 'Drug and alcohol specimen collector following a documented collection process',
+    card: '/images/programs/specimen-collector-training-illustration.svg',
+    hero: '/images/programs/specimen-collector-training-illustration.svg',
+    alt: 'Illustration of a closed unused specimen container, gloves, and blank training paperwork',
   },
-  // Same occupation and same trade-specific imagery as the specimen
-  // collector entry above — the repository holds no second drug-testing
-  // image set, so this program shares that imagery rather than a
-  // generic photo.
   'drug-test-collection': {
-    card: `${P}/drug-testing-page-4.webp`,
-    hero: '/hero-images/drug-collector-hero.webp',
-    alt: 'Drug test collector completing a specimen collection with chain-of-custody documentation',
+    card: '/images/programs/drug-test-collection-documentation-illustration.svg',
+    hero: '/images/programs/drug-test-collection-documentation-illustration.svg',
+    alt: 'Illustration of unused sample collection supplies and anonymous documentation on a training tray',
   },
   'nha-ekg-technician': {
     card: '/images/pages/medical-assistant-lab.webp',

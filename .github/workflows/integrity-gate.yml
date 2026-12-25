@@ -127,7 +127,9 @@ jobs:
 
       - name: Media integrity check
         if: ${{ always() }}
-        run: pnpm run integrity:media
+        run: |
+          node --test scripts/integrity/local-media-owner.test.mjs
+          pnpm run integrity:media
 
       - name: Public UX and media acceptance check
         if: ${{ always() }}

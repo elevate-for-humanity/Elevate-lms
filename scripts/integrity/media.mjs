@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import { programImageAssignments, sharedProgramImages } from '../visual/program-image-assignments.mjs';
 import path from 'node:path';
+import { mediaPathForOwner } from './local-media-owner.mjs';
 import { fileURLToPath } from 'node:url';
 import { LEGACY_IMAGE_ALIASES } from '../../lib/media/legacy-image-aliases.mjs';
 import { VERIFIED_IMAGE_ALIASES } from '../../lib/media/verified-image-aliases.mjs';
@@ -65,25 +66,29 @@ const missingLocalMedia = [];
 const aliasedLocalMedia = [];
 for (const [url, owners] of mediaReferences) {
   if (url.startsWith('/videos/')) continue;
-  const localPath = path.join(publicDir, url.replace(/^\//, ''));
-  if (fs.existsSync(localPath)) continue;
+  // Validate each consumer independently: an app-specific public file
+  // cannot satisfy another app or a shared component.
+  const missingOwners = [...owners].filter((owner) => !mediaPathForOwner(rootDir, url, owner));
+  if (!missingOwners.length) continue;
 
   const aliasTarget = ALL_IMAGE_ALIASES[url];
   if (aliasTarget) {
     if (aliasTarget === url) {
-      missingLocalMedia.push({ url, owners: [...owners], reason: 'alias points to itself' });
+      missingLocalMedia.push({ url, owners: missingOwners, reason: 'alias points to itself' });
       continue;
     }
+    // Rewrites are shared across runtime services, so their target still
+    // must be canonical in root public/ (not simply present in any app).
     const aliasPath = path.join(publicDir, aliasTarget.replace(/^\//, ''));
     if (fs.existsSync(aliasPath)) {
       aliasedLocalMedia.push({ url, target: aliasTarget });
       continue;
     }
-    missingLocalMedia.push({ url, owners: [...owners], reason: `alias target ${aliasTarget} does not exist` });
+    missingLocalMedia.push({ url, owners: missingOwners, reason: `alias target ${aliasTarget} does not exist` });
     continue;
   }
 
-  missingLocalMedia.push({ url, owners: [...owners] });
+  missingLocalMedia.push({ url, owners: missingOwners });
 }
 if (missingLocalMedia.length) {
   for (const item of missingLocalMedia) {
@@ -91,7 +96,7 @@ if (missingLocalMedia.length) {
     fail(`Missing image ${item.url} referenced by ${item.owners.slice(0, 3).join(', ')}${suffix}`);
   }
 } else {
-  pass(`${[...mediaReferences.keys()].filter((url) => url.startsWith('/images/')).length} local image references resolve in public/ (${aliasedLocalMedia.length} historical paths use verified canonical rewrites)`);
+  pass(`${[...mediaReferences.keys()].filter((url) => url.startsWith('/images/')).length} local image references resolve in their owning runtime public layer (${aliasedLocalMedia.length} historical paths use verified canonical rewrites)`);
 }
 
 for (const [source, destination] of Object.entries(ALL_IMAGE_ALIASES)) {

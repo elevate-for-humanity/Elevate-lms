@@ -151,7 +151,7 @@ export const AI_ROUTE_DEADLINE_CHAIN: readonly AiRouteDeadlineEntry[] = [
     route: 'apps/marketing/app/api/apps/website-builder/ai-generate/jobs/[jobId]/route.ts',
     job: 'generation', maxDurationSeconds: 300, deadlineMs: null,
     disposition: 'background',
-    note: 'Durable async website generation (Dec 24, 2026 cure): the ai-generate route starts a website_generation_jobs row (202); this route ADVANCES it in bounded slices — chunk turns sized to a 120s window, a 110s start budget, every finished chunk checkpointed to the job row — and runs the validation + commit path on the advance that finishes. Generation as a whole routinely exceeds 285s on the owned CPU model (both Dec 24 attempts died at ~272-285s), so it must never again be squeezed into one request; the synchronous route remains for briefs that fit.',
+    note: 'Durable async website generation (Dec 24, 2026 cure): the ai-generate route starts a website_generation_jobs row (202); this route ADVANCES it in bounded slices — chunk turns sized to the 285s chain window (a smaller window fits no chunk turn at all on the prefill-bound owned model), a 270s start budget that pauses cleanly between chunks, every finished chunk checkpointed to the job row — and runs the validation + commit path on the advance that finishes. Generation as a whole routinely exceeds 285s on the owned CPU model (both Dec 24 attempts died at ~272-285s), so it must never again be squeezed into one request; the synchronous route remains for briefs that fit.',
   },
   {
     route: 'apps/admin/app/api/admin/dev-studio/engineering/route.ts',

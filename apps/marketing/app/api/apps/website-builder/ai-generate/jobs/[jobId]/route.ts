@@ -40,12 +40,17 @@ export const maxDuration = 300;
  * finishes the last chunk runs the identical validation, design and
  * commit path the synchronous route runs, exactly once.
  *
- * Chunk turns are sized against a 120s window so one in-flight turn
- * plus the 110s start budget stays inside the request deadline with
- * margin: worst case ~230s of work per advance.
+ * Chunk turns are sized against the full 285s chain window: on the
+ * owned CPU model a single chunk turn is prefill-bound (a whole-brief
+ * prompt at ~27 tok/s plus the 45s reserve), so a smaller window fits
+ * NO chunk at all — the first advance proved it (both jobs failed in
+ * ~50-100ms with the fit check rejecting every turn). Each advance
+ * therefore mirrors one synchronous window: turns run against the
+ * 285s deadline, the 270s start budget pauses the run cleanly between
+ * chunks, and checkpoints carry progress to the next advance.
  */
-const ADVANCE_BUDGET_MS = 110_000;
-const ADVANCE_CHUNK_WINDOW_MS = 120_000;
+const ADVANCE_BUDGET_MS = 270_000;
+const ADVANCE_CHUNK_WINDOW_MS = 285_000;
 /** An advance whose heartbeat is older than this is considered dead
  * (its request was killed mid-flight) and may be taken over. */
 const ADVANCE_STALE_MS = 360_000;

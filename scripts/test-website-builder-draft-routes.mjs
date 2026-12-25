@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
 const compile=(s,dep,returns)=>new Function('d',`const {${Object.keys(dep).join(',')}}=d;`+stripTypeScriptTypes(s).replace(/^import .*;\r?$/gm,'').replace(/^export /gm,'')+`;return ${returns};`)(dep);
-const generationResponse=compile(await read('lib/website-builder/generation-response.ts'),{},'generationResponse');
+const generationResponse=compile(await read('lib/website-builder/generation-response.ts'),{LONG_JOB_DEADLINE_MS:285_000},'generationResponse');
 const suppliedWebsiteContact=compile(await read('lib/tenant/footer-contact.ts'),{},'suppliedWebsiteContact');
 const {validateFooterPresentationFields,suppliedFooterSocialLinks,suppliedFooterLogo}=compile(await read('lib/tenant/footer-presentation.ts'),{},'({validateFooterPresentationFields,suppliedFooterSocialLinks,suppliedFooterLogo})');
 const validateFooterContactFields=compile(await read('lib/tenant/footer-contact.ts'),{},'validateFooterContactFields');

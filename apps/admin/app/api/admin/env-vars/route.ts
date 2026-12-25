@@ -28,6 +28,12 @@ const SECRET_PATTERNS = [
 function isSecret(key: string): boolean {
   return key.startsWith('IRS_') || key.startsWith('AGENT_MEMORY_') || key === 'ELEVATE_MEDIA_ACCESS_KEY_ID' ||
     key === 'GITHUB_APP_ID' || key === 'GITHUB_APP_INSTALLATION_ID' ||
+    // OAuth client pairs are read by the connection flows from the vault
+    // (platform_secrets, scope 'runtime') — never from plaintext
+    // platform_settings. The *_CLIENT_ID half matches no secret pattern
+    // below, so classify the whole pair explicitly, exactly like the
+    // GitHub OAuth pair the Supabase pair follows.
+    /_OAUTH_CLIENT_(ID|SECRET)$/.test(key) ||
     SECRET_PATTERNS.some((pattern) => pattern.test(key));
 }
 

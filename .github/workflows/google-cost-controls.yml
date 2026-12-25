@@ -149,11 +149,10 @@ jobs:
         with: {skip_install: true}
       - run: mkdir -p audit-reports
       - run: node --test scripts/gcp/reduce-model-idle.test.mjs scripts/gcp/deploy-owned-cpu-model.test.mjs
-      - name: Release model reservation only after real functional acceptance
-        env: {MODEL_INVOKER_TOKEN: '${{ steps.model-invocation.outputs.id_token }}'}
-        run: |
-          set -o pipefail
-          node scripts/gcp/reduce-model-idle.mjs | tee audit-reports/model-idle.json
+      # The model-reservation release step was removed by owner order
+      # 2026-12-25: the owned-model fleet stays warm (one instance) so
+      # the endpoint answers within deadline; reduce-model-idle.mjs is
+      # retired and its CLI refuses to run.
       - uses: actions/upload-artifact@v7
         if: always()
         with:

@@ -461,8 +461,19 @@ export async function prepareParisRepair(id:string,runId:number){
  requireLease(snapshot);
  // An admission created in this call for this verified run has no
  // earlier dispatch to be stale against; the stale-run check keeps
- // guarding every pre-existing dispatch unchanged.
- if(!admitted&&!(Date.parse(run.created_at)>=Math.floor(Date.parse(snapshot.dispatched_at)/1000)*1000))throw Error('PARIS_STALE_RUN');
+ // guarding every pre-existing dispatch unchanged. A run continuing
+ // the repair it already claimed is likewise never stale against its
+ // own dispatch: the claim below binds workflow_run_id to the run, so
+ // its follow-up calls are recognized by that binding, not by clock
+ // order. (Owner-directed admission stamps dispatched_at when the
+ // run's first prepare call lands — minutes after the run was created
+ // whenever the Actions queue is busy — and the timestamp rule alone
+ // misread every continuation of run 51799345305 as superseded and
+ // killed it with PARIS_STALE_RUN. Monitor-dispatched repairs never
+ // hit this because the tick stamps dispatched_at before creating
+ // the run; claimed runs of either origin are now recognized the
+ // same way.)
+ if(!admitted&&snapshot.workflow_run_id!==runId&&!(Date.parse(run.created_at)>=Math.floor(Date.parse(snapshot.dispatched_at)/1000)*1000))throw Error('PARIS_STALE_RUN');
  const {data:row,error}=await db.from('paris_code_repairs').update({
   transition_guard:{...executionGuard(snapshot,'worker'),claim:runId},status:'patching',workflow_run_id:runId,updated_at:new Date().toISOString()}).eq('id',id).eq('status','dispatched').is('workflow_run_id',null).eq('ledger_revision',snapshot.ledger_revision).select('*').maybeSingle();
  if(error)throw await activeSetConflictError(db,error,snapshot);
@@ -581,6 +592,23 @@ export async function prepareParisRepair(id:string,runId:number){
    });candidate=await response.json();
    if(response.status===202 && candidate.pending===true)return {pending:true,provider:'internal',turn:candidate.turn};
    if(canDeferOwnedInference({status:response.status,body:candidate,checkpoint:savedCheckpoint,provider})){
+    deferredInference=Error('PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE');
+    throw deferredInference;
+   }
+   // Busy is not dead (owner order, Dec 25, 2026): the staging probe's
+   // transient verdict — the owned model did not answer within its
+   // deadline (request_failed) or answered with a gateway-class status
+   // while saturated or cold-starting — defers exactly like an
+   // inference-turn deferral. The repair is NOT failed and NOT blocked:
+   // the row stays patching under this run's claim, the phase job
+   // requeues under PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE, the
+   // workflow waits and retries, and a later probe that answers lets
+   // the same run proceed. Before this, the generic wrap below turned
+   // the probe's 55-second timeout into PARIS_PATCH_FAILED and killed
+   // repairs 016a94ce and 06d79803 while the model was simply busy.
+   // Non-transient verdicts (OWNED_MODEL_NOT_READY: not configured,
+   // authentication failed, model unavailable) keep failing loudly.
+   if(response.status===503&&typeof candidate.error==='string'&&candidate.error.startsWith('OWNED_MODEL_TEMPORARILY_UNAVAILABLE:')){
     deferredInference=Error('PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE');
     throw deferredInference;
    }

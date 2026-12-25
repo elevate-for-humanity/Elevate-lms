@@ -71,6 +71,12 @@ export async function reduceModelIdle({read,update,accept}){
  }
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ // Retired by owner order 2026-12-25 (Elizabeth): the fleet stays warm
+ // (see deploy-owned-cpu-model.mjs). This CLI refuses so the Dec 16
+ // scale-to-zero policy cannot be re-applied by an automated or
+ // accidental run; the exported function remains for its tests and
+ // for a future owner order that names it.
+ console.error(JSON.stringify({service:name,verifiedSavings:false,reason:'MODEL_IDLE_RETIRED_BY_OWNER_ORDER_20261225'}));process.exit(1);
  try{
   const invokerToken=process.env.MODEL_INVOKER_TOKEN;if(!invokerToken)throw Error('MODEL_IDLE_INVOCATION_IDENTITY_REQUIRED');
   const token=modelCredential(loadGoogleConfig('admin'));

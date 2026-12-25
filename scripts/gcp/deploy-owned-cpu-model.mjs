@@ -18,15 +18,22 @@ const fail=code=>{throw Error('PRIVATE_CPU_RELEASE_'+code);};
 
 export function privateCpuDeploymentArguments(digest) {
   if(!/^sha256:[a-f0-9]{64}$/.test(digest))fail('IMMUTABLE_IMAGE_REQUIRED');
-  // Scale-to-zero (owner order 2026-12-16, Elizabeth): no warm instance.
-  // The always-on 8 CPU / 16 GiB reservation (~$158/mo) is stopped; the
-  // service wakes on request. Accepted trade-off, stated by the owner: the
-  // first PARIS chat after an idle period may fail or time out while the
-  // cold 7B CPU model loads (minutes), because the live chat route gives
-  // up after 120s. Do not re-warm by raising these minimums back to 1
-  // without a new owner order; scripts/gcp/reduce-model-idle.mjs removes
-  // the service-level reservation on the live service, and these deploy
-  // arguments keep a redeploy from restoring it.
+  // Warm fleet (owner order 2026-12-25, Elizabeth, superseding the
+  // 2026-12-16 scale-to-zero order below): one instance stays warm so
+  // the endpoint answers within deadline. The Dec 16 trade-off — first
+  // PARIS chat after idle fails or times out while the cold 7B CPU
+  // model loads (minutes) — proved to be the mechanism killing repair
+  // prepares and the private-inference surface: readiness probes hung
+  // the full 55s against a cold or still-loading fleet and the repair
+  // gate read busy/cold as dead (Dec 25, 2026: repairs 016a94ce and
+  // 06d79803 killed by OWNED_MODEL_TEMPORARILY_UNAVAILABLE timeouts;
+  // readiness ledger shows 55,002ms failed probes against 64-88ms
+  // successes on a warm fleet). The owner ordered the endpoint made to
+  // answer within deadline and cold starts eliminated, accepting the
+  // ~$158/mo reservation the Dec 16 order had stopped. Do not scale
+  // back to zero without a new owner order; reduce-model-idle.mjs is
+  // retired (its CLI refuses) and the cost-controls workflow no longer
+  // invokes it.
   // Owner resize (2026-11-27, Elizabeth: "make it big and fix it"): 4 CPU /
   // 8 GiB / concurrency 1 serialized every parallel platform call behind a
   // single 47-132s generation. The worker now runs two parallel 8192-token
@@ -41,7 +48,7 @@ export function privateCpuDeploymentArguments(digest) {
   return ['run','deploy',CPU_SERVICE,'--project',PROJECT,'--region',CPU_REGION,
     '--image',`us-central1-docker.pkg.dev/${PROJECT}/elevate/owned-cpu-llm@${digest}`,
     '--service-account',MODEL_IDENTITY,'--port','8080','--cpu',CPU_CAPACITY.cpu,'--memory',CPU_CAPACITY.memory,
-    '--min','0','--min-instances','0','--max-instances',String(CPU_CAPACITY.maxInstances),'--concurrency','2','--timeout','300s','--cpu-boost','--no-cpu-throttling',
+    '--min','1','--min-instances','1','--max-instances',String(CPU_CAPACITY.maxInstances),'--concurrency','2','--timeout','300s','--cpu-boost','--no-cpu-throttling',
     '--update-env-vars='+Object.entries(CPU_CACHE_ENV).map(([key,value])=>key+'='+value).join(','),
     '--startup-probe','httpGet.path=/health,httpGet.port=8080,periodSeconds=10,timeoutSeconds=5,failureThreshold=24',
     '--set-secrets',`LLM_WORKER_SECRET=${SECRET}:latest`,'--quiet'];

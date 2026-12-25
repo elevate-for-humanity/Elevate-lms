@@ -84,6 +84,60 @@ it.each([
  expect(h.row.status).toBe('blocked');
  expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
 });
+it('does not stale a run continuing its own claimed repair when admission stamped dispatched_at after the run was created',async()=>{
+ const engine=await import('@/lib/devstudio/paris-code-engineer');
+ const stage=vi.spyOn(engine,'stageParisCodeRepair');
+ // Owner-directed admission: the run was created first, the row's
+ // dispatched_at was stamped minutes later when this run's first
+ // prepare call landed, and the claim bound the row to this run.
+ // A follow-up call from the same run must be recognized by the
+ // claim binding, not misread as a superseded run.
+ h.row={id:'repair',actor_id:'owner',goal:'Repair current source',status:'patching',
+  workflow_run_id:7,attempt_count:1,ledger_revision:3,candidate:null,attempt_history:[],
+  dispatched_at:new Date().toISOString(),worker_lease_until:new Date(Date.now()+3600_000).toISOString()};
+ vi.mocked(fetch).mockResolvedValueOnce(Response.json({path:'.github/workflows/paris-code-repair.yml',event:'workflow_dispatch',head_branch:'main',status:'in_progress',run_attempt:1,display_title:'PARIS repair repair',created_at:new Date(Date.now()-600_000).toISOString()}));
+ stage.mockImplementationOnce(async()=>Response.json({pending:true,turn:2},{status:202}) as Awaited<ReturnType<typeof engine.stageParisCodeRepair>>);
+ try {
+  await expect(prepareParisRepair('repair',7)).resolves.toEqual({pending:true,provider:'internal',turn:2});
+ } finally {stage.mockRestore();}
+});
+it('still stales a run superseded by a newer dispatch it does not own',async()=>{
+ // The row is claimed by a different run and its dispatch stamp is
+ // newer than this run's creation: the guard keeps firing.
+ h.row={id:'repair',actor_id:'owner',goal:'Repair current source',status:'patching',
+  workflow_run_id:8,attempt_count:1,ledger_revision:3,candidate:null,attempt_history:[],
+  dispatched_at:new Date().toISOString(),worker_lease_until:new Date(Date.now()+3600_000).toISOString()};
+ vi.mocked(fetch).mockResolvedValueOnce(Response.json({path:'.github/workflows/paris-code-repair.yml',event:'workflow_dispatch',head_branch:'main',status:'in_progress',run_attempt:1,display_title:'PARIS repair repair',created_at:new Date(Date.now()-600_000).toISOString()}));
+ await expect(prepareParisRepair('repair',7)).rejects.toThrow('PARIS_STALE_RUN');
+});
+it('defers instead of failing when the staging probe finds the owned model temporarily unavailable',async()=>{
+ const engine=await import('@/lib/devstudio/paris-code-engineer');
+ const stage=vi.spyOn(engine,'stageParisCodeRepair');
+ h.row={id:'repair',actor_id:'owner',goal:'Repair current source',status:'patching',
+  workflow_run_id:7,attempt_count:1,ledger_revision:3,candidate:null,attempt_history:[],
+  dispatched_at:new Date(Date.now()-60_000).toISOString(),worker_lease_until:new Date(Date.now()+3600_000).toISOString()};
+ vi.mocked(fetch).mockResolvedValueOnce(Response.json({path:'.github/workflows/paris-code-repair.yml',event:'workflow_dispatch',head_branch:'main',status:'in_progress',run_attempt:1,display_title:'PARIS repair repair',created_at:new Date().toISOString()}));
+ stage.mockImplementationOnce(async()=>new Response(JSON.stringify({error:'OWNED_MODEL_TEMPORARILY_UNAVAILABLE:request_failed'}),{status:503}) as Awaited<ReturnType<typeof engine.stageParisCodeRepair>>);
+ try {
+  await expect(prepareParisRepair('repair',7)).rejects.toThrow('PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE');
+  // Busy is not dead: no failure was recorded and the row was not blocked.
+  expect(h.row.status).toBe('patching');
+  expect(h.updates.some((u:any)=>u?.status==='blocked')).toBe(false);
+ } finally {stage.mockRestore();}
+});
+it('still fails loudly when the owned model is not ready for a non-transient reason',async()=>{
+ const engine=await import('@/lib/devstudio/paris-code-engineer');
+ const stage=vi.spyOn(engine,'stageParisCodeRepair');
+ h.row={id:'repair',actor_id:'owner',goal:'Repair current source',status:'patching',
+  workflow_run_id:7,attempt_count:1,ledger_revision:3,candidate:null,attempt_history:[],
+  dispatched_at:new Date(Date.now()-60_000).toISOString(),worker_lease_until:new Date(Date.now()+3600_000).toISOString()};
+ vi.mocked(fetch).mockResolvedValueOnce(Response.json({path:'.github/workflows/paris-code-repair.yml',event:'workflow_dispatch',head_branch:'main',status:'in_progress',run_attempt:1,display_title:'PARIS repair repair',created_at:new Date().toISOString()}));
+ stage.mockImplementationOnce(async()=>new Response(JSON.stringify({error:'OWNED_MODEL_NOT_READY:authentication_failed'}),{status:503}) as Awaited<ReturnType<typeof engine.stageParisCodeRepair>>);
+ try {
+  await expect(prepareParisRepair('repair',7)).rejects.toThrow('PARIS_PATCH_FAILED: OWNED_MODEL_NOT_READY:authentication_failed');
+  expect(h.row.status).toBe('blocked');
+ } finally {stage.mockRestore();}
+});
 it('never publishes a failed independent validation',async()=>{
  h.validation='failure';await expect(publishParisRepair('repair',7)).rejects.toThrow('INDEPENDENT_REPAIR_VALIDATION_REQUIRED');
  expect(h.updates).toHaveLength(0);expect(vi.mocked(fetch).mock.calls.some(([,o])=>o?.method==='PATCH')).toBe(false);

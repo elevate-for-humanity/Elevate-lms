@@ -28,6 +28,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     keywords: page?.seo?.keywords?.length ? page.seo.keywords : config.seo?.keywords,
     robots: { index: true, follow: true },
+    // Each tenant surface installs as its own app (defect D-9): the
+    // tenant-scoped manifest route builds the manifest from this site's
+    // own name, colors, and icons instead of the platform's.
+    manifest: '/tenant.webmanifest',
     openGraph: { title, description, type: 'website', images: heroImage ? [{ url: heroImage }] : undefined },
     // Tenant pages must never inherit the platform root layout's default
     // share image. Use this site's own hero image, or no image at all.

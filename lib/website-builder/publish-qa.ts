@@ -265,18 +265,20 @@ export function validatePublishQuality(config: TenantSiteConfig, context: Publis
       });
     }
   }
-  // Generated sites are held to a photographed page standard: the generator
-  // may not ship text-only pages. (Hand-authored premium sites keep their
-  // own composition; the ownership and design rules below still bind them.)
+  // Generated sites are held to a photographed standard: the generator may
+  // not ship a site that is picture-less across most of its pages (the
+  // Dec 25 site had imagery on one page of three). A deliberate text-first
+  // page or two (a program index, a chooser page) is an editorial choice;
+  // a broadly bare site is not. (Hand-authored premium sites keep their own
+  // composition; the ownership and design rules below still bind them.)
   if (text(config.meta?.generatedBy)) {
-    for (const page of visiblePages) {
-      if (TEXT_FIRST_PAGE.test(page.slug)) continue;
-      if (renderedOn(page).length === 0) {
-        issues.push({
-          severity: 'error', code: 'premium_page_without_image', page: page.slug,
-          message: 'This page has no photograph. Every page of a generated premium site carries real imagery — add a photo for this page before publishing.',
-        });
-      }
+    const counted = visiblePages.filter((page) => !TEXT_FIRST_PAGE.test(page.slug));
+    const bare = counted.filter((page) => renderedOn(page).length === 0);
+    if (bare.length > 0 && (counted.length - bare.length) * 2 < counted.length) {
+      issues.push({
+        severity: 'error', code: 'premium_pages_without_images',
+        message: `Most of this site’s pages have no photograph (${bare.map((page) => page.slug).join(', ')}). A generated premium site is photographed throughout — add real imagery for these pages before publishing.`,
+      });
     }
   }
   for (const page of config.pages || []) {
@@ -514,10 +516,16 @@ export async function validatePublishDimensions(
         message: `This photo is ${size.width}×${size.height} (portrait/square) but it is placed as a full-width backdrop, where it will stretch and crop badly. Use a landscape photo for the backdrop.`,
       });
     }
-    if ((ref.placement === 'hero' || ref.placement === 'split') && aspect < 0.8) {
+    // A declared imageFit is the author choosing the frame treatment (the
+    // designed portrait-hero pattern), and a person portrait in a wide
+    // frame is already blocked by the brief rule in validatePublishQuality.
+    // What remains a defect here is an extreme portrait (taller than 3:2)
+    // dropped into a wide frame with no treatment declared at all.
+    const fitDeclared = typeof section?.settings?.imageFit === 'string' && text(section.settings.imageFit) !== '';
+    if ((ref.placement === 'hero' || ref.placement === 'split') && !fitDeclared && aspect < 0.65) {
       issues.push({
         severity: 'error', code: 'image_orientation_mismatch', ...where,
-        message: `This photo is ${size.width}×${size.height} (portrait) but its frame is wide, so it will render oversized and cropped. Use a landscape photo, or a portrait frame for this picture.`,
+        message: `This photo is ${size.width}×${size.height} (extreme portrait) but its frame is wide and no image fit is declared, so it will render oversized and cropped. Use a landscape photo, or declare the portrait treatment for this frame.`,
       });
     }
     if ((ref.placement === 'hero' || ref.placement === 'image') && size.width < 800) {

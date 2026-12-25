@@ -130,11 +130,19 @@ describe('validatePublishQuality — the Dec 25 Paul defects, reproduced', () =>
   it('blocks the missing hero image (the Salon Saloon share-image fallback)', () => {
     expect(codes(paulConfig())).toContain('premium_missing_hero_image');
   });
-  it('blocks the picture-less generated pages', () => {
+  it('blocks the broadly picture-less generated site, naming the bare pages', () => {
     // /about has no image at all; /services' only "image" sits in a gallery
-    // section's content, which the renderer never displays.
-    const issues = validatePublishQuality(paulConfig(), CTX).filter((issue) => issue.code === 'premium_page_without_image');
-    expect(issues.map((issue) => issue.page)).toEqual(['/about', '/services']);
+    // section's content, which the renderer never displays. Only the home
+    // page carries a rendered photo, so most of the site is bare.
+    const issues = validatePublishQuality(paulConfig(), CTX).filter((issue) => issue.code === 'premium_pages_without_images');
+    expect(issues).toHaveLength(1);
+    expect(issues[0].message).toContain('/about');
+    expect(issues[0].message).toContain('/services');
+  });
+  it('allows a deliberate text-first page when most pages are photographed', () => {
+    const config = cleanConfig();
+    config.pages!.push(page('/recruiting', [hero(), cta()]));
+    expect(codes(config)).not.toContain('premium_pages_without_images');
   });
   it('blocks galleries that render as empty grids', () => {
     const issues = validatePublishQuality(paulConfig(), CTX).filter((issue) => issue.code === 'gallery_without_images');
@@ -272,6 +280,16 @@ describe('validatePublishDimensions', () => {
     expect(small.map((issue) => issue.code)).toContain('image_too_small_for_frame');
     const good = await validatePublishDimensions(cleanConfig(), probeReturning({ width: 1600, height: 1000, format: 'jpeg' }));
     expect(good).toEqual([]);
+  });
+  it('blocks an extreme portrait in a wide frame with no declared fit, and respects a declared portrait treatment', async () => {
+    const byUrl = (portraitFor: string) => async (url: string) =>
+      url.includes(portraitFor) ? { width: 600, height: 1200, format: 'jpeg' } : { width: 1600, height: 1000, format: 'jpeg' };
+    const undeclared = await validatePublishDimensions(cleanConfig(), byUrl('a.jpg'));
+    expect(undeclared.map((issue) => issue.code)).toContain('image_orientation_mismatch');
+    const declared = cleanConfig();
+    declared.pages![0].sections[0].settings = { layout: 'split', imageFit: 'cover' };
+    const treated = await validatePublishDimensions(declared, byUrl('a.jpg'));
+    expect(treated.map((issue) => issue.code)).not.toContain('image_orientation_mismatch');
   });
   it('names an unreadable image instead of waving it through', async () => {
     const issues = await validatePublishDimensions(cleanConfig(), probeReturning(null));

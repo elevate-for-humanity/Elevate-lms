@@ -1,0 +1,210 @@
+name: Build runner image v4
+
+# Build elevate-runner-jit-v4 (v3 + the run.sh --jitconfig command fix),
+# repoint instance template elevate-runner-jit at it, and prove the lane:
+# dispatch jit-probe.yml and watch the waker-created VM register and take
+# the job. All GCP work runs as the deploy SA via WIF (no actAs on any
+# other SA: the builder boots with --no-service-account). The builder
+# needs no external address and no network — the derivation only
+# rewrites two files on the v3 disk. Build definition: infra/runner-image/.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  actions: write
+
+concurrency:
+  group: build-runner-image
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    environment: production
+    env:
+      PROJECT: elegant-racer-299721
+      ZONE: us-central1-a
+      TEMPLATE: elevate-runner-jit
+      OLD_IMAGE: elevate-runner-jit-v3
+      NEW_IMAGE: elevate-runner-jit-v4
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+
+      - name: Record the template as it stands
+        run: |
+          gcloud compute instance-templates describe "$TEMPLATE" \
+            --format='value(properties.disks[0].initializeParams.sourceImage)'
+          echo "template machine: $(gcloud compute instance-templates describe "$TEMPLATE" --format='value(properties.machineType)')"
+
+      - name: Create the builder VM from the v3 image
+        id: builder
+        run: |
+          VM="jit-imgbuild-${GITHUB_RUN_ID: -6}"
+          echo "vm=$VM" >> "$GITHUB_OUTPUT"
+          gcloud compute instances create "$VM" \
+            --zone="$ZONE" \
+            --image="$OLD_IMAGE" \
+            --image-project="$PROJECT" \
+            --machine-type=e2-small \
+            --no-service-account --no-scopes --no-address \
+            --metadata-from-file startup-script=infra/runner-image/derive-v4.sh
+          echo "builder $VM created"
+
+      - name: Wait for DERIVE_V4_DONE on the serial console
+        run: |
+          VM="${{ steps.builder.outputs.vm }}"
+          FOUND=false
+          for i in $(seq 1 14); do
+            sleep 40
+            gcloud compute instances get-serial-port-output "$VM" \
+              --zone="$ZONE" --port=1 > "$RUNNER_TEMP/serial.txt" 2>/dev/null || true
+            if grep -qa 'DERIVE_V4_DONE' "$RUNNER_TEMP/serial.txt" 2>/dev/null; then
+              FOUND=true; break
+            fi
+            echo "serial poll $i: not done yet"
+          done
+          grep -a 'DERIVE_V4' "$RUNNER_TEMP/serial.txt" || true
+          [ "$FOUND" = "true" ] || { echo "DERIVE DID NOT COMPLETE"; tail -n 60 "$RUNNER_TEMP/serial.txt"; exit 1; }
+
+      - name: Stop the builder and create image v4
+        run: |
+          VM="${{ steps.builder.outputs.vm }}"
+          gcloud compute instances stop "$VM" --zone="$ZONE" --quiet
+          for i in $(seq 1 20); do
+            ST=$(gcloud compute instances describe "$VM" --zone="$ZONE" --format='value(status)')
+            [ "$ST" = "TERMINATED" ] && break
+            sleep 15
+          done
+          echo "builder status: $ST"
+          if gcloud compute images describe "$NEW_IMAGE" >/dev/null 2>&1; then
+            echo "image $NEW_IMAGE already exists — deleting for a clean rebuild"
+            gcloud compute images delete "$NEW_IMAGE" --quiet
+          fi
+          gcloud compute images create "$NEW_IMAGE" \
+            --source-disk="$VM" \
+            --source-disk-zone="$ZONE" \
+            --family=runner-jit \
+            --description="JIT runner image v4: v3 with the JIT invocation fixed to run.sh --jitconfig (was config.sh --jitconfig, which drops into the interactive prompt and never registers). Build: infra/runner-image/."
+          gcloud compute images describe "$NEW_IMAGE" \
+            --format='value(name,status,diskSizeGb)'
+
+      - name: Repoint the template at v4 (exact property replication)
+        run: |
+          TOKEN=$(gcloud auth print-access-token)
+          API="https://compute.googleapis.com/compute/v1/projects/$PROJECT/global"
+          curl -s -H "Authorization: Bearer $TOKEN" \
+            "$API/instanceTemplates/$TEMPLATE" > "$RUNNER_TEMP/template.json"
+          python3 - "$RUNNER_TEMP/template.json" "$RUNNER_TEMP/template-new.json" <<'PYEOF'
+          import json, sys
+          doc = json.load(open(sys.argv[1]))
+          props = doc["properties"]
+          img = props["disks"][0]["initializeParams"]["sourceImage"]
+          print("old sourceImage:", img)
+          props["disks"][0]["initializeParams"]["sourceImage"] = \
+              "projects/elegant-racer-299721/global/images/elevate-runner-jit-v4"
+          body = {"name": doc["name"], "properties": props}
+          if doc.get("description"):
+              body["description"] = doc["description"]
+          json.dump(body, open(sys.argv[2], "w"))
+          print("new sourceImage:", props["disks"][0]["initializeParams"]["sourceImage"])
+          PYEOF
+          wait_op() {
+            local OP="$1"
+            for i in $(seq 1 40); do
+              ST=$(curl -s -H "Authorization: Bearer $TOKEN" "$API/operations/$OP" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("status","")); print(json.dumps(d.get("error",{})))' )
+              echo "op $OP: $(echo "$ST" | head -1)"
+              if [ "$(echo "$ST" | head -1)" = "DONE" ]; then
+                echo "$ST" | tail -1 | grep -q '"errors"' && { echo "OP ERROR: $ST"; return 1; } || return 0
+              fi
+              sleep 10
+            done
+            echo "OP TIMEOUT $OP"; return 1
+          }
+          OP=$(curl -s -X DELETE -H "Authorization: Bearer $TOKEN" \
+            "$API/instanceTemplates/$TEMPLATE" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("name",""))')
+          echo "delete op: $OP"
+          wait_op "$OP"
+          OP=$(curl -s -X POST -H "Authorization: Bearer $TOKEN" \
+            -H 'Content-Type: application/json' \
+            -d @"$RUNNER_TEMP/template-new.json" \
+            "$API/instanceTemplates" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("name",""))')
+          echo "insert op: $OP"
+          wait_op "$OP"
+          gcloud compute instance-templates describe "$TEMPLATE" \
+            --format='value(properties.disks[0].initializeParams.sourceImage)'
+
+      - name: Proof — dispatch jit-probe and watch the waker path take it
+        id: proof
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run jit-probe.yml --ref main
+          sleep 20
+          RUN_ID=$(gh run list --workflow=jit-probe.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "probe run: $RUN_ID"
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          VERDICT="TIMEOUT"
+          JOB_ID=""
+          for i in $(seq 1 18); do
+            sleep 45
+            JSON=$(gh run view "$RUN_ID" --json status,conclusion,jobs 2>/dev/null || echo '{}')
+            STATUS=$(echo "$JSON" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("status",""))' 2>/dev/null || echo "")
+            JOB_ID=$(echo "$JSON" | python3 -c 'import json,sys; d=json.load(sys.stdin); js=d.get("jobs") or []; print(js[0].get("databaseId","") if js else "")' 2>/dev/null || echo "")
+            echo "poll $i: run status=$STATUS job=$JOB_ID"
+            if [ -n "$JOB_ID" ]; then
+              gcloud compute instances list \
+                --filter="name=jit-critical-$JOB_ID" \
+                --format='value(name,status,networkInterfaces[0].accessConfigs[0].natIP)' 2>/dev/null || true
+            fi
+            if [ "$STATUS" = "completed" ]; then
+              CONC=$(echo "$JSON" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("conclusion",""))')
+              VERDICT="COMPLETED:$CONC"
+              break
+            fi
+          done
+          echo "job_id=$JOB_ID" >> "$GITHUB_OUTPUT"
+          echo "PROOF_VERDICT=$VERDICT"
+          if [ -n "$JOB_ID" ]; then
+            VM="jit-critical-$JOB_ID"
+            if gcloud compute instances describe "$VM" --zone="$ZONE" >/dev/null 2>&1; then
+              echo "=== proof VM serial (jit lines) ==="
+              gcloud compute instances get-serial-port-output "$VM" \
+                --zone="$ZONE" --port=1 2>/dev/null | grep -a -i 'JIT BOOT\|JITCONFIG\|jit-runner' | head -10 || true
+            else
+              echo "proof VM $VM not present (waker may have deleted it after completion)"
+            fi
+          fi
+          if [ "${VERDICT#COMPLETED}" != "$VERDICT" ]; then
+            echo "=== probe job log (runner line) ==="
+            gh run view "$RUN_ID" --log 2>/dev/null | grep -a 'runner:' | head -3 || true
+          fi
+          [ "${VERDICT}" = "COMPLETED:success" ]
+
+      - name: Cleanup — delete the builder VM; delete the proof VM if its job is done
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VM="${{ steps.builder.outputs.vm }}"
+          [ -n "$VM" ] && gcloud compute instances delete "$VM" --zone="$ZONE" --quiet 2>&1 || true
+          JOB_ID="${{ steps.proof.outputs.job_id }}"
+          if [ -n "$JOB_ID" ]; then
+            PVM="jit-critical-$JOB_ID"
+            if gcloud compute instances describe "$PVM" --zone="$ZONE" >/dev/null 2>&1; then
+              echo "proof VM $PVM still present — the waker deletes it on the job-completed webhook; leaving it to that path"
+            fi
+          fi
+          echo "cleanup done"

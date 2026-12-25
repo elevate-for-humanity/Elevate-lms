@@ -21,11 +21,10 @@ export function isBarberProgramSlug(slug: string | null | undefined): boolean {
 }
 
 /**
- * SUPERSEDED — Elizabeth's order, Dec 23, 2026: theory time limits are OFF
- * for all students. Students do theory when they want; the only remaining
- * theory limit is the weekly cap (APPRENTICE_TIME_POLICY.weeklyTheoryMaxHours,
- * enforced in the theory session route and the heartbeat credit cap), which
- * this gate never controlled.
+ * SUPERSEDED — Elizabeth's orders, Dec 23–24, 2026: theory time limits are
+ * OFF for all students, and the weekly theory cap was removed entirely on
+ * Dec 24, 2026. Students do theory when they want, as much as they want; no
+ * theory limit remains in this gate or anywhere else in the theory path.
  *
  * The Dec 8, 2026 barber design (first 200 hours hands-on in the host shop,
  * theory opening only after 200 approved shop hours) no longer locks anyone.

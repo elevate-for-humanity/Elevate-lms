@@ -68,16 +68,43 @@ async function inspectLegacyGroup(api){
   if(status)throw safe('LEGACY_GROUP_HTTP_'+status[1]);
   throw safe('LEGACY_GROUP_READ_UNVERIFIED');
  }
- if(inventory?.kind!=='compute#instanceGroupsListInstances'||!Array.isArray(inventory.items))
-  throw safe('LEGACY_GROUP_RESPONSE_UNVERIFIED');
- if(inventory.nextPageToken||inventory.warning)throw safe('LEGACY_GROUP_INVENTORY_INCOMPLETE');
- const members=inventory.items;
- if(members.length!==1)throw safe('LEGACY_GROUP_UNVERIFIED');
+ // Google can omit items for an empty unmanaged group and return
+ // NO_RESULTS_ON_PAGE. Do not infer emptiness from a malformed response:
+ // corroborate the exact group resource and its explicit instance count.
+ if(inventory?.kind!=='compute#instanceGroupsListInstances')
+  throw safe('LEGACY_GROUP_RESPONSE_UNVERIFIED_KIND');
+ if(inventory.nextPageToken||
+    (inventory.warning&&inventory.warning.code!=='NO_RESULTS_ON_PAGE'))
+  throw safe('LEGACY_GROUP_INVENTORY_INCOMPLETE');
+ const omitted=inventory.items===undefined;
+ if(!omitted&&!Array.isArray(inventory.items))
+  throw safe('LEGACY_GROUP_RESPONSE_UNVERIFIED_ITEMS');
+ const members=omitted?[]:inventory.items;
+ if(inventory.warning&&members.length!==0)throw safe('LEGACY_GROUP_INVENTORY_INCOMPLETE');
+ if(members.length>1)throw safe('LEGACY_GROUP_UNVERIFIED');
+ let group;
+ try{group=await api('zones/'+zone+'/instanceGroups/'+oldGroup);}
+ catch(error){
+  const status=/^STUDIO_PUBLIC_ROUTE_COMPUTE_HTTP_(\d{3})$/.exec(error?.message||'');
+  if(status)throw safe('LEGACY_GROUP_METADATA_HTTP_'+status[1]);
+  throw safe('LEGACY_GROUP_METADATA_UNVERIFIED');
+ }
+ const groupPath='/zones/'+zone+'/instanceGroups/'+oldGroup;
+ if(group?.kind!=='compute#instanceGroup'||group.name!==oldGroup||
+    ![refRoot+groupPath,apiRoot+groupPath].includes(group.selfLink)||
+    ![refRoot+'/zones/'+zone,apiRoot+'/zones/'+zone].includes(group.zone)||
+    !/^\d+$/.test(group.id||'')||!Number.isInteger(group.size))
+  throw safe('LEGACY_GROUP_METADATA_UNVERIFIED');
+ if(group.size!==members.length)throw safe('LEGACY_GROUP_UNVERIFIED');
+ // An exactly identified empty legacy group is safe only because the old
+ // backend, stopped VM and preserved disk are independently verified.
+ if(members.length===0)return {id:group.id,size:0};
  const memberPath='/zones/'+zone+'/instances/'+vm;
  // Both Google Compute API origins are canonical; the full project, zone
  // and instance must match, never a suffix or an unqualified instance name.
  if(![refRoot+memberPath,apiRoot+memberPath].includes(members[0]?.instance))
   throw safe('LEGACY_GROUP_UNVERIFIED');
+ return {id:group.id,size:1};
 }
 
 function inspectBackend(backend,{serverless,scheme}={}){
@@ -185,7 +212,7 @@ export async function repairStudioPublicRoute({env=process.env,run=google,runGit
  };
  const readMap=()=>api(mapPath);
  let currentMap=await readMap(),route=inspectStudioHostRoute(currentMap);
- let previousVm,previousMatcher,scheme;
+ let previousVm,previousMatcher,scheme,previousGroup;
  const canonicalRevision=JSON.parse(run(['run','revisions','describe',serving.revision,
   '--region='+region,'--project='+project,'--format=json']));
  const secretRows=canonicalRevision.spec?.containers?.flatMap(c=>c.env??[]).filter(e=>e.name==='STUDIO_BROWSER_SECRET');
@@ -199,7 +226,7 @@ export async function repairStudioPublicRoute({env=process.env,run=google,runGit
 
  if(!route.migrated){
   previousVm=inspectStoppedVm(await api('zones/'+zone+'/instances/'+vm));
-  await inspectLegacyGroup(api);
+  previousGroup=await inspectLegacyGroup(api);
   const legacy=await api('global/backendServices/'+oldBackend);
   scheme=inspectBackend(legacy);
   const [proxies,rules]=await Promise.all([api('global/targetHttpsProxies'),api('global/forwardingRules')]);
@@ -227,7 +254,7 @@ export async function repairStudioPublicRoute({env=process.env,run=google,runGit
   await admit(env);
   if(!isDeepStrictEqual(readServingBrowser(command),serving))throw safe('SERVING_RUNTIME_CHANGED');
   if(!isDeepStrictEqual(inspectStoppedVm(await api('zones/'+zone+'/instances/'+vm)),previousVm))throw safe('LEGACY_VM_CHANGED');
-  await inspectLegacyGroup(api);
+  if(!isDeepStrictEqual(await inspectLegacyGroup(api),previousGroup))throw safe('LEGACY_GROUP_CHANGED');
   inspectBackend(await api('global/backendServices/'+oldBackend),{scheme});
   inspectNeg(await api(negPath));
   inspectBackend(await api(backendPath),{serverless:true,scheme});
@@ -273,7 +300,7 @@ export async function repairStudioPublicRoute({env=process.env,run=google,runGit
   if(previousMatcher&&!isDeepStrictEqual(finalMap.pathMatchers.filter(m=>m.name!==matcherName),currentMap.pathMatchers.filter(m=>m.name!==matcherName)))
    throw safe('CONCURRENT_MAP_CHANGE');
   if(previousVm&&!isDeepStrictEqual(inspectStoppedVm(await api('zones/'+zone+'/instances/'+vm)),previousVm))throw safe('LEGACY_VM_CHANGED');
-  if(previousVm)await inspectLegacyGroup(api);
+  if(previousVm&&!isDeepStrictEqual(await inspectLegacyGroup(api),previousGroup))throw safe('LEGACY_GROUP_CHANGED');
   inspectNeg(await api(negPath));
   inspectBackend(await api(backendPath),{serverless:true,scheme});
   return {...report,routeChanged:writeAttempted,writeAcknowledged:writeConfirmed,publicBrowserReady:true,

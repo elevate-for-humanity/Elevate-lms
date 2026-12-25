@@ -12,7 +12,8 @@ const sha='a'.repeat(40),approved='b'.repeat(40),digest='sha256:'+'c'.repeat(64)
 const revision='elevate-studio-browser-00099-zez';
 const image='us-central1-docker.pkg.dev/'+project+'/elevate/studio-browser@'+digest;
 const vmName='elevate-studio-browser-trial',mapPath='global/urlMaps/elevate-public-routes';
-const memberPath='zones/'+zone+'/instanceGroups/elevate-studio-browser-group/listInstances';
+const groupPath='zones/'+zone+'/instanceGroups/elevate-studio-browser-group';
+const memberPath=groupPath+'/listInstances';
 const oldBackend='global/backendServices/elevate-studio-browser-backend';
 const backendPath='global/backendServices/elevate-studio-browser-cloud-run-backend';
 const negPath='regions/'+region+'/networkEndpointGroups/elevate-studio-browser-cloud-run-neg';
@@ -40,6 +41,7 @@ function fixture(){
    {source:ref+'/zones/'+zone+'/disks/elevate-studio-browser-auth-trial',boot:false,autoDelete:false}]},
   old:{name:'elevate-studio-browser-backend',selfLink:ref+'/'+oldBackend,loadBalancingScheme:'EXTERNAL',protocol:'HTTP',
    backends:[{group:ref+'/zones/'+zone+'/instanceGroups/elevate-studio-browser-group'}],healthChecks:[ref+'/global/healthChecks/legacy']},
+  group:{kind:'compute#instanceGroup',name:'elevate-studio-browser-group',selfLink:ref+'/'+groupPath,zone:ref+'/zones/'+zone,id:'12345',size:1},
   neg:null,backend:null,health:ready(),scheme:'EXTERNAL',members:[{instance:ref+'/zones/'+zone+'/instances/'+vmName}],
   resource:{metadata:{name:'elevate-studio-browser'},status:{url:canonical,traffic:[{revisionName:revision,percent:100}]}},
   revision:{metadata:{name:revision,labels:{'serving.knative.dev/service':'elevate-studio-browser'}},
@@ -91,6 +93,7 @@ function fixture(){
    if(method==='GET'){
     if(path===mapPath){f.mapReads++;return Response.json(clone(f.map));}
     if(path==='zones/'+zone+'/instances/'+vmName)return Response.json(clone(f.vm));
+    if(path===groupPath)return f.groupHttpStatus?new Response('{}',{status:f.groupHttpStatus}):Response.json(clone(f.group));
     if(path===oldBackend)return Response.json(clone(f.old));
     if(path===negPath)return f.neg?Response.json(clone(f.neg)):new Response('{}',{status:404});
     if(path===backendPath)return f.backend?Response.json(clone(f.backend)):new Response('{}',{status:404});
@@ -189,7 +192,12 @@ for(const [title,change,error] of [
  ['extra legacy backend',f=>{f.old.backends.push(clone(f.old.backends[0]));},/BACKEND_POLICY_REQUIRES_REVIEW/],
  ['extra legacy VM member',f=>{f.members.push({instance:ref+'/zones/'+zone+'/instances/another-live-vm'});},/LEGACY_GROUP_UNVERIFIED/],
  ['wrong legacy VM member',f=>{f.members[0].instance=ref+'/zones/'+zone+'/instances/another-live-vm';},/LEGACY_GROUP_UNVERIFIED/],
- ['empty legacy group',f=>{f.members=[];},/LEGACY_GROUP_UNVERIFIED/],
+ ['empty inventory conflicting with positive group size',f=>{f.members=[];},/LEGACY_GROUP_UNVERIFIED/],
+ ['missing inventory conflicting with positive group size',f=>{f.memberInventoryDelta={items:undefined};},/LEGACY_GROUP_UNVERIFIED/],
+ ['wrong group identity',f=>{f.group.selfLink=ref+'/zones/'+zone+'/instanceGroups/foreign-group';},/LEGACY_GROUP_METADATA_UNVERIFIED/],
+ ['missing group size cannot prove emptiness',f=>{f.members=[];delete f.group.size;},/LEGACY_GROUP_METADATA_UNVERIFIED/],
+ ['unavailable group metadata',f=>{f.groupHttpStatus=403;},/LEGACY_GROUP_METADATA_HTTP_403/],
+ ['no-results warning with members',f=>{f.memberInventoryDelta={warning:{code:'NO_RESULTS_ON_PAGE'}};},/LEGACY_GROUP_INVENTORY_INCOMPLETE/],
  ['lookalike member URL',f=>{f.members[0].instance='https://other.example'+ref.slice('https://www.googleapis.com'.length)+'/zones/'+zone+'/instances/'+vmName;},/LEGACY_GROUP_UNVERIFIED/],
  ['page token',f=>{f.memberInventoryDelta={nextPageToken:'more-members'};},/LEGACY_GROUP_INVENTORY_INCOMPLETE/],
  ['partial warning',f=>{f.memberInventoryDelta={warning:{code:'PARTIAL_SUCCESS'}};},/LEGACY_GROUP_INVENTORY_INCOMPLETE/],
@@ -292,4 +300,20 @@ test('accepts the exact Compute API origin for the one verified stopped legacy V
  const reads=f.events.filter(e=>e.url===api+memberPath);
  assert.equal(reads.length,3);assert.ok(reads.every(e=>e.method==='POST'));
  assert.ok(!f.commands.some(c=>c[1]==='compute'));
+});
+
+
+test('a confirmed empty exact legacy group can route to the preserved healthy Cloud Run browser',async()=>{
+ for(const inventory of [{items:[]},{items:undefined,warning:{code:'NO_RESULTS_ON_PAGE'}}]){
+  const g=fixture();g.members=[];g.group.size=0;g.memberInventoryDelta=inventory;
+  const result=await repairStudioPublicRoute(g.options);
+  assert.equal(result.publicBrowserReady,true);assert.equal(result.runtimeReplaced,false);
+  assert.equal(g.writes.filter(x=>x.method==='PATCH').length,1);
+  assert.equal(g.map.pathMatchers[1].defaultService,ref+'/'+backendPath);
+ }
+});
+test('group replacement during route preparation stops before patch',async()=>{
+ const f=fixture();let reads=0;f.beforeApi=({path,method})=>{if(path===groupPath&&method==='GET'&&++reads===2)f.group.id='54321';};
+ await assert.rejects(repairStudioPublicRoute(f.options),/LEGACY_GROUP_CHANGED/);
+ assert.equal(f.writes.filter(x=>x.method==='PATCH').length,0);
 });

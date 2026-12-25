@@ -1,13 +1,15 @@
 name: Probe runner from inside
 
-# Boot ONE VM from the production JIT template exactly as the waker boots
-# them (a real, freshly minted JIT config in the `jitconfig` metadata key)
-# plus a diagnostic startup script, then dump the baked runner service's
-# definition, journal, agent _diag logs, the jitconfig metadata SHAPE
-# (length / decodability / JSON keys only - the value is never printed),
-# and egress checks to the serial console between DIAG_BEGIN / DIAG_END.
-# The probe VM is always deleted. Built to answer one question: why does
-# jit-runner.service exit cleanly in ~106s without the agent registering?
+# Inside-view diagnosis of the JIT runner lane, quota-free edition: pick
+# a live waker-created JIT VM (real waker metadata, real jitconfig),
+# attach a diagnostic startup script with add-metadata (every existing
+# metadata item preserved), reset the VM, and dump the baked runner
+# service's definition, journal, agent _diag logs, the jitconfig metadata
+# SHAPE (length / decodability / JSON keys only - the value is never
+# printed), and egress checks to the serial console between DIAG_BEGIN /
+# DIAG_END. The diagnostic key is removed afterwards; the VM is left as
+# found. Answers one question: why does jit-runner.service exit cleanly
+# in ~106s without the agent registering?
 
 on:
   workflow_dispatch:
@@ -34,53 +36,6 @@ jobs:
           service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@v3
         with: {skip_install: true}
-
-      - name: Mint a real JIT config for the probe (value never printed)
-        id: mint
-        run: |
-          set -u
-          MINTED=false
-          KEY="$RUNNER_TEMP/app-key.pem"
-          JITFILE="$RUNNER_TEMP/jitconfig.txt"
-          if gcloud secrets versions access latest \
-               --secret=paris-github-app-private-key \
-               --project=elegant-racer-299721 \
-               --format='get(payload.data)' 2>/dev/null \
-             | base64 -d > "$KEY" && grep -q 'PRIVATE KEY' "$KEY"; then
-            chmod 600 "$KEY"
-            b64u() { base64 -w0 | tr '+/' '-_' | tr -d '='; }
-            HEADER=$(printf '%s' '{"alg":"RS256","typ":"JWT"}' | b64u)
-            NOW=$(date +%s)
-            CLAIMS=$(printf '{"iat":%s,"exp":%s,"iss":"5477907"}' \
-              "$((NOW-60))" "$((NOW+540))" | b64u)
-            SIGNING="$HEADER.$CLAIMS"
-            SIG=$(printf '%s' "$SIGNING" \
-              | openssl dgst -sha256 -sign "$KEY" | b64u || true)
-            JWT="$SIGNING.$SIG"
-            TOKEN=$(curl -s -X POST \
-              -H "Authorization: Bearer $JWT" \
-              -H "Accept: application/vnd.github+json" \
-              https://api.github.com/app/installations/178075626/access_tokens \
-              -d '{"repositories":["Elevate-lms"],"permissions":{"administration":"write","metadata":"read"}}' \
-              | jq -r '.token // empty' || true)
-            if [ -n "$TOKEN" ]; then
-              curl -s -X POST \
-                -H "Authorization: Bearer $TOKEN" \
-                -H "Accept: application/vnd.github+json" \
-                https://api.github.com/repos/elevate-for-humanity/Elevate-lms/actions/runners/generate-jitconfig \
-                -d '{"name":"jit-probe-inside","runner_group_id":1,"labels":["self-hosted","Linux","X64","elevate-probe"],"work_folder":"_work"}' \
-                | jq -r '.encoded_jit_config // empty' > "$JITFILE" || true
-              if [ -s "$JITFILE" ]; then
-                echo "jitconfig minted; encoded length: $(wc -c < "$JITFILE")"
-                MINTED=true
-              fi
-            fi
-            echo "mint step done (minted=$MINTED)"
-          else
-            echo "App key NOT readable by elevate-github-deploy@; probe boots WITHOUT a jitconfig (fallback evidence)."
-          fi
-          rm -f "$KEY"
-          echo "minted=$MINTED" >> "$GITHUB_OUTPUT"
 
       - name: Write the diagnostic startup script
         run: |
@@ -167,24 +122,64 @@ jobs:
           DIAG_EOF
           wc -l "$RUNNER_TEMP/diag.sh"
 
-      - name: Create the probe VM from the production template
+      - name: Select a live waker VM as the probe target
+        id: target
         run: |
-          META="startup-script=$RUNNER_TEMP/diag.sh"
-          if [ "${{ steps.mint.outputs.minted }}" = "true" ]; then
-            META="$META,jitconfig=$RUNNER_TEMP/jitconfig.txt"
+          # Newest RUNNING jit-* VM aged 2-13 minutes: its first boot has
+          # already played out, and it sits inside the waker's own
+          # 15-minute zombie-reclaim window, so nothing else will touch
+          # it while we look. Names and timestamps only - no metadata.
+          gcloud compute instances list \
+            --filter='name~^jit- AND status=RUNNING AND zone:us-central1-a' \
+            --format='value(name,creationTimestamp)' \
+            --sort-by='~creationTimestamp' > "$RUNNER_TEMP/candidates.txt" || true
+          python3 - "$RUNNER_TEMP/candidates.txt" <<'PYEOF'
+          import sys
+          from datetime import datetime, timezone
+          now = datetime.now(timezone.utc)
+          chosen = ""
+          for line in open(sys.argv[1]):
+              parts = line.split()
+              if len(parts) != 2:
+                  continue
+              name, created = parts
+              try:
+                  born = datetime.fromisoformat(created.replace("Z", "+00:00"))
+              except ValueError:
+                  continue
+              age = (now - born).total_seconds() / 60.0
+              print(f"candidate {name} age_min={age:.1f}")
+              if not chosen and 2.0 <= age <= 13.0:
+                  chosen = name
+          with open("/tmp/chosen-vm.txt", "w") as fh:
+              fh.write(chosen)
+          print("chosen:", chosen or "NONE")
+          PYEOF
+          CHOSEN=$(cat /tmp/chosen-vm.txt)
+          if [ -z "$CHOSEN" ]; then
+            echo "No in-window waker VM available for the reset probe."
+            exit 1
           fi
-          gcloud compute instances create jit-probe-inside \
+          echo "vm=$CHOSEN" >> "$GITHUB_OUTPUT"
+          echo "probe target: $CHOSEN"
+
+      - name: Attach the diagnostic and reset the target VM
+        run: |
+          VM="${{ steps.target.outputs.vm }}"
+          gcloud compute instances add-metadata "$VM" \
             --zone=us-central1-a \
-            --source-instance-template=elevate-runner-jit \
-            --metadata-from-file "$META" \
-            --format='value(name,status,creationTimestamp)'
+            --metadata-from-file startup-script="$RUNNER_TEMP/diag.sh"
+          echo "diagnostic attached to $VM; resetting"
+          gcloud compute instances reset "$VM" --zone=us-central1-a
+          echo "reset issued for $VM"
 
       - name: Wait for the dump and print it
         run: |
+          VM="${{ steps.target.outputs.vm }}"
           FOUND=false
           for i in $(seq 1 12); do
             sleep 45
-            gcloud compute instances get-serial-port-output jit-probe-inside \
+            gcloud compute instances get-serial-port-output "$VM" \
               --zone=us-central1-a --port=1 > "$RUNNER_TEMP/serial.txt" 2>/dev/null || true
             if grep -qa 'DIAG_END' "$RUNNER_TEMP/serial.txt" 2>/dev/null; then
               FOUND=true
@@ -200,49 +195,13 @@ jobs:
             tail -n 80 "$RUNNER_TEMP/serial.txt" || true
           fi
 
-      - name: Always delete the probe VM and its registration
+      - name: Always remove the diagnostic from the target VM
         if: always()
         run: |
-          gcloud compute instances delete jit-probe-inside \
-            --zone=us-central1-a --quiet 2>&1 || echo "VM_DELETE_FAILED_OR_ABSENT"
-          if [ "${{ steps.mint.outputs.minted }}" = "true" ]; then
-            KEY="$RUNNER_TEMP/app-key2.pem"
-            if gcloud secrets versions access latest \
-                 --secret=paris-github-app-private-key \
-                 --project=elegant-racer-299721 \
-                 --format='get(payload.data)' 2>/dev/null \
-               | base64 -d > "$KEY" && grep -q 'PRIVATE KEY' "$KEY"; then
-              chmod 600 "$KEY"
-              b64u() { base64 -w0 | tr '+/' '-_' | tr -d '='; }
-              HEADER=$(printf '%s' '{"alg":"RS256","typ":"JWT"}' | b64u)
-              NOW=$(date +%s)
-              CLAIMS=$(printf '{"iat":%s,"exp":%s,"iss":"5477907"}' \
-                "$((NOW-60))" "$((NOW+540))" | b64u)
-              SIGNING="$HEADER.$CLAIMS"
-              SIG=$(printf '%s' "$SIGNING" \
-                | openssl dgst -sha256 -sign "$KEY" | b64u || true)
-              TOKEN=$(curl -s -X POST \
-                -H "Authorization: Bearer $SIGNING.$SIG" \
-                -H "Accept: application/vnd.github+json" \
-                https://api.github.com/app/installations/178075626/access_tokens \
-                -d '{"repositories":["Elevate-lms"],"permissions":{"administration":"write","metadata":"read"}}' \
-                | jq -r '.token // empty' || true)
-              if [ -n "$TOKEN" ]; then
-                for page in 1 2 3 4 5 6 7 8; do
-                  IDS=$(curl -s -H "Authorization: Bearer $TOKEN" \
-                    -H "Accept: application/vnd.github+json" \
-                    "https://api.github.com/repos/elevate-for-humanity/Elevate-lms/actions/runners?per_page=100&page=$page" \
-                    | jq -r '.runners[] | select(.name=="jit-probe-inside") | .id' || true)
-                  for id in $IDS; do
-                    curl -s -X DELETE -H "Authorization: Bearer $TOKEN" \
-                      -H "Accept: application/vnd.github+json" \
-                      "https://api.github.com/repos/elevate-for-humanity/Elevate-lms/actions/runners/$id" \
-                      > /dev/null || true
-                    echo "deleted probe registration id=$id"
-                  done
-                done
-              fi
-              rm -f "$KEY"
-            fi
+          VM="${{ steps.target.outputs.vm }}"
+          if [ -n "$VM" ]; then
+            gcloud compute instances remove-metadata "$VM" \
+              --zone=us-central1-a --keys=startup-script 2>&1 \
+              || echo "REMOVE_METADATA_FAILED"
           fi
           echo "cleanup done"

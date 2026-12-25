@@ -67,3 +67,32 @@ jobs:
             --zone=us-central1-a --format='json(name,size,zone)' 2>&1 || true
           gcloud compute instance-groups unmanaged list-instances elevate-studio-browser-group \
             --zone=us-central1-a --format='json(instance,status)' 2>&1 || true
+      - name: Diagnose the failed public health probe without changing infrastructure
+        run: |
+          set -uo pipefail
+          PROJECT=elegant-racer-299721
+          HOST=browser.elevateforhumanity.org
+          echo "=== Serverless backend and NEG readback ==="
+          gcloud compute backend-services describe elevate-studio-browser-cloud-run-backend --global --project="$PROJECT" --format='json(name,loadBalancingScheme,protocol,backends,logConfig)' || echo 'BACKEND_READ_UNAVAILABLE'
+          gcloud compute network-endpoint-groups describe elevate-studio-browser-cloud-run-neg --region=us-central1 --project="$PROJECT" --format='json(name,networkEndpointType,cloudRun,region)' || echo 'NEG_READ_UNAVAILABLE'
+          echo "=== Published DNS compared with the owned HTTPS frontend ==="
+          getent ahostsv4 "$HOST" | awk '{print $1}' | sort -u || echo 'DNS_READ_UNAVAILABLE'
+          python3 - <<'PY'
+          import json,subprocess
+          try:
+              def get(args):
+                  return json.loads(subprocess.check_output(['gcloud','compute',*args,'--global','--project=elegant-racer-299721','--format=json'], stderr=subprocess.DEVNULL, timeout=45))
+              owned={p['selfLink'] for p in get(['target-https-proxies','list']) if p.get('urlMap','').endswith('/global/urlMaps/elevate-public-routes')}
+              rows=[{k:r.get(k) for k in ('name','IPAddress','portRange','loadBalancingScheme')} for r in get(['forwarding-rules','list']) if r.get('target') in owned and r.get('portRange') in ('443','443-443')]
+              print(json.dumps({'ownedHttpsFrontends':rows}))
+          except Exception:
+              print('FRONTEND_READ_UNAVAILABLE')
+          PY
+          echo "=== The exact public /health HTTP result (no response body) ==="
+          curl --silent --show-error --max-time 20 --output /dev/null --write-out 'http=%{http_code}\n' "https://$HOST/health" || true
+          echo "=== Cloud Run ingress and exact runtime readiness ==="
+          gcloud run services describe elevate-studio-browser --region=us-central1 --project="$PROJECT" --format='json(metadata.annotations."run.googleapis.com/ingress",status.url,status.conditions,status.traffic)' || echo 'RUNTIME_READ_UNAVAILABLE'
+          echo "=== Public /health load-balancer failure classification only ==="
+          gcloud logging read '((resource.type="http_load_balancer") OR (resource.type="l7_lb_rule")) AND httpRequest.requestUrl="https://browser.elevateforhumanity.org/health" AND httpRequest.status>=500' \
+            --project="$PROJECT" --freshness=2h --limit=50 \
+            --format='json(timestamp,httpRequest.status,jsonPayload.statusDetails,jsonPayload.proxyStatus,resource.labels.backend_service_name,resource.labels.url_map_name)' || echo 'LOG_READ_UNAVAILABLE'

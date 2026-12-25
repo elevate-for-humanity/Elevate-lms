@@ -137,7 +137,7 @@ export function InvictaRunDemo() {
           type="button"
           onClick={restart}
           aria-label="Restart the recorded run"
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-600 px-3 py-2 text-sm font-bold text-slate-200 hover:bg-slate-800"
+          className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100"
         >
           <RotateCcw className="h-4 w-4" /> Restart
         </button>
@@ -153,10 +153,10 @@ export function InvictaRunDemo() {
             className="w-full accent-amber-500"
           />
         </label>
-        <span className="text-xs font-semibold tabular-nums text-slate-300">
+        <span className="text-xs font-semibold tabular-nums text-slate-600">
           {formatClock(elapsed)} / {formatClock(DEMO_DURATION_SECONDS)}
         </span>
-        <span className="rounded-full bg-slate-800 px-2.5 py-1 text-xs font-bold text-amber-300 ring-1 ring-amber-500/40">
+        <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900 ring-1 ring-amber-500/40">
           Recorded run · {DEMO_RUN_DATE_LABEL}
         </span>
       </div>
@@ -164,7 +164,7 @@ export function InvictaRunDemo() {
       {/* Split screen: direction (left) / coding (right) */}
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div>
-          <p className="text-xs font-black uppercase tracking-widest text-slate-400">
+          <p className="text-xs font-black uppercase tracking-widest text-slate-500">
             The person using it
           </p>
           <section className="mt-2 rounded-2xl border border-neutral-200 bg-white p-4 text-left sm:p-5">
@@ -220,7 +220,7 @@ export function InvictaRunDemo() {
         </div>
 
         <div>
-          <p className="text-xs font-black uppercase tracking-widest text-slate-400">
+          <p className="text-xs font-black uppercase tracking-widest text-slate-500">
             The team coding it — live view
           </p>
           <div className="mt-2 text-left">
@@ -238,12 +238,12 @@ export function InvictaRunDemo() {
 
       {/* Closing frame: this run's actual result */}
       {finished && (
-        <p className="mt-5 rounded-xl border border-emerald-500/40 bg-emerald-950 px-4 py-3 text-sm font-semibold text-emerald-200" role="status">
+        <p className="mt-5 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800" role="status">
           Done the first time — one pass, one file changed (+7/−1), every check green. That is this
           run&apos;s actual record: no second attempt, no patch-over.
         </p>
       )}
-      <p className="mt-4 text-xs leading-5 text-slate-400">
+      <p className="mt-4 text-xs leading-5 text-slate-500">
         A recorded run, replayed — timing is compressed, and every step, file, test result, and
         checker verdict shown is the run&apos;s real record. In the app, this same view streams
         live while your jobs run.

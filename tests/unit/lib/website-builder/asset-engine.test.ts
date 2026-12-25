@@ -200,8 +200,11 @@ describe('picture pipeline', () => {
     const byPlacement = new Map(ledger.map((entry) => [`${entry.page}:${entry.placement}`, entry]));
     // Home hero: the owned library's barber photography (3 shared terms).
     expect(byPlacement.get('/:hero')?.source).toBe('platform-library');
-    // Welding editorial: library welding photograph.
-    expect(byPlacement.get('/:split')?.source).toBe('platform-library');
+    // Welding editorial: library welding photograph. (The second
+    // editorial section also carries a split picture now — it arrives
+    // unbriefed and resolves through its derived brief — so this
+    // asserts on the welding section's own ledger entry.)
+    expect(ledger.find((entry) => entry.sectionId === 'rich-1')?.source).toBe('platform-library');
     // CTA backdrop: nothing photographic matched, so brand artwork fills
     // the decorative slot — and is recorded as generated, never as a photo.
     expect(byPlacement.get('/:background')?.source).toBe('generated-graphic');
@@ -373,5 +376,50 @@ describe('picture cure — substitution, never a block', () => {
     const { substitutions } = correctLeakedPictures(config, { websiteId: 'w1', ownerUserId: 'u1' });
     expect(substitutions).toEqual([]);
     expect(hero.content.image).toContain('ours.jpg');
+  });
+});
+
+describe('pipeline matching quality (proof-driven fixes)', () => {
+  it('matches trade briefs to platform photography through stemming and trade vocabulary', async () => {
+    const kit = await paulKit();
+    const config = baseConfig();
+    config.pages = [{
+      id: 'home', slug: '/', title: 'Home',
+      sections: [{ id: 'gal-1', type: 'gallery', content: { title: 'Recent work', imageBrief: 'Kitchen remodeling and bathroom repairs in a family home', items: [{ title: 'Kitchen remodel' }] } }],
+    }];
+    const { config: resolved, ledger } = await resolveSitePictures(config, fakeDeps({ brandKit: kit, listOwnAssets: async () => [], searchLicensed: async () => [] }));
+    const items = resolved.pages![0].sections[0].content.items as Array<Record<string, unknown>>;
+    expect(items[0].image).toContain('building-tech');
+    expect(ledger.some((entry) => entry.source === 'platform-library')).toBe(true);
+  });
+
+  it('derives a brief for an unbriefed hero from its own titles so the slot still resolves', async () => {
+    const kit = await paulKit();
+    const config = baseConfig();
+    config.branding.logoText = 'HARBOR & PINE HOME REPAIR';
+    config.pages = [{
+      id: 'home', slug: '/', title: 'Home',
+      sections: [{ id: 'hero-1', type: 'hero', content: { title: 'Indianapolis home repair and handyman work' } }],
+    }];
+    const { config: resolved, ledger } = await resolveSitePictures(config, fakeDeps({ brandKit: kit, listOwnAssets: async () => [], searchLicensed: async () => [] }));
+    expect(resolved.pages![0].sections[0].content.image).toBeTruthy();
+    expect(ledger.some((entry) => entry.placement === 'hero')).toBe(true);
+  });
+
+  it('never creates two identical brand-card items in one gallery', async () => {
+    const kit = await paulKit();
+    const config = baseConfig();
+    config.pages = [{
+      id: 'home', slug: '/', title: 'Home',
+      sections: [{ id: 'gal-1', type: 'gallery', content: { title: 'Work', imageBrief: 'Quantum flux capacitor diagram etching' } }],
+    }];
+    const { config: resolved, substitutions } = await resolveSitePictures(config, fakeDeps({
+      brandKit: kit, listOwnAssets: async () => [], searchLicensed: async () => [],
+      storeGenerated: async () => { throw new Error('no target site'); },
+    }));
+    const items = (resolved.pages![0].sections[0].content.items || []) as Array<Record<string, unknown>>;
+    expect(items).toHaveLength(1);
+    expect(items[0].image).toBe(PLATFORM_BRAND_CARD);
+    expect(substitutions.filter((entry) => entry.action === 'cleared')).toHaveLength(3);
   });
 });

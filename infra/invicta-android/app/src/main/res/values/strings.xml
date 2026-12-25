@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Invicta</string>
+    <string name="launch_url">https://www.elevateforhumanity.org/apps/invicta/play</string>
+    <string name="asset_statements">[{&quot;relation&quot;:[&quot;delegate_permission/common.handle_all_urls&quot;],&quot;target&quot;:{&quot;namespace&quot;:&quot;web&quot;,&quot;site&quot;:&quot;https://www.elevateforhumanity.org&quot;}}]</string>
+    <color name="brand_black">#000000</color>
+</resources>

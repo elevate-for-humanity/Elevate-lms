@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { isInvictaPlayPath } from '@/lib/invicta/play-distribution';
 import { usePathname } from 'next/navigation';
 
 type MetaPixelFunction = ((...args: unknown[]) => void) & {
@@ -24,7 +25,7 @@ const CONSENT_EVENT = 'efh:cookie-consent';
 const SCRIPT_ID = 'meta-pixel-script';
 
 function hasMarketingConsent(): boolean {
-  if (typeof window === 'undefined') return false;
+  if (typeof window === 'undefined'||isInvictaPlayPath(window.location.pathname)) return false;
   try {
     return window.localStorage.getItem(CONSENT_KEY) === 'accepted';
   } catch {
@@ -68,10 +69,10 @@ export default function FacebookPixel() {
     syncConsent();
     window.addEventListener(CONSENT_EVENT, syncConsent);
     return () => window.removeEventListener(CONSENT_EVENT, syncConsent);
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
-    if (!enabled || !META_PIXEL_ID) return;
+    if (!enabled || !META_PIXEL_ID || isInvictaPlayPath(pathname||'')) return;
     initializePixel();
     if (previousPath.current === pathname) return;
     previousPath.current = pathname;

@@ -66,6 +66,7 @@
     </div>
     <script>
       document.getElementById('retry-button').addEventListener('click', async function () {
+        if(window.location.pathname==='/apps/invicta/play'||window.location.pathname.startsWith('/apps/invicta/play/')){window.location.reload();return;}
         this.disabled = true;
         this.textContent = 'Reconnecting…';
         try {

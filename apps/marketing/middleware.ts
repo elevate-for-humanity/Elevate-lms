@@ -1,3 +1,4 @@
+import { INVICTA_PLAY_PATH, isInvictaPlayRequest, isPlayCommerceOrPaidMutation } from '@/lib/invicta/play-distribution';
 import { learnerOnboardingReturn } from '@/lib/routing/learner-onboarding-bridge';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { createMiddlewareSupabaseClient, hasSupabaseAuthCookie } from '@/lib/supabase/middleware';
@@ -156,6 +157,10 @@ function handleStoreOnlyRuntime(req: NextRequest, pathname: string): NextRespons
 
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
+  if (isInvictaPlayRequest(req.headers) && isPlayCommerceOrPaidMutation(pathname,req.method)) {
+    if(pathname.startsWith('/api/')) return NextResponse.json({error:'Purchases and paid jobs are unavailable in the Android app.'},{status:403,headers:{'Cache-Control':'no-store'}});
+    return NextResponse.redirect(new URL(INVICTA_PLAY_PATH,'https://www.elevateforhumanity.org'),307);
+  }
   if (isWithdrawnProgramRequest(pathname, req.nextUrl.searchParams.get('program'))) {
     return new NextResponse('This program is no longer available.', {
       status: 410,

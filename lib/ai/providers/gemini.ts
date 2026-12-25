@@ -35,6 +35,7 @@ export class GeminiProvider implements AIProvider {
     // Only honor an explicit model when it is actually a Gemini model. Course
     // Builder callers often use provider-neutral/OpenAI model labels, which must
     // not be sent to Google's model endpoint.
+    if(options.strictModelReceipt && !options.model?.startsWith('gemini-')) throw new Error('Selected Gemini model unavailable');
     const models = options.model?.startsWith('gemini-') ? [options.model] : GEMINI_MODELS;
     let lastError: Error | null = null;
 
@@ -73,6 +74,7 @@ export class GeminiProvider implements AIProvider {
         }
 
         const data = await res.json();
+        if(options.strictModelReceipt && (data.modelVersion!==options.model || !data.usageMetadata)) throw new Error('Exact Gemini model receipt unavailable');
         const content = data.candidates?.[0]?.content?.parts
           ?.map((part: { text?: string }) => part?.text || '')
           .join('') || '';

@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { writeFile,mkdtemp,mkdir,rm,readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { reviewedMigrations,recoveryPrerequisitesQuery,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations,runReviewedCLI,redactCliDiagnosticText,classifyCliFailure,formatCliFailure,reviewedErrorPattern } from './reviewed-stabilization-migrations.mjs';
+import { invictaExecutionMigrations } from './invicta-execution-schema.mjs';
 const sha='a'.repeat(40);
 const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:sha,
   EXPECTED_MIGRATION_SHA:sha,SUPABASE_PROJECT_REF:'cuxzzpsyufcewtmicszk',GH_TOKEN:'github-test-token',SUPABASE_ACCESS_TOKEN:'management-test-token',SUPABASE_DB_PASSWORD:'database-test-password',APPLY_REVIEWED_MIGRATIONS:'true',MIGRATION_CONFIRM:'APPLY_PRODUCTION'};
@@ -54,7 +55,7 @@ const productionCatalog=[
  extRow('70fcfe50-4031-4edf-ba57-4835fb9f530d','020c2916-b8c1-4496-8c41-869d8219bf83',false,'Elevate for Humanity','https://lms.elevateforhumanity.org/lms/courses/fd4cca2d-4b25-4be5-a4e4-19fcec3349c0','Elevate UX Design Foundations',29900),
  {id:'existing',partner_name:'Cisco'},
 ];
-function setup({catalog=productionCatalog,policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,cnaCdlWiring=true,qaGuard=true,terminalClaim=true,terminalAfter=true,recovery=true,recoveryPrerequisites=true,orientationPrerequisites=true,workbook=true,hvacInstructor=true,hvacPublication=true,hvacWritten=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
+function setup({invictaPrereqs=true,invictaReadback=[true,true,true],catalog=productionCatalog,policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,cnaCdlWiring=true,qaGuard=true,terminalClaim=true,terminalAfter=true,recovery=true,recoveryPrerequisites=true,orientationPrerequisites=true,workbook=true,hvacInstructor=true,hvacPublication=true,hvacWritten=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
  const commands=[];const phases=[];const dryBatches=[];const applyBatches=[];const installed=[];let historyReads=0;let policyReads=0;let temporary;
  const history=()=>[...initial,...installed].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
@@ -90,6 +91,10 @@ function setup({catalog=productionCatalog,policyAfter=goodPolicies,policyBeforeP
    const phase=query.includes(mergeFenceBody)?'merge-fence':query.includes(newBody)?'checkpoint':'baseline';
    phases.push(phase);
    return Response.json([{paris_schema_state:(phase==='checkpoint'?parisAfter:parisBefore)??paris}]);
+  }
+  if(query.includes('as invicta_execution_prerequisites_ready'))return Response.json([{invicta_execution_prerequisites_ready:invictaPrereqs}]);
+  for(const [i,key] of ['invicta_inspection_ready','invicta_candidate_ready','invicta_play_requests_ready'].entries()) {
+    if(query.includes('as '+key))return Response.json([{[key]:invictaReadback[i]}]);
   }
   if(query.includes('as qa_submission_guard_ready'))return Response.json([{qa_submission_guard_ready:qaGuard}]);
   if(query.includes('as cna_cdl_wiring_ready'))return Response.json([{cna_cdl_wiring_ready:cnaCdlWiring}]);
@@ -269,8 +274,8 @@ test('official fetch retains history including legacy long versions and applies 
  const s=setup();const result=await s.run();assert.equal(result.baselineVerified,true);
  assert.equal(result.schemaVerified,false);assert.deepEqual(result.deferredMigrations,['20261207070400']);
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
- assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,38);
- assert.deepEqual(s.applyBatches.slice(-35),[
+ assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,41);
+ assert.deepEqual(s.applyBatches.slice(-38),[
   ['20261206010000','20261213120000','20261214014700','20261214051500','20261214051600','20261214122000','20261214122208','20261220130000','20261220130400','20261220150000','20261223080000','20261223120000','20261224110000','20261224113000','20261224140000','20261224150000','20261224160000','20261224170000'],
   ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213090000','20261213093000','20261213094500','20261213113053','20261213115438','20261213125957','20261215030000'],
   ['20261207070359'],
@@ -306,6 +311,7 @@ test('official fetch retains history including legacy long versions and applies 
   ['20261216010400'],
   ['20261216010500'],
   ['20261216010600'],
+  ...invictaExecutionMigrations.map(item=>[item.version]),
  ]);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'));
  assert.ok(s.commands.some(args=>args[0]==='db'&&args.includes('--include-all')));
@@ -528,7 +534,7 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  const initial=[...parisBaseline,{version:'20260526000001',name:'legacy_prefix_version'},{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
  const s=setup({initial,strictOrder:true});
  const result=await s.run();assert.equal(result.baselineVerified,true);
- const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,76);
+ const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,82);
  assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
  // 56 -> 70 include-all pushes after the Dec 24, 2026 registration of the
  // Dec 20 batch (20261220130000/130400/150000): the new highest versions make
@@ -759,4 +765,21 @@ test('missing course equivalence blocks all production migrations before the fir
    await assert.rejects(job.run(),/REVIEWED_MIGRATION_TRAINING_REPLACEMENTS_REQUIRED/);
    assert.deepEqual(job.commands,[]);
  }
+});
+
+test('Invicta applies the exact three independently verified migration phases and never stages ahead of failed readback',async()=>{
+ const versions=invictaExecutionMigrations.map(item=>item.version);
+ const initial=canonical.filter(item=>!versions.includes(item.version));
+ const good=setup({initial});
+ await good.run();
+ assert.deepEqual(good.applyBatches,versions.map(v=>[v]));
+ const broken=setup({initial,invictaReadback:[false,true,true]});
+ await assert.rejects(broken.run(),/INVICTA_READBACK_FAILED/);
+ assert.deepEqual(broken.applyBatches,[[versions[0]]]);
+ const missing=setup({initial,invictaPrereqs:false});
+ await assert.rejects(missing.run(),/INVICTA_PREREQUISITES_FAILED/);
+ assert.deepEqual(missing.commands,[]);
+ const installed=setup({initial:canonical,invictaReadback:[true,false,true]});
+ await assert.rejects(installed.run(),/INVICTA_READBACK_FAILED/);
+ assert.deepEqual(installed.commands,[]);
 });

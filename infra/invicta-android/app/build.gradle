@@ -1,0 +1,56 @@
+plugins {
+    id 'com.android.application'
+}
+def signingNames = ['INVICTA_UPLOAD_KEYSTORE', 'INVICTA_UPLOAD_STORE_PASSWORD',
+        'INVICTA_UPLOAD_KEY_ALIAS', 'INVICTA_UPLOAD_KEY_PASSWORD']
+def signed = signingNames.every { System.getenv(it) }
+def unsignedRehearsal = providers.gradleProperty('invictaUnsignedRehearsal').orNull == 'true'
+if (signed && !file(System.getenv('INVICTA_UPLOAD_KEYSTORE')).isFile()) {
+    throw new GradleException('Invicta upload keystore does not exist')
+}
+if (!signed && !unsignedRehearsal) {
+    throw new GradleException('Invicta upload credentials required; only an explicit unsigned rehearsal may omit signing')
+}
+android {
+    namespace 'org.elevateforhumanity.invicta'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'org.elevateforhumanity.invicta'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+    }
+    if (signed) {
+        signingConfigs {
+            release {
+                storeFile file(System.getenv('INVICTA_UPLOAD_KEYSTORE'))
+                storePassword System.getenv('INVICTA_UPLOAD_STORE_PASSWORD')
+                keyAlias System.getenv('INVICTA_UPLOAD_KEY_ALIAS')
+                keyPassword System.getenv('INVICTA_UPLOAD_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (signed) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.res.srcDir(layout.buildDirectory.dir('generated/invictaIcons'))
+}
+def existingIcon = rootProject.file('../../apps/marketing/public/icons/invicta/icon-192.png')
+tasks.register('copyInvictaIcon', Copy) {
+    if (!existingIcon.isFile()) throw new GradleException('Missing repository Invicta icon')
+    from existingIcon
+    into layout.buildDirectory.dir('generated/invictaIcons/drawable')
+    rename { 'invicta_icon.png' }
+}
+tasks.named('preBuild').configure { dependsOn('copyInvictaIcon') }
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

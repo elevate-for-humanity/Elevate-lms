@@ -14,6 +14,8 @@ import { icbpEmptyMediaMigration, icbpEmptyMediaSchemaQuery } from './icbp-empty
 import { studioReviewMigrations, studioReviewPolicy, studioReviewSchemaQuery, requireStudioReviewSchema } from './studio-team-review-schema.mjs';
 import { parisMigrations, parisReviewedMigrations, parisCheckpointMigration, parisMergeFenceMigration, parisMergeFenceSchemaQuery, parisSchemaQuery, parisCheckpointSchemaQuery, requireParisSchema, parisPolicyQuery, requireParisPolicyBaseline } from './paris-schema-gate.mjs';
 
+import { invictaExecutionMigrations, invictaExecutionPrerequisitesQuery, invictaExecutionReadbackQueries, invictaExecutionReadbackKeys } from './invicta-execution-schema.mjs';
+
 const repository = 'elevate-for-humanity/Elevate-lms';
 export const productionProject = 'cuxzzpsyufcewtmicszk';
 // This is the pinned set of reviewed releases (PR 2912 stabilization plus the
@@ -529,6 +531,7 @@ export const reviewedMigrations = Object.freeze([
   ...dec24GateTrainEarlyMigrations,
   ...dec24SupersonicRepairMigrations,
   ...dec24GateTrainLateMigrations,
+  ...invictaExecutionMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -1089,7 +1092,10 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const verifyAiLanesDrain = () => verifyFoldMigration(aiLanesDrainQuery,'ai_lanes_drain_ready','REVIEWED_MIGRATION_AI_LANES_DRAIN_READBACK_FAILED');
   const verifySubscriptionsCleaning = () => verifyFoldMigration(subscriptionsCleaningQuery,'subscriptions_cleaning_ready','REVIEWED_MIGRATION_SUBSCRIPTIONS_CLEANING_READBACK_FAILED');
   const verifyTaxWorkspace = () => verifyFoldMigration(taxWorkspaceQuery,'tax_workspace_ready','REVIEWED_MIGRATION_TAX_WORKSPACE_READBACK_FAILED');
-  const afterMergeFence = pending.filter(item=>!foldMigrations.some(m=>m.version===item.version)&&item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==applicationSnagsMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version!==capstoneRecoveryMigration.version&&item.version!==icbpEmptyMediaMigration.version&&item.version!==documentPolicyMigration.version&&item.version!==holderProgramCourseReadMigration.version&&item.version!==cnaCdlWiringMigration.version&&item.version!==executionMigration.version&&item.version>mergeFenceVersion);
+  const invictaPending = invictaExecutionMigrations.map(m=>pending.filter(item=>item.version===m.version));
+  const verifyInvictaPrerequisites = () => verifyFoldMigration(invictaExecutionPrerequisitesQuery,'invicta_execution_prerequisites_ready','REVIEWED_MIGRATION_INVICTA_PREREQUISITES_FAILED');
+  const verifyInvicta = i => verifyFoldMigration(invictaExecutionReadbackQueries[i],invictaExecutionReadbackKeys[i],'REVIEWED_MIGRATION_INVICTA_READBACK_FAILED');
+  const afterMergeFence = pending.filter(item=>!invictaExecutionMigrations.some(m=>m.version===item.version)&&!foldMigrations.some(m=>m.version===item.version)&&item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==applicationSnagsMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version!==capstoneRecoveryMigration.version&&item.version!==icbpEmptyMediaMigration.version&&item.version!==documentPolicyMigration.version&&item.version!==holderProgramCourseReadMigration.version&&item.version!==cnaCdlWiringMigration.version&&item.version!==executionMigration.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -1213,6 +1219,12 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     if (row?.terminal_claim_ready !== true) throw Error('REVIEWED_MIGRATION_TERMINAL_CLAIM_READBACK_FAILED');
   };
   markReviewedStage('release_preflight');
+  // A fresh QA database may still need the canonical graph/checkpoint phases.
+  // The Invicta phase boundaries always verify prerequisites again before write.
+  if (!missingBaseline.length && !checkpoint.length) await verifyInvictaPrerequisites();
+  for (let i=0;i<invictaExecutionMigrations.length;i++) {
+    if (!invictaPending[i].length) await verifyInvicta(i);
+  }
   await verifyTerminalClaim(terminalClaimPending.length > 0);
   if (!subscriptionsCleaningPending.length) await verifySubscriptionsCleaning();
   await verifyRecoveryPrerequisites();
@@ -1357,6 +1369,9 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [foldPending.filter(item=>item.version===aiLanesDrainMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifyAiLanesDrain}],
       [foldPending.filter(item=>item.version===subscriptionsCleaningMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifySubscriptionsCleaning}],
       [foldPending.filter(item=>item.version===taxWorkspaceMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifyTaxWorkspace}],
+      ...invictaPending.map((batch,i)=>[batch,{before:parisMergeFenceSchemaQuery,
+        quiescence:async()=>{await verifyInvictaPrerequisites();for(let j=0;j<i;j++) await verifyInvicta(j);},
+        verifyApplied:()=>verifyInvicta(i)}]),
     ];
     markReviewedStage('migration_phases');
     for (const [batch,checks] of phases) {
@@ -1393,6 +1408,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       await verifyAiLanesDrain();
       await verifySubscriptionsCleaning();
       await verifyTaxWorkspace();
+      await verifyInvictaPrerequisites();
+      for(let i=0;i<invictaExecutionMigrations.length;i++) await verifyInvicta(i);
       const [documentPolicy] = await query(documentPolicyQuery);
       if (documentPolicy?.paris_document_policy_ready !== true) {
         throw Error('REVIEWED_MIGRATION_PARIS_DOCUMENT_POLICY_READBACK_FAILED');

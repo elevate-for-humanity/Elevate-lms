@@ -14,6 +14,8 @@ import {
   type CanonicalStudioRun,
 } from '@/lib/devstudio/studio-run';
 import { restoreCheckpointGraph } from '@/lib/devstudio/studio-checkpoint-snapshot';
+import { customerCandidateEnabled } from '@/lib/invicta/customer-candidate-feature';
+import { runInvictaWorkspaceInspection } from '@/lib/invicta/workspace-inspection-worker';
 import { stepWorkEventForOutcome } from '@/lib/devstudio/studio-work-evidence';
 import { createAiTask, runTaskExecution } from '@/lib/devstudio/os/task-runner';
 import {
@@ -406,9 +408,17 @@ export async function drainStudioSteps(
     .limit(50);
   if (error) throw new Error(`STUDIO_STEP_DRAIN_FETCH_FAILED: ${error.message}`);
 
+  // Reserve one slot for the dedicated zero-cost lane; older stranded
+  // platform graphs must not prevent an admitted customer check from running.
+  const { data: inspections, error: inspectionError } = await db.from('studio_runs')
+    .select('id,user_id,organization_id,conversation_id,context,created_at')
+    .in('context->>invicta_execution_kind',process.env.INVICTA_CUSTOMER_CANDIDATE_ENABLED==='true'?['workspace_inspection','candidate_patch']:['workspace_inspection'])
+    .in('status',['planning','executing']).order('created_at',{ascending:true}).limit(1);
+  if (inspectionError) throw new Error('INVICTA_INSPECTION_QUEUE_UNAVAILABLE');
+  const queued = [...(inspections ?? []), ...(candidates ?? []).filter(row => !(inspections ?? []).some(inspection => inspection.id === row.id))];
   const outcomes: StudioStepDrainOutcome[] = [];
   let examined = 0;
-  for (const runRow of (candidates ?? []) as Array<{
+  for (const runRow of queued as Array<{
     id: string; user_id: string; organization_id: string | null;
     conversation_id: string | null;
     context: Record<string, unknown> | null; created_at: string;
@@ -424,7 +434,24 @@ export async function drainStudioSteps(
     if (!open?.length) continue;
     examined += 1;
     try {
-      outcomes.push(await resumeStudioRun(db, runRow));
+      if (runRow.context?.invicta_execution_kind === 'workspace_inspection') {
+        outcomes.push(await runInvictaWorkspaceInspection(db, runRow.id));
+      } else if (runRow.context?.invicta_execution_kind==='candidate_patch' && customerCandidateEnabled(runRow.user_id)) {
+        const {runCustomerCodingCandidate}=await import('@/lib/invicta/customer-candidate-store');
+        await runCustomerCodingCandidate(db,runRow.id,runRow.user_id);
+        outcomes.push({runId:runRow.id,outcome:'observed'});
+      } else {
+        // Standalone Invicta receipts must never fall through to the platform
+        // engineering tools/shared checkout, including historical submissions.
+        const { data: invictaEvents, error: eventError } = await db.from('studio_run_events')
+          .select('id').eq('run_id', runRow.id).eq('event_type', 'invicta.job.submitted').limit(1);
+        if (eventError || invictaEvents?.length || runRow.context?.invicta_execution_kind) {
+          outcomes.push({ runId: runRow.id, outcome: 'error', detail: 'CUSTOMER_EXECUTOR_UNAVAILABLE' });
+          examined -= 1; // a blocked customer route must not starve platform jobs
+          continue;
+        }
+        outcomes.push(await resumeStudioRun(db, runRow));
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       outcomes.push({

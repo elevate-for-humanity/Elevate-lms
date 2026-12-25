@@ -1,6 +1,7 @@
 import { HVAC_COURSE_ID, HVAC_WORKBOOK_SLUG } from '@/lib/lms/hvac-workbook-contract';
 import { enrollmentCheckoutReturn } from '@/lib/enrollment/payment-setup-target';
 import { learnerOnboardingReturn } from '@/lib/routing/learner-onboarding-bridge';
+import { isExactPlayPostLoginReturn } from '@/lib/invicta/play-distribution';
 import { siteUrls } from '@/lib/utils/site-urls';
 import { absoluteRoleDestination } from '@/lib/auth/absolute-role-destination';
 import {
@@ -26,6 +27,7 @@ export function isSharedPostLoginDestination(destination: string): boolean {
   try {
     const url = new URL(destination);
     return (
+      isExactPlayPostLoginReturn(url, siteUrls.site) ||
       enrollmentCheckoutReturn(destination, siteUrls.site) !== null ||
       (url.origin === new URL(siteUrls.site).origin && url.pathname === '/testing' && url.hash === '#booking'
         && !url.search && !url.username && !url.password) ||

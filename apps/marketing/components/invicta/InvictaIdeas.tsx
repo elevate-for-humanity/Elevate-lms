@@ -66,7 +66,7 @@ export function InvictaIdeas({ onNavigate }: { onNavigate: (href: string) => voi
     try {
       const res = await fetch('/api/apps/invicta/ideas/act', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
         body: JSON.stringify({ ideaKey: idea.key }),
       });
       const data = await res.json().catch(() => ({}));

@@ -284,6 +284,8 @@ export interface ChatCompletionOptions {
   correlationId?: string;
   signal?: AbortSignal;
   model?: string;
+  /** Exact customer-selected model requires a response receipt, not a fallback label. */
+  strictModelReceipt?: boolean;
   messages: ChatMessage[];
   temperature?: number;
   maxTokens?: number;

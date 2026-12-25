@@ -141,7 +141,7 @@ export function InvictaChat({ onOpenStudio }: { onOpenStudio: () => void }) {
     try {
       const res = await fetch('/api/apps/invicta/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
         body: JSON.stringify({
           body: trimmed,
           direct,
@@ -178,7 +178,7 @@ export function InvictaChat({ onOpenStudio }: { onOpenStudio: () => void }) {
       } else if (data?.job) {
         const job = data.job as { creditCost?: number; plan?: { stepCount?: number } };
         setNotice(
-          `Job started — ${typeof job.creditCost === 'number' ? job.creditCost : jobCost} credits charged. Plan: ${job.plan?.stepCount ?? 0} steps.`,
+          `Workspace verification recorded — ${job.creditCost ?? 0} credits charged. No model or code execution.`,
         );
       }
       setBody('');

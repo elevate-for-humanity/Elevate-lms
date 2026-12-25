@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
   }
   const action = idea.action;
 
-  const result = await directInvictaJob(db, user.id, { goal: action.goal, kind: action.kind });
+  const result = await directInvictaJob(db, user.id, { goal: action.goal, kind: action.kind, spaceId: action.spaceId, goalId: action.goalId, requestId: request.headers.get('Idempotency-Key') });
   if (!result.ok) {
     // Extract (not discriminant narrowing): this repo's tsconfig runs
     // with strictNullChecks off, under which `!result.ok` does not

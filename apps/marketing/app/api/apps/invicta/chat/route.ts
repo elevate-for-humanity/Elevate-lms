@@ -116,6 +116,9 @@ export async function POST(request: NextRequest) {
     goal: text.trim(),
     kind,
     targetContext,
+    spaceId: typeof payload?.spaceId === 'string' ? payload.spaceId : null,
+    goalId: typeof payload?.goalId === 'string' ? payload.goalId : null,
+    requestId: request.headers.get('Idempotency-Key'),
   });
 
   if (!result.ok) {
@@ -142,7 +145,7 @@ export async function POST(request: NextRequest) {
 
   const receipt = await recordChatMessage(db, user.id, {
     role: 'studio',
-    body: `Job started — ${result.creditCost} credits charged. Plan: ${result.plan.stepCount} steps.`,
+    body: 'Workspace verification recorded; no code or model execution and no credits charged.',
     runId: result.runId,
   });
 

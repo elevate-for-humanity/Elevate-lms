@@ -1,3 +1,4 @@
+import { isInvictaPlayRequest } from '@/lib/invicta/play-distribution';
 import { HVAC_STORE_BUNDLE } from '@/lib/store/hvac-course-product';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
@@ -50,6 +51,7 @@ type CartRow = {
 };
 
 export async function POST(request: NextRequest) {
+  if(isInvictaPlayRequest(request.headers))return NextResponse.json({error:'Purchases and trial activation are unavailable in the Android app.'},{status:403});
   const sessionClient = await createClient();
   const verifiedSession = await getVerifiedUser(sessionClient);
   if (verifiedSession.status === 'verification_unavailable') {

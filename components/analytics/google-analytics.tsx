@@ -1,6 +1,7 @@
 'use client';
 
 import Script from 'next/script';
+import { isInvictaPlayPath } from '@/lib/invicta/play-distribution';
 import { usePathname } from 'next/navigation';
 
 const privateTaxPath = (path: string) =>
@@ -13,13 +14,13 @@ type GtagFunction = (...args: unknown[]) => void;
 type WindowWithGtag = Window & { gtag?: GtagFunction };
 
 function getGtag(): GtagFunction | undefined {
-  if (typeof window === 'undefined' || privateTaxPath(window.location.pathname)) return undefined;
+  if (typeof window === 'undefined' || (privateTaxPath(window.location.pathname)||isInvictaPlayPath(window.location.pathname))) return undefined;
   return (window as WindowWithGtag).gtag;
 }
 
 export function GoogleAnalytics() {
   const pathname = usePathname();
-  if (privateTaxPath(pathname || '')) return null;
+  if (privateTaxPath(pathname || '')||isInvictaPlayPath(pathname||'')) return null;
   if (!GA_MEASUREMENT_ID) return null;
 
   return (

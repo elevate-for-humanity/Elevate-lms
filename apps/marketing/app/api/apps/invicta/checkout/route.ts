@@ -1,3 +1,4 @@
+import { isInvictaPlayRequest } from '@/lib/invicta/play-distribution';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -34,6 +35,7 @@ export const dynamic = 'force-dynamic';
  * and the plan's monthly credits are granted against the same invoice.
  */
 export async function POST(request: NextRequest) {
+  if(isInvictaPlayRequest(request.headers))return NextResponse.json({error:'Purchases and trial activation are unavailable in the Android app.'},{status:403});
   const supabase = await createClient();
   const verifiedSession = await getVerifiedUser(supabase);
   if (verifiedSession.status === 'verification_unavailable') {

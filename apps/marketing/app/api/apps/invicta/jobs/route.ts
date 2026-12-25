@@ -5,6 +5,7 @@ import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { getInvictaAccess } from '@/lib/invicta/access';
 import { getInvictaCreditBalance } from '@/lib/invicta/credits';
 import { INVICTA_CREDIT_COSTS } from '@/lib/invicta/credit-policy';
+import { customerCandidateEnabled } from '@/lib/invicta/customer-candidate-feature';
 import { directInvictaJob, type DirectInvictaJobResult } from '@/lib/invicta/direct-job';
 import {
   INVICTA_INTENSITIES,
@@ -170,6 +171,7 @@ export async function GET() {
     })),
     creditBalance,
     access,
+    candidateEnabled: customerCandidateEnabled(user.id),
     creditCostPerJob: INVICTA_CREDIT_COSTS.studio_job,
     creditCosts: {
       studio_job: creditCostForKind('studio') ?? null,
@@ -291,14 +293,7 @@ export async function POST(request: NextRequest) {
   }
 
   const db = await requireAdminClient();
-  const access = await getInvictaAccess(user.id, supabase);
-
-  // The directing sequence itself (credit-cost presence check, the
-  // strict isolation workspace gate, selection resolution, the
-  // parallel-session limit, createMasterStudioRun, the submitted-event
-  // append, the balance read) lives in lib/invicta/direct-job.ts so
-  // every hub surface directs work through one path; this route keeps
-  // request validation and the exact response shapes.
+  // The shared customer-admission path rechecks entitlement and scope.
   const result = await directInvictaJob(db, user.id, {
     goal,
     kind,
@@ -307,7 +302,9 @@ export async function POST(request: NextRequest) {
     intensity: requestedIntensity,
     environment: requestedEnvironment,
     spaceId,
-    access,
+    requestId: request.headers.get('Idempotency-Key'),
+    candidatePath: typeof body?.candidatePath==='string' ? body.candidatePath.trim().slice(0,240) : null,
+    candidateBaseSha: typeof body?.candidateBaseSha==='string' ? body.candidateBaseSha.trim() : null,
   });
   if (!result.ok) {
     // Extract (not discriminant narrowing): this repo's tsconfig runs
@@ -345,6 +342,7 @@ export async function POST(request: NextRequest) {
       environment: result.environment,
       plan: result.plan,
       creditCost: result.creditCost,
+      creditReceiptId: result.creditReceiptId,
       creditBalance: result.creditBalance,
       target: result.target,
     },

@@ -50,9 +50,10 @@ export async function getInvictaSessionLimit(
   access: InvictaAccess,
 ): Promise<number | null> {
   if (access.isAdmin) return null;
-  const plan = await getInvictaPlan(db, access.plan).catch(() => null);
-  if (plan?.parallelSessions != null) return plan.parallelSessions;
-  return INVICTA_TRIAL_PARALLEL_SESSIONS;
+  if (access.status === 'trial') return INVICTA_TRIAL_PARALLEL_SESSIONS;
+  const plan = await getInvictaPlan(db, access.plan);
+  if (plan?.parallelSessions != null && Number.isInteger(plan.parallelSessions) && plan.parallelSessions > 0) return plan.parallelSessions;
+  throw new Error('Invicta session limit could not be verified');
 }
 
 export interface InvictaSessionCapacity {

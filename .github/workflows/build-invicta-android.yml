@@ -1,0 +1,113 @@
+name: Build the Invicta Android upload artifact
+
+# This workflow only packages the reviewed live Play surface. It never publishes
+# to the Play Store and never touches the separate Elevate Phone signing key.
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Exact verified main commit serving the Play surface
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: build-invicta-android
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, elevate-ci]
+    environment: production
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Require exact serving source and dedicated Play paths
+        env:
+          TARGET_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,re,urllib.request
+          sha=os.environ['TARGET_SHA']
+          if re.fullmatch('[a-f0-9]{40}',sha) is None or sha!=os.environ['GITHUB_SHA']:
+              raise SystemExit('INVICTA_EXPECTED_SHA_MISMATCH')
+          def load(url,headers=None):
+              req=urllib.request.Request(url,headers=headers or {})
+              with urllib.request.urlopen(req,timeout=20) as res:
+                  if res.status!=200: raise SystemExit('INVICTA_PLAY_SURFACE_UNAVAILABLE')
+                  return res.read().decode()
+          api='https://api.github.com/repos/'+os.environ['GITHUB_REPOSITORY']+'/git/ref/heads/main'
+          if json.loads(load(api,{'Authorization':'Bearer '+os.environ['GITHUB_TOKEN'],'Accept':'application/vnd.github+json'}))['object']['sha']!=sha:
+              raise SystemExit('INVICTA_MAIN_CHANGED')
+          origin='https://www.elevateforhumanity.org'
+          if json.loads(load(origin+'/api/version')).get('commitSha')!=sha:
+              raise SystemExit('INVICTA_PLAY_RELEASE_NOT_SERVING')
+          manifest=json.loads(load(origin+'/manifest-invicta-play.json'))
+          if manifest.get('start_url')!='/apps/invicta/play' or manifest.get('scope')!='/apps/invicta/play':
+              raise SystemExit('INVICTA_PLAY_MANIFEST_MISMATCH')
+          for path in ['/apps/invicta/play','/apps/invicta/play/privacy','/apps/invicta/play/delete-account']:
+              page=load(origin+path)
+              if len(page)<500 or re.search(r'href=["\x27](?:https://www\.elevateforhumanity\.org)?/(?:checkout|store/apps/invicta)',page,re.I):
+                  raise SystemExit('INVICTA_PLAY_PAGE_COMMERCE_OR_UNAVAILABLE')
+          if not os.path.isfile('infra/invicta-android/gradle/verification-metadata.xml'):
+              raise SystemExit('INVICTA_DEPENDENCY_VERIFICATION_MISSING')
+          PY
+      - name: Verify preinstalled SDK and official build tools
+        run: |
+          set -euo pipefail
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
+          test -x "$ANDROID_HOME/build-tools/36.1.0/apksigner"
+          mkdir -p "$RUNNER_TEMP/invicta-build-tools"
+          cd "$RUNNER_TEMP/invicta-build-tools"
+          curl -fLsS --max-time 180 https://services.gradle.org/distributions/gradle-8.13-bin.zip -o gradle.zip
+          echo '20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78  gradle.zip' | sha256sum -c
+          unzip -q gradle.zip
+          curl -fLsS --max-time 120 https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar -o bundletool.jar
+          echo 'a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  bundletool.jar' | sha256sum -c
+      - name: Materialize verified Invicta upload key and build signed bundle
+        env:
+          INVICTA_UPLOAD_KEYSTORE_B64: ${{ secrets.INVICTA_UPLOAD_KEYSTORE_B64 }}
+          INVICTA_UPLOAD_STORE_PASSWORD: ${{ secrets.INVICTA_UPLOAD_STORE_PASSWORD }}
+          INVICTA_UPLOAD_KEY_ALIAS: ${{ secrets.INVICTA_UPLOAD_KEY_ALIAS }}
+          INVICTA_UPLOAD_KEY_PASSWORD: ${{ secrets.INVICTA_UPLOAD_KEY_PASSWORD }}
+          EXPECTED_UPLOAD_CERT_SHA256: ${{ vars.INVICTA_UPLOAD_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          for name in INVICTA_UPLOAD_KEYSTORE_B64 INVICTA_UPLOAD_STORE_PASSWORD INVICTA_UPLOAD_KEY_ALIAS INVICTA_UPLOAD_KEY_PASSWORD EXPECTED_UPLOAD_CERT_SHA256; do
+            if [ -z "${!name:-}" ]; then echo "INVICTA_SIGNING_PREREQUISITE_MISSING:$name"; exit 1; fi
+          done
+          export INVICTA_UPLOAD_KEYSTORE="$RUNNER_TEMP/invicta-upload.keystore"
+          trap 'shred -u "$INVICTA_UPLOAD_KEYSTORE" || true' EXIT
+          printf '%s' "$INVICTA_UPLOAD_KEYSTORE_B64" | base64 -d > "$INVICTA_UPLOAD_KEYSTORE"
+          unset INVICTA_UPLOAD_KEYSTORE_B64
+          actual="$(keytool -list -v -keystore "$INVICTA_UPLOAD_KEYSTORE" -alias "$INVICTA_UPLOAD_KEY_ALIAS" -storepass:env INVICTA_UPLOAD_STORE_PASSWORD | sed -n 's/.*SHA256: //p' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          expected="$(printf '%s' "$EXPECTED_UPLOAD_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          if ! [[ "$expected" =~ ^[a-f0-9]{64}$ ]] || [ "$actual" != "$expected" ]; then echo 'INVICTA_UPLOAD_CERT_MISMATCH'; exit 1; fi
+          cd infra/invicta-android
+          "$RUNNER_TEMP/invicta-build-tools/gradle-8.13/bin/gradle" --no-daemon --max-workers=2 --dependency-verification strict :app:bundleRelease :app:assembleRelease
+          python3 verify-android-package.py --aab app/build/outputs/bundle/release/app-release.aab --apk app/build/outputs/apk/release/app-release.apk --bundletool "$RUNNER_TEMP/invicta-build-tools/bundletool.jar" --build-tools "$ANDROID_HOME/build-tools/36.1.0" > invicta-release-receipt.json
+          cp app/build/outputs/bundle/release/app-release.aab invicta.aab
+          cp app/build/outputs/apk/release/app-release.apk invicta.apk
+      - name: Upload only verified Invicta signed artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: invicta-android-upload
+          path: |
+            infra/invicta-android/invicta.aab
+            infra/invicta-android/invicta.apk
+            infra/invicta-android/invicta-release-receipt.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Clean signing material
+        if: always()
+        run: shred -u "$RUNNER_TEMP/invicta-upload.keystore" || true

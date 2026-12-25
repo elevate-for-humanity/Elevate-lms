@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { isInvictaPlayPath } from '@/lib/invicta/play-distribution';
 import { updateConsent } from '@/components/analytics/google-analytics';
 
 const CONSENT_COOKIE = 'cookie-consent';
@@ -21,6 +23,7 @@ function persistConsent(choice: ConsentChoice) {
 }
 
 export default function CookieConsent() {
+  const play=isInvictaPlayPath(usePathname()||'');
   const [showBanner, setShowBanner] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -29,7 +32,7 @@ export default function CookieConsent() {
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {
-    if (!mounted) return;
+    if (!mounted || play) return;
 
     const getCookie = (name: string) => {
       const value = `; ${document.cookie}`;
@@ -57,7 +60,7 @@ export default function CookieConsent() {
       window.setTimeout(() => setIsVisible(true), 50);
     }, 700);
     return () => window.clearTimeout(timer);
-  }, [mounted]);
+  }, [mounted,play]);
 
   const dismiss = useCallback(() => {
     setIsVisible(false);
@@ -99,7 +102,7 @@ export default function CookieConsent() {
     };
   }, [isVisible, handleKeyDown]);
 
-  if (!mounted || !showBanner) return null;
+  if (play || !mounted || !showBanner) return null;
 
   return (
     <div

@@ -65,6 +65,7 @@ type PreferencesState = {
 
 type JobsResponse = {
   jobs: JobSummary[];
+  candidateEnabled?: boolean;
   creditBalance: number | null;
   access: AccessProp & { reason?: string };
   preferences?: PreferencesState;
@@ -223,6 +224,11 @@ export function InvictaStudioApp({
   const [creditBalance, setCreditBalance] = useState<number | null>(null);
   const [account, setAccount] = useState<AccountResponse | null>(null);
   const [goal, setGoal] = useState('');
+  const [candidateEnabled,setCandidateEnabled]=useState(false);
+  const [candidatePath,setCandidatePath]=useState('');
+  const [candidateBaseSha,setCandidateBaseSha]=useState('');
+  const inspectionRequest = useRef<{ goal: string; id: string } | null>(null);
+  const workspaceInspection = goal.trim().toLowerCase() === 'verify my workspace (read only)';
   const [jobKind, setJobKind] = useState<'studio' | 'browser'>('studio');
   const [targetContext, setTargetContext] = useState('');
   // Model / intensity / environment selection. Initialized from the
@@ -313,6 +319,7 @@ export function InvictaStudioApp({
       if (!res.ok) throw new Error('jobs');
       const data = (await res.json()) as JobsResponse;
       setJobs(data.jobs);
+      setCandidateEnabled(data.candidateEnabled===true);
       setCreditBalance(data.creditBalance);
       setSessions(data.sessions ?? null);
       if (data.preferences) applyPreferences(data.preferences);
@@ -390,7 +397,13 @@ export function InvictaStudioApp({
         const res = await fetch(`/api/apps/invicta/jobs/${selectedRunId}`, { cache: 'no-store' });
         if (!res.ok) throw new Error('detail');
         const data = (await res.json()) as JobDetail;
-        if (!cancelled) setDetail(data);
+        if (!cancelled) {
+          setDetail(data);
+          const proof=data.run.result as {source?:string;commit?:string}|null;
+          if(data.run.status==='completed'&&proof?.source==='customer_provider_readback'&&/^[a-f0-9]{40}$/.test(proof.commit??'')){
+            setCandidateBaseSha(previous=>previous||proof.commit!);
+          }
+        }
       } catch {
         if (!cancelled) setDetail(null);
       } finally {
@@ -415,15 +428,22 @@ export function InvictaStudioApp({
     setSubmitError(null);
     setSubmitNotice(null);
     try {
+      const candidate = candidateEnabled && !workspaceInspection && jobKind==='studio' && !!candidatePath.trim();
+      const requestFingerprint=JSON.stringify({goal:trimmed,kind:jobKind,model:modelId,intensity,environment:candidate?'auto':environmentId,
+        candidatePath:candidate?candidatePath.trim():null,candidateBaseSha:candidate?candidateBaseSha.trim():null});
+      if (!inspectionRequest.current || inspectionRequest.current.goal !== requestFingerprint) {
+        inspectionRequest.current = { goal: requestFingerprint, id: crypto.randomUUID() };
+      }
       const res = await fetch('/api/apps/invicta/jobs', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': inspectionRequest.current.id },
         body: JSON.stringify({
           goal: trimmed,
           kind: jobKind,
           model: modelId,
           intensity,
-          environment: environmentId,
+          environment: candidate?'auto':environmentId,
+          ...(candidate?{candidatePath:candidatePath.trim(),candidateBaseSha:candidateBaseSha.trim()}:{}),
           ...(jobKind === 'browser' ? { targetContext: targetContext.trim() } : {}),
         }),
       });
@@ -435,15 +455,18 @@ export function InvictaStudioApp({
         if (data?.code === 'WORKSPACE_NOT_READY') {
           setSubmitErrorTarget({ href: '#workspace', label: 'Finish connecting your accounts' });
           void loadAccount();
+        } else if (data?.code === 'CUSTOMER_EXECUTOR_UNAVAILABLE') {
+          setSubmitErrorTarget({ href: '#workspace', label: 'Verify your workspace first' });
         } else {
           setSubmitErrorTarget({ href: '/store/apps/invicta', label: 'View plans and credits' });
         }
         return;
       }
       setGoal('');
+      inspectionRequest.current = null;
       if (jobKind === 'browser') setTargetContext('');
       setSubmitNotice(
-        `${jobKind === 'browser' ? 'Browser task' : 'Job'} started — ${typeof data?.creditCost === 'number' ? data.creditCost : invictaCreditRate(modelId, intensity, jobKind)} credits charged (${modelName(modelId)} · ${intensity}${environmentName(environmentId) ? ` · ${environmentName(environmentId)}` : ''}). Plan: ${data?.plan?.stepCount ?? 0} steps.`,
+        candidate ? data?.plan?.status==='failed' ? 'Candidate did not stage; reserved credits were returned.' : data?.plan?.status==='done' ? 'Source candidate staged; tests and deployment are not verified.' : 'Bounded source candidate admitted; credits reserved. Tests and deployment are not verified.' : 'Workspace verification recorded. Watch its readback evidence below. No model or credits were used.',
       );
       if (typeof data?.runId === 'string') setSelectedRunId(data.runId);
       await loadJobs();
@@ -581,7 +604,7 @@ export function InvictaStudioApp({
                     {environmentName(job.environment) ?? 'Auto-detect'}
                   </span>
                   <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-700">
-                    {modelName(job.model) ?? 'Platform default model'}
+                    {job.model == null && job.goal === 'Verify my workspace (read only)' ? 'Read-only · no model' : modelName(job.model) ?? 'Platform default model'}
                     {job.intensity ? ` · ${job.intensity}` : ''}
                   </span>
                   <span className="text-xs text-neutral-500">{job.status}</span>
@@ -800,6 +823,23 @@ export function InvictaStudioApp({
               {INVICTA_INTENSITIES.find((level) => level.id === intensity)?.blurb}
             </p>
           </fieldset>
+          <button type="button" onClick={() => { setJobKind('studio'); setGoal('Verify my workspace (read only)'); setCandidatePath(''); }}
+            className="mb-3 rounded-lg border border-neutral-300 px-3 py-2 text-sm font-semibold" disabled={submitting || (workspaceKnown && !workspaceReady)}>
+            Verify my workspace (free, read-only)
+          </button>
+          <p className="mb-3 text-sm text-neutral-600">The workspace check is free and read-only. General coding, browser, terminal and production deployment remain unavailable.</p>
+          {candidateEnabled && jobKind==='studio' && !workspaceInspection && (
+            <div className="mb-3 rounded-lg border border-neutral-200 p-3 text-sm">
+              <p className="font-semibold">Limited owned-source candidate (staging only)</p>
+              <p className="mb-2">One existing source file on a customer-owned branch; no shell, automatic CI, main changes or deployment. Use the verified base SHA from your free workspace check.</p>
+              <label htmlFor="candidate-path">Existing source file path</label>
+              <input id="candidate-path" value={candidatePath} onChange={event=>setCandidatePath(event.target.value)} placeholder="src/example.ts"
+                className="w-full rounded border px-2 py-1" />
+              <label htmlFor="candidate-base">Verified base commit SHA</label>
+              <input id="candidate-base" value={candidateBaseSha} onChange={event=>setCandidateBaseSha(event.target.value)} placeholder="40-character Git commit SHA"
+                className="w-full rounded border px-2 py-1" />
+            </div>
+          )}
           <label htmlFor="invicta-goal" className="sr-only">
             {jobKind === 'browser' ? 'Browser task' : 'Job goal'}
           </label>
@@ -859,8 +899,8 @@ export function InvictaStudioApp({
             {submitting
               ? 'Starting…'
               : jobKind === 'browser'
-                ? `Start browser task — ${invictaCreditRate(modelId, intensity, 'browser')} credits`
-                : `Start job — ${invictaCreditRate(modelId, intensity, 'studio')} credits`}
+                ? 'Check browser availability'
+                : workspaceInspection ? 'Verify workspace — 0 credits' : candidateEnabled && candidatePath.trim() ? `Reserve source candidate — ${invictaCreditRate(modelId,intensity,'studio')} credits` : 'Check coding availability'}
           </button>
         </form>
       </section>
@@ -898,7 +938,7 @@ export function InvictaStudioApp({
                     {(job.model || job.environment) && (
                       <>
                         {' · '}
-                        {modelName(job.model) ?? 'Platform default model'}
+                        {job.model == null && job.goal === 'Verify my workspace (read only)' ? 'Read-only · no model' : modelName(job.model) ?? 'Platform default model'}
                         {job.intensity ? ` (${job.intensity})` : ''}
                         {job.environment ? ` · ${environmentName(job.environment) ?? job.environment}` : ''}
                       </>

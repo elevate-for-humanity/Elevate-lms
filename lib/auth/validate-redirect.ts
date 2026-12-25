@@ -1,6 +1,7 @@
 import { enrollmentCheckoutReturn } from '@/lib/enrollment/payment-setup-target';
 import { learnerOnboardingReturn } from '@/lib/routing/learner-onboarding-bridge';
 import { isLmsCoursePath, isLmsWorkbookPath, LEGACY_LMS_ORIGIN } from '@/lib/routing/lms-host';
+import { isExactPlayPostLoginReturn } from '@/lib/invicta/play-distribution';
 import { siteUrls } from '@/lib/utils/site-urls';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import type { ReadonlyURLSearchParams } from 'next/navigation';
@@ -72,6 +73,10 @@ export function validateRedirect(url: string | null | undefined, fallback: strin
   if (!url || typeof url !== 'string') return fallback;
 
   const trimmed = url.trim();
+
+  // Only the dedicated Play routes are shared return destinations; no query,
+  // fragments, credentials, cross-origin paths or commerce paths.
+  try { if (isExactPlayPostLoginReturn(new URL(trimmed),siteUrls.site)) return trimmed; } catch { /* normal path validation below */ }
 
   // Enrollment is owned by Marketing, including in isolated QA. Normalize
   // only that exact path and strip identity fields before either login path.

@@ -243,6 +243,7 @@ export class ElevateProvider implements AIProvider {
   }
 
   async chat(options: ChatCompletionOptions): Promise<ChatCompletionResult> {
+    if(options.strictModelReceipt && options.model!==SERVED_MODEL) throw new Error('Selected Elevate model unavailable');
     const base = endpoint();
     const token = secret();
     if (!base || !token) throw new Error('Elevate LLM worker not configured (ELEVATE_LLM_URL / ELEVATE_LLM_SECRET)');
@@ -270,6 +271,7 @@ export class ElevateProvider implements AIProvider {
       );
     }
 
+    if(options.strictModelReceipt && (payload.model!==options.model || !payload.usage)) throw new Error('Exact Elevate model receipt unavailable');
     const content = payload.choices?.[0]?.message?.content ?? '';
     if (!String(content).trim()) throw new Error('Elevate LLM worker returned no text content');
 

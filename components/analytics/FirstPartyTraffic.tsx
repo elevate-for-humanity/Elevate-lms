@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { isInvictaPlayPath } from '@/lib/invicta/play-distribution';
 import { usePathname } from 'next/navigation';
 
 const SESSION_KEY = 'efh_analytics_session';
@@ -18,6 +19,7 @@ export function FirstPartyTraffic() {
   const pathname = usePathname();
 
   useEffect(() => {
+    if(isInvictaPlayPath(pathname||''))return;
     if (/^\/tax-software\/(office|self-file|login|careers)(\/|$)/.test(pathname || '')) return;
     // Optional analytics must not bring down the shared marketing layout when
     // privacy settings deny browser storage. Do not invent a tracking identity.

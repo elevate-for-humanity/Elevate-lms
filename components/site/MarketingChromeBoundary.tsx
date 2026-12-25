@@ -10,6 +10,7 @@ const STANDALONE_BRAND_PREFIXES = [
   '/meri-gold-round',
   '/merigoldround',
   '/sites',
+  '/apps/invicta/play',
   '/tax',
   '/tax-software',
 ] as const;

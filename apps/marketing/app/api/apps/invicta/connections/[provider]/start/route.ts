@@ -20,10 +20,12 @@ export const runtime = 'nodejs';
  * the callback can only ever complete the connection for this user.
  * The marketing callbackPath is passed at both start and complete so
  * the authorize-time and token-exchange redirect_uris match
- * byte-for-byte.
+ * byte-for-byte. The service resolves that path against the canonical
+ * public marketing origin — never the request origin, which in the
+ * production runtime is the internal listener address.
  */
 export async function POST(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ provider: string }> },
 ) {
   const supabase = await createClient();
@@ -53,7 +55,6 @@ export async function POST(
       userId: user.id,
       tenantId,
       provider,
-      origin: request.nextUrl.origin,
       callbackPath: `/api/apps/invicta/connections/${provider}/callback`,
     });
     return NextResponse.json({ authorizeUrl });

@@ -39,7 +39,6 @@ export async function POST(
       userId: auth.userId,
       tenantId,
       provider,
-      origin: request.nextUrl.origin,
     });
     return NextResponse.json({ authorizeUrl });
   } catch (err) {

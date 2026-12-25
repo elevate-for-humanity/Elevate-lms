@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { connectionReturnUrl } from '@/lib/connections/redirect';
 import { completeConnection } from '@/lib/connections/service';
 import { isConnectionProvider } from '@/lib/connections/providers';
 import { ConnectionError } from '@/lib/connections/types';
@@ -28,8 +29,9 @@ export async function GET(
   { params }: { params: Promise<{ provider: string }> },
 ) {
   const { provider } = await params;
+  const callbackPath = `/api/apps/invicta/connections/${provider}/callback`;
   const back = (query: string) =>
-    NextResponse.redirect(new URL(`/apps/invicta/studio?${query}#workspace`, request.nextUrl.origin));
+    NextResponse.redirect(connectionReturnUrl(callbackPath, `/apps/invicta/studio?${query}#workspace`));
 
   if (!isConnectionProvider(provider)) return back('connection_error=CONNECTION_PROVIDER_UNKNOWN');
 
@@ -52,8 +54,7 @@ export async function GET(
       code,
       state,
       sessionUserId: user.id,
-      origin: request.nextUrl.origin,
-      callbackPath: `/api/apps/invicta/connections/${provider}/callback`,
+      callbackPath,
     });
     // Best-effort: a fresh connection may let provisioning advance
     // (create the customer's repo / project). It never fails the

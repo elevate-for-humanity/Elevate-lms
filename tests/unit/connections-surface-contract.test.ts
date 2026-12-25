@@ -56,6 +56,20 @@ describe('connected accounts — surface wiring contract', () => {
     }
   });
 
+  it('no connection route derives an OAuth callback or return from the request origin', () => {
+    for (const rel of [
+      'apps/admin/app/api/admin/dev-studio/connections/[provider]/start/route.ts',
+      'apps/admin/app/api/admin/dev-studio/connections/[provider]/callback/route.ts',
+      'apps/marketing/app/api/apps/invicta/connections/[provider]/start/route.ts',
+      'apps/marketing/app/api/apps/invicta/connections/[provider]/callback/route.ts',
+    ]) {
+      expect(read(rel), rel).not.toContain('request.nextUrl.origin');
+    }
+    const redirect = read('lib/connections/redirect.ts');
+    expect(redirect).toContain('PUBLIC_SITE_ORIGIN');
+    expect(redirect).toContain('ADMIN_ORIGIN_URL');
+  });
+
   it('the callback verifies state before completing and never puts tokens in URLs', () => {
     const callback = read('apps/admin/app/api/admin/dev-studio/connections/[provider]/callback/route.ts');
     expect(callback).toContain('completeConnection');

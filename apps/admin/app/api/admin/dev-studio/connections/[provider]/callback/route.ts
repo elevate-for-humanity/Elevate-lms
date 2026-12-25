@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireDevStudio } from '@/lib/devstudio/api-auth';
+import { connectionCallbackPath, connectionReturnUrl } from '@/lib/connections/redirect';
 import { completeConnection } from '@/lib/connections/service';
 import { isConnectionProvider } from '@/lib/connections/providers';
 import { ConnectionError } from '@/lib/connections/types';
@@ -23,8 +24,11 @@ export async function GET(
   { params }: { params: Promise<{ provider: string }> },
 ) {
   const { provider } = await params;
+  const callbackPath = isConnectionProvider(provider)
+    ? connectionCallbackPath(provider)
+    : undefined;
   const back = (query: string) =>
-    NextResponse.redirect(new URL(`/integrations?${query}`, request.nextUrl.origin));
+    NextResponse.redirect(connectionReturnUrl(callbackPath, `/integrations?${query}`));
 
   if (!isConnectionProvider(provider)) return back('connection_error=CONNECTION_PROVIDER_UNKNOWN');
 
@@ -43,7 +47,6 @@ export async function GET(
       code,
       state,
       sessionUserId: auth.userId,
-      origin: request.nextUrl.origin,
     });
     return back(`connected=${provider}`);
   } catch (err) {

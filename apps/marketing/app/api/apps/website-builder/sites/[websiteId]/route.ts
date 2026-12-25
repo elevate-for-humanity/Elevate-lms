@@ -9,7 +9,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { buildDefaultSiteConfig, mergeSiteConfig } from '@/lib/tenant/default-site-config';
 import { bridgeLegacyPatchIntoComposition } from '@/lib/tenant/legacy-composition-bridge';
 import { validateSiteConfig, validateHeroBackdropFields } from '@/lib/tenant/site-validation';
-import { runPublishQa } from '@/lib/website-builder/publish-qa';
+import { findCrossTenantAssets, runPublishQa } from '@/lib/website-builder/publish-qa';
 import { isReservedTenantSubdomain } from '@/lib/tenant/middleware-tenant-routing';
 import type { TenantSiteConfig } from '@/lib/tenant/site-types';
 import { getWebsiteBuilderAccess } from '@/lib/apps/website-builder-access';
@@ -97,6 +97,18 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     merged.claims = await loadVerifiedWebsiteClaims(admin, websiteId);
   } catch {
     return NextResponse.json({ error: 'Claim verification service is unavailable; the website was not saved or published.' }, { status: 503 });
+  }
+
+  // Asset ownership is enforced at selection time, not only at publish
+  // (owner order, Dec 25, 2026): a save — draft or publish — that references
+  // an image uploaded to a different website is refused with the named
+  // reason, so another site's photos cannot enter this site's draft at all.
+  const crossTenantAssets = findCrossTenantAssets(merged, { websiteId, ownerUserId: site.user_id || undefined });
+  if (crossTenantAssets.length) {
+    return NextResponse.json({
+      error: 'This website references images uploaded to a different website. Remove them before saving.',
+      validation: { valid: false, errors: crossTenantAssets },
+    }, { status: 422 });
   }
 
 

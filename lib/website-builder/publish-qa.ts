@@ -17,6 +17,27 @@ import { validateSiteConfig, type SiteValidationIssue, type SiteValidationResult
  * records (asset ownership embedded in storage paths, the brief the
  * generator wrote for each image, the palette's provenance) and, for
  * rendered-size sanity, the real pixel dimensions of the placed images.
+ *
+ * Asset ownership contract (owner order, Dec 25, 2026 — "make sure that it
+ * doesn't inherit somebody else's pictures"):
+ * - Every uploaded image belongs to exactly one website: the builder's
+ *   assets route stores uploads under website-assets/{userId}/{websiteId}/,
+ *   so ownership is readable from the URL itself, with no database lookup.
+ * - A site may publish only (a) its own uploads, and (b) platform-brand
+ *   library imagery (the platform's own /images/ tree and platform buckets),
+ *   EXCEPT another business's partner library (/images/partners/{slug}/),
+ *   which is shareable only with the site that declares that partner.
+ * - The same contract is enforced at selection time: the builder's save
+ *   route rejects any draft that references another website's upload
+ *   (findCrossTenantAssets), so a cross-tenant photo cannot even enter a
+ *   draft, let alone a publish.
+ * - Fail-closed: a builder-standard site with no hero/share image of its
+ *   own does not publish. There is no fallback to another business's
+ *   photo; an empty slot is a build failure, not an inheritance.
+ * - Stock quarantine: the shared stock pool (/images/heroes/, the Pexels
+ *   hero pool) is generic atmosphere only. It never appears in team or
+ *   about sections, and never with copy that presents its people as the
+ *   business's own students, team, or work.
  */
 
 export type PublishQaContext = {
@@ -37,7 +58,19 @@ export type SiteImageRef = {
   placement: SiteImagePlacement;
   brief?: string;
   alt?: string;
+  caption?: string;
 };
+
+/**
+ * The builder standard this gate enforces: premium-stamped sites and every
+ * generated site. (The builder's save route stamps every editor save
+ * premium, and generation stamps its output premium, so in practice this is
+ * every site the builder produces. Hand-managed legacy configs that never
+ * pass through the builder keep their own composition.)
+ */
+export function isBuilderStandard(config: TenantSiteConfig): boolean {
+  return config.meta?.designQuality === 'premium' || Boolean(text(config.meta?.generatedBy));
+}
 
 /** Placements a visitor reads as the site's own editorial imagery. */
 const EDITORIAL_PLACEMENTS: ReadonlySet<SiteImagePlacement> = new Set([
@@ -83,23 +116,29 @@ export function collectSiteImages(config: TenantSiteConfig): SiteImageRef[] {
       const at = { page: page.slug, sectionId: section.id };
       const brief = text(section.content?.imageBrief);
       const alt = text(section.content?.imageAlt) || text(section.content?.alt);
+      const caption = text(section.content?.imageCaption) || text(section.content?.caption);
+      const itemExtra = (item: Record<string, unknown>) => ({
+        ...at,
+        alt: text(item.imageAlt) || text(item.alt),
+        caption: text(item.caption) || text(item.imageCaption),
+      });
       if (section.type === 'hero') {
-        push(section.content?.image, 'hero', { ...at, brief, alt });
-        push(section.content?.backdropImage, 'backdrop', { ...at, brief, alt });
+        push(section.content?.image, 'hero', { ...at, brief, alt, caption });
+        push(section.content?.backdropImage, 'backdrop', { ...at, brief, alt, caption });
       } else if (section.type === 'rich_text') {
-        push(section.content?.image, section.settings?.layout === 'split' ? 'split' : 'image', { ...at, brief, alt });
+        push(section.content?.image, section.settings?.layout === 'split' ? 'split' : 'image', { ...at, brief, alt, caption });
       } else if (section.type === 'cta') {
-        push(section.content?.image, 'cta', { ...at, brief, alt });
+        push(section.content?.image, 'cta', { ...at, brief, alt, caption });
       } else if (section.type === 'image') {
-        push(section.content?.image, 'image', { ...at, brief, alt });
+        push(section.content?.image, 'image', { ...at, brief, alt, caption });
       } else if (section.type === 'gallery') {
-        for (const item of itemsOf(section)) push(item.image, 'gallery', { ...at, alt: text(item.imageAlt) || text(item.alt) });
+        for (const item of itemsOf(section)) push(item.image, 'gallery', itemExtra(item));
       } else if (section.type === 'team') {
-        for (const item of itemsOf(section)) push(item.image, 'team', { ...at, alt: text(item.imageAlt) || text(item.alt) });
+        for (const item of itemsOf(section)) push(item.image, 'team', itemExtra(item));
       } else if (section.type === 'features' || section.type === 'services' || section.type === 'pricing') {
-        for (const item of itemsOf(section)) push(item.image, 'card', { ...at, alt: text(item.imageAlt) || text(item.alt) });
+        for (const item of itemsOf(section)) push(item.image, 'card', itemExtra(item));
       } else if (section.type === 'products') {
-        for (const item of itemsOf(section)) push(item.image, 'product', { ...at, alt: text(item.imageAlt) || text(item.alt) });
+        for (const item of itemsOf(section)) push(item.image, 'product', itemExtra(item));
       }
     }
   }
@@ -162,6 +201,75 @@ export function classifyImageSource(rawUrl: string): ImageSource {
 }
 
 /**
+ * The shared stock pool: the platform's licensed stock photography served
+ * from the heroes tree (the Pexels pool the Dec 25 generation drew from).
+ * Stock is generic atmosphere only — see the quarantine rules in
+ * validatePublishQuality.
+ */
+export function isStockPoolImage(rawUrl: string): boolean {
+  let path = rawUrl.trim();
+  if (/^https?:\/\//i.test(path)) {
+    try { path = new URL(path).pathname; } catch { return false; }
+  }
+  return /(?:^|\/)images\/(?:images\/)?heroes\//.test(path);
+}
+
+/**
+ * Selection-time ownership check: the named cross-tenant asset issues in a
+ * config, and nothing else. The publish gate reports these among its other
+ * rules; the builder's save route calls this on every save so a photo
+ * uploaded to a different website cannot even enter a draft.
+ */
+export function findCrossTenantAssets(config: TenantSiteConfig, context: PublishQaContext = {}): SiteValidationIssue[] {
+  const issues: SiteValidationIssue[] = [];
+  for (const ref of collectSiteImages(config)) {
+    const source = classifyImageSource(ref.url);
+    if (source.kind !== 'site-asset') continue;
+    const wrongSite = Boolean(context.websiteId) && source.websiteId !== context.websiteId;
+    const wrongOwner = Boolean(context.ownerUserId) && source.userId !== context.ownerUserId;
+    if (wrongSite || wrongOwner) {
+      issues.push({
+        severity: 'error', code: 'cross_tenant_asset', page: ref.page, sectionId: ref.sectionId,
+        message: 'This image was uploaded to a different website. Upload it to this website before publishing — one site cannot publish another site’s uploaded photos.',
+      });
+    }
+  }
+  return issues;
+}
+
+export type AssetSelectability = { ok: true } | { ok: false; code: string; message: string };
+
+/**
+ * May the builder select this image for this site at all? Encodes the
+ * ownership contract for selection surfaces (the asset picker, generation
+ * resolvers, operator tooling): the site's own uploads and the shareable
+ * platform-brand library are selectable; another website's uploads,
+ * another business's partner library, hotlinks, and inline blobs are not.
+ */
+export function checkAssetSelectable(rawUrl: string, context: PublishQaContext & { partnerSlug?: string } = {}): AssetSelectability {
+  const source = classifyImageSource(rawUrl);
+  switch (source.kind) {
+    case 'site-asset': {
+      const wrongSite = Boolean(context.websiteId) && source.websiteId !== context.websiteId;
+      const wrongOwner = Boolean(context.ownerUserId) && source.userId !== context.ownerUserId;
+      return wrongSite || wrongOwner
+        ? { ok: false, code: 'cross_tenant_asset', message: 'This image was uploaded to a different website and cannot be selected for this site.' }
+        : { ok: true };
+    }
+    case 'partner':
+      return context.partnerSlug && source.slug === context.partnerSlug.toLowerCase()
+        ? { ok: true }
+        : { ok: false, code: 'partner_image_not_owned', message: `This photo belongs to a different business (the “${source.slug}” partner library) and cannot be selected for this site.` };
+    case 'external':
+      return { ok: false, code: 'external_image_host', message: 'This image is hosted outside the platform, so its ownership cannot be verified. Upload it to this website instead.' };
+    case 'inline':
+      return { ok: false, code: 'external_image_host', message: 'This image is embedded inline rather than stored with a website. Upload it to this website instead.' };
+    default:
+      return { ok: true };
+  }
+}
+
+/**
  * The un-chosen scaffold palette observed in production on Dec 25, 2026
  * (the "Flat UI" starter set: Peter River / Emerald / Sun Flower / Clouds).
  * A site whose branding still carries this set never had a design decision
@@ -189,11 +297,11 @@ function backgroundValue(value: unknown): string {
 
 /**
  * The synchronous publish-quality rules. Runs alongside validateSiteConfig
- * for premium sites (the builder's only standard). Every issue is an error:
- * the publish is blocked until it is fixed.
+ * for builder-standard sites (premium-stamped or generated). Every issue
+ * is an error: the publish is blocked until it is fixed.
  */
 export function validatePublishQuality(config: TenantSiteConfig, context: PublishQaContext = {}): SiteValidationIssue[] {
-  if (config.meta?.designQuality !== 'premium') return [];
+  if (!isBuilderStandard(config)) return [];
   const issues: SiteValidationIssue[] = [];
   const refs = collectSiteImages(config);
   const declaredPartner = text(config.meta?.partnerSlug).toLowerCase();
@@ -236,16 +344,51 @@ export function validatePublishQuality(config: TenantSiteConfig, context: Publis
       });
     }
     if (ref.placement === 'team' && source.kind !== 'site-asset') {
-      issues.push({
-        severity: 'error', code: 'team_image_not_owned', ...where,
-        message: 'A named person’s photo must be uploaded to this website. Team photos cannot come from the shared library or an outside link, so a stand-in is never published as a real person.',
-      });
+      if (isStockPoolImage(ref.url)) {
+        issues.push({
+          severity: 'error', code: 'stock_in_team_section', ...where,
+          message: 'This team photo comes from the shared stock pool. Stock photography is generic atmosphere only — it can never stand in for a real person on this business’s team. Upload the person’s own photo.',
+        });
+      } else {
+        issues.push({
+          severity: 'error', code: 'team_image_not_owned', ...where,
+          message: 'A named person’s photo must be uploaded to this website. Team photos cannot come from the shared library or an outside link, so a stand-in is never published as a real person.',
+        });
+      }
     }
     if (ref.placement === 'logo' && (source.kind === 'external' || source.kind === 'partner')) {
       issues.push({
         severity: 'error', code: 'logo_image_not_owned', ...where,
         message: 'The logo image must be uploaded to this website or left empty for a text logo — it cannot be another business’s image or an outside link.',
       });
+    }
+  }
+
+  // --- Stock quarantine -----------------------------------------------------
+  // The shared stock pool is generic atmosphere only. It never illustrates
+  // the business's own story (the About page), and its people are never
+  // presented — by caption, alt text, or the generator's brief — as the
+  // business's own students, team, or work. Team placements are handled in
+  // the ownership loop above (stock_in_team_section).
+  const OWN_PEOPLE_CLAIM = /\bour\b[^.!?]{0,40}\b(?:students?|graduates?|apprentices?|team|staff|instructors?|trainers?|barbers?|stylists?|estheticians?|nurses?|chefs?|mechanics?|technicians?|crew|members?)\b|\bmeet (?:our|the)\b|\bstudents? (?:at|of)\b/i;
+  for (const ref of refs) {
+    if (!isStockPoolImage(ref.url) || ref.placement === 'team') continue;
+    const where = { page: ref.page, sectionId: ref.sectionId };
+    if (ref.page === '/about' && ['hero', 'backdrop', 'split', 'image', 'gallery', 'card'].includes(ref.placement)) {
+      issues.push({
+        severity: 'error', code: 'stock_on_about_page', ...where,
+        message: 'This About-page photo comes from the shared stock pool. The About page tells this business’s own story — illustrate it with the business’s own photos, not stock.',
+      });
+      continue;
+    }
+    if (EDITORIAL_PLACEMENTS.has(ref.placement)) {
+      const claim = `${ref.alt || ''} ${ref.caption || ''} ${ref.brief || ''}`;
+      if (OWN_PEOPLE_CLAIM.test(claim)) {
+        issues.push({
+          severity: 'error', code: 'stock_presented_as_own_people', ...where,
+          message: 'This shared stock photo is captioned as this business’s own people or work. Stock photography can never be presented as the business’s own students, team, or work — use the business’s own photo, or write the caption as generic atmosphere.',
+        });
+      }
     }
   }
 
@@ -486,7 +629,7 @@ export async function validatePublishDimensions(
   config: TenantSiteConfig,
   probe: (url: string) => Promise<ImageSize | null> = probeImageSize,
 ): Promise<SiteValidationIssue[]> {
-  if (config.meta?.designQuality !== 'premium') return [];
+  if (!isBuilderStandard(config)) return [];
   const issues: SiteValidationIssue[] = [];
   const cache = new Map<string, Promise<ImageSize | null>>();
   const sizeOf = (url: string) => {

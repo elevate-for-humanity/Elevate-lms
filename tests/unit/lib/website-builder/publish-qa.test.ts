@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
+  checkAssetSelectable,
   classifyImageSource,
   collectSiteImages,
+  findCrossTenantAssets,
+  isStockPoolImage,
   parseImageSize,
   validatePublishDimensions,
   validatePublishQuality,
@@ -46,7 +49,7 @@ function cleanConfig(): TenantSiteConfig {
         cta(),
       ]),
       page('/about', [
-        hero(platform('student-catalog.webp')),
+        hero(own('e.jpg')),
         { id: 'a2', type: 'rich_text', visible: true, content: { title: 'Our story', text: 'Founded here.', image: own('c.jpg'), imageAlt: 'Students collaborating in a bright classroom' }, settings: { layout: 'split', imagePosition: 'right' } },
         cta(),
       ]),
@@ -83,9 +86,9 @@ describe('validatePublishQuality — clean site', () => {
   it('passes a compliant generated premium site', () => {
     expect(validatePublishQuality(cleanConfig(), CTX)).toEqual([]);
   });
-  it('does not apply to non-premium configs', () => {
+  it('does not apply to non-builder-standard configs', () => {
     const config = cleanConfig();
-    config.meta = { ...config.meta, designQuality: 'simple' };
+    config.meta = { ...config.meta, designQuality: 'simple', generatedBy: undefined };
     config.branding = { ...config.branding, primaryColor: '#3498db', secondaryColor: '#2ecc71', accentColor: '#f1c40f', backgroundColor: '#ecf0f1' };
     expect(validatePublishQuality(config, CTX)).toEqual([]);
   });
@@ -209,7 +212,7 @@ describe('validatePublishQuality — ownership rules', () => {
   });
   it('blocks a shared-library photo standing in for a named team member', () => {
     const config = cleanConfig();
-    config.pages![1].sections.push({ id: 'team', type: 'team', visible: true, content: { title: 'Team', items: [{ name: 'Pat', role: 'Lead', image: platform('student-catalog.webp') }] }, settings: {} });
+    config.pages![1].sections.push({ id: 'team', type: 'team', visible: true, content: { title: 'Team', items: [{ name: 'Pat', role: 'Lead', image: 'https://www.elevateforhumanity.org/images/people/pat.webp' }] }, settings: {} });
     expect(codes(config)).toContain('team_image_not_owned');
   });
 });
@@ -294,5 +297,79 @@ describe('validatePublishDimensions', () => {
   it('names an unreadable image instead of waving it through', async () => {
     const issues = await validatePublishDimensions(cleanConfig(), probeReturning(null));
     expect(issues.map((issue) => issue.code)).toContain('image_size_unverified');
+  });
+});
+
+describe('stock quarantine (owner order, Dec 25, 2026)', () => {
+  it('recognizes the shared stock pool in both path shapes', () => {
+    expect(isStockPoolImage(platform('student-catalog.webp'))).toBe(true);
+    expect(isStockPoolImage('/images/heroes/training-provider-3.webp')).toBe(true);
+    expect(isStockPoolImage('/images/people/paul-mcintosh.webp')).toBe(false);
+    expect(isStockPoolImage(own('a.jpg'))).toBe(false);
+  });
+  it('blocks stock pool photography standing in for a named team member, by its own name', () => {
+    const config = cleanConfig();
+    config.pages![1].sections.push({ id: 'team', type: 'team', visible: true, content: { title: 'Team', items: [{ name: 'Pat', role: 'Lead', image: platform('student-catalog.webp') }] }, settings: {} });
+    expect(codes(config)).toContain('stock_in_team_section');
+    expect(codes(config)).not.toContain('team_image_not_owned');
+  });
+  it('blocks stock pool photography on the About page even with neutral copy', () => {
+    const config = cleanConfig();
+    (config.pages![1].sections[0].content as Record<string, unknown>).image = platform('training-provider-1.webp');
+    expect(codes(config)).toContain('stock_on_about_page');
+  });
+  it('blocks stock captioned as the business’s own people or work', () => {
+    const config = cleanConfig();
+    const gallery = config.pages![0].sections.find((section) => section.type === 'gallery')!;
+    (gallery.content as Record<string, unknown>).items = [
+      { image: own('b.jpg') },
+      { image: platform('training-provider-1.webp'), imageAlt: 'Our students in the workshop' },
+    ];
+    expect(codes(config)).toContain('stock_presented_as_own_people');
+  });
+  it('allows stock as generic atmosphere with neutral copy', () => {
+    const config = cleanConfig();
+    const gallery = config.pages![0].sections.find((section) => section.type === 'gallery')!;
+    (gallery.content as Record<string, unknown>).items = [
+      { image: own('b.jpg') },
+      { image: platform('training-provider-1.webp'), imageAlt: 'A bright modern training space' },
+    ];
+    expect(codes(config)).not.toContain('stock_presented_as_own_people');
+    expect(codes(config)).not.toContain('stock_on_about_page');
+    expect(codes(config)).not.toContain('stock_in_team_section');
+  });
+});
+
+describe('selection-time ownership (findCrossTenantAssets / checkAssetSelectable)', () => {
+  const foreign = `https://cuxzzpsyufcewtmicszk.supabase.co/storage/v1/object/public/website-assets/${USER}/another-site-id/hero/x.jpg`;
+  it('finds exactly the cross-tenant uploads in a config — the save-route guard', () => {
+    const config = cleanConfig();
+    expect(findCrossTenantAssets(config, CTX)).toEqual([]);
+    (config.pages![0].sections[0].content as Record<string, unknown>).image = foreign;
+    const found = findCrossTenantAssets(config, CTX);
+    expect(found).toHaveLength(1);
+    expect(found[0].code).toBe('cross_tenant_asset');
+  });
+  it('selectability follows the ownership contract', () => {
+    expect(checkAssetSelectable(own('a.jpg'), CTX)).toEqual({ ok: true });
+    expect(checkAssetSelectable(foreign, CTX).ok).toBe(false);
+    expect(checkAssetSelectable('/images/partners/salon-saloon/team-sign.webp', CTX).ok).toBe(false);
+    expect(checkAssetSelectable('/images/partners/salon-saloon/team-sign.webp', { ...CTX, partnerSlug: 'salon-saloon' })).toEqual({ ok: true });
+    expect(checkAssetSelectable('/images/heroes/training-provider-1.webp', CTX)).toEqual({ ok: true });
+    expect(checkAssetSelectable('https://cdn.example.com/x.jpg', CTX).ok).toBe(false);
+  });
+});
+
+describe('fail-closed hero/share (no inheritance)', () => {
+  it('blocks a generated site that lost its premium stamp and has no hero image', () => {
+    const config = cleanConfig();
+    config.meta = { ...config.meta, designQuality: 'simple' }; // generatedBy remains set
+    delete (config.pages![0].sections[0].content as Record<string, unknown>).image;
+    expect(codes(config)).toContain('premium_missing_hero_image');
+  });
+  it('blocks when the share image itself is another business’s partner photo', () => {
+    const config = cleanConfig();
+    config.homepage = { ...config.homepage, heroImage: '/images/partners/salon-saloon/team-sign.webp' };
+    expect(codes(config)).toContain('partner_image_not_owned');
   });
 });

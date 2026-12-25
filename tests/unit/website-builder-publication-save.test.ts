@@ -7,7 +7,7 @@ vi.mock('@/lib/apps/website-builder-access',()=>({getWebsiteBuilderAccess:async(
 vi.mock('@/lib/websites/can-manage-hosted-website',()=>({canManageHostedWebsite:async()=>true}));
 vi.mock('@/lib/tenant/website-claims',()=>({loadVerifiedWebsiteClaims:mocks.claims}));
 vi.mock('@/lib/tenant/site-validation',async original=>({...await original<any>(),validateSiteConfig:mocks.validate}));
-vi.mock('@/lib/website-builder/publish-qa',()=>({runPublishQa:async()=>mocks.validate()}));
+vi.mock('@/lib/website-builder/publish-qa',()=>({runPublishQa:async()=>mocks.validate(),findCrossTenantAssets:()=>[]}));
 vi.mock('@/lib/tenant/published-website-snapshot',()=>({loadPublishedWebsiteSnapshot:mocks.snapshot}));
 vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({rpc:mocks.rpc,from:()=>{let excluding=false;const q={select:()=>q,eq:()=>q,neq:()=>{excluding=true;return q;},maybeSingle:async()=>({data:excluding?null:mocks.site})};return q;}})}));
 import { PATCH } from '@/apps/marketing/app/api/apps/website-builder/sites/[websiteId]/route';

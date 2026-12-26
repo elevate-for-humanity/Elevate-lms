@@ -45,6 +45,10 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
   const [needsAddress, setNeedsAddress] = useState(false);
   const [buyerName, setBuyerName] = useState('');
   const [buyerEmail, setBuyerEmail] = useState('');
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountCents: number } | null>(null);
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [couponNote, setCouponNote] = useState<string | null>(null);
   const paymentProvider = 'paypal' as const;
   const [agreementAccepted, setAgreementAccepted] = useState(false);
   const [addendumAccepted, setAddendumAccepted] = useState(false);
@@ -86,6 +90,48 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
     refresh();
     router.replace('/store/cart', { scroll: false });
   }, [addParam, catalogProduct, refresh, router]);
+
+  // A coupon is priced against the cart it was applied to; any cart change
+  // clears it so the buyer re-applies against the current items.
+  const cartItemsSignature = cart.items.map((item) => `${item.product.slug}:${item.quantity}`).join('|');
+  const appliedForSignature = useRef<string | null>(null);
+  useEffect(() => {
+    if (appliedCoupon && appliedForSignature.current !== cartItemsSignature) {
+      setAppliedCoupon(null);
+      setCouponNote('Your cart changed — apply the coupon code again to re-price it.');
+    }
+  }, [appliedCoupon, cartItemsSignature]);
+
+  const applyCoupon = async () => {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+    setCouponBusy(true);
+    setCouponNote(null);
+    try {
+      const response = await fetch('/api/store/coupons/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, amount: Math.round(cart.total * 100), context: 'store_cart' }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.valid) throw new Error(data.error || 'That coupon code could not be applied.');
+      appliedForSignature.current = cartItemsSignature;
+      setAppliedCoupon({ code: data.coupon.code, discountCents: Number(data.coupon.discount_amount_cents || 0) });
+      setCouponNote(`Coupon ${data.coupon.code} applied.`);
+      setCouponInput('');
+    } catch (error) {
+      setAppliedCoupon(null);
+      setCouponNote(error instanceof Error ? error.message : 'That coupon code could not be applied.');
+    } finally {
+      setCouponBusy(false);
+    }
+  };
+
+  const removeCoupon = () => {
+    setAppliedCoupon(null);
+    appliedForSignature.current = null;
+    setCouponNote(null);
+  };
 
   const checkout = async () => {
     if (!cart.items.length) return;
@@ -130,7 +176,7 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
       const shippingAddress = enteredAddress ? readCartShippingAddress(address) : null;
       if ((enteredAddress || needsAddress) && !shippingAddress) throw new Error('Enter a complete shipping address to continue.');
       const items = cart.items.map(({ product, quantity }) => ({ slug: product.slug, quantity }));
-      const cartSignature = JSON.stringify({ items: [...items].sort((a, b) => a.slug.localeCompare(b.slug)), shippingAddress, buyerEmail: buyerEmail.trim().toLowerCase(), paymentProvider });
+      const cartSignature = JSON.stringify({ items: [...items].sort((a, b) => a.slug.localeCompare(b.slug)), shippingAddress, buyerEmail: buyerEmail.trim().toLowerCase(), paymentProvider, couponCode: appliedCoupon?.code ?? null });
       if (checkoutAttempt.current?.cart !== cartSignature)
         checkoutAttempt.current = { cart: cartSignature, id: crypto.randomUUID() };
       const response = await fetch('/api/store/cart-checkout', {
@@ -143,6 +189,7 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
           ...(buyerName.trim() || buyerEmail.trim()
             ? { buyerName: buyerName.trim(), buyerEmail: buyerEmail.trim() }
             : {}),
+          ...(appliedCoupon ? { couponCode: appliedCoupon.code } : {}),
           paymentProvider,
           checkoutAttemptId: checkoutAttempt.current.id,
         }),
@@ -278,6 +325,48 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
               <span>Store subtotal</span>
               <span className="font-black text-slate-950">${cart.total.toFixed(2)}</span>
             </div>
+            {appliedCoupon && (
+              <>
+                <div className="mt-2 flex justify-between text-slate-700">
+                  <span>Coupon {appliedCoupon.code}</span>
+                  <span className="font-black text-emerald-700">−${(appliedCoupon.discountCents / 100).toFixed(2)}</span>
+                </div>
+                <div className="mt-2 flex justify-between border-t border-slate-200 pt-2 text-slate-700">
+                  <span>Total due</span>
+                  <span className="font-black text-slate-950">${Math.max(0, cart.total - appliedCoupon.discountCents / 100).toFixed(2)}</span>
+                </div>
+              </>
+            )}
+            <fieldset className="mt-4 grid gap-3">
+              <legend className="font-bold">Coupon code</legend>
+              {appliedCoupon ? (
+                <p className="text-sm text-slate-600">
+                  {appliedCoupon.code} is applied.{' '}
+                  <button type="button" onClick={removeCoupon} className="font-bold underline">
+                    Remove
+                  </button>
+                </p>
+              ) : (
+                <div className="flex gap-2">
+                  <input
+                    value={couponInput}
+                    onChange={(event) => setCouponInput(event.target.value)}
+                    placeholder="Enter code"
+                    aria-label="Coupon code"
+                    className="min-w-0 flex-1 rounded border border-slate-300 px-3 py-2 uppercase"
+                  />
+                  <button
+                    type="button"
+                    onClick={applyCoupon}
+                    disabled={couponBusy || !couponInput.trim()}
+                    className="rounded-lg border border-slate-300 px-4 py-2 font-bold disabled:opacity-50"
+                  >
+                    {couponBusy ? 'Checking…' : 'Apply'}
+                  </button>
+                </div>
+              )}
+              {couponNote && <p className="text-sm text-slate-600">{couponNote}</p>}
+            </fieldset>
             {showShipping && <fieldset className="mt-4 grid gap-3">
               <legend className="font-bold">Shipping address</legend>
               <p className="text-sm text-slate-600">Enter the delivery address, or leave all fields blank to use the address on your profile.</p>

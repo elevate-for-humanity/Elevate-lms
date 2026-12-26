@@ -5,7 +5,7 @@ import { GeminiProvider } from '@/lib/ai/providers/gemini';
 import { OpenAIProvider } from '@/lib/ai/providers/openai';
 import { resolveOwnedModelConnection } from '@/lib/ai/providers/owned-model-config.mjs';
 import { executePaidInference, reservePaidInference, paidArtifactFingerprint } from '@/lib/ai/paid-inference-gateway';
-import { getInvictaModel, getInvictaIntensity } from './model-catalog';
+import { getInvictaModel, getInvictaIntensity, exactInvictaModelRoute, INVICTA_CANDIDATE_BUDGETS } from './model-catalog';
 import type { CandidateJob, ExactModelAdapter } from './customer-coding-candidate';
 
 /**
@@ -21,9 +21,8 @@ export function createCustomerModelAdapter(
   profile:{provider:ExactModelAdapter['provider'];model:string;intensity:CandidateJob['intensity']},
 ): ExactModelAdapter | null {
   const catalog=getInvictaModel(job.modelId);
-  const expectedProvider=job.modelId==='elevate'?'elevate':job.modelId.startsWith('cloudflare-')?'cloudflare':job.modelId==='gemini-flash'?'gemini':'openai';
-  const expectedModel=job.modelId==='elevate'?'elevate-admin-runtime':catalog.modelName;
-  if (profile.provider!==expectedProvider||profile.model!==expectedModel||profile.intensity!==job.intensity) return null;
+  const route=exactInvictaModelRoute(job.modelId);
+  if (!route||profile.provider!==route.provider||profile.model!==route.model||profile.intensity!==job.intensity) return null;
   if (profile.provider==='cloudflare') return null; // no actual usage receipt
   const client=profile.provider==='elevate'? new ElevateProvider() : profile.provider==='gemini'? new GeminiProvider() : new OpenAIProvider({maxRetries:0});
   const tier=profile.provider==='elevate'?resolveOwnedModelConnection().tier:undefined;
@@ -32,7 +31,11 @@ export function createCustomerModelAdapter(
     ...(tier==='cpu'||tier==='gpu'?{tier}:{}),
     available:async()=>client.isAvailable()&&(profile.provider!=='elevate'||profile.intensity!=='deep'||tier==='gpu'),
     invoke:async(input)=>{
-      if (input.model!==profile.model||input.intensity!==profile.intensity||!client.isAvailable()) throw new Error('INVICTA_SELECTED_MODEL_UNAVAILABLE');
+      if (input.model!==profile.model||input.intensity!==profile.intensity||!client.isAvailable()||
+          !Object.hasOwn(INVICTA_CANDIDATE_BUDGETS, input.intensity)||
+          !Number.isSafeInteger(input.maxTokens)||input.maxTokens<1||input.maxTokens>INVICTA_CANDIDATE_BUDGETS[input.intensity].completionTokens||
+          Buffer.byteLength(input.prompt)>INVICTA_CANDIDATE_BUDGETS[input.intensity].promptBytes||
+          (profile.provider==='elevate'&&profile.intensity==='deep'&&tier!=='gpu')) throw new Error('INVICTA_SELECTED_MODEL_UNAVAILABLE');
       const dispatch=async()=>{
         try{
           return await client.chat({

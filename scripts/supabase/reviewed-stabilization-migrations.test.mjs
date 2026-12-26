@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { writeFile,mkdtemp,mkdir,rm,readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { reviewedMigrations,recoveryPrerequisitesQuery,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations,runReviewedCLI,redactCliDiagnosticText,classifyCliFailure,formatCliFailure,reviewedErrorPattern } from './reviewed-stabilization-migrations.mjs';
-import { invictaExecutionMigrations } from './invicta-execution-schema.mjs';
+import { invictaExecutionMigrations, invictaCandidateReceiptUpgrade } from './invicta-execution-schema.mjs';
 const sha='a'.repeat(40);
 const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:sha,
   EXPECTED_MIGRATION_SHA:sha,SUPABASE_PROJECT_REF:'cuxzzpsyufcewtmicszk',GH_TOKEN:'github-test-token',SUPABASE_ACCESS_TOKEN:'management-test-token',SUPABASE_DB_PASSWORD:'database-test-password',APPLY_REVIEWED_MIGRATIONS:'true',MIGRATION_CONFIRM:'APPLY_PRODUCTION'};
@@ -55,7 +56,7 @@ const productionCatalog=[
  extRow('70fcfe50-4031-4edf-ba57-4835fb9f530d','020c2916-b8c1-4496-8c41-869d8219bf83',false,'Elevate for Humanity','https://lms.elevateforhumanity.org/lms/courses/fd4cca2d-4b25-4be5-a4e4-19fcec3349c0','Elevate UX Design Foundations',29900),
  {id:'existing',partner_name:'Cisco'},
 ];
-function setup({invictaPrereqs=true,invictaReadback=[true,true,true],invictaPredecessor=invictaReadback[0],catalog=productionCatalog,policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,cnaCdlWiring=true,qaGuard=true,terminalClaim=true,terminalAfter=true,recovery=true,recoveryPrerequisites=true,orientationPrerequisites=true,workbook=true,hvacInstructor=true,hvacPublication=true,hvacWritten=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
+function setup({invictaPrereqs=true,invictaReadback=[true,true,true],invictaPredecessor=invictaReadback[0],candidatePredecessor=invictaReadback[1],catalog=productionCatalog,policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,cnaCdlWiring=true,qaGuard=true,terminalClaim=true,terminalAfter=true,recovery=true,recoveryPrerequisites=true,orientationPrerequisites=true,workbook=true,hvacInstructor=true,hvacPublication=true,hvacWritten=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
  const commands=[];const phases=[];const dryBatches=[];const applyBatches=[];const installed=[];let historyReads=0;let policyReads=0;let temporary;
  const history=()=>[...initial,...installed].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
@@ -99,9 +100,15 @@ function setup({invictaPrereqs=true,invictaReadback=[true,true,true],invictaPred
    assert.match(query,/heartbeat_invicta_workspace_inspection_v1\(uuid,uuid\)'\) is null/);
    return Response.json([{invicta_inspection_predecessor_ready:invictaPredecessor}]);
   }
+  if(query.includes('as invicta_candidate_predecessor_ready')){
+   assert.equal(history().some(item=>item.version===invictaCandidateReceiptUpgrade.version),false);
+   assert.match(query,/b2d4357234a209f7c943c5f79a378a0abbf56c5cf12af3e2a3da92ea3b67c40e/);
+   return Response.json([{invicta_candidate_predecessor_ready:candidatePredecessor}]);
+  }
   for(const [i,key] of ['invicta_inspection_ready','invicta_candidate_ready','invicta_play_requests_ready'].entries()) {
     if(query.includes('as '+key)){
       if(i===0){assert.equal(history().some(item=>item.version==='20261225233000'),true);assert.match(query,/d7b67221b8d0430a1dabdb55c1af7a4c936b868bc5ae592951a0e3fcd54b02a1/);}
+      if(i===1){assert.equal(history().some(item=>item.version===invictaCandidateReceiptUpgrade.version),true);assert.match(query,/cc423323d541c6ecec004ca6119cba52d60d1a912211f5082052a6fed16c3e27/);}
       return Response.json([{[key]:invictaReadback[i]}]);
     }
   }
@@ -283,8 +290,8 @@ test('official fetch retains history including legacy long versions and applies 
  const s=setup();const result=await s.run();assert.equal(result.baselineVerified,true);
  assert.equal(result.schemaVerified,false);assert.deepEqual(result.deferredMigrations,['20261207070400']);
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
- assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,42);
- assert.deepEqual(s.applyBatches.slice(-39),[
+ assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,43);
+ assert.deepEqual(s.applyBatches.slice(-40),[
   ['20261206010000','20261213120000','20261214014700','20261214051500','20261214051600','20261214122000','20261214122208','20261220130000','20261220130400','20261220150000','20261223080000','20261223120000','20261224110000','20261224113000','20261224140000','20261224150000','20261224160000','20261224170000','20261225210000','20261225223000','20261225224000','20261225230000','20261226001729','20261226021000','20261226073000'],
   ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213090000','20261213093000','20261213094500','20261213113053','20261213115438','20261213125957','20261215030000'],
   ['20261207070359'],
@@ -322,6 +329,7 @@ test('official fetch retains history including legacy long versions and applies 
   ['20261216010600'],
   ...invictaExecutionMigrations.map(item=>[item.version]),
   ['20261225233000'],
+  [invictaCandidateReceiptUpgrade.version],
  ]);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'));
  assert.ok(s.commands.some(args=>args[0]==='db'&&args.includes('--include-all')));
@@ -544,7 +552,8 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  const initial=[...parisBaseline,{version:'20260526000001',name:'legacy_prefix_version'},{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
  const s=setup({initial,strictOrder:true});
  const result=await s.run();assert.equal(result.baselineVerified,true);
- const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,84);
+ const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,86);
+ // The dedicated candidate receipt successor adds one dry-run and one apply.
  assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
  // 56 -> 70 include-all pushes after the Dec 24, 2026 registration of the
  // Dec 20 batch (20261220130000/130400/150000): the new highest versions make
@@ -784,10 +793,10 @@ test('missing course equivalence blocks all production migrations before the fir
 test('Invicta applies the exact three independently verified migration phases and never stages ahead of failed readback',async()=>{
  const versions=invictaExecutionMigrations.map(item=>item.version);
  const upgrade='20261225233000';
- const initial=canonical.filter(item=>!versions.includes(item.version)&&item.version!==upgrade);
+ const initial=canonical.filter(item=>!versions.includes(item.version)&&item.version!==upgrade&&item.version!==invictaCandidateReceiptUpgrade.version);
  const good=setup({initial});
  await good.run();
- assert.deepEqual(good.applyBatches,[...versions.map(v=>[v]),[upgrade]]);
+ assert.deepEqual(good.applyBatches,[...versions.map(v=>[v]),[upgrade],[invictaCandidateReceiptUpgrade.version]]);
  const broken=setup({initial,invictaReadback:[false,true,true]});
  await assert.rejects(broken.run(),/INVICTA_READBACK_FAILED/);
  assert.deepEqual(broken.applyBatches,[[versions[0]]]);
@@ -817,4 +826,44 @@ test('Invicta inspection upgrade verifies the exact predecessor before its write
  const badHistory=setup({initial:canonical.filter(item=>item.version!==invictaExecutionMigrations[0].version)});
  await assert.rejects(badHistory.run(),/INVICTA_HISTORY_INVALID/);
  assert.deepEqual(badHistory.applyBatches,[]);
+});
+
+
+test('Invicta candidate receipt upgrade proves old contract before write and new exact model contract after receipt',async()=>{
+ const upgrade=invictaCandidateReceiptUpgrade.version;
+ const initial=canonical.filter(item=>item.version!==upgrade);
+ const good=setup({initial});
+ await good.run();
+ assert.deepEqual(good.applyBatches,[[upgrade]]);
+ const oldDrift=setup({initial,candidatePredecessor:false});
+ await assert.rejects(oldDrift.run(),/INVICTA_READBACK_FAILED/);
+ assert.deepEqual(oldDrift.applyBatches,[]);
+ const newDrift=setup({initial,candidatePredecessor:true,invictaReadback:[true,false,true]});
+ await assert.rejects(newDrift.run(),/INVICTA_READBACK_FAILED/);
+ assert.deepEqual(newDrift.applyBatches,[[upgrade]]);
+ const installed=setup({initial:canonical,candidatePredecessor:false});
+ await installed.run();
+ assert.deepEqual(installed.applyBatches,[]);
+});
+
+
+test('Invicta receipt SQL changes only the exact provider runtime identity and preserves the prior guards',()=>{
+ const source=readFileSync(join(root,'supabase/migrations/20261225132500_invicta_candidate_atomic_ledger.sql'),'utf8');
+ const successor=readFileSync(join(root,'supabase/migrations',filename(invictaCandidateReceiptUpgrade)),'utf8');
+ const provider=readFileSync(join(root,'lib/ai/providers/elevate.ts'),'utf8');
+ const adapter=readFileSync(join(root,'lib/invicta/customer-model-adapter.ts'),'utf8');
+ const candidate=readFileSync(join(root,'lib/invicta/customer-coding-candidate.ts'),'utf8');
+ const catalog=readFileSync(join(root,'lib/invicta/model-catalog.ts'),'utf8');
+ const transitionBody=sql=>sql.split('create or replace function public.transition_invicta_candidate_v1')[1].split('as $$')[1].split('$$;')[0];
+ const before=transitionBody(source), after=transitionBody(successor);
+ const hash=value=>createHash('sha256').update(value).digest('hex');
+ assert.equal(hash(before),'b2d4357234a209f7c943c5f79a378a0abbf56c5cf12af3e2a3da92ea3b67c40e');
+ assert.equal(after,before.replace("when 'elevate' then 'elevate-local'","when 'elevate' then 'elevate-admin-runtime'"));
+ assert.equal(hash(after),'cc423323d541c6ecec004ca6119cba52d60d1a912211f5082052a6fed16c3e27');
+ assert.equal(hash(successor),invictaCandidateReceiptUpgrade.sha256);
+ for(const code of [provider,catalog]) assert.match(code,/'elevate-admin-runtime'/);
+ for(const code of [adapter,candidate]) assert.match(code,/exactInvictaModelRoute\(job.modelId\)/);
+ assert.match(successor,/INVICTA_RECEIPT_CONTRACT_PREDECESSOR_UNVERIFIED/);
+ assert.match(successor,/INVICTA_RECEIPT_CONTRACT_SUCCESSOR_UNVERIFIED/);
+ assert.match(successor,/not has_function_privilege\('authenticated',p.oid,'execute'\)/);
 });

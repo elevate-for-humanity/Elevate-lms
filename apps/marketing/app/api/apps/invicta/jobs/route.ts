@@ -1,3 +1,4 @@
+import { INVICTA_CUSTOMER_RUN_FILTER } from '@/lib/invicta/customer-run-scope';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -104,6 +105,7 @@ export async function GET() {
       'id, goal, command, status, preview_url, result, failure, context, started_at, completed_at, created_at, updated_at',
     )
     .eq('user_id', user.id)
+    .or(INVICTA_CUSTOMER_RUN_FILTER)
     .order('created_at', { ascending: false })
     .limit(50);
   if (error) {
@@ -123,7 +125,7 @@ export async function GET() {
       db.from('studio_run_steps').select('run_id, status').in('run_id', runIds),
       // Job kind is recorded on the run's own event ledger at creation
       // ('invicta.job.submitted' — see POST below); runs without that
-      // event predate the standalone app and are studio jobs.
+      // event have no recorded job kind.
       db
         .from('studio_run_events')
         .select('run_id, payload')

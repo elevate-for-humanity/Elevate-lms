@@ -63,6 +63,14 @@ export type InvictaModelId =
   | 'gemini-flash'
   | 'openai-gpt-4-1-mini';
 
+export type InvictaModelProvider = 'elevate' | 'cloudflare' | 'gemini' | 'openai';
+export const INVICTA_MODEL_PROVIDERS: Record<InvictaModelId, InvictaModelProvider> = {
+  elevate: 'elevate',
+  'cloudflare-llama-3-3-70b': 'cloudflare',
+  'cloudflare-llama-3-1-8b': 'cloudflare',
+  'gemini-flash': 'gemini',
+  'openai-gpt-4-1-mini': 'openai',
+};
 export type InvictaIntensity = 'light' | 'standard' | 'deep';
 
 export interface InvictaModel {
@@ -91,7 +99,7 @@ export const INVICTA_MODELS: InvictaModel[] = [
     id: 'elevate',
     name: 'Elevate Engine',
     providerLabel: 'Elevate (owned engine)',
-    modelName: 'Elevate owned model',
+    modelName: 'elevate-admin-runtime',
     blurb:
       'The platform\u2019s own engine — the one Invicta runs on by default. Balanced reasoning and code work, first in the platform\u2019s provider order.',
     modeledServeCostUsd: 0.05,
@@ -234,6 +242,18 @@ export function isInvictaIntensity(value: unknown): value is InvictaIntensity {
   return typeof value === 'string' && INTENSITY_IDS.has(value);
 }
 
+// No fallback: execution rejects any unknown profile, even if a UI default exists.
+export function exactInvictaModelRoute(id: InvictaModelId): {provider: InvictaModelProvider; model: string} | null {
+  const model = INVICTA_MODELS.find(entry => entry.id === id);
+  return model && Object.hasOwn(INVICTA_MODEL_PROVIDERS,id)
+    ? {provider:INVICTA_MODEL_PROVIDERS[id],model:model.modelName} : null;
+}
+
+export const INVICTA_CANDIDATE_BUDGETS = Object.freeze({
+  light: Object.freeze({promptBytes:8192,completionTokens:512}),
+  standard: Object.freeze({promptBytes:24576,completionTokens:1536}),
+  deep: Object.freeze({promptBytes:60000,completionTokens:4096}),
+});
 export function getInvictaModel(id: InvictaModelId): InvictaModel {
   return INVICTA_MODELS.find((model) => model.id === id) ?? INVICTA_MODELS[0];
 }

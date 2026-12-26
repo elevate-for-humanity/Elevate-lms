@@ -51,6 +51,18 @@ describe('Invicta exact-model provider errors', () => {
     mocks.available.mockReturnValue(true);
   });
 
+  it('rejects model substitutions, oversized effort, and deep CPU dispatch before any provider call', async () => {
+    const adapter=createCustomerModelAdapter(db,job,{provider:'elevate',model:'elevate-admin-runtime',intensity:'standard'});
+    expect(adapter).not.toBeNull();
+    await expect(adapter!.invoke({...input,maxTokens:1537})).rejects.toThrow('INVICTA_SELECTED_MODEL_UNAVAILABLE');
+    await expect(adapter!.invoke({...input,prompt:'a'.repeat(24577)})).rejects.toThrow('INVICTA_SELECTED_MODEL_UNAVAILABLE');
+    await expect(adapter!.invoke({...input,model:'elevate-local'})).rejects.toThrow('INVICTA_SELECTED_MODEL_UNAVAILABLE');
+    const deep=createCustomerModelAdapter(db,{...job,intensity:'deep'},{provider:'elevate',model:'elevate-admin-runtime',intensity:'deep'});
+    expect(await deep!.available()).toBe(false);
+    await expect(deep!.invoke({...input,intensity:'deep'})).rejects.toThrow('INVICTA_SELECTED_MODEL_UNAVAILABLE');
+    expect(mocks.chat).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['socket timeout with sensitive fixture detail', 'Invicta provider timeout; reconciliation required'],
     ['provider refused sensitive fixture detail', 'Invicta selected provider rejected the request'],

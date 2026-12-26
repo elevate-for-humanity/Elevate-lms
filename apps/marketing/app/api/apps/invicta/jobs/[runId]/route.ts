@@ -1,3 +1,4 @@
+import { INVICTA_CUSTOMER_RUN_FILTER } from '@/lib/invicta/customer-run-scope';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -44,6 +45,7 @@ export async function GET(
     )
     .eq('id', runId)
     .eq('user_id', user.id)
+    .or(INVICTA_CUSTOMER_RUN_FILTER)
     .maybeSingle();
   if (error) {
     return NextResponse.json({ error: 'This studio job could not be loaded.' }, { status: 500 });

@@ -478,6 +478,15 @@ class FeedQuery {
   ) {}
 
   select() { return this; }
+  or(filter: string) {
+    // The same-owner PARIS and other non-Invicta rows remain visible in the
+    // fake database; simulate the exact PostgREST scope predicate.
+    expect(filter).toBe('context->>invicta_execution_kind.in.(workspace_inspection,candidate_patch),context->invicta_waiting->>reason.eq.workspace_connection');
+    this.filters.push((row) =>
+      ['workspace_inspection','candidate_patch'].includes(row.context?.invicta_execution_kind) ||
+      row.context?.invicta_waiting?.reason === 'workspace_connection');
+    return this;
+  }
   eq(column: string, value: unknown) {
     this.filters.push((row) => row[column] === value);
     return this;
@@ -525,7 +534,7 @@ function feedDb(tables: Record<string, Row[]>) {
 }
 
 const RUN_ROW: Row = {
-  id: 'run-1', user_id: 'customer-1', goal: 'Download my supplier invoices',
+  id: 'run-1', user_id: 'customer-1', context: {invicta_execution_kind:'candidate_patch'}, goal: 'Download my supplier invoices',
   status: 'executing', preview_url: null, active_step_id: 'step-1',
   started_at: '2026-12-24T22:00:00.000Z', completed_at: null,
   created_at: '2026-12-24T22:00:00.000Z', updated_at: '2026-12-24T22:01:00.000Z',
@@ -571,6 +580,12 @@ function browserFeedTables(): Record<string, Row[]> {
 }
 
 describe('getInvictaLiveFeed', () => {
+  it('does not expose same-owner internal PARIS steps or artifacts', async () => {
+    const tables=browserFeedTables();
+    tables.studio_runs=[{...RUN_ROW,context:{plan_id:'internal-paris'}}];
+    expect(await getInvictaLiveFeed(feedDb(tables),'customer-1','run-1')).toBeNull();
+  });
+
   it('composes the browser live feed for the run owner: steps, events, narration, logs', async () => {
     const feed = await getInvictaLiveFeed(feedDb(browserFeedTables()), 'customer-1', 'run-1', 0);
     expect(feed?.kind).toBe('browser');

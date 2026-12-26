@@ -1,3 +1,4 @@
+import { INVICTA_CUSTOMER_RUN_FILTER } from './customer-run-scope';
 import 'server-only';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -205,6 +206,7 @@ export async function getRunSummaries(
     .from('studio_runs')
     .select(RUN_COLUMNS)
     .eq('user_id', userId)
+    .or(INVICTA_CUSTOMER_RUN_FILTER)
     .in('id', runIds);
   const runRows = (runs ?? []) as DbRow[];
   if (runRows.length === 0) return summaries;
@@ -214,7 +216,7 @@ export async function getRunSummaries(
     db.from('studio_run_steps').select('run_id, status').in('run_id', ownedIds),
     // Job kind is recorded on the run's own event ledger at creation
     // ('invicta.job.submitted' — see lib/invicta/direct-job.ts); runs
-    // without that event predate the standalone app and are studio jobs.
+    // without that event have no recorded job kind.
     db
       .from('studio_run_events')
       .select('run_id, payload')
@@ -260,6 +262,7 @@ async function runOwnedBy(
     .select('id')
     .eq('id', runId)
     .eq('user_id', userId)
+    .or(INVICTA_CUSTOMER_RUN_FILTER)
     .maybeSingle();
   return Boolean(data);
 }
@@ -384,6 +387,7 @@ export async function listInvictaGoals(
       .from('studio_runs')
       .select('id, status')
       .eq('user_id', userId)
+      .or(INVICTA_CUSTOMER_RUN_FILTER)
       .in('id', runIds);
     for (const run of (runs ?? []) as DbRow[]) runStatuses.set(run.id, run.status);
   }
@@ -626,6 +630,7 @@ export async function listInvictaLibrary(
       .from('studio_runs')
       .select(RUN_COLUMNS)
       .eq('user_id', userId)
+      .or(INVICTA_CUSTOMER_RUN_FILTER)
       .order('created_at', { ascending: false })
       .limit(100);
     runRefs = ((runs ?? []) as DbRow[]).map((run) => ({
@@ -756,6 +761,7 @@ export async function listInvictaFeed(
     .from('studio_runs')
     .select('id, goal, status, failure, created_at, completed_at, updated_at')
     .eq('user_id', userId)
+    .or(INVICTA_CUSTOMER_RUN_FILTER)
     .order('created_at', { ascending: false })
     .limit(100);
   for (const run of (runs ?? []) as DbRow[]) {
@@ -871,6 +877,7 @@ export async function listInvictaIdeas(
     .from('studio_runs')
     .select(RUN_COLUMNS)
     .eq('user_id', userId)
+    .or(INVICTA_CUSTOMER_RUN_FILTER)
     .order('created_at', { ascending: false })
     .limit(50);
   const runs = (runData ?? []) as DbRow[];

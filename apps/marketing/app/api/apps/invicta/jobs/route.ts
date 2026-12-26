@@ -6,7 +6,7 @@ import { getInvictaAccess } from '@/lib/invicta/access';
 import { getInvictaCreditBalance } from '@/lib/invicta/credits';
 import { INVICTA_CREDIT_COSTS } from '@/lib/invicta/credit-policy';
 import { customerCandidateEnabled } from '@/lib/invicta/customer-candidate-feature';
-import { directInvictaJob, type DirectInvictaJobResult } from '@/lib/invicta/direct-job';
+import { directInvictaJob, resumeWaitingInvictaJobs, type DirectInvictaJobResult } from '@/lib/invicta/direct-job';
 import {
   INVICTA_INTENSITIES,
   INVICTA_MODELS,
@@ -101,7 +101,7 @@ export async function GET() {
   const { data: runs, error } = await db
     .from('studio_runs')
     .select(
-      'id, goal, command, status, preview_url, result, failure, started_at, completed_at, created_at, updated_at',
+      'id, goal, command, status, preview_url, result, failure, context, started_at, completed_at, created_at, updated_at',
     )
     .eq('user_id', user.id)
     .order('created_at', { ascending: false })
@@ -161,14 +161,30 @@ export async function GET() {
   ]);
 
   return NextResponse.json({
-    jobs: runRows.map((run) => ({
-      ...run,
+    jobs: runRows.map((run) => {
+      // The run context is internal bookkeeping; the only part the
+      // client renders is whether the job is parked waiting for a
+      // workspace connection (and whether it can now be resumed).
+      const { context: runContext, ...runFields } = run as Record<string, unknown> & {
+        context?: {
+          invicta_waiting?: { reason?: string; missing?: string[]; resume_available?: boolean; resumed_run_id?: string };
+        } | null;
+      };
+      const parked = runContext?.invicta_waiting;
+      const waiting =
+        parked && parked.reason === 'workspace_connection' && !parked.resumed_run_id
+          ? { missing: parked.missing ?? [], resumeAvailable: parked.resume_available === true }
+          : null;
+      return {
+      ...runFields,
+      waiting,
       kind: kinds.get(run.id) ?? 'studio',
       model: selections.get(run.id)?.model ?? null,
       intensity: selections.get(run.id)?.intensity ?? null,
       environment: selections.get(run.id)?.environment ?? null,
       steps: rollups.get(run.id) ?? { total: 0, byStatus: {}, completed: 0 },
-    })),
+      };
+    }),
     creditBalance,
     access,
     candidateEnabled: customerCandidateEnabled(user.id),
@@ -215,11 +231,13 @@ export async function GET() {
  * Creates a job through THE canonical path — createMasterStudioRun —
  * which checks entitlement and debits credits through the ledger before
  * the run exists. A gate denial surfaces as the thrown error message and
- * is mapped to 403 with the upgrade URL. Before any of that, the strict
- * isolation gate (inside directInvictaJob) requires the customer's own
- * workspace (their GitHub repo + their Supabase project) to be ready,
- * and the workspace identifiers are recorded on the run's params so
- * the ledger shows where the work runs.
+ * is mapped to 403 with the upgrade URL. Connecting accounts is an
+ * optional plug-in, never an entry gate: inside directInvictaJob the
+ * customer's workspace is consulted only by the jobs that genuinely
+ * need it, at the point of need — a job that needs a connection the
+ * customer has not made yet comes back as a parked waiting job (202,
+ * WORKSPACE_CONNECTION_NEEDED, with the waiting run's id), not a
+ * refusal, and no credits are charged while it waits.
  *
  * An optional spaceId directs the job into one of the customer's own
  * spaces: the space's saved defaults join the selection resolution
@@ -293,6 +311,9 @@ export async function POST(request: NextRequest) {
   }
 
   const db = await requireAdminClient();
+  // If the workspace became ready since a job was parked, pick the
+  // waiting jobs up first (best-effort).
+  await resumeWaitingInvictaJobs(db, user.id).catch(() => undefined);
   // The shared customer-admission path rechecks entitlement and scope.
   const result = await directInvictaJob(db, user.id, {
     goal,
@@ -321,6 +342,9 @@ export async function POST(request: NextRequest) {
           upgradeUrl: failure.upgradeUrl,
           activeSessions: failure.activeSessions,
           sessionLimit: failure.sessionLimit,
+          waiting: failure.waiting ?? false,
+          runId: failure.runId ?? null,
+          missingConnections: failure.missingConnections ?? null,
         },
         { status: failure.status },
       );

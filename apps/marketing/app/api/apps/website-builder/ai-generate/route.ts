@@ -53,9 +53,17 @@ async function _POST(request: NextRequest, signal: AbortSignal) {
   const user = verifiedSession.user;
   if (!user?.id) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
 
+  // Owned sites are read through the admin client, scoped to the
+  // verified session's user id: the privileged-session (AAL2) RLS
+  // policy on user_websites hides a customer's own rows from the
+  // session client for ordinary sessions, which made generation
+  // targets invisible to this route (a bound draft read as "changed"
+  // and an existing reusable draft read as none). The sites route
+  // already reads owned sites this way after session verification.
+  const adminForReads = await requireAdminClient();
   const [access, sitesResult] = await Promise.all([
     getWebsiteBuilderAccess(user.id, supabase),
-    supabase.from('user_websites').select('id, site_name, site_config, organization_id, subdomain, is_published, updated_at').eq('user_id', user.id).order('updated_at', { ascending: false }),
+    adminForReads.from('user_websites').select('id, site_name, site_config, organization_id, subdomain, is_published, updated_at').eq('user_id', user.id).order('updated_at', { ascending: false }),
   ]);
   if (sitesResult.error) return NextResponse.json({ error: 'Could not load your existing websites. No new website was created.' }, { status: 503 });
   const ownedSites = sitesResult.data;

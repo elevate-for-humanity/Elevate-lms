@@ -38,6 +38,7 @@ export const metadata: Metadata = {
     'Elevate for Humanity',
   ],
   alternates: { canonical: 'https://www.elevateforhumanity.org/apps/invicta' },
+  manifest: '/manifest-invicta-play.json',
   icons: {
     icon: [
       { url: '/icons/invicta/favicon-48.png', sizes: '48x48', type: 'image/png' },
@@ -356,11 +357,11 @@ export default async function InvictaPage() {
           className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.16),transparent_65%)]"
         />
         <div className="relative mx-auto max-w-4xl text-center">
-          {/* The commercial IS the opener — it sits where the logo sat
-              (owner directive, Dec 25, 2026). Its poster is the
-              commercial's own phoenix-reveal frame, portrait like the
-              film: the square wordmark poster it replaced was cropped
-              by the 9:16 frame, cutting the phoenix's wings. */}
+          {/* The commercial IS the opener (owner directive, Dec 25,
+              2026). Its poster is the film's own first frame (owner
+              directive, Dec 26, 2026): no logo card in front of the
+              video — the first thing a visitor sees is the first
+              screen of the film itself. */}
           <figure
             className="invicta-film mx-auto w-full max-w-[400px]"
             style={{ animationDelay: '0ms' }}
@@ -370,7 +371,7 @@ export default async function InvictaPage() {
               controls
               playsInline
               preload="none"
-              poster="/images/invicta/invicta-commercial-poster.jpg"
+              poster="/images/invicta/invicta-commercial-first-frame.jpg"
             >
               <source src="/videos/invicta-commercial.mp4" type="video/mp4" />
             </video>
@@ -436,7 +437,7 @@ export default async function InvictaPage() {
           before the launch opener, kept in full. */}
       <section className="border-b border-slate-200 px-4 py-14">
         <InvictaReveal>
-          <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[1fr_380px]">
+          <div className="mx-auto max-w-6xl">
             <div>
               <h2 className="text-3xl font-black text-slate-950">What Invicta does</h2>
               <p className="mt-4 max-w-2xl text-base font-medium leading-7 text-slate-700 sm:text-lg">
@@ -447,15 +448,6 @@ export default async function InvictaPage() {
                 is called done. Every job is recorded in a run ledger you can inspect. The work
                 below is that record.
               </p>
-            </div>
-            <div className="mx-auto w-full max-w-[380px]">
-              <Image
-                src="/images/invicta/invicta-logo-full.jpg"
-                alt="Invicta — the golden phoenix above the name Invicta written in flames"
-                width={1024}
-                height={1024}
-                className="w-full rounded-3xl shadow-2xl shadow-amber-500/10 ring-1 ring-amber-500/40"
-              />
             </div>
           </div>
         </InvictaReveal>

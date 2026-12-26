@@ -14,6 +14,7 @@ import {
   type InvictaCreditPack,
 } from '@/apps/marketing/components/invicta/InvictaPurchasePanel';
 import { InvictaRunDemo } from '@/apps/marketing/components/invicta/InvictaRunDemo';
+import { InvictaSimDemo } from '@/apps/marketing/components/invicta/InvictaSimDemo';
 import { InvictaReveal } from '@/apps/marketing/components/invicta/InvictaReveal';
 import { InvictaInstallButton } from '@/apps/marketing/components/invicta/InvictaInstallButton';
 
@@ -408,6 +409,27 @@ export default async function InvictaPage() {
             {INVICTA_TRIAL.credits} trial credits start at launch on January 9, 2027 · no card required
           </p>
         </div>
+      </section>
+
+      {/* Try it out for free — the interactive 3D simulation (owner
+          directive, Dec 26, 2026): the visitor works a simulated job
+          with the crew — approving the plan, picking the look,
+          answering ELLIE — and their job text carries into the trial.
+          The recorded-run demo below stays as the proof section. */}
+      <section className="border-b border-amber-500/20 bg-black px-4 py-14">
+        <InvictaReveal>
+        <div className="mx-auto max-w-6xl">
+          <p className="text-sm font-black uppercase tracking-widest text-amber-400">The simulation</p>
+          <h2 className="mt-2 text-3xl font-black text-white">Try it out for free</h2>
+          <p className="mt-3 max-w-3xl leading-7 text-slate-300">
+            A simulation of a real Invicta job — pick a job, watch the crew work it, then
+            start your own in the free trial.
+          </p>
+          <div className="mt-8">
+            <InvictaSimDemo />
+          </div>
+        </div>
+        </InvictaReveal>
       </section>
 
       {/* Demo — directly under the film (owner directive, Dec 26, 2026:

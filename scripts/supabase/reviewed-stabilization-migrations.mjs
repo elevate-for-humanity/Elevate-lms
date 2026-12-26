@@ -527,6 +527,21 @@ const parisRepairPriorityMigrations = Object.freeze([
   Object.freeze({version:'20261226021000',name:'paris_repair_priority',sha256:'4f6cb8b64941f1ef5c6feba03dc51728473be159bd1d784b3c599560437ef62d'}),
 ]);
 
+// Registered Dec 26, 2026 for the PARIS in-process executor (owner
+// order, Dec 26, 2026: "take the fresh worker out and make PARIS be
+// the worker"): the platform-issued run ledger (paris_inprocess_runs)
+// and its run-id sequence (floor 9,000,000,000,000) that the
+// in-process claim, drive, and run-provenance checks read and write.
+// The SQL file landed with the executor (ee471aa6f5) but — like
+// paris_lease_heartbeat before it — was never enrolled here, so the
+// release schema jobs reported success while applying nothing for it
+// and production had no table. It carries the highest version in the
+// reviewed set, so the flat list appends it last (the ordering
+// contract requires version order).
+const parisInProcessRunsMigrations = Object.freeze([
+  Object.freeze({version:'20261226073000',name:'paris_inprocess_runs',sha256:'2678b9a565dbf378992260cad6043ec4c54047d140ac42f5ff2a4f1e92f9b444'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -599,6 +614,7 @@ export const reviewedMigrations = Object.freeze([
   ...invictaInspectionLeaseReclaimMigrations,
   authFiniteBanRepairMigration,
   ...parisRepairPriorityMigrations,
+  ...parisInProcessRunsMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

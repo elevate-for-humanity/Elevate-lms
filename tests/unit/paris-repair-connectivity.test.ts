@@ -22,6 +22,16 @@ vi.mock('@/lib/supabase/admin', () => ({
         },
         select: () => query,
         eq: () => query,
+        // enqueueParisRepair's generation pre-checks (Dec 26, 2026)
+        // chain neq/order/limit and await the list directly: no live
+        // receipt and no failed generation exist in this fixture, so
+        // the awaited lists resolve empty and the flow reaches the
+        // upsert + duplicate lookup below.
+        neq: () => query,
+        order: () => query,
+        limit: () => query,
+        then: (resolve: (value: { data: unknown[]; error: null }) => void) =>
+          Promise.resolve(resolve({ data: [], error: null })),
         maybeSingle: async () => ({
           data: inserted ? h.upsertResult : h.existing,
           error: null,

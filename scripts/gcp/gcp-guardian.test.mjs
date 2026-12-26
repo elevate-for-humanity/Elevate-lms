@@ -4,6 +4,7 @@ import {evaluateWarmth} from './warmth-policy.mjs';
 import {desiredPolicies, policiesMatch} from './registry-lifecycle.mjs';
 import {planReap} from './orphan-reaper.mjs';
 import {evaluateTripwire} from './cost-tripwire.mjs';
+import {planUntag} from './release-llm-excess-tag.mjs';
 
 const now = Date.parse('2026-12-26T00:00:00Z');
 const daysAgo = n => new Date(now - n * 86400000).toISOString();
@@ -67,6 +68,22 @@ test('reaper: terminated instance with non-autodelete disks is listed, never rea
   }, now);
   assert.equal(plan.reapInstances.length, 0);
   assert.equal(plan.listed.length, 1);
+});
+
+test('untag: exact sanctioned topology plans an untag of the excess revision only', () => {
+  const state = {status: {traffic: [{revisionName: 'serving-rev', percent: 100}, {revisionName: 'mem-rev', tag: 'elevate-owned-cpu-llm-mem'}]}};
+  const revs = {'mem-rev': {spec: {template: {metadata: {annotations: {'autoscaling.knative.dev/minScale': '1'}}}}}};
+  const plan = planUntag(state, revs);
+  assert.equal(plan.action, 'untag');
+  assert.equal(plan.servingRevision, 'serving-rev');
+  assert.equal(plan.excessRevision, 'mem-rev');
+});
+
+test('untag: refuses when the tag sits on the serving revision or topology differs', () => {
+  const onServing = {status: {traffic: [{revisionName: 'serving-rev', percent: 100, tag: 'elevate-owned-cpu-llm-mem'}]}};
+  assert.equal(planUntag(onServing, {}).action, 'refuse');
+  const split = {status: {traffic: [{revisionName: 'a', percent: 50}, {revisionName: 'b', percent: 50}]}};
+  assert.equal(planUntag(split, {}).action, 'refuse');
 });
 
 test('tripwire: normal day is silent', () => {

@@ -230,13 +230,48 @@ test('all four real deployment jobs require native acceptance after deploy, not 
  }
 });
 
-test('Host Shop browser acceptance stays pinned to dispatched source SHA and current main',()=>{
+test('Host Shop acceptance binds to the attested deployment and serving LMS, not the moving main tip',()=>{
  const workflow=readFileSync(new URL('../../.github/workflows/host-shop-cross-shop-acceptance.yml',import.meta.url),'utf8');
  assert.match(workflow,/DEPLOYED_SHA:.*inputs\.deployed_sha.*workflow_run\.head_sha/);
- assert.ok(workflow.includes('test "$MAIN_SHA" = "$DEPLOYED_SHA"'));
- assert.ok(workflow.includes('QA_EXPECTED_MAIN_SHA=$EXPECTED_SHA'));
- assert.ok(workflow.includes('EXPECTED_SHA="$QA_EXPECTED_MAIN_SHA"'));
- assert.ok(workflow.includes('test "$MAIN_SHA" = "$QA_EXPECTED_MAIN_SHA"'));
+ const provenance=workflow.split('      - name: Verify exact source deployment before security acceptance\n')[1]?.split('\n      - name:')[0];
+ assert.ok(provenance);
+ assert.ok(provenance.includes('test "$ACCEPTANCE_COMPONENT" = lms'));
+ assert.ok(provenance.includes('test -n "$ACCEPTANCE_SHA"'));
+ assert.ok(provenance.includes('test -n "$ACCEPTANCE_RUN_ID"'));
+ assert.ok(provenance.includes('node scripts/gcp/production-acceptance.mjs verify'));
+ const before=workflow.split('      - name: Verify exact source-release and current-main production SHA before QA\n')[1]?.split('\n      - name:')[0];
+ const after=workflow.split('      - name: Confirm exact source-release SHA and current main unchanged after test\n')[1]?.split('\n      - name:')[0];
+ assert.ok(before && after);
+ assert.ok(before.includes('EXPECTED_SHA="'+'$'+'{DEPLOYED_SHA:-$MAIN_SHA}"'));
+ assert.ok(before.includes('QA_EXPECTED_MAIN_SHA=$EXPECTED_SHA'));
+ assert.ok(after.includes('EXPECTED_SHA="$QA_EXPECTED_MAIN_SHA"'));
+ assert.doesNotMatch(before,/test "\$MAIN_SHA" = "\$DEPLOYED_SHA"/);
+ assert.doesNotMatch(after,/test "\$MAIN_SHA" = "\$QA_EXPECTED_MAIN_SHA"/);
+});
+
+test('Host Shop readiness checks reject changed serving SHA before and after authenticated isolation',async()=>{
+ const workflow=readFileSync(new URL('../../.github/workflows/host-shop-cross-shop-acceptance.yml',import.meta.url),'utf8');
+ const programs=[...workflow.matchAll(/node --input-type=module -e '\n([\s\S]*?)\n\s*'/g)].map(match=>match[1]);
+ assert.equal(programs.length,2);
+ const sha='a'.repeat(40);
+ const live={ready:true,service:'lms',commit:sha,missing:[]};
+ const check=(code,body,ok=true)=>runInNewContext('(async()=>{'+code+'})()',{
+   fetch:async(url,options)=>{
+    assert.equal(url,'https://lms.elevateforhumanity.org/api/ready');
+    assert.equal(options.headers['Cache-Control'],'no-cache');
+    return {ok,json:async()=>body};
+   },
+   process:{env:{EXPECTED_SHA:sha}},
+   console:{log(){}},
+ });
+ for(const code of programs){
+  await check(code,live);
+  await assert.rejects(async()=>check(code,{...live,commit:'b'.repeat(40)}),/mismatch|changed/i);
+  await assert.rejects(async()=>check(code,{...live,ready:false}),/mismatch|changed/i);
+  await assert.rejects(async()=>check(code,live,false),/mismatch|changed/i);
+ }
+ await assert.rejects(async()=>check(programs[0],{...live,service:'admin'}),/mismatch/i);
+ await assert.rejects(async()=>check(programs[0],{...live,missing:['supabase']}),/mismatch/i);
 });
 
 test('Host Shop failure artifact never uploads raw authenticated browser state',()=>{

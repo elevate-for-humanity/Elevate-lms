@@ -349,22 +349,23 @@ function drainFakeDb(taskSequence: Array<Record<string, unknown> | null>) {
   tasksChain.eq = () => tasksChain;
   tasksChain.maybeSingle = async () => ({ data: queue.shift() ?? null, error: null });
   return {
-    from: (table: string) => {
-      if (table === 'studio_runs') {
-        const chain: Record<string, unknown> = {};
-        chain.in = () => chain;
-        chain.not = () => chain;
-        chain.order = () => chain;
-        chain.limit = async () => ({
+    // Drain selection is one SQL contract (select_studio_drain_runs_v1,
+    // migration 20261225230000); the fake serves runs through that RPC
+    // only, mirroring tests/unit/studio-step-drain.test.ts.
+    rpc: async (fn: string, _args: Record<string, unknown>) => {
+      if (fn === 'select_studio_drain_runs_v1') {
+        return {
           data: [{
             id: 'run-1', user_id: 'owner-1', organization_id: null,
             conversation_id: null, context: { plan_id: 'plan-live' },
-            created_at: '2026-12-24T00:00:00.000Z',
+            created_at: '2026-12-24T00:00:00.000Z', lane: 1,
           }],
           error: null,
-        });
-        return { select: () => chain };
+        };
       }
+      throw new Error(`Unexpected rpc ${fn}`);
+    },
+    from: (table: string) => {
       if (table === 'studio_run_steps') {
         const chain: Record<string, unknown> = {};
         chain.eq = () => chain;

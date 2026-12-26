@@ -619,6 +619,7 @@ export const reviewedMigrations = Object.freeze([
   Object.freeze({version:'20261226151000',name:'paris_atomic_core_dispatch',sha256:'d5974cb5328f2e85efc6e743bf655708dd5a54e7bbb0f2b293ce2b51e7502b77'}),
   Object.freeze({version:'20261226170000',name:'paris_priority_redrive_guard',sha256:'da8d070a75fe68653be589075e2bc488e3cd597d59bb0925ea7cdca561338e2f'}),
   Object.freeze({version:'20261226190000',name:'paris_no_attempt_ceiling',sha256:'e91ead02bd4261cab7b633c5f004e38c575f5896d2763490fd63ca864cda8d51'}),
+  Object.freeze({version:'20261226193000',name:'paris_queue_detector',sha256:'f3f32c1358f3d5fff7d935edfbb76ce66863e33653d80692314c1d6ff67d70da'}),
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

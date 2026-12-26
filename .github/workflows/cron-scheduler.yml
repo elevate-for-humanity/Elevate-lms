@@ -230,6 +230,18 @@ jobs:
             -d '{"phase":"tick"}' \
             --max-time 300 || echo "::warning::paris-code-repair tick sweep failed"
 
+      # PARIS queue detector + self-starting claimer/worker (owner
+      # directive, Dec 26, 2026): detects anything sitting unclaimed
+      # past the grace window, fires the in-process claim itself,
+      # works phase leases, and reconciles run labels to phase
+      # reality. Ledger-only (paris_queue_detector_events).
+      - name: PARIS queue detector (self-starting claimer + standing worker)
+        run: |
+          curl -sf -X POST "$ADMIN_URL/api/cron/paris-queue-detector" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            --max-time 300 || echo "::warning::paris-queue-detector sweep failed"
+
       # Notification Queue Worker is the single canonical POST processor.
       # GET /process-notifications only reads statistics and must never be
       # counted as delivery. Keeping a second sender invites duplicate claims.

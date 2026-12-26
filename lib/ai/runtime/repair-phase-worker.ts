@@ -1,5 +1,5 @@
 import { requireAdminClient } from '@/lib/supabase/admin';
-import { completeParisInProcessRun, enqueueParisCrewReopen, prepareParisRepair, publishParisRepair, readParisCrewConvergence, recordParisCheckpoint1, recordParisCrewConvergence, validateParisRepairInProcess } from './code-repair';
+import { completeParisInProcessRun, enqueueParisCrewReopen, prepareParisRepair, publishParisRepair, readParisCrewConvergence, recordParisCrewConvergence, validateParisRepairInProcess } from './code-repair';
 import {
   REPAIR_PHASE_LEASE_MS,
   REPAIR_PHASE_MAX_ATTEMPTS,
@@ -438,12 +438,22 @@ export async function runParisRepairPhaseJob({
  * time, and when prepare completes, run the platform's independent
  * validation and then the publish phase — all under the repair's
  * platform-issued run identity, with no GitHub workflow dispatch and
- * no runner between claim and execution. The drive is bounded by a
- * time budget and is fully resumable: every turn is checkpointed on
- * the repair row and in the phase queue, so the next drive (a later
- * tick, or a restarted service) continues exactly where this one
- * stopped. Returns the last observed state; the repair row and the
- * phase jobs are the durable evidence.
+ * no runner between claim and execution.
+ *
+ * SINGLE CONCURRENT RUN (owner design ruling, Dec 26, 2026: "It
+ * shouldn't be in phases no more because they're all working together
+ * so it should be at one time."): a crew repair executes as ONE run —
+ * this loop consumes the run's internal durable steps in a single
+ * sitting, and the four lanes work their automatically-divided parts
+ * concurrently from the claim (their ai_tasks drain in parallel; no
+ * lane waits on another's diagnosis, and there is no agreement step).
+ * The durable step records exist only so a crashed sitting resumes
+ * the SAME run instead of losing it — they are not separate queued
+ * handoffs between sittings. Run status is written by the run itself
+ * as it goes (completeParisInProcessRun on publish/failure), and the
+ * queue detector reconciles any label that drifts from phase reality.
+ * Returns the last observed state; the repair row and the run ledger
+ * are the durable evidence.
  */
 export async function driveParisRepairExecution({
   repairId,
@@ -460,7 +470,6 @@ export async function driveParisRepairExecution({
   const started = Date.now();
   const steps: any[] = [];
   let phase: RepairPhase = 'prepare';
-  let checkpoint1Settled = false;
   for (let iteration = 0; iteration < 80; iteration++) {
     if (Date.now() - started > budgetMs) return { status: 'budget-exhausted', phase, steps };
     const outcome = await runParisRepairPhaseJob({
@@ -478,28 +487,14 @@ export async function driveParisRepairExecution({
     }
     const { data: row } = await client.from('paris_code_repairs')
       .select('status').eq('id', repairId).maybeSingle();
-    // Checkpoint 1 (protocol Step 3): once the planner's first
-    // checkpoint exists on the candidate and PARIS is still drafting,
-    // the four pieces meet BEFORE the fix proceeds — the receipt is
-    // recorded, a dissenting lane's piece reopens inside this same
-    // run, and a crew still working its opening pieces pauses the
-    // drafting here rather than letting PARIS finish alone.
-    if (phase === 'prepare' && outcome?.status === 'completed' && !checkpoint1Settled && row?.status === 'patching') {
-      const { data: full } = await client.from('paris_code_repairs')
-        .select('candidate,verification').eq('id', repairId).maybeSingle();
-      if ((full as any)?.candidate?.checkpoint) {
-        checkpoint1Settled = true;
-        const conv = await recordParisCheckpoint1(repairId, runId);
-        steps.push({ checkpoint1: conv.pieces.map((p: any) => ({ lane: p.lane, status: p.status, verdict: p.verdict })) });
-        if (conv.dissented.length) {
-          for (const p of conv.dissented) {
-            await enqueueParisCrewReopen(client, repairId, p.lane, `Checkpoint 1 dissent — verdict ${p.verdictLine ?? 'BLOCKING'}: ${p.result ?? ''}`, runId).catch(() => null);
-          }
-          return { status: 'checkpoint1-dissent', dissent: conv.dissented, steps };
-        }
-        if (!conv.landed) return { status: 'checkpoint1-pending', crew: conv, steps };
-      }
-    }
+    // NO ROOT-CAUSE AGREEMENT STEP (owner design ruling, Dec 26,
+    // 2026): the division was automatic at claim — the machinery read
+    // the job and routed each lane its part (claim_paris_core_dispatch
+    // records the division + per-lane specs in the claim event), and
+    // every lane started its part at claim, concurrently. Nothing in
+    // this drive waits for lanes to agree on what is broken. The only
+    // convergence left is live verification before the verdict
+    // (Checkpoint 2, inside certification).
     if (phase === 'prepare' && outcome?.status === 'completed') {
       if (row?.status !== 'validating') return { status: 'prepare-completed', rowStatus: row?.status ?? null, steps };
       // Convergence checkpoint (owner unification ruling, Dec 26,
@@ -524,12 +519,6 @@ export async function driveParisRepairExecution({
         const stuck = convergence.pieces.filter((p: any) => ['failed', 'blocked', 'cancelled', 'missing'].includes(p.status));
         return { status: stuck.length ? 'crew-blocked' : 'crew-pending', crew: convergence, steps };
       }
-      // If prepare finished in a single turn, Checkpoint 1's receipt
-      // is written here, at the same convergence, so the record still
-      // shows the pieces met before anything landed.
-      const { data: vrow } = await client.from('paris_code_repairs')
-        .select('verification').eq('id', repairId).maybeSingle();
-      if (!(vrow as any)?.verification?.checkpoint1) await recordParisCheckpoint1(repairId, runId);
       await recordParisCrewConvergence(repairId, runId);
       const validation = await validateParisRepairInProcess(repairId, runId);
       steps.push({ validation: validation.status, ciRunId: validation.ciRunId ?? null });

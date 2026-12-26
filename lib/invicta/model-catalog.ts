@@ -186,10 +186,11 @@ export type InvictaJobKindForRate = 'studio' | 'browser';
  * studio jobs and browser jobs. Derived from the modeled serve costs
  * by the rule in the file header; the default combination
  * (elevate / standard) reproduces today's flat rates exactly
- * (studio 2, browser 5). Elizabeth sets final prices — this table is
- * a proposal in code, the same status the browser_job rate already
- * carries in lib/invicta/credit-policy.ts. No DB catalog price is
- * touched by this module.
+ * (studio 2, browser 5) — those two anchor rates are Elizabeth's
+ * confirmed prices (browser rate confirmed Dec 26, 2026; see
+ * lib/invicta/credit-policy.ts). The remaining model/intensity
+ * combinations are proposals in code pending her ruling. No DB
+ * catalog price is touched by this module.
  */
 export const INVICTA_MODEL_RATES: Record<
   InvictaModelId,

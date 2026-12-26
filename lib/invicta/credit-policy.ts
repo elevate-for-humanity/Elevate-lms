@@ -19,10 +19,11 @@ export const INVICTA_CREDIT_COSTS = {
   /**
    * One browser session (agent-mode task) — longer-running than a studio
    * job (sustained browser session + guidance loop ≈ 2–3× a studio job's
-   * serving cost); rate PROPOSED Dec 24, 2026 pending Elizabeth's
-   * confirmation (she sets prices; the DB catalog remains the price
-   * source — this file holds credit costs as it already does for
-   * studio_job).
+   * serving cost); rate CONFIRMED by Elizabeth Dec 26, 2026 (proposed
+   * Dec 24 at this figure; she sets prices — the DB catalog remains the
+   * price source, and this file holds credit costs as it already does
+   * for studio_job). Browser work is covered by trial credits during
+   * the free trial and charged at this rate after it.
    */
   browser_job: 5,
 } as const;

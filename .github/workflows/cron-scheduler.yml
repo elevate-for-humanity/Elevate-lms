@@ -240,6 +240,7 @@ jobs:
           curl -sf -X POST "$ADMIN_URL/api/cron/paris-queue-detector" \
             -H "Authorization: Bearer $CRON_SECRET" \
             -H "Content-Type: application/json" \
+            -d '{}' \
             --max-time 300 || echo "::warning::paris-queue-detector sweep failed"
 
       # Notification Queue Worker is the single canonical POST processor.
@@ -250,6 +251,7 @@ jobs:
           curl -sf -X GET "$ADMIN_URL/api/cron/program-holder-payouts" \
             -H "Authorization: Bearer $CRON_SECRET" \
             -H "Content-Type: application/json" \
+            -d '{}' \
             --max-time 55 || echo "::warning::program-holder-payouts failed"
 
       - name: Interoffice mail queue

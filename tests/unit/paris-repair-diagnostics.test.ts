@@ -33,35 +33,26 @@ it('rejects missing or invalid signed identity without executing a repair',async
  expect(response.status).toBe(401);expect(tick).not.toHaveBeenCalled();
 });
 
-it('requires temporary authorization for repair writes after checking signed identity',async()=>{
+it('refuses the retired prepare phase by name instead of requiring workflow authorization for it',async()=>{
  const response=await POST(new NextRequest('https://admin.example/api/cron/paris-code-repair',{method:'POST',headers:{authorization:'Bearer test-only'},body:JSON.stringify({phase:'prepare',repairId:'00000000-0000-4000-8000-000000000001',runId:7})}));
- expect(response.status).toBe(400);expect(await response.json()).toMatchObject({errorCode:'PARIS_WORKFLOW_GITHUB_TOKEN_REQUIRED'});
+ expect(response.status).toBe(410);expect(await response.json()).toMatchObject({errorCode:'PARIS_OLD_HANDOFF_RETIRED'});
+ expect(enqueue).not.toHaveBeenCalled();expect(runWorker).not.toHaveBeenCalled();
 });
 
-it('enqueues prepare, drives the durable worker once inside the workflow token context, and returns the advanced turn',async()=>{
- getJob.mockResolvedValueOnce(null);
- enqueue.mockResolvedValueOnce({id:'job-1',status:'queued',checkpoint:null,idempotency_key:'paris-repair:00000000-0000-4000-8000-000000000001:prepare:7'});
- const {currentWorkflowGitHubToken}=await import('@/lib/devstudio/workflow-github-context');
- runWorker.mockImplementationOnce(async()=>{
-  expect(currentWorkflowGitHubToken()).toBe('temporary-workflow-token-123456');
-  return {claimed:true,status:'pending',turn:1,jobId:'job-1'};
- });
- getJob.mockResolvedValueOnce({id:'job-1',status:'queued',checkpoint:{nextTurn:1},idempotency_key:'paris-repair:00000000-0000-4000-8000-000000000001:prepare:7'});
+it('refuses the retired prepare phase even with a full workflow token, creating no phase job',async()=>{
  const response=await POST(new NextRequest('https://admin.example/api/cron/paris-code-repair',{method:'POST',headers:{authorization:'Bearer test-only','x-paris-github-token':'temporary-workflow-token-123456'},body:JSON.stringify({phase:'prepare',repairId:'00000000-0000-4000-8000-000000000001',runId:7})}));
- expect(response.status).toBe(202);
- expect(await response.json()).toMatchObject({pending:true,queued:true,jobId:'job-1',status:'queued',turn:1});
- expect(enqueue).toHaveBeenCalledWith({repairId:'00000000-0000-4000-8000-000000000001',phase:'prepare',runId:7});
- expect(runWorker).toHaveBeenCalledOnce();
- expect(currentWorkflowGitHubToken()).toBeUndefined();
+ expect(response.status).toBe(410);
+ expect(await response.json()).toMatchObject({errorCode:'PARIS_OLD_HANDOFF_RETIRED'});
+ expect(enqueue).not.toHaveBeenCalled();
+ expect(runWorker).not.toHaveBeenCalled();
 });
 
-it('returns the workflow 503 deferral when the driven turn requeues on unavailable inference',async()=>{
- getJob.mockResolvedValueOnce({id:'job-1',status:'queued',checkpoint:{nextTurn:2},last_error:null});
- runWorker.mockResolvedValueOnce({claimed:true,status:'requeued',errorCode:'PARIS_REPAIR_PHASE_RESUMABLE',attemptCount:1,resumable:true,jobId:'job-1'});
- getJob.mockResolvedValueOnce({id:'job-1',status:'queued',checkpoint:{nextTurn:2},last_error:'PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE'});
- const response=await POST(new NextRequest('https://admin.example/api/cron/paris-code-repair',{method:'POST',headers:{authorization:'Bearer test-only','x-paris-github-token':'temporary-workflow-token-123456'},body:JSON.stringify({phase:'prepare',repairId:'00000000-0000-4000-8000-000000000001',runId:7})}));
- expect(response.status).toBe(503);
- expect(await response.json()).toMatchObject({errorCode:'PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE',jobId:'job-1'});
+it.each(['publish','failure','dispatch-failure','repair-status'])('refuses the retired %s phase by name',async phase=>{
+ const response=await POST(new NextRequest('https://admin.example/api/cron/paris-code-repair',{method:'POST',headers:{authorization:'Bearer test-only','x-paris-github-token':'temporary-workflow-token-123456'},body:JSON.stringify({phase,repairId:'00000000-0000-4000-8000-000000000001',runId:7})}));
+ expect(response.status).toBe(410);
+ expect(await response.json()).toMatchObject({errorCode:'PARIS_OLD_HANDOFF_RETIRED'});
+ expect(enqueue).not.toHaveBeenCalled();
+ expect(runWorker).not.toHaveBeenCalled();
 });
 
 it('runs the durable worker only inside an authenticated work request',async()=>{
@@ -103,46 +94,20 @@ it.each(['anonymous','deployment-only'])('rejects %s OpenHands diagnostics befor
  expect(response.status).toBe(401);expect(openhands).not.toHaveBeenCalled();expect(tick).not.toHaveBeenCalled();
 });
 
-it('refuses prepare for a blocked repair before creating any phase job',async()=>{
- getJob.mockResolvedValueOnce(null);
- dispatchState.mockResolvedValueOnce({status:'blocked',workflow_run_id:null,error_code:'REPAIR_DISPATCH_FAILED_UNCONFIRMED'});
+it('refuses the retired prepare phase whatever the repair state — blocked rows are never read for it',async()=>{
  const response=await POST(new NextRequest('https://admin.example/api/cron/paris-code-repair',{method:'POST',headers:{authorization:'Bearer <redacted>','x-paris-github-token':'temporary-workflow-token-123456'},body:JSON.stringify({phase:'prepare',repairId:'00000000-0000-4000-8000-000000000001',runId:7})}));
- expect(response.status).toBe(409);
- expect(await response.json()).toMatchObject({errorCode:'PARIS_REPAIR_NOT_DISPATCHABLE',repairStatus:'blocked',repairErrorCode:'REPAIR_DISPATCH_FAILED_UNCONFIRMED'});
+ expect(response.status).toBe(410);
+ expect(await response.json()).toMatchObject({errorCode:'PARIS_OLD_HANDOFF_RETIRED'});
+ expect(dispatchState).not.toHaveBeenCalled();
  expect(enqueue).not.toHaveBeenCalled();
  expect(runWorker).not.toHaveBeenCalled();
 });
 
-it('refuses prepare when the repair row no longer exists',async()=>{
- getJob.mockResolvedValueOnce(null);
- dispatchState.mockResolvedValueOnce(null);
- const response=await POST(new NextRequest('https://admin.example/api/cron/paris-code-repair',{method:'POST',headers:{authorization:'Bearer <redacted>','x-paris-github-token':'temporary-workflow-token-123456'},body:JSON.stringify({phase:'prepare',repairId:'00000000-0000-4000-8000-000000000001',runId:7})}));
- expect(response.status).toBe(409);
- expect(await response.json()).toMatchObject({errorCode:'PARIS_REPAIR_NOT_DISPATCHABLE',repairStatus:null,repairErrorCode:null});
- expect(enqueue).not.toHaveBeenCalled();
-});
-
-it('admits prepare for a queued repair instead of refusing it',async()=>{
- // Run 51683679479's repair sat 'queued': the handler admits it through
- // the guarded dispatch transition, so the route must stage the phase
- // job and drive the worker rather than refuse the dispatch.
- getJob.mockResolvedValueOnce(null);
- dispatchState.mockResolvedValueOnce({status:'queued',workflow_run_id:null,error_code:null});
- enqueue.mockResolvedValueOnce({id:'job-1',status:'queued',checkpoint:null,idempotency_key:'paris-repair:00000000-0000-4000-8000-000000000001:prepare:7'});
- runWorker.mockResolvedValueOnce({claimed:true,status:'pending',turn:0,jobId:'job-1'});
- getJob.mockResolvedValueOnce({id:'job-1',status:'queued',checkpoint:{nextTurn:0},idempotency_key:'paris-repair:00000000-0000-4000-8000-000000000001:prepare:7'});
- const response=await POST(new NextRequest('https://admin.example/api/cron/paris-code-repair',{method:'POST',headers:{authorization:'Bearer <redacted>','x-paris-github-token':'temporary-workflow-token-123456'},body:JSON.stringify({phase:'prepare',repairId:'00000000-0000-4000-8000-000000000001',runId:7})}));
- expect(response.status).toBe(202);
- expect(await response.json()).toMatchObject({pending:true,jobId:'job-1'});
- expect(enqueue).toHaveBeenCalledWith({repairId:'00000000-0000-4000-8000-000000000001',phase:'prepare',runId:7});
- expect(runWorker).toHaveBeenCalledOnce();
-});
-
-it('identity fence refusals carry a classified code',async()=>{
+it('the retirement refusal precedes the identity fence: a retired phase is refused by name, not fenced',async()=>{
  worker.mockResolvedValueOnce(null);
  const response=await POST(new NextRequest('https://admin.example/api/cron/paris-code-repair',{method:'POST',headers:{authorization:'Bearer <redacted>'},body:JSON.stringify({phase:'prepare',repairId:'00000000-0000-4000-8000-000000000001',runId:7})}));
- expect(response.status).toBe(403);
- expect(await response.json()).toMatchObject({errorCode:'PARIS_WORKFLOW_IDENTITY_REQUIRED'});
+ expect(response.status).toBe(410);
+ expect(await response.json()).toMatchObject({errorCode:'PARIS_OLD_HANDOFF_RETIRED'});
 });
 
 it('unauthorized callers receive a classified code',async()=>{

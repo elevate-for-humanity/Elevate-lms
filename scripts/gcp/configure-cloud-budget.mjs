@@ -54,9 +54,22 @@ if (current && (current.topic !== topic || current.labels?.elevate_component !==
 if (!current) gc(['pubsub', 'subscriptions', 'create', subscription, '--topic='+topic, '--labels=elevate_component=cloud_budget', '--message-retention-duration=7d', '--expiration-period=never']);
 const admin = read(['run', 'services', 'describe', 'elevate-admin-migration', '--region=us-central1']);
 const identity = admin.spec?.template?.spec?.serviceAccountName;
-if (!/^[a-z0-9-]+@elegant-racer-299721\.iam\.gserviceaccount\.com$/.test(identity ?? '')) throw Error('Admin service identity requires review');
-// This consumer can read only this budget subscription; no project-wide role.
-gc(['pubsub', 'subscriptions', 'add-iam-policy-binding', subscription, '--member=serviceAccount:'+identity, '--role=roles/pubsub.subscriber']);
+const expectedIdentity = 'elevate-admin-runtime@' + project + '.iam.gserviceaccount.com';
+if (identity !== expectedIdentity) throw Error('Admin service identity drifted from the approved runtime account');
+ // This consumer can read only this budget subscription; no project-wide role.
+const subscriberMember = 'serviceAccount:' + expectedIdentity;
+const subscriberBinding = policy => policy.bindings?.some(binding =>
+  binding.role === 'roles/pubsub.subscriber' &&
+  !binding.condition &&
+  binding.members?.includes(subscriberMember)
+);
+const beforeSubscriptionPolicy = read(['pubsub', 'subscriptions', 'get-iam-policy', subscription]);
+if (!subscriberBinding(beforeSubscriptionPolicy)) {
+  gc(['pubsub', 'subscriptions', 'add-iam-policy-binding', subscription,
+      '--member=' + subscriberMember, '--role=roles/pubsub.subscriber', '--condition=None']);
+}
+const verifiedSubscriptionPolicy = read(['pubsub', 'subscriptions', 'get-iam-policy', subscription]);
+if (!subscriberBinding(verifiedSubscriptionPolicy)) throw Error('Cloud budget subscriber binding readback failed');
 const desired = {
   displayName: name,
   budgetFilter: { projects: ['projects/484736877039'], calendarPeriod: 'MONTH', creditTypesTreatment: 'INCLUDE_ALL_CREDITS' },

@@ -68,13 +68,29 @@ export async function directRelease({ env, request = fetch, now = Date.now() }) 
   if (marketing === tip && admin === tip) {
     return { status: 'current', commit: tip, live, deploymentVerified: true };
   }
+  // This controller's run-level updated_at freezes while its jobs execute
+  // (the jobs endpoint is the ground truth for this workflow), so a stall
+  // judgement must consult job activity before it is believed. The extra
+  // call is only made for a run that already looks stalled.
+  async function lastActivity(run) {
+    let latest = new Date(run.updated_at).getTime();
+    if (now - latest < STALL_WINDOW_MS) return latest;
+    try {
+      const jobs = await api(`actions/runs/${run.id}/jobs?per_page=100`);
+      for (const job of jobs.jobs ?? []) {
+        const t = new Date(job.completed_at ?? job.started_at ?? job.created_at ?? 0).getTime();
+        if (t > latest) latest = t;
+      }
+    } catch { /* keep the run-level timestamp */ }
+    return latest;
+  }
   const controllerRuns = await api(`actions/workflows/${releaseWorkflow}/runs?per_page=30`);
   const dispatches = (controllerRuns.workflow_runs ?? []).filter(r => r.event === 'workflow_dispatch');
   const activeAny = dispatches.find(r => activeStates.includes(r.status));
   const mine = dispatches.filter(r => r.head_sha === tip);
   const activeMine = mine.find(r => activeStates.includes(r.status));
   if (activeMine) {
-    if (now - new Date(activeMine.updated_at).getTime() >= STALL_WINDOW_MS) {
+    if (now - await lastActivity(activeMine) >= STALL_WINDOW_MS) {
       return { status: 'controller_stalled', commit: tip, live, controllerRunId: activeMine.id,
         controllerSha: activeMine.head_sha, deploymentVerified: false };
     }
@@ -100,7 +116,7 @@ export async function directRelease({ env, request = fetch, now = Date.now() }) 
     // single-slot controller queue. But a controller that has stopped
     // updating is wedged, not busy — name it as a defect (the run fails)
     // rather than deferring to it forever.
-    if (now - new Date(activeAny.updated_at).getTime() >= STALL_WINDOW_MS) {
+    if (now - await lastActivity(activeAny) >= STALL_WINDOW_MS) {
       return { status: 'controller_stalled', commit: tip, live, controllerRunId: activeAny.id,
         controllerSha: activeAny.head_sha, deploymentVerified: false };
     }

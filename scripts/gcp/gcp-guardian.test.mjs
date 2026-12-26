@@ -5,6 +5,8 @@ import {desiredPolicies, policiesMatch} from './registry-lifecycle.mjs';
 import {planReap} from './orphan-reaper.mjs';
 import {evaluateTripwire} from './cost-tripwire.mjs';
 import {planUntag} from './release-llm-excess-tag.mjs';
+import {planBrowserTagRelease} from './release-browser-excess-tags.mjs';
+import {planWorkflowNameCheck} from './delete-retired-vms.mjs';
 
 const now = Date.parse('2026-12-26T00:00:00Z');
 const daysAgo = n => new Date(now - n * 86400000).toISOString();
@@ -86,6 +88,40 @@ test('untag: refuses when the tag sits on the serving revision or topology diffe
   assert.equal(planUntag(split, {}).action, 'refuse');
 });
 
+test('browser untag (D5b): warm excess tags planned; serving, cold, and bound tags left alone', () => {
+  const state = {status: {traffic: [
+    {revisionName: 'serving-rev', percent: 100},
+    {revisionName: 'cand-a', tag: 'sc-aaaaaaa1-bbbbbbb2'},
+    {revisionName: 'cand-b', tag: 'sc-ccccccc3-ddddddd4'},
+    {revisionName: 'cand-c', tag: 'sc-eeeeeee5-ffffff06'},
+    {revisionName: 'cold-one', tag: 'sc-12345678-9abcdef0'},
+  ]}};
+  const revs = {'cand-a': {minScale: '1'}, 'cand-b': {minScale: '1'}, 'cand-c': {minScale: '1'}, 'cold-one': {minScale: '0'}};
+  const plan = planBrowserTagRelease(state, revs, new Set(['sc-eeeeeee5-ffffff06']));
+  assert.equal(plan.action, 'untag');
+  assert.deepEqual(plan.targets.map(t => t.tag), ['sc-aaaaaaa1-bbbbbbb2', 'sc-ccccccc3-ddddddd4']);
+  assert.deepEqual(plan.protectedTags.map(t => t.tag), ['sc-eeeeeee5-ffffff06']);
+  assert.deepEqual(plan.coldTags.map(t => t.tag), ['sc-12345678-9abcdef0']);
+});
+
+test('browser untag (D5b): refuses on unverified serving topology; unchanged when no excess', () => {
+  const split = {status: {traffic: [{revisionName: 'a', percent: 50}, {revisionName: 'b', percent: 50}]}};
+  assert.equal(planBrowserTagRelease(split, {}).action, 'refuse');
+  const ok = {status: {traffic: [{revisionName: 'a', percent: 100}]}};
+  assert.equal(planBrowserTagRelease(ok, {}).action, 'unchanged');
+});
+
+test('vm deletion (D4): workflow name check flags runs-on targeting, not conditional references', () => {
+  const files = [
+    {file: 'a.yml', content: 'jobs:\n  build:\n    runs-on: [self-hosted, elevate-marketing-release-runner]\n'},
+    {file: 'b.yml', content: "jobs:\n  build:\n    runs-on: ubuntu-24.04\n    steps:\n      - if: runner.name == 'elevate-marketing-release-runner'\n        run: echo hi\n"},
+    {file: 'c.yml', content: 'jobs:\n  build:\n    runs-on:\n      - self-hosted\n      - elevate-marketing-release-runner\n'},
+  ];
+  const check = planWorkflowNameCheck(files, 'elevate-marketing-release-runner');
+  assert.deepEqual(check.targeting.map(t => t.file), ['a.yml', 'c.yml']);
+  assert.equal(check.references.length, 3);
+});
+
 test('tripwire: normal day is silent', () => {
   const ex = evaluateTripwire({warmth: {violations: []}, billable: [{service: 'elevate-marketing-migration', dailySeconds: [100, 110, 105, 100, 108, 102, 107]}], registryGiB: 9000, instances: [{name: 'elevate-pbx', status: 'RUNNING', zone: 'us-central1-a'}]});
   assert.equal(ex.length, 0);
@@ -103,3 +139,4 @@ test('tripwire: surge, new biller, registry over cap, and stray instance each fi
   });
   assert.deepEqual(ex.map(e => e.rule).sort(), ['T1', 'T2', 'T3', 'T4', 'T5']);
 });
+

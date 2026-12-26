@@ -260,7 +260,10 @@ export async function repointCourseQaRunthrough({run = google, inventory = inven
   const records = scanBrowserReferences(run);
   const targets = records.filter(r => r.source === 'template' && r.variable === VAR && typeof r.value === 'string' && r.value.includes(OLD_TAG + '---'));
   const otherHolders = records.filter(r => r.source === 'template' && r.variable === VAR && !targets.includes(r));
-  if (otherHolders.length) throw Error('REPOINT_OTHER_HOLDERS_PRESENT:' + otherHolders.map(r => r.name).join(','));
+  console.error(JSON.stringify({phase: 'inventory-detail',
+    targets: targets.map(t => ({name: t.name, kind: t.kind, region: t.region, value: t.value})),
+    otherHolders: otherHolders.map(t => ({name: t.name, kind: t.kind, region: t.region, form: t.form, value: t.value}))}));
+  if (otherHolders.length) throw Error('REPOINT_OTHER_HOLDERS_PRESENT');
   const plan = planRepoint({traffic: before.status?.traffic || [], targets});
   if (plan.action !== 'repoint') throw Error('REPOINT_PLAN_REFUSED:' + plan.reason + (plan.consumer ? ':' + plan.consumer : ''));
   report.oldEndpoint = plan.oldEndpoint;
@@ -522,8 +525,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (!result.released) process.exitCode = 1;
   } catch (error) {
     const raw = String(error.message || '');
-    const detail = /^[A-Za-z0-9_ :./'()-]{1,200}$/.test(raw) && !/ya29\.|AIza|Bearer\s|secret|password|private[_ ]?key/i.test(raw) ? raw : null;
-    console.error(JSON.stringify({service: SERVICE, reason: /^REPOINT_[A-Z_:]+$/.test(raw) ? raw : 'REPOINT_UNAVAILABLE', code: typeof error.code === 'string' ? error.code : null, detail}));
+    const credentialShaped = /ya29\.|AIza|Bearer\s|password|private[_ ]?key/i.test(raw);
+    const detail = /^[A-Za-z0-9_ :./'(),=%-]{1,300}$/.test(raw) && !credentialShaped ? raw : null;
+    const reason = /^REPOINT_[A-Z_]+$/.test(raw) ? raw : 'REPOINT_UNAVAILABLE';
+    console.error(JSON.stringify({service: SERVICE, reason, code: typeof error.code === 'string' ? error.code : null, detail}));
     process.exitCode = 1;
   }
 }

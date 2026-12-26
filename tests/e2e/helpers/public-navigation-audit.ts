@@ -46,9 +46,13 @@ export function registerPublicNavigationAudit() {
         // This page is now a static four-trade directory, not an autoplay
         // slideshow. Certify each real route and enrollment link on every
         // browser/device instead of waiting for removed playback controls.
-        await expect(page.getByRole('heading', { name: 'Choose your Host Shop category', exact: true }))
+        // The current Host Shop recruitment page retains a dedicated, named
+        // trade directory section. Assert its actual accessible contract.
+        const directory = page.getByRole('region', { name: 'Shops already hosting with us', exact: true });
+        await expect(directory).toBeVisible();
+        await expect(directory.getByRole('heading', { level: 2, name: 'Shops already hosting with us', exact: true }))
           .toBeVisible();
-        const cards = page.locator('main article');
+        const cards = directory.locator('article');
         await expect(cards).toHaveCount(BEAUTY_TRADES.length);
         for (const trade of BEAUTY_TRADES) {
           const card = cards.filter({
@@ -60,8 +64,12 @@ export function registerPublicNavigationAudit() {
           await expect(card.getByRole('link', { name: 'Explore training', exact: true }))
             .toHaveAttribute('href', trade.programHref);
         }
-        await expect(page.getByRole('link', { name: 'Apply to become a Host Shop', exact: true }))
-          .toHaveAttribute('href', '/partners/host-shop/apply');
+        const applyLinks = page.getByRole('main').getByRole('link', { name: 'Apply to Become a Host Shop — Free', exact: true });
+        await expect(applyLinks).toHaveCount(2);
+        for (const applyLink of await applyLinks.all()) {
+          await expect(applyLink).toBeVisible();
+          await expect(applyLink).toHaveAttribute('href', '/partners/host-shop/apply');
+        }
       }
       // Freeze visible slide shows before the scroll audit. Otherwise a
       // carousel swaps image nodes while Playwright is iterating nth() locators.

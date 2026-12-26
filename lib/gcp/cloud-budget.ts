@@ -53,7 +53,11 @@ export async function refreshCloudBudget(db: SupabaseClient, request: typeof fet
       method: 'POST', headers: { authorization: `Bearer ${token.access_token}`, 'content-type': 'application/json' },
       body: JSON.stringify(body), signal: AbortSignal.timeout(15000), redirect: 'error',
     });
-    if (!result.ok) throw new Error(`CLOUD_BUDGET_${operation.toUpperCase()}_HTTP_${result.status}`);
+    if (!result.ok) {
+      if (operation === 'pull' && result.status === 404) throw new Error('CLOUD_BUDGET_SUBSCRIPTION_MISSING');
+      if (operation === 'pull' && result.status === 403) throw new Error('CLOUD_BUDGET_SUBSCRIPTION_INACCESSIBLE');
+      throw new Error(`CLOUD_BUDGET_${operation.toUpperCase()}_HTTP_${result.status}`);
+    }
     return operation === 'pull' ? result.json() : null;
   };
   const result = await call('pull', { maxMessages: 100, returnImmediately: true });

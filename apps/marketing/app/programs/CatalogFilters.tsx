@@ -89,6 +89,7 @@ function CatalogProgramCard({ p }: { p: CatalogProgram }) {
           fill
           className="object-cover contrast-105 saturate-110 transition duration-500 group-hover:scale-105"
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
+          unoptimized
         />
         {/* Top badges only — no overlay, no text */}
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">

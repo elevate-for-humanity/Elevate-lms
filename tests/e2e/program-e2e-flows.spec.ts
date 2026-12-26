@@ -182,21 +182,11 @@ test.describe('Beauty apprenticeships — canonical checkout handoff', () => {
 
 
 test.describe('Beauty apprenticeship program pages — published pricing and full-payment handoff', () => {
-  // Since PR #3420 the public program pages offer exactly one payment
-  // action: pay the published tuition in full through PayPal. The deposit
-  // choice lives in the enrollment flow itself (the /enroll page's
-  // deposit calculator and funding gate), where the applicant's funding
-  // path is known — deposits are only asked of self-pay applicants. The
-  // unit suites barber-public-entry-consistency,
-  // public-installment-selection and
-  // program-payment-application-handoff-contract pin that behavior; the
-  // previous version of this describe still asserted the removed public
-  // deposit calculator and failed on all four program pages in run
-  // 51430129495 (shard 3/4, job 158920593454). Deposit coverage itself
-  // lives on the enroll page (canonical-application-flow.spec.ts). What
-  // this describe pins now: the canonical pricing contract, the
-  // server-rendered card's agreement with it, checkout staying locked
-  // until live pricing confirms, and the full-payment handoff.
+  // Current public payment cards expose estimates for both full tuition and
+  // the canonical $600 minimum (or a larger down payment). Neither choice
+  // starts payment until pricing is confirmed and enrollment chooses an
+  // available provider. Verify the SSR and interactive contract without
+  // creating a real invoice or charging a card.
   const programs = [
     { slug: 'barber-apprenticeship', tuition: 498000 },
     { slug: 'cosmetology-apprenticeship', tuition: 600000 },
@@ -222,15 +212,13 @@ test.describe('Beauty apprenticeship program pages — published pricing and ful
       expect(actualPricing.program_slug).toBe(slug);
       expect(actualPricing.source).toBe('programs');
       expect(actualPricing.tuition_cents).toBe(tuition);
-      // The deposit terms stay in the canonical pricing contract because
-      // the enrollment flow's invoice path consumes them; they are not
-      // offered on the public program page.
+      // The publicly displayed estimate and enrollment use the same deposit terms.
       expect(actualPricing.deposit_min_cents).toBe(60000);
       expect(actualPricing.deposit_default_cents).toBe(60000);
 
       // Server-rendered agreement: the self-pay card is in the initial
       // HTML with the published tuition, before any client code runs,
-      // and it carries no deposit calculator. Next streams SSR segments
+      // and it includes the canonical deposit calculator. Next streams SSR segments
       // hidden and reveals them with an inline script, so in the no-JS
       // context the card is attached but not yet visible — assert its
       // presence and exact text here, and its visibility in the
@@ -247,7 +235,9 @@ test.describe('Beauty apprenticeship program pages — published pricing and ful
         // so the button's server-rendered presence is asserted at DOM
         // level here and by role in the scripts-blocked context below.
         await expect(ssrPage.locator('button', { hasText: 'Pay in full' })).toHaveCount(1);
-        await expect(ssrPage.getByText('Down payment calculator')).toHaveCount(0);
+        await expect(ssrPage.getByText('Down payment calculator', { exact: true })).toHaveCount(1);
+        await expect(ssrPage.getByText('Down payment calculator', { exact: true }).locator('..').locator('input[type="number"]')).toHaveValue('600');
+        await expect(ssrPage.getByText('Down payment calculator', { exact: true }).locator('..').locator('input[type="number"]')).toHaveAttribute('min', '600');
       } finally {
         await noScript.close();
       }
@@ -268,6 +258,8 @@ test.describe('Beauty apprenticeship program pages — published pricing and ful
         expect(response?.ok()).toBe(true);
         await expect(ssrPage.getByText(`Published tuition: ${formatUSD(tuition)}`, { exact: false })).toBeVisible();
         await expect(ssrPage.getByRole('button', { name: /Pay in full/ })).toBeVisible();
+        await expect(ssrPage.getByRole('spinbutton', { name: 'Down payment calculator' })).toHaveValue('600');
+        await expect(ssrPage.getByRole('button', { name: /Deposit \+ payment plan/ })).toBeDisabled();
         expect(blockedNextScripts, 'Next hydration bundles must be intercepted').toBeGreaterThan(0);
       } finally {
         await preHydration.close();
@@ -288,24 +280,52 @@ test.describe('Beauty apprenticeship program pages — published pricing and ful
         await pricingRequested;
         const payInFull = page.getByRole('button', { name: /Pay in full/ });
         await expect(payInFull).toBeDisabled();
-        await expect(page.getByText('Confirming current tuition before checkout.', { exact: false })).toBeVisible();
-        await expect(page.getByRole('spinbutton', { name: 'Down payment calculator' })).toHaveCount(0);
+        await expect(page.getByText('Confirming current tuition. You can edit your down payment while we check.', { exact: true })).toBeVisible();
+        const deposit = page.getByRole('spinbutton', { name: 'Down payment calculator' });
+        const installments = page.getByRole('button', { name: /Deposit \+ payment plan/ });
+        await expect(installments).toBeDisabled();
+        await expect(deposit).toHaveValue('600');
+        await deposit.fill('900.25');
+        await expect(deposit).toHaveValue('900.25');
         const pricingResponse = page.waitForResponse(r => new URL(r.url()).pathname === '/api/programs/pricing');
         releasePricing();
         await pricingResponse;
         await expect(page.getByText(`Published tuition: ${formatUSD(tuition + 10000)}`, { exact: false })).toBeVisible();
         await expect(payInFull).toBeEnabled();
+        await expect(installments).toBeEnabled();
+        await expect(deposit).toHaveValue('900.25');
+        await expect(page.getByText('Remaining tuition:', { exact: false })).toContainText(formatUSD(tuition + 10000 - 90025));
 
-        // Observe the actual navigation request, but stop before any enrollment or payment action.
+        // Observe the document navigation (not a Next.js link prefetch), but stop before any enrollment or payment action.
         await page.route('**/enroll/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>QA intercepted enrollment handoff</body></html>' }));
-        const handoff = page.waitForRequest(r => new URL(r.url()).pathname === `/enroll/${slug}`);
+        const handoff = page.waitForRequest(r => r.isNavigationRequest() && r.resourceType() === 'document' && new URL(r.url()).pathname === `/enroll/${slug}`);
         await payInFull.click();
         const destination = new URL((await handoff).url());
         expect(destination.searchParams.get('payment_plan')).toBe('full');
-        expect(destination.searchParams.get('payment_method')).toBe('paypal');
+        expect(destination.searchParams.has('payment_method')).toBe(false);
+        expect(destination.searchParams.has('down_payment')).toBe(false);
       } finally {
         releasePricing();
       }
+    });
+
+    test(`${slug}: edited deposit reaches canonical enrollment without selecting a provider`, async ({ page }) => {
+      await gotoWithRetry(page, `${BASE}/programs/${slug}`);
+      const deposit = page.getByRole('spinbutton', { name: 'Down payment calculator' });
+      const installments = page.getByRole('button', { name: /Deposit \+ payment plan/ });
+      await expect(installments).toBeEnabled();
+      await expect(deposit).toHaveValue('600');
+      await deposit.fill('599.99');
+      await expect(deposit).toHaveAttribute('aria-invalid', 'true');
+      await deposit.fill('900.25');
+      await expect(deposit).toHaveAttribute('aria-invalid', 'false');
+      await page.route('**/enroll/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>QA intercepted enrollment handoff</body></html>' }));
+      const handoff = page.waitForRequest(r => r.isNavigationRequest() && r.resourceType() === 'document' && new URL(r.url()).pathname === `/enroll/${slug}`);
+      await installments.click();
+      const destination = new URL((await handoff).url());
+      expect(destination.searchParams.get('payment_plan')).toBe('installments');
+      expect(destination.searchParams.get('down_payment')).toBe('900.25');
+      expect(destination.searchParams.has('payment_method')).toBe(false);
     });
   }
 

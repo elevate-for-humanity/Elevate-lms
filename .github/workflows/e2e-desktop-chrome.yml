@@ -99,6 +99,8 @@ jobs:
       # the dev servers' memory-threshold self-restarts were the shard
       # flake source. See playwright.config.ts (PRODUCTION_SERVE).
       E2E_SERVE_MODE: production
+      # Local production E2E must preserve localhost routing while retaining canonical-host protection in real deployments.
+      ELEVATE_PLAYWRIGHT_DEV: '1'
     steps:
       - name: Record job start for the shard execution budget
         run: |
@@ -333,6 +335,40 @@ jobs:
             echo "::error::Browser shard exceeded its execution budget; results are incomplete"
           fi
           exit "$status"
+      - name: Publish compact browser failure summary
+        if: always()
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const files = ['release-regressions.json', 'browser-shard.json', ...fs.readdirSync('test-results', { recursive: true }).filter(name => name.endsWith('.json')).map(name => path.join('test-results', name))];
+          const failures = [];
+          function walk(value, suite = []) {
+            if (!value || typeof value !== 'object') return;
+            const nextSuite = value.title ? [...suite, value.title] : suite;
+            if (Array.isArray(value.tests)) {
+              for (const test of value.tests) {
+                const results = Array.isArray(test.results) ? test.results : [];
+                const bad = results.filter(result => result.status && result.status !== 'passed');
+                if (bad.length || test.status === 'unexpected' || test.status === 'flaky') failures.push({ title: [...nextSuite, test.title].filter(Boolean).join(' › '), location: test.location ? test.location.file + ':' + test.location.line : '', status: test.status || bad[0]?.status || 'unknown', errors: bad.flatMap(result => result.errors || []).map(error => error.message || String(error)).filter(Boolean) });
+              }
+            }
+            for (const child of Object.values(value)) if (child && typeof child === 'object') walk(child, nextSuite);
+          }
+          for (const file of files) {
+            if (!fs.existsSync(file)) continue;
+            try { walk(JSON.parse(fs.readFileSync(file, 'utf8'))); } catch (error) { failures.push({ title: 'Could not parse ' + file, location: '', status: 'report-error', errors: [error.message] }); }
+          }
+          const unique = [...new Map(failures.map(f => [f.title + '|' + f.location, f])).values()];
+          const lines = ['## Browser failure summary', '', 'Reports inspected: ' + files.filter(fs.existsSync).length, 'Failures found: ' + unique.length, ''];
+          for (const failure of unique) {
+            lines.push('- **' + failure.status + '** ' + failure.title + (failure.location ? ' (' + failure.location + ')' : ''));
+            for (const error of failure.errors.slice(0, 3)) lines.push('  - ' + error.replace(/\s+/g, ' ').slice(0, 1000));
+          }
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+          fs.writeFileSync('browser-failure-summary.md', lines.join('\n') + '\n');
+          NODE
+        continue-on-error: true
       - name: Upload early shard artifacts
         if: always()
         uses: actions/upload-artifact@v7
@@ -447,6 +483,8 @@ jobs:
       # Serve the production build (built below) instead of `next dev` —
       # same flake root fix as the shard job. See playwright.config.ts.
       E2E_SERVE_MODE: production
+      # The authenticated apprenticeship job uses the same local production wrappers.
+      ELEVATE_PLAYWRIGHT_DEV: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v6

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {auditE2EServiceConfiguration, auditE2EApplicationDocumentSchema, auditE2EDatabaseSecurity} from '../../scripts/qa/verify-e2e-service-config.mjs';
+import {auditE2EServiceConfiguration, auditE2EApplicationDocumentSchema, auditE2EDatabaseSecurity, auditE2EPublicCatalog} from '../../scripts/qa/verify-e2e-service-config.mjs';
 
 function testEnv() {
   const keys=['NEXT_PUBLIC_SUPABASE_ANON_KEY','SUPABASE_SERVICE_ROLE_KEY',
@@ -155,4 +155,23 @@ test('malformed findings cannot masquerade as a clean catalog result', async () 
 test('rejects a missing notifications relation before portal navigation', async () => {
   const result = await auditE2EApplicationDocumentSchema(schemaClient({ notifications: { code: 'PGRST205' } }));
   assert.deepEqual(result, { ok: false, failures: ['E2E_APPLICATION_DOCUMENT_SCHEMA_INVALID: notifications (PGRST205)'] });
+});
+
+test('browser schema preflight catches all observed missing QA tables and views', async () => {
+  for (const table of ['program_integrity','studio_conversations','follow_up_reminders','staff_notifications','email_logs','products','microcourses','microcourse_providers']) {
+    const result = await auditE2EApplicationDocumentSchema(schemaClient({ [table]: { code: 'PGRST205' } }));
+    assert.deepEqual(result, { ok: false, failures: ['E2E_APPLICATION_DOCUMENT_SCHEMA_INVALID: ' + table + ' (PGRST205)'] });
+  }
+});
+test('public-catalog preflight executes the anon RPC without selecting catalog rows', async () => {
+  const client = { rpc(name) {
+    assert.equal(name, 'get_public_microcourse_catalog');
+    return { async limit(n) { assert.equal(n, 0); return { data: [], error: null }; } };
+  } };
+  assert.deepEqual(await auditE2EPublicCatalog(client), { ok: true, failures: [] });
+});
+test('missing, denied or malformed public catalog RPC fails preflight', async () => {
+  for (const result of [{data: null,error:{code:'PGRST202'}},{data:[],error:{code:'42501'}},{data:null,error:null},{data:[{}],error:null}]) {
+    assert.deepEqual(await auditE2EPublicCatalog({rpc:()=>({limit:async()=>result})}), {ok:false,failures:['E2E_PUBLIC_CATALOG_RPC_UNAVAILABLE']});
+  }
 });

@@ -61,7 +61,13 @@ export function sanitizePublicOrigin(
  * runs. Never infer this exception from a request or forwarded host, and never
  * allow a wildcard bind address or a production runtime to use it. */
 export function configuredServiceOrigin(value: string | null | undefined, fallback: string): string {
-  if (process.env.NODE_ENV === 'development' && value) {
+  // The production E2E harness intentionally serves a production build on
+  // loopback ports. Keep those explicitly pinned origins intact so cross-app
+  // redirects stay inside the isolated browser environment instead of falling
+  // back to public production hosts.
+  const allowLoopback =
+    process.env.NODE_ENV === 'development' || process.env.ELEVATE_PLAYWRIGHT_DEV === '1';
+  if (allowLoopback && value) {
     try {
       const url = new URL(value);
       if (['http:', 'https:'].includes(url.protocol) &&

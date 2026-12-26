@@ -35,6 +35,9 @@ export default function ProgramCardImage({ src, alt, category }: ProgramCardImag
       fill
       className="object-cover object-center transition duration-500 motion-safe:group-hover:scale-[1.025] motion-reduce:transition-none"
       sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+      // Catalog assets are local, immutable files. Bypass the optimizer so a
+      // busy browser shard cannot turn a valid asset into an optimizer timeout.
+      unoptimized
       onError={() => {
         if (currentSrc !== categoryFallback) {
           setCurrentSrc(categoryFallback);

@@ -24,7 +24,7 @@ export default function VerifiedExamBooking() {
     const controller = new AbortController();
     fetch('/api/testing/exam-selections', { cache: 'no-store', signal: controller.signal }).then(async response => {
       const body = await response.json();
-      if (response.status === 401) { setNeedsSignIn(true); return; }
+      if (response.status === 401 || (response.ok && body.needsSignIn === true && body.authenticated === false)) { setNeedsSignIn(true); return; }
       if (!response.ok) throw new Error(body.error || 'Exam verification is unavailable.');
       setOptions(Array.isArray(body.options) ? body.options : []);
       setEmail(body.email || ''); setName(body.name || '');

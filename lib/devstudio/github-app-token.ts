@@ -176,7 +176,7 @@ export async function getLaneGitHubAppToken(
   const payload = `${encode({ alg: 'RS256', typ: 'JWT' })}.${encode({ iat: now - 60, exp: now + 540, iss: appId })}`;
   const jwt = `${payload}.${sign('RSA-SHA256', Buffer.from(payload), key).toString('base64url')}`;
   const headers = {
-    Authorization: 'Bearer ' + jwt,
+    Authorization: `Bearer ${jwt}`,
     Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28',
     'Content-Type': 'application/json',

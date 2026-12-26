@@ -22,6 +22,9 @@ vi.mock('@/lib/supabase/admin', () => ({
         },
         select: () => query,
         eq: () => query,
+        neq: () => query,
+        order: () => query,
+        limit: () => query,
         maybeSingle: async () => ({
           data: inserted ? h.upsertResult : h.existing,
           error: null,

@@ -181,4 +181,56 @@ class RunnerRecovery(unittest.TestCase):
         self.assertIsNone(m._find_runner_registration(NAME,"test-token"))
         self.assertEqual(self.get.call_args.kwargs["params"]["name"],NAME)
 
+class FakeTime:
+    def __init__(self): self.now=1000.0
+    def time(self): return self.now
+    def sleep(self, seconds): self.now+=seconds
+
+class MintRace(unittest.TestCase):
+    """The Dec 26 duplicate-create race: a 409 from generate-jitconfig
+    must never delete a registration whose sibling create is mid-insert."""
+    def setUp(self):
+        self.w=import_waker()
+        w=self.w
+        self.read=patch.object(w,"_read_instance",return_value=None).start()
+        self.find=patch.object(w,"_find_runner_registration",
+            return_value={"id":1,"status":"offline","busy":False}).start()
+        self.remove=patch.object(w,"_delete_runner_registration",return_value=True).start()
+        self.clock=patch.object(w,"time",FakeTime()).start()
+        self.post=patch.object(w.requests,"post").start()
+        self.addCleanup(patch.stopall)
+    def mint(self):
+        return self.w._mint_jitconfig(NAME,LABELS,"test-token")
+    def test_409_refuses_when_sibling_instance_appears_in_window(self):
+        self.post.side_effect=[response(status=409),response({"encoded_jit_config":"cfg"})]
+        self.read.side_effect=[None,vm()]
+        with self.assertRaises(RuntimeError):
+            self.mint()
+        self.remove.assert_not_called()
+        self.assertEqual(self.post.call_count,1)
+    def test_409_refuses_when_registration_connects_in_window(self):
+        self.post.side_effect=[response(status=409),response({"encoded_jit_config":"cfg"})]
+        self.find.side_effect=[{"id":1,"status":"offline","busy":False},
+                               {"id":1,"status":"online","busy":False}]
+        with self.assertRaises(RuntimeError):
+            self.mint()
+        self.remove.assert_not_called()
+        self.assertEqual(self.post.call_count,1)
+    def test_409_deletes_only_after_window_proves_orphan(self):
+        self.post.side_effect=[response(status=409),response({"encoded_jit_config":"cfg"})]
+        self.assertEqual(self.mint(),"cfg")
+        self.remove.assert_called_once_with(NAME,"test-token")
+        self.assertEqual(self.post.call_count,2)
+    def test_create_defers_to_live_registration_without_minting(self):
+        w=self.w
+        jobmock=patch.object(w,"_read_job",return_value=job()).start()
+        patch.object(w,"_gh_token",return_value="test-token").start()
+        patch.object(w,"_read_owned_pool",return_value=[]).start()
+        patch.object(w,"_address_capacity",return_value=True).start()
+        mint=patch.object(w,"_mint_jitconfig",return_value="synthetic").start()
+        self.find.return_value={"id":1,"status":"online","busy":False}
+        result=w.create_runner_for_job(JOB,LABELS)
+        self.assertEqual(result["reason"],"already-exists")
+        mint.assert_not_called()
+
 if __name__=="__main__": unittest.main()

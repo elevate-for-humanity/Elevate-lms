@@ -197,6 +197,34 @@ def _address_capacity() -> bool:
         raise RuntimeError("RUNNER_ADDRESS_QUOTA_UNVERIFIED")
     return quotas[0]["usage"] < quotas[0]["limit"]
 
+def _await_orphan_window(name: str, token: str) -> bool:
+    """Bounded proof that a conflicting registration is a true orphan.
+
+    A duplicate create for the same job (the workflow_job webhook and
+    the drain watcher's /wake land near-simultaneously) can reach the
+    generate-jitconfig 409 while its sibling is between mint and VM
+    insert: the sibling's registration then reads offline/idle and no
+    instance exists yet, so an immediate delete kills the sibling's
+    live registration and its VM boots to registration_rejected
+    (diagnosed Dec 26, run 51903887246). Poll briefly instead: if the
+    sibling's instance appears, or the registration connects
+    (non-quiescent) or vanishes, it is not ours to delete. Only a
+    registration that stays present, quiescent, and instanceless for
+    the whole window is an orphan from an attempt whose insert never
+    happened, and only then may the 409 path delete and re-mint.
+    """
+    deadline = time.time() + 40
+    while True:
+        if _read_instance(name) is not None:
+            return False
+        registration = _find_runner_registration(name, token)
+        if registration is None or not _runner_quiescent(registration):
+            return False
+        if time.time() >= deadline:
+            return True
+        time.sleep(5)
+
+
 def _mint_jitconfig(name: str, labels, token: str) -> str:
     headers = {"Authorization": f"Bearer {token}",
                "Accept": "application/vnd.github+json"}
@@ -208,8 +236,10 @@ def _mint_jitconfig(name: str, labels, token: str) -> str:
     if resp.status_code == 409:
         # Orphaned registration from an earlier attempt whose VM never
         # ran the job. Delete it and mint once more; never let a stale
-        # registration permanently block this job's runner.
-        if _read_instance(name) is not None or not _delete_runner_registration(name, token):
+        # registration permanently block this job's runner. The delete
+        # is gated on the orphan window above: a registration whose
+        # owning create may still be mid-insert is never deleted here.
+        if not _await_orphan_window(name, token) or not _delete_runner_registration(name, token):
             raise RuntimeError("RUNNER_REGISTRATION_ACTIVE_OR_UNVERIFIED")
         resp = requests.post(
             f"{GH}/repos/{OWNER}/{REPO}/actions/runners/generate-jitconfig",
@@ -272,6 +302,16 @@ def create_runner_for_job(job_id, labels) -> dict:
     if len(_read_owned_pool()) >= 4 or not _address_capacity():
         return {"created": False, "reason": "runner-address-capacity"}
     token = _gh_token({"administration": "write", "metadata": "read"})
+    registration = _find_runner_registration(name, token)
+    if registration is not None and not _runner_quiescent(registration):
+        # A live or connecting runner already holds this job's exact
+        # name; a second mint can only race its registration. Defer to
+        # the VM that is already coming up for this job.
+        return {"created": False, "reason": "already-exists", "vm": name}
+    # A quiescent registration with no instance is ambiguous — a
+    # sibling create mid-insert or an orphan from a failed attempt.
+    # Fall through to the mint; its guarded 409 path refuses to delete
+    # anything until the orphan window proves which one it is.
     jitconfig = _mint_jitconfig(name, current["labels"], token)
     body = {
         "name": name,

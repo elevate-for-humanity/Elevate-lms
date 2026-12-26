@@ -33,7 +33,7 @@ import {reconcileRecoveredRepairs} from './repair-reconciliation';
 import {isRepairableCourseFailure,isCourseDependencyFailure,readCourseOutcome} from './course-repair-policy.mjs';
 import {requireAdminClient} from '@/lib/supabase/admin';
 import {getGitHubHeaders} from '@/lib/devstudio/github-token';
-import {getGitHubAppToken} from '@/lib/devstudio/github-app-token';
+import {getGitHubAppToken,getLaneGitHubAppToken} from '@/lib/devstudio/github-app-token';
 import {infrastructureRepairPath,openInfrastructureRepair,infrastructureMergeEvidence,STORE_REPAIR_DEPLOYMENT} from '@/lib/devstudio/infrastructure-repair.mjs';
 import {verifyProtectedParisMerge} from '@/lib/devstudio/paris-protected-merge.mjs';
 import {currentWorkflowGitHubToken} from '@/lib/devstudio/workflow-github-context';
@@ -159,6 +159,27 @@ export async function findActiveParisInProcessRepair(){
  }
  return null;
 }
+/** Every in-process run still in an executable state (newest first),
+ * up to the limit — the tick route drives each of them in turn, so
+ * concurrent crew repairs progress together instead of queueing
+ * behind a single driven run. */
+export async function findActiveParisInProcessRepairs(limit=3){
+ const db=await requireAdminClient();
+ const {data:runs,error}=await db.from('paris_inprocess_runs')
+  .select('run_id,repair_id,created_at').eq('status','in_progress')
+  .order('created_at',{ascending:false}).limit(20);
+ if(error)throw error;
+ const active:{repairId:string;runId:number}[]=[];
+ for(const run of runs??[]){
+  const {data:repair}=await db.from('paris_code_repairs')
+   .select('id,status,verification').eq('id',run.repair_id).maybeSingle();
+  if(!repair||!['dispatched','patching','validating'].includes(repair.status))continue;
+  if(repair.verification?.pullRequest&&repair.verification?.inProcessValidation?.status==='passed')continue;
+  active.push({repairId:run.repair_id,runId:Number(run.run_id)});
+  if(active.length>=limit)break;
+ }
+ return active;
+}
 export async function completeParisInProcessRun(runId:number,status:'completed'|'failed'){
  if(!isParisInProcessRunId(runId))return;
  const db=await requireAdminClient();
@@ -211,18 +232,92 @@ export async function enqueueParisCrewTasks(db:any,repair:any){
  }
  return tasks;
 }
-const CREW_TERMINAL_LANDED='completed';
+/** Each lane's own GitHub App identity (created and mint-proven
+ * Dec 26, 2026; credentials in platform_secrets under
+ * {LANE}_GITHUB_APP_*). Recorded on every crew artifact so the run
+ * record attributes each lane's work to that lane's own key. PARIS's
+ * own app is the platform's GITHUB_APP_* credential. */
+export const CREW_SIGNING_APPS:Record<string,{appId:string;installationId:string}> = {
+ PARIS:{appId:'5477907',installationId:'178075626'},
+ ELLIE:{appId:'6403757',installationId:'197688329'},
+ LIZZY:{appId:'6403758',installationId:'197688416'},
+ ZORA:{appId:'6403759',installationId:'197688493'},
+};
+/** A lane's verdict is read from the CONTENT of its result, never
+ * inferred from task completion (owner order, Dec 26, 2026): the task
+ * specs demand a verdict line first — RULES / ACCEPTANCE / LANDING
+ * CLEAR or BLOCKING. A completed task whose verdict line says
+ * BLOCKING is a DISSENT, not a landing; a completed task with no
+ * parseable verdict line has not signed. */
+export function parisCrewVerdictOf(task:any):{verdict:'CLEAR'|'BLOCKING'|'unparsed';line:string|null}{
+ const head=[typeof task?.result_json==='string'?task.result_json:JSON.stringify(task?.result_json??''),String(task?.tool_output??'')].join(' ').slice(0,1200);
+ const match=head.match(/\b(RULES|ACCEPTANCE|LANDING)\s+(CLEAR|BLOCKING)\b/);
+ if(match)return {verdict:match[2] as 'CLEAR'|'BLOCKING',line:match[0]};
+ return {verdict:'unparsed',line:null};
+}
+/** The lane's CURRENT piece: the original task, or its latest reopen
+ * when a dissent reopened the piece inside the same run. */
+export async function latestParisCrewTask(db:any,repairId:string,lane:string){
+ const {data}=await db.from('ai_tasks')
+  .select('id,status,result_json,tool_output,error_message,updated_at,created_at,correlation_id')
+  .like('correlation_id',`paris-repair:${repairId}:${lane}%`)
+  .order('created_at',{ascending:false}).limit(1);
+ return data?.[0]??null;
+}
 export async function readParisCrewConvergence(db:any,repairId:string){
  const pieces:any[]=[];
  for(const lane of PARIS_CREW_LANES){
-  const {data}=await db.from('ai_tasks')
-   .select('id,status,result_json,tool_output,error_message,updated_at')
-   .eq('correlation_id',`paris-repair:${repairId}:${lane}`).maybeSingle();
-  pieces.push({lane,taskId:data?.id??null,status:data?.status??'missing',
-   result:String(data?.result_json?.verdict??data?.result_json?.summary??data?.tool_output??'').slice(0,300)||null,
-   error:data?.error_message??null,updatedAt:data?.updated_at??null});
+  const task=await latestParisCrewTask(db,repairId,lane);
+  const {verdict,line}=task?parisCrewVerdictOf(task):{verdict:'unparsed' as const,line:null};
+  const status=task?.status??'missing';
+  pieces.push({lane,taskId:task?.id??null,status,verdict,verdictLine:line,
+   dissented:status==='completed'&&verdict==='BLOCKING',
+   signed:status==='completed'&&verdict==='CLEAR',
+   signingApp:CREW_SIGNING_APPS[lane]??null,
+   result:String(task?.result_json?.verdict??task?.result_json?.summary??task?.tool_output??'').slice(0,300)||null,
+   error:task?.error_message??null,updatedAt:task?.updated_at??null});
  }
- return {landed:pieces.every(p=>p.status===CREW_TERMINAL_LANDED),pieces};
+ return {landed:pieces.every(p=>p.signed),dissented:pieces.filter(p=>p.dissented),pieces};
+}
+/** Dissent routing (protocol Step 6): a lane whose verdict dissents
+ * has its piece REOPENED inside the same run — a fresh task carrying
+ * the dissent, which the lane's engine re-executes; the convergence
+ * readers above always read the lane's latest task, so the reopened
+ * piece supersedes the dissented one in the record. Idempotent: an
+ * already-open reopen is returned, never duplicated. */
+export async function enqueueParisCrewReopen(db:any,repairId:string,lane:string,note:string){
+ const prefix=`paris-repair:${repairId}:${lane}:reopen:`;
+ const {data:existing}=await db.from('ai_tasks').select('id,status,correlation_id')
+  .like('correlation_id',`${prefix}%`).order('created_at',{ascending:false}).limit(1);
+ const open=existing?.[0];
+ if(open&&!['completed','failed','blocked','cancelled'].includes(open.status))return open.id;
+ const {data:repair}=await db.from('paris_code_repairs').select('id,goal,actor_id').eq('id',repairId).maybeSingle();
+ const spec=parisCrewTaskSpecs(repair??{id:repairId,goal:''}).find(s=>s.lane===lane);
+ if(!spec)throw Error('PARIS_CREW_LANE_UNKNOWN');
+ const round=(existing?.length??0)+1;
+ const command=`${spec.command}\n\nREOPENED INSIDE THE SAME RUN (dissent round ${round}): your previous piece on this repair ended in a BLOCKING verdict or a blocking stop. The dissent on record: ${String(note??'').slice(0,600)}. Re-run your piece against the run's current state — the contradiction is reconciled inside this run, never carried past it — and issue a fresh verdict line first (the same CLEAR / BLOCKING line your piece requires).`;
+ const {data,error}=await db.from('ai_tasks').insert({
+  agent_type:lane,title:`${spec.title} [reopen ${round}]`,description:command,command,
+  status:'pending',correlation_id:`${prefix}${round}`,
+  user_id:repair?.actor_id??null,requested_by:repair?.actor_id??null,max_attempts:3,attempts:0,
+ }).select('id').single();
+ if(error)throw error;
+ return data.id;
+}
+/** Checkpoint 1 (protocol Step 3): the four pieces meet at root cause
+ * BEFORE the fix finishes drafting. The driver calls this once the
+ * planner's first checkpoint exists on the candidate; the receipt is
+ * written to the row whatever the outcome — convergence, wait, or
+ * dissent — so the record shows the pieces actually met. */
+export async function recordParisCheckpoint1(id:string,runId:number){
+ const db=await requireAdminClient();
+ const convergence=await readParisCrewConvergence(db,id);
+ const {data:fresh,error}=await db.from('paris_code_repairs').select('ledger_revision,verification,status').eq('id',id).maybeSingle();
+ if(error)throw error;
+ await updateOwnedRepair(id,runId,fresh.ledger_revision,fresh.status,{
+  verification:{...(fresh.verification??{}),checkpoint1:{...convergence,at:new Date().toISOString()}},
+ });
+ return convergence;
 }
 /** Record the convergence receipt on the repair row (called by the
  * driver at the publish checkpoint, in the 'validating' state the
@@ -235,7 +330,7 @@ export async function recordParisCrewConvergence(id:string,runId:number){
  const {data:fresh,error}=await db.from('paris_code_repairs').select('ledger_revision,verification').eq('id',id).maybeSingle();
  if(error)throw error;
  await updateOwnedRepair(id,runId,fresh.ledger_revision,'validating',{
-  verification:{...(fresh.verification??{}),crewConvergence:{...convergence,carrier:'paris-github-app',at:new Date().toISOString()}},
+  verification:{...(fresh.verification??{}),crewConvergence:{...convergence,signing:{PARIS:CREW_SIGNING_APPS.PARIS,ELLIE:CREW_SIGNING_APPS.ELLIE,LIZZY:CREW_SIGNING_APPS.LIZZY,ZORA:CREW_SIGNING_APPS.ZORA},at:new Date().toISOString()}},
  });
  return convergence;
 }
@@ -305,6 +400,90 @@ export async function linkVerifiedParisRepairsToRelease(releaseSha:string){
  };
  return linkVerifiedRepairsToRelease(db,rows??[],proofForRow);
 }
+/** The candidate path rules, shared by in-process validation and
+ * ZORA's Checkpoint-2 re-derivation so both read the same law: add /
+ * modify only, no protected paths, no boundary escapes. */
+export function parisCandidatePathViolations(files:any[]):string[]{
+ const protectedPath=/^(apps\/admin\/app\/api\/(cron\/paris-code-repair|dev-studio|internal)(\/|$)|lib\/ai\/paid-inference[^/]*|\.github(\/|$)|scripts(\/|$)|lib\/(devstudio|ai\/runtime|auth|rbac|supabase|secrets)(\/|\.|$)|lib\/paris-workflow-identity\.ts$|AGENTS\.md$|Dockerfile(\.|$)|(package(-lock)?\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml)$)/;
+ const protectedName=/(^|\/)(tsconfig[^/]*\.json|vitest\.config\.[^/]+|eslint\.config\.[^/]+|\.npmrc|AGENTS\.md)$/;
+ const unsafePath=/(^|\/)(node_modules|\.next)(\/|$)|(^|\/)(\.env(\.[^/]*)?|[^/]*\.(pem|key|p12|pfx)|id_(rsa|ed25519)[^/]*)$/i;
+ const violations:string[]=[];
+ for(const file of files??[]){
+  const path=String(file?.filename??'');
+  if(!['added','modified'].includes(String(file?.status)))violations.push(`shape:${path}:${String(file?.status)}`);
+  if(protectedPath.test(path)||protectedName.test(path))violations.push(`protected:${path}`);
+  if(path.includes('..')||path.startsWith('/')||path.startsWith('.git/')||unsafePath.test(path))violations.push(`boundary:${path}`);
+ }
+ return violations;
+}
+async function laneGitHub(token:string,path:string){
+ const response=await fetch(`https://api.github.com/repos/${REPAIR_REPOSITORY}${path}`,{headers:{Authorization:`Bearer ${token}`,Accept:'application/vnd.github+json'},cache:'no-store',signal:AbortSignal.timeout(20000)});
+ if(!response.ok)throw Error(`LANE_GITHUB_HTTP_${response.status}`);
+ return response.json();
+}
+/** Checkpoint 2 (protocol Step 5), EXECUTED — not attested (owner
+ * order, Dec 26, 2026). Each lane's verification runs here as a real
+ * tool action under that lane's OWN GitHub App key, and the raw
+ * evidence lands on the repair record: PARIS proves the candidate is
+ * contained in main; ELLIE reads the landed files back from main
+ * under her key and proves the served content is the candidate
+ * content; LIZZY reads the serving version back and scans the queues
+ * under her key; ZORA re-derives the candidate diff under her key and
+ * re-applies the path law, and audits the run record's completeness.
+ * A lane whose credential is unavailable or whose check fails is
+ * recorded as failed with its reason — never waved through. */
+export async function runParisCrewCheckpoint2(snapshot:any,acceptedSha:string){
+ const candidate=snapshot?.candidate??{};
+ const candidateSha=String(candidate?.branch?.sha??'');
+ const baseSha=String(candidate?.base_sha??'');
+ const checks:any[]=[];
+ const run=async(lane:string,appId:string|null,fn:()=>Promise<{ok:boolean;evidence:any}>)=>{
+  try{const r=await fn();checks.push({lane,appId,at:new Date().toISOString(),...r});}
+  catch(error){checks.push({lane,appId,at:new Date().toISOString(),ok:false,evidence:{error:String((error as Error)?.message??error).slice(0,200)}});}
+ };
+ await run('PARIS',CREW_SIGNING_APPS.PARIS.appId,async()=>{
+  const comparison=await gh(`/compare/${candidateSha}...main`);
+  return {ok:['ahead','identical'].includes(String(comparison?.status)),evidence:{candidateSha,compareStatus:comparison?.status??null,acceptedSha}};
+ });
+ for(const lane of ['ELLIE','LIZZY','ZORA'] as const){
+  const identity=await getLaneGitHubAppToken(lane).catch(()=>null);
+  if(!identity){checks.push({lane,appId:CREW_SIGNING_APPS[lane].appId,at:new Date().toISOString(),ok:false,evidence:{error:'LANE_CREDENTIAL_UNAVAILABLE'}});continue;}
+  if(lane==='ELLIE')await run('ELLIE',identity.appId,async()=>{
+   const comparison=await laneGitHub(identity.token,`/compare/${baseSha}...${candidateSha}`);
+   const files=(comparison?.files??[]) as any[];
+   let matched=0,checked=0;
+   for(const file of files.slice(0,10)){
+    checked++;
+    const content=await laneGitHub(identity.token,`/contents/${encodeURIComponent(String(file.filename))}?ref=main`).catch(()=>null);
+    if(content?.sha&&file?.sha&&content.sha===file.sha)matched++;
+   }
+   return {ok:files.length>0&&matched===checked,evidence:{files:files.length,readBackChecked:checked,readBackMatched:matched}};
+  });
+  if(lane==='LIZZY')await run('LIZZY',identity.appId,async()=>{
+   const version=await fetch('https://admin.elevateforhumanity.org/api/version',{cache:'no-store',signal:AbortSignal.timeout(15000)}).then(r=>r.json()).catch(()=>null);
+   const servingSha=String(version?.commitSha??'');
+   const contains=servingSha?await laneGitHub(identity.token,`/compare/${candidateSha}...${servingSha}`).catch(()=>null):null;
+   const db=await requireAdminClient();
+   const {data:counts}=await db.from('paris_code_repairs').select('status');
+   const byStatus:Record<string,number>={};
+   for(const row of counts??[])byStatus[row.status]=(byStatus[row.status]??0)+1;
+   const {count:activeRuns}=await db.from('paris_inprocess_runs').select('run_id',{count:'exact',head:true}).eq('status','in_progress');
+   return {ok:Boolean(servingSha)&&['ahead','identical'].includes(String(contains?.status)),
+    evidence:{servingSha:servingSha.slice(0,12),candidateContainedInServing:contains?.status??null,queueByStatus:byStatus,activeInProcessRuns:activeRuns??0}};
+  });
+  if(lane==='ZORA')await run('ZORA',identity.appId,async()=>{
+   const comparison=await laneGitHub(identity.token,`/compare/${baseSha}...${candidateSha}`);
+   const files=(comparison?.files??[]) as any[];
+   const violations=parisCandidatePathViolations(files);
+   const testPresent=files.some((f:any)=>String(f?.filename??'').startsWith('tests/')&&/\.test\.(tsx?|mjs)$/.test(String(f?.filename??'')));
+   const v=snapshot?.verification??{};
+   const recordAudit={jointClaim:Boolean(v.crewJointClaimAt),checkpoint1:Boolean(v.checkpoint1),crewConvergence:Boolean(v.crewConvergence),pullRequest:Boolean(v.pullRequest)};
+   return {ok:violations.length===0&&testPresent&&recordAudit.jointClaim&&recordAudit.checkpoint1&&recordAudit.crewConvergence,
+    evidence:{files:files.length,violations,testPresent,recordAudit}};
+  });
+ }
+ return {at:new Date().toISOString(),allOk:checks.every(c=>c.ok),checks};
+}
 /** Zora's signing secret. Without it she cannot issue a verdict; the
  * verdict is then recorded as unavailable on the repair and certification
  * proceeds on the independent evidence alone (NO-BOTTLENECK rule,
@@ -342,6 +521,33 @@ export async function certifyVerifiedRepair(snapshot:any,verification:Record<str
  }
  verified.completionBlocked=[];
  verified.completionCheckedAt=gate.evidence.checkedAt;
+ // CREW FOUR-SIGNATURE CLOSE (Elizabeth, Dec 26, 2026 — her amendment
+ // of the Dec 8 NO-BOTTLENECK rule FOR CREW-CLAIMED REPAIRS ONLY; the
+ // rule stands untouched for every other repair, and ZORA's HMAC
+ // signal below remains exactly what it was): a repair the crew
+ // claimed jointly closes only with all four signatures in — PARIS's
+ // completion evidence (the gate above), ELLIE's user-verified,
+ // LIZZY's landed clean, ZORA's rules clean, each read from the
+ // CONTENT of that lane's verdict — plus the executed Checkpoint-2
+ // verification under each lane's own key. A missing or dissenting
+ // signature is a named, persisted refusal; the repair stays
+ // 'verifying' and the dissenting piece reopens inside the same run.
+ if(snapshot.verification?.crewJointClaimAt){
+  const conv=(verified as any).crewConvergence;
+  const signaturesOk=conv?.landed===true&&Array.isArray(conv?.pieces)&&conv.pieces.length>0&&conv.pieces.every((p:any)=>p.verdict==='CLEAR'&&p.signed===true);
+  let cp2=(verified as any).checkpoint2;
+  if(signaturesOk&&!cp2){
+   cp2=await runParisCrewCheckpoint2(snapshot,acceptedSha).catch((error:any)=>({at:new Date().toISOString(),allOk:false,checks:[],error:String(error?.message??error).slice(0,200)}));
+   (verified as any).checkpoint2=cp2;
+  }
+  if(!signaturesOk||!cp2?.allOk){
+   const missing=[...(signaturesOk?[]:['CREW_SIGNATURES_INCOMPLETE']),...(cp2&&!cp2.allOk?['CREW_CHECKPOINT2_INCOMPLETE']:[])];
+   verified.completionBlocked=missing;
+   verified.completionCheckedAt=new Date().toISOString();
+   await update(snapshot,{verification:verified});
+   return {certified:false,missing};
+  }
+ }
  // ZORA — consulted and recorded, never a gate (Item 4, 2026-12-07, as
  // decoupled by Elizabeth's NO-BOTTLENECK rule, 2026-12-08): Zora's
  // signed verdict, bound to this repair, this candidate and this
@@ -967,7 +1173,7 @@ export async function reportParisDispatchFailure(id:string,revision:number) {
  const {data:current,error:readError}=await db.from('paris_code_repairs')
   .select('priority,attempt_history').eq('id',id).eq('ledger_revision',revision).eq('status','dispatched').is('workflow_run_id',null).maybeSingle();
  if(readError)throw readError;
- if((current as {priority?: boolean}|null)?.priority===true){
+ if(current?.priority===true){
   const at=new Date().toISOString();
   const history=Array.isArray(current.attempt_history)?current.attempt_history:[];
   const {data,error}=await db.from('paris_code_repairs')
@@ -994,7 +1200,7 @@ export async function reportParisRepairFailure(id:string,runId:number){
  const recorded=await updateOwnedRepair(id,runId,data.ledger_revision,data.status,{status:'blocked',error_code:'PATCH_OR_VALIDATION_FAILED_SEE_WORKFLOW'},true);
  return {recorded,reason:recorded?'FAILURE_RECORDED':'STATE_CHANGED'};
 }
-export async function tickParisCodeRepairs(options:{workflowOwnedDispatch?:boolean}={}){
+export async function tickParisCodeRepairs(options:{workflowOwnedDispatch?:boolean;platformOwned?:boolean}={}){
  const result=await runParisCodeRepairTick(options);
  // Only a signed workflow tick that reached the repair queue proves the monitor is alive.
  if(result.enabled&&!('awaitingWorkflow' in result&&result.awaitingWorkflow)){
@@ -1145,7 +1351,7 @@ async function reconcileParisNewerMain({repair,gh,deployments,currentMain}:{
   deploymentState
  };
 }
-async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwnedDispatch?:boolean}={}){
+async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned=false}:{workflowOwnedDispatch?:boolean;platformOwned?:boolean}={}){
  const db=await requireAdminClient();
  const {data:policy,error:policyError}=await db.from('paris_autopilot_policy').select('*').eq('id',true).maybeSingle();
  if(policyError)throw policyError;
@@ -1164,8 +1370,15 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  if(!['admin','super_admin'].includes(owner?.role??''))throw Error('PARIS_AUTOPILOT_OWNER_AUTHORITY_REQUIRED');
  // Background runtime polls retain the queue; only the verified Actions request
  // may advance repairs and dispatch deployments with its scoped job credential.
+ // FULL CONVERSION (owner order, Dec 26, 2026): a platform-owned tick —
+ // the platform scheduler's own identity, admitted at the route — is
+ // the second legitimate driver, and the primary one: PARIS is the
+ // worker now, advancing repairs on the platform's own GitHub App
+ // credential (gh() resolves it whenever no workflow token is in
+ // context). The workflow-owned admission is unchanged for the legacy
+ // workflow's own ticks.
  const workflowToken=currentWorkflowGitHubToken();
- if(!workflowOwnedDispatch||!workflowToken)return {enabled:true,dispatched:0,awaitingWorkflow:true};
+ if(!platformOwned&&(!workflowOwnedDispatch||!workflowToken))return {enabled:true,dispatched:0,awaitingWorkflow:true};
  const events=await readRecentRepairEvents(db);
  await reconcileRecoveredRepairs(db,events);
  const blocked=await db.from('paris_code_repairs') .select('*').eq('status','blocked')
@@ -2238,67 +2451,64 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   throw claim.error;
  }
  if(!claim.data)return {enabled:true,dispatched:0};
- if(workflowOwnedDispatch){
-  if((pending as {priority?: boolean}|null)?.priority===true){
-   // In-process execution (owner order, Dec 26, 2026 — "make PARIS be
-   // the worker"): a priority repair is NOT handed to a GitHub
-   // workflow. The platform issues its own run identity, enqueues the
-   // durable prepare phase job for it, and the tick route drives the
-   // phase queue inside this service until the repair publishes or
-   // the drive budget ends. No runner stands between claim and
-   // execution; the claim CAS, lease and attempt discipline above are
-   // unchanged, and non-priority repairs keep the workflow path.
-   const inProcessRun=await createParisInProcessRun(db,claim.data.id);
-   const inProcessRunId=Number(inProcessRun.run_id);
-   const {error:phaseError}=await db.from('paris_repair_phase_jobs').upsert({
-    repair_id:claim.data.id,phase:'prepare',run_id:inProcessRunId,
-    idempotency_key:repairPhaseIdempotencyKey(claim.data.id,'prepare',String(inProcessRunId)),
-    status:'queued',max_attempts:REPAIR_PHASE_MAX_ATTEMPTS,
-   },{onConflict:'idempotency_key',ignoreDuplicates:true});
-   if(phaseError)throw phaseError;
-   const {data:historyRow}=await db.from('paris_code_repairs').select('attempt_history,verification').eq('id',claim.data.id).maybeSingle();
-   // Crew division, divided up front (owner unification ruling,
-   // Dec 26, 2026): the lanes' pieces are enqueued in the same claim
-   // that starts PARIS's piece, so the whole crew works the one job
-   // concurrently from the first minute. Their task ids ride on the
-   // row's verification from the start — the division is part of the
-   // run record, not a later annotation.
-   const {data:crewRow}=await db.from('paris_code_repairs').select('id,goal,actor_id').eq('id',claim.data.id).maybeSingle();
-   const crewTasks=await enqueueParisCrewTasks(db,crewRow??pending);
-   // JOINT CLAIM (owner ruling, Dec 26, 2026; protocol Step 1): the
-   // repair is claimed by the CREW in a single claim event — PARIS,
-   // ELLIE, LIZZY and ZORA each hold a claim on this repair at the
-   // same moment, before any execution, and the division is written
-   // with the claim. A repair claimed by one lane alone is not
-   // claimed. PARIS's claim is the in-process run itself; each other
-   // lane's claim is its own ai_tasks row, created inside this same
-   // claim and named here with its piece.
-   const claimAt=new Date().toISOString();
-   const division={
-    PARIS:'lead — root cause, the code fix in-process, landing via the PARIS GitHub App',
-    ELLIE:'curriculum — impact map and the acceptance walk (user-verified)',
-    LIZZY:'logistics — landing map, release sequencing, version read-back (landed clean)',
-    ZORA:'compliance — the rules check before landing and the run-record audit (rules clean)',
-   };
-   await update({id:claim.data.id,status:'dispatched',ledger_revision:claim.data.ledger_revision},{
-    attempt_history:[...(historyRow?.attempt_history??[]),
-     {event:'inprocess-dispatch',runId:inProcessRunId,at:claimAt},
-     {event:'crew-joint-claim',runId:inProcessRunId,at:claimAt,division,
-      claims:[
-       {lane:'PARIS',claim:'inprocess-run',runId:inProcessRunId,piece:division.PARIS},
-       {lane:'ELLIE',claim:'ai-task',taskId:crewTasks.ELLIE??null,piece:division.ELLIE},
-       {lane:'LIZZY',claim:'ai-task',taskId:crewTasks.LIZZY??null,piece:division.LIZZY},
-       {lane:'ZORA',claim:'ai-task',taskId:crewTasks.ZORA??null,piece:division.ZORA},
-      ]}],
-    verification:{...(historyRow?.verification??{}),crewTasks:{...crewTasks,carrier:'paris-github-app',dividedAt:claimAt},crewDivision:division,crewJointClaimAt:claimAt},
-   });
-   return {enabled:true,dispatched:0,inProcess:true,repairId:claim.data.id,runId:inProcessRunId};
-  }
-  return {enabled:true,dispatched:0,dispatchRequired:true,repairId:claim.data.id,revision:claim.data.ledger_revision};
- }
- try{await gh(`/actions/workflows/${REPAIR_WORKFLOW}/dispatches`,{method:'POST',body:JSON.stringify({ref:'main',inputs:{repair_id:claim.data.id}})});}
- catch(error){await update(claim.data,{status:'blocked',error_code:'REPAIR_DISPATCH_FAILED'});throw error;}
- return {enabled:true,dispatched:1,repairId:claim.data.id};
+
+ // FULL CONVERSION (owner orders, Dec 26, 2026 — "make PARIS be the
+ // worker" + "everything is converted over to the new code"): EVERY
+ // repair this tick claims — priority or not — is claimed by the
+ // crew into the in-process path. The platform issues its own run
+ // identity, enqueues the durable prepare phase job, and the tick
+ // route drives the phase queue inside this service until the repair
+ // publishes or the drive budget ends. The tick no longer dispatches
+ // the paris-code-repair workflow for any repair and no claim
+ // returns dispatchRequired: the workflow execution route is retired
+ // for repairs (owner-directed dispatch remains a separate human
+ // action outside the tick). The claim CAS, lease and attempt
+ // discipline above are unchanged.
+ const inProcessRun=await createParisInProcessRun(db,claim.data.id);
+ const inProcessRunId=Number(inProcessRun.run_id);
+ const {error:phaseError}=await db.from('paris_repair_phase_jobs').upsert({
+  repair_id:claim.data.id,phase:'prepare',run_id:inProcessRunId,
+  idempotency_key:repairPhaseIdempotencyKey(claim.data.id,'prepare',String(inProcessRunId)),
+  status:'queued',max_attempts:REPAIR_PHASE_MAX_ATTEMPTS,
+ },{onConflict:'idempotency_key',ignoreDuplicates:true});
+ if(phaseError)throw phaseError;
+ const {data:historyRow}=await db.from('paris_code_repairs').select('attempt_history,verification').eq('id',claim.data.id).maybeSingle();
+ // Crew division, divided up front (owner unification ruling,
+ // Dec 26, 2026): the lanes' pieces are enqueued in the same claim
+ // that starts PARIS's piece, so the whole crew works the one job
+ // concurrently from the first minute. Their task ids ride on the
+ // row's verification from the start — the division is part of the
+ // run record, not a later annotation.
+ const {data:crewRow}=await db.from('paris_code_repairs').select('id,goal,actor_id').eq('id',claim.data.id).maybeSingle();
+ const crewTasks=await enqueueParisCrewTasks(db,crewRow??pending);
+ // JOINT CLAIM (owner ruling, Dec 26, 2026; protocol Step 1): the
+ // repair is claimed by the CREW in a single claim event — PARIS,
+ // ELLIE, LIZZY and ZORA each hold a claim on this repair at the
+ // same moment, before any execution, and the division is written
+ // with the claim. A repair claimed by one lane alone is not
+ // claimed. PARIS's claim is the in-process run itself; each other
+ // lane's claim is its own ai_tasks row, created inside this same
+ // claim and named here with its piece.
+ const claimAt=new Date().toISOString();
+ const division={
+  PARIS:'lead — root cause, the code fix in-process, landing via the PARIS GitHub App',
+  ELLIE:'curriculum — impact map and the acceptance walk (user-verified)',
+  LIZZY:'logistics — landing map, release sequencing, version read-back (landed clean)',
+  ZORA:'compliance — the rules check before landing and the run-record audit (rules clean)',
+ };
+ await update({id:claim.data.id,status:'dispatched',ledger_revision:claim.data.ledger_revision},{
+  attempt_history:[...(historyRow?.attempt_history??[]),
+   {event:'inprocess-dispatch',runId:inProcessRunId,at:claimAt},
+   {event:'crew-joint-claim',runId:inProcessRunId,at:claimAt,division,
+    claims:[
+     {lane:'PARIS',claim:'inprocess-run',runId:inProcessRunId,piece:division.PARIS},
+     {lane:'ELLIE',claim:'ai-task',taskId:crewTasks.ELLIE??null,piece:division.ELLIE},
+     {lane:'LIZZY',claim:'ai-task',taskId:crewTasks.LIZZY??null,piece:division.LIZZY},
+     {lane:'ZORA',claim:'ai-task',taskId:crewTasks.ZORA??null,piece:division.ZORA},
+    ]}],
+  verification:{...(historyRow?.verification??{}),crewTasks:{...crewTasks,signing:{PARIS:CREW_SIGNING_APPS.PARIS,ELLIE:CREW_SIGNING_APPS.ELLIE,LIZZY:CREW_SIGNING_APPS.LIZZY,ZORA:CREW_SIGNING_APPS.ZORA},dividedAt:claimAt},crewDivision:division,crewJointClaimAt:claimAt},
+ });
+ return {enabled:true,dispatched:0,inProcess:true,repairId:claim.data.id,runId:inProcessRunId};
 }
 
 

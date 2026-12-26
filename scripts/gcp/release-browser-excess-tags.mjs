@@ -35,7 +35,7 @@ const minScaleOf = (revisionsByName, revisionName) => {
   return String(rev?.minScale ?? rev?.metadata?.annotations?.['autoscaling.knative.dev/minScale'] ?? rev?.spec?.template?.metadata?.annotations?.['autoscaling.knative.dev/minScale'] ?? '0');
 };
 
-export function planBrowserTagRelease(state, revisionsByName, boundTags = new Set()) {
+export function planBrowserTagRelease(state, revisionsByName, boundTags = new Set(), boundBy = {}) {
   const traffic = state?.status?.traffic || [];
   const serving = servingPairs(state);
   if (serving.length !== 1 || serving[0][1] !== 100) return {action: 'refuse', reason: 'SERVING_TOPOLOGY_UNVERIFIED'};
@@ -46,7 +46,7 @@ export function planBrowserTagRelease(state, revisionsByName, boundTags = new Se
     if (servingRevisions.has(t.revisionName)) { servingTags.push({tag: t.tag, revision: t.revisionName}); continue; }
     const min = minScaleOf(revisionsByName, t.revisionName);
     if (min === '0') { coldTags.push({tag: t.tag, revision: t.revisionName}); continue; }
-    if (boundTags.has(t.tag)) { protectedTags.push({tag: t.tag, revision: t.revisionName, reason: 'consumer_binding'}); continue; }
+    if (boundTags.has(t.tag)) { protectedTags.push({tag: t.tag, revision: t.revisionName, reason: 'consumer_binding', boundBy: boundBy[t.tag] || []}); continue; }
     targets.push({tag: t.tag, revision: t.revisionName, minScale: min});
   }
   if (!targets.length) return {action: 'unchanged', reason: protectedTags.length ? 'ALL_WARM_EXCESS_TAGS_BINDING_PROTECTED' : 'NO_WARM_EXCESS_TAGS', protectedTags, coldTags, servingTags};
@@ -61,11 +61,15 @@ export async function releaseBrowserExcessTags({run = google, inventory = invent
     return Object.fromEntries(list.map(r => [r.metadata.name, {minScale: r.metadata?.annotations?.['autoscaling.knative.dev/minScale'] ?? r.spec?.template?.metadata?.annotations?.['autoscaling.knative.dev/minScale'] ?? '0'}]));
   };
   const boundTags = new Set();
+  const boundBy = {};
   for (const binding of bindings(run)) {
-    for (const m of String(binding?.value ?? '').matchAll(/https?:\/\/([a-z0-9-]+)---/g)) boundTags.add(m[1]);
+    for (const m of String(binding?.value ?? '').matchAll(/https?:\/\/([a-z0-9-]+)---/g)) {
+      boundTags.add(m[1]);
+      (boundBy[m[1]] ||= []).push({consumer: binding?.consumer || null, variable: binding?.variable || null});
+    }
   }
   const before = readService();
-  const plan = planBrowserTagRelease(before, readRevisions(), boundTags);
+  const plan = planBrowserTagRelease(before, readRevisions(), boundTags, boundBy);
   if (plan.action === 'refuse') throw Error('BROWSER_UNTAG_' + plan.reason);
   if (plan.action === 'unchanged') return {service: SERVICE, unchanged: true, reason: plan.reason, protectedTags: plan.protectedTags, coldTagsLeftInPlace: plan.coldTags, servingTagsLeftInPlace: plan.servingTags};
   const healthy = state => state?.providerAuthStorage?.ready === true && state?.providerAuthStorage?.persistent === true;

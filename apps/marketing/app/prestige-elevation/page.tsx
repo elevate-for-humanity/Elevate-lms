@@ -35,8 +35,8 @@ export default async function PrestigeElevationHubPage() {
   return (
     <main>
       <HeroPicture
-        src="/images/programs/workforce-readiness-hero.webp"
-        alt="Professionals in a workshop session seated around tables in a bright meeting space"
+        src="/images/pages/business-meeting.webp"
+        alt="Coworkers gathered around a meeting table in a sunlit office"
         microLabel="Prestige Elevation Hub"
         analyticsName="prestige-elevation"
       />

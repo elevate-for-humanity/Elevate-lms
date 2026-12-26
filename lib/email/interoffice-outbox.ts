@@ -1,4 +1,3 @@
-import { notifyParisMailResult } from './paris-mail-notification';
 import { storeInboundCommunicationEmail } from './communication-inbound';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { sendEmail } from './sendgrid';
@@ -11,6 +10,7 @@ export async function processInterofficeOutbox(limit = 20) {
     .from('communication_email_outbox')
     .select('*')
     .eq('status', 'pending')
+    .or('campaign_key.is.null,campaign_key.not.like.paris-followup-*')
     .order('created_at')
     .limit(limit);
   if (error) throw new Error('Email queue unavailable');
@@ -125,16 +125,6 @@ export async function processInterofficeOutbox(limit = 20) {
       .update(receipt)
       .eq('id', record.id);
     if (messageReceiptError) throw Error('Outbox delivery receipt could not be saved');
-    if (String(row.campaign_key || '').startsWith('paris-followup-'))
-      await notifyParisMailResult(db, {
-        messageId: record.id,
-        mailboxId: row.mailbox_id,
-        mailboxAddress: mailbox.address,
-        recipient: row.recipient_email,
-        subject: row.subject,
-        status: result.success ? 'sent' : 'failed',
-        preview: row.body,
-      });
     await db
       .from('communication_email_threads')
       .update({ message_count: 1, last_message_at: now })
@@ -178,71 +168,8 @@ export async function processInterofficeOutbox(limit = 20) {
   return { sent, failed, processed: (rows || []).length };
 }
 
-/** Remind only people who explicitly began an email interview and have not opted out. */
+/** Maintain the cron response contract while the owner workflow handles follow-ups. */
 export async function queueInterviewFollowups() {
-  const db = await requireAdminClient();
-  const { data: apps, error } = await db
-    .from('applications')
-    .select('id,email,first_name,interview_responses,interview_completed,status')
-    .not('interview_responses', 'is', null)
-    .limit(2000);
-  if (error) throw Error('Interview follow-up audience unavailable');
-  const { data: mailbox } = await db
-    .from('communication_email_mailboxes')
-    .select('id')
-    .eq('address', 'admissions@elevateforhumanity.org')
-    .eq('active', true)
-    .eq('paris_enabled', true)
-    .maybeSingle();
-  if (!mailbox) return { queued: 0 };
-  let queued = 0;
-  for (const app of apps || []) {
-    const interview = app.interview_responses?.email_interview;
-    if (
-      !interview?.started ||
-      interview.closed ||
-      app.interview_completed ||
-      app.status === 'enrolled' ||
-      interview.current >= 8
-    )
-      continue;
-    const { data: last } = await db
-      .from('communication_email_messages')
-      .select('id,created_at,subject,text_body')
-      .eq('sender_name', 'PARIS — Elevate Virtual Assistant')
-      .eq('status', 'sent')
-      .contains('to_addresses', [app.email.toLowerCase()])
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (!last || Date.now() - new Date(last.created_at).getTime() < 48 * 60 * 60 * 1000) continue;
-    const { data: reply } = await db
-      .from('communication_email_messages')
-      .select('id')
-      .eq('sender_email', app.email.toLowerCase())
-      .eq('direction', 'inbound')
-      .gt('created_at', last.created_at)
-      .limit(1)
-      .maybeSingle();
-    if (reply) continue;
-    const { data: previous } = await db
-      .from('communication_email_outbox')
-      .select('id')
-      .eq('campaign_key', `paris-followup-${last.id}`)
-      .maybeSingle();
-    if (previous) continue;
-    const { error: queueError } = await db.from('communication_email_outbox').upsert(
-      {
-        campaign_key: `paris-followup-${last.id}`,
-        recipient_email: app.email,
-        mailbox_id: mailbox.id,
-        subject: last.subject,
-        body: `Hello ${app.first_name || 'there'},\n\nThis is PARIS following up on your email interview. Please reply when you are ready to continue.\n\n${last.text_body}\n\nIf you no longer wish to continue, reply “not interested.”`,
-      },
-      { onConflict: 'campaign_key,recipient_email', ignoreDuplicates: true },
-    );
-    if (queueError) throw Error('Follow-up could not be queued');
-    queued++;
-  }
-  return { queued };
+  // Timing alone cannot authorize a follow-up. The owner workflow reviews the thread.
+  return { queued: 0, reason: 'owner_approval_required' };
 }

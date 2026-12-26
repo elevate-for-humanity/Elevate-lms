@@ -27,9 +27,13 @@ for (const candidate of [null, {kind: 'openhands-checkpoint', checkpoint: {taskI
       assert.equal(options.checkpoint, undefined, 'retired checkpoint must be restaged');
       return Response.json({pending: true, turn: 7}, {status: 202});
     };
-    const run = new Function('gh', 'requireAdminClient', 'REPAIR_WORKFLOW',
+    const run = new Function('verifyParisRepairRun', 'requireAdminClient', 'REPAIR_WORKFLOW',
       'untouchedPlannerNeedsFreshGeneration', 'stage', 'updateOwnedRepair', compiled + ';return prepareParisRepair;')(
-      async () => ({path: '.github/workflows/paris-code-repair.yml', event: 'workflow_dispatch',run_attempt:1,display_title:'PARIS repair repair',created_at:'2026-12-13T00:01:00Z', head_branch: 'main', status: 'in_progress'}),
+      async (id, runId) => {
+        assert.equal(id, 'repair');
+        assert.equal(runId, 123);
+        return {path: '.github/workflows/paris-code-repair.yml', event: 'workflow_dispatch',run_attempt:1,display_title:'PARIS repair repair',created_at:'2026-12-13T00:01:00Z', head_branch: 'main', status: 'in_progress'};
+      },
       async () => db, 'paris-code-repair.yml', () => false, stage, async () => {});
     assert.deepEqual(await run('repair', 123), {pending: true, provider: 'internal', turn: 7});
     assert.equal(stages, 1);

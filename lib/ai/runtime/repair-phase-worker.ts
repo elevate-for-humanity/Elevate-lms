@@ -1,5 +1,5 @@
 import { requireAdminClient } from '@/lib/supabase/admin';
-import { prepareParisRepair, publishParisRepair } from './code-repair';
+import { completeParisInProcessRun, enqueueParisCrewReopen, prepareParisRepair, publishParisRepair, readParisCrewConvergence, recordParisCheckpoint1, recordParisCrewConvergence, validateParisRepairInProcess } from './code-repair';
 import {
   REPAIR_PHASE_LEASE_MS,
   REPAIR_PHASE_MAX_ATTEMPTS,
@@ -430,4 +430,125 @@ export async function runParisRepairPhaseJob({
   } finally {
     clearInterval(heartbeat);
   }
+}
+
+/**
+ * Drive one in-process repair end to end inside this service (owner
+ * order, Dec 26, 2026): claim its durable phase jobs one turn at a
+ * time, and when prepare completes, run the platform's independent
+ * validation and then the publish phase — all under the repair's
+ * platform-issued run identity, with no GitHub workflow dispatch and
+ * no runner between claim and execution. The drive is bounded by a
+ * time budget and is fully resumable: every turn is checkpointed on
+ * the repair row and in the phase queue, so the next drive (a later
+ * tick, or a restarted service) continues exactly where this one
+ * stopped. Returns the last observed state; the repair row and the
+ * phase jobs are the durable evidence.
+ */
+export async function driveParisRepairExecution({
+  repairId,
+  runId,
+  budgetMs = 120000,
+  db,
+}: {
+  repairId: string;
+  runId: number;
+  budgetMs?: number;
+  db?: Db;
+}): Promise<any> {
+  const client = db ?? await requireAdminClient();
+  const started = Date.now();
+  const steps: any[] = [];
+  let phase: RepairPhase = 'prepare';
+  let checkpoint1Settled = false;
+  for (let iteration = 0; iteration < 80; iteration++) {
+    if (Date.now() - started > budgetMs) return { status: 'budget-exhausted', phase, steps };
+    const outcome = await runParisRepairPhaseJob({
+      workerId: `inprocess:${runId}:${Date.now()}`,
+      now: Date.now(),
+      leaseMs: REPAIR_PHASE_LEASE_MS,
+      repairId,
+      runId,
+      db: client,
+    });
+    steps.push({ phase, claimed: outcome?.claimed ?? false, status: outcome?.status ?? null, turn: outcome?.turn ?? null, errorCode: outcome?.errorCode ?? null });
+    if (outcome?.status === 'dead_letter' || outcome?.status === 'failed') {
+      await completeParisInProcessRun(runId, 'failed').catch(() => null);
+      return { status: outcome.status, phase, steps };
+    }
+    const { data: row } = await client.from('paris_code_repairs')
+      .select('status').eq('id', repairId).maybeSingle();
+    // Checkpoint 1 (protocol Step 3): once the planner's first
+    // checkpoint exists on the candidate and PARIS is still drafting,
+    // the four pieces meet BEFORE the fix proceeds — the receipt is
+    // recorded, a dissenting lane's piece reopens inside this same
+    // run, and a crew still working its opening pieces pauses the
+    // drafting here rather than letting PARIS finish alone.
+    if (phase === 'prepare' && outcome?.status === 'completed' && !checkpoint1Settled && row?.status === 'patching') {
+      const { data: full } = await client.from('paris_code_repairs')
+        .select('candidate,verification').eq('id', repairId).maybeSingle();
+      if ((full as any)?.candidate?.checkpoint) {
+        checkpoint1Settled = true;
+        const conv = await recordParisCheckpoint1(repairId, runId);
+        steps.push({ checkpoint1: conv.pieces.map((p: any) => ({ lane: p.lane, status: p.status, verdict: p.verdict })) });
+        if (conv.dissented.length) {
+          for (const p of conv.dissented) {
+            await enqueueParisCrewReopen(client, repairId, p.lane, `Checkpoint 1 dissent — verdict ${p.verdictLine ?? 'BLOCKING'}: ${p.result ?? ''}`).catch(() => null);
+          }
+          return { status: 'checkpoint1-dissent', dissent: conv.dissented, steps };
+        }
+        if (!conv.landed) return { status: 'checkpoint1-pending', crew: conv, steps };
+      }
+    }
+    if (phase === 'prepare' && outcome?.status === 'completed') {
+      if (row?.status !== 'validating') return { status: 'prepare-completed', rowStatus: row?.status ?? null, steps };
+      // Convergence checkpoint (owner unification ruling, Dec 26,
+      // 2026): the crew's pieces were divided up front and worked
+      // concurrently; the verdict path opens only when every piece
+      // has landed in its own lane's records. A piece still working
+      // is a wait, a piece that ended blocked or failed is a named
+      // stop — neither is silently skipped.
+      const convergence = await readParisCrewConvergence(client, repairId);
+      steps.push({ crew: convergence.pieces.map((p: any) => ({ lane: p.lane, status: p.status, verdict: p.verdict })) });
+      if (!convergence.landed) {
+        // A dissent reopens that lane's piece inside this same run
+        // (protocol Step 6); a piece that ended blocked or failed is
+        // a named stop; a piece still working is a wait. None of the
+        // three is silently skipped, and none counts as landed.
+        if (convergence.dissented.length) {
+          for (const p of convergence.dissented) {
+            await enqueueParisCrewReopen(client, repairId, p.lane, `Publish-checkpoint dissent — verdict ${p.verdictLine ?? 'BLOCKING'}: ${p.result ?? ''}`).catch(() => null);
+          }
+          return { status: 'crew-dissent', crew: convergence, steps };
+        }
+        const stuck = convergence.pieces.filter((p: any) => ['failed', 'blocked', 'cancelled', 'missing'].includes(p.status));
+        return { status: stuck.length ? 'crew-blocked' : 'crew-pending', crew: convergence, steps };
+      }
+      // If prepare finished in a single turn, Checkpoint 1's receipt
+      // is written here, at the same convergence, so the record still
+      // shows the pieces met before anything landed.
+      const { data: vrow } = await client.from('paris_code_repairs')
+        .select('verification').eq('id', repairId).maybeSingle();
+      if (!(vrow as any)?.verification?.checkpoint1) await recordParisCheckpoint1(repairId, runId);
+      await recordParisCrewConvergence(repairId, runId);
+      const validation = await validateParisRepairInProcess(repairId, runId);
+      steps.push({ validation: validation.status, ciRunId: validation.ciRunId ?? null });
+      if (validation.status === 'pending') return { status: 'validation-pending', steps };
+      if (validation.status === 'failed') return { status: 'validation-failed', steps };
+      await enqueueParisRepairPhase({ repairId, phase: 'publish', runId, db: client });
+      phase = 'publish';
+      continue;
+    }
+    if (phase === 'publish' && outcome?.status === 'completed') {
+      await completeParisInProcessRun(runId, 'completed').catch(() => null);
+      return { status: 'published', steps };
+    }
+    if (!outcome?.claimed) {
+      const job = await getParisRepairPhaseJob({ repairId, phase, runId, db: client });
+      if (!job) return { status: 'no-phase-job', phase, steps };
+      if (job.status === 'completed') continue;
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+    }
+  }
+  return { status: 'iteration-budget-exhausted', phase, steps };
 }

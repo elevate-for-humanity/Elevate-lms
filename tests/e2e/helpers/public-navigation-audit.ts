@@ -136,10 +136,15 @@ export function registerPublicNavigationAudit() {
     }
     await nav.getByRole('button', { name: desktop ? 'About menu' : 'About', exact: true }).click();
     await nav.getByRole('link', { name: 'Our Team & Staff', exact: true }).click();
-    await expect(page).toHaveURL(origin + '/about/team');
+    // Menu links render with prefetch={false}, so the payload fetch starts
+    // on the tap; on a cold post-deploy WebKit run that commit can exceed
+    // Playwright's 5s default (this assertion failed identically on
+    // consecutive releases while tablet/android passed in ~3s). The link
+    // must still navigate — the window is what was wrong.
+    await expect(page).toHaveURL(origin + '/about/team', { timeout: 30_000 });
     await expect(page.getByRole('heading', { name: 'People who help you move forward.' })).toBeVisible();
     await page.getByRole('link', { name: 'Meet our founder', exact: true }).click();
-    await expect(page).toHaveURL(origin + '/about/elizabeth-greene');
+    await expect(page).toHaveURL(origin + '/about/elizabeth-greene', { timeout: 30_000 });
     await expect(page.getByRole('heading', { level: 1, name: 'Elizabeth Greene' })).toBeVisible();
   });
 

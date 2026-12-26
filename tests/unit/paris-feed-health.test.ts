@@ -92,54 +92,39 @@ function fixtureDb(state: {
 
 it('record: healthy tick persists the heartbeat and stays silent', async () => {
   const { db, agent, updates, notifications } = fixtureDb({ lastTickAt: fresh, waiting: 2, lastExecutionAt: fresh });
-  let dispatched = 0;
-  const health = await recordParisFeedHealth(db as any, NOW, { dispatch: async () => { dispatched++; } });
+  const health = await recordParisFeedHealth(db as any, NOW);
   expect(health.stale).toBe(false);
   expect(health.recorded).toBe(true);
   expect(health.refired).toBe(false);
-  expect(dispatched).toBe(0);
   expect(notifications).toHaveLength(0);
   expect(updates).toHaveLength(1);
   expect(agent.status).toBe('idle');
   expect(agent.metadata.paris_feed).toMatchObject({ stale: false, waiting: 2, last_tick_at: fresh });
 });
 
-it('record: a killed tick is detected, re-fired, and surfaced as a defect', async () => {
+it('record: a killed tick is detected and surfaced as a defect — and NO tick is dispatched (owner order, Dec 26, 2026)', async () => {
   const { db, agent, notifications } = fixtureDb({ lastTickAt: stale, waiting: 129, lastExecutionAt: null });
-  const calls: any[] = [];
-  const health = await recordParisFeedHealth(db as any, NOW, {
-    dispatch: async (file: string, inputs: Record<string, unknown>) => { calls.push({ file, inputs }); },
-  });
+  const health = await recordParisFeedHealth(db as any, NOW);
   expect(health.stale).toBe(true);
   expect(health.reasons).toEqual(expect.arrayContaining(['PARIS_TICK_STALE', 'PARIS_WAITING_WITHOUT_EXECUTION']));
-  expect(health.refired).toBe(true);
-  expect(calls).toEqual([{ file: 'paris-code-repair.yml', inputs: {} }]);
+  // The watchdog reports; it never mints another queued run. The
+  // workflow's own 10-minute schedule is the only tick source.
+  expect(health.refired).toBe(false);
   expect(agent.status).toBe('error');
-  expect(agent.metadata.paris_feed).toMatchObject({ stale: true, last_refire_at: NOW.toISOString() });
+  expect(agent.metadata.paris_feed).toMatchObject({ stale: true, last_refire_at: null });
   expect(notifications).toHaveLength(1);
   expect(notifications[0]).toMatchObject({ type: 'paris_feed_stale', idempotency_key: 'paris-feed-stale:2026-12-23' });
+  expect(notifications[0].message).toContain('does not dispatch extra ticks');
 });
 
-it('record: the refire guard suppresses a second dispatch inside the cadence window', async () => {
-  const { db } = fixtureDb({
+it('record: a prior refire stamp is carried forward as history, never advanced', async () => {
+  const prior = new Date(NOW.getTime() - 5 * 60 * 1000).toISOString();
+  const { db, agent } = fixtureDb({
     lastTickAt: stale, waiting: 5, lastExecutionAt: null,
-    priorFeed: { last_refire_at: new Date(NOW.getTime() - 5 * 60 * 1000).toISOString() },
+    priorFeed: { last_refire_at: prior },
   });
-  let dispatched = 0;
-  const health = await recordParisFeedHealth(db as any, NOW, { dispatch: async () => { dispatched++; } });
+  const health = await recordParisFeedHealth(db as any, NOW);
   expect(health.stale).toBe(true);
   expect(health.refired).toBe(false);
-  expect(dispatched).toBe(0);
-});
-
-it('record: a failed refire is reported honestly and does not stamp the guard', async () => {
-  const { db, agent } = fixtureDb({ lastTickAt: stale, waiting: 5, lastExecutionAt: null });
-  const health = await recordParisFeedHealth(db as any, NOW, {
-    dispatch: async () => { throw new Error('PARIS_GITHUB_HTTP_503'); },
-  });
-  expect(health.stale).toBe(true);
-  expect(health.refired).toBe(false);
-  expect(health.refireError).toBe('PARIS_GITHUB_HTTP_503');
-  expect(agent.metadata.paris_feed.last_refire_at).toBeNull();
-  expect(agent.metadata.paris_feed.refire_error).toBe('PARIS_GITHUB_HTTP_503');
+  expect(agent.metadata.paris_feed.last_refire_at).toBe(prior);
 });

@@ -1,0 +1,33 @@
+name: Diagnose PARIS platform tick failure
+# Dispatch-only bounded diagnostic (Dec 26, 2026): reads the Admin
+# service's protected execution log for the route's own redacted
+# '[PARIS] repair phase failed' trace lines and the route's request
+# statuses, so a failed platform-identity tick names its cause.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  diagnose:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 10
+    concurrency:
+      group: paris-tick-diagnostics
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v6
+        with: {node-version: '22'}
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+      - name: Read the PARIS tick failure trace
+        run: node scripts/gcp/diagnose-paris-tick.mjs

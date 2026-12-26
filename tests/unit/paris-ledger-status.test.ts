@@ -170,14 +170,11 @@ const VERIFIED_REPAIR = {
 
 function remedyDeps(overrides: Partial<ParisLedgerRemedyDeps> = {}): {
   deps: ParisLedgerRemedyDeps;
-  dispatch: ReturnType<typeof vi.fn>;
   drain: ReturnType<typeof vi.fn>;
 } {
-  const dispatch = vi.fn(async () => ({ workflow: 'paris-code-repair.yml' }));
   const drain = vi.fn();
   return {
-    deps: { dispatchMonitorTick: dispatch, fireQueueDrain: drain, now: () => NOW, ...overrides },
-    dispatch,
+    deps: { fireQueueDrain: drain, now: () => NOW, ...overrides },
     drain,
   };
 }
@@ -199,7 +196,7 @@ describe('PARIS ledger remedy (empty ledger gets fixed, not reported)', () => {
       repairs: [SEEDED_REPAIR, QUEUED_REPAIR],
       runs: [],
     });
-    const { deps, dispatch, drain } = remedyDeps();
+    const { deps, drain } = remedyDeps();
 
     const first = await readParisLedgerStatusWithRemedy(db, 10, deps);
     expect(first).toContain('Total repairs in ledger: 244');
@@ -207,8 +204,8 @@ describe('PARIS ledger remedy (empty ledger gets fixed, not reported)', () => {
     expect(first).toContain('244 repairs are waiting (queued=129, blocked=115)');
     expect(first).toContain('paris_execution_runs has NO recorded runs');
     expect(first).toContain('paris-code-repair.yml');
+    expect(first).toContain('No extra monitor tick is dispatched');
     expect(first).toContain('agent-queue drain trigger');
-    expect(dispatch).toHaveBeenCalledTimes(1);
     expect(drain).toHaveBeenCalledTimes(1);
     // No fabricated facts in the remedy output either: the only UUIDs
     // present are the two seeded repair ids (repair lines + run-less).
@@ -221,7 +218,6 @@ describe('PARIS ledger remedy (empty ledger gets fixed, not reported)', () => {
     // already in motion instead of firing again.
     const second = await readParisLedgerStatusWithRemedy(db, 10, deps);
     expect(second).toContain('FIX ACTION ALREADY IN MOTION');
-    expect(dispatch).toHaveBeenCalledTimes(1);
     expect(drain).toHaveBeenCalledTimes(1);
   });
 
@@ -237,12 +233,12 @@ describe('PARIS ledger remedy (empty ledger gets fixed, not reported)', () => {
       repairs: [QUEUED_REPAIR],
       runs: [SEEDED_RUN],
     });
-    const { deps, dispatch } = remedyDeps();
+    const { deps, drain } = remedyDeps();
     const text = await readParisLedgerStatusWithRemedy(db, 10, deps);
     expect(text).toContain('FIX ACTION TAKEN');
     expect(text).toContain('last_tick_at=2026-12-23T13:00:00.000Z is stale');
     expect(text).not.toContain('paris_execution_runs has NO recorded runs');
-    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(drain).toHaveBeenCalledTimes(1);
   });
 
   it('waiting work with fresh execution activity is a working system: factual state, no remedy', async () => {
@@ -257,17 +253,16 @@ describe('PARIS ledger remedy (empty ledger gets fixed, not reported)', () => {
       repairs: [QUEUED_REPAIR],
       runs: [SEEDED_RUN],
     });
-    const { deps, dispatch, drain } = remedyDeps();
+    const { deps, drain } = remedyDeps();
     const text = await readParisLedgerStatusWithRemedy(db, 10, deps);
     expect(text).toContain('Total repairs in ledger: 3');
     expect(text).not.toContain('FIX ACTION');
-    expect(dispatch).not.toHaveBeenCalled();
     expect(drain).not.toHaveBeenCalled();
   });
 
   it('nothing waiting is silence: an empty ledger produces no report and no trigger', async () => {
     const db = fixtureDb({ policy: null, counts: {}, repairs: [], runs: [] });
-    const { deps, dispatch, drain } = remedyDeps();
+    const { deps, drain } = remedyDeps();
     const text = await readParisLedgerStatusWithRemedy(db, 10, deps);
     expect(text).toBe(PARIS_LEDGER_NOTHING_WAITING_NOTICE);
     expect(text).toContain('non-event');
@@ -275,7 +270,6 @@ describe('PARIS ledger remedy (empty ledger gets fixed, not reported)', () => {
     expect(text).not.toContain('The ledger shows NO repairs');
     expect(text).not.toContain('Repair counts by status');
     expect(text).not.toContain('FIX ACTION');
-    expect(dispatch).not.toHaveBeenCalled();
     expect(drain).not.toHaveBeenCalled();
   });
 
@@ -291,16 +285,15 @@ describe('PARIS ledger remedy (empty ledger gets fixed, not reported)', () => {
       repairs: [VERIFIED_REPAIR, { ...VERIFIED_REPAIR, id: SEEDED_REPAIR.id }],
       runs: [SEEDED_RUN],
     });
-    const { deps, dispatch, drain } = remedyDeps();
+    const { deps, drain } = remedyDeps();
     const text = await readParisLedgerStatusWithRemedy(db, 10, deps);
     expect(text).toContain('Total repairs in ledger: 2');
     expect(text).toContain('verified=2');
     expect(text).not.toContain('FIX ACTION');
-    expect(dispatch).not.toHaveBeenCalled();
     expect(drain).not.toHaveBeenCalled();
   });
 
-  it('a failed dispatch is reported as attempted, never as success, and does not wedge the guard', async () => {
+  it('a failed drain is reported as attempted, never as success, and does not wedge the guard', async () => {
     const db = fixtureDb({
       policy: {
         enabled: true,
@@ -313,21 +306,20 @@ describe('PARIS ledger remedy (empty ledger gets fixed, not reported)', () => {
       runs: [],
     });
     const failing = vi.fn(async () => {
-      throw new Error('GitHub App credentials are not configured');
+      throw new Error('drain trigger unavailable');
     });
-    const { deps, drain } = remedyDeps({ dispatchMonitorTick: failing });
+    const { deps } = remedyDeps({ fireQueueDrain: failing });
     const first = await readParisLedgerStatusWithRemedy(db, 10, deps);
     expect(first).toContain('FIX ACTION ATTEMPTED');
-    expect(first).toContain('GitHub App credentials are not configured');
-    expect(first).toContain('nothing was dispatched');
+    expect(first).toContain('drain trigger unavailable');
+    expect(first).toContain('No extra monitor tick is dispatched');
     expect(failing).toHaveBeenCalledTimes(1);
-    expect(drain).toHaveBeenCalledTimes(1);
 
     // The failed trigger did not mark the remedy as in motion: the next
-    // read retries, and a working dispatch then reports FIX ACTION TAKEN.
+    // read retries, and a working drain then reports FIX ACTION TAKEN.
     const working = remedyDeps();
     const second = await readParisLedgerStatusWithRemedy(db, 10, working.deps);
     expect(second).toContain('FIX ACTION TAKEN');
-    expect(working.dispatch).toHaveBeenCalledTimes(1);
+    expect(working.drain).toHaveBeenCalledTimes(1);
   });
 });

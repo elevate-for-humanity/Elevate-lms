@@ -29,23 +29,24 @@
  *     and repairs waiting with no recent execution run is its own
  *     defect (ticks stamping while claims never land is the exact
  *     disease the pilot filter caused).
- *   - A stale verdict SELF-CORRECTS AND REPORTS: it re-fires the
- *     monitor workflow (dispatchWorkflow('paris-code-repair.yml'),
- *     bounded by a 10-minute refire guard so a dead workflow is not
- *     hammered), flips PARIS's agent status to 'error', and raises
- *     one idempotent admin notification per day. A failed refire is
- *     recorded on the heartbeat and does NOT mark the guard, so the
- *     next drain retries.
+ *   - A stale verdict REPORTS: it flips PARIS's agent status to
+ *     'error' and raises one idempotent admin notification per day.
+ *     It NEVER dispatches the monitor workflow (owner order,
+ *     Dec 26, 2026): watchdog refires — dispatched as the
+ *     paris-engineer app at 30–90 an hour while the self-hosted
+ *     runner lane was stalled — buried the Actions queue under
+ *     ~2,600 dead tick runs and starved the real repairs. The
+ *     workflow's own 10-minute schedule is the only tick source;
+ *     a stale tick is a defect to surface, not a reason to mint
+ *     another queued run.
  *
  * Invariant: there is no state of the system in which repairs wait
- * AND execution is idle AND nothing is firing — any such state
- * self-corrects and reports.
+ * AND execution is idle AND the defect goes unreported.
  */
 
 import { logger } from '@/lib/logger';
 
 export const PARIS_TICK_STALE_AFTER_MS = 30 * 60 * 1000;
-export const PARIS_REFIRE_GUARD_MS = 10 * 60 * 1000;
 
 /** Repairs not yet in a terminal state — mirrors PARIS_WAITING_STATUSES
  * in lib/devstudio/paris-ledger-status.ts ('failed' and 'verified' are
@@ -108,22 +109,18 @@ export function evaluateParisFeedHealth(facts: ParisFeedFacts): ParisFeedHealth 
 
 type FeedDb = { from: (table: string) => any };
 
-export interface ParisFeedDispatch {
-  (workflowFile: string, inputs: Record<string, unknown>): Promise<unknown>;
-}
-
 /**
  * Read the tick facts, evaluate them, persist the watchdog heartbeat
- * on PARIS's ai_agents record, and — when stale — re-fire the monitor
- * workflow and raise the daily defect notification. Returns the
- * verdict plus whether the heartbeat was recorded and whether a
- * refire was dispatched by this call.
+ * on PARIS's ai_agents record, and — when stale — raise the daily
+ * defect notification. This watchdog NEVER dispatches the monitor
+ * workflow (owner order, Dec 26, 2026 — see the header note):
+ * `refired` in the result is retained for shape compatibility and
+ * is always false.
  */
 export async function recordParisFeedHealth(
   db: FeedDb,
   now: Date = new Date(),
-  deps: { dispatch?: ParisFeedDispatch } = {},
-): Promise<ParisFeedHealth & { recorded: boolean; refired: boolean; refireError?: string }> {
+): Promise<ParisFeedHealth & { recorded: boolean; refired: boolean }> {
   const { data: agent, error: agentError } = await db
     .from('ai_agents')
     .select('id,metadata')
@@ -164,29 +161,13 @@ export async function recordParisFeedHealth(
     lastExecutionAt: executions?.[0]?.claimed_at ?? null,
   });
 
-  // Self-correction: a stale tick re-fires the monitor workflow. The
-  // guard is stamped only on a successful dispatch, so a failed
-  // refire is retried by the next drain instead of being forgotten.
-  let refired = false;
-  let refireError: string | undefined;
-  let lastRefireAt: string | null =
+  // No refire (owner order, Dec 26, 2026): a stale verdict is
+  // recorded and notified below; the monitor workflow's own
+  // 10-minute schedule is the only source of ticks. last_refire_at
+  // is carried forward from the prior heartbeat as history only.
+  const refired = false;
+  const lastRefireAt: string | null =
     typeof priorFeed?.last_refire_at === 'string' ? priorFeed.last_refire_at : null;
-  if (health.stale) {
-    const lastRefireMs = lastRefireAt ? Date.parse(lastRefireAt) : NaN;
-    const guardOpen = Number.isNaN(lastRefireMs) || now.getTime() - lastRefireMs > PARIS_REFIRE_GUARD_MS;
-    if (guardOpen) {
-      try {
-        const dispatch = deps.dispatch
-          ?? (await import('@/lib/devstudio/github-workflows')).dispatchWorkflow;
-        await dispatch('paris-code-repair.yml', {});
-        refired = true;
-        lastRefireAt = now.toISOString();
-      } catch (error) {
-        refireError = error instanceof Error ? error.message : 'paris_refire_failed';
-        logger.error('[PARIS] feed watchdog refire failed', error);
-      }
-    }
-  }
 
   let recorded = false;
   if (agent) {
@@ -199,7 +180,6 @@ export async function recordParisFeedHealth(
       reasons: health.reasons,
       checked_at: health.checkedAt,
       last_refire_at: lastRefireAt,
-      ...(refireError ? { refire_error: refireError } : {}),
     };
     const { error: updateError } = await db
       .from('ai_agents')
@@ -224,8 +204,8 @@ export async function recordParisFeedHealth(
         message:
           `The PARIS monitor tick has not completed on its 10-minute cadence (${health.reasons.join(', ')}). ` +
           `Last tick: ${health.lastTickAt ?? 'never recorded'}. Repairs waiting: ${health.waitingCount}. ` +
-          `Last execution run: ${health.lastExecutionAt ?? 'never'}. The watchdog re-fired the monitor workflow` +
-          `${refired ? ' from this check' : ''}; if ticks stay stale, check the paris-code-repair workflow and the admin cron route.`,
+          `Last execution run: ${health.lastExecutionAt ?? 'never'}. The watchdog does not dispatch extra ticks ` +
+          `(owner order, Dec 26, 2026); if ticks stay stale, check the paris-code-repair workflow, its self-hosted runner lane, and the admin cron route.`,
         metadata: { agent: 'PARIS', role: 'REPAIR', day, reasons: health.reasons },
         idempotency_key: `paris-feed-stale:${day}`,
       },
@@ -234,5 +214,5 @@ export async function recordParisFeedHealth(
     if (notifyError) logger.error('[PARIS] failed to record feed-stale alarm', notifyError);
   }
 
-  return { ...health, recorded, refired, ...(refireError ? { refireError } : {}) };
+  return { ...health, recorded, refired };
 }

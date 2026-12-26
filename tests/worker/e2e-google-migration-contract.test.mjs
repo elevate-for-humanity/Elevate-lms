@@ -111,6 +111,11 @@ test('public testing lookup keeps unauthenticated rendering non-error while pres
   const route=readFileSync(new URL('../../apps/marketing/app/api/testing/exam-selections/route.ts',import.meta.url),'utf8');
   const booking=readFileSync(new URL('../../components/testing/VerifiedExamBooking.tsx',import.meta.url),'utf8');
   assert.ok(route.includes('authenticated: false, needsSignIn: true, options: []'));
-  assert.match(booking,/body.needsSignIn === true || body.authenticated === false/);
-  assert.doesNotMatch(booking,/response.status === 401/);
+  // Anonymous GET returns a successful explicit sign-in envelope, while a
+  // genuine 401 (including older deployments) is also a valid sign-in prompt.
+  // An outage or incomplete envelope must remain an error, not look signed out.
+  assert.match(route,/if \(response\?\.status === 401\) return NextResponse\.json\(\{ authenticated: false, needsSignIn: true, options: \[\] \}\)/);
+  assert.match(route,/return response \?\? NextResponse\.json\(\{ error: 'Sign-in verification is unavailable\.' \}, \{ status: 503 \}\)/);
+  assert.match(booking,/if \(response\.status === 401 \|\| \(response\.ok && body\.needsSignIn === true && body\.authenticated === false\)\) \{ setNeedsSignIn\(true\); return; \}/);
+  assert.match(booking,/if \(!response\.ok\) throw new Error/);
 });

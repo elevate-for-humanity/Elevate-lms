@@ -91,3 +91,17 @@ test('every locally launched browser service binds for localhost and probes HTTP
   assert.match(config,/stdout: 'pipe'/);
   assert.match(config,/reuseExistingServer: !process\.env\.CI/);
 });
+
+
+test('production E2E preserves localhost routing and local servers survive client disconnects',()=>{
+  const platform=readFileSync(new URL('../../lib/config/platform-config.ts',import.meta.url),'utf8');
+  assert.match(platform,/ELEVATE_PLAYWRIGHT_DEV === '1'/);
+  assert.equal((workflow.match(/ELEVATE_PLAYWRIGHT_DEV: '1'/g) ?? []).length,2);
+  for(const serverPath of ['apps/marketing/server.js','apps/lms/server.js']){
+    const server=readFileSync(new URL('../../'+serverPath,import.meta.url),'utf8');
+    assert.match(server,/uncaughtException/);
+    assert.match(server,/ECONNRESET/);
+    assert.match(server,/clientError/);
+    assert.match(server,/Promise\.resolve\(handle\(/);
+  }
+});

@@ -268,7 +268,7 @@ const webServer: PlaywrightTestConfig['webServer'] = apps
           // server, not the hand-written wrapper. Serve the workspace's
           // own start script (next start) so production mode tests the
           // server production actually runs.
-          { command: `pnpm --filter ${E2E_APPS[app].workspace} start --port ${E2E_APPS[app].port}`, cwd: '.' }
+          { command: `pnpm --filter ${E2E_APPS[app].workspace} start --hostname 127.0.0.1 --port ${E2E_APPS[app].port}`, cwd: '.' }
         : { command: 'node server.js', cwd: `apps/${app}` }
       : {
           command: `pnpm --filter ${E2E_APPS[app].workspace} dev --port ${E2E_APPS[app].port}`,
@@ -279,7 +279,10 @@ const webServer: PlaywrightTestConfig['webServer'] = apps
       // The apps' server.js entries select dev vs production from
       // NODE_ENV; without this the "production" serve would boot Next
       // in dev mode against the build output.
-      ...(PRODUCTION_SERVE ? { NODE_ENV: 'production' } : {}),
+      // Docker exports HOSTNAME as its container hostname. The production
+      // wrappers otherwise bind to that non-loopback address while Playwright
+      // polls localhost. Pin the local QA listener; never alter deployed hosts.
+      ...(PRODUCTION_SERVE ? { NODE_ENV: 'production', HOSTNAME: '127.0.0.1' } : {}),
       PORT: String(E2E_APPS[app].port),
       NODE_OPTIONS: `--max-old-space-size=${DEV_SERVER_HEAP_MB[app]}`,
       // timedFetch (lib/supabase/timed-fetch.ts) defaults are production

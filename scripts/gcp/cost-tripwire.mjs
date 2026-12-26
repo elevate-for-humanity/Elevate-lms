@@ -14,15 +14,18 @@ import {readInventory} from './orphan-reaper.mjs';
 //               last day exceeds its trailing-6-day daily mean by > 25%
 //               AND exceeds 3,600 s absolute (noise floor).
 //   T3 REGISTRY Artifact Registry repository size above the cap. The cap
-//               is the pre-cleanup baseline (~9,070 GB implied by the Dec
-//               2026 bill) plus headroom; after the owner's D1 cleanup it
-//               must be lowered to the post-cleanup size + 500 GB.
+//               was the pre-cleanup baseline (9,500 GiB) until the owner's
+//               D1 cleanup landed on 2026-12-26; it is now the size
+//               measured at lift time (4,385.2 GiB — reclamation had not
+//               yet reduced it) + 500 GiB headroom. Re-base it to the
+//               settled post-cleanup size + 500 GiB once reclamation
+//               completes.
 //   T4 NEW      a service billing instance time yesterday that billed zero
 //               across the prior 6 days and is not a known service.
 //   T5 FLEET    a GCE instance RUNNING that is not in the known standing
 //               set. (Old unattached disks are surfaced as notices by the
 //               reaper, not as daily failures.)
-export const REGISTRY_SIZE_CAP_GIB = 9500;
+export const REGISTRY_SIZE_CAP_GIB = 4885;
 export const SURGE_RATIO = 1.25;
 export const SURGE_FLOOR_SECONDS = 3600;
 export const KNOWN_SERVICES = new Set([
@@ -33,8 +36,12 @@ export const KNOWN_SERVICES = new Set([
 export const KNOWN_STANDING_INSTANCES = new Set([
   'elevate-pbx',               // phone system
   'legacy83-website',          // client site until her DNS flip
-  'elevate-marketing-release-runner', // standing until owner decision D4
-  'elevate-studio-browser',    // legacy VM until owner decision D2
+  // elevate-marketing-release-runner was removed 2026-12-26: owner
+  // decision D4 executed — the standing VM is deleted, so the name
+  // returning as a RUNNING instance is a T5 breach again.
+  // elevate-studio-browser (the legacy VM) was removed 2026-12-26: owner
+  // decision D2 executed — same reasoning. (The Cloud Run service of the
+  // same name is a different resource and is not governed by this set.)
 ]);
 
 export function evaluateTripwire({warmth, billable, registryGiB, instances}) {
@@ -115,3 +122,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   console.log('TRIPWIRE: normal — no exceptions');
 }
+

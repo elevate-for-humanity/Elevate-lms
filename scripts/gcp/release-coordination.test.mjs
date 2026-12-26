@@ -26,6 +26,10 @@ function lockFixture() {
     if (path.endsWith('/git/refs/tags/' + RELEASE_LOCK_TAG) && method === 'DELETE') {
       state.tagObject = null; state.refSha = null; return reply(null, 204);
     }
+    if (path.includes('/actions/runs/') && method === 'GET') {
+      const runId = Number(path.split('/').pop());
+      return reply({ status: runId === 101 ? 'in_progress' : 'completed', conclusion: runId === 101 ? null : 'failure' });
+    }
     if (path.endsWith('/git/ref/tags/' + RELEASE_LOCK_TAG)) {
       if (!state.refSha) return reply({}, 404);
       return reply({ ref: 'refs/tags/' + RELEASE_LOCK_TAG, object: { type: 'tag', sha: state.refSha } });
@@ -76,6 +80,14 @@ test('superseded is a named terminal state, distinct from a real failure', () =>
 test('environment lock is absent before any claim', async () => {
   const { request } = lockFixture();
   assert.equal(await readEnvironmentReleaseLock({ token, request }), null);
+});
+
+test('a terminal owner run cannot leave the environment lock deadlocked', async () => {
+  const { request } = lockFixture();
+  await claimEnvironmentReleaseLock({ sha, token, runId: '202', runAttempt: '1', request });
+  const next = await claimEnvironmentReleaseLock({ sha: otherSha, token, runId: '303', runAttempt: '1', request });
+  assert.equal(next.owner, true);
+  assert.equal(next.sha, otherSha);
 });
 
 test('only one run holds the environment lock, whatever candidate it pins', async () => {

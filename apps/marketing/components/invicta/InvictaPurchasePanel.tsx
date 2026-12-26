@@ -108,12 +108,18 @@ export function InvictaPurchasePanel({
     }
     setPending('trial');
     try {
-      const { redirectedToLogin } = await postPurchaseAction('/api/apps/invicta/start-trial', {
+      const { data, redirectedToLogin } = await postPurchaseAction('/api/apps/invicta/start-trial', {
         agreementAccepted: true,
         addendumAccepted: true,
         ...(signerName.trim() ? { signerName: signerName.trim() } : {}),
       });
-      if (!redirectedToLogin) window.location.href = trialSuccessHref;
+      if (!redirectedToLogin) {
+        // Pre-launch hold: the trial is saved, not started — send the
+        // customer to the start-trial page, which shows the held place
+        // and the launch-day start, instead of the gated studio.
+        window.location.href =
+          data.status === 'held' ? '/apps/invicta/start-trial' : trialSuccessHref;
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'The trial could not be started.');
       setPending(null);

@@ -175,7 +175,7 @@
     "@electric-sql/pglite": "0.5.13",
     "@eslint/js": "^10.0.1",
     "@next/bundle-analyzer": "15.5.29",
-    "@next/eslint-plugin-next": "^16.2.4",
+    "@next/eslint-plugin-next": "^16.5.3",
     "@playwright/test": "1.57.0",
     "@sentry/cli": "3.6.0",
     "@sentry/node": "10.75.2",

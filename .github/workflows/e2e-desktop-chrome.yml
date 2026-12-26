@@ -99,6 +99,8 @@ jobs:
       # the dev servers' memory-threshold self-restarts were the shard
       # flake source. See playwright.config.ts (PRODUCTION_SERVE).
       E2E_SERVE_MODE: production
+      # Local production E2E must preserve localhost routing while retaining canonical-host protection in real deployments.
+      ELEVATE_PLAYWRIGHT_DEV: '1'
     steps:
       - name: Record job start for the shard execution budget
         run: |

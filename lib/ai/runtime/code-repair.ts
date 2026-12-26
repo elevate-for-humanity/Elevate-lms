@@ -2239,7 +2239,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  }
  if(!claim.data)return {enabled:true,dispatched:0};
  if(workflowOwnedDispatch){
-  if(pending.priority===true){
+  if((pending as {priority?: boolean}|null)?.priority===true){
    // In-process execution (owner order, Dec 26, 2026 — "make PARIS be
    // the worker"): a priority repair is NOT handed to a GitHub
    // workflow. The platform issues its own run identity, enqueues the

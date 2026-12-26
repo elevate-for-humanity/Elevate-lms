@@ -459,6 +459,71 @@ export async function repointCourseQaRunthrough({run = google, inventory = inven
 // resolve the shared secret and the Supabase store the fleet reads its
 // staged lesson from, POST the exact request the adapter builds, poll the
 // ticket, and return the fleet-semantics verdict over the signed evidence.
+
+// Saved builds outlive their private B2 query signatures; the fleet renews
+// access to the same object before use (resolveStoredNarrationUrl in
+// lib/ultimate-course-builder/quality/narration-audio-analysis.ts, signing
+// via lib/storage/elevate-media-storage.ts). This mirrors that contract:
+// trusted media host only, same bucket/key, SigV4 query signing with the
+// platform's own media credentials from the worker/job environment (names
+// scanned in the storage module's own fallback order; values never print),
+// and a reachability probe before the URL is used. A stable relative
+// playback route needs no renewal.
+export function presignS3GetUrl({accessKeyId, secretAccessKey, region, host, key, expiresSeconds, now}) {
+  const enc = v => encodeURIComponent(v).replace(/[!*'()]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+  const amzDate = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const dateStamp = amzDate.slice(0, 8);
+  const scope = dateStamp + '/' + region + '/s3/aws4_request';
+  const params = {
+    'X-Amz-Algorithm': 'AWS4-HMAC-SHA256',
+    'X-Amz-Credential': accessKeyId + '/' + scope,
+    'X-Amz-Date': amzDate,
+    'X-Amz-Expires': String(expiresSeconds),
+    'X-Amz-SignedHeaders': 'host',
+  };
+  const query = Object.keys(params).sort().map(k => enc(k) + '=' + enc(params[k])).join('&');
+  const canonicalUri = '/' + key.split('/').map(enc).join('/');
+  const canonicalRequest = ['GET', canonicalUri, query, 'host:' + host + '\n', 'host', 'UNSIGNED-PAYLOAD'].join('\n');
+  const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, createHash('sha256').update(canonicalRequest).digest('hex')].join('\n');
+  const hmac = (keyMaterial, data) => createHmac('sha256', keyMaterial).update(data).digest();
+  const signingKey = hmac(hmac(hmac(hmac('AWS4' + secretAccessKey, dateStamp), region), 's3'), 'aws4_request');
+  const signature = createHmac('sha256', signingKey).update(stringToSign).digest('hex');
+  return 'https://' + host + canonicalUri + '?' + query + '&X-Amz-Signature=' + signature;
+}
+
+async function renewMediaUrl({envSources, videoUrl, request}) {
+  if (videoUrl.startsWith('/')) return videoUrl;
+  const probe = async url => {
+    try {
+      const r = await request(url, {headers: {Range: 'bytes=0-1023'}, signal: AbortSignal.timeout(30000)});
+      await r.body?.cancel();
+      return r.status;
+    } catch { return 0; }
+  };
+  const directStatus = await probe(videoUrl);
+  console.error(JSON.stringify({phase: 'runthrough-media-probe', status: directStatus, renewed: false}));
+  if (directStatus === 200 || directStatus === 206) return videoUrl;
+  const url = new URL(videoUrl);
+  const flat = new Map();
+  for (const source of envSources) for (const {name, value} of source)
+    if (typeof value === 'string' && !flat.has(name)) flat.set(name, value);
+  const pick = names => { for (const n of names) if (flat.get(n)) return flat.get(n); return null; };
+  const accessKeyId = pick(['ELEVATE_MEDIA_ACCESS_KEY_ID', 'S3_ACCESS_KEY_ID', 'R2_ACCESS_KEY', 'CLOUDFLARE_R2_ACCESS_KEY_ID', 'AWS_ACCESS_KEY_ID']);
+  const secretAccessKey = pick(['ELEVATE_MEDIA_SECRET_ACCESS_KEY', 'S3_SECRET_ACCESS_KEY', 'R2_SECRET_KEY', 'CLOUDFLARE_R2_SECRET_ACCESS_KEY', 'AWS_SECRET_ACCESS_KEY']);
+  const configuredBucket = pick(['ELEVATE_MEDIA_BUCKET', 'S3_BUCKET', 'R2_BUCKET', 'CLOUDFLARE_R2_BUCKET_NAME', 'CLOUDFLARE_R2_BUCKET', 'AWS_S3_BUCKET']);
+  const hostMatch = /^([a-z0-9][a-z0-9-]{1,61})\.s3\.([a-z0-9-]+)\.backblazeb2\.com$/i.exec(url.hostname);
+  if (!accessKeyId || !secretAccessKey || !hostMatch) throw Error('REPOINT_RUNTHROUGH_INPUT_UNAVAILABLE');
+  const bucket = hostMatch[1];
+  if (configuredBucket && configuredBucket !== bucket) throw Error('REPOINT_RUNTHROUGH_INPUT_UNAVAILABLE');
+  const region = pick(['ELEVATE_MEDIA_REGION', 'S3_REGION', 'R2_REGION', 'AWS_REGION']) || hostMatch[2];
+  const key = decodeURIComponent(url.pathname.replace(/^\//, ''));
+  const renewed = presignS3GetUrl({accessKeyId, secretAccessKey, region, host: url.hostname, key, expiresSeconds: 3600, now: new Date()});
+  const renewedStatus = await probe(renewed);
+  console.error(JSON.stringify({phase: 'runthrough-media-probe', status: renewedStatus, renewed: true}));
+  if (renewedStatus !== 200 && renewedStatus !== 206) throw Error('REPOINT_RUNTHROUGH_INPUT_UNAVAILABLE');
+  return renewed;
+}
+
 async function driveRunthrough({run, request, endpoint, now}) {
   const read = args => JSON.parse(run([...args, '--project=' + PROJECT, '--format=json']));
   const builderJob = read(['run', 'jobs', 'describe', 'elevate-course-builder', '--region=' + REGION]);
@@ -489,10 +554,14 @@ async function driveRunthrough({run, request, endpoint, now}) {
   }
   if (!supabaseUrl || !supabaseKey) throw Error('REPOINT_RUNTHROUGH_STORE_UNVERIFIED');
 
+  // Filter server-side to builds whose finished media QA inspected a media
+  // hash: without it the 25-row window fills with in-progress builds and
+  // the newest finished build (the fleet's real input) falls outside it.
   const query = new URLSearchParams({
     select: 'id,competency_id,artifacts,ultimate_course_builds!inner(course_id)',
     order: 'updated_at.desc',
     limit: '25',
+    'artifacts->finished_media_qa->mediaQA->inspection->>mediaSha256': 'not.is.null',
   });
   const listResponse = await request(supabaseUrl.replace(/\/$/, '') + '/rest/v1/ultimate_lesson_builds?' + query, {
     headers: {apikey: supabaseKey, Authorization: 'Bearer ' + supabaseKey},
@@ -502,6 +571,7 @@ async function driveRunthrough({run, request, endpoint, now}) {
   const rows = await listResponse.json();
   const lesson = pickLesson(rows);
   if (!lesson) throw Error('REPOINT_RUNTHROUGH_INPUT_UNAVAILABLE');
+  lesson.videoUrl = await renewMediaUrl({envSources, videoUrl: lesson.videoUrl, request});
   const payload = {
     lessonBuildId: lesson.lessonBuildId,
     courseId: lesson.courseId,

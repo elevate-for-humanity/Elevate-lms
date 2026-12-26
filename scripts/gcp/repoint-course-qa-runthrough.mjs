@@ -125,12 +125,17 @@ export function planRepoint({traffic, targets}) {
   const expected = [...EXPECTED_CONSUMERS].sort();
   if (!isDeepStrictEqual(names, expected))
     return {action: 'refuse', reason: 'CONSUMER_SET_MISMATCH', found: names, expected};
+  // A consumer may already sit on the new endpoint (an earlier gated run
+  // or the fleet's own redeploy converged it). That is the desired end
+  // state, not a mismatch: it joins the move as an idempotent no-op and
+  // joins the rollback scope with the old endpoint as its prior value.
   for (const t of targets) {
     if (t.form !== 'inline') return {action: 'refuse', reason: 'CONSUMER_VALUE_NOT_INLINE', consumer: t.name, form: t.form};
-    if (t.value !== oldEndpoint) return {action: 'refuse', reason: 'CONSUMER_VALUE_MISMATCH', consumer: t.name};
+    if (t.value !== oldEndpoint && t.value !== newEndpoint) return {action: 'refuse', reason: 'CONSUMER_VALUE_MISMATCH', consumer: t.name};
     if (t.containerIndex !== 0 || t.occurrences !== 1) return {action: 'refuse', reason: 'CONSUMER_LAYOUT_UNVERIFIED', consumer: t.name};
   }
-  return {action: 'repoint', oldEndpoint, newEndpoint, targets: names};
+  return {action: 'repoint', oldEndpoint, newEndpoint, targets: names,
+    alreadyMoved: [...new Set((targets || []).filter(t => t.value === newEndpoint).map(t => t.name + '@' + t.region))]};
 }
 
 // The fleet's own verdict (UltimatePlatformLearnerRuntime.verify +
@@ -283,7 +288,8 @@ export async function repointCourseQaRunthrough({run = google, inventory = inven
   console.error(JSON.stringify({phase: 'inventory'}));
   const before = readService();
   const records = scanBrowserReferences(run);
-  const targets = records.filter(r => r.source === 'template' && r.variable === VAR && typeof r.value === 'string' && r.value.includes(OLD_TAG + '---'));
+  const targets = records.filter(r => r.source === 'template' && r.variable === VAR && typeof r.value === 'string' &&
+    (r.value.includes(OLD_TAG + '---') || r.value.includes(SERVING_TAG + '---')));
   const otherHolders = records.filter(r => r.source === 'template' && r.variable === VAR && !targets.includes(r));
   console.error(JSON.stringify({phase: 'inventory-detail',
     targets: targets.map(t => ({name: t.name, kind: t.kind, region: t.region, value: t.value})),
@@ -312,8 +318,8 @@ export async function repointCourseQaRunthrough({run = google, inventory = inven
       try {
         run(['run', entry.consumer.kind === 'job' ? 'jobs' : 'services', 'update', entry.consumer.name,
           '--region=' + entry.consumer.region, '--project=' + PROJECT,
-          '--update-env-vars=' + VAR + '=' + entry.priorValue, '--quiet']);
-        const expected = withEnvValue(entry.consumer.kind, entry.priorResource, VAR, entry.priorValue);
+          '--update-env-vars=' + VAR + '=' + plan.oldEndpoint, '--quiet']);
+        const expected = withEnvValue(entry.consumer.kind, entry.priorResource, VAR, plan.oldEndpoint);
         const expectedSlice = entry.consumer.kind === 'job' ? expected.spec : expected.spec?.template;
         let matched = false;
         for (let attempt = 0; attempt < 7 && !matched; attempt += 1) {
@@ -348,9 +354,11 @@ export async function repointCourseQaRunthrough({run = google, inventory = inven
       run(['run', consumer.kind === 'job' ? 'jobs' : 'services', 'update', consumer.name,
         '--region=' + consumer.region, '--project=' + PROJECT,
         '--update-env-vars=' + VAR + '=' + plan.newEndpoint, '--quiet']);
+      // The update has landed: this consumer is in the rollback scope from
+      // this moment, whatever the read-back below concludes.
+      changed.push({consumer, priorValue: plan.oldEndpoint, priorResource});
       const expected = withEnvValue(consumer.kind, priorResource, VAR, plan.newEndpoint);
       if (!await readBackMatches(consumer, expected)) throw Error('REPOINT_READBACK_FAILED:' + consumer.name);
-      changed.push({consumer, priorValue: consumer.value, priorResource});
       console.error(JSON.stringify({phase: 'consumer-repointed', consumer: consumer.name, region: consumer.region}));
     }
   } catch (error) {
@@ -358,7 +366,13 @@ export async function repointCourseQaRunthrough({run = google, inventory = inven
     const restored = await rollbackChanged();
     throw Error(restored ? 'REPOINT_CHANGE_ROLLED_BACK' : 'REPOINT_ROLLBACK_UNVERIFIED');
   }
-  report.repointed = changed.map(c => c.consumer.name);
+  for (const consumer of targets) {
+    if (!changed.some(c => c.consumer === consumer)) {
+      const priorResource = readResource(consumer);
+      changed.push({consumer, priorValue: plan.oldEndpoint, priorResource});
+    }
+  }
+  report.repointed = changed.map(c => c.consumer.name + '@' + c.consumer.region);
   console.error(JSON.stringify({phase: 'repointed', consumers: report.repointed}));
 
   // ---- Phase 2: the actual learner runthrough, fleet-style ----

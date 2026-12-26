@@ -15,31 +15,41 @@ const resolveSiteLinkGroups=compile(await read('lib/tenant/site-navigation.ts'),
 const composition=compile(await read('lib/tenant/site-composition.ts'),{resolveSiteLinkGroups},'({ensureComposableSiteConfig,sanitizePages,normalizePageSlug})');
 const getRecommendedTemplate=compile(await read('lib/templates/designs.ts'),{},'getRecommendedTemplate');
 const buildDefaultSiteConfig=compile(await read('lib/tenant/default-site-config.ts'),{getRecommendedTemplate,...composition},'buildDefaultSiteConfig');
-const authorship=compile(await read('lib/website-builder/draft-authorship.ts'),{buildDefaultSiteConfig},'({isUntouchedProvisionedWebsite,markWebsiteDraftAuthored})');
+const authorship=compile(await read('lib/website-builder/draft-authorship.ts'),{buildDefaultSiteConfig},'({isUntouchedProvisionedWebsite,markWebsiteDraftAuthored,selectWebsiteGenerationTarget})');
 const realValidateSiteConfig=compile(await read('lib/tenant/site-validation.ts'),{...composition,validateFooterContactFields,validateFooterPresentationFields},'validateSiteConfig');
 const realDesign=compile(await read('lib/website-builder/design-choices.ts'),{},'({readWebsiteDesign,interviewWebsiteDesign,applyWebsiteDesign,ensurePremiumDesign,websiteCatalog})');
 const diagnostics=[];
 const commitWebsiteDraft=compile(await read('lib/apps/website-builder-draft-commit.ts'),{randomUUID,ensurePremiumDesign:realDesign.ensurePremiumDesign,logger:{error:(...args)=>diagnostics.push(args)}},'commitWebsiteDraft');
-const sources={generate:await read('apps/marketing/app/api/apps/website-builder/ai-generate/route.ts'),import:await read('apps/marketing/app/api/apps/website-builder/sites/route.ts')};
+const sources={job:await read('apps/marketing/app/api/apps/website-builder/ai-generate/jobs/[jobId]/route.ts'),generate:await read('apps/marketing/app/api/apps/website-builder/ai-generate/route.ts'),import:await read('apps/marketing/app/api/apps/website-builder/sites/route.ts')};
 const config={template:{id:'executive'},branding:{logoText:'Example'},seo:{title:'Example',description:'A customer studio.'},homepage:{},footer:{},meta:{parisInterviewCompleted:true},pages:[{id:'home',slug:'/',title:'Home',sections:[{id:'hero',type:'hero',content:{title:'Example',backdropImage:'/approved-studio.svg',image:'/owner.webp'},settings:{backdropPosition:'right',backdropOpacity:20}}]}]};
-function fixture(mode,{user={id:'owner',email:'owner@example.test'},access={allowed:true,plan:'starter'},sites=[],readError=null,rpcError=null,generated=config,realNormalization=false,creditAllowed=true}={}){
- const calls=[];
+function fixture(mode,{user={id:'owner',email:'owner@example.test'},access={allowed:true,plan:'starter'},sites=[],readError=null,rpcError=null,generated=config,realNormalization=false,creditAllowed=true,reservationError=null,duringGeneration=null}={}){
+ const calls=[],reservations=[],jobs=[];
  let modelCalls=0, creditChecks=0;
  const db={from(table){assert.equal(table,'user_websites');return {select(){return this},eq(){return this},order(){return Promise.resolve({data:sites,error:readError})}}},auth:{getUser:async()=>({data:{user}})}};
- const admin={...db,rpc:async(name,args)=>{calls.push({name,args});return {error:rpcError,data:rpcError?null:{website:{id:'saved'},creditsCharged:60,creditsRemaining:100}}}};
+ const admin={...db,from(table){
+  const readQuery=table==='user_websites'?db.from(table):{};
+  return {...readQuery,insert(payload){
+   assert.equal(creditChecks,1,'reservation must follow deferred credit admission');assert.equal(creditAllowed,true);
+   assert.equal(payload.user_id,user.id,'write must be bound to authenticated owner');
+   const job=table==='website_generation_jobs';assert.ok(job||table==='user_websites');
+   (job?jobs:reservations).push(structuredClone(payload));
+   return {select(columns){assert.equal(columns,job?'id':'id, updated_at');return this;},
+    single:async()=>({data:!job&&reservationError?null:job?{id:'queued-job'}:{id:'reserved-site',updated_at:'reserved-token'},error:!job?reservationError:null})};
+   }};
+ },rpc:async(name,args)=>{calls.push({name,args});return {error:rpcError,data:rpcError?null:{website:{id:'saved'},creditsCharged:60,creditsRemaining:100}}}};
  const deps={resolveBrandKit,runAssetEngine,createAssetEngineDeps,generationResponse,createClient:async()=>db,getVerifiedUser:async client=>{const{data,error}=await client.auth.getUser();const user=data?.user??null;return user?{status:'authenticated',user,error:null,refreshed:false}:{status:'anonymous',user:null,error:error??null,refreshed:false};},requireAdminClient:async()=>admin,commitWebsiteDraft,...authorship,
   getWebsiteBuilderAccess:async()=>access,buildDefaultSiteConfig:()=>config,ensureComposableSiteConfig:realNormalization?composition.ensureComposableSiteConfig:x=>x,sanitizePages:realNormalization?composition.sanitizePages:x=>x,
   buildLicensedAssetProjectPolicy:()=>({}),NextResponse:{json:(body,options={})=>({body,status:options.status||200})},
-  applyRateLimit:async()=>null,hydrateProcessEnv:async()=>{},runAITask:async()=>{modelCalls+=1;return {content:JSON.stringify(generated)}},generateSiteChunked:async()=>{modelCalls+=1;return {generated}},
+  applyRateLimit:async()=>null,hydrateProcessEnv:async()=>{},runAITask:async()=>{modelCalls+=1;return {content:JSON.stringify(generated)}},generateSiteChunked:async()=>{modelCalls+=1;if(duringGeneration)await duringGeneration();return {generated}},
   validateHeroBackdropFields,validateFooterContactFields,validateFooterPresentationFields,suppliedFooterSocialLinks,suppliedFooterLogo,suppliedWebsiteContact,validateSiteConfig:realNormalization?realValidateSiteConfig:()=>({valid:true}),consumeWebsiteBuilderCredits:async(_db,_user,operation,options)=>{creditChecks+=1;assert.equal(operation,'initial_site_generation');assert.equal(options.deferDebitUntilCommit,true);return {allowed:creditAllowed,charged:0,isTrial:true}},
   missingRequiredWebsiteAnswers:()=>[],readWebsiteDesign:realNormalization?realDesign.readWebsiteDesign:x=>x,interviewWebsiteDesign:realNormalization?realDesign.interviewWebsiteDesign:x=>x,applyWebsiteDesign:realNormalization?realDesign.applyWebsiteDesign:x=>x,websiteCatalog:realNormalization?realDesign.websiteCatalog:()=>[],withApiAudit:(_path,fn)=>fn,logger:{error(){},warn(){}}};
- return {calls,get modelCalls(){return modelCalls},get creditChecks(){return creditChecks},post:compile(sources[mode],deps,'POST')};
+ return {calls,reservations,jobs,deps,get modelCalls(){return modelCalls},get creditChecks(){return creditChecks},post:compile(sources[mode],deps,'POST')};
 }
-const request=(body={})=>({headers:new Headers(),signal:new AbortController().signal,json:async()=>({businessName:'Example',brief:'A sufficiently detailed business description for generation.',brandKit:fixtureBrandKit,...body})});
+const request=(body={},signal=new AbortController().signal)=>({headers:new Headers(),signal,json:async()=>({businessName:'Example',brief:'A sufficiently detailed business description for generation.',brandKit:fixtureBrandKit,...body})});
 test('missing brand kit fails before model work, credit evaluation or draft writes',async()=>{
  const f=fixture('generate');const response=await f.post(request({brandKit:null}));
  assert.equal(response.status,422);assert.equal(response.body.error,'BRAND_KIT_REQUIRED');
- assert.equal(f.creditChecks,0);assert.equal(f.modelCalls,0);assert.equal(f.calls.length,0);
+ assert.equal(f.creditChecks,0);assert.equal(f.modelCalls,0);assert.equal(f.calls.length,0);assert.equal(f.reservations.length,0);assert.equal(f.jobs.length,0);
 });
 test('insufficient draft credits stop model work and website writes', async () => {
  const fixtureWithEmptyWallet = fixture('generate', { creditAllowed: false });
@@ -47,6 +57,81 @@ test('insufficient draft credits stop model work and website writes', async () =
  assert.equal(response.status, 402);
  assert.equal(fixtureWithEmptyWallet.modelCalls, 0);
  assert.equal(fixtureWithEmptyWallet.calls.length, 0);
+ assert.equal(fixtureWithEmptyWallet.reservations.length, 0);
+ assert.equal(fixtureWithEmptyWallet.jobs.length,0);
+});
+test('async generation denies insufficient credit before creating site or job rows',async()=>{
+ const f=fixture('generate',{creditAllowed:false});
+ assert.equal((await f.post(request({async:true}))).status,402);
+ assert.equal(f.reservations.length,0);assert.equal(f.jobs.length,0);assert.equal(f.calls.length,0);
+});
+test('successful generation reserves the owned picture destination and commits using its exact revision',async()=>{
+ const f=fixture('generate');const result=await f.post(request());
+ assert.equal(result.status,201);assert.equal(f.reservations.length,1);assert.equal(f.jobs.length,0);
+ assert.equal(f.reservations[0].user_id,'owner');
+ assert.equal(f.calls[0].args.p_website_id,'reserved-site');assert.equal(f.calls[0].args.p_expected_updated_at,'reserved-token');
+ assert.equal(f.calls[0].args.p_actor_id,'owner');assert.equal(f.calls[0].args.p_charge_trial,true);
+});
+test('reservation failure does not commit or charge a draft with an unknown storage destination',async()=>{
+ const f=fixture('generate',{reservationError:{message:' unavailable '}});
+ const response=await f.post(request());assert.equal(response.status,503);assert.equal(f.reservations.length,1);
+ assert.equal(f.calls.length,0);assert.equal(f.jobs.length,0);
+});
+test('cancelled model result does not reserve a new website, queue a job or debit credits',async()=>{
+ const controller=new AbortController();const f=fixture('generate',{duringGeneration:()=>controller.abort()});
+ await assert.rejects(f.post(request({},controller.signal)));
+ assert.equal(f.reservations.length,0);assert.equal(f.jobs.length,0);assert.equal(f.calls.length,0);
+});
+test('async generation records reserved site and original CAS token before checkpoint work',async()=>{
+ const f=fixture('generate');const response=await f.post(request({async:true}));assert.equal(response.status,202);
+ assert.equal(f.reservations.length,1);assert.equal(f.jobs.length,1);assert.equal(f.calls.length,0);assert.equal(f.modelCalls,0);
+ assert.equal(f.jobs[0].context.reusableWebsiteId,'reserved-site');assert.equal(f.jobs[0].context.reusableWebsiteUpdatedAt,'reserved-token');
+});
+test('queued generation reuses the exact unchanged default, never an authored/published/missing/concurrently updated target',()=>{
+ const draft={id:'reserved-site',updated_at:'reserved-token',site_name:'Example',site_config:buildDefaultSiteConfig({organizationName:'Example',contactEmail:'owner@example.test'}),is_published:false};
+ const context={reusableWebsiteId:draft.id,reusableWebsiteUpdatedAt:draft.updated_at};
+ const select=authorship.selectWebsiteGenerationTarget;
+ assert.deepEqual(select([draft],context),{ok:true,website:draft});
+ assert.deepEqual(select([{...draft,updated_at:'new-token'}],context),{ok:false});
+ const changed={...draft,site_config:authorship.markWebsiteDraftAuthored(draft.site_config)};
+ assert.deepEqual(select([changed],context),{ok:false});
+ assert.deepEqual(select([{...draft,is_published:true}],context),{ok:false});
+ assert.deepEqual(select([{...draft,id:'another-site'}],context),{ok:false});
+ // Jobs created before revision pinning remain safely resumable only
+ // against an untouched owned placeholder, never an authored record.
+ assert.deepEqual(select([changed],{reusableWebsiteId:draft.id}),{ok:false});
+ assert.deepEqual(select([draft],{reusableWebsiteId:draft.id}),{ok:true,website:draft});
+ const legacy={...draft,updated_at:null};
+ assert.deepEqual(select([legacy],{reusableWebsiteId:draft.id,reusableWebsiteUpdatedAt:null}),{ok:true,website:legacy});
+ assert.deepEqual(select([draft],{reusableWebsiteId:draft.id,reusableWebsiteUpdatedAt:null}),{ok:false});
+ assert.deepEqual(select([draft],{reusableWebsiteId:draft.id,reusableWebsiteUpdatedAt:42}),{ok:false});
+});
+test('real durable job route enforces admitted revision on resume and commits only the untouched owner draft',async()=>{
+ const original={id:'reserved-site',updated_at:'reserved-token',site_name:'Example',site_config:buildDefaultSiteConfig({organizationName:'Example',contactEmail:'owner@example.test'}),is_published:false};
+ async function advance(site,context) {
+  const f=fixture('generate',{sites:site?[site]:[]});
+  const job={id:'queued-job',user_id:'owner',status:'queued',phase:'paused-before:next',request_body:await request().json(),context,chunks:{shell:'already checkpointed'},result:null,error:null,heartbeat_at:'2026-01-01'};
+  const admin=await f.deps.requireAdminClient(); const updates=[];
+  let modelCalls=0;
+  function jobQuery(){
+   let update=null; const filters={}; let checked=false;
+   const check=()=>{assert.deepEqual(filters,{id:job.id,user_id:job.user_id});if(update&&!checked){updates.push(structuredClone(update));Object.assign(job,update);checked=true;}};
+   const q={select(){return q;},update(payload){update=payload;return q;},eq(key,value){filters[key]=value;return q;},
+    async maybeSingle(){check();return {data:structuredClone(job),error:null};},async single(){check();return {data:structuredClone(job),error:null};},
+    then(resolve){check();return Promise.resolve({data:structuredClone(job),error:null}).then(resolve);}};
+   return q;
+  }
+  const route=compile(sources.job,{...f.deps,requireAdminClient:async()=>({...admin,from(table){return table==='website_generation_jobs'?jobQuery():admin.from(table);}}),
+   ChunkedGenerationError:class extends Error{},generateSiteChunked:async args=>{modelCalls+=1;assert.equal(args.completedChunks.get('shell'),'already checkpointed');return {generated:config};}},'POST');
+  const response=await route(request(),{params:Promise.resolve({jobId:job.id})});return {response,updates,calls:f.calls,modelCalls};
+ }
+ const context={reusableWebsiteId:original.id,reusableWebsiteUpdatedAt:original.updated_at};
+ for(const row of [{...original,updated_at:'changed'}, {...original,site_config:authorship.markWebsiteDraftAuthored(original.site_config)},null]){
+  const r=await advance(row,context);assert.equal(r.response.status,409);assert.equal(r.modelCalls,0);assert.equal(r.calls.length,0);assert.equal(r.updates.at(-1).status,'failed');
+ }
+ const success=await advance(original,context);
+ assert.equal(success.response.status,200);assert.equal(success.modelCalls,1);assert.equal(success.calls.length,1);
+ assert.equal(success.calls[0].args.p_website_id,original.id);assert.equal(success.calls[0].args.p_expected_updated_at,original.updated_at);assert.equal(success.updates.at(-1).status,'completed');
 });
 for(const mode of ['generate','import']){
  test(`${mode} denies signed-out and denied subscription before writes`,async()=>{

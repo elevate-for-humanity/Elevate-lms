@@ -446,8 +446,9 @@ export async function resolveSitePictures(
   const home = (result.pages || []).find((page) => page.slug === '/');
   const homeHero = home?.sections.find((section) => section.type === 'hero' && section.visible !== false);
   const heroUrl = text(homeHero?.content?.image);
-  if (heroUrl && !text(result.homepage?.heroImage)) {
-    result.homepage = { ...(result.homepage || {}), heroImage: heroUrl, heroImageAlt: text(homeHero?.content?.imageAlt) };
+  if (heroUrl && result.homepage && !text(result.homepage.heroImage)) {
+    // Never manufacture a partial homepage for a malformed legacy draft.
+    result.homepage = { ...result.homepage, heroImage: heroUrl, heroImageAlt: text(homeHero?.content?.imageAlt) };
     const heroEntry = ledger.find((entry) => entry.url === heroUrl && entry.placement === 'hero');
     if (heroEntry) ledger.push({ ...heroEntry, placement: 'share' });
   }

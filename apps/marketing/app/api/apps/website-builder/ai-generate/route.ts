@@ -139,29 +139,34 @@ async function _POST(request: NextRequest, signal: AbortSignal) {
   const fallback = buildDefaultSiteConfig({ organizationName: businessName, industry, contactEmail: contactEmail || undefined });
   let config: TenantSiteConfig = fallback;
 
-  // The asset engine stores the pictures it acquires (licensed
-  // downloads, generated artwork) under the target site's own storage
-  // prefix, so a build with no reusable provisioned site gets its
-  // draft row first — the same row the commit below then fills. A
-  // first build without a target row would leave the storage tiers
-  // nowhere to write, and every acquired picture would degrade to the
-  // brand-card fallback.
+  const credit = await consumeWebsiteBuilderCredits(supabase, user.id, 'initial_site_generation', { deferDebitUntilCommit: true });
+  if (!credit.allowed) return NextResponse.json({ error: credit.error || 'Not enough Website Builder credits', creditsRemaining: credit.balance, upgradeUrl: credit.upgradeUrl || '/store/apps/website-builder' }, { status: 402 });
+
+  // The asset engine needs a site-owned storage prefix. Reserve only
+  // after credit admission (and after successful model validation on
+  // synchronous requests), then carry the exact CAS token to commit.
+  // This unpublished default is reusable, not a billed generation.
   let engineWebsiteId: string | null = reusable?.id || null;
   let engineWebsiteUpdatedAt: string | null = reusable?.updated_at || null;
-  if (!engineWebsiteId) {
+  async function reserveEngineDraft(): Promise<boolean> {
+    signal.throwIfAborted();
+    if (engineWebsiteId) return true; // Preserve CAS for legacy null revision tokens.
     const adminForDraft = await requireAdminClient();
-    const { data: draftRow } = await adminForDraft
+    signal.throwIfAborted();
+    const { data: draftRow, error: draftError } = await adminForDraft
       .from('user_websites')
       .insert({ user_id: user.id, site_name: businessName, site_config: fallback, template_id: fallback.template.id })
       .select('id, updated_at')
       .single();
-    if (draftRow) {
-      engineWebsiteId = draftRow.id;
-      engineWebsiteUpdatedAt = draftRow.updated_at;
-    }
+    signal.throwIfAborted();
+    if (draftError || !draftRow?.id || !draftRow.updated_at) return false;
+    engineWebsiteId = draftRow.id;
+    engineWebsiteUpdatedAt = draftRow.updated_at;
+    return true;
   }
-  const credit = await consumeWebsiteBuilderCredits(supabase, user.id, 'initial_site_generation', { deferDebitUntilCommit: true });
-  if (!credit.allowed) return NextResponse.json({ error: credit.error || 'Not enough Website Builder credits', creditsRemaining: credit.balance, upgradeUrl: credit.upgradeUrl || '/store/apps/website-builder' }, { status: 402 });
+  const reservationUnavailable = () => NextResponse.json(
+    { error: 'Could not prepare the website draft. No credits were charged.', retryable: true }, { status: 503 },
+  );
 
   if (body.async === true) {
     // Durable async generation (builder edge-timeout cure, Dec 24, 2026):
@@ -175,7 +180,9 @@ async function _POST(request: NextRequest, signal: AbortSignal) {
     // move here — the preflight above only proves the balance, and the
     // commit RPC debits atomically at completion, exactly as the
     // synchronous path does.
+    if (!await reserveEngineDraft()) return reservationUnavailable();
     const admin = await requireAdminClient();
+    signal.throwIfAborted();
     const { data: job, error: jobError } = await admin
       .from('website_generation_jobs')
       .insert({
@@ -185,6 +192,7 @@ async function _POST(request: NextRequest, signal: AbortSignal) {
         request_body: body,
         context: {
           reusableWebsiteId: engineWebsiteId,
+          reusableWebsiteUpdatedAt: engineWebsiteUpdatedAt,
           plan: Object.hasOwn(PLAN_SITE_LIMITS, plan) ? plan : 'starter',
           isTrial: credit.isTrial,
         },
@@ -204,6 +212,7 @@ async function _POST(request: NextRequest, signal: AbortSignal) {
     );
   }
 
+  signal.throwIfAborted();
   try {
     // Chunked generation (lib/website-builder/chunked-site-generation):
     // the single-shot turn this replaces (~5,212 estimated prompt tokens,
@@ -250,6 +259,7 @@ async function _POST(request: NextRequest, signal: AbortSignal) {
   }
 
   config = applyWebsiteDesign(config, designPreferences);
+  if (!await reserveEngineDraft()) return reservationUnavailable();
   // Asset engine: the kit goes in force over whatever branding the
   // generator proposed, every section is dressed from the layout
   // library, and every picture is resolved through the pipeline (own
@@ -261,8 +271,10 @@ async function _POST(request: NextRequest, signal: AbortSignal) {
       websiteId: engineWebsiteId,
       allowPlatformPeople: /elevate for humanity/i.test(structuredBrief),
     });
+    signal.throwIfAborted();
     config = (await runAssetEngine(config, kitResolution.kit, engineDeps)).config;
   } catch (error) {
+    if (signal.aborted) throw error;
     logger.error('[website-builder] asset engine failed', error instanceof Error ? error : new Error(String(error)));
     return NextResponse.json(
       { error: 'The asset engine could not dress this draft (brand kit, layouts, pictures). No credits were charged.', retryable: true },

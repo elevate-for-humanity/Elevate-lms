@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { buildDefaultSiteConfig } from '@/lib/tenant/default-site-config';
 const state = vi.hoisted(() => ({
+  reservations: [] as any[],
   sites: [] as any[], plan: 'starter', rpc: vi.fn(), generate: vi.fn(), charges: 0,
   duringGeneration: null as null | (() => Promise<void>),
 }));
@@ -45,10 +46,20 @@ function database() {
   return { auth: { getUser: async () => ({ data: { user: { id: 'owner', email: 'owner@example.com' } } }) }, rpc: state.rpc,
     from(table: string) {
       const filters: Array<(row: any) => boolean> = []; let single = false;
+      let insertion: any = null;
       const q: any = { select: () => q, eq: (key: string, value: any) => { filters.push(row => row[key] === value); return q; },
         neq: (key: string, value: any) => { filters.push(row => row[key] !== value); return q; },
         order: () => q, maybeSingle: () => { single = true; return q; },
-        then(resolve: any) { const rows = table === 'user_websites' ? structuredClone(state.sites.filter(row => filters.every(matches => matches(row)))) : [];
+        insert: (payload: any) => { expect(table).toBe('user_websites'); expect(payload.user_id).toBe('owner'); insertion=structuredClone(payload); return q; },
+        single: () => { single = true; return q; },
+        then(resolve: any) {
+          if(insertion) {
+            const reserved = {...insertion,id:'new-website',is_published:false,updated_at:'2026-11-29T12:00:30Z'};
+            expect(single).toBe(true);
+            state.reservations.push(structuredClone(reserved)); state.sites.push(reserved);
+            return Promise.resolve({data:{id:reserved.id,updated_at:reserved.updated_at},error:null}).then(resolve);
+          }
+          const rows = table === 'user_websites' ? structuredClone(state.sites.filter(row => filters.every(matches => matches(row)))) : [];
           return Promise.resolve({ data: single ? rows[0] ?? null : rows, error: null }).then(resolve); },
       }; return q;
     },
@@ -73,7 +84,7 @@ async function explicitSave() {
   return PATCH(request({ siteConfig: { homepage: { heroTitle: 'Customer-written heading' }, meta: { parisInterviewCompleted: true, customerAuthoredAt: null } } }), { params: Promise.resolve({ websiteId }) });
 }
 beforeEach(() => {
-  vi.clearAllMocks(); state.plan = 'starter'; state.charges = 0; state.duringGeneration = null;
+  vi.clearAllMocks(); state.plan = 'starter'; state.charges = 0; state.reservations = []; state.duringGeneration = null;
   state.sites = [{ id: websiteId, user_id: 'owner', site_name: 'Example Business', organization_id: 'org', subdomain: 'example', site_config: buildDefaultSiteConfig({ organizationName: 'Example Business', contactEmail: 'owner@example.com' }), is_published: false, updated_at: '2026-11-29T12:00:00Z' }];
   state.generate.mockImplementation(async (options: any) => {
     if (state.duringGeneration) await state.duringGeneration();
@@ -137,11 +148,14 @@ describe('authored trial drafts survive dashboard and generation', () => {
     expect(state.generate).not.toHaveBeenCalled();
     expect(state.rpc).not.toHaveBeenCalled();
     expect(state.charges).toBe(0);
+    expect(state.reservations).toHaveLength(0);
   });
   it('creates an allowed second website instead of silently reusing an authored draft', async () => {
     await explicitSave(); state.plan = 'professional';
     expect((await generate(request(brief, 'POST'))).status).toBe(201);
-    expect(state.rpc).toHaveBeenLastCalledWith('commit_website_builder_draft', expect.objectContaining({ p_website_id: null, p_expected_updated_at: null }));
+    expect(state.rpc).toHaveBeenLastCalledWith('commit_website_builder_draft', expect.objectContaining({ p_website_id: 'new-website', p_expected_updated_at: '2026-11-29T12:00:30Z' }));
+    expect(state.reservations).toHaveLength(1);
+    expect(isUntouchedProvisionedWebsite(state.reservations[0])).toBe(true);
     expect(state.sites[0].site_config.homepage.heroTitle).toBe('Customer-written heading'); expect(state.sites).toHaveLength(2);
     expect(state.sites[1].site_config.meta.assetEngine.brandKit.source).toBe('owner-supplied');
     expect(state.sites[1].site_config.branding.primaryColor.toLowerCase()).toBe('#102b3f');
@@ -164,6 +178,24 @@ it('does not commit or charge after inference returns for a cancelled request', 
   });
   await expect(generate(req)).rejects.toThrow();
   expect(state.rpc).not.toHaveBeenCalled();
+  expect(state.charges).toBe(0);
+});
+
+it('does not create a second placeholder or charge when a new generation is cancelled', async () => {
+  state.plan = 'professional';
+  await explicitSave();
+  state.rpc.mockClear();
+  const controller = new AbortController();
+  state.duringGeneration = async () => { controller.abort(); };
+  const req = new NextRequest('https://example.com/api/apps/website-builder/ai-generate', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(brief), signal: controller.signal,
+  });
+  await expect(generate(req)).rejects.toThrow();
+  expect(state.reservations).toHaveLength(0);
+  expect(state.rpc).not.toHaveBeenCalled();
+  expect(state.sites).toHaveLength(1);
+  expect(state.sites[0].site_config.homepage.heroTitle).toBe('Customer-written heading');
   expect(state.charges).toBe(0);
 });
 

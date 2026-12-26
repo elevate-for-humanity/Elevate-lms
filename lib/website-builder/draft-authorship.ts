@@ -36,6 +36,27 @@ export function isUntouchedProvisionedWebsite(site: { site_config?: unknown; sit
   return content(config) === content(baseline as unknown as Record<string, unknown>);
 }
 
+/**
+ * A queued build must keep the revision it admitted, never overwrite a
+ * site that its owner edited or published while generation was paused.
+ * Older jobs without the token may reuse only an untouched default.
+ */
+export function selectWebsiteGenerationTarget<T extends {
+  id: string; updated_at?: string | null; site_config?: unknown;
+  site_name?: string | null; is_published?: boolean | null;
+}>(sites: T[] | null | undefined, context: Record<string, unknown> | null | undefined):
+  { ok: true; website: T | undefined } | { ok: false } {
+  const boundId = typeof context?.reusableWebsiteId === 'string' ? context.reusableWebsiteId : null;
+  const hasBoundVersion = Boolean(context && Object.hasOwn(context, 'reusableWebsiteUpdatedAt'));
+  const boundVersion = context?.reusableWebsiteUpdatedAt;
+  if (hasBoundVersion && boundVersion !== null && typeof boundVersion !== 'string') return { ok: false };
+  if (!boundId) return { ok: true, website: (sites || []).find(isUntouchedProvisionedWebsite) };
+  const website = (sites || []).find(site => site.id === boundId);
+  if (!website || !isUntouchedProvisionedWebsite(website) ||
+      (hasBoundVersion && (website.updated_at ?? null) !== boundVersion)) return { ok: false };
+  return { ok: true, website };
+}
+
 /** Set only after an authenticated explicit authoring action, never during provisioning. */
 export function markWebsiteDraftAuthored(config: TenantSiteConfig, previous?: TenantSiteConfig): TenantSiteConfig {
   const meta: Record<string, unknown> = { ...config.meta, customerAuthoredAt: new Date().toISOString() };

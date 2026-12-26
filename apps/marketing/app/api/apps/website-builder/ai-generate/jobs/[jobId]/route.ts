@@ -14,7 +14,7 @@ import { validateFooterContactFields, suppliedWebsiteContact } from '@/lib/tenan
 import { commitWebsiteDraft } from '@/lib/apps/website-builder-draft-commit';
 import { consumeWebsiteBuilderCredits } from '@/lib/apps/website-builder-trial';
 import { getWebsiteBuilderAccess } from '@/lib/apps/website-builder-access';
-import { isUntouchedProvisionedWebsite } from '@/lib/website-builder/draft-authorship';
+import { isUntouchedProvisionedWebsite, selectWebsiteGenerationTarget } from '@/lib/website-builder/draft-authorship';
 import { missingRequiredWebsiteAnswers, type WebsiteInterviewAnswers } from '@/lib/website-builder/interview';
 import { applyWebsiteDesign, interviewWebsiteDesign, readWebsiteDesign, websiteCatalog } from '@/lib/website-builder/design-choices';
 import { buildLicensedAssetProjectPolicy } from '@/lib/media/licensed-asset-policy';
@@ -207,8 +207,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!access.allowed) {
     return failJob('Website Builder subscription or active trial required', 403, { reason: access.reason, upgradeUrl: access.upgradeUrl || '/store/apps/website-builder' });
   }
-  const storedReusableId = typeof job.context?.reusableWebsiteId === 'string' ? job.context.reusableWebsiteId : null;
-  const reusable = (ownedSites || []).find((site) => (storedReusableId ? site.id === storedReusableId : isUntouchedProvisionedWebsite(site)));
+  const target = selectWebsiteGenerationTarget(ownedSites, job.context);
+  if (target.ok === false) return failJob('The website draft changed after generation was requested. Refresh before trying again. No credits were charged.', 409);
+  const reusable = target.website;
   const completedCount = (ownedSites || []).filter((site) => !isUntouchedProvisionedWebsite(site)).length;
   const plan = access.plan || 'starter';
   const limit = Object.hasOwn(PLAN_SITE_LIMITS, plan) ? PLAN_SITE_LIMITS[plan] : 1;

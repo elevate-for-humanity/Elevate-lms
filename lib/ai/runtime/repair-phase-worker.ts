@@ -1,5 +1,5 @@
 import { requireAdminClient } from '@/lib/supabase/admin';
-import { completeParisInProcessRun, prepareParisRepair, publishParisRepair, validateParisRepairInProcess } from './code-repair';
+import { completeParisInProcessRun, prepareParisRepair, publishParisRepair, readParisCrewConvergence, recordParisCrewConvergence, validateParisRepairInProcess } from './code-repair';
 import {
   REPAIR_PHASE_LEASE_MS,
   REPAIR_PHASE_MAX_ATTEMPTS,
@@ -479,6 +479,19 @@ export async function driveParisRepairExecution({
       .select('status').eq('id', repairId).maybeSingle();
     if (phase === 'prepare' && outcome?.status === 'completed') {
       if (row?.status !== 'validating') return { status: 'prepare-completed', rowStatus: row?.status ?? null, steps };
+      // Convergence checkpoint (owner unification ruling, Dec 26,
+      // 2026): the crew's pieces were divided up front and worked
+      // concurrently; the verdict path opens only when every piece
+      // has landed in its own lane's records. A piece still working
+      // is a wait, a piece that ended blocked or failed is a named
+      // stop — neither is silently skipped.
+      const convergence = await readParisCrewConvergence(client, repairId);
+      steps.push({ crew: convergence.pieces.map((p: any) => ({ lane: p.lane, status: p.status })) });
+      if (!convergence.landed) {
+        const stuck = convergence.pieces.filter((p: any) => ['failed', 'blocked', 'cancelled', 'missing'].includes(p.status));
+        return { status: stuck.length ? 'crew-blocked' : 'crew-pending', crew: convergence, steps };
+      }
+      await recordParisCrewConvergence(repairId, runId);
       const validation = await validateParisRepairInProcess(repairId, runId);
       steps.push({ validation: validation.status, ciRunId: validation.ciRunId ?? null });
       if (validation.status === 'pending') return { status: 'validation-pending', steps };

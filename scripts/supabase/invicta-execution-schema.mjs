@@ -61,6 +61,17 @@ export const invictaExecutionPrerequisitesQuery = `select ${roles} and ${canonic
   and ${columnsCheck([...common,...billing,...safety])}
   and ${writes(['studio_run_events','user_app_credit_ledger','account_deletion_requests','support_tickets'],['studio_runs','studio_run_steps','user_app_credit_wallets'])}
   and to_regclass('auth.users') is not null as invicta_execution_prerequisites_ready`;
+// The original inspection RPCs remain the required contract until the
+// separately reviewed lease-reclaim migration has an actual history receipt.
+// Reject a mixed or unrecorded successor rather than treating it as installed.
+const inspectionPredecessor = functionCheck([
+ ['public.admit_invicta_workspace_inspection_v1(uuid,uuid,integer)','a1cdaa5bb0a7699356adaf8a4d6ec8dd9c8355c9acf8451587c400ce4f19b4dd'],
+ ['public.claim_invicta_workspace_inspection_v1(uuid)','57ab8f663f0ab224c9734e8b8ae74423ccfe05db858ea069b85c6b8b40050b07'],
+ ['public.finish_invicta_workspace_inspection_v1(uuid,uuid,jsonb,text)','b3013b603e587039904406e47231257e31be379c26e51df11fdc529e440cdfa0'],
+]);
+export const invictaInspectionPredecessorQuery = `select ${inspectionPredecessor}
+  and to_regprocedure('public.heartbeat_invicta_workspace_inspection_v1(uuid,uuid)') is null
+  as invicta_inspection_predecessor_ready`;
 const inspection = functionCheck([
  ['public.admit_invicta_workspace_inspection_v1(uuid,uuid,integer)','a1cdaa5bb0a7699356adaf8a4d6ec8dd9c8355c9acf8451587c400ce4f19b4dd'],
  // Claim/finish bodies replaced by migration 20261225233000 (the

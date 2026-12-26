@@ -1,0 +1,50 @@
+name: Auto Release Director
+# The standing backstop for the Dec 24 automation regime (built Dec 26, 2026):
+# code that lands on main goes live on its own. The CI-completion handoff in
+# release-approved-google-web.yml fires the release controller once, at the
+# moment a commit's CI completes; it has no memory. A lost handoff, a
+# controller whose deploy phase fails, or a tip whose CI is starved behind
+# other work otherwise leaves production behind the tip until a lane drives
+# a release by hand. This director re-reads the ground truth on every pass —
+# live /api/version on Marketing and Admin against the current main tip —
+# and dispatches the SAME release controller when a release is owed. It
+# weakens no gate: the hold variable still stops everything, and
+# schema-admission (exact-main revision, coalescing, the durable release
+# lock) still authorizes every dispatch.
+on:
+  workflow_run:
+    workflows: [CI, "Release approved Google web repairs"]
+    types: [completed]
+    branches: [main]
+  # Backstop cadence matches the standing-poller floor (AGENTS.md: >=10 min).
+  # The event triggers above are the primary path; the schedule exists so a
+  # dropped event can never strand the train.
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: auto-release-director
+  cancel-in-progress: false
+  queue: single
+jobs:
+  direct:
+    # workflow_run is privileged: the script re-reads live state from trusted
+    # main only, so a stale or foreign event can only ever produce the same
+    # verdict a scheduled pass would.
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: '22' }
+      - run: node --test scripts/gcp/release-director.test.mjs
+      - name: Direct the release train at the current main tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
+        run: node scripts/gcp/release-director.mjs --direct

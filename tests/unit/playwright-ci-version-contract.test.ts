@@ -28,7 +28,8 @@ it('keeps browser CI images aligned with the locked test driver and executes eve
 
 it('pins production QA listeners to the local browser origin rather than the container hostname', () => {
   const source = readFileSync('playwright.config.ts', 'utf8');
-  expect(source).toContain("...(PRODUCTION_SERVE ? { NODE_ENV: 'production', HOSTNAME: '127.0.0.1' } : {})");
+  expect(source).toContain("HOSTNAME: '127.0.0.1'");
+  expect(source).toContain("stdout: 'pipe'");
   expect(source).toContain('start --hostname 127.0.0.1 --port ${E2E_APPS[app].port}');
   expect(source).toContain('usesLocalDevServer(app) && requested.has(app)');
   expect(source).toContain('timeout: 300_000');

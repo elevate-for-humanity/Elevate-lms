@@ -282,8 +282,9 @@ const webServer: PlaywrightTestConfig['webServer'] = apps
       // Docker exports HOSTNAME as its container hostname. The production
       // wrappers otherwise bind to that non-loopback address while Playwright
       // polls localhost. Pin the local QA listener; never alter deployed hosts.
-      ...(PRODUCTION_SERVE ? { NODE_ENV: 'production', HOSTNAME: '127.0.0.1' } : {}),
+      ...(PRODUCTION_SERVE ? { NODE_ENV: 'production' } : {}),
       PORT: String(E2E_APPS[app].port),
+      HOSTNAME: '127.0.0.1',
       NODE_OPTIONS: `--max-old-space-size=${DEV_SERVER_HEAP_MB[app]}`,
       // timedFetch (lib/supabase/timed-fetch.ts) defaults are production
       // request-time budgets: a 2.5s hard abort per Data API read and a
@@ -305,7 +306,8 @@ const webServer: PlaywrightTestConfig['webServer'] = apps
     },
     reuseExistingServer: !process.env.CI,
     timeout: 300_000,
-    stdout: 'ignore',
+    // Retain startup/address evidence if a server fails its bounded probe.
+    stdout: 'pipe',
     stderr: 'pipe',
   }));
 

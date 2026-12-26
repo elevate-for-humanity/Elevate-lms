@@ -55,7 +55,7 @@ const productionCatalog=[
  extRow('70fcfe50-4031-4edf-ba57-4835fb9f530d','020c2916-b8c1-4496-8c41-869d8219bf83',false,'Elevate for Humanity','https://lms.elevateforhumanity.org/lms/courses/fd4cca2d-4b25-4be5-a4e4-19fcec3349c0','Elevate UX Design Foundations',29900),
  {id:'existing',partner_name:'Cisco'},
 ];
-function setup({invictaPrereqs=true,invictaReadback=[true,true,true],catalog=productionCatalog,policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,cnaCdlWiring=true,qaGuard=true,terminalClaim=true,terminalAfter=true,recovery=true,recoveryPrerequisites=true,orientationPrerequisites=true,workbook=true,hvacInstructor=true,hvacPublication=true,hvacWritten=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
+function setup({invictaPrereqs=true,invictaReadback=[true,true,true],invictaPredecessor=invictaReadback[0],catalog=productionCatalog,policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,cnaCdlWiring=true,qaGuard=true,terminalClaim=true,terminalAfter=true,recovery=true,recoveryPrerequisites=true,orientationPrerequisites=true,workbook=true,hvacInstructor=true,hvacPublication=true,hvacWritten=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
  const commands=[];const phases=[];const dryBatches=[];const applyBatches=[];const installed=[];let historyReads=0;let policyReads=0;let temporary;
  const history=()=>[...initial,...installed].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
@@ -93,8 +93,17 @@ function setup({invictaPrereqs=true,invictaReadback=[true,true,true],catalog=pro
    return Response.json([{paris_schema_state:(phase==='checkpoint'?parisAfter:parisBefore)??paris}]);
   }
   if(query.includes('as invicta_execution_prerequisites_ready'))return Response.json([{invicta_execution_prerequisites_ready:invictaPrereqs}]);
+  if(query.includes('as invicta_inspection_predecessor_ready')){
+   assert.equal(history().some(item=>item.version==='20261225233000'),false);
+   assert.match(query,/57ab8f663f0ab224c9734e8b8ae74423ccfe05db858ea069b85c6b8b40050b07/);
+   assert.match(query,/heartbeat_invicta_workspace_inspection_v1\(uuid,uuid\)'\) is null/);
+   return Response.json([{invicta_inspection_predecessor_ready:invictaPredecessor}]);
+  }
   for(const [i,key] of ['invicta_inspection_ready','invicta_candidate_ready','invicta_play_requests_ready'].entries()) {
-    if(query.includes('as '+key))return Response.json([{[key]:invictaReadback[i]}]);
+    if(query.includes('as '+key)){
+      if(i===0){assert.equal(history().some(item=>item.version==='20261225233000'),true);assert.match(query,/d7b67221b8d0430a1dabdb55c1af7a4c936b868bc5ae592951a0e3fcd54b02a1/);}
+      return Response.json([{[key]:invictaReadback[i]}]);
+    }
   }
   if(query.includes('as qa_submission_guard_ready'))return Response.json([{qa_submission_guard_ready:qaGuard}]);
   if(query.includes('as cna_cdl_wiring_ready'))return Response.json([{cna_cdl_wiring_ready:cnaCdlWiring}]);
@@ -274,9 +283,9 @@ test('official fetch retains history including legacy long versions and applies 
  const s=setup();const result=await s.run();assert.equal(result.baselineVerified,true);
  assert.equal(result.schemaVerified,false);assert.deepEqual(result.deferredMigrations,['20261207070400']);
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
- assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,41);
- assert.deepEqual(s.applyBatches.slice(-38),[
-  ['20261206010000','20261213120000','20261214014700','20261214051500','20261214051600','20261214122000','20261214122208','20261220130000','20261220130400','20261220150000','20261223080000','20261223120000','20261224110000','20261224113000','20261224140000','20261224150000','20261224160000','20261224170000','20261225210000','20261225223000','20261225224000','20261225230000','20261225233000','20261226001729'],
+ assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,42);
+ assert.deepEqual(s.applyBatches.slice(-39),[
+  ['20261206010000','20261213120000','20261214014700','20261214051500','20261214051600','20261214122000','20261214122208','20261220130000','20261220130400','20261220150000','20261223080000','20261223120000','20261224110000','20261224113000','20261224140000','20261224150000','20261224160000','20261224170000','20261225210000','20261225223000','20261225224000','20261225230000','20261226001729','20261226021000'],
   ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213090000','20261213093000','20261213094500','20261213113053','20261213115438','20261213125957','20261215030000'],
   ['20261207070359'],
   ['20261207100023'],
@@ -312,6 +321,7 @@ test('official fetch retains history including legacy long versions and applies 
   ['20261216010500'],
   ['20261216010600'],
   ...invictaExecutionMigrations.map(item=>[item.version]),
+  ['20261225233000'],
  ]);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'));
  assert.ok(s.commands.some(args=>args[0]==='db'&&args.includes('--include-all')));
@@ -534,7 +544,7 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  const initial=[...parisBaseline,{version:'20260526000001',name:'legacy_prefix_version'},{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
  const s=setup({initial,strictOrder:true});
  const result=await s.run();assert.equal(result.baselineVerified,true);
- const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,82);
+ const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,84);
  assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
  // 56 -> 70 include-all pushes after the Dec 24, 2026 registration of the
  // Dec 20 batch (20261220130000/130400/150000): the new highest versions make
@@ -546,7 +556,7 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  // same first batch too, so the total is unchanged again — but once it is in
  // history it sits above the three Invicta versions, so their three phase
  // pushes (dry-run + apply each) reconcile via --include-all: 70 -> 76.
- assert.equal(pushes.filter(args=>args.includes('--include-all')).length,76);
+ assert.equal(pushes.filter(args=>args.includes('--include-all')).length,78);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
  assert.ok(s.commands.every(args=>!args.includes('repair')&&!args.includes('--include-seed')&&!args.includes('--include-roles')));
@@ -773,10 +783,11 @@ test('missing course equivalence blocks all production migrations before the fir
 
 test('Invicta applies the exact three independently verified migration phases and never stages ahead of failed readback',async()=>{
  const versions=invictaExecutionMigrations.map(item=>item.version);
- const initial=canonical.filter(item=>!versions.includes(item.version));
+ const upgrade='20261225233000';
+ const initial=canonical.filter(item=>!versions.includes(item.version)&&item.version!==upgrade);
  const good=setup({initial});
  await good.run();
- assert.deepEqual(good.applyBatches,versions.map(v=>[v]));
+ assert.deepEqual(good.applyBatches,[...versions.map(v=>[v]),[upgrade]]);
  const broken=setup({initial,invictaReadback:[false,true,true]});
  await assert.rejects(broken.run(),/INVICTA_READBACK_FAILED/);
  assert.deepEqual(broken.applyBatches,[[versions[0]]]);
@@ -786,4 +797,24 @@ test('Invicta applies the exact three independently verified migration phases an
  const installed=setup({initial:canonical,invictaReadback:[true,false,true]});
  await assert.rejects(installed.run(),/INVICTA_READBACK_FAILED/);
  assert.deepEqual(installed.commands,[]);
+});
+
+test('Invicta inspection upgrade verifies the exact predecessor before its write and successor after its receipt',async()=>{
+ const upgrade='20261225233000';
+ const initial=canonical.filter(item=>item.version!==upgrade);
+ const good=setup({initial});
+ await good.run();
+ assert.deepEqual(good.applyBatches,[[upgrade]]);
+ const oldDrift=setup({initial,invictaPredecessor:false});
+ await assert.rejects(oldDrift.run(),/INVICTA_READBACK_FAILED/);
+ assert.deepEqual(oldDrift.applyBatches,[]);
+ const newDrift=setup({initial,invictaPredecessor:true,invictaReadback:[false,true,true]});
+ await assert.rejects(newDrift.run(),/INVICTA_READBACK_FAILED/);
+ assert.deepEqual(newDrift.applyBatches,[[upgrade]]);
+ const installed=setup({initial:canonical,invictaPredecessor:false});
+ await installed.run();
+ assert.deepEqual(installed.applyBatches,[]);
+ const badHistory=setup({initial:canonical.filter(item=>item.version!==invictaExecutionMigrations[0].version)});
+ await assert.rejects(badHistory.run(),/INVICTA_HISTORY_INVALID/);
+ assert.deepEqual(badHistory.applyBatches,[]);
 });

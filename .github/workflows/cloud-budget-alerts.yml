@@ -1,6 +1,8 @@
 name: Cloud spending warnings
 # Self-healing (Dec 24, 2026): when the poll finds the budget subscription
 # missing or inaccessible, it dispatches the configure leg — which
+# The cron route validates the least-privilege subscriber grant with pull,
+# because subscriptions.get is intentionally outside that role.
 # re-provisions the topic, subscription and budget under the dedicated
 # budget identity — waits for it, and retries the poll once. A healed run
 # records the event in its step summary instead of paging a human.

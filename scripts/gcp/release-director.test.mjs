@@ -9,7 +9,7 @@ const env = { GH_TOKEN: 'scoped-director-token', GOOGLE_RELEASE_HOLD: 'false' };
 const now = new Date('2026-12-26T06:00:00Z').getTime();
 const minutesAgo = m => new Date(now - m * 60000).toISOString();
 
-function directorSetup({ marketing = tip, admin = tip, controllerRuns = [], ciRuns = [], versionDown = false } = {}) {
+function directorSetup({ marketing = tip, admin = tip, controllerRuns = [], ciRuns = [], versionDown = false, jobsByRun = {} } = {}) {
   const calls = [];
   const request = async (url, init = {}) => {
     const parsed = new URL(url);
@@ -23,6 +23,10 @@ function directorSetup({ marketing = tip, admin = tip, controllerRuns = [], ciRu
     const path = parsed.pathname;
     if (path.endsWith('git/ref/heads/main')) return Response.json({ object: { sha: tip } });
     if (path.endsWith('/dispatches')) return new Response(null, { status: 204 });
+    if (path.includes('/actions/runs/') && path.endsWith('/jobs')) {
+      const runId = Number(path.split('/').at(-2));
+      return Response.json({ jobs: jobsByRun[runId] ?? [] });
+    }
     if (path.includes('/actions/workflows/')) {
       const workflow = path.split('/').at(-2);
       const runs = workflow === 'ci.yml' ? ciRuns : controllerRuns;
@@ -106,6 +110,16 @@ test('a controller that has stopped updating is named stalled, never deferred to
   const result = await directRelease({ env, request: s.request, now });
   assert.equal(result.status, 'controller_stalled');
   assert.equal(result.controllerRunId, 18);
+  assert.equal(dispatchPosts(s.calls).length, 0);
+});
+
+test('recent job activity rescues a controller whose run timestamp is frozen', async () => {
+  const s = directorSetup({ marketing: older, admin: older,
+    controllerRuns: [{ id: 19, event: 'workflow_dispatch', head_sha: older, status: 'pending', conclusion: null, updated_at: minutesAgo(150) }],
+    jobsByRun: { 19: [{ id: 90, status: 'in_progress', started_at: minutesAgo(4), completed_at: null }] } });
+  const result = await directRelease({ env, request: s.request, now });
+  assert.equal(result.status, 'controller_busy');
+  assert.equal(result.controllerRunId, 19);
   assert.equal(dispatchPosts(s.calls).length, 0);
 });
 

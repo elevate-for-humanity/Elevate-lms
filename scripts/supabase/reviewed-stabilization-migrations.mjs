@@ -14,7 +14,7 @@ import { icbpEmptyMediaMigration, icbpEmptyMediaSchemaQuery } from './icbp-empty
 import { studioReviewMigrations, studioReviewPolicy, studioReviewSchemaQuery, requireStudioReviewSchema } from './studio-team-review-schema.mjs';
 import { parisMigrations, parisReviewedMigrations, parisCheckpointMigration, parisMergeFenceMigration, parisMergeFenceSchemaQuery, parisSchemaQuery, parisCheckpointSchemaQuery, requireParisSchema, parisPolicyQuery, requireParisPolicyBaseline } from './paris-schema-gate.mjs';
 
-import { invictaExecutionMigrations, invictaExecutionPrerequisitesQuery, invictaExecutionReadbackQueries, invictaExecutionReadbackKeys } from './invicta-execution-schema.mjs';
+import { invictaExecutionMigrations, invictaExecutionPrerequisitesQuery, invictaExecutionReadbackQueries, invictaExecutionReadbackKeys, invictaInspectionPredecessorQuery } from './invicta-execution-schema.mjs';
 
 const repository = 'elevate-for-humanity/Elevate-lms';
 export const productionProject = 'cuxzzpsyufcewtmicszk';
@@ -1151,9 +1151,20 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const verifySubscriptionsCleaning = () => verifyFoldMigration(subscriptionsCleaningQuery,'subscriptions_cleaning_ready','REVIEWED_MIGRATION_SUBSCRIPTIONS_CLEANING_READBACK_FAILED');
   const verifyTaxWorkspace = () => verifyFoldMigration(taxWorkspaceQuery,'tax_workspace_ready','REVIEWED_MIGRATION_TAX_WORKSPACE_READBACK_FAILED');
   const invictaPending = invictaExecutionMigrations.map(m=>pending.filter(item=>item.version===m.version));
+  const invictaInspectionUpgradeVersion = invictaInspectionLeaseReclaimMigrations[0].version;
+  const invictaInspectionUpgradePending = pending.filter(item=>item.version===invictaInspectionUpgradeVersion);
+  const inspectionUpgradeInstalled = () => history.some(row=>row.version===invictaInspectionUpgradeVersion);
+  if (inspectionUpgradeInstalled() && invictaPending.some(batch=>batch.length)) {
+    throw Error('REVIEWED_MIGRATION_INVICTA_HISTORY_INVALID');
+  }
   const verifyInvictaPrerequisites = () => verifyFoldMigration(invictaExecutionPrerequisitesQuery,'invicta_execution_prerequisites_ready','REVIEWED_MIGRATION_INVICTA_PREREQUISITES_FAILED');
-  const verifyInvicta = i => verifyFoldMigration(invictaExecutionReadbackQueries[i],invictaExecutionReadbackKeys[i],'REVIEWED_MIGRATION_INVICTA_READBACK_FAILED');
-  const afterMergeFence = pending.filter(item=>!invictaExecutionMigrations.some(m=>m.version===item.version)&&!foldMigrations.some(m=>m.version===item.version)&&item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==applicationSnagsMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version!==capstoneRecoveryMigration.version&&item.version!==icbpEmptyMediaMigration.version&&item.version!==documentPolicyMigration.version&&item.version!==holderProgramCourseReadMigration.version&&item.version!==cnaCdlWiringMigration.version&&item.version!==executionMigration.version&&item.version>mergeFenceVersion);
+  // Use the ledger observed at each phase, including the verified receipt
+  // appended by runPhase. A pending successor must not invalidate the exact
+  // installed predecessor, and a recorded successor may never use it.
+  const verifyInvicta = i => i===0 && !inspectionUpgradeInstalled()
+    ? verifyFoldMigration(invictaInspectionPredecessorQuery,'invicta_inspection_predecessor_ready','REVIEWED_MIGRATION_INVICTA_READBACK_FAILED')
+    : verifyFoldMigration(invictaExecutionReadbackQueries[i],invictaExecutionReadbackKeys[i],'REVIEWED_MIGRATION_INVICTA_READBACK_FAILED');
+  const afterMergeFence = pending.filter(item=>item.version!==invictaInspectionUpgradeVersion&&!invictaExecutionMigrations.some(m=>m.version===item.version)&&!foldMigrations.some(m=>m.version===item.version)&&item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==applicationSnagsMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version!==capstoneRecoveryMigration.version&&item.version!==icbpEmptyMediaMigration.version&&item.version!==documentPolicyMigration.version&&item.version!==holderProgramCourseReadMigration.version&&item.version!==cnaCdlWiringMigration.version&&item.version!==executionMigration.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -1430,6 +1441,12 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       ...invictaPending.map((batch,i)=>[batch,{before:parisMergeFenceSchemaQuery,
         quiescence:async()=>{await verifyInvictaPrerequisites();for(let j=0;j<i;j++) await verifyInvicta(j);},
         verifyApplied:()=>verifyInvicta(i)}]),
+      // A fresh database must install the three base Invicta contracts first.
+      // On an existing database prove the original inspection body immediately
+      // before the write and the exact upgraded body/heartbeat after receipt.
+      [invictaInspectionUpgradePending,{before:parisMergeFenceSchemaQuery,
+        quiescence:async()=>{await verifyInvictaPrerequisites();await verifyInvicta(0);},
+        verifyApplied:()=>verifyInvicta(0)}],
     ];
     markReviewedStage('migration_phases');
     for (const [batch,checks] of phases) {

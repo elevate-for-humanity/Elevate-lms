@@ -1,5 +1,5 @@
 import { requireAdminClient } from '@/lib/supabase/admin';
-import { prepareParisRepair, publishParisRepair } from './code-repair';
+import { completeParisInProcessRun, prepareParisRepair, publishParisRepair, validateParisRepairInProcess } from './code-repair';
 import {
   REPAIR_PHASE_LEASE_MS,
   REPAIR_PHASE_MAX_ATTEMPTS,
@@ -430,4 +430,73 @@ export async function runParisRepairPhaseJob({
   } finally {
     clearInterval(heartbeat);
   }
+}
+
+/**
+ * Drive one in-process repair end to end inside this service (owner
+ * order, Dec 26, 2026): claim its durable phase jobs one turn at a
+ * time, and when prepare completes, run the platform's independent
+ * validation and then the publish phase — all under the repair's
+ * platform-issued run identity, with no GitHub workflow dispatch and
+ * no runner between claim and execution. The drive is bounded by a
+ * time budget and is fully resumable: every turn is checkpointed on
+ * the repair row and in the phase queue, so the next drive (a later
+ * tick, or a restarted service) continues exactly where this one
+ * stopped. Returns the last observed state; the repair row and the
+ * phase jobs are the durable evidence.
+ */
+export async function driveParisRepairExecution({
+  repairId,
+  runId,
+  budgetMs = 120000,
+  db,
+}: {
+  repairId: string;
+  runId: number;
+  budgetMs?: number;
+  db?: Db;
+}): Promise<any> {
+  const client = db ?? await requireAdminClient();
+  const started = Date.now();
+  const steps: any[] = [];
+  let phase: RepairPhase = 'prepare';
+  for (let iteration = 0; iteration < 80; iteration++) {
+    if (Date.now() - started > budgetMs) return { status: 'budget-exhausted', phase, steps };
+    const outcome = await runParisRepairPhaseJob({
+      workerId: `inprocess:${runId}:${Date.now()}`,
+      now: Date.now(),
+      leaseMs: REPAIR_PHASE_LEASE_MS,
+      repairId,
+      runId,
+      db: client,
+    });
+    steps.push({ phase, claimed: outcome?.claimed ?? false, status: outcome?.status ?? null, turn: outcome?.turn ?? null, errorCode: outcome?.errorCode ?? null });
+    if (outcome?.status === 'dead_letter' || outcome?.status === 'failed') {
+      await completeParisInProcessRun(runId, 'failed').catch(() => null);
+      return { status: outcome.status, phase, steps };
+    }
+    const { data: row } = await client.from('paris_code_repairs')
+      .select('status').eq('id', repairId).maybeSingle();
+    if (phase === 'prepare' && outcome?.status === 'completed') {
+      if (row?.status !== 'validating') return { status: 'prepare-completed', rowStatus: row?.status ?? null, steps };
+      const validation = await validateParisRepairInProcess(repairId, runId);
+      steps.push({ validation: validation.status, ciRunId: validation.ciRunId ?? null });
+      if (validation.status === 'pending') return { status: 'validation-pending', steps };
+      if (validation.status === 'failed') return { status: 'validation-failed', steps };
+      await enqueueParisRepairPhase({ repairId, phase: 'publish', runId, db: client });
+      phase = 'publish';
+      continue;
+    }
+    if (phase === 'publish' && outcome?.status === 'completed') {
+      await completeParisInProcessRun(runId, 'completed').catch(() => null);
+      return { status: 'published', steps };
+    }
+    if (!outcome?.claimed) {
+      const job = await getParisRepairPhaseJob({ repairId, phase, runId, db: client });
+      if (!job) return { status: 'no-phase-job', phase, steps };
+      if (job.status === 'completed') continue;
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+    }
+  }
+  return { status: 'iteration-budget-exhausted', phase, steps };
 }

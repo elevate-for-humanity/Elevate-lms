@@ -4,9 +4,9 @@ import {getGitHubAppToken} from '@/lib/devstudio/github-app-token';
 import {probeOpenHandsReadiness} from '@/lib/devstudio/paris-openhands-readiness';
 import {readParisRepairWorker,authorizeParisWorkflow,authorizeParisDeploymentAppDiagnostic,readParisProtectedMergeWorkflow} from '@/lib/paris-workflow-identity';
 import {NextRequest,NextResponse} from 'next/server';
-import {reportParisRepairFailure,tickParisCodeRepairs,reportParisDispatchFailure,diagnoseParisGitHubCredential,recordParisMergeResult,authorizeParisProtectedMerge} from '@/lib/ai/runtime/code-repair';
+import {reportParisRepairFailure,tickParisCodeRepairs,reportParisDispatchFailure,diagnoseParisGitHubCredential,recordParisMergeResult,authorizeParisProtectedMerge,findActiveParisInProcessRepair} from '@/lib/ai/runtime/code-repair';
 import {REPAIR_PHASE_LEASE_MS,repairDispatchRefusal} from '@/lib/ai/runtime/repair-phase-queue.mjs';
-import {enqueueParisRepairPhase,getParisRepairDispatchState,getParisRepairPhaseJob,runParisRepairPhaseJob} from '@/lib/ai/runtime/repair-phase-worker';
+import {driveParisRepairExecution,enqueueParisRepairPhase,getParisRepairDispatchState,getParisRepairPhaseJob,runParisRepairPhaseJob} from '@/lib/ai/runtime/repair-phase-worker';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export const maxDuration=300;
@@ -54,16 +54,34 @@ export async function POST(request:NextRequest){
   }
   if(body.phase==='tick'){
    const token=request.headers.get('x-paris-github-token');
-   const tick=async()=>{
+   const runTick=async()=>{
     const result=await tickParisCodeRepairs({workflowOwnedDispatch:true});
     const repairPhase=await runParisRepairPhaseJob({
      workerId:`tick:${Date.now()}`,
      now:Date.now(),
      leaseMs:REPAIR_PHASE_LEASE_MS,
     });
-    return NextResponse.json({...result,repairPhase});
+    return {result,repairPhase};
    };
-   return token?await withWorkflowGitHubToken(token,tick):await tick();
+   const {result,repairPhase}=token?await withWorkflowGitHubToken(token,runTick):await runTick();
+   // In-process execution (owner order, Dec 26, 2026): PARIS is the
+   // worker. When the tick claimed a priority repair into a platform
+   // in-process run — or one is still active from an earlier tick —
+   // drive it here, inside this service, deliberately OUTSIDE the
+   // workflow token context above so every GitHub call the engine
+   // makes runs on the PARIS GitHub App credential. No workflow
+   // dispatch, no runner: claim to execution stays in-platform, and
+   // the drive resumes from the durable checkpoints on later ticks.
+   let inProcess=null;
+   try{
+    const active=(result as any)?.inProcess
+     ? {repairId:(result as any).repairId,runId:(result as any).runId}
+     : await findActiveParisInProcessRepair();
+    if(active)inProcess=await driveParisRepairExecution({repairId:active.repairId,runId:active.runId,budgetMs:120000});
+   }catch(error){
+    inProcess={status:'drive-error',errorCode:String((error as Error)?.message??'DRIVE_FAILED').slice(0,160)};
+   }
+   return NextResponse.json({...result,repairPhase,inProcess});
   }
   if(body.phase==='work'){
    const token=request.headers.get('x-paris-github-token');

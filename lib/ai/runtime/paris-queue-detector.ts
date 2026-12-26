@@ -1,5 +1,5 @@
 import {requireAdminClient} from '@/lib/supabase/admin';
-import {tickParisCodeRepairs,findActiveParisInProcessRepairs} from './code-repair';
+import {tickParisCodeRepairs,findActiveParisInProcessRepairs,enqueueParisRepair} from './code-repair';
 import {driveParisRepairExecution,runParisRepairPhaseJob} from './repair-phase-worker';
 import {REPAIR_PHASE_LEASE_MS} from './repair-phase-queue.mjs';
 
@@ -69,12 +69,32 @@ export async function runParisQueueDetector(now = Date.now()) {
   if (!error) reconciledRuns.push({runId: Number(run.run_id), to: 'failed', reason});
  }
 
- const detected = graceExpired || tickStale || reconciledRuns.length > 0;
+ // Fresh generations for old-machinery failures (owner directive,
+ // Dec 26, 2026): a row that terminally failed ONLY because the old
+ // dispatch/budget machinery killed it (PARIS_REPAIR_ATTEMPT_BUDGET_
+ // EXHAUSTED — the attempt ceiling, now removed) gets a fresh
+ // generation under the new handoff as the drain proceeds. Genuine
+ // code failures keep their recorded reason and are never
+ // regenerated. Bounded per pass; enqueueParisRepair itself dedupes
+ // against any live generation, and the generation-scoped fingerprint
+ // it mints makes a second regeneration of the same row a no-op
+ // receipt for the existing generation.
+ const regenerated: Array<{fromRepairId: string; generationId: string; fingerprint: string}> = [];
+ const {data: budgetFailed} = await db.from('paris_code_repairs')
+  .select('id,actor_id,goal,fingerprint,priority,created_at')
+  .eq('status', 'failed').eq('error_code', 'PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED')
+  .order('priority', {ascending: false}).order('created_at', {ascending: true}).limit(2);
+ for (const row of (budgetFailed ?? []) as any[]) {
+  if (!row.fingerprint || !row.actor_id || !row.goal) continue;
+  const gen = await enqueueParisRepair({actorId: row.actor_id, goal: row.goal, fingerprint: row.fingerprint});
+  if (gen?.id && gen.id !== row.id) regenerated.push({fromRepairId: row.id, generationId: gen.id, fingerprint: row.fingerprint});
+ }
+ const detected = graceExpired || tickStale || reconciledRuns.length > 0 || regenerated.length > 0;
  let action = 'observed';
  let tickResult: any = null;
  let phaseWork: any[] = [];
  let drives: any[] = [];
- if (graceExpired || tickStale) {
+ if (graceExpired || tickStale || regenerated.length > 0) {
   action = 'fired-claim-and-work';
   tickResult = await tickParisCodeRepairs({platformOwned: true});
   // Standing worker: take phase leases and advance work, then drive
@@ -98,7 +118,7 @@ export async function runParisQueueDetector(now = Date.now()) {
   .select('run_id,repair_id,status,created_at').gte('created_at', startedAt)
   .order('created_at', {ascending: true});
  const result = {
-  detected, action, queuedBefore, queuedAfter: queuedAfter ?? null,
+  detected, action, queuedBefore, queuedAfter: queuedAfter ?? null, regenerated,
   oldestQueuedAt, lastTickAt, tickAgeMs, reconciledRuns,
   claimedRuns: (runsAfter ?? []).map((r: any) => ({runId: Number(r.run_id), repairId: r.repair_id, status: r.status})),
   tick: tickResult ? {enabled: (tickResult as any).enabled ?? null, inProcess: (tickResult as any).inProcess ?? null} : null,

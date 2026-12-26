@@ -17,6 +17,7 @@ const GROUPS = [
   { title: 'About Elevate', links: [[ROUTES.about, 'About Us'], ['/about/elizabeth-greene', 'Our Founder'], ['/about/team', 'Team & Staff'], ['/partners', 'Partnerships'], ['/resources', 'Resources']] },
   { title: 'Apprenticeships', links: [[ROUTES.apprenticeships, 'All Apprenticeships'], [ROUTES.programsBarber, 'Barber'], [ROUTES.programsCosmetology, 'Cosmetology'], [ROUTES.programsEsthetician, 'Esthetics'], [ROUTES.programsNailTech, 'Nail Technician']] },
   { title: 'Funding', links: [[ROUTES.funding, 'All Funding Options'], [ROUTES.fundingWIOA, 'WIOA / WorkOne'], ['/funding/wrg', 'Workforce Ready Grant'], [ROUTES.fundingJobReadyIndy, 'Job Ready Indy'], [ROUTES.scholarships, 'Scholarships'], [ROUTES.eligibility, 'Check Eligibility']] },
+  { title: 'Platform', links: [['/platform', 'Platform & Licensing'], ['/apps/invicta', 'Invicta — Autonomous Coding Studio'], ['/online-apps', 'Online Apps & Portals']] },
 ] as const;
 
 const legalLinkClass = 'inline-flex min-h-11 items-center hover:text-slate-950 hover:underline';
@@ -29,7 +30,7 @@ export function SiteFooter() {
     <footer data-public-footer className="border-t border-slate-200 bg-slate-50 text-slate-950">
       <div className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
         {fundingNotice && <p className="mb-7 max-w-4xl text-sm leading-6 text-slate-700"><strong className="text-slate-950">Funding notice:</strong> {fundingNotice}</p>}
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-5 lg:gap-7">
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-6 lg:gap-7">
           <div>
             <p className="text-lg font-bold text-slate-950">{siteConfig.name}</p>
             <p className="mt-2 text-base leading-6 text-slate-700">{siteConfig.description}</p>

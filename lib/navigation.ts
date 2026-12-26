@@ -45,6 +45,7 @@ export const NAV_ITEMS: NavItem[] = [
     { name: 'Employer Directory', href: '/employers/directory' },
     { name: 'Workforce Agencies', href: ROUTES.forAgencies },
     { name: 'Platform & Licensing', href: '/platform' },
+    { name: 'Invicta — Autonomous Coding Studio', href: '/apps/invicta' },
   ] },
   { id: 'resources', name: 'Resources', href: '/resources', subItems: [
     { name: 'Student & Community Resources', href: '/resources' },

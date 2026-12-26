@@ -63,8 +63,14 @@ export const invictaExecutionPrerequisitesQuery = `select ${roles} and ${canonic
   and to_regclass('auth.users') is not null as invicta_execution_prerequisites_ready`;
 const inspection = functionCheck([
  ['public.admit_invicta_workspace_inspection_v1(uuid,uuid,integer)','a1cdaa5bb0a7699356adaf8a4d6ec8dd9c8355c9acf8451587c400ce4f19b4dd'],
- ['public.claim_invicta_workspace_inspection_v1(uuid)','57ab8f663f0ab224c9734e8b8ae74423ccfe05db858ea069b85c6b8b40050b07'],
- ['public.finish_invicta_workspace_inspection_v1(uuid,uuid,jsonb,text)','b3013b603e587039904406e47231257e31be379c26e51df11fdc529e440cdfa0'],
+ // Claim/finish bodies replaced by migration 20261225233000 (the
+ // inspection lease cure: expired-claim recording on re-claim, the
+ // late-settle refusal recorded on the run, and the heartbeat RPC
+ // below). Digests are the sha256 of the new prosrc bodies, verified
+ // against a rolled-back rehearsal of the migration before landing.
+ ['public.claim_invicta_workspace_inspection_v1(uuid)','d7b67221b8d0430a1dabdb55c1af7a4c936b868bc5ae592951a0e3fcd54b02a1'],
+ ['public.finish_invicta_workspace_inspection_v1(uuid,uuid,jsonb,text)','ab50e78e0bfae574791495654d6c4ce6e07b8f10cbfd493d0cba31ece84512fc'],
+ ['public.heartbeat_invicta_workspace_inspection_v1(uuid,uuid)','591b75d235b8e645d3f5002a46d2959800c5aa279bda2dd9d6ccae06790070d9'],
 ]);
 const candidate = functionCheck([
  ['public.admit_invicta_candidate_v1(uuid,uuid,text,text,text,text,text)','0b6103b0e0f547d3717c48acf6da1125560c29b3854a3eb8cba71dcba1313a05'],

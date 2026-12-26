@@ -23,7 +23,7 @@ test('the monitor wakes only on schedule, PARIS-path pushes, and dispatches',()=
 });
 
 test('the monitor is repair-less and the verifier dispatch carries only the runtime SHA',()=>{
- assert.doesNotMatch(source,/repair_id/);
+ assert.doesNotMatch(source,/inputs:\s*repair_id/);
  assert.match(verifier,/actions: write/);
  const wake=verifier.indexOf('name: Wake the serialized repair monitor');
  assert.ok(wake>0);

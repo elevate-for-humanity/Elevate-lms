@@ -717,6 +717,7 @@ export default function UnifiedEllieChat({
   const [loading, setLoading] = useState(false);
   const [health, setHealth] = useState('checking…');
   const [aiOk, setAiOk] = useState<boolean | null>(null);
+  const [aiDown, setAiDown] = useState(false);
   const [showActivity, setShowActivity] = useState(false);
   const messagesViewportRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -928,8 +929,9 @@ export default function UnifiedEllieChat({
   }
 
   useEffect(() => {
-    fetchAiHealth().then(({ ok, label }) => {
+    fetchAiHealth().then(({ ok, down, label }) => {
       setAiOk(ok);
+      setAiDown(down);
       setHealth(label);
     });
   }, []);
@@ -1352,7 +1354,7 @@ export default function UnifiedEllieChat({
           maxLength={30000} onChange={event => setCouncilReference(event.target.value)}
           className="mt-1 block w-full rounded border p-2 text-slate-950" />
       </label>}
-      {aiOk === false && (
+      {aiDown && (
         <div className="flex shrink-0 items-start gap-2 border-b border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <p>
@@ -1364,6 +1366,22 @@ export default function UnifiedEllieChat({
               System Health
             </Link>{' '}
             and deployment configuration.
+          </p>
+        </div>
+      )}
+      {aiOk === false && !aiDown && (
+        <div className="flex shrink-0 items-start gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <p>
+            Private model status could not be verified on the last check — this is not a
+            confirmed outage. Review{' '}
+            <Link
+              href={getAdminUrl('/studio/health')}
+              className="font-semibold underline underline-offset-2"
+            >
+              System Health
+            </Link>{' '}
+            for the current reading.
           </p>
         </div>
       )}
@@ -1499,7 +1517,9 @@ export default function UnifiedEllieChat({
                 ? 'checking…'
                 : aiOk
                   ? 'available — execution is verified per command'
-                  : 'configuration required'}
+                  : aiDown
+                    ? 'unavailable — see System Health'
+                    : 'status could not be verified on the last check'}
             </p>
 
 

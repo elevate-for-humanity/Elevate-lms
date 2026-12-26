@@ -420,7 +420,19 @@ export async function drainStudioSteps(
   const { data: queued, error } = await db.rpc('select_studio_drain_runs_v1', {
     p_kinds: kinds,
     p_candidate_limit: 50,
-    p_inspection_limit: 1,
+    // Five, not one (Dec 25, 2026): with a limit of one, the oldest
+    // inspection consumed the lane's only slot on every pass — while
+    // its claim lease was live the claim RPC returned null
+    // ('already_claimed'), and once its worker died unsettled the
+    // wedged run still stood first in line — so every inspection
+    // admitted behind it starved indefinitely (the 22:43Z run wedged
+    // at 'executing' past its expired lease and the 00:09Z inspection
+    // behind it was never even selected). Claims are lease-fenced
+    // inside the claim RPC and expired claims are re-claimed with
+    // the expiry recorded (migration 20261225233000), so examining
+    // several inspections per pass is safe and no single run can
+    // starve the lane.
+    p_inspection_limit: 5,
   });
   if (error) throw new Error(`STUDIO_STEP_DRAIN_FETCH_FAILED: ${error.message}`);
   const outcomes: StudioStepDrainOutcome[] = [];

@@ -21,7 +21,7 @@ on:
     - cron: '*/10 * * * *'
   workflow_dispatch: {}
   # OLD HANDOFF RETIRED (owner directive, Dec 26, 2026): this workflow
-  # no longer accepts a repair_id and no longer carries prepare /
+  # no longer accepts a repair identifier and no longer carries prepare /
   # validate / publish / report jobs. It only wakes the platform tick;
   # repairs are claimed and executed in-process by PARIS itself
   # (claim_paris_core_dispatch -> paris_inprocess_runs + crew tasks).

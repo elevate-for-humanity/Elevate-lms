@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create the crew's GitHub apps — ELLIE, LIZZY, ZORA</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; margin: 24px; line-height: 1.5; color: #1a1a1a; background: #fdfcf9; }
+  h1 { font-size: 22px; }
+  button { display: block; width: 100%; padding: 16px; margin: 14px 0; font-size: 17px; font-weight: 600;
+           background: #102B3F; color: #fff; border: 2px solid #CAA96C; border-radius: 10px; }
+  .step { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+  code { background: #f0ead8; padding: 2px 5px; border-radius: 4px; word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>Give ELLIE, LIZZY, and ZORA their own GitHub keys</h1>
+<p>Three taps on GitHub, one per lane. Each creates that lane's own GitHub App — its own identity and key, scoped to read and write code in the Elevate-lms repo only. Same setup PARIS already has, one per sister.</p>
+<div class="step"><strong>Before you start:</strong> be signed in to GitHub as an owner of the <strong>elevate-for-humanity</strong> organization. Do the three lanes <strong>one at a time</strong> — each one has a one-hour clock.</div>
+<div class="step"><strong>For each lane:</strong>
+<ol>
+<li>Tap its button below. GitHub opens showing the app's name and permissions (Contents: read &amp; write, Metadata: read — nothing else).</li>
+<li>Tap <strong>Create GitHub App</strong> on GitHub's page.</li>
+<li>GitHub sends you back to elevateforhumanity.org. The address bar will hold a long one-time code, like <code>https://www.elevateforhumanity.org/?code=…&amp;state=…</code></li>
+<li>Copy the <strong>whole address bar</strong> and send it to Muse. Then come back here for the next lane.</li>
+</ol></div>
+
+    <form method="POST" action="https://github.com/organizations/elevate-for-humanity/settings/apps/new?state=ellie-78b3d6c053bdd85e51e17aa6f501e39c">
+      <input type="hidden" name="manifest" value="{
+  &quot;name&quot;: &quot;Elevate ELLIE&quot;,
+  &quot;url&quot;: &quot;https://www.elevateforhumanity.org&quot;,
+  &quot;description&quot;: &quot;ELLIE, the Elevate for Humanity curriculum lane agent. Files ELLIE&#x27;s own curriculum code pieces in Elevate-lms under her own identity.&quot;,
+  &quot;redirect_url&quot;: &quot;https://www.elevateforhumanity.org/&quot;,
+  &quot;hook_attributes&quot;: {
+    &quot;active&quot;: false
+  },
+  &quot;public&quot;: false,
+  &quot;default_events&quot;: [],
+  &quot;default_permissions&quot;: {
+    &quot;contents&quot;: &quot;write&quot;,
+    &quot;metadata&quot;: &quot;read&quot;
+  }
+}">
+      <button type="submit">Create the ELLIE — Curriculum app on GitHub</button>
+    </form>
+    <form method="POST" action="https://github.com/organizations/elevate-for-humanity/settings/apps/new?state=lizzy-746a617966d8eb4ccc9695a683531d46">
+      <input type="hidden" name="manifest" value="{
+  &quot;name&quot;: &quot;Elevate LIZZY&quot;,
+  &quot;url&quot;: &quot;https://www.elevateforhumanity.org&quot;,
+  &quot;description&quot;: &quot;LIZZY, the Elevate for Humanity logistics and operations lane agent. Files LIZZY&#x27;s own operations code pieces in Elevate-lms under her own identity.&quot;,
+  &quot;redirect_url&quot;: &quot;https://www.elevateforhumanity.org/&quot;,
+  &quot;hook_attributes&quot;: {
+    &quot;active&quot;: false
+  },
+  &quot;public&quot;: false,
+  &quot;default_events&quot;: [],
+  &quot;default_permissions&quot;: {
+    &quot;contents&quot;: &quot;write&quot;,
+    &quot;metadata&quot;: &quot;read&quot;
+  }
+}">
+      <button type="submit">Create the LIZZY — Logistics & Operations app on GitHub</button>
+    </form>
+    <form method="POST" action="https://github.com/organizations/elevate-for-humanity/settings/apps/new?state=zora-f11a11ee1b931d525ee50af8a3418b6c">
+      <input type="hidden" name="manifest" value="{
+  &quot;name&quot;: &quot;Elevate ZORA&quot;,
+  &quot;url&quot;: &quot;https://www.elevateforhumanity.org&quot;,
+  &quot;description&quot;: &quot;ZORA, the Elevate for Humanity compliance lane agent. Files ZORA&#x27;s own compliance code pieces in Elevate-lms under her own identity.&quot;,
+  &quot;redirect_url&quot;: &quot;https://www.elevateforhumanity.org/&quot;,
+  &quot;hook_attributes&quot;: {
+    &quot;active&quot;: false
+  },
+  &quot;public&quot;: false,
+  &quot;default_events&quot;: [],
+  &quot;default_permissions&quot;: {
+    &quot;contents&quot;: &quot;write&quot;,
+    &quot;metadata&quot;: &quot;read&quot;
+  }
+}">
+      <button type="submit">Create the ZORA — Compliance app on GitHub</button>
+    </form>
+<div class="step">After all three codes are in, Muse exchanges them for the apps' keys, stores each key in two places, and hands back three short install links — one more tap per lane, choosing <strong>Only select repositories → Elevate-lms</strong>. Then Muse proves each key by minting a token and reading the repo as that lane.</div>
+</body>
+</html>

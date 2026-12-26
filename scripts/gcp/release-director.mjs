@@ -15,6 +15,10 @@ const SETTLE_WINDOW_MS = 30 * 60 * 1000;
 // the repair loop (PARIS files failed releases), not a state the director
 // retries forever. It stops and names the state loudly instead.
 const MAX_FAILED_ATTEMPTS = 3;
+// A release legitimately runs about an hour (builds plus the acceptance
+// tail). A controller that has not updated in twice that is not busy, it is
+// wedged; the director names it as a defect instead of deferring forever.
+const STALL_WINDOW_MS = 2 * 60 * 60 * 1000;
 
 // The automatic release director (owner regime, Dec 24-26, 2026).
 //
@@ -70,6 +74,10 @@ export async function directRelease({ env, request = fetch, now = Date.now() }) 
   const mine = dispatches.filter(r => r.head_sha === tip);
   const activeMine = mine.find(r => activeStates.includes(r.status));
   if (activeMine) {
+    if (now - new Date(activeMine.updated_at).getTime() >= STALL_WINDOW_MS) {
+      return { status: 'controller_stalled', commit: tip, live, controllerRunId: activeMine.id,
+        controllerSha: activeMine.head_sha, deploymentVerified: false };
+    }
     return { status: 'release_active', commit: tip, live, controllerRunId: activeMine.id, deploymentVerified: false };
   }
   const completedMine = mine.filter(r => r.status === 'completed')
@@ -89,7 +97,13 @@ export async function directRelease({ env, request = fetch, now = Date.now() }) 
     // A controller for another candidate owns the serialized train. The
     // completion of that run re-invokes this director (workflow_run), which
     // then dispatches for the tip; dispatching now would only churn the
-    // single-slot controller queue.
+    // single-slot controller queue. But a controller that has stopped
+    // updating is wedged, not busy — name it as a defect (the run fails)
+    // rather than deferring to it forever.
+    if (now - new Date(activeAny.updated_at).getTime() >= STALL_WINDOW_MS) {
+      return { status: 'controller_stalled', commit: tip, live, controllerRunId: activeAny.id,
+        controllerSha: activeAny.head_sha, deploymentVerified: false };
+    }
     return { status: 'controller_busy', commit: tip, live, controllerRunId: activeAny.id,
       controllerSha: activeAny.head_sha, deploymentVerified: false };
   }
@@ -110,10 +124,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const result = await directRelease({ env: process.env });
     console.log(JSON.stringify(result));
     // A stuck train must be loud, not silent: production behind the tip with
-    // the automatic attempts exhausted fails this run so the state is
-    // visible in the Actions record (and filed to the repair loop) instead
-    // of passing as a green no-op forever.
-    if (result.status === 'attempts_exhausted') process.exitCode = 1;
+    // the automatic attempts exhausted, or a wedged controller holding the
+    // train, fails this run so the state is visible in the Actions record
+    // (and filed to the repair loop) instead of passing as a green no-op
+    // forever.
+    if (result.status === 'attempts_exhausted' || result.status === 'controller_stalled') process.exitCode = 1;
   } catch (error) {
     console.error(JSON.stringify({ error: /^RELEASE_[A-Z0-9_]+$/.test(error?.message || '') ? error.message : 'RELEASE_DIRECTOR_FAILED' }));
     process.exitCode = 1;

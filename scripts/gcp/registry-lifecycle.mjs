@@ -29,7 +29,7 @@ export const DELETE_UNTAGGED_OLDER_THAN = '604800s'; // 7 days
 export function desiredPolicies() {
   return {
     'keep-tagged': {action: 'KEEP', condition: {tagState: 'TAGGED'}},
-    'keep-recent': {action: 'KEEP', mostRecentVersions: {count: KEEP_MOST_RECENT}},
+    'keep-recent': {action: 'KEEP', mostRecentVersions: {keepCount: KEEP_MOST_RECENT}},
     'delete-old-untagged': {action: 'DELETE', condition: {tagState: 'UNTAGGED', olderThan: DELETE_UNTAGGED_OLDER_THAN}},
   };
 }

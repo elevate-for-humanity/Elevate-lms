@@ -3,6 +3,11 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { getInvictaAccess } from '@/lib/invicta/access';
+import {
+  INVICTA_LAUNCH_AT,
+  INVICTA_TRIAL_HELD_STATUS,
+  activateInvictaTrialIfDue,
+} from '@/lib/invicta/trial-hold';
 import { getInvictaCreditBalance } from '@/lib/invicta/credits';
 import { INVICTA_APP_SLUG, getInvictaPlans } from '@/lib/invicta/plans';
 import { INVICTA_GRADES, invictaGradeForPlan } from '@/lib/invicta/addendum';
@@ -42,6 +47,11 @@ export async function GET() {
   }
 
   const db = await requireAdminClient();
+
+  // A held pre-launch trial activates on launch day at the first read
+  // (lib/invicta/trial-hold.ts) — run it before the parallel reads so
+  // the subscription and credit balance below reflect the activation.
+  await activateInvictaTrialIfDue(user.id, supabase).catch(() => null);
 
   const [access, subscription, creditBalance, ledgerResult, connections, workspace, preferences] = await Promise.all([
     getInvictaAccess(user.id, supabase),
@@ -146,6 +156,10 @@ export async function GET() {
       ? {
           status: subscription.status ?? null,
           plan: subscription.plan ?? null,
+          trialStartsAt:
+            subscription.status === INVICTA_TRIAL_HELD_STATUS
+              ? INVICTA_LAUNCH_AT.toISOString()
+              : null,
           trialEndsAt: subscription.trial_ends_at ?? null,
           currentPeriodStart: subscription.current_period_start ?? null,
           currentPeriodEnd: subscription.current_period_end ?? null,

@@ -117,8 +117,9 @@ export function InvictaConnectors() {
     <div>
       <h2 className="text-lg font-semibold text-neutral-900">Connectors</h2>
       <p className="mt-1 text-sm leading-relaxed text-neutral-600">
-        Invicta runs in your own accounts. Connections are how your workspace is provisioned — disconnecting stops
-        new jobs from using that account.
+        Connectors are optional plug-ins — chat, questions and plug-ins all work without them. Connecting GitHub and
+        Supabase lets Invicta provision a workspace in your own accounts, so jobs can run against your own repository
+        and project. Disconnecting stops new workspace jobs from using that account.
       </p>
 
       {loadError && (

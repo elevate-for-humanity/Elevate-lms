@@ -177,6 +177,14 @@ test('repoint: plan targets the serving tag URL only for the exact approved stat
   assert.equal(plan.newEndpoint, 'https://sc-e3039f23-5a3aecc6---elevate-studio-browser-x.a.run.app/learner/runthrough');
   assert.equal(planRepoint({traffic, targets: targets.slice(1)}).reason, 'CONSUMER_SET_MISMATCH');
   assert.equal(planRepoint({traffic, targets: targets.map(t => ({...t, form: 'secret'}))}).reason, 'CONSUMER_VALUE_NOT_INLINE');
+  const converged = targets.map(t => ({...t}));
+  converged[0] = {...converged[0], value: 'https://sc-e3039f23-5a3aecc6---elevate-studio-browser-x.a.run.app/learner/runthrough'};
+  const plan2 = planRepoint({traffic, targets: converged});
+  assert.equal(plan2.action, 'repoint');
+  assert.deepEqual(plan2.alreadyMoved, ['elevate-course-builder@us-central1']);
+  const stray = targets.map(t => ({...t}));
+  stray[1] = {...stray[1], value: 'https://unrelated.example.com/learner/runthrough'};
+  assert.equal(planRepoint({traffic, targets: stray}).reason, 'CONSUMER_VALUE_MISMATCH');
 });
 
 test('repoint: runthrough verdict requires the fleet signature and every check passed', () => {

@@ -263,7 +263,14 @@ export async function repointCourseQaRunthrough({run = google, inventory = inven
   console.error(JSON.stringify({phase: 'inventory-detail',
     targets: targets.map(t => ({name: t.name, kind: t.kind, region: t.region, value: t.value})),
     otherHolders: otherHolders.map(t => ({name: t.name, kind: t.kind, region: t.region, form: t.form, value: t.value}))}));
-  if (otherHolders.length) throw Error('REPOINT_OTHER_HOLDERS_PRESENT');
+  // Other holders of the variable that do NOT point at the course-qa tag
+  // are out of scope for this move and cannot be affected by the untag
+  // (observed live 2026-12-26: elevate-course-builder-overflow and
+  // elevate-course-builder-repair point at the public browser domain,
+  // which serves the serving revision). They are recorded in the report,
+  // never silently ignored — and the phase-3 release gate still refuses
+  // if any reference to the OLD TAG survives anywhere.
+  report.otherHolders = otherHolders.map(t => ({name: t.name, kind: t.kind, region: t.region, value: t.value}));
   const plan = planRepoint({traffic: before.status?.traffic || [], targets});
   if (plan.action !== 'repoint') throw Error('REPOINT_PLAN_REFUSED:' + plan.reason + (plan.consumer ? ':' + plan.consumer : ''));
   report.oldEndpoint = plan.oldEndpoint;

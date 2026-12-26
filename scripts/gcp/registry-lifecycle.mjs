@@ -35,7 +35,14 @@ export function desiredPolicies() {
 }
 
 export function policiesMatch(current, desired) {
-  const norm = p => JSON.stringify(Object.entries(p || {}).sort().map(([k, v]) => [k, JSON.stringify(v)]));
+  // The API echoes each policy back with a server-set "id" field inside it;
+  // compare only the meaningful fields (action, condition, mostRecentVersions).
+  const pick = v => {
+    const o = {};
+    for (const k of ['action', 'condition', 'mostRecentVersions']) if (v && v[k] !== undefined) o[k] = v[k];
+    return JSON.stringify(o);
+  };
+  const norm = p => JSON.stringify(Object.entries(p || {}).sort().map(([k, v]) => [k, pick(v)]));
   return norm(current) === norm(desired);
 }
 

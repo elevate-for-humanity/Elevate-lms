@@ -45,4 +45,11 @@ const logs = (Array.isArray(logEntries) ? logEntries : []).map((e) => ({
   line: String(e.textPayload || e.jsonPayload?.message || '').slice(0, 300),
 }));
 
-console.log(JSON.stringify({ serviceState, revisions, logs }, null, 2));
+const latestRevision = JSON.parse(google(['run', 'revisions', 'describe', serviceState.latestReadyRevision, '--project', PROJECT, '--region', REGION, '--format=json']));
+const latestRevisionState = {
+  name: serviceState.latestReadyRevision,
+  conditions: (latestRevision.status?.conditions ?? []).map((c) => ({ type: c.type, status: c.status, reason: c.reason ?? null, message: c.message ? String(c.message).slice(0, 200) : null })),
+};
+const iam = JSON.parse(google(['run', 'services', 'get-iam-policy', SERVICE, '--project', PROJECT, '--region', REGION, '--format=json']));
+const invokers = (iam.bindings ?? []).filter((b) => b.role === 'roles/run.invoker').flatMap((b) => b.members ?? []);
+console.log(JSON.stringify({ serviceState, latestRevisionState, invokers, revisions, logs }, null, 2));

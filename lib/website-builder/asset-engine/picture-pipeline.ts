@@ -162,6 +162,11 @@ type Need = {
    * gallery). A duplicate fill for a created item is dropped instead —
    * the same picture never appears twice on a page. */
   createsItem?: boolean;
+  /** The brief was derived from the section's own titles (the
+   * generator wrote none). Library matching accepts a single shared
+   * term for derived briefs — the business's own trade word is enough
+   * for the platform's own photography. */
+  derived?: boolean;
   apply: (url: string, alt?: string) => void;
   currentAlt: () => string;
   setAlt: (alt: string) => void;
@@ -189,11 +194,13 @@ function collectNeeds(config: TenantSiteConfig): Need[] {
   const keyFor = (page: string, sectionId: string, placement: string) => `${page}:${sectionId}:${placement}:${needCounter++}`;
   const declaredPartner = text(config.meta?.partnerSlug).toLowerCase();
 
+  let derivedBriefPending = false;
   const photoNeed = (
     page: string, section: TenantSiteSection, placement: string,
     get: () => string, apply: (url: string) => void, brief: string,
     decorative = false,
   ) => {
+    derivedBriefPending = false;
     const current = get();
     if (current && !isBackfillUrl(current, declaredPartner)) return;
     if (!brief && !current) {
@@ -206,10 +213,12 @@ function collectNeeds(config: TenantSiteConfig): Need[] {
         .filter(Boolean).join(' ');
       if (!derived) return;
       brief = derived;
+      derivedBriefPending = true;
     }
     needs.push({
       page, sectionId: section.id, placement, brief,
       key: keyFor(page, section.id, placement),
+      derived: derivedBriefPending,
       decorative,
       peoplePresenting: presentsOwnPeople(brief, placement, page),
       apply: (url) => apply(url),
@@ -366,7 +375,7 @@ export async function resolveSitePictures(
     const libraryScored = library
       .filter((entry) => !entry.people || deps.allowPlatformPeople)
       .map((entry) => ({ entry, shared: sharedTerms(terms, tagTerms(entry.tags)) }))
-      .filter((entry) => entry.shared.length >= 2 && !used(need.page, entry.entry.path))
+      .filter((entry) => entry.shared.length >= (need.derived ? 1 : 2) && !used(need.page, entry.entry.path))
       .sort((a, b) => b.shared.length - a.shared.length || a.entry.path.localeCompare(b.entry.path));
     if (libraryScored.length) {
       const best = libraryScored[0].entry;
@@ -446,9 +455,8 @@ export async function resolveSitePictures(
   const home = (result.pages || []).find((page) => page.slug === '/');
   const homeHero = home?.sections.find((section) => section.type === 'hero' && section.visible !== false);
   const heroUrl = text(homeHero?.content?.image);
-  if (heroUrl && result.homepage && !text(result.homepage.heroImage)) {
-    // Never manufacture a partial homepage for a malformed legacy draft.
-    result.homepage = { ...result.homepage, heroImage: heroUrl, heroImageAlt: text(homeHero?.content?.imageAlt) };
+  if (heroUrl && !text(result.homepage?.heroImage)) {
+    result.homepage = { ...(result.homepage || {}), heroImage: heroUrl, heroImageAlt: text(homeHero?.content?.imageAlt) };
     const heroEntry = ledger.find((entry) => entry.url === heroUrl && entry.placement === 'hero');
     if (heroEntry) ledger.push({ ...heroEntry, placement: 'share' });
   }

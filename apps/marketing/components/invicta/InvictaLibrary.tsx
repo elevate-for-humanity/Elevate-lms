@@ -30,11 +30,7 @@ function formatDate(value: string | null): string {
   return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString();
 }
 
-function shortId(id: string): string {
-  return id.length > 8 ? id.slice(0, 8) : id;
-}
-
-export function InvictaLibrary() {
+export function InvictaLibrary({ onOpenJob }: { onOpenJob?: (runId: string) => void }) {
   const [items, setItems] = useState<LibraryItem[]>([]);
   const [query, setQuery] = useState('');
   const [spaceId, setSpaceId] = useState('');
@@ -88,21 +84,13 @@ export function InvictaLibrary() {
     void loadItems(query, value);
   }
 
-  const groups = new Map<string, { runId: string | null; runGoal: string | null; items: LibraryItem[] }>();
-  for (const item of items) {
-    const key = item.runId ?? 'unattached';
-    const group = groups.get(key) ?? { runId: item.runId, runGoal: item.runGoal, items: [] };
-    group.items.push(item);
-    groups.set(key, group);
-  }
-
   const filtering = query.trim() !== '' || spaceId !== '';
 
   return (
     <div>
-      <h2 className="text-lg font-semibold text-neutral-900">Library</h2>
+      <h2 className="text-xl font-bold text-neutral-900">Library</h2>
       <p className="mt-1 text-sm text-neutral-600">
-        The deliverables your jobs leave behind — artifacts and previews, grouped by the run that made them.
+        Everything your jobs delivered — each row opens the file, or jumps back to the job that made it.
       </p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_220px]">
@@ -154,41 +142,40 @@ export function InvictaLibrary() {
             : 'No deliverables yet — finished jobs leave their artifacts here.'}
         </p>
       ) : (
-        <div className="mt-5 space-y-6">
-          {[...groups.values()].map((group) => (
-            <section key={group.runId ?? 'unattached'}>
-              <h3 className="text-sm font-semibold text-neutral-900">
-                {group.runGoal ?? 'Deliverables without a run'}
-                {group.runId && (
-                  <span className="ml-2 font-normal text-neutral-500">
-                    run <span className="font-mono text-xs underline">{shortId(group.runId)}</span>
-                  </span>
+        <ul className="mt-5 divide-y divide-neutral-100">
+          {items.map((item) => (
+            <li key={item.id} className="flex items-baseline justify-between gap-3 py-3">
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-medium text-neutral-900">{item.name}</span>
+                <span className="block truncate text-xs text-neutral-500">
+                  {item.kind === 'preview' ? 'Preview' : (item.artifactType ?? 'Artifact')}
+                  {item.runGoal ? ` · ${item.runGoal}` : ''} · {formatDate(item.created_at)}
+                </span>
+              </span>
+              <span className="flex shrink-0 items-baseline gap-4">
+                {item.runId && onOpenJob && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenJob(item.runId!)}
+                    className="text-sm font-semibold text-neutral-900 underline decoration-amber-500 decoration-2 underline-offset-4"
+                  >
+                    Job
+                  </button>
                 )}
-              </h3>
-              <ul className="mt-2 divide-y divide-neutral-200 rounded-2xl border border-neutral-200">
-                {group.items.map((item) => (
-                  <li key={item.id} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3">
-                    <span className="text-sm text-neutral-900">
-                      {item.uri ? (
-                        <a href={item.uri} target="_blank" rel="noreferrer" className="font-medium underline">
-                          {item.name}
-                        </a>
-                      ) : (
-                        <span className="font-medium">{item.name}</span>
-                      )}{' '}
-                      <span className="text-xs text-neutral-500">
-                        {item.kind === 'preview' ? 'Preview' : (item.artifactType ?? 'Artifact')}
-                      </span>
-                    </span>
-                    <span className="text-xs text-neutral-500">
-                      {item.status} · {formatDate(item.created_at)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
+                {item.uri && (
+                  <a
+                    href={item.uri}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-sm font-semibold text-neutral-900 underline decoration-amber-500 decoration-2 underline-offset-4"
+                  >
+                    {item.kind === 'preview' ? 'Open' : 'Download'}
+                  </a>
+                )}
+              </span>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );

@@ -47,6 +47,15 @@ test('director workflow is wired to completion events, a ten-minute backstop and
   assert.match(workflow, /with: \{ ref: main, persist-credentials: false \}/);
 });
 
+test('controller history is read through the server-side dispatch-event filter', async () => {
+  const s = directorSetup({ marketing: older, admin: older });
+  const result = await directRelease({ env, request: s.request, now });
+  assert.equal(result.status, 'dispatched');
+  const reads = s.calls.filter(c => c.method === 'GET' && c.url.includes('/actions/workflows/release-approved-google-web.yml/runs'));
+  assert.equal(reads.length, 1);
+  assert.match(reads[0].url, /[?&]event=workflow_dispatch&/);
+});
+
 test('production at the tip on both services is a verified no-op', async () => {
   const s = directorSetup();
   const result = await directRelease({ env, request: s.request, now });

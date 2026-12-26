@@ -84,7 +84,11 @@ export async function directRelease({ env, request = fetch, now = Date.now() }) 
     } catch { /* keep the run-level timestamp */ }
     return latest;
   }
-  const controllerRuns = await api(`actions/workflows/${releaseWorkflow}/runs?per_page=30`);
+  // Filter to dispatch runs server-side: this workflow's run list is mostly
+  // CI-completion callback runs, and an unfiltered page could crowd the one
+  // active dispatch (or a past attempt at this tip) out of the window
+  // exactly during the landing bursts the director exists for.
+  const controllerRuns = await api(`actions/workflows/${releaseWorkflow}/runs?event=workflow_dispatch&per_page=30`);
   const dispatches = (controllerRuns.workflow_runs ?? []).filter(r => r.event === 'workflow_dispatch');
   const activeAny = dispatches.find(r => activeStates.includes(r.status));
   const mine = dispatches.filter(r => r.head_sha === tip);

@@ -852,14 +852,17 @@ export async function listInvictaIdeas(
 ): Promise<InvictaIdea[]> {
   const ideas: InvictaIdea[] = [];
 
-  // 1. Workspace not ready — nothing else can run until it is.
+  // 1. Workspace not ready — offered as the optional plug-in it is.
+  // Chat, questions, plug-ins and every job that does not need a code
+  // workspace work without any connection; connecting only unlocks
+  // the jobs that run in the customer's own repository and project.
   const workspace = await getInvictaWorkspace(db, userId).catch(() => null);
   if (!workspace || workspace.status !== 'ready') {
     ideas.push({
       key: 'connect-workspace',
-      title: 'Connect your accounts to start building',
-      body: 'Invicta jobs run in your own GitHub repository and Supabase project. Connect both accounts and your workspace provisions itself.',
-      action: { type: 'link', href: '#connectors', label: 'Connect your accounts' },
+      title: 'Connect your accounts to unlock workspace jobs',
+      body: 'Everything here already works without a connection. Connecting GitHub and Supabase is an optional plug-in: it provisions a workspace in your own accounts, so jobs can run against your own repository and project.',
+      action: { type: 'link', href: '#connectors', label: 'See the connectors' },
     });
   }
 

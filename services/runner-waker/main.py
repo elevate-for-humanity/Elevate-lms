@@ -17,6 +17,11 @@ Lanes (label -> machine type):
   elevate-critical -> e2-standard-4  (PARIS tick + production deploys)
   elevate-verify   -> e2-standard-4  (post-merge checks on main)
   elevate-ci       -> e2-standard-4  (general overflow)
+  elevate-priority -> e2-standard-4  (owner-designated PARIS repair stages;
+    a dedicated label pool so the shared critical FIFO — thousands of
+    queued monitor ticks — can never starve a repair the owner has
+    designated priority: GitHub schedules on matching labels, so a
+    runner minted for this lane can only be assigned a priority job)
 """
 import base64
 import hashlib
@@ -47,6 +52,7 @@ LANES = {
     "elevate-critical": "e2-standard-4",
     "elevate-verify": "e2-standard-4",
     "elevate-ci": "e2-standard-4",
+    "elevate-priority": "e2-standard-4",
 }
 GH = "https://api.github.com"
 GCE = "https://compute.googleapis.com/compute/v1"
@@ -182,7 +188,7 @@ def _read_owned_pool():
         raise RuntimeError("RUNNER_POOL_INVENTORY_INCOMPLETE")
     result = []
     for vm in data.get("items", []):
-        match = re.fullmatch(r"jit-(critical|verify|ci)-([1-9][0-9]*)", vm.get("name", ""))
+        match = re.fullmatch(r"jit-(critical|verify|ci|priority)-([1-9][0-9]*)", vm.get("name", ""))
         if match and _owned_instance(vm, vm["name"], "elevate-"+match[1], match[2]):
             result.append((vm, "elevate-"+match[1], match[2]))
     return result
@@ -373,7 +379,7 @@ def delete_runner_for_job(job_id, labels) -> dict:
     actions_token = _gh_token({"actions": "read", "metadata": "read"})
     job = _read_job(job_id, actions_token)
     name = job.get("runner_name") or ""
-    match = re.fullmatch(r"jit-(critical|verify|ci)-([1-9][0-9]*)", name)
+    match = re.fullmatch(r"jit-(critical|verify|ci|priority)-([1-9][0-9]*)", name)
     if (job.get("status") != "completed" or not match
             or "elevate-"+match[1] != lane or _lane_of(job.get("labels")) != lane
             or "self-hosted" not in job.get("labels", [])):

@@ -1,0 +1,47 @@
+name: GCP cost tripwire (daily)
+# Daily cost watch for project elegant-racer-299721. Silence on normal
+# days: the run succeeds and nobody hears anything. On exception the run
+# FAILS and every breach is named in an ::error line — the platform's
+# watcher convention surfaces failed scheduled runs. Rules live in
+# scripts/gcp/cost-tripwire.mjs (T1 warmth, T2 surge, T3 registry cap,
+# T4 newly billing service, T5 stray standing instance) and the warmth
+# allowlist lives in scripts/gcp/warmth-policy.mjs.
+on:
+  schedule:
+    - cron: '0 13 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  tripwire:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v6
+        with: {node-version: '22'}
+      - run: node --test scripts/gcp/gcp-guardian.test.mjs
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+      - name: Evaluate the tripwire rules
+        run: |
+          set -o pipefail
+          node scripts/gcp/cost-tripwire.mjs | tee tripwire-result.json
+      - name: Step summary
+        if: always()
+        run: |
+          {
+            echo '## GCP cost tripwire'
+            echo '```json'
+            cat tripwire-result.json 2>/dev/null || echo '(no result produced)'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

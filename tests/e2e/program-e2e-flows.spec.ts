@@ -296,9 +296,9 @@ test.describe('Beauty apprenticeship program pages — published pricing and ful
         await expect(deposit).toHaveValue('900.25');
         await expect(page.getByText('Remaining tuition:', { exact: false })).toContainText(formatUSD(tuition + 10000 - 90025));
 
-        // Observe the actual navigation request, but stop before any enrollment or payment action.
+        // Observe the document navigation (not a Next.js link prefetch), but stop before any enrollment or payment action.
         await page.route('**/enroll/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>QA intercepted enrollment handoff</body></html>' }));
-        const handoff = page.waitForRequest(r => new URL(r.url()).pathname === `/enroll/${slug}`);
+        const handoff = page.waitForRequest(r => r.isNavigationRequest() && r.resourceType() === 'document' && new URL(r.url()).pathname === `/enroll/${slug}`);
         await payInFull.click();
         const destination = new URL((await handoff).url());
         expect(destination.searchParams.get('payment_plan')).toBe('full');
@@ -320,7 +320,7 @@ test.describe('Beauty apprenticeship program pages — published pricing and ful
       await deposit.fill('900.25');
       await expect(deposit).toHaveAttribute('aria-invalid', 'false');
       await page.route('**/enroll/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>QA intercepted enrollment handoff</body></html>' }));
-      const handoff = page.waitForRequest(r => new URL(r.url()).pathname === `/enroll/${slug}`);
+      const handoff = page.waitForRequest(r => r.isNavigationRequest() && r.resourceType() === 'document' && new URL(r.url()).pathname === `/enroll/${slug}`);
       await installments.click();
       const destination = new URL((await handoff).url());
       expect(destination.searchParams.get('payment_plan')).toBe('installments');

@@ -9,8 +9,11 @@ import {
   listChatMessages,
   recordChatMessage,
 } from '@/lib/invicta/hub';
-import { directInvictaJob } from '@/lib/invicta/direct-job';
+import { directInvictaJob, resumeWaitingInvictaJobs } from '@/lib/invicta/direct-job';
 import type { DirectInvictaJobResult } from '@/lib/invicta/direct-job';
+import { answerInvictaChatMessage } from '@/lib/invicta/chat-answer';
+import { isInvictaIntensity, isInvictaModelId } from '@/lib/invicta/model-catalog';
+import { isInvictaEnvironmentId } from '@/lib/invicta/environments';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -72,12 +75,18 @@ export async function GET() {
 /**
  * POST /api/apps/invicta/chat  { body, direct?, kind?, targetContext?, spaceId?, goalId? }
  *
- * Records the customer's message. With direct !== true that is all that
- * happens (201 { message }). With direct === true the message is also
- * dispatched immediately as a job through directInvictaJob, and a studio
- * receipt message is recorded either way: the job summary on success, or
- * the denial reason on failure (the job error is also returned in the
- * jobError field so the client can surface upgrade / connect actions).
+ * Records the customer's message. With direct !== true the studio also
+ * answers the message in the thread (201 { message, reply }) — plain
+ * chat is fully usable with no accounts connected, is never charged,
+ * and is never answered with a connect demand. With direct === true the
+ * message is also dispatched immediately as a job through
+ * directInvictaJob, and a studio receipt message is recorded either
+ * way: the job summary on success, or the reason on failure (the job
+ * error is also returned in the jobError field so the client can
+ * surface upgrade / connect actions). A job that needs a workspace
+ * connection the customer has not made yet is not refused: it is
+ * parked as a waiting job and the receipt carries the point-of-need
+ * ask, with the waiting run attached.
  */
 export async function POST(request: NextRequest) {
   const resolved = await resolveCustomer();
@@ -98,10 +107,17 @@ export async function POST(request: NextRequest) {
 
   const db = await requireAdminClient();
 
+  // If the customer's workspace has become ready since a job was
+  // parked, pick the waiting jobs up first (best-effort; the resume
+  // receipts land in this same thread).
+  await resumeWaitingInvictaJobs(db, user.id).catch(() => undefined);
+
   const message = await recordChatMessage(db, user.id, { role: 'customer', body: text });
 
   if (payload?.direct !== true) {
-    return NextResponse.json({ message }, { status: 201 });
+    const answer = await answerInvictaChatMessage(text.trim());
+    const reply = await recordChatMessage(db, user.id, { role: 'studio', body: answer });
+    return NextResponse.json({ message, reply }, { status: 201 });
   }
 
   const rawKind = payload?.kind;
@@ -112,10 +128,25 @@ export async function POST(request: NextRequest) {
   const targetContext =
     typeof payload?.targetContext === 'string' ? payload.targetContext : undefined;
 
+  // The composer's model/intensity/environment pickers ride along when
+  // present — validated against the same catalogs the jobs route uses.
+  if (payload?.model !== undefined && !isInvictaModelId(payload.model)) {
+    return NextResponse.json({ error: 'Unknown model.' }, { status: 400 });
+  }
+  if (payload?.intensity !== undefined && !isInvictaIntensity(payload.intensity)) {
+    return NextResponse.json({ error: 'Unknown intensity.' }, { status: 400 });
+  }
+  if (payload?.environment !== undefined && !isInvictaEnvironmentId(payload.environment)) {
+    return NextResponse.json({ error: 'Unknown environment.' }, { status: 400 });
+  }
+
   const result = await directInvictaJob(db, user.id, {
     goal: text.trim(),
     kind,
     targetContext,
+    model: isInvictaModelId(payload?.model) ? payload.model : null,
+    intensity: isInvictaIntensity(payload?.intensity) ? payload.intensity : null,
+    environment: isInvictaEnvironmentId(payload?.environment) ? payload.environment : null,
     spaceId: typeof payload?.spaceId === 'string' ? payload.spaceId : null,
     goalId: typeof payload?.goalId === 'string' ? payload.goalId : null,
     requestId: request.headers.get('Idempotency-Key'),
@@ -126,7 +157,11 @@ export async function POST(request: NextRequest) {
     // with strictNullChecks off, under which `!result.ok` does not
     // narrow the union for property access.
     const failure = result as Extract<DirectInvictaJobResult, { ok: false }>;
-    const receipt = await recordChatMessage(db, user.id, { role: 'studio', body: failure.error });
+    const receipt = await recordChatMessage(db, user.id, {
+      role: 'studio',
+      body: failure.error,
+      runId: failure.waiting ? (failure.runId ?? null) : null,
+    });
     return NextResponse.json(
       {
         message,
@@ -137,6 +172,8 @@ export async function POST(request: NextRequest) {
           code: failure.code ?? null,
           upgradeUrl: failure.upgradeUrl ?? null,
           connectUrl: failure.connectUrl ?? null,
+          waiting: failure.waiting ?? false,
+          runId: failure.runId ?? null,
         },
       },
       { status: 201 },

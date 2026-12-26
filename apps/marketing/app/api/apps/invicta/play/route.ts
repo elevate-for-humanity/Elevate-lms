@@ -65,7 +65,7 @@ export async function POST(request:NextRequest){
     const receipt=data as {status?:string;run_id?:string;scope?:{user_id?:string}}|null;
     if(error||!receipt)return json({error:'Workspace verification receipt is unavailable. Retry the same request. No credits were charged.'},503);
     if(receipt.status==='capacity')return json({error:'Your current session limit is reached.'},429);
-    if(receipt.status==='workspace_not_ready')return json({error:'Your workspace has not been connected.'},409);
+    if(receipt.status==='workspace_not_ready')return json({error:'That check needs your workspace: connect your GitHub and Supabase accounts — an optional plug-in under Connectors — and I will run it right away.'},409);
     if(receipt.status!=='accepted'||receipt.scope?.user_id!==user.id||typeof receipt.run_id!=='string')
       return json({error:'Workspace verification receipt could not be verified.'},503);
     return json({ok:true,runId:receipt.run_id,creditCost:0},201);

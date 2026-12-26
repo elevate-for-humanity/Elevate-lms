@@ -16,10 +16,12 @@ import {pathToFileURL} from 'node:url';
 // matches (registry semantics), so tagged and recent images are safe by
 // construction.
 //
-// The repository is held in cleanup-policy DRY-RUN mode: the registry
-// evaluates and logs what WOULD be deleted, and deletes nothing. Turning
-// dry-run off is the owner's priced backlog decision (D1) — one setting,
-// after which the same policy keeps the repository at steady state forever.
+// The repository was held in cleanup-policy DRY-RUN mode (the registry
+// evaluated and logged what WOULD be deleted, and deleted nothing) until
+// the owner approved the priced backlog decision D1 on 2026-12-26. The
+// desired state below is therefore dry-run OFF: the policy now deletes
+// for real, and the same policy keeps the repository at steady state
+// forever — the backlog can never regrow.
 export const PROJECT = 'elegant-racer-299721';
 export const LOCATION = 'us-central1';
 export const REPOSITORY = 'elevate';
@@ -58,13 +60,13 @@ export async function ensureLifecycle(token, request = fetch) {
   const before = await readRepository(token, request);
   const desired = desiredPolicies();
   const needsPolicies = !policiesMatch(before.cleanupPolicies, desired);
-  const needsDryRun = before.cleanupPolicyDryRun !== true;
+  const needsDryRun = before.cleanupPolicyDryRun !== false;
   let patched = false;
   if (needsPolicies || needsDryRun) {
     const res = await request(`https://artifactregistry.googleapis.com/v1/${repoPath}?updateMask=cleanupPolicies,cleanupPolicyDryRun`, {
       method: 'PATCH',
       headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'},
-      body: JSON.stringify({cleanupPolicies: desired, cleanupPolicyDryRun: true}),
+      body: JSON.stringify({cleanupPolicies: desired, cleanupPolicyDryRun: false}),
     });
     if (!res.ok) throw Error('AR_REPO_PATCH_HTTP_' + res.status + ': ' + (await res.text()).slice(0, 300));
     patched = true;
@@ -77,7 +79,8 @@ export async function ensureLifecycle(token, request = fetch) {
     sizeGiBAfter: after.sizeBytes ? Math.round(after.sizeBytes / 1073741824 * 10) / 10 : null,
     patched,
     policiesVerified: policiesMatch(after.cleanupPolicies, desired),
-    dryRunVerified: after.cleanupPolicyDryRun === true,
+    cleanupPolicyDryRun: after.cleanupPolicyDryRun,
+    dryRunOffVerified: after.cleanupPolicyDryRun === false,
     policies: after.cleanupPolicies,
   };
 }
@@ -86,6 +89,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const token = execFileSync('gcloud', ['auth', 'print-access-token'], {encoding: 'utf8', timeout: 60000}).trim();
   const result = await ensureLifecycle(token);
   console.log(JSON.stringify(result, null, 1));
-  if (!result.policiesVerified || !result.dryRunVerified) { console.log('::error title=Registry lifecycle unverified::cleanup policies or dry-run did not read back as set'); process.exit(1); }
-  console.log(`::notice title=Registry lifecycle::policies set on ${REPOSITORY} (keep ${KEEP_MOST_RECENT} recent + all tagged; delete untagged > 7d); DRY-RUN ${result.dryRunVerified ? 'ON — nothing will be deleted until the owner approves D1' : 'OFF'}`);
+  if (!result.policiesVerified || !result.dryRunOffVerified) { console.log('::error title=Registry lifecycle unverified::cleanup policies or dry-run-off did not read back as set'); process.exit(1); }
+  console.log(`::notice title=Registry lifecycle::policies set on ${REPOSITORY} (keep ${KEEP_MOST_RECENT} recent + all tagged; delete untagged > 7d); DRY-RUN OFF (owner decision D1, approved 2026-12-26) — the policy now deletes for real and holds steady state`);
 }
+

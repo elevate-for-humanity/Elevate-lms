@@ -40,6 +40,12 @@ permissions:
 # every run that is created runs. There is deliberately no
 # workflow-level concurrency group; the per-repair job groups below
 # still serialize each repair's own stages.
+# Dec 26, 2026 addendum (owner directive): App-token dispatches minted
+# ~1,000 queued ticks in a morning — the dispatch layer has no dedup, so
+# the monitor JOB now carries a coalescing group (one running + one
+# pending tick; a newer tick supersedes a still-pending one). Ticks are
+# heartbeats: the newest tick performs the same pass, so a superseded
+# pending tick loses nothing. Repair stages are untouched by it.
 # PARIS operational controls are explicitly configured in repository variables.
 env:
   PARIS_ADMIN_ORIGIN: ${{ vars.PARIS_ADMIN_ORIGIN }}
@@ -60,12 +66,21 @@ env:
 # independent repair validation/deployment.
 jobs:
   monitor:
-    # No concurrency group at any level for the monitor (owner
-    # directive, Dec 25, 2026): the Dec 24 workflow-level group first
-    # deadlocked this job's evaluation by name collision, and once
-    # renamed it superseded pending ticks with newer ones, discarding
-    # created runs. Every created tick now runs; the per-repair job
-    # groups below serialize only each repair's own stages.
+    # Tick coalescing (owner directive, Dec 26, 2026; supersedes the
+    # Dec 25 no-concurrency note for the monitor job only): on Dec 26,
+    # dispatches made with the PARIS App token minted roughly a
+    # thousand queued monitor ticks within hours. The monitor runs on
+    # the self-hosted critical fleet, so the ticks sat queued, buried
+    # the release runs, and burned the shared API budget. The job-level
+    # group below caps the monitor at one running plus one pending
+    # tick; a newer tick supersedes a still-pending older one, which
+    # loses nothing — the newest tick performs the same monitor pass.
+    # The per-repair job groups below keep queue: max, so no repair
+    # stage is ever superseded or discarded.
+    concurrency:
+      group: paris-code-repair-monitor
+      cancel-in-progress: false
+      queue: single
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.repair_id == ''))
     runs-on: [self-hosted, elevate-critical]
     timeout-minutes: ${{ fromJSON(vars.PARIS_MONITOR_JOB_TIMEOUT_MINUTES) }}

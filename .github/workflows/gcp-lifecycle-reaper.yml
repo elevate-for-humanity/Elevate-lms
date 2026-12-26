@@ -3,9 +3,9 @@ name: GCP lifecycle and orphan reaper (weekly)
 #   registry-lifecycle — ensures the Artifact Registry native cleanup
 #     policies on the `elevate` repository (keep 10 most recent versions
 #     per package + all tagged; delete untagged older than 7 days). The
-#     repository is held in cleanup-policy DRY-RUN mode: the registry
-#     logs what would be deleted and deletes nothing until the owner
-#     approves the priced backlog decision (D1) and dry-run is lifted.
+#     repository was held in cleanup-policy DRY-RUN mode until the owner
+#     approved the priced backlog decision (D1) on 2026-12-26; the
+#     desired state is now dry-run OFF (the policy deletes for real).
 #   orphan-reaper — reaps only the unambiguous class (unattached
 #     machine-made JIT leftover disks; long-terminated instances whose
 #     disks all auto-delete) and LISTS everything ambiguous in its log
@@ -39,7 +39,7 @@ jobs:
           service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@v3
         with: {skip_install: true}
-      - name: Ensure registry cleanup policies (dry-run held)
+      - name: Ensure registry cleanup policies (live — D1 approved 2026-12-26)
         run: node scripts/gcp/registry-lifecycle.mjs
   llm-excess-tag:
     if: github.ref == 'refs/heads/main'
@@ -101,3 +101,4 @@ jobs:
           name: google-orphan-reaper-${{ github.run_id }}
           path: audit-reports/
           retention-days: 30
+

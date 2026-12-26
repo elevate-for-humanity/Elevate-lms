@@ -1,0 +1,84 @@
+import {execFileSync} from 'node:child_process';
+import {pathToFileURL} from 'node:url';
+
+// Artifact Registry lifecycle, set IN THE REGISTRY ITSELF (native cleanup
+// policies), so images stop accumulating forever instead of relying on a
+// script remembering to run.
+//
+// Policy (mirrors the retention the platform already coded in
+// cleanup-old-images.mjs, chosen from the deploy cadence in evidence:
+// multiple production releases per day at peak, so 10 retained versions per
+// package is several days of rollback depth):
+//   keep-tagged    KEEP   every tagged image (deploys/rollbacks reference tags)
+//   keep-recent-10 KEEP   the 10 most recent versions of every package
+//   delete-old     DELETE untagged versions older than 7 days
+// A version is deleted only when a DELETE policy matches AND no KEEP policy
+// matches (registry semantics), so tagged and recent images are safe by
+// construction.
+//
+// The repository is held in cleanup-policy DRY-RUN mode: the registry
+// evaluates and logs what WOULD be deleted, and deletes nothing. Turning
+// dry-run off is the owner's priced backlog decision (D1) — one setting,
+// after which the same policy keeps the repository at steady state forever.
+export const PROJECT = 'elegant-racer-299721';
+export const LOCATION = 'us-central1';
+export const REPOSITORY = 'elevate';
+export const KEEP_MOST_RECENT = 10;
+export const DELETE_UNTAGGED_OLDER_THAN = '604800s'; // 7 days
+
+export function desiredPolicies() {
+  return {
+    'keep-tagged': {action: 'KEEP', condition: {tagState: 'TAGGED'}},
+    'keep-recent': {action: 'KEEP', mostRecentVersions: {count: KEEP_MOST_RECENT}},
+    'delete-old-untagged': {action: 'DELETE', condition: {tagState: 'UNTAGGED', olderThan: DELETE_UNTAGGED_OLDER_THAN}},
+  };
+}
+
+export function policiesMatch(current, desired) {
+  const norm = p => JSON.stringify(Object.entries(p || {}).sort().map(([k, v]) => [k, JSON.stringify(v)]));
+  return norm(current) === norm(desired);
+}
+
+const repoPath = `projects/${PROJECT}/locations/${LOCATION}/repositories/${REPOSITORY}`;
+
+export async function readRepository(token, request = fetch) {
+  const res = await request(`https://artifactregistry.googleapis.com/v1/${repoPath}`, {headers: {Authorization: 'Bearer ' + token}});
+  if (!res.ok) throw Error('AR_REPO_READ_HTTP_' + res.status);
+  return res.json();
+}
+
+export async function ensureLifecycle(token, request = fetch) {
+  const before = await readRepository(token, request);
+  const desired = desiredPolicies();
+  const needsPolicies = !policiesMatch(before.cleanupPolicies, desired);
+  const needsDryRun = before.cleanupPolicyDryRun !== true;
+  let patched = false;
+  if (needsPolicies || needsDryRun) {
+    const res = await request(`https://artifactregistry.googleapis.com/v1/${repoPath}?updateMask=cleanupPolicies,cleanupPolicyDryRun`, {
+      method: 'PATCH',
+      headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'},
+      body: JSON.stringify({cleanupPolicies: desired, cleanupPolicyDryRun: true}),
+    });
+    if (!res.ok) throw Error('AR_REPO_PATCH_HTTP_' + res.status + ': ' + (await res.text()).slice(0, 300));
+    patched = true;
+  }
+  const after = await readRepository(token, request);
+  return {
+    repository: repoPath,
+    sizeBytesBefore: before.sizeBytes ?? null,
+    sizeBytesAfter: after.sizeBytes ?? null,
+    sizeGiBAfter: after.sizeBytes ? Math.round(after.sizeBytes / 1073741824 * 10) / 10 : null,
+    patched,
+    policiesVerified: policiesMatch(after.cleanupPolicies, desired),
+    dryRunVerified: after.cleanupPolicyDryRun === true,
+    policies: after.cleanupPolicies,
+  };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const token = execFileSync('gcloud', ['auth', 'print-access-token'], {encoding: 'utf8', timeout: 60000}).trim();
+  const result = await ensureLifecycle(token);
+  console.log(JSON.stringify(result, null, 1));
+  if (!result.policiesVerified || !result.dryRunVerified) { console.log('::error title=Registry lifecycle unverified::cleanup policies or dry-run did not read back as set'); process.exit(1); }
+  console.log(`::notice title=Registry lifecycle::policies set on ${REPOSITORY} (keep ${KEEP_MOST_RECENT} recent + all tagged; delete untagged > 7d); DRY-RUN ${result.dryRunVerified ? 'ON — nothing will be deleted until the owner approves D1' : 'OFF'}`);
+}

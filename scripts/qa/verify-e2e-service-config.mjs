@@ -87,6 +87,14 @@ export async function auditE2EApplicationDocumentSchema(db) {
     documents: 'id,user_id,application_id,uploaded_by,owner_type,owner_id,document_type,file_name,file_size,file_size_bytes,file_url,file_path,mime_type,status,verification_status,verified,rejection_reason,title,requirement_id,metadata,created_at,updated_at',
     document_requirements: 'id,role,document_type,name,description,instructions,is_required,required,accepted_formats,max_file_size,due_stage,program_id',
     jri_participants: 'id,user_id,program,status,enrolled_at,employment_status',
+    program_integrity: 'id,slug,integrity_score,failing_checks',
+    studio_conversations: 'id,user_id,title,messages,config,updated_at',
+    follow_up_reminders: 'id,application_id,lead_id,status,due_at',
+    staff_notifications: 'id,type,title,message,metadata',
+    email_logs: 'id,recipient_email,subject,status,metadata',
+    products: 'id,slug,name,price,price_cents,is_active',
+    microcourses: 'id,provider_id,slug,retail_price_cents,status',
+    microcourse_providers: 'id,provider_key,display_name,active',
   };
   const results = await Promise.all(Object.entries(contracts).map(async ([table, columns]) => {
     const { error } = await db.from(table).select(columns).limit(0);
@@ -94,6 +102,19 @@ export async function auditE2EApplicationDocumentSchema(db) {
   }));
   const failures = results.filter(Boolean);
   return { ok: failures.length === 0, failures };
+}
+
+/** Check the real public catalog boundary with the QA anon key; no records are returned. */
+export async function auditE2EPublicCatalog(anonDb) {
+  try {
+    const result = await anonDb.rpc('get_public_microcourse_catalog').limit(0);
+    if (result?.error || !Array.isArray(result?.data) || result.data.length !== 0) {
+      return { ok: false, failures: ['E2E_PUBLIC_CATALOG_RPC_UNAVAILABLE'] };
+    }
+    return { ok: true, failures: [] };
+  } catch {
+    return { ok: false, failures: ['E2E_PUBLIC_CATALOG_RPC_UNAVAILABLE'] };
+  }
 }
 
 /** The QA-only RPC reads catalogs, never participant or other application rows. */
@@ -140,6 +161,14 @@ if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).
       process.exitCode = 1;
     } else {
       console.info('[e2e-preflight] Public-table RLS and JRI access boundaries: verified without reading records.');
+    }
+    const anonDb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const catalog = await auditE2EPublicCatalog(anonDb);
+    if (!catalog.ok) {
+      for (const issue of catalog.failures) console.error('[e2e-preflight] ' + issue);
+      process.exitCode = 1;
     }
     const schema = await auditE2EApplicationDocumentSchema(db);
     if (!schema.ok) {

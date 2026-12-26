@@ -6,6 +6,7 @@ import { sendStoreOrderReceipt } from './order-receipt';
 import { recordStoreUsageEvent } from './usage-tracking';
 import type { PayPalCaptureSummary } from './paypal-checkout';
 import { fulfillInvictaStoreOrderItems } from '@/lib/invicta/fulfillment';
+import { getStorePromoByCode, recordStorePromoRedemption } from './promo-codes';
 
 type OrderSnapshotItem = {
   product_id: string;
@@ -39,10 +40,10 @@ type PaidOrderRow = {
  * payment that records without granting is a defect, so callers must
  * surface a non-empty result instead of reporting success.
  */
-async function grantPayPalStoreEntitlements(
+export async function grantStoreOrderEntitlements(
   db: SupabaseClient,
   order: PaidOrderRow,
-  captureId: string,
+  payment: { provider: string; paymentId: string },
   now: string,
 ): Promise<string[]> {
   if (!order.user_id) return [];
@@ -54,8 +55,8 @@ async function grantPayPalStoreEntitlements(
       status: 'active',
       entitlement_type: item.type || 'store_product',
       granted_at: now,
-      billing_provider: 'paypal',
-      provider_payment_id: captureId,
+      billing_provider: payment.provider,
+      provider_payment_id: payment.paymentId,
       updated_at: now,
     };
     const { data: existing } = await db
@@ -81,7 +82,7 @@ async function grantPayPalStoreEntitlements(
       userId: order.user_id,
       productKey: item.slug,
       eventType: 'access',
-      source: 'paypal_store_order',
+      source: payment.provider === 'coupon' ? 'coupon_store_order' : 'paypal_store_order',
       metadata: { order_id: order.id, product_id: item.product_id },
     });
   }
@@ -123,7 +124,7 @@ export async function finalizePayPalStoreOrder(
 
   const { data: order, error: orderError } = await db
     .from('store_orders')
-    .select('id,user_id,status,total_cents,items,billing_provider,provider_session_id,provider_payment_id')
+    .select('id,user_id,guest_email,status,total_cents,discount_cents,coupon_code,items,billing_provider,provider_session_id,provider_payment_id')
     .eq('id', orderId)
     .maybeSingle();
   if (orderError || !order) {
@@ -137,10 +138,10 @@ export async function finalizePayPalStoreOrder(
     // A retry of an already-paid order must re-verify the grants, not just
     // the payment: if the first pass recorded the payment but a grant
     // failed, this idempotent re-grant is the only path that heals it.
-    const failures = await grantPayPalStoreEntitlements(
+    const failures = await grantStoreOrderEntitlements(
       db,
       { id: order.id, user_id: order.user_id, items: (Array.isArray(order.items) ? order.items : []) as OrderSnapshotItem[] },
-      capture.captureId,
+      { provider: 'paypal', paymentId: capture.captureId },
       new Date().toISOString(),
     );
     if (failures.length) {
@@ -196,7 +197,7 @@ export async function finalizePayPalStoreOrder(
   const items = (Array.isArray(order.items) ? order.items : []) as OrderSnapshotItem[];
   if (!items.length) return { success: false, orderId, error: 'Store order has no item snapshot.' };
   const snapshotTotal = items.reduce((sum, item) => sum + Number(item.unit_price_cents) * Number(item.quantity), 0);
-  if (snapshotTotal !== Number(order.total_cents)) {
+  if (snapshotTotal - Number(order.discount_cents || 0) !== Number(order.total_cents)) {
     return { success: false, orderId, error: 'Store order lines do not match the paid amount.' };
   }
 
@@ -223,10 +224,10 @@ export async function finalizePayPalStoreOrder(
       .eq('id', orderId)
       .maybeSingle();
     if (recheck?.status === 'paid' && recheck.provider_payment_id === capture.captureId) {
-      const failures = await grantPayPalStoreEntitlements(
+      const failures = await grantStoreOrderEntitlements(
         db,
         { id: order.id, user_id: order.user_id, items },
-        capture.captureId,
+        { provider: 'paypal', paymentId: capture.captureId },
         now,
       );
       if (failures.length) {
@@ -241,12 +242,33 @@ export async function finalizePayPalStoreOrder(
     return { success: false, orderId, error: 'Payment is confirmed but the order could not be finalized.' };
   }
 
+  // This call performed the pending -> paid transition, so it owns the
+  // promo bookkeeping for coupon-assisted orders: record the redemption
+  // exactly once here (already-paid retries above never reach this line).
+  if (order.coupon_code && Number(order.discount_cents || 0) > 0) {
+    const promo = await getStorePromoByCode(db, order.coupon_code);
+    if (promo) {
+      await recordStorePromoRedemption(db, {
+        promo,
+        userId: order.user_id,
+        email: order.guest_email,
+        orderId: order.id,
+        discountCents: Number(order.discount_cents),
+      });
+    } else {
+      logger.error('[store/paypal-finalize] coupon code on paid order not found', undefined, {
+        orderId,
+        code: order.coupon_code,
+      });
+    }
+  }
+
   // Account buyers get digital access; guests keep the receipt link and can
   // claim access by creating an account with the same email / contacting support.
-  const grantFailures = await grantPayPalStoreEntitlements(
+  const grantFailures = await grantStoreOrderEntitlements(
     db,
     { id: order.id, user_id: order.user_id, items },
-    capture.captureId,
+    { provider: 'paypal', paymentId: capture.captureId },
     now,
   );
   if (order.user_id) {

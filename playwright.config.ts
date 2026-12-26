@@ -258,18 +258,15 @@ const webServer: PlaywrightTestConfig['webServer'] = apps
     // its port. production: run the app's production entry from its own
     // directory (the container layout), serving the workflow's build.
     ...(PRODUCTION_SERVE
-      ? app === 'lms'
-        ? // LMS exception (Dec 24, 2026): the hand-written apps/lms/server.js
-          // hangs server-action redirect responses — the employer profile
-          // save's database write lands but the redirect response never
-          // returns, deterministically, while the same action completes in
-          // ~0.8s under Next's production server (CI lane evidence). The
-          // Cloud Run image likewise boots Next's generated standalone
-          // server, not the hand-written wrapper. Serve the workspace's
-          // own start script (next start) so production mode tests the
-          // server production actually runs.
-          { command: `pnpm --filter ${E2E_APPS[app].workspace} start --port ${E2E_APPS[app].port}`, cwd: '.' }
-        : { command: 'node server.js', cwd: `apps/${app}` }
+      ? {
+          // Production E2E must exercise the same disconnect-safe entry used
+          // by the Cloud Run app. Running `next start` here bypasses the
+          // wrapper and lets a client abort terminate the Node process with
+          // ECONNRESET, which then produces connection resets/refusals across
+          // the authenticated shards.
+          command: 'node server.js',
+          cwd: `apps/${app}`,
+        }
       : {
           command: `pnpm --filter ${E2E_APPS[app].workspace} dev --port ${E2E_APPS[app].port}`,
         }),
@@ -279,8 +276,12 @@ const webServer: PlaywrightTestConfig['webServer'] = apps
       // The apps' server.js entries select dev vs production from
       // NODE_ENV; without this the "production" serve would boot Next
       // in dev mode against the build output.
+      // Docker exports HOSTNAME as its container hostname. The production
+      // wrappers otherwise bind to that non-loopback address while Playwright
+      // polls localhost. Pin the local QA listener; never alter deployed hosts.
       ...(PRODUCTION_SERVE ? { NODE_ENV: 'production' } : {}),
       PORT: String(E2E_APPS[app].port),
+      HOSTNAME: '127.0.0.1',
       NODE_OPTIONS: `--max-old-space-size=${DEV_SERVER_HEAP_MB[app]}`,
       // timedFetch (lib/supabase/timed-fetch.ts) defaults are production
       // request-time budgets: a 2.5s hard abort per Data API read and a
@@ -302,7 +303,8 @@ const webServer: PlaywrightTestConfig['webServer'] = apps
     },
     reuseExistingServer: !process.env.CI,
     timeout: 300_000,
-    stdout: 'ignore',
+    // Retain startup/address evidence if a server fails its bounded probe.
+    stdout: 'pipe',
     stderr: 'pipe',
   }));
 

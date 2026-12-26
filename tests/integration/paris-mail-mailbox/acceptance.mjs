@@ -49,15 +49,22 @@ const admission={id:'admission',address:'admissions@elevateforhumanity.org',acti
 const application={id:'application',address:'applications@elevateforhumanity.org',active:true,paris_enabled:true};
 const mail=(recipients=[application.address])=>({from:'applicant@example.test',subject:'Application question',text:'Hello',eventId:'event-1',envelopeRecipients:recipients});
 const copy=box=>({thread_id:'thread-'+box.id,inbound_event_id:'event-1:'+box.id});
-test('Applications-only delivery responds from Applications even when Admissions is enabled',async()=>{
-  const h=harness({boxes:[admission,application],copies:[copy(application)]});
-  assert.equal((await h.run(mail())).responded,true);
-  assert.equal(h.sent.length,1);assert.equal(h.sent[0].replyTo,application.address);
+test('enabled inbox and replay cannot authorize outbound mail', async () => {
+  const h = harness({boxes:[admission,application], copies:[copy(application)]});
+  for (const message of [mail(), mail(), {...mail(), approved: true}]) {
+    assert.equal((await h.run(message)).reason, 'owner_approval_required');
+  }
+  assert.equal(h.sent.length, 0);
+  assert.equal(h.messages.length, 1);
 });
-test('event-wide identity prevents duplicate sends on delivery replay',async()=>{
-  const h=harness({boxes:[admission,application],copies:[copy(application)]});
-  await h.run(mail());await h.run(mail());
-  assert.equal(h.sent.length,1);
+test('subject-only and quoted acknowledgments never start an interview', async () => {
+  const h = harness({boxes:[admission], copies:[copy(admission)]});
+  for (const text of ['', 'Received', 'Thanks!\nOn Friday someone wrote:\n> question']) {
+    const result = await h.run({...mail([admission.address]), subject: 'Received', text});
+    assert.equal(result.reason, 'no_substantive_text');
+  }
+  assert.equal(h.sent.length, 0);
+  assert.equal(h.messages.length, 1);
 });
 test('unaddressed enabled inbox cannot answer a delivery',async()=>{
   const h=harness({boxes:[admission],copies:[copy(admission)]});
@@ -69,8 +76,8 @@ test('disabled inbox cannot answer',async()=>{
 });
 test('filtered first copy does not hide another received addressed copy',async()=>{
   const h=harness({boxes:[admission,application],copies:[copy(application)]});
-  assert.equal((await h.run(mail([admission.address,application.address]))).responded,true);
-  assert.equal(h.sent[0].replyTo,application.address);
+  assert.equal((await h.run(mail([admission.address,application.address]))).reason,'owner_approval_required');
+  assert.equal(h.sent.length,0);
 });
 test('unconfirmed storage and absent copies cannot trigger a reply',async()=>{
   for(const copies of [[],[{...copy(application),status:'pending'}]]) {

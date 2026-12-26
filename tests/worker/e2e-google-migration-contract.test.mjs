@@ -74,3 +74,43 @@ test('two-phase preflight checks schema before any fixture and validates generat
   const browsers=steps.findIndex(step=>step.run==='node scripts/verify-playwright-runtime.mjs chromium');
   assert.ok(full>=0 && full<browsers);
 });
+
+// Both local CI lanes consume this shared config. Do not regress to a
+// container-interface bind or a page render as the webServer startup probe.
+test('every locally launched browser service binds for localhost and probes HTTP liveness',()=>{
+  const origins=readFileSync(new URL('../e2e/helpers/app-origins.ts',import.meta.url),'utf8');
+  for(const [app,port] of [['marketing',3000],['admin',3001],['lms',3002]]){
+    const line=origins.split('\n').find(line=>line.trim().startsWith(app+': { workspace:'));
+    assert.ok(line,app+' must have an explicit local service definition');
+    assert.ok(line.includes('port: '+port+','));
+    assert.ok(line.includes("readyPath: '/api/ping'"));
+  }
+  assert.match(config,/url: \`\$\{appOrigin\(app\)\}\$\{E2E_APPS\[app\]\.readyPath\}\`/);
+  assert.match(config,/env: \{[\s\S]*?PORT: String\(E2E_APPS\[app\]\.port\),[\s\S]*?HOSTNAME: '127\.0\.0\.1'/);
+  assert.match(config,/timeout: 300_000/);
+  assert.match(config,/stdout: 'pipe'/);
+  assert.match(config,/reuseExistingServer: !process\.env\.CI/);
+});
+
+
+test('production E2E preserves localhost routing and local servers survive client disconnects',()=>{
+  const platform=readFileSync(new URL('../../lib/config/platform-config.ts',import.meta.url),'utf8');
+  assert.match(platform,/ELEVATE_PLAYWRIGHT_DEV === '1'/);
+  assert.equal((workflow.match(/ELEVATE_PLAYWRIGHT_DEV: '1'/g) ?? []).length,2);
+  for(const serverPath of ['apps/marketing/server.js','apps/lms/server.js']){
+    const server=readFileSync(new URL('../../'+serverPath,import.meta.url),'utf8');
+    assert.match(server,/uncaughtException/);
+    assert.match(server,/ECONNRESET/);
+    assert.match(server,/clientError/);
+    assert.match(server,/Promise\.resolve\(handle\(/);
+  }
+});
+
+
+test('public testing lookup keeps unauthenticated rendering non-error while preserving sign-in UX',()=>{
+  const route=readFileSync(new URL('../../apps/marketing/app/api/testing/exam-selections/route.ts',import.meta.url),'utf8');
+  const booking=readFileSync(new URL('../../components/testing/VerifiedExamBooking.tsx',import.meta.url),'utf8');
+  assert.ok(route.includes('authenticated: false, needsSignIn: true, options: []'));
+  assert.match(booking,/body.needsSignIn === true || body.authenticated === false/);
+  assert.doesNotMatch(booking,/response.status === 401/);
+});

@@ -1173,7 +1173,7 @@ export async function reportParisDispatchFailure(id:string,revision:number) {
  const {data:current,error:readError}=await db.from('paris_code_repairs')
   .select('priority,attempt_history').eq('id',id).eq('ledger_revision',revision).eq('status','dispatched').is('workflow_run_id',null).maybeSingle();
  if(readError)throw readError;
- if(current?.priority===true){
+ if((current as {priority?: boolean}|null)?.priority===true){
   const at=new Date().toISOString();
   const history=Array.isArray(current.attempt_history)?current.attempt_history:[];
   const {data,error}=await db.from('paris_code_repairs')

@@ -11,10 +11,13 @@
  */
 export type E2EApp = 'marketing' | 'admin' | 'lms';
 
+// Probe the existing HTTP liveness endpoint, not an application page that
+// can redirect, render data, or wait on remote dependencies. Authenticated
+// and public route health remain assertions in the actual browser specs.
 export const E2E_APPS: Record<E2EApp, { workspace: string; port: number; envVar: string; readyPath: string }> = {
-  marketing: { workspace: '@elevate/marketing', port: 3000, envVar: 'PLAYWRIGHT_MARKETING_URL', readyPath: '/' },
-  admin: { workspace: '@elevate/admin', port: 3001, envVar: 'PLAYWRIGHT_ADMIN_URL', readyPath: '/login' },
-  lms: { workspace: '@elevate/lms', port: 3002, envVar: 'PLAYWRIGHT_LMS_URL', readyPath: '/login' },
+  marketing: { workspace: '@elevate/marketing', port: 3000, envVar: 'PLAYWRIGHT_MARKETING_URL', readyPath: '/api/ping' },
+  admin: { workspace: '@elevate/admin', port: 3001, envVar: 'PLAYWRIGHT_ADMIN_URL', readyPath: '/api/ping' },
+  lms: { workspace: '@elevate/lms', port: 3002, envVar: 'PLAYWRIGHT_LMS_URL', readyPath: '/api/ping' },
 };
 
 const PRODUCTION_ORIGINS: Record<E2EApp, string> = {

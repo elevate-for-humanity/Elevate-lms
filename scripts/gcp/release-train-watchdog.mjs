@@ -72,6 +72,26 @@ export function decide(world) {
     actions.push({ type: 'free-stale-lock', reason: 'STALE_LOCK', lockRunId: lock.runId });
   }
 
+  // 4. FROZEN_LOCK_OWNER — the lock's owning run is not terminal but is
+  // dead: older than the stall window with a cancelled job or a job
+  // still queued (the exact Dec 26 shape — the run never terminates,
+  // so trigger 1 can never fire for it). Cancel the corpse, free its
+  // lock, and re-fire for the current tip.
+  if (lock && lockOwnerRun && !isTerminalRun(lockOwnerRun)) {
+    const ownerJobs = jobsByRun.get(lockOwnerRun.id) ?? [];
+    const ownerAge = now - Date.parse(lockOwnerRun.created_at);
+    const ownerCancelled = ownerJobs.some(
+      (j) => j.status === 'completed' && j.conclusion === 'cancelled',
+    );
+    const ownerLongQueued = ownerJobs.some((j) => j.status === 'queued') && ownerAge > STALL_MS;
+    if (ownerAge > STALL_MS && (ownerCancelled || ownerLongQueued)) {
+      actions.push({ type: 'cancel-run', reason: 'FROZEN_LOCK_OWNER', runId: lockOwnerRun.id });
+      actions.push({ type: 'free-stale-lock', reason: 'FROZEN_LOCK_OWNER', lockRunId: lock.runId });
+      actions.push({ type: 'refire-release', reason: 'FROZEN_LOCK_OWNER', forRunId: lockOwnerRun.id, sha: tip });
+      return actions;
+    }
+  }
+
   const tipReleases = releases.filter((r) => r.head_sha === tip);
   const newest = tipReleases[0] ?? null;
 
@@ -170,18 +190,29 @@ export async function runWatchdog({ token, repo, now = Date.now(), dryRun = fals
   }));
 
   const jobsByRun = new Map();
-  const newestTip = releases.find((r) => r.head_sha === tipSha);
-  if (newestTip) {
-    const jobsPage = await gh(token, 'GET', `${repoPath}/actions/runs/${newestTip.id}/jobs?per_page=100`);
-    jobsByRun.set(newestTip.id, (jobsPage?.jobs ?? []).map((j) => ({
+  const fetchJobs = async (runId) => {
+    const jobsPage = await gh(token, 'GET', `${repoPath}/actions/runs/${runId}/jobs?per_page=100`);
+    jobsByRun.set(runId, (jobsPage?.jobs ?? []).map((j) => ({
       name: j.name, status: j.status, conclusion: j.conclusion, started_at: j.started_at,
     })));
-  }
+  };
+  const newestTip = releases.find((r) => r.head_sha === tipSha);
+  if (newestTip) await fetchJobs(newestTip.id);
+  if (lockOwnerRun && lockOwnerRun.id !== newestTip?.id) await fetchJobs(lockOwnerRun.id);
 
   const actions = decide({ tip: tipSha, lock, lockOwnerRun, releases, jobsByRun, now });
   ledger({ event: 'scan', tip: tipSha, lockRunId: lock?.runId ?? null, newestTipRelease: newestTip?.id ?? null, actions: actions.map((a) => a.type) });
 
   for (const action of actions) {
+    if (action.type === 'cancel-run') {
+      if (dryRun) { ledger({ event: 'would-cancel-run', ...action }); continue; }
+      await gh(token, 'POST', `${repoPath}/actions/runs/${action.runId}/cancel`);
+      // Give the cancellation a moment to settle before the lock is
+      // freed and the train re-fired behind it.
+      await new Promise((resolve) => setTimeout(resolve, 15_000));
+      const after = await gh(token, 'GET', `${repoPath}/actions/runs/${action.runId}`);
+      ledger({ event: 'cancelled-run', ...action, verified: after?.status === 'completed' });
+    }
     if (action.type === 'free-stale-lock') {
       if (dryRun) { ledger({ event: 'would-free-stale-lock', ...action }); continue; }
       await gh(token, 'DELETE', `${repoPath}/git/refs/${RELEASE_LOCK_REF}`);

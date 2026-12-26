@@ -594,15 +594,23 @@ jobs:
   verdict:
     name: Run verdict
     needs: [monitor, prepare, validate, publish, report]
-    # Coalesced monitor events have no work to summarize when every job skipped.
-    # Preserve verdicts after actual work, including failures and cancellations.
+    # Preserve verdicts after actual work, including failures and
+    # cancellations of repair runs. A tick whose monitor never
+    # executed (cancelled while queued) spawns NO verdict: those
+    # verdict jobs carry the elevate-critical label, and GitHub
+    # assigns each one-shot JIT runner the OLDEST queued job with
+    # its labels — on Dec 26, 2026, ~20 stale tick verdicts sat
+    # ahead of the monitor jobs and burned five minted runners in a
+    # row, starving every tick (owner-ordered unfreeze, Dec 26).
     if: >-
       always() &&
-      (needs.monitor.result != 'skipped' ||
-       needs.prepare.result != 'skipped' ||
+      (needs.prepare.result != 'skipped' ||
        needs.validate.result != 'skipped' ||
        needs.publish.result != 'skipped' ||
-       needs.report.result != 'skipped')
+       needs.report.result != 'skipped' ||
+       needs.monitor.result == 'success' ||
+       needs.monitor.result == 'failure' ||
+       (needs.monitor.result == 'cancelled' && inputs.repair_id != ''))
     runs-on: [self-hosted, elevate-critical]
     timeout-minutes: ${{ fromJSON(vars.PARIS_MONITOR_JOB_TIMEOUT_MINUTES) }}
     steps:

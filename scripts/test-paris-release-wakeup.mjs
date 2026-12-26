@@ -50,19 +50,18 @@ test('the update verification bridge cannot recurse from a manually dispatched m
  assert.ok(bridge.includes("if: github.event_name == 'push' && steps.tick.outputs.runtime_sha != ''"));
  assert.match(bridge,/verify-paris-production-authorization\.yml\/dispatches/);
 });
-test('nothing created is discarded: no workflow-level coalescing group, per-repair groups queue at max',()=>{
+test('only monitor ticks coalesce, while each repair keeps its own full queue',()=>{
  const prepare=source.split(/^  prepare:\s*$/m)[1]?.split(/^  validate:\s*$/m)[0];
  assert.ok(prepare,'durable PARIS repair prepare job is required');
- // Owner directive (Dec 25, 2026): the workflow-level concurrency
- // group is abolished — it superseded pending monitor ticks with newer
- // ones, so most created ticks never ran. Every created run now runs;
- // only each repair's own stages serialize, in per-repair groups that
- // queue instead of cancelling.
  const workflowConcurrency=source.match(/^concurrency:/m);
  assert.equal(workflowConcurrency,null,'Workflow-level concurrency must not exist');
- assert.doesNotMatch(monitorBody,/^    concurrency:/m);
- assert.match(prepare,/group: paris-code-repair-prepare/);
- assert.match(prepare,/cancel-in-progress: false/);
- assert.match(prepare,/queue: max/);
+ assert.match(monitorBody,/^    concurrency:\s*$/m);
+ assert.match(monitorBody,/^      group: paris-code-repair-monitor$/m);
+ assert.match(monitorBody,/^      cancel-in-progress: false$/m);
+ assert.match(monitorBody,/^      queue: single$/m);
+ assert.match(prepare,/^    concurrency:\s*$/m);
+ assert.match(prepare,/^      group: paris-code-repair-prepare-\$\{\{ inputs\.repair_id \}\}$/m);
+ assert.match(prepare,/^      cancel-in-progress: false$/m);
+ assert.match(prepare,/^      queue: max$/m);
  assert.match(prepare,/inputs.repair_id != ''/);
 });

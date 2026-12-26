@@ -41,7 +41,7 @@ export default async function OrderConfirmationPage({
     const db = await requireAdminClient();
     const { data } = await db
       .from('store_orders')
-      .select('id,user_id,guest_name,guest_email,status,total_cents,items,billing_provider,payment_failure_reason,confirmation_token,created_at')
+      .select('id,user_id,guest_name,guest_email,status,total_cents,items,billing_provider,payment_failure_reason,confirmation_token,created_at,coupon_code,discount_cents')
       .eq('id', order_id)
       .maybeSingle();
     if (data && ((token && data.confirmation_token === token) || (user && data.user_id === user.id))) {
@@ -77,7 +77,11 @@ export default async function OrderConfirmationPage({
           <strong>{currency(Number(order.total_cents))}</strong>
         </div>
         <p className="mt-2 text-sm text-slate-600">
-          Paid by {order.billing_provider === 'paypal' ? 'PayPal' : 'QuickBooks (card or bank account)'}
+          Paid by {order.billing_provider === 'paypal'
+            ? 'PayPal'
+            : order.billing_provider === 'coupon'
+              ? `coupon${order.coupon_code ? ` ${order.coupon_code}` : ''} — no card or bank charge`
+              : 'QuickBooks (card or bank account)'}
           {order.guest_email ? ` · Receipt email: ${order.guest_email}` : ''}
         </p>
         <ul className="mt-4 space-y-2">
@@ -87,6 +91,12 @@ export default async function OrderConfirmationPage({
               <span>{currency(Number(item.unit_price_cents) * Number(item.quantity))}</span>
             </li>
           ))}
+          {Number(order.discount_cents || 0) > 0 && (
+            <li className="flex flex-wrap justify-between gap-2 border-t pt-2 text-emerald-800">
+              <span>Coupon discount{order.coupon_code ? ` (${order.coupon_code})` : ''}</span>
+              <span>-{currency(Number(order.discount_cents))}</span>
+            </li>
+          )}
         </ul>
         {!order.user_id && order.status === 'paid' && (
           <p className="mt-4 text-sm text-slate-600">

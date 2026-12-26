@@ -41,7 +41,7 @@ export const dynamic = 'force-dynamic';
  * per-student, never PII): a PARIS observation per class, plus one
  * deduped staff alert per day naming each blocker and its owner.
  * System divergence surfaces immediately, staff-owned past 48h,
- * applicant-owned past 72h. Unknown facts fail safe to advisory â
+ * applicant-owned past 72h. Unknown facts fail safe to advisory —
  * nothing here gates a student, and no human decision is overridden:
  * provisioning gaps that need a person go to staff (owner override
  * with audit), they are never fabricated by the reconciler.
@@ -781,7 +781,7 @@ async function surfaceSnags(
       ),
     });
   }
-  // Repaired system divergence is recorded too â it should never have
+  // Repaired system divergence is recorded too — it should never have
   // existed, and PARIS owns the root cause.
   const repairedByBlocker = new Map<string, number>();
   for (const item of repaired) {
@@ -819,7 +819,7 @@ async function surfaceSnags(
       (item) =>
         `- ${item.blocker} (owner: ${item.owner}) x${item.count}` +
         `${item.oldestAgeHours !== null ? `, oldest ${Math.round(item.oldestAgeHours)}h` : ''}` +
-        ` â ${item.nextStep}`,
+        ` — ${item.nextStep}`,
     )
     .join('\n');
   const total = classes.reduce((sum, item) => sum + item.count, 0);
@@ -852,7 +852,7 @@ async function surfaceSnags(
         user_id: admin.id,
         type: 'alert',
         title: ALERT_TYPE,
-        message: `${total} application snag(s) need attention â see the alert email for blocker and owner per class.`,
+        message: `${total} application snag(s) need attention — see the alert email for blocker and owner per class.`,
         action_url: '/operations',
         action_label: 'Review',
         metadata: { alert_type: 'application_snags', count: total },

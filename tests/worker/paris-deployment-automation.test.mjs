@@ -16,10 +16,23 @@ const workflow = readFileSync(new URL('../../.github/workflows/paris-code-repair
 // PARIS now executes repairs in-process. The old candidate-patch validation
 // step no longer exists; assert the current monitor contract instead. Write
 // authorization remains covered by blockedPath and the writeFile tests below.
-assert.match(workflow, /python3 - <<'PYCODE'\s/);
-assert.match(workflow, /phase':'auth-diagnostic/);
-assert.match(workflow, /phase':'tick/);
-assert.doesNotMatch(workflow, /Require an application patch and a new regression test/);
+test('the monitor checks repair capability before requesting an in-process tick', () => {
+  const steps = [
+    "endpoint=origin+'/api/cron/paris-code-repair'",
+    "preflight=urllib.request.Request(endpoint,data=json.dumps({'phase':'auth-diagnostic'})",
+    'urllib.request.urlopen(preflight,',
+    "req=urllib.request.Request(endpoint,data=json.dumps({'phase':'tick'})",
+    'urllib.request.urlopen(req,',
+  ];
+  let previous = -1;
+  for (const step of steps) {
+    const position = workflow.indexOf(step);
+    assert.ok(position > previous, `Missing or out-of-order monitor step: ${step}`);
+    previous = position;
+  }
+  assert.doesNotMatch(workflow, /^\s*repair_id\s*:/m);
+  assert.doesNotMatch(workflow, /Require an application patch and a new regression test/);
+});
 
 test('deployment corrections require separate review outside autonomous candidates', () => {
   for (const path of ['.github/workflows/ci.yml', '.github/workflows/deploy-google-store-runtime.yml', '.github/workflows/deploy-google-marketing-trigger.yml', '.github/workflows/deploy-admin.yml', 'Dockerfile.marketing', 'scripts/gcp/activate-tested-public-revision.mjs']) {

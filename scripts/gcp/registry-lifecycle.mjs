@@ -60,7 +60,9 @@ export async function ensureLifecycle(token, request = fetch) {
   const before = await readRepository(token, request);
   const desired = desiredPolicies();
   const needsPolicies = !policiesMatch(before.cleanupPolicies, desired);
-  const needsDryRun = before.cleanupPolicyDryRun !== false;
+  // The API omits cleanupPolicyDryRun from the resource when it is false
+  // (proto3 default), so "on" is the only state that reads back explicitly.
+  const needsDryRun = before.cleanupPolicyDryRun === true;
   let patched = false;
   if (needsPolicies || needsDryRun) {
     const res = await request(`https://artifactregistry.googleapis.com/v1/${repoPath}?updateMask=cleanupPolicies,cleanupPolicyDryRun`, {
@@ -79,8 +81,8 @@ export async function ensureLifecycle(token, request = fetch) {
     sizeGiBAfter: after.sizeBytes ? Math.round(after.sizeBytes / 1073741824 * 10) / 10 : null,
     patched,
     policiesVerified: policiesMatch(after.cleanupPolicies, desired),
-    cleanupPolicyDryRun: after.cleanupPolicyDryRun,
-    dryRunOffVerified: after.cleanupPolicyDryRun === false,
+    cleanupPolicyDryRun: after.cleanupPolicyDryRun ?? false,
+    dryRunOffVerified: after.cleanupPolicyDryRun !== true,
     policies: after.cleanupPolicies,
   };
 }

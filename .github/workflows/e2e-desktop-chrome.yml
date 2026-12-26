@@ -449,6 +449,8 @@ jobs:
       # Serve the production build (built below) instead of `next dev` —
       # same flake root fix as the shard job. See playwright.config.ts.
       E2E_SERVE_MODE: production
+      # The authenticated apprenticeship job uses the same local production wrappers.
+      ELEVATE_PLAYWRIGHT_DEV: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v6

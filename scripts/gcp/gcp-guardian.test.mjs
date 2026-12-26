@@ -72,7 +72,7 @@ test('reaper: terminated instance with non-autodelete disks is listed, never rea
 
 test('untag: exact sanctioned topology plans an untag of the excess revision only', () => {
   const state = {status: {traffic: [{revisionName: 'serving-rev', percent: 100}, {revisionName: 'mem-rev', tag: 'elevate-owned-cpu-llm-mem'}]}};
-  const revs = {'mem-rev': {spec: {template: {metadata: {annotations: {'autoscaling.knative.dev/minScale': '1'}}}}}};
+  const revs = {'mem-rev': {minScale: '1'}};
   const plan = planUntag(state, revs);
   assert.equal(plan.action, 'untag');
   assert.equal(plan.servingRevision, 'serving-rev');

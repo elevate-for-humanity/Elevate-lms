@@ -1,0 +1,74 @@
+name: Course QA repoint (runthrough URL to serving revision, gated tag release)
+# Owner decision (approved 2026-12-26): the safe repoint for the last
+# D5b tag. repoint-course-qa-runthrough.mjs moves the course fleet's
+# ULTIMATE_LEARNER_RUNTHROUGH_URL from the course-qa tag (revision
+# 00045-wer) to the serving revision's tagged URL, drives the actual
+# learner runthrough against the repointed address, and releases the
+# course-qa-711c558f9db9 tag ONLY on a passing signed verdict — any
+# failure rolls every pointer back and leaves the tag warm. The tripwire
+# job then proves T1 (warmth) is silent.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  repoint:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 150
+    concurrency:
+      group: google-course-qa-repoint
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v6
+        with: {node-version: '22'}
+      - run: node --test scripts/gcp/gcp-guardian.test.mjs
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+      - name: Repoint runthrough URL, drive the learner runthrough, release the course-qa tag only on a pass
+        run: node scripts/gcp/repoint-course-qa-runthrough.mjs
+  tripwire:
+    if: github.ref == 'refs/heads/main'
+    needs: repoint
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 15
+    concurrency:
+      group: google-cost-tripwire
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v6
+        with: {node-version: '22'}
+      - run: node --test scripts/gcp/gcp-guardian.test.mjs
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+      - name: Cost tripwire — T1 (warmth) must be silent
+        run: |
+          node scripts/gcp/cost-tripwire.mjs > tripwire-output.txt 2>&1 || true
+          cat tripwire-output.txt
+          node -e "
+            const fs = require('node:fs');
+            const text = fs.readFileSync('tripwire-output.txt', 'utf8');
+            const end = text.indexOf('\n::');
+            const out = JSON.parse(end === -1 ? text : text.slice(0, end));
+            console.log(JSON.stringify({exceptions: out.exceptions, registryGiB: out.registryGiB}));
+            const t1 = (out.exceptions || []).filter(e => e.rule === 'T1');
+            if (t1.length) { console.error('T1 NOT SILENT: ' + JSON.stringify(t1)); process.exit(1); }
+            console.log('T1 SILENT — no warmth exceptions');
+          "

@@ -342,9 +342,14 @@ export async function resumeWaitingInvictaJobs(
  * General studio jobs are admitted into the general lane
  * (customer-general-admission.ts): plan → staged branch in the
  * customer's own repository → verify by readback, at the credit
- * policy's flat studio_job rate. Browser jobs remain gated: no
- * customer browser executor exists yet, so they keep the named
- * CUSTOMER_EXECUTOR_UNAVAILABLE reason, scoped to browser work only.
+ * policy's flat studio_job rate. Browser jobs are admitted into the
+ * browser lane (customer-browser-admission.ts): an isolated Studio
+ * browser session driven by the canonical browser planner and
+ * verified from the bound browser task's own record, at the credit
+ * policy's flat browser_job rate. Browser work needs no connected
+ * workspace — it runs in the platform's isolated browser, never in
+ * the customer's repository or project — so browser jobs are never
+ * parked waiting for a connection.
  */
 export async function directInvictaJob(
   db: SupabaseClient<any>,
@@ -367,11 +372,33 @@ export async function directInvictaJob(
   const isInspection = isWorkspaceInspectionGoal(input.goal);
   const isCandidate = Boolean(input.candidatePath || input.candidateBaseSha);
   const isGeneralStudio = input.kind === 'studio' && !isInspection && !isCandidate;
+  const isBrowserJob = input.kind === 'browser' && !isInspection && !isCandidate;
   const needsWorkspace = isInspection || isCandidate || isGeneralStudio;
+  if (isBrowserJob) {
+    // The browser lane: admitted on access + a ready browser runtime,
+    // never on a workspace connection (see the header comment). The
+    // attachment and environment guards match the other lanes — a
+    // browser job launches no environment and takes no attachment.
+    if (input.spaceId?.trim() || input.goalId?.trim()) {
+      return { ok: false, status: 400, code: 'INSPECTION_ATTACHMENT_UNAVAILABLE',
+        error: 'Start this request outside a space or goal; atomic attachment is not supported. No credits were charged.' };
+    }
+    if (input.environment && input.environment !== 'auto') {
+      return { ok: false, status: 400, code: 'BROWSER_SCOPE_REQUIRED',
+        error: 'This mode does not launch an environment. No credits were charged.' };
+    }
+    if (!input.requestId || !UUID_PATTERN.test(input.requestId)) {
+      return { ok: false, status: 400, code: 'IDEMPOTENCY_KEY_REQUIRED',
+        error: 'Start the browser request again from the Studio. No credits were charged.' };
+    }
+    const { admitCustomerBrowserJob } = await import('./customer-browser-admission');
+    return admitCustomerBrowserJob(db, userId, { requestId: input.requestId, goal: input.goal,
+      model: input.model ?? 'elevate', intensity: input.intensity ?? 'standard' });
+  }
   if (!needsWorkspace) {
-    // Only browser jobs reach this gate now: general studio jobs are
-    // admitted below, and no customer browser executor exists yet.
-    return {ok:false,status:503,code:'CUSTOMER_EXECUTOR_UNAVAILABLE',error:'Browser execution is not verified yet. No credits were charged.'};
+    // Unreachable for every current kind (studio routes above or
+    // below; browser routes above); kept as a fail-closed boundary.
+    return {ok:false,status:503,code:'CUSTOMER_EXECUTOR_UNAVAILABLE',error:'This job kind is not verified yet. No credits were charged.'};
   }
   if (input.spaceId?.trim() || input.goalId?.trim()) {
     return { ok: false, status: 400, code: 'INSPECTION_ATTACHMENT_UNAVAILABLE',
@@ -386,8 +413,8 @@ export async function directInvictaJob(
   }
   if (isCandidate) {
     if (input.kind !== 'studio') {
-      return { ok: false, status: 503, code: 'CUSTOMER_EXECUTOR_UNAVAILABLE',
-        error: 'Browser execution is not verified yet. No credits were charged. Enter \u201cVerify my workspace (read only)\u201d to check connected accounts.' };
+      return { ok: false, status: 400, code: 'CANDIDATE_SCOPE_REQUIRED',
+        error: 'Candidate source mode is a studio job mode. No credits were charged.' };
     }
     if(isInspection||!input.candidatePath || !input.candidateBaseSha || (input.environment && input.environment!=='auto')) {
       return {ok:false,status:400,code:'CANDIDATE_SCOPE_REQUIRED',
@@ -407,8 +434,8 @@ export async function directInvictaJob(
       model: input.model ?? 'elevate', intensity: input.intensity ?? 'standard' });
   }
   if (input.kind !== 'studio') {
-    return { ok: false, status: 503, code: 'CUSTOMER_EXECUTOR_UNAVAILABLE',
-      error: 'Browser execution is not verified yet. No credits were charged. Enter \u201cVerify my workspace (read only)\u201d to check connected accounts.' };
+    return { ok: false, status: 400, code: 'INSPECTION_KIND_REQUIRED',
+      error: 'The workspace inspection is a studio job. No credits were charged. Enter \u201cVerify my workspace (read only)\u201d to check connected accounts.' };
   }
   return admitWorkspaceInspection(db, userId, access, workspace as InvictaCustomerWorkspace, input.requestId);
 }

@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => ({
   readCheckpoint: vi.fn(),
   runInspection: vi.fn(),
   runGeneral: vi.fn(),
+  runBrowser: vi.fn(),
 }));
 
 vi.mock('@/lib/secrets', () => ({ getSecret: mocks.getSecret }));
@@ -61,6 +62,9 @@ vi.mock('@/lib/invicta/workspace-inspection-worker', () => ({
 }));
 vi.mock('@/lib/invicta/customer-general-store', () => ({
   runCustomerGeneralJob: mocks.runGeneral,
+}));
+vi.mock('@/lib/invicta/customer-browser-store', () => ({
+  runCustomerBrowserJob: mocks.runBrowser,
 }));
 vi.mock('@/lib/devstudio/studio-checkpoint-snapshot', () => ({
   restoreCheckpointGraph: (plan: any, _run: any, snapshot: any) => {
@@ -277,6 +281,41 @@ describe('studio step drain', () => {
     expect(mocks.createAiTask).not.toHaveBeenCalled();
     expect(capturedKinds).toContain('general_job');
     expect(capturedKinds).toContain('workspace_inspection');
+  });
+
+  it('routes an admitted Invicta browser job to the browser worker and selects the browser_job kind', async () => {
+    mocks.runBrowser.mockResolvedValue({ status: 'continuing', steps: 3 });
+    const browserRun = {
+      id: 'run-browser', user_id: 'owner-1', organization_id: null,
+      conversation_id: null,
+      context: { plan_id: 'invicta-browser:p1', invicta_execution_kind: 'browser_job' },
+      created_at: '2026-12-26T16:00:00.000Z', lane: 0,
+    };
+    let capturedKinds: unknown = null;
+    const db = {
+      rpc: async (fn: string, args: Record<string, unknown>) => {
+        if (fn === 'select_studio_drain_runs_v1') {
+          capturedKinds = args.p_kinds;
+          return { data: [browserRun], error: null };
+        }
+        throw new Error(`Unexpected rpc ${fn}`);
+      },
+      from: (table: string) => {
+        if (table === 'studio_run_steps') {
+          const chain: Record<string, unknown> = {};
+          chain.eq = () => chain;
+          chain.in = () => chain;
+          chain.limit = async () => ({ data: [{ id: 'step-1' }], error: null });
+          return { select: () => chain };
+        }
+        throw new Error(`Unexpected table ${table}`);
+      },
+    } as never;
+    const summary = await drainStudioSteps(db);
+    expect(mocks.runBrowser).toHaveBeenCalledWith(expect.anything(), 'run-browser', 'owner-1');
+    expect(summary.outcomes).toEqual([{ runId: 'run-browser', outcome: 'observed' }]);
+    expect(mocks.createAiTask).not.toHaveBeenCalled();
+    expect(capturedKinds).toContain('browser_job');
   });
 
   it('settles an already-dispatched step from its task without creating a second task', async () => {

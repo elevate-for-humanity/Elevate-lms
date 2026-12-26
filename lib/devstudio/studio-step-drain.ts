@@ -415,8 +415,8 @@ export async function drainStudioSteps(
   // each lane, so an admitted customer check is never starved by
   // older stranded platform graphs.
   const kinds = process.env.INVICTA_CUSTOMER_CANDIDATE_ENABLED === 'true'
-    ? ['workspace_inspection', 'candidate_patch', 'general_job']
-    : ['workspace_inspection', 'general_job'];
+    ? ['workspace_inspection', 'candidate_patch', 'general_job', 'browser_job']
+    : ['workspace_inspection', 'general_job', 'browser_job'];
   const { data: queued, error } = await db.rpc('select_studio_drain_runs_v1', {
     p_kinds: kinds,
     p_candidate_limit: 50,
@@ -469,6 +469,21 @@ export async function drainStudioSteps(
         // recorded failure after it).
         const {runCustomerGeneralJob}=await import('@/lib/invicta/customer-general-store');
         await runCustomerGeneralJob(db,runRow.id,runRow.user_id);
+        outcomes.push({runId:runRow.id,outcome:'observed'});
+      } else if (runRow.context?.invicta_execution_kind==='browser_job') {
+        // The browser customer lane (Dec 26, 2026): admission is the
+        // gate (access + credits + a ready browser runtime, all atomic
+        // in the admit RPC), so no feature flag stands here. The
+        // worker opens an isolated browser session owned by the
+        // customer, drives the canonical browser planner against the
+        // bound browser.execute task, and settles through the lane's
+        // transition RPC (verified completion from the task record,
+        // refund only before a session is bound, recorded failure
+        // after it). A pass may legitimately end 'continuing' — the
+        // job stays 'executing' and the next pass resumes its
+        // checkpoint.
+        const {runCustomerBrowserJob}=await import('@/lib/invicta/customer-browser-store');
+        await runCustomerBrowserJob(db,runRow.id,runRow.user_id);
         outcomes.push({runId:runRow.id,outcome:'observed'});
       } else {
         // Standalone Invicta receipts must never fall through to the platform

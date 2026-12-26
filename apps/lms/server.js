@@ -72,3 +72,5 @@ app.prepare().then(() => {
     console.info(`> LMS ready on http://${hostname}:${port}`);
   });
 });
+
+// Connection-abort guards are installed before Next starts.

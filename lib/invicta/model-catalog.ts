@@ -254,6 +254,21 @@ export const INVICTA_CANDIDATE_BUDGETS = Object.freeze({
   standard: Object.freeze({promptBytes:24576,completionTokens:1536}),
   deep: Object.freeze({promptBytes:60000,completionTokens:4096}),
 });
+
+/**
+ * General customer job budgets (Dec 26, 2026): a general studio job
+ * writes whole files — often several — so its prompt and completion
+ * budgets exceed the single-file candidate budgets. The credit price
+ * does not change with intensity (credit-policy: a standard studio
+ * job is a flat 2 credits); only the model budget does. The SQL lane
+ * (transition_invicta_general_job_v1) enforces the same completion
+ * ceilings (2048 / 6144 / 12288) on the recorded inference receipt.
+ */
+export const INVICTA_GENERAL_BUDGETS = Object.freeze({
+  light: Object.freeze({promptBytes:16384,completionTokens:2048}),
+  standard: Object.freeze({promptBytes:49152,completionTokens:6144}),
+  deep: Object.freeze({promptBytes:120000,completionTokens:12288}),
+});
 export function getInvictaModel(id: InvictaModelId): InvictaModel {
   return INVICTA_MODELS.find((model) => model.id === id) ?? INVICTA_MODELS[0];
 }

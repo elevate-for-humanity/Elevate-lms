@@ -6,7 +6,10 @@ import { OpenAIProvider } from '@/lib/ai/providers/openai';
 import { resolveOwnedModelConnection } from '@/lib/ai/providers/owned-model-config.mjs';
 import { executePaidInference, reservePaidInference, paidArtifactFingerprint } from '@/lib/ai/paid-inference-gateway';
 import { getInvictaModel, getInvictaIntensity, exactInvictaModelRoute, INVICTA_CANDIDATE_BUDGETS } from './model-catalog';
+import type { InvictaIntensity } from './model-catalog';
 import type { CandidateJob, ExactModelAdapter } from './customer-coding-candidate';
+
+type InferenceBudgets = Readonly<Record<InvictaIntensity, Readonly<{ promptBytes: number; completionTokens: number }>>>;
 
 /**
  * No call to aiChat: its canonical provider fallback would violate the
@@ -17,8 +20,9 @@ import type { CandidateJob, ExactModelAdapter } from './customer-coding-candidat
  */
 export function createCustomerModelAdapter(
   db: SupabaseClient,
-  job: CandidateJob,
+  job: Pick<CandidateJob, 'modelId' | 'intensity' | 'ownerId' | 'runId'>,
   profile:{provider:ExactModelAdapter['provider'];model:string;intensity:CandidateJob['intensity']},
+  budgets: InferenceBudgets = INVICTA_CANDIDATE_BUDGETS,
 ): ExactModelAdapter | null {
   const catalog=getInvictaModel(job.modelId);
   const route=exactInvictaModelRoute(job.modelId);
@@ -32,9 +36,9 @@ export function createCustomerModelAdapter(
     available:async()=>client.isAvailable()&&(profile.provider!=='elevate'||profile.intensity!=='deep'||tier==='gpu'),
     invoke:async(input)=>{
       if (input.model!==profile.model||input.intensity!==profile.intensity||!client.isAvailable()||
-          !Object.hasOwn(INVICTA_CANDIDATE_BUDGETS, input.intensity)||
-          !Number.isSafeInteger(input.maxTokens)||input.maxTokens<1||input.maxTokens>INVICTA_CANDIDATE_BUDGETS[input.intensity].completionTokens||
-          Buffer.byteLength(input.prompt)>INVICTA_CANDIDATE_BUDGETS[input.intensity].promptBytes||
+          !Object.hasOwn(budgets, input.intensity)||
+          !Number.isSafeInteger(input.maxTokens)||input.maxTokens<1||input.maxTokens>budgets[input.intensity].completionTokens||
+          Buffer.byteLength(input.prompt)>budgets[input.intensity].promptBytes||
           (profile.provider==='elevate'&&profile.intensity==='deep'&&tier!=='gpu')) throw new Error('INVICTA_SELECTED_MODEL_UNAVAILABLE');
       const dispatch=async()=>{
         try{

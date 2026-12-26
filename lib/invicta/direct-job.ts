@@ -332,13 +332,19 @@ export async function resumeWaitingInvictaJobs(
  *
  * Connecting accounts is an optional plug-in, never an entry gate
  * (Elizabeth's ruling, Dec 26, 2026): the workspace is consulted only
- * for the jobs that genuinely need it — the free workspace inspection
- * and the owned-source candidate — and only at the point of need. A
- * job that needs a connection it does not have yet is parked as a
+ * for the jobs that genuinely need it — the free workspace inspection,
+ * the owned-source candidate, and the general studio job (which writes
+ * into the customer's own repository) — and only at the point of need.
+ * A job that needs a connection it does not have yet is parked as a
  * durable waiting job with the ask in the conversation; it is never
- * refused outright and never charged while it waits. General jobs keep
- * the executor gate's named honest reason, with no connect demand in
- * front of it.
+ * refused outright and never charged while it waits.
+ *
+ * General studio jobs are admitted into the general lane
+ * (customer-general-admission.ts): plan → staged branch in the
+ * customer's own repository → verify by readback, at the credit
+ * policy's flat studio_job rate. Browser jobs remain gated: no
+ * customer browser executor exists yet, so they keep the named
+ * CUSTOMER_EXECUTOR_UNAVAILABLE reason, scoped to browser work only.
  */
 export async function directInvictaJob(
   db: SupabaseClient<any>,
@@ -360,9 +366,12 @@ export async function directInvictaJob(
   const missing = missingWorkspaceConnections(workspace);
   const isInspection = isWorkspaceInspectionGoal(input.goal);
   const isCandidate = Boolean(input.candidatePath || input.candidateBaseSha);
-  const needsWorkspace = isInspection || isCandidate;
+  const isGeneralStudio = input.kind === 'studio' && !isInspection && !isCandidate;
+  const needsWorkspace = isInspection || isCandidate || isGeneralStudio;
   if (!needsWorkspace) {
-    return {ok:false,status:503,code:'CUSTOMER_EXECUTOR_UNAVAILABLE',error:'General customer coding and browser execution are not verified. No credits were charged.'};
+    // Only browser jobs reach this gate now: general studio jobs are
+    // admitted below, and no customer browser executor exists yet.
+    return {ok:false,status:503,code:'CUSTOMER_EXECUTOR_UNAVAILABLE',error:'Browser execution is not verified yet. No credits were charged.'};
   }
   if (input.spaceId?.trim() || input.goalId?.trim()) {
     return { ok: false, status: 400, code: 'INSPECTION_ATTACHMENT_UNAVAILABLE',
@@ -378,7 +387,7 @@ export async function directInvictaJob(
   if (isCandidate) {
     if (input.kind !== 'studio') {
       return { ok: false, status: 503, code: 'CUSTOMER_EXECUTOR_UNAVAILABLE',
-        error: 'General customer coding and browser execution are not verified. No credits were charged. Enter \u201cVerify my workspace (read only)\u201d to check connected accounts.' };
+        error: 'Browser execution is not verified yet. No credits were charged. Enter \u201cVerify my workspace (read only)\u201d to check connected accounts.' };
     }
     if(isInspection||!input.candidatePath || !input.candidateBaseSha || (input.environment && input.environment!=='auto')) {
       return {ok:false,status:400,code:'CANDIDATE_SCOPE_REQUIRED',
@@ -388,9 +397,18 @@ export async function directInvictaJob(
     return admitCustomerSourceCandidate(db,userId,{requestId:input.requestId,goal:input.goal,
       path:input.candidatePath,baseSha:input.candidateBaseSha,model:input.model??'elevate',intensity:input.intensity??'standard'});
   }
+  if (isGeneralStudio) {
+    if (input.environment && input.environment !== 'auto') {
+      return { ok: false, status: 400, code: 'GENERAL_SCOPE_REQUIRED',
+        error: 'This mode does not launch an environment. No credits were charged.' };
+    }
+    const { admitCustomerGeneralJob } = await import('./customer-general-admission');
+    return admitCustomerGeneralJob(db, userId, { requestId: input.requestId, goal: input.goal,
+      model: input.model ?? 'elevate', intensity: input.intensity ?? 'standard' });
+  }
   if (input.kind !== 'studio') {
     return { ok: false, status: 503, code: 'CUSTOMER_EXECUTOR_UNAVAILABLE',
-      error: 'General customer coding and browser execution are not verified. No credits were charged. Enter \u201cVerify my workspace (read only)\u201d to check connected accounts.' };
+      error: 'Browser execution is not verified yet. No credits were charged. Enter \u201cVerify my workspace (read only)\u201d to check connected accounts.' };
   }
   return admitWorkspaceInspection(db, userId, access, workspace as InvictaCustomerWorkspace, input.requestId);
 }

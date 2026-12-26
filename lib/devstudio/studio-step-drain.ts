@@ -415,8 +415,8 @@ export async function drainStudioSteps(
   // each lane, so an admitted customer check is never starved by
   // older stranded platform graphs.
   const kinds = process.env.INVICTA_CUSTOMER_CANDIDATE_ENABLED === 'true'
-    ? ['workspace_inspection', 'candidate_patch']
-    : ['workspace_inspection'];
+    ? ['workspace_inspection', 'candidate_patch', 'general_job']
+    : ['workspace_inspection', 'general_job'];
   const { data: queued, error } = await db.rpc('select_studio_drain_runs_v1', {
     p_kinds: kinds,
     p_candidate_limit: 50,
@@ -458,6 +458,17 @@ export async function drainStudioSteps(
       } else if (runRow.context?.invicta_execution_kind==='candidate_patch' && customerCandidateEnabled(runRow.user_id)) {
         const {runCustomerCodingCandidate}=await import('@/lib/invicta/customer-candidate-store');
         await runCustomerCodingCandidate(db,runRow.id,runRow.user_id);
+        outcomes.push({runId:runRow.id,outcome:'observed'});
+      } else if (runRow.context?.invicta_execution_kind==='general_job') {
+        // The general customer lane (Dec 26, 2026): admission is the
+        // gate (access + credits + ready workspace, all atomic in the
+        // admit RPC), so no feature flag stands here. The worker plans,
+        // stages a branch in the customer's own repository and verifies
+        // by readback; its own store fences the model dispatch and
+        // settles failures truthfully (refund before the plan exists,
+        // recorded failure after it).
+        const {runCustomerGeneralJob}=await import('@/lib/invicta/customer-general-store');
+        await runCustomerGeneralJob(db,runRow.id,runRow.user_id);
         outcomes.push({runId:runRow.id,outcome:'observed'});
       } else {
         // Standalone Invicta receipts must never fall through to the platform

@@ -28,6 +28,7 @@ const mocks = vi.hoisted(() => ({
   appendEvent: vi.fn(),
   readCheckpoint: vi.fn(),
   runInspection: vi.fn(),
+  runGeneral: vi.fn(),
 }));
 
 vi.mock('@/lib/secrets', () => ({ getSecret: mocks.getSecret }));
@@ -57,6 +58,9 @@ vi.mock('@/lib/devstudio/studio-run', () => ({
 }));
 vi.mock('@/lib/invicta/workspace-inspection-worker', () => ({
   runInvictaWorkspaceInspection: mocks.runInspection,
+}));
+vi.mock('@/lib/invicta/customer-general-store', () => ({
+  runCustomerGeneralJob: mocks.runGeneral,
 }));
 vi.mock('@/lib/devstudio/studio-checkpoint-snapshot', () => ({
   restoreCheckpointGraph: (plan: any, _run: any, snapshot: any) => {
@@ -237,6 +241,42 @@ describe('studio step drain', () => {
     expect(mocks.runInspection).toHaveBeenCalledWith(expect.anything(), 'run-insp');
     expect(summary.outcomes).toEqual([{ runId: 'run-insp', outcome: 'observed' }]);
     expect(mocks.createAiTask).not.toHaveBeenCalled();
+  });
+
+  it('routes an admitted Invicta general job to the general worker and selects the general_job kind', async () => {
+    mocks.runGeneral.mockResolvedValue({ runId: 'run-gen', status: 'general_staged' });
+    const generalRun = {
+      id: 'run-gen', user_id: 'owner-1', organization_id: null,
+      conversation_id: null,
+      context: { plan_id: 'invicta-general:p1', invicta_execution_kind: 'general_job' },
+      created_at: '2026-12-26T15:00:00.000Z', lane: 0,
+    };
+    let capturedKinds: unknown = null;
+    const db = {
+      rpc: async (fn: string, args: Record<string, unknown>) => {
+        if (fn === 'select_studio_drain_runs_v1') {
+          capturedKinds = args.p_kinds;
+          return { data: [generalRun], error: null };
+        }
+        throw new Error(`Unexpected rpc ${fn}`);
+      },
+      from: (table: string) => {
+        if (table === 'studio_run_steps') {
+          const chain: Record<string, unknown> = {};
+          chain.eq = () => chain;
+          chain.in = () => chain;
+          chain.limit = async () => ({ data: [{ id: 'step-1' }], error: null });
+          return { select: () => chain };
+        }
+        throw new Error(`Unexpected table ${table}`);
+      },
+    } as never;
+    const summary = await drainStudioSteps(db);
+    expect(mocks.runGeneral).toHaveBeenCalledWith(expect.anything(), 'run-gen', 'owner-1');
+    expect(summary.outcomes).toEqual([{ runId: 'run-gen', outcome: 'observed' }]);
+    expect(mocks.createAiTask).not.toHaveBeenCalled();
+    expect(capturedKinds).toContain('general_job');
+    expect(capturedKinds).toContain('workspace_inspection');
   });
 
   it('settles an already-dispatched step from its task without creating a second task', async () => {

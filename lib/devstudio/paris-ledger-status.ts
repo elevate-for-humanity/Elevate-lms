@@ -260,9 +260,6 @@ export function assessParisLedgerHealth(
 }
 
 export interface ParisLedgerRemedyDeps {
-  /** Test seam: replace the monitor-tick dispatch. Defaults to the
-   * platform's existing workflow dispatch (lib/devstudio/github-workflows). */
-  dispatchMonitorTick?: () => Promise<{ workflow: string }>;
   /** Test seam: replace the agent-queue drain trigger. Defaults to
    * fireAgentQueueDrain (lib/autopilot/agent-queue-trigger). */
   fireQueueDrain?: (db: ParisLedgerDb) => void | Promise<void>;
@@ -297,11 +294,6 @@ export function resetParisLedgerRemedyGuard(): void {
   remedyGuard.lastTriggeredAt = null;
 }
 
-async function defaultDispatchMonitorTick(): Promise<{ workflow: string }> {
-  const { dispatchWorkflow } = await import('@/lib/devstudio/github-workflows');
-  return dispatchWorkflow('paris-code-repair.yml', {});
-}
-
 async function defaultFireQueueDrain(db: ParisLedgerDb): Promise<void> {
   const { fireAgentQueueDrain } = await import('@/lib/autopilot/agent-queue-trigger');
   fireAgentQueueDrain(db as never);
@@ -310,14 +302,14 @@ async function defaultFireQueueDrain(db: ParisLedgerDb): Promise<void> {
 /**
  * Route the ledger's broken state into the repair machinery, through
  * the same entry points the crons use — no parallel path:
- *  - dispatch the PARIS monitor tick workflow (paris-code-repair.yml
- *    with no repair_id) via the platform's workflow dispatch; the
- *    signed workflow then runs the phase-'tick' entry
- *    (tickParisCodeRepairs with workflow-owned dispatch) and waiting
- *    repairs advance under the existing execution lease;
  *  - fire the agent-queue drain trigger, the coalesced in-process
  *    drain the task-insert paths and the daily autopilot tick use.
- * The outcome reports the ledger state AND the fix action taken.
+ * The remedy NEVER dispatches the monitor tick workflow (owner
+ * order, Dec 26, 2026): paris-code-repair.yml fires on its own
+ * 10-minute schedule, and platform-dispatched ticks — minted at
+ * 30–90 an hour while the runner lane was stalled — buried the
+ * Actions queue under ~2,600 dead runs. The outcome reports the
+ * ledger state AND the fix action taken.
  */
 export async function triggerParisLedgerRemedy(
   db: ParisLedgerDb,
@@ -357,35 +349,29 @@ export async function triggerParisLedgerRemedy(
 
   remedyGuard.inFlightSince = now();
   try {
-    const dispatch = deps.dispatchMonitorTick ?? defaultDispatchMonitorTick;
     const fireDrain = deps.fireQueueDrain ?? defaultFireQueueDrain;
-    let dispatchLine: string;
-    let dispatched = false;
-    try {
-      const result = await dispatch();
-      dispatched = true;
-      dispatchLine = `Fix action: dispatched the PARIS monitor tick (workflow ${result.workflow} via workflow_dispatch, no repair_id) — the same signed tick the 10-minute schedule fires; the ${health.waitingWork} waiting repairs advance under the existing execution lease.`;
-    } catch (error) {
-      dispatchLine = `Fix action attempted: dispatching the PARIS monitor tick workflow paris-code-repair.yml failed: ${error instanceof Error ? error.message : String(error)}. The waiting work remains queued and unclaimed; nothing was dispatched.`;
-    }
+    const scheduleLine =
+      'No extra monitor tick is dispatched (owner order, Dec 26, 2026): paris-code-repair.yml fires on its own 10-minute schedule and waiting repairs advance when it ticks — platform-dispatched ticks minted 30–90 queued runs an hour and buried the queue.';
     let drainLine: string;
+    let drained = false;
     try {
       await fireDrain(db);
+      drained = true;
       drainLine =
         'Fix action: fired the agent-queue drain trigger — the coalesced in-process drain the task-insert paths and the daily autopilot tick use.';
     } catch (error) {
       drainLine = `Fix action attempted: firing the agent-queue drain trigger failed: ${error instanceof Error ? error.message : String(error)}.`;
     }
-    if (dispatched) remedyGuard.lastTriggeredAt = now();
+    if (drained) remedyGuard.lastTriggeredAt = now();
     return {
-      state: dispatched ? 'triggered' : 'trigger-failed',
+      state: drained ? 'triggered' : 'trigger-failed',
       waitingWork: health.waitingWork,
       lines: [
-        dispatched
-          ? 'FIX ACTION TAKEN — the ledger shows broken state, so the repair machinery was triggered instead of the state being left as a report:'
-          : 'FIX ACTION ATTEMPTED — the ledger shows broken state and the remedy trigger was fired; the dispatch leg failed:',
+        drained
+          ? 'FIX ACTION TAKEN — the ledger shows broken state, so the in-process remedy was triggered instead of the state being left as a report:'
+          : 'FIX ACTION ATTEMPTED — the ledger shows broken state and the remedy trigger was fired; the drain leg failed:',
         ...defectLines,
-        dispatchLine,
+        scheduleLine,
         drainLine,
       ],
     };

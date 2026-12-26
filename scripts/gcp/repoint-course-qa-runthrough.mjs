@@ -168,6 +168,31 @@ export function evaluateRunthroughEvidence({evidence, signature, secret, request
   return {pass: problems.length === 0 && failed.length === 0, problems, failed, results};
 }
 
+
+export function diffSummary(expected, actual, path = '', out = []) {
+  if (out.length >= 24) return out;
+  if (isDeepStrictEqual(expected, actual)) return out;
+  const render = v => typeof v === 'string'
+    ? (/^https:\/\/[a-z0-9.-]+(\/[a-z0-9/_.-]*)?$/i.test(v) ? v : '<string len=' + v.length + '>')
+    : (v === null || typeof v === 'number' || typeof v === 'boolean' ? String(v) : '<' + (Array.isArray(v) ? 'array' : typeof v) + '>');
+  if (expected === null || actual === null || typeof expected !== 'object' || typeof actual !== 'object') {
+    out.push(path + ': ' + render(expected) + ' -> ' + render(actual));
+    return out;
+  }
+  if (Array.isArray(expected) !== Array.isArray(actual)) { out.push(path + ': type differs'); return out; }
+  if (Array.isArray(expected)) {
+    if (expected.length !== actual.length) out.push(path + ': length ' + expected.length + ' -> ' + actual.length);
+    for (let i = 0; i < Math.min(expected.length, actual.length); i += 1) diffSummary(expected[i], actual[i], path + '[' + i + ']', out);
+    return out;
+  }
+  for (const key of new Set([...Object.keys(expected), ...Object.keys(actual)])) {
+    if (!(key in expected)) { out.push(path + '.' + key + ': extra-in-actual'); continue; }
+    if (!(key in actual)) { out.push(path + '.' + key + ': missing-in-actual'); continue; }
+    diffSummary(expected[key], actual[key], path + '.' + key, out);
+  }
+  return out;
+}
+
 const envRowsOf = spec => {
   const out = [];
   (spec?.containers || []).forEach((container, containerIndex) => {
@@ -305,11 +330,14 @@ export async function repointCourseQaRunthrough({run = google, inventory = inven
   const specSlice = (kind, resource) => kind === 'job' ? resource.spec : resource.spec?.template;
   const readBackMatches = async (consumer, expectedResource) => {
     const expectedSlice = specSlice(consumer.kind, expectedResource);
+    let lastActual = null;
     for (let attempt = 0; attempt < 7; attempt += 1) {
       const after = readResource(consumer);
-      if (isDeepStrictEqual(specSlice(consumer.kind, after), expectedSlice)) return true;
+      lastActual = specSlice(consumer.kind, after);
+      if (isDeepStrictEqual(lastActual, expectedSlice)) return true;
       if (attempt < 6) await new Promise(resolve => setTimeout(resolve, 5000));
     }
+    console.error(JSON.stringify({phase: 'readback-diff', consumer: consumer.name, region: consumer.region, diff: diffSummary(expectedSlice, lastActual)}));
     return false;
   };
   try {

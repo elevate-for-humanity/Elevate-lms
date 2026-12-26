@@ -42,21 +42,24 @@ export default async function InvictaStartTrialPage() {
     .limit(1);
   const existing = existingRows?.[0] ?? null;
 
-  if (existing && existing.status !== INVICTA_TRIAL_HELD_STATUS) {
-    redirect('/apps/invicta/studio');
-  }
-
   // The subscription-row read above can miss a live entitlement the Studio
   // itself honors (the Studio gates on getInvictaAccess). Gate on the same
   // source of truth so a customer whose trial is already running is told
   // so — and sent to the Studio — instead of being offered a second trial.
   // The same read activates a held pre-launch trial once launch day has
   // arrived (lib/invicta/trial-hold.ts), so a held customer who returns
-  // on or after launch lands in the Studio with a live trial.
+  // on or after launch lands in the Studio with a live trial. The held
+  // state is read from that access result, not from the row read above:
+  // the access gate's admin-backed sync sees the held row even when the
+  // RLS-scoped row read cannot.
   const access = await getInvictaAccess(user.id, supabase);
   if (access.allowed) redirect('/apps/invicta/studio');
 
-  if (existing?.status === INVICTA_TRIAL_HELD_STATUS) {
+  if (existing && existing.status !== INVICTA_TRIAL_HELD_STATUS) {
+    redirect('/apps/invicta/studio');
+  }
+
+  if (access.reason === 'trial_scheduled' || existing?.status === INVICTA_TRIAL_HELD_STATUS) {
     return (
       <main className="min-h-screen bg-white text-slate-950">
         <section className="border-b border-amber-100 bg-gradient-to-b from-amber-50 to-white px-4 py-12 text-center">

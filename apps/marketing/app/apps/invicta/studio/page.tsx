@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   title: 'Invicta Studio | Elevate Apps',
   description: 'Direct autonomous coding jobs with Invicta and inspect every run.',
   manifest: '/manifest-invicta.json',
-  themeColor: '#000000',
+  themeColor: '#ffffff',
   icons: {
     icon: [
       { url: '/icons/invicta/favicon-48.png', sizes: '48x48', type: 'image/png' },

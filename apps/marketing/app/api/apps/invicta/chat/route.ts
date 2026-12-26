@@ -12,6 +12,8 @@ import {
 import { directInvictaJob, resumeWaitingInvictaJobs } from '@/lib/invicta/direct-job';
 import type { DirectInvictaJobResult } from '@/lib/invicta/direct-job';
 import { answerInvictaChatMessage } from '@/lib/invicta/chat-answer';
+import { isInvictaIntensity, isInvictaModelId } from '@/lib/invicta/model-catalog';
+import { isInvictaEnvironmentId } from '@/lib/invicta/environments';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -126,10 +128,25 @@ export async function POST(request: NextRequest) {
   const targetContext =
     typeof payload?.targetContext === 'string' ? payload.targetContext : undefined;
 
+  // The composer's model/intensity/environment pickers ride along when
+  // present — validated against the same catalogs the jobs route uses.
+  if (payload?.model !== undefined && !isInvictaModelId(payload.model)) {
+    return NextResponse.json({ error: 'Unknown model.' }, { status: 400 });
+  }
+  if (payload?.intensity !== undefined && !isInvictaIntensity(payload.intensity)) {
+    return NextResponse.json({ error: 'Unknown intensity.' }, { status: 400 });
+  }
+  if (payload?.environment !== undefined && !isInvictaEnvironmentId(payload.environment)) {
+    return NextResponse.json({ error: 'Unknown environment.' }, { status: 400 });
+  }
+
   const result = await directInvictaJob(db, user.id, {
     goal: text.trim(),
     kind,
     targetContext,
+    model: isInvictaModelId(payload?.model) ? payload.model : null,
+    intensity: isInvictaIntensity(payload?.intensity) ? payload.intensity : null,
+    environment: isInvictaEnvironmentId(payload?.environment) ? payload.environment : null,
     spaceId: typeof payload?.spaceId === 'string' ? payload.spaceId : null,
     goalId: typeof payload?.goalId === 'string' ? payload.goalId : null,
     requestId: request.headers.get('Idempotency-Key'),

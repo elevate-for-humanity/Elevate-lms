@@ -243,6 +243,34 @@ function gatedCopy(reason: string | null): { title: string; body: string } {
   }
 }
 
+function ElapsedTimer({ fromIso, toIso }: { fromIso: string; toIso: string | null }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (toIso) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [toIso]);
+  const end = toIso ? new Date(toIso).getTime() : now;
+  const secs = Math.max(0, Math.floor((end - new Date(fromIso).getTime()) / 1000));
+  const hours = Math.floor(secs / 3600);
+  const minutes = Math.floor((secs % 3600) / 60);
+  const seconds = secs % 60;
+  return (
+    <span>
+      {hours > 0 ? `${hours}h ` : ''}
+      {minutes}m {String(seconds).padStart(2, '0')}s
+    </span>
+  );
+}
+
+function missionStatusWord(status: string): string {
+  if (status === 'completed' || status === 'succeeded' || status === 'verified') return 'Done';
+  if (status === 'running' || status === 'in_progress' || status === 'claimed' || status === 'executing') return 'In progress';
+  if (status === 'failed') return 'Failed';
+  if (status === 'skipped') return 'Skipped';
+  return 'Not started';
+}
+
 export function InvictaStudioApp({
   userEmail,
   access,
@@ -283,13 +311,7 @@ export function InvictaStudioApp({
   const [sessions, setSessions] = useState<{ active: number; limit: number | null } | null>(null);
   // Personalization form (defaults + favorites), saved through
   // PUT /api/apps/invicta/preferences.
-  const [prefModel, setPrefModel] = useState<InvictaModelId>('elevate');
-  const [prefIntensity, setPrefIntensity] = useState<InvictaIntensity>('standard');
-  const [prefEnvironment, setPrefEnvironment] = useState<InvictaEnvironmentId>('auto');
   const [prefFavorites, setPrefFavorites] = useState<InvictaModelId[]>([]);
-  const [savingPrefs, setSavingPrefs] = useState(false);
-  const [prefsNotice, setPrefsNotice] = useState<string | null>(null);
-  const [prefsError, setPrefsError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitErrorTarget, setSubmitErrorTarget] = useState<{ href: string; label: string }>({
@@ -343,9 +365,8 @@ export function InvictaStudioApp({
 
   const applyPreferences = useCallback((prefs: PreferencesState) => {
     if (!prefs) return;
-    setPrefModel(prefs.defaultModel);
-    setPrefIntensity(prefs.defaultIntensity);
-    setPrefEnvironment(prefs.defaultEnvironment);
+    // Editing defaults lives in Settings now; here they only seed the
+    // composer picker (favorites first) until the customer touches it.
     setPrefFavorites(prefs.favoriteModels ?? []);
     if (!pickerTouchedRef.current) {
       setModelId(prefs.defaultModel);
@@ -382,37 +403,6 @@ export function InvictaStudioApp({
       // Account panel is supplementary; the jobs feed carries its own error state.
     }
   }, [applyPreferences]);
-
-  async function savePreferences(event: React.FormEvent) {
-    event.preventDefault();
-    if (savingPrefs) return;
-    setSavingPrefs(true);
-    setPrefsNotice(null);
-    setPrefsError(null);
-    try {
-      const res = await fetch('/api/apps/invicta/preferences', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          defaultModel: prefModel,
-          defaultIntensity: prefIntensity,
-          defaultEnvironment: prefEnvironment,
-          favoriteModels: prefFavorites,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setPrefsError(typeof data?.error === 'string' ? data.error : 'Your preferences could not be saved.');
-        return;
-      }
-      if (data?.preferences) applyPreferences(data.preferences as PreferencesState);
-      setPrefsNotice('Preferences saved — new jobs start with these defaults.');
-    } catch {
-      setPrefsError('Your preferences could not be saved. Check your connection and try again.');
-    } finally {
-      setSavingPrefs(false);
-    }
-  }
 
   useEffect(() => {
     if (!access.allowed) return;
@@ -455,6 +445,22 @@ export function InvictaStudioApp({
       cancelled = true;
     };
   }, [selectedRunId, jobs]);
+
+  // Deep link from Recents / Library / search: #job-<id> or the
+  // 'invicta:open-job' event opens that run's ledger in place.
+  useEffect(() => {
+    const openFromHash = () => {
+      const match = window.location.hash.match(/^#job-([0-9a-fA-F-]{36})$/);
+      if (match) setSelectedRunId(match[1]);
+    };
+    const openFromEvent = (event: Event) => {
+      const id = (event as CustomEvent<string>).detail;
+      if (typeof id === 'string' && id) setSelectedRunId(id);
+    };
+    openFromHash();
+    window.addEventListener('invicta:open-job', openFromEvent);
+    return () => window.removeEventListener('invicta:open-job', openFromEvent);
+  }, []);
 
   async function submitJob(event?: React.FormEvent) {
     event?.preventDefault();
@@ -595,60 +601,26 @@ export function InvictaStudioApp({
     grade && grade.ceiling > 0 ? Math.min(100, Math.round((grade.consumedThisPeriod / grade.ceiling) * 100)) : 0;
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col px-4 py-6 sm:py-10">
-      <header className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-white px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <div className="flex min-w-0 items-center gap-3">
-          <Image
-            src="/images/invicta/invicta-logo-full.jpg"
-            alt="Invicta — the golden phoenix"
-            width={1024}
-            height={1024}
-            className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-amber-500/40"
-          />
-          <div className="min-w-0">
-            <p className="text-xs font-black uppercase tracking-[0.2em] text-amber-700">Invicta Studio</p>
-            <h1 className="mt-0.5 text-xl font-bold text-neutral-900 sm:text-2xl">Direct a job. Inspect every run.</h1>
-            <p className="truncate text-xs text-neutral-500">{userEmail}</p>
-          </div>
-        </div>
-        <div className="w-full shrink-0 rounded-xl border border-amber-200 bg-white px-4 py-3 text-left sm:w-auto sm:max-w-xs sm:text-right">
-          <p className="text-xs uppercase tracking-wide text-neutral-500">Credit balance</p>
-          <p className="text-2xl font-bold text-neutral-900">{creditBalance ?? '—'}</p>
-          <p className="text-xs text-neutral-500">
-            {STUDIO_JOB_COST} credits per studio job on the standard profile
-            {typeof BROWSER_JOB_COST === 'number' ? ` · ${BROWSER_JOB_COST} per browser task` : ''} — model &amp; intensity adjust the rate
+    <div className="flex flex-col">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+        <div>
+          <h2 className="text-xl font-bold text-neutral-900">Jobs</h2>
+          <p className="mt-0.5 text-sm text-neutral-600">
+            Direct a job below — the crew plans it, runs it, and keeps the full ledger here.
           </p>
         </div>
-      </header>
-
-      <section className="mt-4 flex flex-wrap gap-2 text-sm">
-        <span className="rounded-full bg-neutral-100 px-3 py-1 font-medium text-neutral-800">
-          Plan: {(subscription?.plan || access.plan || '—').toString()}
-        </span>
-        <span className="rounded-full bg-neutral-100 px-3 py-1 font-medium text-neutral-800">
-          Status: {subscription?.status || access.status}
-        </span>
         {isTrial && trialDays !== null && (
-          <span className="rounded-full bg-amber-100 px-3 py-1 font-medium text-amber-900">
-            Trial: {trialDays} day{trialDays === 1 ? '' : 's'} remaining
-          </span>
+          <p className="text-sm font-medium text-amber-800">
+            Trial — {trialDays} day{trialDays === 1 ? '' : 's'} remaining
+          </p>
         )}
-        {!isTrial && subscription?.currentPeriodEnd && (
-          <span className="rounded-full bg-neutral-100 px-3 py-1 font-medium text-neutral-800">
-            Current period ends {formatDate(subscription.currentPeriodEnd)}
-          </span>
+        {creditBalance !== null && (
+          <p className="text-xs text-neutral-500">
+            {creditBalance} credit{creditBalance === 1 ? '' : 's'} left · longer jobs cost more
+            {subscription?.currentPeriodEnd ? ` · resets ${formatDate(subscription.currentPeriodEnd)}` : ''}
+          </p>
         )}
-        {hasActiveJobs && (
-          <span className="rounded-full bg-emerald-100 px-3 py-1 font-medium text-emerald-900">Jobs running — refreshing automatically</span>
-        )}
-        {sessions && (
-          <span className="rounded-full bg-neutral-100 px-3 py-1 font-medium text-neutral-800">
-            Active sessions: {sessions.active}
-            {sessions.limit !== null ? ` of ${sessions.limit}` : ' (unlimited)'}
-          </span>
-        )}
-      </section>
-
+      </div>
       {jobs.some((job) => !TERMINAL_JOB_STATUSES.has(job.status) && !job.waiting) && (
         <section className="mt-4 rounded-2xl border border-neutral-200 p-4 sm:p-5" aria-label="Running sessions">
           <h2 className="text-sm font-semibold text-neutral-900">Running sessions</h2>
@@ -676,74 +648,7 @@ export function InvictaStudioApp({
         </section>
       )}
 
-      <section id="workspace" className="mt-6 scroll-mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5">
-        <h2 className="text-lg font-semibold text-neutral-900">Your workspace</h2>
-        <p className="mt-1 text-sm font-medium text-neutral-800">
-          Your workspace — your GitHub, your Supabase. Elevate never hosts your code.
-        </p>
-        <p className="mt-1 text-sm text-neutral-600">
-          Connecting is an optional plug-in: chat, questions and plug-ins never need it. Jobs that work on code run in
-          your own GitHub repository and your own Supabase project, created in your connected accounts. Elevate keeps
-          only the account record — your plan, credits, and run ledger.
-        </p>
-        {connectionNotice && (
-          <p role="status" className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-            {connectionNotice}
-          </p>
-        )}
-        {connectError && (
-          <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-            {connectError}
-          </p>
-        )}
-        {!workspaceKnown ? (
-          <p className="mt-3 text-sm text-neutral-600">Loading your workspace…</p>
-        ) : workspaceReady && workspace ? (
-          <dl className="mt-3 space-y-2 text-sm">
-            <div className="flex flex-wrap items-baseline gap-x-2">
-              <dt className="font-semibold text-neutral-900">GitHub repository:</dt>
-              <dd className="text-neutral-700">
-                {workspace.githubRepoUrl && workspace.githubRepoFullName ? (
-                  <a href={workspace.githubRepoUrl} target="_blank" rel="noreferrer" className="underline">
-                    {workspace.githubRepoFullName}
-                  </a>
-                ) : (
-                  (workspace.githubRepoFullName ?? '—')
-                )}
-              </dd>
-            </div>
-            <div className="flex flex-wrap items-baseline gap-x-2">
-              <dt className="font-semibold text-neutral-900">Supabase project:</dt>
-              <dd className="text-neutral-700">
-                {workspace.supabaseProjectName ?? '—'}
-                {workspace.supabaseProjectRef ? <span className="text-neutral-500"> · ref {workspace.supabaseProjectRef}</span> : null}
-              </dd>
-            </div>
-            <div className="flex flex-wrap items-baseline gap-x-2">
-              <dt className="font-semibold text-neutral-900">Status:</dt>
-              <dd className="text-emerald-700">Ready — jobs run in this workspace.</dd>
-            </div>
-          </dl>
-        ) : (
-          <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            <p className="font-semibold">Connect your accounts (optional)</p>
-            <p className="mt-1">
-              {workspace?.status === 'provisioning'
-                ? 'Your workspace is being provisioned in your accounts — this page refreshes automatically.'
-                : workspace?.status === 'error'
-                  ? 'Workspace provisioning hit a problem. Reconnect the account below and we will retry provisioning automatically.'
-                  : 'Connecting provisions a workspace in your own accounts, so jobs can run against your own repository and project. Nothing else waits on it: chat, questions and plug-ins work without it, and a job that needs your workspace will ask here and wait — free of charge — until you connect.'}
-            </p>
-            <ul className="mt-2 list-inside list-disc">
-              <li>GitHub: {workspace?.githubConnected ? 'connected' : 'not connected'}</li>
-              <li>Supabase: {workspace?.supabaseConnected ? 'connected' : 'not connected'}</li>
-            </ul>
-            {workspace?.lastError && <p className="mt-2 text-red-800">Last error: {workspace.lastError}</p>}
-          </div>
-        )}
-      </section>
-
-      <section className="mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5">
+      <section id="direct-a-job" className="mt-6 scroll-mt-20 rounded-2xl border border-neutral-200 p-4 sm:p-5">
         <h2 className="text-lg font-semibold text-neutral-900">Direct a job</h2>
         <p className="mt-1 text-sm text-neutral-600">
           Describe the outcome. Invicta plans the work and keeps a full step-and-event ledger you can inspect. If a job
@@ -959,6 +864,73 @@ export function InvictaStudioApp({
         </form>
       </section>
 
+      <section id="workspace" className="mt-6 scroll-mt-20 rounded-2xl border border-neutral-200 p-4 sm:p-5">
+        <h2 className="text-lg font-semibold text-neutral-900">Your workspace</h2>
+        <p className="mt-1 text-sm font-medium text-neutral-800">
+          Your workspace — your GitHub, your Supabase. Elevate never hosts your code.
+        </p>
+        <p className="mt-1 text-sm text-neutral-600">
+          Connecting is an optional plug-in: chat, questions and plug-ins never need it. Jobs that work on code run in
+          your own GitHub repository and your own Supabase project, created in your connected accounts. Elevate keeps
+          only the account record — your plan, credits, and run ledger.
+        </p>
+        {connectionNotice && (
+          <p role="status" className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+            {connectionNotice}
+          </p>
+        )}
+        {connectError && (
+          <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+            {connectError}
+          </p>
+        )}
+        {!workspaceKnown ? (
+          <p className="mt-3 text-sm text-neutral-600">Loading your workspace…</p>
+        ) : workspaceReady && workspace ? (
+          <dl className="mt-3 space-y-2 text-sm">
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <dt className="font-semibold text-neutral-900">GitHub repository:</dt>
+              <dd className="text-neutral-700">
+                {workspace.githubRepoUrl && workspace.githubRepoFullName ? (
+                  <a href={workspace.githubRepoUrl} target="_blank" rel="noreferrer" className="underline">
+                    {workspace.githubRepoFullName}
+                  </a>
+                ) : (
+                  (workspace.githubRepoFullName ?? '—')
+                )}
+              </dd>
+            </div>
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <dt className="font-semibold text-neutral-900">Supabase project:</dt>
+              <dd className="text-neutral-700">
+                {workspace.supabaseProjectName ?? '—'}
+                {workspace.supabaseProjectRef ? <span className="text-neutral-500"> · ref {workspace.supabaseProjectRef}</span> : null}
+              </dd>
+            </div>
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <dt className="font-semibold text-neutral-900">Status:</dt>
+              <dd className="text-emerald-700">Ready — jobs run in this workspace.</dd>
+            </div>
+          </dl>
+        ) : (
+          <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <p className="font-semibold">Connect your accounts (optional)</p>
+            <p className="mt-1">
+              {workspace?.status === 'provisioning'
+                ? 'Your workspace is being provisioned in your accounts — this page refreshes automatically.'
+                : workspace?.status === 'error'
+                  ? 'Workspace provisioning hit a problem. Reconnect the account below and we will retry provisioning automatically.'
+                  : 'Connecting provisions a workspace in your own accounts, so jobs can run against your own repository and project. Nothing else waits on it: chat, questions and plug-ins work without it, and a job that needs your workspace will ask here and wait — free of charge — until you connect.'}
+            </p>
+            <ul className="mt-2 list-inside list-disc">
+              <li>GitHub: {workspace?.githubConnected ? 'connected' : 'not connected'}</li>
+              <li>Supabase: {workspace?.supabaseConnected ? 'connected' : 'not connected'}</li>
+            </ul>
+            {workspace?.lastError && <p className="mt-2 text-red-800">Last error: {workspace.lastError}</p>}
+          </div>
+        )}
+      </section>
+
       {loadError && (
         <p role="alert" className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
           {loadError}
@@ -1011,8 +983,47 @@ export function InvictaStudioApp({
                           goal={job.goal}
                           onProgress={handleVoiceProgress}
                         />
+                        {!TERMINAL_JOB_STATUSES.has(detail.run.status) && !detail.run.waiting && (
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-white px-3 py-2 text-sm text-neutral-800 ring-1 ring-neutral-200">
+                            <span className="font-medium text-neutral-900">
+                              {(() => {
+                                const active = detail.steps.find((step) =>
+                                  ['running', 'in_progress', 'claimed', 'executing'].includes(step.status),
+                                );
+                                const next = detail.steps.find(
+                                  (step) => !['completed', 'succeeded', 'verified', 'failed', 'skipped'].includes(step.status),
+                                );
+                                const current = active ?? next;
+                                return current ? `Now: ${current.name}` : 'Finishing up';
+                              })()}
+                            </span>
+                            <span className="text-neutral-500">
+                              <ElapsedTimer fromIso={detail.run.created_at} toIso={detail.run.completed_at} />
+                            </span>
+                            <span className="text-neutral-500">
+                              {detail.steps.filter((step) => ['completed', 'succeeded', 'verified'].includes(step.status)).length}/
+                              {detail.steps.length} steps
+                            </span>
+                            <span className="text-neutral-500">Working — you can leave and come back; the job keeps running.</span>
+                          </div>
+                        )}
                         <div>
-                          <h3 className="text-sm font-semibold text-neutral-900">Steps</h3>
+                          <h3 className="text-sm font-semibold text-neutral-900">Mission — steps &amp; owners</h3>
+                          <p className="mt-0.5 text-xs text-neutral-500">Goal: {job.goal}</p>
+                          {detail.steps.length > 0 && (
+                            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-200" aria-hidden="true">
+                              <div
+                                className="h-full rounded-full bg-amber-500"
+                                style={{
+                                  width: `${Math.round(
+                                    (detail.steps.filter((step) => ['completed', 'succeeded', 'verified'].includes(step.status)).length /
+                                      detail.steps.length) *
+                                      100,
+                                  )}%`,
+                                }}
+                              />
+                            </div>
+                          )}
                           {detail.steps.length === 0 ? (
                             <p className="mt-1 text-sm text-neutral-600">No steps recorded yet.</p>
                           ) : (
@@ -1023,7 +1034,7 @@ export function InvictaStudioApp({
                                     {step.ordinal + 1}. {step.name}
                                     {step.specialist ? <span className="text-neutral-500"> · {step.specialist}</span> : null}
                                   </span>
-                                  <span className="shrink-0 text-xs font-medium uppercase tracking-wide text-neutral-500">{step.status}</span>
+                                  <span className="shrink-0 text-xs font-medium uppercase tracking-wide text-neutral-500">{missionStatusWord(step.status)}</span>
                                 </li>
                               ))}
                             </ol>
@@ -1066,6 +1077,40 @@ export function InvictaStudioApp({
                             </ol>
                           )}
                         </div>
+                        {TERMINAL_JOB_STATUSES.has(detail.run.status) && (
+                          <div className="flex flex-wrap gap-2">
+                            {job.preview_url && (
+                              <a
+                                href={job.preview_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs font-semibold text-white"
+                              >
+                                Try your new page
+                              </a>
+                            )}
+                            {job.preview_url && (
+                              <a
+                                href={job.preview_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-800"
+                              >
+                                View the changes
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setGoal(`Follow-up to "${job.goal}": `);
+                                document.getElementById('direct-a-job')?.scrollIntoView({ behavior: 'smooth' });
+                              }}
+                              className="rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-800"
+                            >
+                              Edit with the crew
+                            </button>
+                          </div>
+                        )}
                         {job.preview_url && (
                           <a href={job.preview_url} target="_blank" rel="noreferrer" className="inline-block text-sm font-semibold text-neutral-900 underline">
                             Open preview
@@ -1084,7 +1129,7 @@ export function InvictaStudioApp({
         )}
       </section>
 
-      <section className="mt-8 rounded-2xl border border-neutral-200 p-4 sm:p-5">
+      <section id="connected-accounts" className="mt-8 rounded-2xl border border-neutral-200 p-4 sm:p-5 scroll-mt-20">
         <h2 className="text-lg font-semibold text-neutral-900">Connected accounts</h2>
         {!account ? (
           <p className="mt-2 text-sm text-neutral-600">Loading connected accounts…</p>
@@ -1132,7 +1177,7 @@ export function InvictaStudioApp({
       </section>
 
       {grade && (
-        <section className="mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5">
+        <section id="site-grade" className="mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5 scroll-mt-20">
           <h2 className="text-lg font-semibold text-neutral-900">Your site grade</h2>
           <p className="mt-1 text-sm font-medium text-neutral-800">
             Your site grade: {grade.gradeName}
@@ -1169,7 +1214,7 @@ export function InvictaStudioApp({
         </section>
       )}
 
-      <section className="mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5">
+      <section id="credit-history" className="mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5 scroll-mt-20">
         <h2 className="text-lg font-semibold text-neutral-900">Credit history</h2>
         {!account ? (
           <p className="mt-2 text-sm text-neutral-600">Loading credit history…</p>
@@ -1215,119 +1260,7 @@ export function InvictaStudioApp({
         )}
       </section>
 
-      <section className="mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5">
-        <h2 className="text-lg font-semibold text-neutral-900">Your defaults &amp; favorites</h2>
-        <p className="mt-1 text-sm text-neutral-600">
-          Personalize how Invicta works for you. New jobs start with these defaults — you can still change the model,
-          intensity, or environment on any single job. Favorites pin to the top of the model picker.
-        </p>
-        {!account ? (
-          <p className="mt-2 text-sm text-neutral-600">Loading your preferences…</p>
-        ) : (
-          <form onSubmit={savePreferences} className="mt-3">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div>
-                <label htmlFor="invicta-pref-model" className="text-sm font-medium text-neutral-900">
-                  Default model
-                </label>
-                <select
-                  id="invicta-pref-model"
-                  value={prefModel}
-                  onChange={(event) => setPrefModel(event.target.value as InvictaModelId)}
-                  className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
-                >
-                  {INVICTA_MODELS.map((model) => (
-                    <option key={model.id} value={model.id}>
-                      {model.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="invicta-pref-intensity" className="text-sm font-medium text-neutral-900">
-                  Default intensity
-                </label>
-                <select
-                  id="invicta-pref-intensity"
-                  value={prefIntensity}
-                  onChange={(event) => setPrefIntensity(event.target.value as InvictaIntensity)}
-                  className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
-                >
-                  {INVICTA_INTENSITIES.map((level) => (
-                    <option key={level.id} value={level.id}>
-                      {level.name} — {level.blurb}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="invicta-pref-environment" className="text-sm font-medium text-neutral-900">
-                  Default environment
-                </label>
-                <select
-                  id="invicta-pref-environment"
-                  value={prefEnvironment}
-                  onChange={(event) => setPrefEnvironment(event.target.value as InvictaEnvironmentId)}
-                  className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
-                >
-                  {INVICTA_ENVIRONMENTS.map((env) => (
-                    <option key={env.id} value={env.id}>
-                      {env.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <fieldset className="mt-3">
-              <legend className="text-sm font-medium text-neutral-900">Favorite models</legend>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {INVICTA_MODELS.map((model) => {
-                  const active = prefFavorites.includes(model.id);
-                  return (
-                    <label
-                      key={model.id}
-                      className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${active ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-300 text-neutral-800'}`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={active}
-                        onChange={(event) =>
-                          setPrefFavorites((current) =>
-                            event.target.checked
-                              ? [...current, model.id]
-                              : current.filter((id) => id !== model.id),
-                          )
-                        }
-                        className="sr-only"
-                      />
-                      ★ {model.name}
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
-            {prefsError && (
-              <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-                {prefsError}
-              </p>
-            )}
-            {prefsNotice && (
-              <p role="status" className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-                {prefsNotice}
-              </p>
-            )}
-            <button
-              type="submit"
-              disabled={savingPrefs}
-              className="mt-3 rounded-lg bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-            >
-              {savingPrefs ? 'Saving…' : 'Save preferences'}
-            </button>
-          </form>
-        )}
-      </section>
-
-      <section className="mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5">
+      <section id="billing" className="mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5 scroll-mt-20">
         <h2 className="text-lg font-semibold text-neutral-900">Billing</h2>
         <p className="mt-1 text-sm text-neutral-600">
           Manage your Invicta subscription, payment method, and invoices in Store billing. Plan changes and credit packs
@@ -1348,6 +1281,6 @@ export function InvictaStudioApp({
           </Link>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

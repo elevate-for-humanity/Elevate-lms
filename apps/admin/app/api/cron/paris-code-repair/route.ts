@@ -24,11 +24,12 @@ export async function POST(request:NextRequest){
  // GitHub workflow middleman. Every report-back and merge phase
  // (prepare/publish/failure/dispatch-failure/merge-*) still requires
  // the signed workflow identity, unchanged.
- const platformScheduler=!repairAuthority&&isAuthorizedCronRequest(request);
+ const platformScheduler=!repairAuthority&&!deploymentDiagnosticOnly&&isAuthorizedCronRequest(request);
  if(!repairAuthority && !deploymentDiagnosticOnly && !platformScheduler)return NextResponse.json({error:'Unauthorized',errorCode:'PARIS_WORKFLOW_UNAUTHORIZED'},{status:401});
  const body=await request.json().catch(()=>null);
  if(!body || typeof body!=='object' || Array.isArray(body) || typeof body.phase!=='string')return NextResponse.json({error:'A JSON object with a phase is required'},{status:400});
  if(deploymentDiagnosticOnly && !['app-auth-diagnostic','auth-diagnostic'].includes(body.phase))return NextResponse.json({error:'Unauthorized',errorCode:'PARIS_WORKFLOW_UNAUTHORIZED'},{status:401});
+ if(platformScheduler && !['tick','work'].includes(body.phase))return NextResponse.json({error:'Platform identity is authorized for the PARIS engine phases only',errorCode:'PARIS_PLATFORM_PHASE_FORBIDDEN'},{status:403});
  try{
   if(body.phase==='openhands-auth-diagnostic'){
    // Compatibility receipt proves retirement on this exact revision without
@@ -47,7 +48,6 @@ export async function POST(request:NextRequest){
    const token=request.headers.get('x-paris-github-token');
    return token?await withWorkflowGitHubToken(token,diagnostic):await diagnostic();
   }
-  if(platformScheduler && !['tick','work'].includes(body.phase))return NextResponse.json({error:'Platform identity is authorized for the PARIS engine phases only',errorCode:'PARIS_PLATFORM_PHASE_FORBIDDEN'},{status:403});
   if (!platformScheduler && ['tick','dispatch-failure','prepare','publish','failure'].includes(body.phase)) {
    const worker = await readParisRepairWorker(authorization);
    const execution = ['prepare','publish','failure'].includes(body.phase);

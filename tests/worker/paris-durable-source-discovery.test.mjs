@@ -162,3 +162,17 @@ test('a specifically named public asset survives filename fallback ranking',()=>
  const noise=Array.from({length:20},(_,i)=>'lib/workspace'+i+'/workspace-config.css');
  assert.equal(rankSourcePaths('workspace.css',blobs([...noise,asset]))[0],asset);
 });
+
+test('lesson film dialogue failures surface the actual scene producer before audio metrics', () => {
+ const diagnostic = courseDiagnosticQuery('', {blockedStep:{step:'lesson_film_render',findings:[
+  {code:'INSTRUCTIONAL_QUALITY_FAILED',message:'worked example scene does not actually work an example in its narration'},
+  {code:'INSTRUCTIONAL_QUALITY_FAILED',message:'knowledge check scene does not ask the learner a question in its narration'},
+ ]}});
+ const policy = 'lib/ultimate-course-builder/core/repair-policy.mjs';
+ const gate = 'lib/video/instructional-quality-gate.ts';
+ const audio = 'lib/ultimate-course-builder/quality/narration-quality.ts';
+ const tree = blobs([audio,gate,producer,policy]);
+ assert.deepEqual(rankSourcePaths(diagnostic,tree).slice(0,3),[policy,producer,gate]);
+ assert.deepEqual(rankSourcePaths(diagnostic,blobs([audio])),[audio]);
+ assert.equal(rankSourcePaths('NARRATION_MEASUREMENT_INCOMPLETE',tree)[0],audio);
+});

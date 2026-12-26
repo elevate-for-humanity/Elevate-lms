@@ -219,3 +219,46 @@ test('safety-related recaps and checks retain their distinct teaching roles',()=
   assert.equal(result.sceneType,stage==='recap'?'memory_recap':'knowledge_check');
  }
 });
+
+test('film preflight distinguishes lesson context and task directions from the actual example and question', () => {
+ const scenes = [
+  ['why_it_matters', 'field_scenario', 'Accurate call logs prevent missed deadlines.'],
+  ['activate_prior_knowledge', 'field_scenario', 'Think about how you remember informal messages.'],
+  ['instructor_example', 'worked_example', 'For example, log a callback by 3 pm. Step one, record the caller. Step two, assign the callback.'],
+  ['demonstration', 'worked_example', 'Observe the step-by-step entry process. First, enter the caller. Next, assign the callback.'],
+  ['guided_practice', 'field_scenario', 'Work through this call with me. Identify the missing deadline.'],
+  ['independent_practice', 'field_scenario', 'Review a transcript and draft a reply.'],
+  ['mistake_and_correction', 'field_scenario', 'Avoid vague deadlines. Give an exact time.'],
+  ['remediation', 'field_scenario', 'Check the entry for missing details.'],
+  ['knowledge_check', 'knowledge_check', 'Which details belong in the call log?'],
+  ['assessment', 'knowledge_check', 'Now you will complete the lesson assessment. Review each scenario.'],
+ ].map(([stage,sceneType,dialogue]) => ({id:stage,stage,sceneType,dialogue}));
+ const original = structuredClone(scenes);
+ const {scenes: normalized} = instructionView({scenes});
+ assert.deepEqual(normalized.map(s => s.sceneType), [
+  'problem_hook', 'mental_model', 'worked_example', 'guided_practice', 'guided_practice',
+  'problem_hook', 'common_mistake', 'common_mistake', 'knowledge_check', 'problem_hook',
+ ]);
+ assert.deepEqual(scenes, original);
+ assert.deepEqual(normalized.map(s => s.dialogue), original.map(s => s.dialogue));
+ assert.deepEqual(instructionView({scenes: normalized}).scenes, normalized);
+ const source = stripTypeScriptTypes(readFileSync(new URL('../../lib/video/instructional-quality-gate.ts',import.meta.url),'utf8'),{mode:'transform'}).replaceAll('export ','');
+ const gate = new Function(source+';return instructionalQualityFailures;')();
+ const check = items => gate({
+  courseTitle:'Administrative Assistant',lessonTitle:'Call logs',script:items.map(s=>s.dialogue).join(' '),
+  instructor:{id:'ultimate',title:'Instructor',specialty:'Office'},storyboard:instructionView({scenes:items}),
+ }).failures.filter(message => /worked example|knowledge check|guided practice/.test(message));
+ assert.deepEqual(check(scenes), []);
+ assert.deepEqual(check(scenes.filter(s => !['instructor_example','knowledge_check'].includes(s.stage))), [
+  'instruction must include a worked example or field scenario',
+  'instruction must include an application-based knowledge check',
+ ]);
+ const broken = scenes.map(s => ['instructor_example','knowledge_check'].includes(s.stage) ? {...s,dialogue:'Read the instructions.'} : s);
+ assert.deepEqual(check(broken), [
+  'worked example scene does not actually work an example in its narration',
+  'knowledge check scene does not ask the learner a question in its narration',
+ ]);
+ assert.equal(instructionView({scenes:[{stage:'assessment',dialogue:'You will complete the assessment. Which field is missing?'}]}).scenes[0].sceneType,'knowledge_check');
+ assert.equal(instructionView({scenes:[{stage:'demonstration',dialogue:'Step by step, first log 2 calls, then log 3 more.'}]}).scenes[0].sceneType,'worked_example');
+ assert.equal(instructionView({scenes:[{stage:'independent_practice',sceneType:'worked_example'}]}).scenes[0].sceneType,'worked_example');
+});

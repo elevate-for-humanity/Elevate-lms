@@ -616,6 +616,7 @@ export const reviewedMigrations = Object.freeze([
   ...parisRepairPriorityMigrations,
   ...parisInProcessRunsMigrations,
   invictaCandidateReceiptUpgrade,
+  Object.freeze({version:'20261226151000',name:'paris_atomic_core_dispatch',sha256:'d5974cb5328f2e85efc6e743bf655708dd5a54e7bbb0f2b293ce2b51e7502b77'}),
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -1285,18 +1286,27 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     if (row?.recovery_disposition_ready !== true) throw Error('REVIEWED_MIGRATION_RECOVERY_DISPOSITION_READBACK_FAILED');
   };
   const verifyExecutionGuard = async () => {
+    const coreDispatchInstalled=history.some(row=>row.version==='20261226151000');
     const [state] = await query(`select (
       exists(select from pg_trigger where tgrelid='public.paris_code_repairs'::regclass
         and tgname='paris_execution_guard' and tgenabled in ('O','A') and tgtype=23
         and tgfoid=to_regprocedure('public.guard_paris_execution()'))
       and (select count(*)=3 from (values
-        ('public.guard_paris_execution()', 'd4d9186e6e229cf1ca5ea4c4274b2ad2c35221b193a7a777134c0838c7621e34'),
+        ('public.guard_paris_execution()', '${coreDispatchInstalled?'85a4127f16da4949f9c79c1144e6d23f98086777b95811085c86645d4c9e7243':'d4d9186e6e229cf1ca5ea4c4274b2ad2c35221b193a7a777134c0838c7621e34'}'),
         ('public.claim_exact_paris_merge_owner_v3(uuid,bigint,bigint,text,bigint,integer,text)', '892628164a34cd6e4a0a82f975af7b0653402786ffd99ecf08223fd2eae800c3'),
         ('public.record_exact_paris_merge_receipt_v3(uuid,bigint,bigint,text,bigint,integer,text,jsonb)', '51318e6e8e378e448e9d197b6a028f8f9882498d2244ec5f01393dea554de341')
       ) as expected(signature,digest) join pg_proc p on p.oid=to_regprocedure(signature)
         where encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=digest
           and not has_function_privilege('anon',p.oid,'execute')
           and not has_function_privilege('authenticated',p.oid,'execute'))
+      ${coreDispatchInstalled?`and (select count(*)=2 from (values
+        ('public.claim_paris_core_dispatch(uuid,bigint,integer,integer,jsonb,jsonb,jsonb)','2ef662c34f14e0dfe0c2fd521eaea1bd798b5e6e22bbd8aa39aeeca4d5d586dc'),
+        ('public.reconcile_paris_unbound_dispatch(uuid,bigint,integer,timestamp with time zone,boolean)','16d5136dfe27ff2e0da47837d6e6843e27e255115c795dc3ed5534d17e23cca0')
+      ) as expected(signature,digest) join pg_proc p on p.oid=to_regprocedure(signature)
+        where encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=digest
+          and not has_function_privilege('anon',p.oid,'execute')
+          and not has_function_privilege('authenticated',p.oid,'execute')
+          and has_function_privilege('service_role',p.oid,'execute'))`:''}
       and exists(select from pg_class where oid=to_regclass('public.paris_execution_runs') and relrowsecurity)
       and (select count(*)=3 from information_schema.columns where table_schema='public'
        and (table_name,column_name,udt_name) in (('paris_autopilot_policy','pilot_repair_id','uuid'),

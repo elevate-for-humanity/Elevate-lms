@@ -1,5 +1,8 @@
 import {beforeEach,expect,it,vi} from 'vitest';
 import {applyParisFixtureOr} from './paris-fixture-query';
+import { createParisClaimFixture } from './paris-claim-fixture';
+let claim: ReturnType<typeof createParisClaimFixture>;
+let repair: Record<string, unknown>;
 const h=vi.hoisted(()=>({verified:false,claimWon:true,candidate:null as any,updates:[] as any[],probe:vi.fn(),openhands:vi.fn()}));
 vi.mock('server-only',()=>({}));
 vi.mock('@/lib/devstudio/workflow-github-context',()=>({currentWorkflowGitHubToken:()=> 'signed-workflow-fixture'}));
@@ -8,15 +11,30 @@ vi.mock('@/lib/ai/providers/owned-model-health.mjs',()=>({probeOwnedModel:h.prob
 vi.mock('@/lib/devstudio/paris-openhands-readiness',()=>({probeOpenHandsReadiness:h.openhands}));
 vi.mock('@/lib/ai/runtime/repair-events',()=>({readRecentRepairEvents:async()=>[]}));
 vi.mock('@/lib/ai/runtime/repair-reconciliation',()=>({reconcileRecoveredRepairs:async()=>({retired:0})}));
-vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:string)=>{
+vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({rpc:(name:string,args:any)=>claim.rpc(name,args,h.claimWon?repair:null,values=>{
+ const filters=[['id',args.p_repair_id],['status','queued'],['attempt_count',args.p_attempt],['ledger_revision',args.p_revision]];
+ h.updates.push({table:'paris_code_repairs',values,filters});
+ repair={...repair,...values};
+ }),from:(table:string)=>{
  let values:any;const filters:any[]=[];const disjunctions:string[]=[];
  const read=()=>{
   if(values&&table==='paris_autopilot_policy')return {data:null,error:null};
-  if(values){h.updates.push({table,values,filters});return {data:h.claimWon?{id:'pending'}:null,error:null};}
+  if (table === 'paris_code_repairs' && values) {
+    h.updates.push({ table, values, filters });
+    if (!h.claimWon || !filters.every(([key, value]) => repair[key] === value)) {
+      return { data: null, error: null };
+    }
+    repair = { ...repair, ...values, ledger_revision: Number(repair.ledger_revision) + 1 };
+    return { data: repair, error: null };
+  }
   if(table==='paris_autopilot_policy')return {data:{enabled:true,actor_id:'owner',pilot_repair_id:'pending'},error:null};
   if(table==='profiles')return {data:{role:'admin'},error:null};
-  if(table==='paris_code_repairs'&&filters.some(([k,v])=>k==='status'&&v==='queued'))
-   return {data:[{id:'pending',ledger_revision:0,attempt_count:0,source_job_id:null,attempt_history:[],candidate:h.candidate}],error:null};
+  if (table === 'paris_code_repairs' && filters.some(([key]) => key === 'id')) {
+    return { data: filters.every(([key, value]) => repair[key] === value) ? repair : null, error: null };
+  }
+  if (table === 'paris_code_repairs' && filters.some(([k,v]) => k === 'status' && v === 'queued')) {
+    return { data: repair.status === 'queued' ? [{ ...repair, candidate: h.candidate }] : [], error: null };
+  }
   return {data:[],error:null,count:0};
  };
  const result=()=>{const outcome=read();return {...outcome,data:applyParisFixtureOr(outcome.data,disjunctions)};};
@@ -25,7 +43,19 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
   single:async()=>result(),maybeSingle:async()=>result(),then:(resolve:any)=>Promise.resolve(resolve(result()))};return q;
 }})}));
 import {tickParisCodeRepairs} from '@/lib/ai/runtime/code-repair';
+async function expectPendingClaim() {
+  const result = await tickParisCodeRepairs({ workflowOwnedDispatch: true });
+  claim.expectClaim(result, 'pending', repair);
+  expect(h.updates).toHaveLength(1);
+  expect(h.updates[0].values).toMatchObject({ status: 'dispatched', attempt_count: 1 });
+  expect(h.updates[0].filters).toEqual(expect.arrayContaining([
+    ['id', 'pending'], ['status', 'queued'], ['attempt_count', 0], ['ledger_revision', 0],
+  ]));
+
+}
 beforeEach(()=>{
+ claim = createParisClaimFixture();
+ repair = { id: 'pending', status: 'queued', ledger_revision: 0, attempt_count: 0, source_job_id: null, attempt_history: [] };
  vi.unstubAllEnvs();
  h.verified=false;h.claimWon=true;h.candidate={kind:'planner-checkpoint'};h.updates=[];h.probe.mockReset();h.openhands.mockReset();
  h.probe.mockImplementation(async()=>({configured:true,verified:h.verified,status:h.verified?'reachable':'request_failed'}));
@@ -43,13 +73,12 @@ beforeEach(()=>{
 it('keeps an unavailable-model repair queued without spending an attempt or dispatching',async()=>{
  expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({dispatched:0,awaitingProvider:true,reason:'OWNED_MODEL_READINESS_UNVERIFIED'});
  expect(h.probe).toHaveBeenCalledOnce();expect(h.updates).toEqual([]);
+ claim.expectNoClaim();
  expect(vi.mocked(fetch).mock.calls.some(([,options])=>(options as any)?.method==='POST')).toBe(false);
 });
 it('a recovered provider admits exactly one fenced claim with the original attempt count',async()=>{
  h.verified=true;
- expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({dispatchRequired:true,repairId:'pending'});
- expect(h.updates).toHaveLength(1);expect(h.updates[0].values).toMatchObject({status:'dispatched',attempt_count:1});
- expect(h.updates[0].filters).toEqual(expect.arrayContaining([['id','pending'],['status','queued'],['attempt_count',0]]));
+ await expectPendingClaim();
 });
 it('a readiness exception or a lost queue claim never acknowledges dispatch',async()=>{
  h.probe.mockRejectedValueOnce(new Error('fixture transport failure'));
@@ -57,6 +86,7 @@ it('a readiness exception or a lost queue claim never acknowledges dispatch',asy
  expect(h.updates).toEqual([]);
  h.verified=true;h.claimWon=false;
  expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toEqual({enabled:true,dispatched:0});
+ claim.expectNoClaim();
 });
 it('the removed OpenHands opt-in is inert: an unavailable owned model admits nothing even with the legacy env value set',async()=>{
  vi.stubEnv('PARIS_REPAIR_ENGINE','openhands');h.candidate=null;
@@ -72,36 +102,30 @@ it('no OpenHands configuration state can change admission: the owned model alone
 });
 it.each(['authorization_failed','provider_request_failed','configuration_unavailable','origin_not_verified','invalid_provider_response'])('a stale OpenHands readiness state (%s) is never consulted: a ready owned model admits one fenced claim',async status=>{
  vi.stubEnv('PARIS_REPAIR_ENGINE','openhands');h.candidate=null;h.verified=true;h.openhands.mockResolvedValueOnce({verified:false,status});
- expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({dispatchRequired:true,repairId:'pending'});
- expect(h.probe).toHaveBeenCalledOnce();expect(h.openhands).not.toHaveBeenCalled();expect(h.updates).toHaveLength(1);
- expect(h.updates[0]).toMatchObject({values:{status:'dispatched',attempt_count:1}});
- expect(h.updates[0].filters).toEqual(expect.arrayContaining([['id','pending'],['status','queued'],['attempt_count',0]]));
+ await expectPendingClaim();
+ expect(h.probe).toHaveBeenCalledOnce();expect(h.openhands).not.toHaveBeenCalled();
 });
 it('an OpenHands checkpoint without the opt-in runs on the owned internal engine',async()=>{
  h.candidate={kind:'openhands-checkpoint'};h.verified=true;
- expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({dispatchRequired:true,repairId:'pending'});
+ await expectPendingClaim();
  expect(h.openhands).not.toHaveBeenCalled();expect(h.probe).toHaveBeenCalledOnce();
- expect(h.updates).toHaveLength(1);
- expect(h.updates[0]).toMatchObject({values:{status:'dispatched',attempt_count:1}});
 });
 it('a historical OpenHands checkpoint is admitted on the owned internal engine even with the legacy env value set',async()=>{
  vi.stubEnv('PARIS_REPAIR_ENGINE','openhands');
  h.candidate={kind:'openhands-checkpoint'};h.verified=true;
- expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({dispatchRequired:true,repairId:'pending'});
+ await expectPendingClaim();
  expect(h.openhands).not.toHaveBeenCalled();expect(h.probe).toHaveBeenCalledOnce();
- expect(h.updates).toHaveLength(1);
- expect(h.updates[0]).toMatchObject({values:{status:'dispatched',attempt_count:1}});
 });
 it('a lost admission claim is never reported as a dispatch',async()=>{
  vi.stubEnv('PARIS_REPAIR_ENGINE','openhands');h.candidate=null;h.verified=true;h.claimWon=false;
  expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toEqual({enabled:true,dispatched:0});
+ claim.expectNoClaim();
  expect(h.openhands).not.toHaveBeenCalled();
 });
 it('defaults new repairs to internal engine without an OpenHands dependency',async()=>{
  h.candidate=null;h.verified=true;vi.stubEnv('PARIS_REPAIR_ENGINE','');
- expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({dispatchRequired:true,repairId:'pending'});
+ await expectPendingClaim();
  expect(h.openhands).not.toHaveBeenCalled();expect(h.probe).toHaveBeenCalledOnce();
- expect(h.updates).toHaveLength(1);
 });
 it('unconfigured default fails closed without an owned model and never contacts OpenHands',async()=>{
  h.candidate=null;vi.stubEnv('PARIS_REPAIR_ENGINE','');
@@ -110,7 +134,7 @@ it('unconfigured default fails closed without an owned model and never contacts 
 });
 it('PARIS_REPAIR_ENGINE=internal admits new work on the owned model without contacting OpenHands',async()=>{
  h.candidate=null;h.verified=true;vi.stubEnv('PARIS_REPAIR_ENGINE','internal');
- expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({dispatchRequired:true,repairId:'pending'});
- expect(h.openhands).not.toHaveBeenCalled();expect(h.probe).toHaveBeenCalledOnce();expect(h.updates).toHaveLength(1);
+ await expectPendingClaim();
+ expect(h.openhands).not.toHaveBeenCalled();expect(h.probe).toHaveBeenCalledOnce();
  vi.unstubAllEnvs();
 });

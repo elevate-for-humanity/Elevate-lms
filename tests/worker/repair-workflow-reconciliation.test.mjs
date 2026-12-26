@@ -5,7 +5,15 @@ import {recordFailedRepairWorkflow,expireUnclaimedRepairDispatch,repairDispatchV
 function database(row,{error=null}={}) {
   const state={...row};
   let mutations=0;
-  return {state,mutations:()=>mutations,from(table){
+  return {state,mutations:()=>mutations,async rpc(name,args){
+    assert.equal(name,'reconcile_paris_unbound_dispatch');
+    if(error)return {data:null,error};
+    if(state.id!==args.p_repair_id||state.status!=='dispatched'||state.workflow_run_id!==null||
+        state.ledger_revision!==args.p_revision||state.attempt_count!==args.p_attempt||state.updated_at!==args.p_updated_at)
+      return {data:'stale',error:null};
+    Object.assign(state,{status:'blocked',error_code:'REPAIR_DISPATCH_FAILED_UNCONFIRMED'});mutations++;
+    return {data:'blocked',error:null};
+  },from(table){
     assert.equal(table,'paris_code_repairs');
     return {update(values){
       const filters=[];

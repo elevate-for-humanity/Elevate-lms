@@ -1,6 +1,8 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { applyParisFixtureOr } from './paris-fixture-query';
+import { createParisClaimFixture } from './paris-claim-fixture';
 import { markerWitnessFixture } from '../../scripts/gcp/release-marker-origin-fixture.mjs';
+let claim: ReturnType<typeof createParisClaimFixture>;
 const h = vi.hoisted(() => ({ queue: [] as any[], active: [] as any[], concurrentOwner:false, writes: [] as any[], token: true, claimLost: false, dispositionLost: false, sourceError: false, stageLookups: [] as any[], releases: [] as any[], olderReleases: [] as any[], enqueues: [] as any[], persisted: new Map<string, any>(), transitions:new Map<string, any>(), markerSource:false, marker:null as ReturnType<typeof markerWitnessFixture>|null, pilot:null as string|null }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/devstudio/paris-openhands-readiness', () => ({ probeOpenHandsReadiness: async () => ({ verified: true, status: 'read_authorization_verified' }) }));
@@ -9,7 +11,16 @@ vi.mock('@/lib/ai/runtime/repair-reconciliation', () => ({ reconcileRecoveredRep
 vi.mock('@/lib/ai/runtime/repair-events', () => ({ readRecentRepairEvents: async () => [] }));
 vi.mock('@/lib/devstudio/workflow-github-context', () => ({ currentWorkflowGitHubToken: () => h.token ? 'workflow-only-test' : null }));
 vi.mock('@/lib/devstudio/github-token', () => ({ getGitHubHeaders: async () => ({}) }));
-vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from(table: string) {
+vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({
+  rpc(name:string,args:any) {
+    const row=[...h.queue.map(row=>({status:'queued',ledger_revision:0,...row})),...h.active,...h.persisted.values()]
+      .map(row=>({...row,...h.transitions.get(row.id)})).find(row=>row.id===args.p_repair_id);
+    return claim.rpc(name,args,h.claimLost?null:row,values=>{
+      h.writes.push({values,filters:{id:args.p_repair_id,ledger_revision:args.p_revision,attempt_count:args.p_attempt,status:'queued'}});
+      h.transitions.set(row.id,{...row,...values});
+    });
+  },
+  from(table: string) {
   const filters: Record<string, any> = {};
   let values: any;
   let exact=false, projection='', limitN: number|undefined;
@@ -46,14 +57,18 @@ vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from
           }
         } else if (values) {
           h.writes.push({ values, filters: { ...filters } });
+          // The post-claim history write uses the new revision and dispatched status.
+          const historyWrite = filters.status === 'dispatched' && Array.isArray(values.attempt_history)
+            && !('attempt_count' in values) && !('attempt_count' in filters);
           const matching=rows().find(row=>row.id===filters.id&&row.status===filters.status&&
-            row.ledger_revision===filters.ledger_revision&&row.attempt_count===filters.attempt_count);
+            row.ledger_revision===filters.ledger_revision&&(historyWrite || row.attempt_count===filters.attempt_count));
           if(matching&&(values.status==='dispatched'?!h.claimLost:!h.dispositionLost)){
             const updated={...matching,...values,ledger_revision:filters.ledger_revision+1};
             h.transitions.set(updated.id,updated);
             data={id:updated.id,ledger_revision:updated.ledger_revision};
           }else data=null;
-        } else if (filters.fingerprint) data = rows().find(row=>row.fingerprint===filters.fingerprint)??null;
+        } else if (filters.id) data = rows().find(row => row.id === filters.id) ?? null;
+        else if (filters.fingerprint) data = rows().find(row=>row.fingerprint===filters.fingerprint)??null;
         else if (filters.status === 'queued' || filters.status === 'blocked') data = rows().filter(row=>row.status===filters.status);
         else if (Array.isArray(filters.status) && filters.status.includes('patching')) {
           data = h.active.filter(row=>filters.status.includes(row.status));
@@ -80,7 +95,12 @@ vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from
   return q;
 } }) }));
 import { tickParisCodeRepairs } from '@/lib/ai/runtime/code-repair';
+async function expectQueuedClaim(repairId: string) {
+  const result = await tickParisCodeRepairs({ workflowOwnedDispatch: true });
+  claim.expectClaim(result, repairId, h.transitions.get(repairId));
+}
 beforeEach(() => {
+  claim = createParisClaimFixture();
   vi.unstubAllEnvs();
   h.queue = []; h.active = []; h.concurrentOwner=false; h.writes = []; h.stageLookups = []; h.releases = []; h.olderReleases = []; h.enqueues = []; h.persisted.clear(); h.transitions.clear(); h.markerSource=false;h.marker=null;h.token = true; h.claimLost = false; h.dispositionLost = false; h.sourceError = false; h.pilot = null;
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
@@ -122,7 +142,7 @@ it('rebinds an untouched same-commit incident in place, then dispatches the same
  const fingerprint=`deployment:${path}:${sha}`;
  h.queue=[{id:'original-row',status:'queued',attempt_count:0,attempt_history:[],source_job_id:null,workflow_run_id:null,
   candidate:null,release_sha:null,dispatched_at:null,error_code:null,verification:null,goal:oldGoal,fingerprint}];
- expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({dispatchRequired:true,repairId:'original-row'});
+ await expectQueuedClaim('original-row');
  expect(h.enqueues.map(e=>e.value.fingerprint)).toEqual([fingerprint]);
  expect(h.writes[0]).toMatchObject({filters:{id:'original-row',ledger_revision:0,attempt_count:0,status:'queued'},
   values:{goal:expect.stringContaining('release 42'),verification:{queuedWorkflowRebindings:[{originalGoal:oldGoal}]}}});
@@ -138,7 +158,7 @@ it('advances past a paused source to the next eligible repair without dispatchin
   // dispositions the paused row AND dispatches the eligible row.
   // The paused build is never dispatched.
   h.pilot = 'paused-repair';
-  expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ dispatchRequired: true, repairId: 'eligible' });
+  await expectQueuedClaim('eligible');
   // Owner cure (Dec 23, 2026): the paused source's repair STAYS QUEUED
   // with its disposition and named input recorded on the row — it is
   // never parked in a blocked state.
@@ -183,11 +203,12 @@ it('admits alongside a concurrent owner while capacity remains', async () => {
   // is the redesign working as directed.
   h.queue = [{ id: 'eligible', attempt_count: 0, source_job_id: null }];
   h.concurrentOwner = true;
-  expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ dispatchRequired: true, repairId: 'eligible' });
+  await expectQueuedClaim('eligible');
 });
 it('cannot dispatch after losing the compare-and-set claim', async () => {
   h.queue = [{ id: 'eligible', attempt_count: 0, source_job_id: 'failed' }]; h.claimLost = true;
   expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).not.toHaveProperty('dispatchRequired');
+  claim.expectNoClaim();
 });
 it('preserves an active repair and refuses a background call without workflow authority', async () => {
   h.active = [{ id: '33333333-3333-4333-8333-333333333333', status: 'dispatched', updated_at: new Date().toISOString() }];
@@ -208,7 +229,7 @@ it('propagates source failures instead of treating missing evidence as eligibili
 
 it('matches a source repair to its exact lesson stage, not an unrelated sibling in the build', async () => {
  h.queue = [{ id: 'eligible', attempt_count: 0, source_job_id: 'failed' }];
- expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ dispatchRequired: true, repairId: 'eligible' });
+ await expectQueuedClaim('eligible');
  expect(h.stageLookups).toContainEqual(expect.objectContaining({build_id:'failed',job_type:'lesson_autopilot:test:media'}));
 });
 
@@ -245,7 +266,7 @@ it('admits only the failed controller bound by exact provider witness, not an in
     path:'.github/workflows/release-approved-google-web.yml',event:'workflow_dispatch',
     status:'completed',conclusion:'failure'};
   h.releases=[{...owned,id:44,path:'.github/workflows/deploy-google-lms-trigger.yml'},owned];
-  expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({dispatchRequired:true,repairId:'release-repair-1'});
+  await expectQueuedClaim('release-repair-1');
   expect(h.enqueues).toHaveLength(1);
   expect(h.enqueues[0].value).toMatchObject({fingerprint:`deployment:${owned.path}:${sha}`,status:'queued'});
   expect(h.writes).toHaveLength(1);
@@ -267,7 +288,7 @@ it('re-drives a blocked repair into the queue and claims it in the same pass (ow
   // ordinary paths. (An unrecognised detail would be manual_review
   // and gated — see the d94c4c8d gate test below.)
   h.queue = [{ id: 'stuck-blocked', status: 'blocked', attempt_count: 0, attempt_history: [], source_job_id: null, workflow_run_id: null, candidate: null, release_sha: null, dispatched_at: null, error_code: 'PARIS_PATCH_FAILED: TIME_BUDGET', verification: null, goal: 'Fix the thing', fingerprint: 'manual:stuck', updated_at: '2026-12-20T00:00:00.000Z' }];
-  expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ dispatchRequired: true, repairId: 'stuck-blocked' });
+  await expectQueuedClaim('stuck-blocked');
   const redrive = h.writes.find(w => w.values.status === 'queued' && Array.isArray(w.values.attempt_history));
   expect(redrive).toMatchObject({ filters: { id: 'stuck-blocked', status: 'blocked', attempt_count: 0 }, values: { error_code: null, attempt_history: [{ retryReason: 'blocked-redrive' }] } });
   expect(h.writes.some(w => w.values.status === 'dispatched')).toBe(true);
@@ -286,7 +307,7 @@ it('settles a budget-spent blocked repair as a terminal failed record in the rem
 it('runs two repairs concurrently: a queued repair is claimed while another is already active (bounded parallelism)', async () => {
   h.active = [{ id: '33333333-3333-4333-8333-333333333333', status: 'dispatched', workflow_run_id: null, updated_at: new Date().toISOString() }];
   h.queue = [{ id: 'eligible', attempt_count: 0, source_job_id: null }];
-  expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ dispatchRequired: true, repairId: 'eligible' });
+  await expectQueuedClaim('eligible');
   // The already-active repair is never written by the claim.
   expect(h.writes.every(w => w.filters.id !== '33333333-3333-4333-8333-333333333333')).toBe(true);
   expect(h.writes.some(w => w.filters.id === 'eligible' && w.values.status === 'dispatched')).toBe(true);
@@ -326,6 +347,7 @@ it('never auto-advances a gated owner-observation repair through the remainder p
   });
   const result = await tickParisCodeRepairs({ workflowOwnedDispatch: true });
   expect(result).not.toMatchObject({ dispatchRequired: true });
+  claim.expectNoClaim();
   // The row is never re-driven, claimed, or terminal-settled: every
   // write that touches it (the gate note) leaves it blocked.
   for (const write of h.writes.filter(w => w.filters.id === 'd94c4c8d-25f0-4b59-bd52-d5de2a3c8b6c'))

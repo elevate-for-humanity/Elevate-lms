@@ -210,12 +210,57 @@ function formatCell(value: number | null, singular: string, plural: string): str
   return `${value} ${value === 1 ? singular : plural}`;
 }
 
+const INVICTA_FAQ_ITEMS = [
+  {
+    question: 'How does Invicta differ from Lovable or Bolt?',
+    answer:
+      'Tools like Lovable and Bolt build inside their own hosted sandbox, so your project lives on their platform. Invicta works inside accounts you own: you connect your own GitHub repository and Supabase project, and the agent crew plans, writes, and commits real code directly into them. There is no sandbox to migrate out of later — your code, database, and history stay in your accounts from the first commit, and you can export everything and leave at any time.',
+  },
+  {
+    question: 'Who owns the code Invicta writes?',
+    answer:
+      'You do. Every job runs in your own connected GitHub repository and Supabase project, so the code, the data, and the commit history belong to you from the first commit — not to Elevate for Humanity and not to a hosted platform.',
+  },
+  {
+    question: 'How much does Invicta cost for schools?',
+    answer:
+      'The Invicta Business plan is $120 per month and includes 700 credits pooled across your seats, so instructors and student cohorts draw from one shared balance. It is built for schools, workforce programs, and companies.',
+  },
+  {
+    question: 'What does a standard job cost?',
+    answer:
+      'A standard job costs 2 credits. Every grant, purchase, and spend is written to your credit ledger, and your balance is the ledger — you can inspect exactly what each job cost at any time.',
+  },
+  {
+    question: 'Is there a free trial?',
+    answer:
+      'Yes. The free trial runs 14 days and includes 25 trial credits, and no card is required to look around. When the trial ends, studio access stops unless you hold a paid subscription.',
+  },
+] as const;
+
 export default async function InvictaPage() {
   const [plans, packs] = await Promise.all([loadPlans(), loadCreditPacks()]);
+
+  const publisherOrganization = {
+    '@type': 'Organization',
+    '@id': 'https://www.elevateforhumanity.org/#organization',
+    name: 'Elevate for Humanity',
+    url: 'https://www.elevateforhumanity.org',
+    email: 'support@elevateforhumanity.org',
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: '120 E Market St, Suite 930',
+      addressLocality: 'Indianapolis',
+      addressRegion: 'IN',
+      postalCode: '46204',
+      addressCountry: 'US',
+    },
+  };
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
+    '@id': 'https://www.elevateforhumanity.org/apps/invicta#software',
     name: 'Invicta',
     applicationCategory: 'DeveloperApplication',
     operatingSystem: 'Web',
@@ -223,6 +268,8 @@ export default async function InvictaPage() {
     installUrl: 'https://joininvicta.com',
     downloadUrl: 'https://joininvicta.com',
     sameAs: ['https://joininvicta.com', 'https://www.facebook.com/joininvicta'],
+    creator: publisherOrganization,
+    publisher: publisherOrganization,
     description:
       'Autonomous coding studio by Elevate for Humanity. The PARIS agent team builds, repairs and ships software work inside your own connected accounts, recorded in an inspectable run ledger.',
     offers: plans.map((plan) => ({
@@ -233,9 +280,23 @@ export default async function InvictaPage() {
     })),
   };
 
+  const faqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: INVICTA_FAQ_ITEMS.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.answer,
+      },
+    })),
+  };
+
   return (
     <main className="min-h-screen bg-white text-slate-950">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
 
       {/* Launch motion — transform/opacity only (the owner's
           performance rule). Entrance: phoenix, headline, subline, film,
@@ -732,6 +793,24 @@ export default async function InvictaPage() {
               >
                 Open the Invicta app <ArrowRight className="h-4 w-4" />
               </Link>
+            </div>
+          </div>
+        </InvictaReveal>
+      </section>
+
+      {/* Frequently asked questions — the visible answers mirror the
+          FAQPage JSON-LD emitted in the page head area above. */}
+      <section className="border-t border-slate-200 px-4 py-14">
+        <InvictaReveal>
+          <div className="mx-auto max-w-3xl">
+            <h2 className="text-3xl font-black text-slate-950">Frequently asked questions</h2>
+            <div className="mt-8 space-y-8">
+              {INVICTA_FAQ_ITEMS.map((item) => (
+                <div key={item.question}>
+                  <h3 className="text-lg font-bold text-slate-950">{item.question}</h3>
+                  <p className="mt-2 leading-7 text-slate-700">{item.answer}</p>
+                </div>
+              ))}
             </div>
           </div>
         </InvictaReveal>

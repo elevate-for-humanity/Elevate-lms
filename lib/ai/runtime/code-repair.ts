@@ -2265,9 +2265,32 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
    // run record, not a later annotation.
    const {data:crewRow}=await db.from('paris_code_repairs').select('id,goal,actor_id').eq('id',claim.data.id).maybeSingle();
    const crewTasks=await enqueueParisCrewTasks(db,crewRow??pending);
+   // JOINT CLAIM (owner ruling, Dec 26, 2026; protocol Step 1): the
+   // repair is claimed by the CREW in a single claim event — PARIS,
+   // ELLIE, LIZZY and ZORA each hold a claim on this repair at the
+   // same moment, before any execution, and the division is written
+   // with the claim. A repair claimed by one lane alone is not
+   // claimed. PARIS's claim is the in-process run itself; each other
+   // lane's claim is its own ai_tasks row, created inside this same
+   // claim and named here with its piece.
+   const claimAt=new Date().toISOString();
+   const division={
+    PARIS:'lead — root cause, the code fix in-process, landing via the PARIS GitHub App',
+    ELLIE:'curriculum — impact map and the acceptance walk (user-verified)',
+    LIZZY:'logistics — landing map, release sequencing, version read-back (landed clean)',
+    ZORA:'compliance — the rules check before landing and the run-record audit (rules clean)',
+   };
    await update({id:claim.data.id,status:'dispatched',ledger_revision:claim.data.ledger_revision},{
-    attempt_history:[...(historyRow?.attempt_history??[]),{event:'inprocess-dispatch',runId:inProcessRunId,at:new Date().toISOString()}],
-    verification:{...(historyRow?.verification??{}),crewTasks:{...crewTasks,carrier:'paris-github-app',dividedAt:new Date().toISOString()}},
+    attempt_history:[...(historyRow?.attempt_history??[]),
+     {event:'inprocess-dispatch',runId:inProcessRunId,at:claimAt},
+     {event:'crew-joint-claim',runId:inProcessRunId,at:claimAt,division,
+      claims:[
+       {lane:'PARIS',claim:'inprocess-run',runId:inProcessRunId,piece:division.PARIS},
+       {lane:'ELLIE',claim:'ai-task',taskId:crewTasks.ELLIE??null,piece:division.ELLIE},
+       {lane:'LIZZY',claim:'ai-task',taskId:crewTasks.LIZZY??null,piece:division.LIZZY},
+       {lane:'ZORA',claim:'ai-task',taskId:crewTasks.ZORA??null,piece:division.ZORA},
+      ]}],
+    verification:{...(historyRow?.verification??{}),crewTasks:{...crewTasks,carrier:'paris-github-app',dividedAt:claimAt},crewDivision:division,crewJointClaimAt:claimAt},
    });
    return {enabled:true,dispatched:0,inProcess:true,repairId:claim.data.id,runId:inProcessRunId};
   }

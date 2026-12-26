@@ -34,6 +34,7 @@ export type InvictaJobGateResult =
         | 'trial_expired'
         | 'inactive'
         | 'billing_verification_unavailable'
+        | 'trial_scheduled'
         | 'insufficient_credits'
         | 'credit_service_unavailable';
       error: string;
@@ -88,7 +89,9 @@ export async function authorizeInvictaStudioJob(
       error:
         access.reason === 'trial_expired'
           ? 'Your 14-day Invicta free trial has expired. Subscribe to keep building.'
-          : 'An Invicta subscription or free trial is required to run studio jobs.',
+          : access.reason === 'trial_scheduled'
+            ? 'Your Invicta free trial is scheduled to begin on launch day.'
+            : 'An Invicta subscription or free trial is required to run studio jobs.',
       upgradeUrl: access.upgradeUrl,
     };
   }

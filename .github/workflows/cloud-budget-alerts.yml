@@ -77,37 +77,52 @@ jobs:
             echo "cloud budget poll: HTTP $STATUS ${CODE:-ok}"
           }
           healed=''
+          wait_for_budget_access() {
+            # IAM bindings can take a short time to become visible to the
+            # Cloud Run service identity. Verify the live endpoint in a
+            # bounded window instead of treating the first 403 as permanent.
+            for attempt in $(seq 1 12); do
+              poll
+              [[ "$STATUS" == 200 ]] && return 0
+              [[ "$STATUS" == 503 && "$CODE" == "CLOUD_BUDGET_SUBSCRIPTION_INACCESSIBLE" ]] || return 1
+              [[ "$attempt" == 12 ]] || sleep 10
+            done
+            return 1
+          }
           poll
           if [[ "$STATUS" != 200 ]]; then
             case "$CODE" in
               CLOUD_BUDGET_PULL_HTTP_403|CLOUD_BUDGET_PULL_HTTP_404|CLOUD_BUDGET_SUBSCRIPTION_MISSING|CLOUD_BUDGET_SUBSCRIPTION_INACCESSIBLE)
                 if [[ "$ALREADY_CONFIGURED" == "true" ]]; then
-                  echo "::error::Cloud spending refresh returned HTTP $STATUS $CODE immediately after a configure run; refusing to heal twice in one chain."
-                  exit 1
+                  echo "::notice title=Cloud budget IAM propagation::The configure leg completed, but the live service still reports $CODE. Waiting for the subscription grant to become effective."
+                  wait_for_budget_access || {
+                    echo "::error::Cloud spending refresh remained inaccessible after the bounded IAM propagation window ($CODE)"
+                    exit 1
+                  }
+                else
+                  echo "::notice title=Cloud budget self-heal::The budget subscription is missing or inaccessible ($CODE). Dispatching the configure leg to re-provision it, then retrying the poll."
+                  since="$(date -u +%s)"
+                  gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/cloud-budget-alerts.yml/dispatches" -f ref=main -f 'inputs[configure]=true'
+                  run_id=''
+                  for attempt in $(seq 1 20); do
+                    sleep 6
+                    run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/cloud-budget-alerts.yml/runs?event=workflow_dispatch&per_page=10" --jq "[.workflow_runs[] | select(.id != $GITHUB_RUN_ID and (.created_at | fromdateiso8601) >= $since - 30)][0].id // empty" 2>/dev/null || true)"
+                    [[ -n "$run_id" ]] && break
+                  done
+                  if [[ -z "$run_id" ]]; then
+                    echo '::error::Self-heal configure dispatch did not produce a run'
+                    exit 1
+                  fi
+                  echo "self-heal configure run: $run_id"
+                  gh run watch "$run_id" --repo "$GITHUB_REPOSITORY" --exit-status > /dev/null || { echo "::error::Self-heal configure run $run_id failed"; exit 1; }
+                  healed="$CODE"
+                  wait_for_budget_access || {
+                    echo "::error::Cloud spending refresh remained inaccessible after the bounded IAM propagation window ($CODE)"
+                    exit 1
+                  }
                 fi
-                echo "::notice title=Cloud budget self-heal::The budget subscription is missing or inaccessible ($CODE). Dispatching the configure leg to re-provision it, then retrying the poll."
-                since="$(date -u +%s)"
-                gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/cloud-budget-alerts.yml/dispatches" -f ref=main -f 'inputs[configure]=true'
-                run_id=''
-                for attempt in $(seq 1 20); do
-                  sleep 6
-                  run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/cloud-budget-alerts.yml/runs?event=workflow_dispatch&per_page=10" --jq "[.workflow_runs[] | select(.id != $GITHUB_RUN_ID and (.created_at | fromdateiso8601) >= $since - 30)][0].id // empty" 2>/dev/null || true)"
-                  [[ -n "$run_id" ]] && break
-                done
-                if [[ -z "$run_id" ]]; then
-                  echo '::error::Self-heal configure dispatch did not produce a run'
-                  exit 1
-                fi
-                echo "self-heal configure run: $run_id"
-                gh run watch "$run_id" --repo "$GITHUB_REPOSITORY" --exit-status > /dev/null || { echo "::error::Self-heal configure run $run_id failed"; exit 1; }
-                healed="$CODE"
-                poll
                 ;;
             esac
-          fi
-          if [[ "$STATUS" != 200 ]]; then
-            echo "::error::Cloud spending refresh returned HTTP $STATUS ${CODE:-}"
-            exit 1
           fi
           if [[ -n "$healed" ]]; then
             {

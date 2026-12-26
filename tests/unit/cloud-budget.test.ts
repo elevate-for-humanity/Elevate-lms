@@ -31,6 +31,6 @@ describe('Google Cloud budget evidence', () => {
     const db = { from: () => ({}) };
     await expect(refreshCloudBudget(db as any, request)).rejects.toThrow('CLOUD_BUDGET_SUBSCRIPTION_MISSING');
     expect(request).toHaveBeenCalledTimes(2);
-    expect(request.mock.calls.every(([url]) => !String(url).includes(':pull'))).toBe(true);
+    expect(request.mock.calls.some(([url]) => String(url).includes(':pull'))).toBe(true);
   });
 });

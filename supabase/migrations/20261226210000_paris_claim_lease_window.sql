@@ -162,6 +162,6 @@ begin
     return new;
   end if;
   raise exception 'PARIS_INVALID_TRANSITION';
-end $function$
+end $function$;
 
 revoke all on function public.guard_paris_execution() from public, anon, authenticated, service_role;

@@ -46,6 +46,9 @@ app.prepare().then(() => {
     req.on('aborted', () => {
       if (!res.writableEnded) res.destroy();
     });
+    req.on('error', (error) => {
+      if (!isBenignDisconnect(error)) console.error('[lms] request stream error', error);
+    });
     res.on('error', (error) => {
       if (!isBenignDisconnect(error)) console.error('[lms] response stream error', error);
     });

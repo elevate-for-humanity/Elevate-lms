@@ -255,6 +255,7 @@ export async function repointCourseQaRunthrough({run = google, inventory = inven
   const healthy = state => state?.providerAuthStorage?.ready === true && state?.providerAuthStorage?.persistent === true;
 
   // ---- Phase 0: inventory and plan (no changes) ----
+  console.error(JSON.stringify({phase: 'inventory'}));
   const before = readService();
   const records = scanBrowserReferences(run);
   const targets = records.filter(r => r.source === 'template' && r.variable === VAR && typeof r.value === 'string' && r.value.includes(OLD_TAG + '---'));
@@ -265,6 +266,7 @@ export async function repointCourseQaRunthrough({run = google, inventory = inven
   report.oldEndpoint = plan.oldEndpoint;
   report.newEndpoint = plan.newEndpoint;
   report.consumers = targets.map(t => ({name: t.name, kind: t.kind, region: t.region, priorValue: t.value}));
+  console.error(JSON.stringify({phase: 'plan', action: plan.action, consumers: report.consumers.map(c => c.name)}));
   if (!healthy(await inventory({run}))) throw Error('REPOINT_FUNCTIONAL_ACCEPTANCE_REQUIRED');
 
   // ---- Phase 1: repoint every consumer, read back each ----
@@ -305,6 +307,7 @@ export async function repointCourseQaRunthrough({run = google, inventory = inven
     throw Error(restored ? 'REPOINT_CHANGE_ROLLED_BACK' : 'REPOINT_ROLLBACK_UNVERIFIED');
   }
   report.repointed = changed.map(c => c.consumer.name);
+  console.error(JSON.stringify({phase: 'repointed', consumers: report.repointed}));
 
   // ---- Phase 2: the actual learner runthrough, fleet-style ----
   let verdict;
@@ -317,6 +320,7 @@ export async function repointCourseQaRunthrough({run = google, inventory = inven
     return {...report, outcome: restored ? 'ROLLED_BACK_RUNTHROUGH_FAILED' : 'ROLLBACK_UNVERIFIED', released: false};
   }
   report.runthrough = verdict.summary;
+  console.error(JSON.stringify({phase: 'runthrough', pass: verdict.pass}));
   if (!verdict.pass) {
     const restored = await rollbackChanged();
     report.rolledBack = restored;
@@ -346,6 +350,7 @@ export async function repointCourseQaRunthrough({run = google, inventory = inven
     return {...report, outcome: 'REPOINTED_RUNTHROUGH_PASSED_RELEASE_BLOCKED_BY_LIVE_EXECUTION', released: false};
   }
 
+  console.error(JSON.stringify({phase: 'release-gate-clear'}));
   // ---- Phase 4: release the tag, read back, functional acceptance ----
   const servingBefore = (before.status?.traffic || []).filter(t => Number(t.percent || 0) > 0)
     .map(t => [t.revisionName, Number(t.percent || 0)]).sort((a, b) => a[0].localeCompare(b[0]));
@@ -516,7 +521,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log(JSON.stringify(result, null, 1));
     if (!result.released) process.exitCode = 1;
   } catch (error) {
-    console.error(JSON.stringify({service: SERVICE, reason: /^REPOINT_[A-Z_:]+$/.test(error.message || '') ? error.message : 'REPOINT_UNAVAILABLE'}));
+    const raw = String(error.message || '');
+    const detail = /^[A-Za-z0-9_ :./'()-]{1,200}$/.test(raw) && !/ya29\.|AIza|Bearer\s|secret|password|private[_ ]?key/i.test(raw) ? raw : null;
+    console.error(JSON.stringify({service: SERVICE, reason: /^REPOINT_[A-Z_:]+$/.test(raw) ? raw : 'REPOINT_UNAVAILABLE', code: typeof error.code === 'string' ? error.code : null, detail}));
     process.exitCode = 1;
   }
 }

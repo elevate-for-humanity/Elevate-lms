@@ -15,7 +15,8 @@ const app = next({ dev, hostname, port });
 const handle = app.getRequestHandler();
 
 function isBenignDisconnect(error) {
-  return isBenignConnectionError(error)
+  return error?.code === 'ECONNRESET'
+    || isBenignConnectionError(error)
     || error?.code === 'ECONNABORTED'
     || error?.name === 'CancelledError';
 }

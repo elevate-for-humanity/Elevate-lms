@@ -100,6 +100,15 @@ test('a controller busy with another candidate defers to its completion event', 
   assert.equal(dispatchPosts(s.calls).length, 0);
 });
 
+test('a controller that has stopped updating is named stalled, never deferred to forever', async () => {
+  const s = directorSetup({ marketing: older, admin: older,
+    controllerRuns: [{ id: 18, event: 'workflow_dispatch', head_sha: older, status: 'in_progress', conclusion: null, updated_at: minutesAgo(150) }] });
+  const result = await directRelease({ env, request: s.request, now });
+  assert.equal(result.status, 'controller_stalled');
+  assert.equal(result.controllerRunId, 18);
+  assert.equal(dispatchPosts(s.calls).length, 0);
+});
+
 test('a failed attempt inside the settle window is not re-fired in a hot loop', async () => {
   const s = directorSetup({ marketing: older, admin: older,
     controllerRuns: [{ id: 13, event: 'workflow_dispatch', head_sha: tip, status: 'completed', conclusion: 'failure', updated_at: minutesAgo(5) }] });

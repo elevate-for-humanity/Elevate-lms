@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@/lib/supabase';
 import { ElevateProvider } from '@/lib/ai/providers/elevate';
 import { GeminiProvider } from '@/lib/ai/providers/gemini';
 import { OpenAIProvider } from '@/lib/ai/providers/openai';
+import { CloudflareProvider, cloudflareCredentialsConfigured } from '@/lib/ai/providers/cloudflare';
 import { resolveOwnedModelConnection } from '@/lib/ai/providers/owned-model-config.mjs';
 import { executePaidInference, reservePaidInference, paidArtifactFingerprint } from '@/lib/ai/paid-inference-gateway';
 import { getInvictaModel, getInvictaIntensity, exactInvictaModelRoute, INVICTA_CANDIDATE_BUDGETS } from './model-catalog';
@@ -14,9 +15,14 @@ type InferenceBudgets = Readonly<Record<InvictaIntensity, Readonly<{ promptBytes
 /**
  * No call to aiChat: its canonical provider fallback would violate the
  * explicit model and selected price. Only the exact provider client may run.
- * Cloudflare's current adapter does not produce usage receipts, so it is
- * deliberately unavailable until a verified receipt is implemented.
- * Unconfigured external paid scopes remain denied by the existing governor.
+ * Every external provider (Gemini, OpenAI, Cloudflare Workers AI) runs
+ * under the paid-inference governor: the customer's own Invicta scope
+ * must hold a policy (seeded by the general-lane admission RPC on first
+ * external-model admission) or the reservation is denied and no
+ * dispatch happens. Cloudflare serves the customer-selected Workers AI
+ * model under strictModelReceipt and returns its usage record; a
+ * response without usage fails the receipt check instead of passing
+ * silently.
  */
 export function createCustomerModelAdapter(
   db: SupabaseClient,
@@ -27,15 +33,19 @@ export function createCustomerModelAdapter(
   const catalog=getInvictaModel(job.modelId);
   const route=exactInvictaModelRoute(job.modelId);
   if (!route||profile.provider!==route.provider||profile.model!==route.model||profile.intensity!==job.intensity) return null;
-  if (profile.provider==='cloudflare') return null; // no actual usage receipt
-  const client=profile.provider==='elevate'? new ElevateProvider() : profile.provider==='gemini'? new GeminiProvider() : new OpenAIProvider({maxRetries:0});
+  const client=profile.provider==='elevate'? new ElevateProvider() : profile.provider==='gemini'? new GeminiProvider() : profile.provider==='cloudflare'? new CloudflareProvider() : new OpenAIProvider({maxRetries:0});
   const tier=profile.provider==='elevate'?resolveOwnedModelConnection().tier:undefined;
+  // Cloudflare availability is its credential pair: the model is the
+  // customer's selection, not the platform's configured default, so
+  // the provider's own isAvailable (which also requires a configured
+  // CLOUDFLARE_AI_MODEL) does not apply to this lane.
+  const providerAvailable=()=>profile.provider==='cloudflare'?cloudflareCredentialsConfigured():client.isAvailable();
   return {
     provider:profile.provider,model:profile.model,
     ...(tier==='cpu'||tier==='gpu'?{tier}:{}),
-    available:async()=>client.isAvailable()&&(profile.provider!=='elevate'||profile.intensity!=='deep'||tier==='gpu'),
+    available:async()=>providerAvailable()&&(profile.provider!=='elevate'||profile.intensity!=='deep'||tier==='gpu'),
     invoke:async(input)=>{
-      if (input.model!==profile.model||input.intensity!==profile.intensity||!client.isAvailable()||
+      if (input.model!==profile.model||input.intensity!==profile.intensity||!providerAvailable()||
           !Object.hasOwn(budgets, input.intensity)||
           !Number.isSafeInteger(input.maxTokens)||input.maxTokens<1||input.maxTokens>budgets[input.intensity].completionTokens||
           Buffer.byteLength(input.prompt)>budgets[input.intensity].promptBytes||

@@ -164,6 +164,13 @@ export function TenantSiteFooter({
           </nav>
         </div>
       )}
+      {config.footer.transparencySeal?.imageUrl ? (
+        <div className="mx-auto flex max-w-7xl justify-center px-5 pb-10 sm:px-6">
+          <a href={config.footer.transparencySeal.href} target="_blank" rel="noreferrer" aria-label={config.footer.transparencySeal.alt}>
+            <img src={config.footer.transparencySeal.imageUrl} alt={config.footer.transparencySeal.alt} width="110" height="110" loading="lazy" />
+          </a>
+        </div>
+      ) : null}
     </footer>
   );
 }

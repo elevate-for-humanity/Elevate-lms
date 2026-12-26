@@ -281,6 +281,11 @@ const webServer: PlaywrightTestConfig['webServer'] = apps
       // in dev mode against the build output.
       ...(PRODUCTION_SERVE ? { NODE_ENV: 'production' } : {}),
       PORT: String(E2E_APPS[app].port),
+      // The runner container exports its own HOSTNAME, which resolves to a
+      // container-interface address rather than localhost. Both custom
+      // production launchers (Marketing/Admin) inherit it unless overridden.
+      // Match the Cloud Run images' explicit bind so localhost is reachable.
+      HOSTNAME: '0.0.0.0',
       NODE_OPTIONS: `--max-old-space-size=${DEV_SERVER_HEAP_MB[app]}`,
       // timedFetch (lib/supabase/timed-fetch.ts) defaults are production
       // request-time budgets: a 2.5s hard abort per Data API read and a
@@ -302,7 +307,8 @@ const webServer: PlaywrightTestConfig['webServer'] = apps
     },
     reuseExistingServer: !process.env.CI,
     timeout: 300_000,
-    stdout: 'ignore',
+    // Retain startup/address evidence if a server fails its bounded probe.
+    stdout: 'pipe',
     stderr: 'pipe',
   }));
 

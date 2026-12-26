@@ -74,3 +74,20 @@ test('two-phase preflight checks schema before any fixture and validates generat
   const browsers=steps.findIndex(step=>step.run==='node scripts/verify-playwright-runtime.mjs chromium');
   assert.ok(full>=0 && full<browsers);
 });
+
+// Both local CI lanes consume this shared config. Do not regress to a
+// container-interface bind or a page render as the webServer startup probe.
+test('every locally launched browser service binds for localhost and probes HTTP liveness',()=>{
+  const origins=readFileSync(new URL('../e2e/helpers/app-origins.ts',import.meta.url),'utf8');
+  for(const [app,port] of [['marketing',3000],['admin',3001],['lms',3002]]){
+    const line=origins.split('\n').find(line=>line.trim().startsWith(app+': { workspace:'));
+    assert.ok(line,app+' must have an explicit local service definition');
+    assert.ok(line.includes('port: '+port+','));
+    assert.ok(line.includes("readyPath: '/api/ping'"));
+  }
+  assert.match(config,/url: \`\$\{appOrigin\(app\)\}\$\{E2E_APPS\[app\]\.readyPath\}\`/);
+  assert.match(config,/env: \{[\s\S]*?PORT: String\(E2E_APPS\[app\]\.port\),[\s\S]*?HOSTNAME: '0\.0\.0\.0'/);
+  assert.match(config,/timeout: 300_000/);
+  assert.match(config,/stdout: 'pipe'/);
+  assert.match(config,/reuseExistingServer: !process\.env\.CI/);
+});

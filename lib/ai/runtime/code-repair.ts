@@ -130,7 +130,12 @@ async function verifyParisRepairRun(id:string,runId:number){
   return {path:`.github/workflows/${REPAIR_WORKFLOW}`,event:'workflow_dispatch',head_branch:'main',
    status:'in_progress',run_attempt:1,display_title:`PARIS repair ${id}`,created_at:data.created_at};
  }
- return gh(`/actions/runs/${runId}`);
+ // OLD HANDOFF RETIRED (owner directive, Dec 26, 2026): a GitHub Actions
+ // run id is no longer a repair execution identity. Repairs execute only
+ // under platform in-process run ids (paris_inprocess_runs); any other
+ // run id is refused here instead of being verified against the Actions
+ // API and admitted.
+ throw Error('PARIS_OLD_HANDOFF_RETIRED');
 }
 /** The newest in-process run whose repair is still in an executable
  * state — the tick route's resume handle, so a repair claimed by one
@@ -694,11 +699,29 @@ export async function enqueueParisRepair({actorId,goal,candidate,fingerprint,sou
   const failed=(failedPrior.data??[])[0];
   if(failed?.id)generationFingerprint=`course:${sourceJobId}:quality:re:${String(failed.id).slice(0,8)}`;
  }
+ if(fingerprint){
+  // Fresh generation for an explicit fingerprint (owner directive,
+  // Dec 26, 2026): a terminal 'failed' row must never suppress a
+  // recurrence of the same owner-directed failure. Reuse a live receipt
+  // when one exists; when only failed generations exist, admit a fresh
+  // generation under a generation-scoped fingerprint, exactly as the
+  // source-job path above does.
+  const prior=await db.from('paris_code_repairs').select('id,status').eq('fingerprint',fingerprint)
+   .neq('status','failed').order('created_at',{ascending:true}).limit(1);
+  if(prior.error)throw prior.error;
+  const original=(prior.data??[])[0];
+  if(original?.id)return {id:original.id};
+  const failedPrior=await db.from('paris_code_repairs').select('id').eq('fingerprint',fingerprint)
+   .eq('status','failed').order('created_at',{ascending:false}).limit(1);
+  if(failedPrior.error)throw failedPrior.error;
+  const failed=(failedPrior.data??[])[0];
+  if(failed?.id)generationFingerprint=`${fingerprint}:re:${String(failed.id).slice(0,8)}`;
+ }
  // Dedup (2026-12-10): no explicit fingerprint and no source job used to
  // mean a random UUID per call, so the same repair submitted twice became
  // two rows (two agents/tasks for one repair). A deterministic goal
  // fingerprint lets the fingerprint upsert below dedupe resubmissions.
- const key=sourceJobId?(generationFingerprint??`course:${sourceJobId}:quality`):fingerprint??repairGoalFingerprint(actorId,goal);
+ const key=sourceJobId?(generationFingerprint??`course:${sourceJobId}:quality`):(generationFingerprint??fingerprint??repairGoalFingerprint(actorId,goal));
  const {data,error}=await db.from('paris_code_repairs').upsert({actor_id:actorId,goal:goal.slice(0,12000),fingerprint:key,status:'queued',candidate:candidate??null,source_job_id:sourceJobId??null},{onConflict:'fingerprint',ignoreDuplicates:true}).select('id').maybeSingle();
  if(error)throw error;
  if(data?.id)return data;
@@ -757,7 +780,7 @@ export async function prepareParisRepair(id:string,runId:number){
  if(snapshot.status==='queued'){
   if(!canDispatchParisRepairAttempt(snapshot)){
    const replayForbidden=snapshot.release_sha!=null||snapshot.verification?.reconciliation?.replay===false;
-   throw Error(replayForbidden?'PARIS_REPAIR_REPLAY_FORBIDDEN':'PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED');
+   throw Error(replayForbidden?'PARIS_REPAIR_REPLAY_FORBIDDEN':'PARIS_REPAIR_ATTEMPT_COUNT_INVALID');
   }
   // Bounded parallelism (Dec 24, 2026): admission is capped, not
   // single-slot. A full house refuses with the named waiting state and
@@ -1695,8 +1718,8 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
   await failRepairTerminal(repair,{errorCode:repair.error_code??'PARIS_REPAIR_NO_ADMISSIBLE_PATH',
    reason:repair.release_sha!=null
     ? 'The repair already produced an immutable release; it cannot re-enter the queue. This row is the terminal record of that release attempt.'
-    : 'The bounded attempt budget for this row is spent (the database claim ceiling in the attempt-count check), so no further claim is admissible from this row.',
-   retryPath:'A recurrence of the underlying failure enqueues a fresh repair generation; the bounded recovery classes named in the attempt-count check remain available to a row that carries their recorded retry reason.'});
+    : 'No claim is admissible from this row (a recorded no-replay disposition or a malformed attempt count). Attempt counts no longer cap claims — owner directive, Dec 26, 2026.',
+   retryPath:'A recurrence of the underlying failure enqueues a fresh repair generation.'});
  }
  const terminal=await db.from('paris_code_repairs').select('id,actor_id,status,release_sha,error_code,candidate,verification,source_job_id').in('status',['verified','blocked','failed']).order('updated_at',{ascending:false}).limit(2000);
  if(terminal.error)throw terminal.error;
@@ -2269,11 +2292,11 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
    // reset, or worker restart — the row settles as 'failed' with its
    // reason and retry path recorded.
    const failed=await failRepairTerminal(candidate,{
-    errorCode:replayForbidden?'PARIS_REPAIR_REPLAY_FORBIDDEN':'PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED',
+    errorCode:replayForbidden?'PARIS_REPAIR_REPLAY_FORBIDDEN':'PARIS_REPAIR_ATTEMPT_COUNT_INVALID',
     reason:replayForbidden
      ? 'The repair already produced an immutable release or its reconciliation forbids replay; this row can never be claimed again.'
-     : 'The bounded attempt budget for this row is spent (the database claim ceiling in the attempt-count check).',
-    retryPath:'A recurrence of the underlying failure enqueues a fresh repair generation; the bounded recovery classes named in the attempt-count check remain available to a row that carries their recorded retry reason.'});
+     : 'The row carries a malformed attempt count, so no claim is admissible from it. (Attempt counts no longer cap claims — owner directive, Dec 26, 2026.)',
+    retryPath:'A recurrence of the underlying failure enqueues a fresh repair generation.'});
    if(!failed)throw Error('PARIS_REPAIR_DISPOSITION_LOST_CAS');
    if(replayForbidden)queueScan.replayForbidden++;else queueScan.attemptBudgetExhausted++;
    continue;

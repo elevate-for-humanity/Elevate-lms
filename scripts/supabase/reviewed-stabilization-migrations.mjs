@@ -618,6 +618,7 @@ export const reviewedMigrations = Object.freeze([
   invictaCandidateReceiptUpgrade,
   Object.freeze({version:'20261226151000',name:'paris_atomic_core_dispatch',sha256:'d5974cb5328f2e85efc6e743bf655708dd5a54e7bbb0f2b293ce2b51e7502b77'}),
   Object.freeze({version:'20261226170000',name:'paris_priority_redrive_guard',sha256:'da8d070a75fe68653be589075e2bc488e3cd597d59bb0925ea7cdca561338e2f'}),
+  Object.freeze({version:'20261226190000',name:'paris_no_attempt_ceiling',sha256:'e91ead02bd4261cab7b633c5f004e38c575f5896d2763490fd63ca864cda8d51'}),
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -1301,8 +1302,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
           and not has_function_privilege('anon',p.oid,'execute')
           and not has_function_privilege('authenticated',p.oid,'execute'))
       ${coreDispatchInstalled?`and (select count(*)=2 from (values
-        ('public.claim_paris_core_dispatch(uuid,bigint,integer,integer,jsonb,jsonb,jsonb)','2ef662c34f14e0dfe0c2fd521eaea1bd798b5e6e22bbd8aa39aeeca4d5d586dc'),
-        ('public.reconcile_paris_unbound_dispatch(uuid,bigint,integer,timestamp with time zone,boolean)','16d5136dfe27ff2e0da47837d6e6843e27e255115c795dc3ed5534d17e23cca0')
+        ('public.claim_paris_core_dispatch(uuid,bigint,integer,integer,jsonb,jsonb,jsonb)','34c5475e62823c36f74d6475f12dc0c803ed4dff2c6177b2731d6d03fadb34df'),
+        ('public.reconcile_paris_unbound_dispatch(uuid,bigint,integer,timestamp with time zone,boolean)','fb062ba2390dea0b0cae320b4734e71b3ed08ef4589d39e1a2ff00aa7cffbc9d')
       ) as expected(signature,digest) join pg_proc p on p.oid=to_regprocedure(signature)
         where encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=digest
           and not has_function_privilege('anon',p.oid,'execute')

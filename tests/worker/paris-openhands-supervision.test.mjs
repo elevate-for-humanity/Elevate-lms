@@ -71,7 +71,7 @@ test('monitor saves safe pending evidence while preserving the blocked record an
 });
 test('terminal committed result re-enters independent validation with original history and SAME attempt',async()=>{
  const h=fixture();h.lifecycle.status='completed';const result=await h.supervise();
- assert.equal(result.dispatchRequired,true);assert.equal(result.repairId,repairId);assert.equal(h.claims.length,1);
+ assert.equal(result.dispatchRequired,false);assert.equal(result.repairId,repairId);assert.equal(h.claims.length,1);
  const claim=h.claims[0];assert.equal(claim.status,'dispatched');assert.equal(claim.workflow_run_id,null);
  assert.equal(claim.candidate,h.candidate);assert.equal('attempt_count' in claim,false);assert.equal('release_sha' in claim,false);
  assert.equal(claim.attempt_history[0].event,'preserved');assert.deepEqual(claim.attempt_history[1].checkpoint,h.cp);

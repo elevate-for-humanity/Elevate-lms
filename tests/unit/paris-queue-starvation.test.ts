@@ -22,8 +22,9 @@ vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({
   },
   from(table: string) {
   const filters: Record<string, any> = {};
+  const neqFilters: Record<string, any> = {};
   let values: any;
-  let exact=false, projection='', limitN: number|undefined;
+  let exact=false, projection='', limitN: number|undefined, single=false;
   let insertion: {value:any;options:any}|undefined;
   const disjunctions:string[]=[];
   const q: any = {
@@ -31,11 +32,12 @@ vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({
       projection=columns; exact=options?.count==='exact'; return q;
     }, order: () => q, limit: (n: number) => { limitN = n; return q; }, range: (from: number,to: number) => { expect(to).toBeGreaterThanOrEqual(from); return q; }, gte: () => q,
     eq: (key: string, value: any) => { filters[key] = value; return q; },
+    neq: (key: string, value: any) => { neqFilters[key] = value; return q; },
     in: (key: string, value: any) => { filters[key] = value; return q; },
     or(expression:string) { disjunctions.push(expression); return q; },
     update: (update: any) => { values = update; return q; },
     upsert: (value: any, options: any) => { insertion={value,options}; return q; },
-    single: () => q, maybeSingle: () => q,
+    single: () => { single = true; return q; }, maybeSingle: () => { single = true; return q; },
     then(resolve: any) {
       let data: any = [];
       if (table === 'paris_autopilot_policy') data = { enabled: true, actor_id: 'owner', pilot_repair_id: h.pilot };
@@ -67,6 +69,15 @@ vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({
             h.transitions.set(updated.id,updated);
             data={id:updated.id,ledger_revision:updated.ledger_revision};
           }else data=null;
+        } else if (!single && (filters.fingerprint !== undefined || filters.source_job_id !== undefined)) {
+          // enqueueParisRepair's generation pre-checks (Dec 26, 2026)
+          // await fingerprint/source lists directly: live receipts
+          // (status != 'failed') first, then failed generations.
+          data = rows().filter(row =>
+            (filters.fingerprint === undefined || row.fingerprint === filters.fingerprint) &&
+            (filters.source_job_id === undefined || row.source_job_id === filters.source_job_id) &&
+            (filters.status === undefined || row.status === filters.status) &&
+            (neqFilters.status === undefined || row.status !== neqFilters.status));
         } else if (filters.id) data = rows().find(row => row.id === filters.id) ?? null;
         else if (filters.fingerprint) data = rows().find(row=>row.fingerprint===filters.fingerprint)??null;
         else if (filters.status === 'queued' || filters.status === 'blocked') data = rows().filter(row=>row.status===filters.status);
@@ -128,7 +139,11 @@ it('durably hands a failed deployment to PARIS while preserving the active repai
  h.releases=[{id:42,run_attempt:1,head_branch:'main',head_sha:'a'.repeat(40),path:'.github/workflows/deploy-google-lms-trigger.yml',event:'workflow_dispatch',status:'completed',conclusion:'failure'}];
  for(let tick=0;tick<2;tick++)expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({active:true,dispatched:0});
  expect(h.writes).toEqual([]);
- expect(h.enqueues).toHaveLength(2);
+ // Dec 26, 2026: the second tick's enqueue is absorbed by
+ // enqueueParisRepair's live-receipt pre-check — the durable row from
+ // the first tick is returned before any upsert, so exactly one
+ // upsert ever lands for the incident.
+ expect(h.enqueues).toHaveLength(1);
  expect(h.enqueues[0].value).toMatchObject({actor_id:'owner',status:'queued',goal:expect.stringContaining('failed production release 42')});
  expect(h.enqueues[0].value.fingerprint).toBe(h.enqueues[1].value.fingerprint);
  expect(h.enqueues[0].options).toMatchObject({onConflict:'fingerprint',ignoreDuplicates:true});
@@ -143,7 +158,10 @@ it('rebinds an untouched same-commit incident in place, then dispatches the same
  h.queue=[{id:'original-row',status:'queued',attempt_count:0,attempt_history:[],source_job_id:null,workflow_run_id:null,
   candidate:null,release_sha:null,dispatched_at:null,error_code:null,verification:null,goal:oldGoal,fingerprint}];
  await expectQueuedClaim('original-row');
- expect(h.enqueues.map(e=>e.value.fingerprint)).toEqual([fingerprint]);
+ // Dec 26, 2026: enqueueParisRepair's live-receipt pre-check returns
+ // the existing queued row for this fingerprint before any upsert —
+ // the tick then rebinds that very row in place (the writes below).
+ expect(h.enqueues).toEqual([]);
  expect(h.writes[0]).toMatchObject({filters:{id:'original-row',ledger_revision:0,attempt_count:0,status:'queued'},
   values:{goal:expect.stringContaining('release 42'),verification:{queuedWorkflowRebindings:[{originalGoal:oldGoal}]}}});
  expect(h.writes[0].values).not.toHaveProperty('attempt_count');
@@ -272,14 +290,14 @@ it('admits only the failed controller bound by exact provider witness, not an in
   expect(h.writes).toHaveLength(1);
   expect(h.writes[0]).toMatchObject({values:{status:'dispatched',attempt_count:1},filters:{ledger_revision:0,status:'queued'}});
 });
-it('settles a budget-exhausted queued repair as a terminal failed record, never blocked (owner cure)', async () => {
+it('claims a queued repair at attempt_count 2 like any other — the attempt ceiling is gone (owner directive, Dec 26, 2026)', async () => {
+  // Elizabeth's ruling removed the attempt limit outright: attempts
+  // are recorded, never a cap. A queued row at attempt_count 2 is
+  // claim-admissible and is claimed in this pass (attempt 3 recorded
+  // by the claim), never settled as PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED.
   h.queue = [{ id: 'spent-queued', attempt_count: 2, attempt_history: [], source_job_id: null, workflow_run_id: null, candidate: null, release_sha: null, verification: null, goal: 'Fix the thing', fingerprint: 'manual:spent' }];
-  expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ dispatched: 0, reason: 'NO_ELIGIBLE_REPAIR_IN_SCANNED_QUEUE' });
-  expect(h.writes).toHaveLength(1);
-  expect(h.writes[0]).toMatchObject({
-    values: { status: 'failed', error_code: 'PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED', verification: { terminalDisposition: { state: 'failed', errorCode: 'PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED', reason: expect.any(String), retryPath: expect.any(String) } } },
-    filters: { id: 'spent-queued', status: 'queued', attempt_count: 2 },
-  });
+  await expectQueuedClaim('spent-queued');
+  expect(h.writes.some(w => w.values.error_code === 'PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED')).toBe(false);
   expect(h.writes.every(w => w.values.status !== 'blocked')).toBe(true);
 });
 it('re-drives a blocked repair into the queue and claims it in the same pass (owner cure)', async () => {
@@ -294,15 +312,21 @@ it('re-drives a blocked repair into the queue and claims it in the same pass (ow
   expect(h.writes.some(w => w.values.status === 'dispatched')).toBe(true);
   expect(h.writes.every(w => w.values.status !== 'blocked')).toBe(true);
 });
-it('settles a budget-spent blocked repair as a terminal failed record in the remainder pass (owner cure)', async () => {
+it('leaves a budget-spent blocked repair gated in the remainder pass — its attempt count is not what holds it (owner directive, Dec 26, 2026)', async () => {
+  // With the attempt ceiling removed, this row is no longer settled
+  // as a terminal failure for reaching attempt_count 2. What holds it
+  // is its own merits: 'PARIS_PATCH_FAILED: boom' is an unrecognised
+  // patch-failure detail, which the settled backlog classifier marks
+  // manual_review — so the remainder pass records the auto-advance
+  // gate on the row and leaves it blocked for review, exactly like
+  // the d94c4c8d gate below. No failed write, no budget error code.
   h.queue = [{ id: 'spent-blocked', status: 'blocked', attempt_count: 2, attempt_history: [], source_job_id: 'some-job', workflow_run_id: null, candidate: null, release_sha: null, dispatched_at: null, error_code: 'PARIS_PATCH_FAILED: boom', verification: null, goal: 'Fix the thing', fingerprint: 'manual:spent-blocked', updated_at: '2026-12-20T00:00:00.000Z' }];
   expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ dispatched: 0 });
-  const terminal = h.writes.find(w => w.values.status === 'failed');
-  expect(terminal).toMatchObject({
-    values: { error_code: 'PARIS_PATCH_FAILED: boom', verification: { terminalDisposition: { state: 'failed', reason: expect.any(String), retryPath: expect.any(String) } } },
-    filters: { id: 'spent-blocked', status: 'blocked', attempt_count: 2 },
-  });
-  expect(h.writes.every(w => w.values.status !== 'blocked')).toBe(true);
+  expect(h.writes.some(w => w.values.status === 'failed')).toBe(false);
+  expect(h.writes.some(w => w.values.error_code === 'PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED')).toBe(false);
+  const note = h.writes.find(w => w.filters.id === 'spent-blocked' && w.values.verification?.autoAdvanceGate);
+  expect(note?.values.verification?.autoAdvanceGate).toMatchObject({ disposition: 'manual_review', reasonCode: 'PATCH_FAILURE_UNKNOWN_DETAIL' });
+  expect(h.transitions.get('spent-blocked')).toMatchObject({ status: 'blocked' });
 });
 it('runs two repairs concurrently: a queued repair is claimed while another is already active (bounded parallelism)', async () => {
   h.active = [{ id: '33333333-3333-4333-8333-333333333333', status: 'dispatched', workflow_run_id: null, updated_at: new Date().toISOString() }];

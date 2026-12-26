@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import Mock
 from wake_existing_paris_prepare import wake, API, WAKER, REPO
 
-def job(**changes): return {"id":42,"name":"prepare","status":"queued","labels":["self-hosted","elevate-critical"],"run_id":99,**changes}
+def job(**changes): return {"id":42,"name":"prepare","status":"queued","labels":["self-hosted","elevate-priority"],"run_id":99,**changes}
 def run(**changes): return {"id":99,"head_branch":"main","repository":{"full_name":REPO},"path":".github/workflows/paris-code-repair.yml",**changes}
 class SafeWake(unittest.TestCase):
     def test_exact_original_job_only(self):

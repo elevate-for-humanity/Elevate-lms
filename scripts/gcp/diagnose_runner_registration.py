@@ -5,7 +5,7 @@ import subprocess
 
 PROJECT = 'elegant-racer-299721'
 ZONE = 'us-central1-a'
-NAME = re.compile(r'jit-(critical|verify|ci)-([1-9][0-9]*)')
+NAME = re.compile(r'jit-(critical|verify|ci|priority)-([1-9][0-9]*)')
 REJECTION = re.compile(r'(?:runner|registration|jit)[^\n]{0,160}(?:unauthorized|not authorized|expired|already registered|registration failed|invalid token)', re.I)
 TOKENISH = re.compile(r'[A-Za-z0-9_\-]{24,}')
 

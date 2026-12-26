@@ -217,7 +217,7 @@ jobs:
       actions: read
       id-token: write
     if: github.event_name == 'workflow_dispatch' && inputs.repair_id != '' && github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, elevate-critical]
+    runs-on: [self-hosted, elevate-priority]
     timeout-minutes: ${{ fromJSON(vars.PARIS_PREPARE_JOB_TIMEOUT_MINUTES) }}
     outputs:
       sha: ${{ steps.patch.outputs.sha }}
@@ -432,7 +432,7 @@ jobs:
           PY
   validate:
     needs: prepare
-    runs-on: [self-hosted, elevate-critical]
+    runs-on: [self-hosted, elevate-priority]
     timeout-minutes: ${{ fromJSON(vars.PARIS_VALIDATE_JOB_TIMEOUT_MINUTES) }}
     permissions:
       contents: read
@@ -522,7 +522,7 @@ jobs:
       actions: write
       id-token: write
     needs: [prepare,validate]
-    runs-on: [self-hosted, elevate-critical]
+    runs-on: [self-hosted, elevate-priority]
     timeout-minutes: ${{ fromJSON(vars.PARIS_PUBLISH_JOB_TIMEOUT_MINUTES) }}
     steps:
       - name: Obtain short-lived PARIS workflow identity
@@ -562,7 +562,7 @@ jobs:
     name: Failure reporting (repair stages only; runs only on failure)
     if: always() && github.event_name == 'workflow_dispatch' && inputs.repair_id != '' && (needs.prepare.result != 'success' || needs.validate.result != 'success' || needs.publish.result != 'success')
     needs: [prepare,validate,publish]
-    runs-on: [self-hosted, elevate-critical]
+    runs-on: [self-hosted, elevate-priority]
     steps:
       - name: Obtain short-lived PARIS workflow identity
         env:

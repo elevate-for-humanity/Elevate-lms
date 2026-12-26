@@ -33,7 +33,8 @@ def wake(job_id, token, call=request_json, load_secret=None):
         raise RuntimeError("NOT_EXACT_PREPARE_JOB")
     if job.get("status")!="queued":
         return {"result":"NOT_QUEUED"}
-    if not {"self-hosted","elevate-critical"}.issubset(job.get("labels",[])):
+    labels=job.get("labels",[])
+    if "self-hosted" not in labels or not {"elevate-priority","elevate-critical"}.intersection(labels):
         raise RuntimeError("NOT_AUTHORIZED_RUNNER_LANE")
     run_id=str(job.get("run_id"))
     if not re.fullmatch(r"[1-9][0-9]*",run_id):

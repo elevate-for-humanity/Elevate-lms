@@ -26,6 +26,13 @@ export const metadata: Metadata = {
   keywords: [
     'autonomous coding studio',
     'AI coding agents',
+    'AI coding app',
+    'autonomous AI developer',
+    'AI website builder',
+    'build an app with AI',
+    'Invicta app',
+    'Invicta download',
+    'joininvicta',
     'Invicta',
     'PARIS agent team',
     'Elevate for Humanity',
@@ -213,6 +220,9 @@ export default async function InvictaPage() {
     applicationCategory: 'DeveloperApplication',
     operatingSystem: 'Web',
     url: 'https://www.elevateforhumanity.org/apps/invicta',
+    installUrl: 'https://joininvicta.com',
+    downloadUrl: 'https://joininvicta.com',
+    sameAs: ['https://joininvicta.com', 'https://www.facebook.com/joininvicta'],
     description:
       'Autonomous coding studio by Elevate for Humanity. The PARIS agent team builds, repairs and ships software work inside your own connected accounts, recorded in an inspectable run ledger.',
     offers: plans.map((plan) => ({

@@ -851,6 +851,15 @@ export const PUBLIC_ROUTE_REGISTRY: readonly PublicRouteDefinition[] = [
     index: true,
   },
   {
+    path: '/apps/invicta',
+    label: 'Invicta — Autonomous Coding Studio',
+    category: 'Platform',
+    changeFrequency: 'weekly',
+    priority: 0.95,
+    lastModified: changed,
+    index: true,
+  },
+  {
     path: '/platform/workforce-boards',
     label: 'Workforce Board Platform',
     category: 'Platform',

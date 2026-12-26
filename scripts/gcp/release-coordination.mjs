@@ -136,6 +136,25 @@ export async function readEnvironmentReleaseLock({ token, request = fetch } = {}
 const ownsLock = (lock, { sha, runId, runAttempt }) =>
   lock.sha === sha && lock.runId === Number(runId) && lock.creationAttempt === Number(runAttempt);
 
+// A cancelled release cleanup can leave the durable tag behind even though
+// the owning Actions run is already terminal. Reconcile that provider state
+// before refusing a new release, while failing closed when the run cannot be
+// read or is still active.
+async function releaseRunIsTerminal({ runId, token, request = fetch } = {}) {
+  const response = await requestGit('actions/runs/' + runId, { token, request });
+  if (!response.ok) return false;
+  const run = await response.json();
+  return run?.status === 'completed';
+}
+
+async function reclaimCompletedLock({ lock, token, request = fetch } = {}) {
+  if (!lock || !(await releaseRunIsTerminal({ runId: lock.runId, token, request }))) return false;
+  const removed = await requestGit('git/refs/tags/' + RELEASE_LOCK_TAG, {
+    token, request, method: 'DELETE',
+  });
+  return removed.status === 204 || removed.status === 404;
+}
+
 function lockHeldError(lock) {
   const error = new Error('RELEASE_LOCK_HELD:' + lock.runId + ':' + lock.sha);
   error.code = 'RELEASE_LOCK_HELD';
@@ -152,10 +171,13 @@ export async function claimEnvironmentReleaseLock({ sha, token, runId, runAttemp
   if (!isReleaseSha(sha) || !token?.trim() || !validId(runId) || !validId(runAttempt)) {
     throw Error('RELEASE_LOCK_IDENTITY_REQUIRED');
   }
-  const existing = await readEnvironmentReleaseLock({ token, request });
+  let existing = await readEnvironmentReleaseLock({ token, request });
   if (existing) {
     if (ownsLock(existing, { sha, runId, runAttempt })) return { ...existing, owner: true, createdThisCall: false };
-    throw lockHeldError(existing);
+    if (await reclaimCompletedLock({ lock: existing, token, request })) {
+      existing = await readEnvironmentReleaseLock({ token, request });
+    }
+    if (existing) throw lockHeldError(existing);
   }
   const created = await requestGit('git/tags', {
     token, request, method: 'POST',

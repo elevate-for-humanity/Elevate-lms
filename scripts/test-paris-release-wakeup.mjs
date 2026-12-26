@@ -50,15 +50,14 @@ test('the update verification bridge cannot recurse from a manually dispatched m
  assert.ok(bridge.includes("if: github.event_name == 'push' && steps.tick.outputs.runtime_sha != ''"));
  assert.match(bridge,/verify-paris-production-authorization\.yml\/dispatches/);
 });
-test('only monitor ticks coalesce, while each repair keeps its own full queue',()=>{
+test('monitor ticks stay runnable while each repair keeps its own full queue',()=>{
  const prepare=source.split(/^  prepare:\s*$/m)[1]?.split(/^  validate:\s*$/m)[0];
  assert.ok(prepare,'durable PARIS repair prepare job is required');
  const workflowConcurrency=source.match(/^concurrency:/m);
  assert.equal(workflowConcurrency,null,'Workflow-level concurrency must not exist');
- assert.match(monitorBody,/^    concurrency:\s*$/m);
- assert.match(monitorBody,/^      group: paris-code-repair-monitor$/m);
- assert.match(monitorBody,/^      cancel-in-progress: false$/m);
- assert.match(monitorBody,/^      queue: single$/m);
+ // Group-pending monitor jobs starve one-shot runners. Keep monitor ticks
+ // ungrouped while the durable repair stages retain their own queues.
+ assert.doesNotMatch(monitorBody,/^    concurrency:\s*$/m);
  assert.match(prepare,/^    concurrency:\s*$/m);
  assert.match(prepare,/^      group: paris-code-repair-prepare-\$\{\{ inputs\.repair_id \}\}$/m);
  assert.match(prepare,/^      cancel-in-progress: false$/m);

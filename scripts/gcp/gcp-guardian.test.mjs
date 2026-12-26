@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {evaluateWarmth} from './warmth-policy.mjs';
-import {desiredPolicies, policiesMatch} from './registry-lifecycle.mjs';
+import {desiredPolicies, policiesMatch, ensureLifecycle} from './registry-lifecycle.mjs';
 import {planReap} from './orphan-reaper.mjs';
 import {evaluateTripwire} from './cost-tripwire.mjs';
 import {planUntag} from './release-llm-excess-tag.mjs';
@@ -47,6 +47,28 @@ test('registry policies: desired set matches itself and detects drift', () => {
   assert.equal(policiesMatch(desiredPolicies(), desiredPolicies()), true);
   const drifted = {...desiredPolicies(), 'keep-recent': {action: 'KEEP', mostRecentVersions: {keepCount: 3}}};
   assert.equal(policiesMatch(drifted, desiredPolicies()), false);
+});
+
+test('registry lifecycle (D1): dry-run lift patches once and verifies OFF despite the API omitting false', async () => {
+  // The Artifact Registry API omits cleanupPolicyDryRun when it is false
+  // (proto3 default); OFF must verify from the field's absence, and an
+  // already-off repository must not be patched again.
+  const repo = {cleanupPolicies: desiredPolicies(), cleanupPolicyDryRun: true, sizeBytes: 1000};
+  const patches = [];
+  const request = async (url, opts) => {
+    if (opts?.method === 'PATCH') { patches.push(opts.body); repo.cleanupPolicyDryRun = false; return {ok: true, json: async () => ({})}; }
+    const view = {cleanupPolicies: repo.cleanupPolicies, sizeBytes: repo.sizeBytes};
+    if (repo.cleanupPolicyDryRun) view.cleanupPolicyDryRun = true;
+    return {ok: true, json: async () => view};
+  };
+  const first = await ensureLifecycle('token', request);
+  assert.equal(first.patched, true);
+  assert.equal(first.dryRunOffVerified, true);
+  assert.equal(first.cleanupPolicyDryRun, false);
+  assert.equal(JSON.parse(patches[0]).cleanupPolicyDryRun, false);
+  const second = await ensureLifecycle('token', request);
+  assert.equal(second.patched, false);
+  assert.equal(second.dryRunOffVerified, true);
 });
 
 test('reaper: fresh JIT leftover disk is reaped; old data disk is only listed; preserved trial disk is listed', () => {

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { exactInvictaModelRoute, INVICTA_CANDIDATE_BUDGETS as BUDGETS, type InvictaModelId, type InvictaIntensity, type InvictaModelProvider } from './model-catalog';
 
 /**
  * Invicta's customer-owned GitHub candidate adapter, deliberately NOT the
@@ -7,17 +8,9 @@ import { createHash } from 'node:crypto';
  * durable owner-bound credit/checkpoint proof. Nothing merges or deploys.
  * Production wiring must provide the transaction/lease-backed JobStore.
  */
-export type ModelId = 'elevate' | 'cloudflare-llama-3-3-70b' | 'cloudflare-llama-3-1-8b' | 'gemini-flash' | 'openai-gpt-4-1-mini';
-export type Intensity = 'light' | 'standard' | 'deep';
-type Provider = 'elevate' | 'cloudflare' | 'gemini' | 'openai';
-const MODEL_ROUTES: Record<ModelId,{provider:Provider;model:string}> = {
-  elevate: {provider:'elevate',model:'elevate-admin-runtime'},
-  'cloudflare-llama-3-3-70b': {provider:'cloudflare',model:'@cf/meta/llama-3.3-70b-instruct-fp8-fast'},
-  'cloudflare-llama-3-1-8b': {provider:'cloudflare',model:'@cf/meta/llama-3.1-8b-instruct-fp8-fast'},
-  'gemini-flash': {provider:'gemini',model:'gemini-3.8-flash'},
-  'openai-gpt-4-1-mini': {provider:'openai',model:'gpt-4.1-mini'},
-};
-const BUDGETS={light:{promptBytes:8192,completionTokens:512},standard:{promptBytes:24576,completionTokens:1536},deep:{promptBytes:60000,completionTokens:4096}};
+export type ModelId = InvictaModelId;
+export type Intensity = InvictaIntensity;
+type Provider = InvictaModelProvider;
 const idPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const shaPattern=/^[a-f0-9]{40}$/;
 const hashPattern=/^[a-f0-9]{64}$/;
@@ -78,7 +71,7 @@ function assertJob(job:CandidateJob,runId:string,ownerId:string) {
     !idPattern.test(job.creditReceiptId)||!Number.isInteger(job.creditCost)||job.creditCost<0||
     !/^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(job.scope.repo)||
     !/^[a-z0-9]{20}$/.test(job.scope.project_ref)||!shaPattern.test(job.baseSha)||
-    !Object.hasOwn(MODEL_ROUTES,job.modelId)||!Object.hasOwn(BUDGETS,job.intensity)||
+    !exactInvictaModelRoute(job.modelId)||!Object.hasOwn(BUDGETS,job.intensity)||
     typeof job.goal!=='string'||!job.goal.trim()||Buffer.byteLength(job.goal)>4000) fail('JOB_IDENTITY_INVALID');
   assertCandidatePath(job.path);
 }
@@ -147,7 +140,7 @@ function bytesFromGit(o:any,expectedSha?:string) {
   return bytes;
 }
 function assertCheckpoint(job:CandidateJob,c:CandidateCheckpoint) {
-  const route=MODEL_ROUTES[job.modelId];
+  const route=exactInvictaModelRoute(job.modelId) ?? fail('SELECTED_MODEL_UNAVAILABLE');
   if(c.runId!==job.runId||c.ownerId!==job.ownerId||c.repo!==job.scope.repo||c.projectRef!==job.scope.project_ref||
       c.path!==job.path||c.baseSha!==job.baseSha||c.creditReceiptId!==job.creditReceiptId||!shaPattern.test(c.originalBlobSha)||
       !shaPattern.test(c.candidateBlobSha)||!hashPattern.test(c.contentDigest)||c.inference?.provider!==route.provider||c.inference?.model!==route.model||
@@ -157,7 +150,7 @@ function assertCheckpoint(job:CandidateJob,c:CandidateCheckpoint) {
 }
 
 async function candidateInputs(deps:CandidateDeps,job:CandidateJob) {
-  const route=MODEL_ROUTES[job.modelId], budget=BUDGETS[job.intensity];
+  const route=exactInvictaModelRoute(job.modelId) ?? fail('SELECTED_MODEL_UNAVAILABLE'), budget=BUDGETS[job.intensity];
   const adapter=await deps.adapter({...route,intensity:job.intensity});
   if(!adapter||adapter.provider!==route.provider||adapter.model!==route.model||!await adapter.available()||
     (job.modelId==='elevate'&&job.intensity==='deep'&&adapter.tier!=='gpu'))fail('SELECTED_MODEL_UNAVAILABLE');

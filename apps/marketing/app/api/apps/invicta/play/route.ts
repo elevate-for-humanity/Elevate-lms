@@ -1,3 +1,4 @@
+import { INVICTA_CUSTOMER_RUN_FILTER } from '@/lib/invicta/customer-run-scope';
 import { NextRequest,NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
@@ -28,7 +29,7 @@ export async function GET(){
   const {db,user}=result;
   const [access,credits,runs,messages]=await Promise.all([
     getInvictaAccess(user.id,db).catch(()=>null),getInvictaCreditBalance(db,user.id).catch(()=>null),
-    db.from('studio_runs').select('id,goal,status,created_at,completed_at,result').eq('user_id',user.id).order('created_at',{ascending:false}).limit(50),
+    db.from('studio_runs').select('id,goal,status,created_at,completed_at,result').eq('user_id',user.id).or(INVICTA_CUSTOMER_RUN_FILTER).order('created_at',{ascending:false}).limit(50),
     db.from('invicta_chat_messages').select('id,role,body,created_at').eq('user_id',user.id).eq('role','studio').order('created_at',{ascending:false}).limit(40),
   ]);
   if(runs.error||messages.error)return json({error:'Your Invicta activity could not be verified.'},503);

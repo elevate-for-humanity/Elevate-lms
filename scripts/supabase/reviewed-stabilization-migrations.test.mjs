@@ -292,7 +292,7 @@ test('official fetch retains history including legacy long versions and applies 
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
  assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,43);
  assert.deepEqual(s.applyBatches.slice(-40),[
-  ['20261206010000','20261213120000','20261214014700','20261214051500','20261214051600','20261214122000','20261214122208','20261220130000','20261220130400','20261220150000','20261223080000','20261223120000','20261224110000','20261224113000','20261224140000','20261224150000','20261224160000','20261224170000','20261225210000','20261225223000','20261225224000','20261225230000','20261226001729','20261226021000'],
+  ['20261206010000','20261213120000','20261214014700','20261214051500','20261214051600','20261214122000','20261214122208','20261220130000','20261220130400','20261220150000','20261223080000','20261223120000','20261224110000','20261224113000','20261224140000','20261224150000','20261224160000','20261224170000','20261225210000','20261225223000','20261225224000','20261225230000','20261226001729','20261226021000','20261226073000'],
   ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213090000','20261213093000','20261213094500','20261213113053','20261213115438','20261213125957','20261215030000'],
   ['20261207070359'],
   ['20261207100023'],
@@ -853,6 +853,7 @@ test('Invicta receipt SQL changes only the exact provider runtime identity and p
  const provider=readFileSync(join(root,'lib/ai/providers/elevate.ts'),'utf8');
  const adapter=readFileSync(join(root,'lib/invicta/customer-model-adapter.ts'),'utf8');
  const candidate=readFileSync(join(root,'lib/invicta/customer-coding-candidate.ts'),'utf8');
+ const catalog=readFileSync(join(root,'lib/invicta/model-catalog.ts'),'utf8');
  const transitionBody=sql=>sql.split('create or replace function public.transition_invicta_candidate_v1')[1].split('as $$')[1].split('$$;')[0];
  const before=transitionBody(source), after=transitionBody(successor);
  const hash=value=>createHash('sha256').update(value).digest('hex');
@@ -860,7 +861,8 @@ test('Invicta receipt SQL changes only the exact provider runtime identity and p
  assert.equal(after,before.replace("when 'elevate' then 'elevate-local'","when 'elevate' then 'elevate-admin-runtime'"));
  assert.equal(hash(after),'cc423323d541c6ecec004ca6119cba52d60d1a912211f5082052a6fed16c3e27');
  assert.equal(hash(successor),invictaCandidateReceiptUpgrade.sha256);
- for(const code of [provider,adapter,candidate]) assert.match(code,/'elevate-admin-runtime'/);
+ for(const code of [provider,catalog]) assert.match(code,/'elevate-admin-runtime'/);
+ for(const code of [adapter,candidate]) assert.match(code,/exactInvictaModelRoute\(job.modelId\)/);
  assert.match(successor,/INVICTA_RECEIPT_CONTRACT_PREDECESSOR_UNVERIFIED/);
  assert.match(successor,/INVICTA_RECEIPT_CONTRACT_SUCCESSOR_UNVERIFIED/);
  assert.match(successor,/not has_function_privilege\('authenticated',p.oid,'execute'\)/);

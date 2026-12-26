@@ -111,12 +111,14 @@ async function parkWaitingInvictaJob(
 ): Promise<WaitingRunRow> {
   const requestId = input.requestId && UUID_PATTERN.test(input.requestId) ? input.requestId : null;
   if (requestId) {
-    const { data: existing } = await db
+    const { data: existing, error: lookupError } = await db
       .from('studio_runs')
       .select('id')
       .eq('user_id', userId)
-      .eq('idempotency_key', requestId)
+      .in('idempotency_key', ['invicta-waiting:'+requestId,requestId])
+      .eq('context->invicta_waiting->>reason', 'workspace_connection')
       .maybeSingle();
+    if (lookupError) throw new Error("Waiting job receipt could not be verified");
     if (existing?.id) return { id: existing.id as string };
   }
   const context = {
@@ -135,7 +137,7 @@ async function parkWaitingInvictaJob(
       goal: input.goal,
       status: 'blocked',
       context,
-      idempotency_key: requestId,
+      idempotency_key: requestId ? 'invicta-waiting:'+requestId : null,
     })
     .select('id')
     .single();
@@ -269,6 +271,7 @@ export async function resumeWaitingInvictaJobs(
     .select('id, goal, context')
     .eq('user_id', userId)
     .eq('status', 'blocked')
+    .eq('context->invicta_waiting->>reason', 'workspace_connection')
     .order('created_at', { ascending: true })
     .limit(50);
   let resumed = 0;
@@ -289,7 +292,7 @@ export async function resumeWaitingInvictaJobs(
       await db.from('studio_runs').update({
         status: 'canceled',
         context: { ...(run.context ?? {}), invicta_waiting: { ...waiting, resumed_run_id: result.runId, resumed_at: new Date().toISOString() } },
-      }).eq('id', run.id);
+      }).eq('id', run.id).eq('user_id', userId).eq('context->invicta_waiting->>reason', 'workspace_connection');
       await db.from('studio_run_events').insert({
         run_id: run.id, event_type: 'invicta.job.resumed', level: 'info',
         message: 'Workspace connected — this waiting job was picked up and admitted as a new run.',
@@ -304,7 +307,7 @@ export async function resumeWaitingInvictaJobs(
     } else {
       await db.from('studio_runs').update({
         context: { ...(run.context ?? {}), invicta_waiting: { ...waiting, resume_available: true } },
-      }).eq('id', run.id);
+      }).eq('id', run.id).eq('user_id', userId).eq('context->invicta_waiting->>reason', 'workspace_connection');
       await db.from('studio_run_events').insert({
         run_id: run.id, event_type: 'invicta.job.resume_available', level: 'info',
         message: 'Workspace connected — this job can be directed again and will start from the connected workspace.',

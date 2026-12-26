@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   INVICTA_INTENSITIES,
+  exactInvictaModelRoute,
+  INVICTA_CANDIDATE_BUDGETS,
   INVICTA_MODELS,
   INVICTA_MODEL_RATES,
   invictaCreditRate,
@@ -527,6 +529,26 @@ describe('parallel session capacity', () => {
       allowed: true,
       active: 1,
       limit: 2,
+    });
+  });
+});
+
+describe('exact customer model/effort execution contract', () => {
+  it('uses the catalog model exactly for each provider with no fallback', () => {
+    expect(INVICTA_MODELS.map(m=>exactInvictaModelRoute(m.id))).toEqual([
+      {provider:'elevate',model:'elevate-admin-runtime'},
+      {provider:'cloudflare',model:'@cf/meta/llama-3.3-70b-instruct-fp8-fast'},
+      {provider:'cloudflare',model:'@cf/meta/llama-3.1-8b-instruct-fp8-fast'},
+      {provider:'gemini',model:'gemini-3.8-flash'},
+      {provider:'openai',model:'gpt-4.1-mini'},
+    ]);
+    expect(exactInvictaModelRoute('unavailable' as never)).toBeNull();
+  });
+  it('enforces strictly increasing bounded context and completion budgets', () => {
+    expect(INVICTA_CANDIDATE_BUDGETS).toEqual({
+      light:{promptBytes:8192,completionTokens:512},
+      standard:{promptBytes:24576,completionTokens:1536},
+      deep:{promptBytes:60000,completionTokens:4096},
     });
   });
 });

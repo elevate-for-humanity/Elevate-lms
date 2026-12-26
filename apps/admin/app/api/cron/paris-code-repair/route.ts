@@ -5,7 +5,7 @@ import {probeOpenHandsReadiness} from '@/lib/devstudio/paris-openhands-readiness
 import {readParisRepairWorker,authorizeParisWorkflow,authorizeParisDeploymentAppDiagnostic,readParisProtectedMergeWorkflow} from '@/lib/paris-workflow-identity';
 import {NextRequest,NextResponse} from 'next/server';
 import {isAuthorizedCronRequest} from '@/lib/server/cron-auth';
-import {reportParisRepairFailure,tickParisCodeRepairs,reportParisDispatchFailure,diagnoseParisGitHubCredential,recordParisMergeResult,authorizeParisProtectedMerge,findActiveParisInProcessRepair} from '@/lib/ai/runtime/code-repair';
+import {reportParisRepairFailure,tickParisCodeRepairs,reportParisDispatchFailure,diagnoseParisGitHubCredential,recordParisMergeResult,authorizeParisProtectedMerge,findActiveParisInProcessRepairs} from '@/lib/ai/runtime/code-repair';
 import {REPAIR_PHASE_LEASE_MS,repairDispatchRefusal} from '@/lib/ai/runtime/repair-phase-queue.mjs';
 import {driveParisRepairExecution,enqueueParisRepairPhase,getParisRepairDispatchState,getParisRepairPhaseJob,runParisRepairPhaseJob} from '@/lib/ai/runtime/repair-phase-worker';
 export const runtime='nodejs';
@@ -66,7 +66,7 @@ export async function POST(request:NextRequest){
   if(body.phase==='tick'){
    const token=request.headers.get('x-paris-github-token');
    const runTick=async()=>{
-    const result=await tickParisCodeRepairs({workflowOwnedDispatch:true});
+    const result=await tickParisCodeRepairs(platformScheduler?{platformOwned:true}:{workflowOwnedDispatch:true});
     const repairPhase=await runParisRepairPhaseJob({
      workerId:`tick:${Date.now()}`,
      now:Date.now(),
@@ -85,10 +85,14 @@ export async function POST(request:NextRequest){
    // the drive resumes from the durable checkpoints on later ticks.
    let inProcess=null;
    try{
-    const active=(result as any)?.inProcess
-     ? {repairId:(result as any).repairId,runId:(result as any).runId}
-     : await findActiveParisInProcessRepair();
-    if(active)inProcess=await driveParisRepairExecution({repairId:active.repairId,runId:active.runId,budgetMs:120000});
+    const actives=(result as any)?.inProcess
+     ? [{repairId:(result as any).repairId,runId:(result as any).runId}]
+     : await findActiveParisInProcessRepairs(3);
+    const drives=[];
+    for(const active of actives){
+     drives.push({repairId:active.repairId,runId:active.runId,result:await driveParisRepairExecution({repairId:active.repairId,runId:active.runId,budgetMs:120000})});
+    }
+    inProcess=drives.length===1?drives[0].result:{drives};
    }catch(error){
     inProcess={status:'drive-error',errorCode:String((error as Error)?.message??'DRIVE_FAILED').slice(0,160)};
    }

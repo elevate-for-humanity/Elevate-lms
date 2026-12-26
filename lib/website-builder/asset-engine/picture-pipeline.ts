@@ -455,8 +455,11 @@ export async function resolveSitePictures(
   const home = (result.pages || []).find((page) => page.slug === '/');
   const homeHero = home?.sections.find((section) => section.type === 'hero' && section.visible !== false);
   const heroUrl = text(homeHero?.content?.image);
-  if (heroUrl && !text(result.homepage?.heroImage)) {
-    result.homepage = { ...(result.homepage || {}), heroImage: heroUrl, heroImageAlt: text(homeHero?.content?.imageAlt) };
+  // A share image augments the canonical homepage; it must not synthesize
+  // a partial homepage for malformed legacy input that lacks required fields.
+  if (heroUrl && result.homepage && !text(result.homepage.heroImage)) {
+    result.homepage.heroImage = heroUrl;
+    result.homepage.heroImageAlt = text(homeHero?.content?.imageAlt);
     const heroEntry = ledger.find((entry) => entry.url === heroUrl && entry.placement === 'hero');
     if (heroEntry) ledger.push({ ...heroEntry, placement: 'share' });
   }

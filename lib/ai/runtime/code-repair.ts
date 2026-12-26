@@ -755,6 +755,25 @@ export async function publishParisRepair(id:string,runId:number){
 export async function reportParisDispatchFailure(id:string,revision:number) {
  if(!Number.isSafeInteger(revision)||revision<0)throw Error('PARIS_REPAIR_REVISION_REQUIRED');
  const db=await requireAdminClient();
+ // Owner priority (Elizabeth Greene, Dec 25, 2026): a priority repair's
+ // unconfirmed dispatch fails forward back into the queue — the owner's
+ // designation on the row is the recorded review the manual-review gate
+ // exists to obtain, and the claim CAS/lease arbitrates against any
+ // late-starting original run. Non-priority rows keep the blocked settle.
+ const {data:current,error:readError}=await db.from('paris_code_repairs')
+  .select('priority,attempt_history').eq('id',id).eq('ledger_revision',revision).eq('status','dispatched').is('workflow_run_id',null).maybeSingle();
+ if(readError)throw readError;
+ if(current?.priority===true){
+  const at=new Date().toISOString();
+  const history=Array.isArray(current.attempt_history)?current.attempt_history:[];
+  const {data,error}=await db.from('paris_code_repairs')
+   .update({transition_guard:{id,revision,kind:'monitor',from:'dispatched',run:null},status:'queued',error_code:null,dispatched_at:null,
+    attempt_history:[...history,{error:'REPAIR_DISPATCH_FAILED_UNCONFIRMED',retryReason:'owner-priority-redrive',at}],updated_at:at})
+   .eq('id',id).eq('ledger_revision',revision).eq('status','dispatched').is('workflow_run_id',null)
+   .select('id').maybeSingle();
+  if(error)throw error;
+  return {recorded:Boolean(data),retryAuthorized:Boolean(data)};
+ }
  const {data,error}=await db.from('paris_code_repairs')
   .update({transition_guard:{id,revision,kind:'monitor',from:'dispatched',run:null},status:'blocked',error_code:'REPAIR_DISPATCH_FAILED_UNCONFIRMED',updated_at:new Date().toISOString()})
   .eq('id',id).eq('ledger_revision',revision).eq('status','dispatched').is('workflow_run_id',null)
@@ -1443,7 +1462,8 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
    continue;
   }
   if(repair.status==='dispatched'&&!repair.workflow_run_id){
-   if(await expireUnclaimedRepairDispatch(db,repair))repair.status='blocked';
+   const expired=await expireUnclaimedRepairDispatch(db,repair);
+   if(expired)repair.status=expired==='requeued'?'queued':'blocked';
    continue;
   }
   if(['dispatched','patching','validating'].includes(repair.status)&&repair.workflow_run_id){

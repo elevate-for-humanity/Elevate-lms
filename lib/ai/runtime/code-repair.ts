@@ -1264,8 +1264,8 @@ async function resolveParisReleaseOwner({sha,runs,token,gh}:{
 // Reconcile an immutable repair SHA to a newer main only through observed
 // ancestry, independent CI/integrity evidence and required deployments.
 // This never signs off the previous SHA or dispatches any deployment.
-async function reconcileParisNewerMain({repair,gh,deployments,currentMain}:{
- repair:any;gh:(path:string)=>Promise<any>;deployments:any[];currentMain?:any
+async function reconcileParisNewerMain({repair,gh,deployments,currentMain,evidenceToken}:{
+ repair:any;gh:(path:string)=>Promise<any>;deployments:any[];currentMain?:any;evidenceToken?:string|null
 }){
  const main=currentMain??await gh('/git/ref/heads/main');
  const currentSha=String(main?.object?.sha??'');
@@ -1277,7 +1277,7 @@ async function reconcileParisNewerMain({repair,gh,deployments,currentMain}:{
  const candidateRuns=ancestry?await gh(`/actions/runs?head_sha=${currentSha}&per_page=100`):null;
  const candidateChecks=ancestry?candidateRuns?.workflow_runs:[];
  const ownership=ancestry?await resolveParisReleaseOwner({
-  sha:currentSha,runs:candidateChecks,token:currentWorkflowGitHubToken(),gh,
+  sha:currentSha,runs:candidateChecks,token:evidenceToken??currentWorkflowGitHubToken(),gh,
  }):null;
  // The latest exact-SHA attempt owns the decision. An older successful run
  // cannot mask a later failed CI or a failed required production deployment.
@@ -1349,6 +1349,14 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
  // workflow's own ticks.
  const workflowToken=currentWorkflowGitHubToken();
  if(!platformOwned&&(!workflowOwnedDispatch||!workflowToken))return {enabled:true,dispatched:0,awaitingWorkflow:true};
+ // Release-owner evidence (Dec 26, 2026): resolveParisReleaseOwner
+ // demands a GitHub token for the approved-release marker read. A
+ // workflow tick carries its job token; a PLATFORM tick carries none,
+ // so its evidence credential is the PARIS GitHub App — the same
+ // authority gh() resolves to in this context. Without this, every
+ // platform tick died with PARIS_RELEASE_OWNER_EVIDENCE_REQUIRED in
+ // the release-reconciliation sections before it could claim.
+ const releaseEvidenceToken=workflowToken??(platformOwned?await getGitHubAppToken().catch(()=>null):null);
  const events=await readRecentRepairEvents(db);
  await reconcileRecoveredRepairs(db,events);
  const blocked=await db.from('paris_code_repairs') .select('*').eq('status','blocked')
@@ -1873,7 +1881,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
     persistIntent:async(intent:any)=>{await update(repair,{verification:{...repair.verification,mainCIRequest:intent}});}});
    if(mainCI.state==='pending')continue;
    if(mainCI.state==='superseded'){
-    const releaseReconciliation=await reconcileParisNewerMain({repair,gh,deployments});
+    const releaseReconciliation=await reconcileParisNewerMain({repair,gh,deployments,evidenceToken:releaseEvidenceToken});
     const terminalErrors:Record<string,string>={
      'newer-main-validation-failed':'REPAIR_NEWER_MAIN_VALIDATION_FAILED',
      'newer-main-validation-not-observed':'REPAIR_NEWER_MAIN_VALIDATION_NOT_OBSERVED',
@@ -1897,7 +1905,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
      ?mainCI.reason:mainCI.state==='superseded'?'REPAIR_MAIN_CI_SUPERSEDED':'REPAIR_MAIN_CI_UNVERIFIED'});
     continue;
    }
-   const ownership=await resolveParisReleaseOwner({sha:targetSha,runs:runs.workflow_runs,token:workflowToken,gh});
+   const ownership=await resolveParisReleaseOwner({sha:targetSha,runs:runs.workflow_runs,token:releaseEvidenceToken,gh});
    if(ownership.mode==='pending')continue;
    const {controller}=ownership;
 
@@ -2048,7 +2056,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
   releaseRuns.push(...rows);
   if(rows.length<100)break;
  }
- const releaseOwner=await resolveParisReleaseOwner({sha,runs:releaseRuns,token:workflowToken,gh});
+ const releaseOwner=await resolveParisReleaseOwner({sha,runs:releaseRuns,token:releaseEvidenceToken,gh});
  const original=releaseOwner.controller;
  const incidentInventory=original?[...releaseRuns.filter(run=>run.id!==original.id),original]:releaseRuns;
  if(releaseOwner.mode==='pending'){

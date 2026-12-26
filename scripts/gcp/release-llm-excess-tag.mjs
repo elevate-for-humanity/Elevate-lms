@@ -28,7 +28,9 @@ export function planUntag(state, revisionsByName) {
   const excess = tagged[0];
   if (excess.revisionName === serving[0].revisionName) return {action: 'refuse', reason: 'TAG_IS_ON_SERVING_REVISION'};
   const rev = revisionsByName?.[excess.revisionName];
-  const min = rev?.spec?.template?.metadata?.annotations?.['autoscaling.knative.dev/minScale'] ?? '0';
+  // A revision carries its minScale in its OWN metadata annotations
+  // (gcloud run revisions describe); accept a caller-resolved minScale too.
+  const min = rev?.minScale ?? rev?.metadata?.annotations?.['autoscaling.knative.dev/minScale'] ?? rev?.spec?.template?.metadata?.annotations?.['autoscaling.knative.dev/minScale'] ?? '0';
   if (min === '0') return {action: 'unchanged', reason: 'TAGGED_REVISION_ALREADY_COLD'};
   return {action: 'untag', servingRevision: serving[0].revisionName, excessRevision: excess.revisionName, excessMinScale: min};
 }
@@ -69,7 +71,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const readService = () => JSON.parse(google(['run', 'services', 'describe', name, ...scope, '--format=json']));
     const readRevisions = () => {
       const list = JSON.parse(google(['run', 'revisions', 'list', '--service=' + name, ...scope, '--format=json']));
-      return Object.fromEntries(list.map(r => [r.metadata.name, r]));
+      return Object.fromEntries(list.map(r => [r.metadata.name, {minScale: r.metadata?.annotations?.['autoscaling.knative.dev/minScale'] ?? '0'}]));
     };
     const result = await releaseLlmExcessTag({
       readService, readRevisions,

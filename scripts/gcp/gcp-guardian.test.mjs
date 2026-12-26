@@ -7,6 +7,8 @@ import {evaluateTripwire} from './cost-tripwire.mjs';
 import {planUntag} from './release-llm-excess-tag.mjs';
 import {planBrowserTagRelease} from './release-browser-excess-tags.mjs';
 import {planWorkflowNameCheck} from './delete-retired-vms.mjs';
+import {planRepoint, evaluateRunthroughEvidence, canonicalHash} from './repoint-course-qa-runthrough.mjs';
+import {createHmac} from 'node:crypto';
 
 const now = Date.parse('2026-12-26T00:00:00Z');
 const daysAgo = n => new Date(now - n * 86400000).toISOString();
@@ -162,3 +164,29 @@ test('tripwire: surge, new biller, registry over cap, and stray instance each fi
   assert.deepEqual(ex.map(e => e.rule).sort(), ['T1', 'T2', 'T3', 'T4', 'T5']);
 });
 
+test('repoint: plan targets the serving tag URL only for the exact approved state', () => {
+  const traffic = [
+    {revisionName: 'elevate-studio-browser-00103-bem', percent: 100},
+    {tag: 'sc-e3039f23-5a3aecc6', revisionName: 'elevate-studio-browser-00103-bem', url: 'https://sc-e3039f23-5a3aecc6---elevate-studio-browser-x.a.run.app'},
+    {tag: 'course-qa-711c558f9db9', revisionName: 'elevate-studio-browser-00045-wer', url: 'https://course-qa-711c558f9db9---elevate-studio-browser-x.a.run.app'},
+  ];
+  const names = ['elevate-course-builder', 'elevate-course-builder-parallel', 'elevate-course-instruction', 'elevate-course-media', 'elevate-course-photo-probe', 'elevate-course-quality', 'elevate-direct-course-release'];
+  const targets = names.map(name => ({name, kind: 'job', region: 'us-central1', form: 'inline', value: 'https://course-qa-711c558f9db9---elevate-studio-browser-x.a.run.app/learner/runthrough', containerIndex: 0, occurrences: 1}));
+  const plan = planRepoint({traffic, targets});
+  assert.equal(plan.action, 'repoint');
+  assert.equal(plan.newEndpoint, 'https://sc-e3039f23-5a3aecc6---elevate-studio-browser-x.a.run.app/learner/runthrough');
+  assert.equal(planRepoint({traffic, targets: targets.slice(1)}).reason, 'CONSUMER_SET_MISMATCH');
+  assert.equal(planRepoint({traffic, targets: targets.map(t => ({...t, form: 'secret'}))}).reason, 'CONSUMER_VALUE_NOT_INLINE');
+});
+
+test('repoint: runthrough verdict requires the fleet signature and every check passed', () => {
+  const secret = 's'.repeat(32);
+  const checks = ['desktop', 'mobile', 'pwa', 'film_playback', 'captions', 'knowledge_checks', 'guided_practice', 'independent_practice', 'scenario', 'practical', 'lesson_assessment', 'remediation', 'reassessment', 'progress_save', 'resume', 'completion'];
+  const evidence = {contractVersion: 'ultimate-lesson-2026-10-29.1', mediaSha256: 'abc', artifactHash: 'def', lessonBuildId: 'b1', testRunId: 'r1', checkedAt: new Date().toISOString(), observations: checks.map(c => ({check: c, passed: true, action: 'did', observed: 'saw'}))};
+  const signature = createHmac('sha256', secret).update(canonicalHash(evidence)).digest('hex');
+  const request = {contractVersion: 'ultimate-lesson-2026-10-29.1', mediaSha256: 'abc', artifactHash: 'def', lessonBuildId: 'b1', manufacturing: false};
+  assert.equal(evaluateRunthroughEvidence({evidence, signature, secret, request}).pass, true);
+  const missing = evaluateRunthroughEvidence({evidence: {...evidence, observations: evidence.observations.slice(1)}, signature, secret, request});
+  assert.equal(missing.pass, false);
+  assert.deepEqual(missing.failed, ['desktop']);
+});

@@ -99,7 +99,7 @@ jobs:
                   exit 1
                 fi
                 echo "self-heal configure run: $run_id"
-                gh run watch "$run_id" --exit-status > /dev/null || { echo "::error::Self-heal configure run $run_id failed"; exit 1; }
+                gh run watch "$run_id" --repo "$GITHUB_REPOSITORY" --exit-status > /dev/null || { echo "::error::Self-heal configure run $run_id failed"; exit 1; }
                 healed="$CODE"
                 poll
                 ;;

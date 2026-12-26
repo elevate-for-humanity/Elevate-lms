@@ -145,9 +145,10 @@ it('durably hands a failed deployment to PARIS while preserving the active repai
  // upsert ever lands for the incident.
  expect(h.enqueues).toHaveLength(1);
  expect(h.enqueues[0].value).toMatchObject({actor_id:'owner',status:'queued',goal:expect.stringContaining('failed production release 42')});
- expect(h.enqueues[0].value.fingerprint).toBe(h.enqueues[1].value.fingerprint);
+ expect(h.enqueues[0].value.fingerprint).toBe(`deployment:.github/workflows/deploy-google-lms-trigger.yml:${'a'.repeat(40)}`);
  expect(h.enqueues[0].options).toMatchObject({onConflict:'fingerprint',ignoreDuplicates:true});
  expect(h.persisted.size).toBe(1);
+ expect([...h.persisted.values()][0].fingerprint).toBe(h.enqueues[0].value.fingerprint);
 });
 it('rebinds an untouched same-commit incident in place, then dispatches the same row at its new revision', async()=>{
  const sha='a'.repeat(40),path='.github/workflows/deploy-google-lms-trigger.yml';

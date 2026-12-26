@@ -495,6 +495,27 @@ const invictaPluginTrialsMigrations = Object.freeze([
 // Owner-approved narrow Auth NULL-token recovery; exact source is immutable.
 const authNullTokenRepairMigration = Object.freeze({version:'20261225224000',name:'auth_null_token_repair',sha256:'54d9540d39d9839d40f424b22ac6f1743626bfad4e44ecb4ae7bac18e470cd70'});
 
+// Registered Dec 25, 2026 for the studio step drain selection RPC.
+// The migration file landed and was applied to production the same
+// day, but — like paris_lease_heartbeat before it — it was never
+// enrolled here, so the reviewed set was incomplete (production has
+// the live select_studio_drain_runs_v1 function and no
+// schema_migrations row for 20261225230000). Enrolling it makes the
+// sanctioned apply path see the full set; the function definition
+// is idempotent (create or replace).
+const studioDrainSelectionMigrations = Object.freeze([
+  Object.freeze({version:'20261225230000',name:'studio_drain_selection_rpc',sha256:'ec0b4e8d4259ff1725a2735f0f3035f67612010783e455bccc029b38215d048e'}),
+]);
+
+// Registered Dec 25, 2026 for the Invicta inspection lease cure: the
+// PARIS lease pattern (heartbeat + reclaimer + the failure recorded
+// on the row) applied to the workspace-inspection claim — a new
+// heartbeat RPC, the claim recording an expired attempt before
+// re-claiming it, and the finish recording a refused late settle.
+const invictaInspectionLeaseReclaimMigrations = Object.freeze([
+  Object.freeze({version:'20261225233000',name:'invicta_inspection_lease_reclaim',sha256:'31ce1be23afdc43a0fa00cb1a6a41ad323138105f4cbe750696c4161496d4183'}),
+]);
+
 // Owner-approved format-only replacement of the two infinite Auth bans.
 const authFiniteBanRepairMigration = Object.freeze({version:'20261226001729',name:'auth_finite_ban_repair',sha256:'dddb2afaad37ab9b14f2e83276623552bb500f53c36fff18caf0593fb790f8aa'});
 
@@ -566,6 +587,8 @@ export const reviewedMigrations = Object.freeze([
   ...parisLeaseHeartbeatMigrations,
   ...invictaPluginTrialsMigrations,
   authNullTokenRepairMigration,
+  ...studioDrainSelectionMigrations,
+  ...invictaInspectionLeaseReclaimMigrations,
   authFiniteBanRepairMigration,
 ]);
 export const hvacWrittenQuery = `select (

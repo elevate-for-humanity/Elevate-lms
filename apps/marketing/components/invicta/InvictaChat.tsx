@@ -45,6 +45,8 @@ type JobError = {
   code?: string;
   upgradeUrl?: string;
   connectUrl?: string;
+  waiting?: boolean;
+  runId?: string;
 };
 
 const POLL_INTERVAL_MS = 8000;
@@ -174,6 +176,8 @@ export function InvictaChat({ onOpenStudio }: { onOpenStudio: () => void }) {
           code: jobError.code,
           upgradeUrl: jobError.upgradeUrl,
           connectUrl: jobError.connectUrl,
+          waiting: jobError.waiting,
+          runId: jobError.runId,
         });
       } else if (data?.job) {
         const job = data.job as { creditCost?: number; plan?: { stepCount?: number } };
@@ -195,8 +199,10 @@ export function InvictaChat({ onOpenStudio }: { onOpenStudio: () => void }) {
     <div>
       <h2 className="text-lg font-semibold text-neutral-900">Chat with the studio</h2>
       <p className="mt-1 text-sm text-neutral-600">
-        Plain messages are saved to this thread. Tick the box to direct a job from a message — job directives are
-        metered in credits and run in your workspace.
+        Plain messages are saved to this thread and the studio answers here — no account connection is ever needed to
+        chat or ask questions. Tick the box to direct a job from a message — job directives are metered in credits. A
+        job that needs your own repository or project asks for the connection at that point and waits, free of
+        charge, until you connect.
       </p>
 
       {loadError && (
@@ -315,7 +321,8 @@ export function InvictaChat({ onOpenStudio }: { onOpenStudio: () => void }) {
                     Studio build / repair
                   </span>
                   <span className="mt-1 text-xs text-neutral-600">
-                    Code work in your workspace — {STUDIO_JOB_COST} credits per job.
+                    Code work — {STUDIO_JOB_COST} credits per job. If it needs your connected workspace, it asks at
+                    that point and waits free of charge.
                   </span>
                 </label>
                 <label
@@ -399,11 +406,16 @@ export function InvictaChat({ onOpenStudio }: { onOpenStudio: () => void }) {
         )}
 
         {sendError && (
-          <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+          <p
+            role={sendError.waiting ? 'status' : 'alert'}
+            className={`mt-3 rounded-lg px-3 py-2 text-sm ${
+              sendError.waiting ? 'bg-amber-50 text-amber-900' : 'bg-red-50 text-red-800'
+            }`}
+          >
             {sendError.error}{' '}
             {sendError.connectUrl ? (
               <a href={sendError.connectUrl} className="font-semibold underline">
-                Connect your accounts
+                {sendError.waiting ? 'Connect accounts' : 'Connect your accounts'}
               </a>
             ) : sendError.upgradeUrl ? (
               <a href={sendError.upgradeUrl} className="font-semibold underline">

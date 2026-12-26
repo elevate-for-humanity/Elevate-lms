@@ -15,7 +15,7 @@ test('PARIS dispatch scans beyond the first 100 queued repairs',()=>{
 test('PARIS retains guarded dispatch and source-job eligibility',()=>{
   assert.match(source,/canDispatchParisRepairAttempt\(candidate\)/);
   assert.match(source,/courseDefectDisposition\(\{source:source\.data,latest:latest\.data,build:build\.data\}\)/);
-  assert.match(source,/\.eq\('status','queued'\)\.eq\('attempt_count',pending\.attempt_count\)/);
+  assert.match(source,/db\.rpc\('claim_paris_core_dispatch',\{\s*p_repair_id:pending\.id,p_revision:pending\.ledger_revision,p_attempt:pending\.attempt_count/);
 });
 
 test('PARIS does not enqueue failed sources belonging to archived or superseded builds',()=>{

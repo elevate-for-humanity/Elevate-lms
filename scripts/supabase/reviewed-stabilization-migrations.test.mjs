@@ -292,7 +292,7 @@ test('official fetch retains history including legacy long versions and applies 
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
  assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,43);
  assert.deepEqual(s.applyBatches.slice(-40),[
-  ['20261206010000','20261213120000','20261214014700','20261214051500','20261214051600','20261214122000','20261214122208','20261220130000','20261220130400','20261220150000','20261223080000','20261223120000','20261224110000','20261224113000','20261224140000','20261224150000','20261224160000','20261224170000','20261225210000','20261225223000','20261225224000','20261225230000','20261226001729','20261226021000','20261226073000'],
+  ['20261206010000','20261213120000','20261214014700','20261214051500','20261214051600','20261214122000','20261214122208','20261220130000','20261220130400','20261220150000','20261223080000','20261223120000','20261224110000','20261224113000','20261224140000','20261224150000','20261224160000','20261224170000','20261225210000','20261225223000','20261225224000','20261225230000','20261226001729','20261226021000','20261226073000','20261226151000'],
   ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213090000','20261213093000','20261213094500','20261213113053','20261213115438','20261213125957','20261215030000'],
   ['20261207070359'],
   ['20261207100023'],
@@ -565,7 +565,7 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  // same first batch too, so the total is unchanged again — but once it is in
  // history it sits above the three Invicta versions, so their three phase
  // pushes (dry-run + apply each) reconcile via --include-all: 70 -> 76.
- assert.equal(pushes.filter(args=>args.includes('--include-all')).length,78);
+ assert.equal(pushes.filter(args=>args.includes('--include-all')).length,80);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
  assert.ok(s.commands.every(args=>!args.includes('repair')&&!args.includes('--include-seed')&&!args.includes('--include-roles')));

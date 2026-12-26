@@ -69,7 +69,7 @@ test('rebind only a pristine queued row under its existing incident fingerprint'
   assert.match(code,/upsert\([^\n]+onConflict:'fingerprint',ignoreDuplicates:true/);
   assert.match(code,/fingerprint:`deployment:\$\{release\.path\}:\$\{sha\}`/);
   assert.match(code,/update\(\{transition_guard:executionGuard\(candidate\),\.\.\.correction,updated_at:new Date\(\)\.toISOString\(\)\}\)\s*\.eq\('id',candidate\.id\)\.eq\('ledger_revision',candidate\.ledger_revision\)\.eq\('status','queued'\)\.eq\('attempt_count',0\)\s*\.select\('id,ledger_revision'\)\.maybeSingle\(\)/);
-  assert.match(code,/update\(\{\.\.\.repairDispatchValues\(pending\),transition_guard:executionGuard\(\{\.\.\.pending,status:'queued'\}\)\}\)\.eq\('id',pending\.id\)\.eq\('ledger_revision',pending\.ledger_revision\)\.eq\('status','queued'\)\.eq\('attempt_count',pending\.attempt_count\)\.select\('id,status,ledger_revision'\)\.maybeSingle\(\)/);
+  assert.match(code,/db\.rpc\('claim_paris_core_dispatch',\{\s*p_repair_id:pending\.id,p_revision:pending\.ledger_revision,p_attempt:pending\.attempt_count/);
 });
 
 function queuedRebindHarness(){

@@ -493,7 +493,7 @@ export async function driveParisRepairExecution({
         steps.push({ checkpoint1: conv.pieces.map((p: any) => ({ lane: p.lane, status: p.status, verdict: p.verdict })) });
         if (conv.dissented.length) {
           for (const p of conv.dissented) {
-            await enqueueParisCrewReopen(client, repairId, p.lane, `Checkpoint 1 dissent — verdict ${p.verdictLine ?? 'BLOCKING'}: ${p.result ?? ''}`).catch(() => null);
+            await enqueueParisCrewReopen(client, repairId, p.lane, `Checkpoint 1 dissent — verdict ${p.verdictLine ?? 'BLOCKING'}: ${p.result ?? ''}`, runId).catch(() => null);
           }
           return { status: 'checkpoint1-dissent', dissent: conv.dissented, steps };
         }
@@ -508,7 +508,7 @@ export async function driveParisRepairExecution({
       // has landed in its own lane's records. A piece still working
       // is a wait, a piece that ended blocked or failed is a named
       // stop — neither is silently skipped.
-      const convergence = await readParisCrewConvergence(client, repairId);
+      const convergence = await readParisCrewConvergence(client, repairId, runId);
       steps.push({ crew: convergence.pieces.map((p: any) => ({ lane: p.lane, status: p.status, verdict: p.verdict })) });
       if (!convergence.landed) {
         // A dissent reopens that lane's piece inside this same run
@@ -517,7 +517,7 @@ export async function driveParisRepairExecution({
         // three is silently skipped, and none counts as landed.
         if (convergence.dissented.length) {
           for (const p of convergence.dissented) {
-            await enqueueParisCrewReopen(client, repairId, p.lane, `Publish-checkpoint dissent — verdict ${p.verdictLine ?? 'BLOCKING'}: ${p.result ?? ''}`).catch(() => null);
+            await enqueueParisCrewReopen(client, repairId, p.lane, `Publish-checkpoint dissent — verdict ${p.verdictLine ?? 'BLOCKING'}: ${p.result ?? ''}`, runId).catch(() => null);
           }
           return { status: 'crew-dissent', crew: convergence, steps };
         }

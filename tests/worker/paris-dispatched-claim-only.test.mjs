@@ -23,7 +23,7 @@ test('a queued repair is admitted only through the guarded dispatch transition',
  // fenced by the row's status, ledger revision and attempt count —
  // the same CAS shape as the tick's claim — never a direct claim.
  assert.match(prepare,/repairDispatchValues\(snapshot\)/);
- assert.match(prepare,/transition_guard:executionGuard\(snapshot\)/);
+ assert.match(prepare,/transition_guard:\{\.\.\.executionGuard\(snapshot\),capacity:maxConcurrentParisRepairs\(\)\}/);
  assert.match(prepare,/\.eq\('status','queued'\)\.eq\('ledger_revision',snapshot\.ledger_revision\)/);
  assert.match(prepare,/owner-directed-dispatch-admitted/);
  // The stale-run check still guards pre-existing dispatches; only an
@@ -32,6 +32,7 @@ test('a queued repair is admitted only through the guarded dispatch transition',
  // with the Dec 25, 2026 own-run exemption: a run continuing the
  // repair it already claimed (workflow_run_id bound at claim) is
  // never stale against its own dispatch.
- assert.match(prepare,/if\(!admitted&&snapshot\.workflow_run_id!==runId&&!\(Date\.parse\(run\.created_at\)/);
+ assert.match(prepare,/if\(expectedRun==null&&!admitted&&snapshot\.workflow_run_id!==runId&&!\(Date\.parse\(run\.created_at\)/);
+ assert.match(prepare,/expectedRun!=null&&expectedRun!==runId/);
  assert.match(prepare,/requireLease\(snapshot\)/);
 });

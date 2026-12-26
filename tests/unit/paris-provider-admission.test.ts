@@ -11,9 +11,11 @@ vi.mock('@/lib/ai/providers/owned-model-health.mjs',()=>({probeOwnedModel:h.prob
 vi.mock('@/lib/devstudio/paris-openhands-readiness',()=>({probeOpenHandsReadiness:h.openhands}));
 vi.mock('@/lib/ai/runtime/repair-events',()=>({readRecentRepairEvents:async()=>[]}));
 vi.mock('@/lib/ai/runtime/repair-reconciliation',()=>({reconcileRecoveredRepairs:async()=>({retired:0})}));
-vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:string)=>{
- const claimTable = claim.from(table);
- if (claimTable) return claimTable;
+vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({rpc:(name:string,args:any)=>claim.rpc(name,args,h.claimWon?repair:null,values=>{
+ const filters=[['id',args.p_repair_id],['status','queued'],['attempt_count',args.p_attempt],['ledger_revision',args.p_revision]];
+ h.updates.push({table:'paris_code_repairs',values,filters});
+ repair={...repair,...values};
+ }),from:(table:string)=>{
  let values:any;const filters:any[]=[];const disjunctions:string[]=[];
  const read=()=>{
   if(values&&table==='paris_autopilot_policy')return {data:null,error:null};
@@ -44,15 +46,12 @@ import {tickParisCodeRepairs} from '@/lib/ai/runtime/code-repair';
 async function expectPendingClaim() {
   const result = await tickParisCodeRepairs({ workflowOwnedDispatch: true });
   claim.expectClaim(result, 'pending', repair);
-  expect(h.updates).toHaveLength(2);
+  expect(h.updates).toHaveLength(1);
   expect(h.updates[0].values).toMatchObject({ status: 'dispatched', attempt_count: 1 });
   expect(h.updates[0].filters).toEqual(expect.arrayContaining([
     ['id', 'pending'], ['status', 'queued'], ['attempt_count', 0], ['ledger_revision', 0],
   ]));
-  expect(h.updates[1].filters).toEqual(expect.arrayContaining([
-    ['id', 'pending'], ['status', 'dispatched'], ['ledger_revision', 1],
-  ]));
-  expect(h.updates[1].values).not.toHaveProperty('attempt_count');
+
 }
 beforeEach(()=>{
  claim = createParisClaimFixture();

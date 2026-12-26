@@ -4,55 +4,36 @@ type Run = { repair_id: string; status: string; run_id: number; created_at: stri
 type Task = { correlation_id: string; agent_type: string; id: string };
 type Phase = { repair_id: string; run_id: number; idempotency_key: string };
 
-function returning<T>(columns: string, write: () => T) {
-  return {
-    select(projection: string) {
-      expect(projection).toBe(columns);
-      return { single: async () => ({ data: write(), error: null }) };
-    },
-  };
-}
+type ClaimArgs = { p_repair_id: string; p_revision: number; p_attempt: number; p_capacity: number;
+  p_specs: {lane: string; title: string; command: string}[]; p_division: unknown; p_signing: unknown };
 
-/** Tables written after the repair's queue claim succeeds. One instance per test. */
+/** A single transaction fixture: no child rows escape a stale claim. */
 export function createParisClaimFixture() {
   const runs: Run[] = [];
   const tasks = new Map<string, Task>();
   const phases = new Map<string, Phase>();
 
-  function from(table: string) {
-    if (table === 'paris_inprocess_runs') return {
-      insert(row: Omit<Run, 'run_id' | 'created_at'>) {
-        return returning('run_id,created_at', () => {
-          const run_id = 9_000_000_000_000 + runs.length;
-          const created_at = new Date().toISOString();
-          runs.push({ ...row, run_id, created_at });
-          return { run_id, created_at };
-        });
-      },
-    };
-    if (table === 'paris_repair_phase_jobs') return {
-      async upsert(row: Phase, options: unknown) {
-        expect(options).toMatchObject({ onConflict: 'idempotency_key', ignoreDuplicates: true });
-        if (!phases.has(row.idempotency_key)) phases.set(row.idempotency_key, row);
-        return { error: null };
-      },
-    };
-    if (table === 'ai_tasks') return {
-      select: () => ({
-        eq(column: string, key: string) {
-          expect(column).toBe('correlation_id');
-          return { maybeSingle: async () => ({ data: tasks.get(key) ?? null, error: null }) };
-        },
-      }),
-      insert(row: Omit<Task, 'id'>) {
-        return returning('id', () => {
-          expect(tasks.has(row.correlation_id)).toBe(false);
-          const id = `task-${tasks.size + 1}`;
-          tasks.set(row.correlation_id, { ...row, id });
-          return { id };
-        });
-      },
-    };
+  async function rpc(name: string, args: ClaimArgs, repair: any, commit: (values: any) => void) {
+    expect(name).toBe('claim_paris_core_dispatch');
+    if (!repair || repair.status !== 'queued' || repair.ledger_revision !== args.p_revision ||
+        repair.attempt_count !== args.p_attempt) return {data:{state:'stale'},error:null};
+    const runId = 9_000_000_000_000 + runs.length;
+    const created_at = new Date().toISOString();
+    const crewTasks: Record<string,string> = {};
+    for (const spec of args.p_specs) {
+      const correlation_id = `paris-repair:${args.p_repair_id}:${spec.lane}:run:${runId}:initial`;
+      const id = `task-${tasks.size + 1}`;
+      tasks.set(correlation_id,{correlation_id,agent_type:spec.lane,id,status:'pending'} as Task);
+      crewTasks[spec.lane] = id;
+    }
+    const phaseKey = `paris-repair:${args.p_repair_id}:prepare:${runId}`;
+    phases.set(phaseKey,{repair_id:args.p_repair_id,run_id:runId,idempotency_key:phaseKey,phase:'prepare',status:'queued'} as Phase);
+    runs.push({repair_id:args.p_repair_id,status:'in_progress',run_id:runId,created_at});
+    commit({status:'dispatched',workflow_run_id:null,attempt_count:args.p_attempt+1,ledger_revision:args.p_revision+1,
+      attempt_history:[...(repair.attempt_history??[]),{event:'dispatch-claimed',attempt:args.p_attempt+1},
+        {event:'inprocess-dispatch',runId},{event:'crew-joint-claim',runId}],
+      verification:{...(repair.verification??{}),inProcessRunId:runId,crewTasks}});
+    return {data:{state:'claimed',repairId:args.p_repair_id,runId,ledgerRevision:args.p_revision+1},error:null};
   }
 
   function expectClaim(result: unknown, repairId: string, repair: unknown) {
@@ -66,7 +47,7 @@ export function createParisClaimFixture() {
     }]);
     expect(tasks.size).toBe(3);
     for (const lane of ['ELLIE', 'LIZZY', 'ZORA']) {
-      const task = tasks.get(`paris-repair:${repairId}:${lane}`);
+      const task = tasks.get(`paris-repair:${repairId}:${lane}:run:${runId}:initial`);
       expect(task).toMatchObject({ agent_type: lane, status: 'pending' });
       expect(repair).toMatchObject({ verification: { crewTasks: { [lane]: task?.id } } });
     }
@@ -86,5 +67,5 @@ export function createParisClaimFixture() {
     expect(tasks.size).toBe(0);
   }
 
-  return { from, expectClaim, expectNoClaim };
+  return { rpc, expectClaim, expectNoClaim };
 }

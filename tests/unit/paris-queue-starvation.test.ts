@@ -11,9 +11,16 @@ vi.mock('@/lib/ai/runtime/repair-reconciliation', () => ({ reconcileRecoveredRep
 vi.mock('@/lib/ai/runtime/repair-events', () => ({ readRecentRepairEvents: async () => [] }));
 vi.mock('@/lib/devstudio/workflow-github-context', () => ({ currentWorkflowGitHubToken: () => h.token ? 'workflow-only-test' : null }));
 vi.mock('@/lib/devstudio/github-token', () => ({ getGitHubHeaders: async () => ({}) }));
-vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from(table: string) {
-  const claimTable = claim.from(table);
-  if (claimTable) return claimTable;
+vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({
+  rpc(name:string,args:any) {
+    const row=[...h.queue.map(row=>({status:'queued',ledger_revision:0,...row})),...h.active,...h.persisted.values()]
+      .map(row=>({...row,...h.transitions.get(row.id)})).find(row=>row.id===args.p_repair_id);
+    return claim.rpc(name,args,h.claimLost?null:row,values=>{
+      h.writes.push({values,filters:{id:args.p_repair_id,ledger_revision:args.p_revision,attempt_count:args.p_attempt,status:'queued'}});
+      h.transitions.set(row.id,{...row,...values});
+    });
+  },
+  from(table: string) {
   const filters: Record<string, any> = {};
   let values: any;
   let exact=false, projection='', limitN: number|undefined;
@@ -262,10 +269,8 @@ it('admits only the failed controller bound by exact provider witness, not an in
   await expectQueuedClaim('release-repair-1');
   expect(h.enqueues).toHaveLength(1);
   expect(h.enqueues[0].value).toMatchObject({fingerprint:`deployment:${owned.path}:${sha}`,status:'queued'});
-  expect(h.writes).toHaveLength(2);
+  expect(h.writes).toHaveLength(1);
   expect(h.writes[0]).toMatchObject({values:{status:'dispatched',attempt_count:1},filters:{ledger_revision:0,status:'queued'}});
-  expect(h.writes[1].filters).toMatchObject({ id: 'release-repair-1', ledger_revision: 1, status: 'dispatched' });
-  expect(h.writes[1].values).not.toHaveProperty('attempt_count');
 });
 it('settles a budget-exhausted queued repair as a terminal failed record, never blocked (owner cure)', async () => {
   h.queue = [{ id: 'spent-queued', attempt_count: 2, attempt_history: [], source_job_id: null, workflow_run_id: null, candidate: null, release_sha: null, verification: null, goal: 'Fix the thing', fingerprint: 'manual:spent' }];

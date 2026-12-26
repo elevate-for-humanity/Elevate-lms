@@ -220,6 +220,11 @@ function daysUntil(value: string | null): number | null {
 
 function gatedCopy(reason: string | null): { title: string; body: string } {
   switch (reason) {
+    case 'trial_scheduled':
+      return {
+        title: 'Your Invicta trial starts January 9, 2027',
+        body: 'You signed up during pre-launch, so your place is held and your 14-day free trial — with its 25 trial credits — begins in full on launch day, January 9, 2027. Nothing is ticking yet. Studio jobs open the moment your trial activates.',
+      };
     case 'trial_expired':
       return {
         title: 'Your Invicta free trial has ended',

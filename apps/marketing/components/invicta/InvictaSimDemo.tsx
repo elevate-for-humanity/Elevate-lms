@@ -467,7 +467,7 @@ export function InvictaSimDemo() {
     builtYourWay.length > 0
       ? `${jobText} (From my simulation — ${builtYourWay.join('; ')})`
       : jobText;
-  const trialHref = `/apps/invicta/play?trial_job=${encodeURIComponent(trialJobText)}&source=sim`;
+  const trialHref = `/apps/invicta/studio?trial_job=${encodeURIComponent(trialJobText)}&source=sim`;
 
   const station = PHASE_STATION[phase];
 

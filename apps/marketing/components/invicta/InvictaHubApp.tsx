@@ -114,12 +114,14 @@ export function InvictaHubApp({
   userEmail,
   access,
   subscription,
+  initialGoal,
 }: {
   userEmail: string;
   access: AccessProp;
   subscription: SubscriptionProp;
+  initialGoal?: string;
 }) {
-  const [view, setView] = useState<HubView>('chat');
+  const [view, setView] = useState<HubView>(initialGoal ? 'studio' : 'chat');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [chatKey, setChatKey] = useState(0);
@@ -236,7 +238,7 @@ export function InvictaHubApp({
   }, [searchOpen, searchData]);
 
   if (!access.allowed) {
-    return <InvictaStudioApp userEmail={userEmail} access={access} subscription={subscription} />;
+    return <InvictaStudioApp userEmail={userEmail} access={access} subscription={subscription} initialGoal={initialGoal} />;
   }
 
   const q = searchQuery.trim().toLowerCase();
@@ -300,7 +302,7 @@ export function InvictaHubApp({
         {view === 'chat' && (
           <InvictaChat key={chatKey} onOpenStudio={() => setView('studio')} onOpenUsage={() => setView('usage')} />
         )}
-        {view === 'studio' && <InvictaStudioApp userEmail={userEmail} access={access} subscription={subscription} />}
+        {view === 'studio' && <InvictaStudioApp userEmail={userEmail} access={access} subscription={subscription} initialGoal={initialGoal} />}
         {view === 'plugins' && <InvictaPlugins />}
         {view === 'library' && <InvictaLibrary onOpenJob={openJob} />}
         {view === 'spaces' && <InvictaSpaces />}

@@ -275,15 +275,17 @@ export function InvictaStudioApp({
   userEmail,
   access,
   subscription,
+  initialGoal,
 }: {
   userEmail: string;
   access: AccessProp;
   subscription: SubscriptionProp;
+  initialGoal?: string;
 }) {
   const [jobs, setJobs] = useState<JobSummary[]>([]);
   const [creditBalance, setCreditBalance] = useState<number | null>(null);
   const [account, setAccount] = useState<AccountResponse | null>(null);
-  const [goal, setGoal] = useState('');
+  const [goal, setGoal] = useState(initialGoal ?? '');
   const [candidateEnabled,setCandidateEnabled]=useState(false);
   const [candidatePath,setCandidatePath]=useState('');
   const [candidateBaseSha,setCandidateBaseSha]=useState('');
@@ -810,6 +812,12 @@ export function InvictaStudioApp({
             }
             className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-base text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
           />
+          {initialGoal && goal === initialGoal && (
+            <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900" role="status">
+              Your simulation job came with you — it is loaded above. Press Run when you are ready
+              and it runs for real, in your workspace.
+            </p>
+          )}
           {jobKind === 'browser' && (
             <div className="mt-3">
               <label htmlFor="invicta-target-context" className="text-sm font-medium text-neutral-900">

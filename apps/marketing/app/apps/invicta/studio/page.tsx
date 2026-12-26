@@ -36,14 +36,25 @@ export const metadata: Metadata = {
  * gated screen inside InvictaStudioApp (plan / trial CTAs), never a
  * blank shell.
  */
-export default async function InvictaStudioPage() {
+export default async function InvictaStudioPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ trial_job?: string | string[]; source?: string | string[] }>;
+}) {
+  const carried = (await searchParams)?.trial_job;
+  const trialJob = (typeof carried === 'string' ? carried : '').slice(0, 600);
   const supabase = await createClient();
   const verifiedSession = await getVerifiedUser(supabase);
   if (verifiedSession.status === 'verification_unavailable') {
     throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
   }
   const user = verifiedSession.user;
-  if (!user) redirect('/login?redirect=/apps/invicta/studio&message=login-required');
+  if (!user) {
+    const back = trialJob
+      ? `/apps/invicta/studio?trial_job=${encodeURIComponent(trialJob)}&source=sim`
+      : '/apps/invicta/studio';
+    redirect(`/login?redirect=${encodeURIComponent(back)}&message=login-required`);
+  }
 
   const access = await getInvictaAccess(user.id, supabase);
   const subscription = access.isAdmin
@@ -52,6 +63,7 @@ export default async function InvictaStudioPage() {
 
   return (
     <InvictaHubApp
+      initialGoal={trialJob || undefined}
       userEmail={user.email ?? ''}
       access={{
         allowed: access.allowed,

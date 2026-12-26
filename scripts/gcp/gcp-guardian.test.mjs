@@ -42,7 +42,7 @@ test('warmth: unexpected warm QA clone is an enforceable violation', () => {
 
 test('registry policies: desired set matches itself and detects drift', () => {
   assert.equal(policiesMatch(desiredPolicies(), desiredPolicies()), true);
-  const drifted = {...desiredPolicies(), 'keep-recent': {action: 'KEEP', mostRecentVersions: {count: 3}}};
+  const drifted = {...desiredPolicies(), 'keep-recent': {action: 'KEEP', mostRecentVersions: {keepCount: 3}}};
   assert.equal(policiesMatch(drifted, desiredPolicies()), false);
 });
 

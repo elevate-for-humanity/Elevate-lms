@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
 
-import { Component, type CSSProperties, type ErrorInfo, type MouseEvent, type ReactNode } from 'react';
+import { Component, Fragment, type CSSProperties, type ErrorInfo, type MouseEvent, type ReactNode } from 'react';
 import './legacy83-premium.css';
 import './website-designs.css';
 import './website-premium.css';
@@ -14,6 +14,9 @@ import { TenantSiteFooter } from './TenantSiteFooter';
 import { TenantGroupedLinks } from './TenantGroupedLinks';
 import { resolveSiteLinkGroups } from '@/lib/tenant/site-navigation';
 import { TenantIntroduction } from '@/components/tenant/TenantIntroduction';
+import { useReadOnlyTenantPreview, useTenantRequestHeaders } from '@/components/tenant/TenantPreviewContext';
+import { tenantSectionNarration } from '@/components/tenant/tenant-scroll-narration';
+import { applyPaulMarketingRequirements, PaulSponsorBanner, PaulSponsoredTraining, ELEVATE_TRAINING_APPLY } from '@/components/tenant/PaulSponsoredTraining';
 import { TenantPhoenixHero } from '@/components/tenant/TenantPhoenixHero';
 import { TenantChoiceSection } from '@/components/tenant/TenantChoiceSection';
 import { TenantParis } from '@/components/tenant/TenantParis';
@@ -134,9 +137,10 @@ class TenantSectionBoundary extends Component<
   }
 }
 
-function Section({ section, primary, secondary, basePath, websiteId, businessName, isPageHeading = false }: { section: TenantSiteSection; primary: string; secondary: string; basePath: string; websiteId: string; businessName: string; isPageHeading?: boolean }) {
+function Section({ section, primary, secondary, basePath, websiteId, businessName, isPageHeading = false, scrollNarration = false }: { section: TenantSiteSection; primary: string; secondary: string; basePath: string; websiteId: string; businessName: string; isPageHeading?: boolean; scrollNarration?: boolean }) {
   if (section.visible === false) return null;
   const c = section.content || {};
+  const narration = tenantSectionNarration(section, scrollNarration);
   const align = text(section.settings?.align) || 'left';
   const centered = align === 'center';
   const variant = text(section.settings?.variant);
@@ -172,19 +176,19 @@ function Section({ section, primary, secondary, basePath, websiteId, businessNam
     // Opt-in WebGL hero treatment: the phoenix mark, cut from the site's own
     // artwork, animated in 3D. Static logo remains the fallback.
     const phoenix3d = section.settings?.heroTreatment === 'phoenix-3d';
-    const introduction = text(c.narration).trim() ? <TenantIntroduction narration={text(c.narration)} audioUrl={text(c.audioUrl)} musicUrl={text(c.musicUrl)} narrator={text(c.narrator) || 'warm'} /> : null;
+    const introduction = text(c.narration).trim() ? <TenantIntroduction narration={text(c.narration)} audioUrl={text(c.audioUrl)} musicUrl={text(c.musicUrl)} narrator={text(c.narrator) || 'warm'} scrollGuided={scrollNarration} /> : null;
     const introductionAbove = section.settings?.introductionPlacement === 'before-hero';
     return (
       <>
         {introductionAbove && introduction ? (
-          <section className="tenant-introduction-band" aria-label={text(c.introductionTitle) || 'Listen to this page'} style={{ color: primary }}>
+          <section {...narration} className="tenant-introduction-band" aria-label={text(c.introductionTitle) || 'Listen to this page'} style={{ color: primary }}>
             <div>
               <p className="tenant-introduction-title">{text(c.introductionTitle) || 'Listen to this page'}</p>
               {introduction}
             </div>
           </section>
         ) : null}
-      <section className="tenant-hero border-b border-black/5" data-has-backdrop={Boolean(backdropImage)} style={backdropImage ? { position: 'relative', isolation: 'isolate', overflow: 'hidden' } : undefined} data-has-image={Boolean(image)} data-image-frame={imageFrame} data-mobile-order={mobileOrder} data-variant={variant} data-layout={text(section.settings?.layout) || 'split'}>
+      <section {...(introductionAbove && introduction ? {} : narration)} className="tenant-hero border-b border-black/5" data-has-backdrop={Boolean(backdropImage)} style={backdropImage ? { position: 'relative', isolation: 'isolate', overflow: 'hidden' } : undefined} data-has-image={Boolean(image)} data-image-frame={imageFrame} data-mobile-order={mobileOrder} data-variant={variant} data-layout={text(section.settings?.layout) || 'split'}>
         {backdropImage ? <img className="tenant-hero-backdrop" src={backdropImage} alt="" aria-hidden="true" draggable={false} style={{ position: 'absolute', top: 0, bottom: 0, ...(backdropPosition === 'left' ? { left: 0 } : { right: 0 }), width: backdropPosition === 'full' ? '100%' : '65%', height: '100%', objectFit: 'cover', opacity: backdropOpacity, pointerEvents: 'none', zIndex: 0 }} /> : null}
         <div style={backdropImage ? { position: 'relative', zIndex: 1 } : undefined} className={`mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 sm:px-6 lg:py-28 ${image ? 'lg:grid-cols-2' : ''}`}>
           <div className={centered || !image ? 'text-center' : ''}>
@@ -206,11 +210,11 @@ function Section({ section, primary, secondary, basePath, websiteId, businessNam
   // Both the generator and saved projects use this composition; it is not tied
   // to one customer's template or a parallel standalone application.
   if (section.type === 'cta' && section.settings?.layout === 'choices') {
-    return <TenantChoiceSection content={c} primary={primary} basePath={basePath} />;
+    return <TenantChoiceSection content={c} primary={primary} basePath={basePath} narration={narration} />;
   }
   if ((section.type === 'rich_text' || section.type === 'cta') && section.settings?.layout === 'split' && text(c.image)) {
     const imageFirst = section.settings?.imagePosition === 'left';
-    return <section data-section-id={section.id} data-image-position={imageFirst ? 'left' : 'right'} className="tenant-editorial-split mx-auto grid max-w-7xl items-center gap-10 px-5 py-14 sm:px-6 lg:grid-cols-2">
+    return <section {...narration} data-section-id={section.id} data-image-position={imageFirst ? 'left' : 'right'} className="tenant-editorial-split mx-auto grid max-w-7xl items-center gap-10 px-5 py-14 sm:px-6 lg:grid-cols-2">
       <div className="tenant-editorial-copy min-w-0">
         {text(c.eyebrow) ? <p className="text-xs font-bold uppercase tracking-[.2em]" style={{ color: secondary }}>{text(c.eyebrow)}</p> : null}
         <h2 className="mt-4 text-3xl font-black sm:text-4xl">{text(c.title)}</h2>
@@ -227,13 +231,13 @@ function Section({ section, primary, secondary, basePath, websiteId, businessNam
   }
 
   if (section.type === 'rich_text') {
-    return <section data-section-id={section.id} className="mx-auto max-w-4xl px-5 py-14 sm:px-6"><h2 className="text-3xl font-black">{text(c.title)}</h2><div className="mt-5 whitespace-pre-wrap text-base leading-8 text-slate-600">{text(c.text)}</div>{text(c.email) ? <p className="mt-4 font-bold"><a href={`mailto:${text(c.email)}`} style={{ color: primary }}>{text(c.email)}</a></p> : null}{text(c.phone) ? <p className="mt-2 font-bold"><a href={`tel:${text(c.phone)}`} style={{ color: primary }}>{text(c.phone)}</a></p> : null}{text(c.buttonText) ? <div className="mt-7"><ActionLink href={text(c.buttonHref) || '/contact'} primary={primary} basePath={basePath}>{text(c.buttonText)}</ActionLink></div> : null}</section>;
+    return <section {...narration} data-section-id={section.id} className="mx-auto max-w-4xl px-5 py-14 sm:px-6"><h2 className="text-3xl font-black">{text(c.title)}</h2><div className="mt-5 whitespace-pre-wrap text-base leading-8 text-slate-600">{text(c.text)}</div>{text(c.email) ? <p className="mt-4 font-bold"><a href={`mailto:${text(c.email)}`} style={{ color: primary }}>{text(c.email)}</a></p> : null}{text(c.phone) ? <p className="mt-2 font-bold"><a href={`tel:${text(c.phone)}`} style={{ color: primary }}>{text(c.phone)}</a></p> : null}{text(c.buttonText) ? <div className="mt-7"><ActionLink href={text(c.buttonHref) || '/contact'} primary={primary} basePath={basePath}>{text(c.buttonText)}</ActionLink></div> : null}</section>;
   }
 
   if (section.type === 'features' || section.type === 'services' || section.type === 'pricing' || section.type === 'team') {
     const items = list(c.items);
     return (
-      <section className="tenant-cards mx-auto max-w-7xl px-5 py-14 sm:px-6" data-variant={variant} data-section-id={section.id}>
+      <section {...narration} className="tenant-cards mx-auto max-w-7xl px-5 py-14 sm:px-6" data-variant={variant} data-section-id={section.id}>
         <div className="tenant-section-intro">
         {text(c.eyebrow) ? <p className="text-sm font-black uppercase tracking-[0.18em]" style={{ color: secondary }}>{text(c.eyebrow)}</p> : null}
         {text(c.title) ? <h2 className="mt-2 text-3xl font-black">{text(c.title)}</h2> : null}
@@ -285,11 +289,11 @@ function Section({ section, primary, secondary, basePath, websiteId, businessNam
 
   if (section.type === 'faq') {
     const items = list(c.items);
-    return <section className="mx-auto max-w-4xl px-5 py-14 sm:px-6">{text(c.title) ? <h2 className="mb-6 text-3xl font-black">{text(c.title)}</h2> : null}<div className="space-y-3">{items.map((item, index) => <details key={`${text(item.question)}-${index}`} className="rounded-2xl border border-black/10 bg-white p-5"><summary className="cursor-pointer font-black">{text(item.question)}</summary><p className="mt-3 leading-7 text-slate-600">{text(item.answer)}</p></details>)}</div></section>;
+    return <section {...narration} className="mx-auto max-w-4xl px-5 py-14 sm:px-6">{text(c.title) ? <h2 className="mb-6 text-3xl font-black">{text(c.title)}</h2> : null}<div className="space-y-3">{items.map((item, index) => <details key={`${text(item.question)}-${index}`} className="rounded-2xl border border-black/10 bg-white p-5"><summary className="cursor-pointer font-black">{text(item.question)}</summary><p className="mt-3 leading-7 text-slate-600">{text(item.answer)}</p></details>)}</div></section>;
   }
 
   if (section.type === 'cta') {
-    return <section className={`tenant-cta mx-auto max-w-6xl px-5 py-14 sm:px-6 ${text(c.image) ? 'relative isolate overflow-hidden' : ''}`} data-variant={variant} data-has-background={Boolean(text(c.image))}>{text(c.image) ? <img className="tenant-cta-background absolute inset-0 -z-10 h-full w-full object-cover" src={text(c.image)} alt={text(c.imageAlt)} /> : null}<div className="rounded-[2rem] px-8 py-14 text-center text-white shadow-xl" style={{ backgroundColor: text(c.image) ? 'rgba(0,0,0,0.65)' : primary }}>{text(c.eyebrow) ? <p className="tenant-cta-eyebrow text-xs font-bold uppercase tracking-[.3em]">{text(c.eyebrow)}</p> : null}<h2 className="mt-4 text-3xl font-black">{text(c.title)}</h2>{text(c.text) ? <p className="mx-auto mt-4 max-w-2xl text-white/85">{text(c.text)}</p> : null}{text(c.buttonText) ? <div className="mt-7"><ActionLink href={text(c.buttonHref) || '/contact'} primary={secondary} basePath={basePath}>{text(c.buttonText)}</ActionLink></div> : null}</div></section>;
+    return <section {...narration} className={`tenant-cta mx-auto max-w-6xl px-5 py-14 sm:px-6 ${text(c.image) ? 'relative isolate overflow-hidden' : ''}`} data-variant={variant} data-has-background={Boolean(text(c.image))}>{text(c.image) ? <img className="tenant-cta-background absolute inset-0 -z-10 h-full w-full object-cover" src={text(c.image)} alt={text(c.imageAlt)} /> : null}<div className="rounded-[2rem] px-8 py-14 text-center text-white shadow-xl" style={{ backgroundColor: text(c.image) ? 'rgba(0,0,0,0.65)' : primary }}>{text(c.eyebrow) ? <p className="tenant-cta-eyebrow text-xs font-bold uppercase tracking-[.3em]">{text(c.eyebrow)}</p> : null}<h2 className="mt-4 text-3xl font-black">{text(c.title)}</h2>{text(c.text) ? <p className="mx-auto mt-4 max-w-2xl text-white/85">{text(c.text)}</p> : null}{text(c.buttonText) ? <div className="mt-7"><ActionLink href={text(c.buttonHref) || '/contact'} primary={secondary} basePath={basePath}>{text(c.buttonText)}</ActionLink></div> : null}</div></section>;
   }
 
   if (section.type === 'booking') {
@@ -304,7 +308,7 @@ function Section({ section, primary, secondary, basePath, websiteId, businessNam
   if (section.type === 'contact_form') {
     const fields = customFields(c.fields);
     return (
-      <section data-section-id={section.id} className="mx-auto max-w-4xl px-5 py-14 sm:px-6">
+      <section {...narration} data-section-id={section.id} className="mx-auto max-w-4xl px-5 py-14 sm:px-6">
         {fields.length
           ? <TenantCustomLeadForm accent={primary} title={text(c.title) || 'Send a message'} fields={fields} />
           : <><h2 className="mb-6 text-3xl font-black">{text(c.title) || 'Contact us'}</h2><TenantLeadForm accent={primary} /></>}
@@ -316,7 +320,12 @@ function Section({ section, primary, secondary, basePath, websiteId, businessNam
 }
 
 export function PublicTenantComposableSite({ site, pathname = '/', basePath = '', onNavigate }: { site: PublishedTenantSite; pathname?: string; basePath?: string; onNavigate?: (pathname: string) => void }) {
-  const config = ensureComposableSiteConfig(site.config);
+  const readOnly = useReadOnlyTenantPreview();
+  const previewHeaders = useTenantRequestHeaders();
+  const paulPublic = site.subdomain === 'paul' && !readOnly && !previewHeaders['X-Website-Preview-ID'] && !onNavigate;
+  const scrollNarration = paulPublic;
+  const savedConfig = ensureComposableSiteConfig(site.config);
+  const config = paulPublic ? applyPaulMarketingRequirements(savedConfig) : savedConfig;
   const path = normalizePageSlug(pathname);
   const page = config.pages?.find((candidate) => candidate.slug === path);
   if (!page) return <section role="status" className="p-8"><h1>Page not found</h1><p>This page is not available.</p><a href={hrefFor('/', basePath)}>Return to Home</a></section>;
@@ -342,7 +351,7 @@ export function PublicTenantComposableSite({ site, pathname = '/', basePath = ''
   // Keep the imported Curvature collection visual and shoppable without changing other tenants.
   if (site.subdomain === 'meri-gold-round') {
     return <div onClickCapture={onNavigate ? navigateDraft : undefined}><WellnessStorefront site={{ ...site, config }} pathname={path} basePath={basePath}>
-      {page.sections.map((section, index) => <TenantSectionBoundary key={`${site.id}:${page.slug}:${section.id}`} sectionId={section.id}><Section section={section} websiteId={site.id} businessName={site.siteName} isPageHeading={index === page.sections.findIndex(item => item.type === 'hero' && item.visible !== false)} primary={primary} secondary={secondary} basePath={basePath} /></TenantSectionBoundary>)}
+      {page.sections.map((section, index) => <TenantSectionBoundary key={`${site.id}:${page.slug}:${section.id}`} sectionId={section.id}><Section section={section} websiteId={site.id} businessName={site.siteName} scrollNarration={scrollNarration} isPageHeading={index === page.sections.findIndex(item => item.type === 'hero' && item.visible !== false)} primary={primary} secondary={secondary} basePath={basePath} /></TenantSectionBoundary>)}
     </WellnessStorefront>{site.parisEnabled ? <TenantParis key={site.id} business={site.siteName} accent={primary} basePath={basePath} /> : null}</div>;
   }
 
@@ -354,11 +363,12 @@ export function PublicTenantComposableSite({ site, pathname = '/', basePath = ''
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-5 px-4 py-4 sm:px-6">
           <a href={hrefFor('/', basePath)} className="flex min-w-0 items-center gap-3 transition-opacity hover:opacity-80">{config.branding.logoImage ? <img src={config.branding.logoImage} alt={`${config.branding.logoText} logo`} className="h-12 w-auto max-w-44 object-contain" /> : null}<span className="truncate text-lg font-black" style={{ color: primary }}>{config.branding.logoText || site.siteName}</span></a>
           <nav aria-label="Main navigation" className="order-last flex w-full flex-wrap items-center gap-5 text-sm font-bold md:order-none md:w-auto">{flatNavigation.filter((item) => item.slug !== '/contact').map((item) => <a key={item.id} href={hrefFor(item.slug, basePath)} className={item.slug === page.slug ? 'font-black' : 'text-slate-600 hover:text-slate-950'} style={item.slug === page.slug ? { color: primary } : undefined}>{item.navLabel || item.title}</a>)}<TenantGroupedLinks config={config} basePath={basePath} pathname={page.slug} /></nav>
-          <TenantBagButton />{navigation.some((item) => item.slug === '/contact') ? <a href={hrefFor('/contact', basePath)} className="rounded-full px-5 py-2.5 text-sm font-black text-white shadow-sm transition-transform hover:-translate-y-0.5" style={{ backgroundColor: primary }}>{text(config.meta?.headerCtaText) || 'Contact'}</a> : null}
+          <TenantBagButton />{navigation.some((item) => item.slug === '/contact') ? <a href={paulPublic ? ELEVATE_TRAINING_APPLY : hrefFor('/contact', basePath)} className="rounded-full px-5 py-2.5 text-sm font-black text-white shadow-sm transition-transform hover:-translate-y-0.5" style={{ backgroundColor: primary }}>{paulPublic ? 'Apply for Training' : text(config.meta?.headerCtaText) || 'Contact'}</a> : null}
         </div>
       </header>
+      {paulPublic ? <PaulSponsorBanner /> : null}
       {isLegacy83 || design ? <div className={`tenant-mobile-menu ${isLegacy83 ? 'legacy83-mobile-menu' : ''}`}><details key={page.slug}><summary>{config.meta?.designQuality === 'premium' && !isLegacy83 ? 'Explore the website' : 'Menu'} <span aria-hidden="true">☰</span></summary><nav aria-label="Mobile navigation"><TenantGroupedLinks config={config} basePath={basePath} pathname={page.slug} mobile />{flatNavigation.map((item) => <a key={item.id} href={hrefFor(item.slug, basePath)} aria-current={item.slug === page.slug ? 'page' : undefined}>{item.navLabel || item.title}</a>)}</nav></details></div> : null}
-      <main>{page.sections.map((section, index) => <TenantSectionBoundary key={`${site.id}:${page.slug}:${section.id}`} sectionId={section.id}><Section section={section} websiteId={site.id} businessName={site.siteName} isPageHeading={index === page.sections.findIndex((item) => item.type === 'hero' && item.visible !== false)} primary={primary} secondary={secondary} basePath={basePath} /></TenantSectionBoundary>)}</main>
+      <main>{page.sections.map((section, index) => { const opening = index === page.sections.findIndex((item) => item.type === 'hero' && item.visible !== false); return <Fragment key={`${site.id}:${page.slug}:${section.id}`}><TenantSectionBoundary sectionId={section.id}><Section section={section} websiteId={site.id} businessName={site.siteName} scrollNarration={scrollNarration} isPageHeading={opening} primary={primary} secondary={secondary} basePath={basePath} /></TenantSectionBoundary>{paulPublic && opening && (page.slug === '/' || page.slug === '/recruiting') ? <PaulSponsoredTraining narrate={scrollNarration} /> : null}</Fragment>; })}</main>
       {site.parisEnabled ? <TenantParis key={site.id} business={site.siteName} accent={primary} basePath={basePath} /> : null}
       <TenantSiteFooter config={config} siteName={site.siteName} navigation={navigation} basePath={basePath} pathname={page.slug} />
     </div></TenantCommerce>

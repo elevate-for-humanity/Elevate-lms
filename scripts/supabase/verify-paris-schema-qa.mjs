@@ -1,3 +1,4 @@
+import { verifyAuthFiniteBanQa } from './verify-auth-finite-ban-qa.mjs';
 import { recoveryColumnTypes, missingRecoveryColumns, reviewedMigrations } from './reviewed-stabilization-migrations.mjs';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
@@ -139,3 +140,4 @@ if (snapshot() !== clean) throw Error('AUTH_QA_EXACT_FIELDS_OR_RELATED_RECORDS_C
 query(fixtureSql);
 if (snapshot() !== clean) throw Error('AUTH_QA_REPLAY_NOT_IDEMPOTENT');
 console.log('AUTH_NULL_TOKEN_REPAIR_NATIVE_QA_VERIFIED');
+await verifyAuthFiniteBanQa({query,reviewedMigrations});

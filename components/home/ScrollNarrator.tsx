@@ -18,7 +18,7 @@ const NARRATION_PREFERENCE_KEY = 'elevate:scroll-narration';
 const LEGACY_NARRATION_PREFERENCE_KEY = 'elevate:scroll-narration:v2';
 const SECTION_PAUSE_MS = 1000;
 const SCROLL_SETTLE_MS = 220;
-const NARRATION_GESTURE_NOTICE = 'Tap the speaker to start page narration.';
+const NARRATION_GESTURE_NOTICE = 'Touch or click the page to start narration.';
 
 function narrationFor(section: HTMLElement) {
   return section.dataset.narration?.replace(/\s+/g, ' ').trim().slice(0, 2400) ?? '';
@@ -26,6 +26,10 @@ function narrationFor(section: HTMLElement) {
 
 function narrationSourceFor(section: HTMLElement) {
   return section.dataset.narrationSrc?.trim() || undefined;
+}
+
+function narrationVoiceFor(section: HTMLElement) {
+  return section.dataset.narrationVoice === 'warm' ? 'warm' : 'coral';
 }
 
 function narrationRateFor(section: HTMLElement) {
@@ -127,7 +131,7 @@ export function ScrollNarrator() {
     const text = narrationFor(section);
     if (!text) return false;
     const source = narrationSourceFor(section);
-    const key = JSON.stringify([text, source || '']);
+    const key = JSON.stringify([text, source || '', narrationVoiceFor(section)]);
     if (!replay && (narratedRef.current.has(key) || pendingRef.current === key)) return true;
     if (!replay && (
       lastNarrationRef.current?.section === section &&
@@ -145,7 +149,7 @@ export function ScrollNarrator() {
     let playbackBlocked = false;
     const playback = play(text, {
       src: source,
-      voice: 'coral',
+      voice: narrationVoiceFor(section),
       style: narrationStyleFor(section),
       rate: narrationRateFor(section),
       allowBrowserFallback: true,
@@ -299,7 +303,7 @@ export function ScrollNarrator() {
       if (text && src && (!navigator.userActivation || navigator.userActivation.hasBeenActive))
         void prepare(text, {
           src,
-          voice: 'coral',
+          voice: narrationVoiceFor(section),
           style: narrationStyleFor(section),
           rate: narrationRateFor(section),
           allowBrowserFallback: true,

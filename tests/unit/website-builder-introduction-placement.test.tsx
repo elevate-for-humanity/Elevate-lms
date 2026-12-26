@@ -71,3 +71,54 @@ describe('shared introduction placement', () => {
     expect(within(band).getByText('Customer approved introduction')).toBeTruthy();
   });
 });
+
+describe("Paul's sponsored public scroll guide", () => {
+  function paul() {
+    const base = { ...site(undefined, 'Paul approved opening', false), subdomain:'paul' };
+    base.config.pages![0].sections.push(
+      { id:'detail', type:'rich_text', content:{title:'Learn from Paul',text:'Explore your next opportunity.'} },
+      { id:'services_programs', type:'services', content:{title:'Training',text:'Old funding text',items:[
+        {title:'Bookkeeping & QuickBooks',href:'/recruiting',description:'Old funding label'},
+        {title:'CDL Training',href:'/recruiting'},
+        {title:'Business Management',href:'/recruiting'},
+        {title:'Business Start-Up',href:'/recruiting'},
+        {title:'Certified Nursing Assistant (CNA)',href:'/recruiting'},
+      ]}},
+      {id:'choice',type:'cta',settings:{layout:'choices'},content:{title:'Choose your path',items:[{label:'Prospective students',description:'Start training',buttonText:'Apply for Training',href:'/recruiting'}]}},
+    );
+    return base;
+  }
+  it('marks real visible sections for the existing page narrator, preserves markup, and directs training to Elevate with no CNA', () => {
+    const original = paul();
+    const snapshot = JSON.stringify(original);
+    const {container}=render(<PublicTenantComposableSite site={original} />);
+    expect(container.querySelector('.tenant-hero')).toHaveAttribute('data-narration','Paul approved opening');
+    expect(container.querySelector('[data-section-id="detail"]')).toHaveAttribute('data-narration','Learn from Paul. Explore your next opportunity.');
+    expect(container.querySelector('[data-section-id="services_programs"]')).toHaveAttribute('data-scroll-narration');
+    expect(container.querySelector('.tenant-choice-section')).toHaveAttribute('data-scroll-narration');
+    expect(screen.getByText('Optional introduction transcript')).toBeTruthy();
+    expect(screen.getByText('Sponsored by Elevate for Humanity')).toBeTruthy();
+    expect(screen.getByAltText('Elevate for Humanity logo')).toHaveAttribute('src','https://www.elevateforhumanity.org/images/logo.png');
+    const section=container.querySelector('[data-section-id="services_programs"]')!;
+    expect(within(section as HTMLElement).queryByText(/Certified Nursing Assistant/)).toBeNull();
+    expect(within(section as HTMLElement).getAllByText('Business & Entrepreneurship')).toHaveLength(1);
+    const hrefs=[...section.querySelectorAll('a')].map(a=>a.getAttribute('href'));
+    expect(hrefs).toContain('https://www.elevateforhumanity.org/programs/bookkeeping');
+    expect(hrefs).toContain('https://www.elevateforhumanity.org/programs/cdl-training');
+    expect(hrefs).toContain('https://www.elevateforhumanity.org/programs/business-administration');
+    expect(hrefs).not.toContain('/recruiting');
+    const featured=screen.getByRole('region',{name:'Start your training with Elevate for Humanity'});
+    const book=within(featured).getByText('Bookkeeping & QuickBooks').closest('article')!;
+    expect(within(book).queryByText('Start application')).toBeNull();
+    expect(within(featured).getAllByText('Start application')).toHaveLength(3);
+    expect(screen.getAllByRole('link',{name:'Apply for Training'}).some(link=>link.getAttribute('href')==='https://www.elevateforhumanity.org/apply')).toBeTruthy();
+    expect(JSON.stringify(original)).toBe(snapshot);
+  });
+  it('does not mark other tenants or Paul’s private drafts for automatic speech', () => {
+    const {container,rerender}=render(<PublicTenantComposableSite site={site(undefined,'Different site',false)}/>);
+    expect(container.querySelector('[data-scroll-narration]')).toBeNull();
+    rerender(<TenantPreviewProvider websiteId="private-preview" readOnly><PublicTenantComposableSite site={paul()}/></TenantPreviewProvider>);
+    expect(container.querySelector('[data-scroll-narration]')).toBeNull();
+    expect(screen.queryByText('Sponsored by Elevate for Humanity')).toBeNull();
+  });
+});

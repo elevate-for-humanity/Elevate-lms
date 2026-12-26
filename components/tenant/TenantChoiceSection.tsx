@@ -3,14 +3,15 @@
 import { useId, useState } from 'react';
 import { TenantTrackedLink } from './TenantSiteClientOps';
 import { tenantSiteHref } from '@/lib/tenant/site-links';
+import type { TenantNarrationAttributes } from './tenant-scroll-narration';
 
 type Content = Record<string, unknown>;
 const text = (value: unknown) => typeof value === 'string' ? value : '';
 
 // A choice changes local explanatory content. Only an explicit link navigates;
 // it uses the same tracking and read-only boundary as other tenant actions.
-export function TenantChoiceSection({ content, primary, basePath = '' }: {
-  content: Content; primary: string; basePath?: string;
+export function TenantChoiceSection({ content, primary, basePath = '', narration = {} }: {
+  content: Content; primary: string; basePath?: string; narration?: TenantNarrationAttributes;
 }) {
   const id = useId();
   const [selection, setSelection] = useState(0);
@@ -25,7 +26,7 @@ export function TenantChoiceSection({ content, primary, basePath = '' }: {
     return <TenantTrackedLink href={tenantSiteHref(value, basePath)} eventName="cta_click" external={/^https?:\/\//i.test(value)} className={className}>{text(label)}</TenantTrackedLink>;
   }
 
-  return <section className="tenant-choice-section px-5 py-16 sm:px-6" aria-labelledby={`${id}-title`}>
+  return <section {...narration} className="tenant-choice-section px-5 py-16 sm:px-6" aria-labelledby={`${id}-title`}>
     <div className="mx-auto max-w-7xl">
       {text(content.eyebrow) ? <p className="text-sm font-bold uppercase tracking-[.2em]">{text(content.eyebrow)}</p> : null}
       <h2 id={`${id}-title`} className="mt-4 max-w-4xl text-3xl font-black sm:text-5xl">{text(content.title)}</h2>

@@ -6,7 +6,7 @@ on:
       scope:
         description: 'Full history audit or checksum-pinned reviewed release migrations'
         type: choice
-        options: [audit-all, reviewed-2912, repair-write-contract-060000]
+        options: [audit-all, reviewed-2912, repair-write-contract-060000, retire-exact-qa-auth-20261226]
         default: audit-all
       apply:
         description: 'Apply only the reviewed exact-source migration set'
@@ -14,7 +14,7 @@ on:
         type: boolean
         default: false
       confirm:
-        description: 'Type APPLY_PRODUCTION for release, or APPLY_20261218060000 for the write-contract repair'
+        description: 'Type APPLY_PRODUCTION for release, APPLY_20261218060000 for write-contract repair, or RETIRE_EXACT_QA_AUTH_20261226 for exact QA retirement'
         required: false
         default: ''
         type: string
@@ -123,10 +123,12 @@ jobs:
           PGDATABASE: paris_schema_qa
           PGPASSWORD: disposable-paris-ci
         run: node scripts/supabase/verify-paris-schema-qa.mjs
+      - name: Rehearse exact QA Auth retirement with synthetic receipts
+        run: node --test scripts/qa/retire-exact-orphan-auth.test.mjs
 
   supabase-migrations:
     needs: [verify-trusted-source, paris-schema-qa]
-    if: github.repository == 'elevate-for-humanity/Elevate-lms' && github.ref == 'refs/heads/main' && inputs.scope != 'repair-write-contract-060000'
+    if: github.repository == 'elevate-for-humanity/Elevate-lms' && github.ref == 'refs/heads/main' && inputs.scope != 'repair-write-contract-060000' && inputs.scope != 'retire-exact-qa-auth-20261226'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
@@ -278,3 +280,53 @@ jobs:
           GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
         run: node scripts/supabase/apply-write-contract-repair.mjs
 
+  retire-exact-qa-auth:
+    needs: [verify-trusted-source, paris-schema-qa]
+    if: github.event_name == 'workflow_dispatch' && github.workflow_ref == 'elevate-for-humanity/Elevate-lms/.github/workflows/supabase-migrations.yml@refs/heads/main' && inputs.scope == 'retire-exact-qa-auth-20261226' && inputs.expected_sha != '' && inputs.confirm == 'RETIRE_EXACT_QA_AUTH_20261226'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify-trusted-source.outputs.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.28.2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: node --test scripts/qa/retire-exact-orphan-auth.test.mjs
+      - name: Install locked SDK dependency without lifecycle scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts --strict-peer-dependencies=false --filter efh-autopilot
+      - run: node --test scripts/qa/retire-exact-orphan-auth-sdk.test.mjs
+      - name: Verify exact owner-approved orphan scope, ban receipt and preserved historical links
+        id: auth_dry_run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_MIGRATION_SHA: ${{ needs.verify-trusted-source.outputs.sha }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SUPABASE_URL: https://cuxzzpsyufcewtmicszk.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          MIGRATION_SCOPE: ${{ inputs.scope }}
+          MIGRATION_CONFIRM: ${{ inputs.confirm }}
+          APPLY_REVIEWED_MIGRATIONS: ${{ inputs.apply }}
+          GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
+        run: node scripts/qa/retire-exact-orphan-auth.mjs dry-run
+      - name: Soft-retire only the five exact QA identities and verify tombstones
+        if: ${{ success() && steps.auth_dry_run.outcome == 'success' && inputs.apply == true && vars.GOOGLE_RELEASE_HOLD == 'false' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_MIGRATION_SHA: ${{ needs.verify-trusted-source.outputs.sha }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SUPABASE_URL: https://cuxzzpsyufcewtmicszk.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          MIGRATION_SCOPE: ${{ inputs.scope }}
+          MIGRATION_CONFIRM: ${{ inputs.confirm }}
+          APPLY_REVIEWED_MIGRATIONS: ${{ inputs.apply }}
+          GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
+        run: node scripts/qa/retire-exact-orphan-auth.mjs apply

@@ -14,8 +14,8 @@ export function introductionMediaUrl(value?: string) {
   } catch { return undefined; }
 }
 
-export function TenantRecordedIntroduction({ narration, audioUrl, musicUrl }: {
-  narration: string; audioUrl: string; musicUrl?: string;
+export function TenantRecordedIntroduction({ narration, audioUrl, musicUrl, scrollGuided = false }: {
+  narration: string; audioUrl: string; musicUrl?: string; scrollGuided?: boolean;
 }) {
   const readOnly = useReadOnlyTenantPreview();
   const voice = useRef<HTMLAudioElement>(null);
@@ -82,7 +82,7 @@ export function TenantRecordedIntroduction({ narration, audioUrl, musicUrl }: {
       }
     }}>Background music {musicEnabled ? 'on' : 'off'}</button> : null}
     </div>
-    <details><summary>Read the introduction</summary><p>{narration}</p></details>
+    <details><summary>{scrollGuided ? 'Optional introduction transcript' : 'Read the introduction'}</summary><p>{narration}</p></details>
     <p role="status" className={status === 'error' ? '' : 'sr-only'}>{status === 'error' ? 'The spoken introduction is temporarily unavailable. You can read it above.' : status === 'playing' ? 'Introduction playing.' : status}</p>
   </div>;
 }

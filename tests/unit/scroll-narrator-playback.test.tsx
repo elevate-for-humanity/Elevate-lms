@@ -138,7 +138,7 @@ describe('automatic page narration', () => {
       await advance(1400);
       expect(voice.play).not.toHaveBeenCalled();
       expect(voice.prepare).not.toHaveBeenCalled();
-      expect(screen.getByRole('status')).toHaveTextContent('Tap the speaker');
+      expect(screen.getByRole('status')).toHaveTextContent('Touch or click the page');
       activation.hasBeenActive = true;
       await act(async () => { fireEvent.pointerDown(document.body); });
       expect(voice.play).toHaveBeenCalledTimes(1);
@@ -208,7 +208,7 @@ describe('automatic page narration', () => {
       return false;
     }).mockResolvedValue(true);
     setup(); await advance(1400);
-    expect(screen.getByRole('status')).toHaveTextContent('Tap the speaker');
+    expect(screen.getByRole('status')).toHaveTextContent('Touch or click the page');
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss narration notice' }));
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Play narration for this section' })).toBeVisible();

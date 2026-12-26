@@ -61,6 +61,39 @@ test('a cancelled newest release for the tip re-fires once, inside the cooldown 
   assert.equal(actions.filter((a) => a.type === 'refire-release').length, 1);
 });
 
+test('FROZEN_LOCK_OWNER: a never-terminal lock owner with a cancelled job is cancelled, freed and re-fired', () => {
+  const corpse = run({
+    id: 52008802951, status: 'queued', conclusion: null,
+    created_at: ago(180), updated_at: ago(120),
+  });
+  const jobs = new Map([[52008802951, [
+    { name: 'marketing / Deploy and verify Marketing on Google', status: 'completed', conclusion: 'cancelled', started_at: ago(150) },
+    { name: 'release-lock-release', status: 'queued', conclusion: null, started_at: null },
+  ]]]);
+  const actions = decide(world({
+    lock: { sha: 'b'.repeat(40), runId: 52008802951, runAttempt: 1 },
+    lockOwnerRun: corpse,
+    releases: [corpse],
+    jobsByRun: jobs,
+  }));
+  assert.deepEqual(actions.map((a) => a.type), ['cancel-run', 'free-stale-lock', 'refire-release']);
+  assert.ok(actions.every((a) => a.reason === 'FROZEN_LOCK_OWNER'));
+});
+
+test('a young in-progress lock owner with a queued job is left alone', () => {
+  const live = run({ id: 42, status: 'in_progress', conclusion: null, created_at: ago(20) });
+  const jobs = new Map([[42, [
+    { name: 'release-lock-release', status: 'queued', conclusion: null, started_at: null },
+  ]]]);
+  const actions = decide(world({
+    lock: { sha: TIP, runId: 42, runAttempt: 1 },
+    lockOwnerRun: live,
+    releases: [live],
+    jobsByRun: jobs,
+  }));
+  assert.deepEqual(actions, []);
+});
+
 test('a healthy in-progress release draws no action', () => {
   const live = run({ id: 6, status: 'in_progress', conclusion: null, created_at: ago(10) });
   const jobs = new Map([[6, [

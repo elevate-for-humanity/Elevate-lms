@@ -617,6 +617,7 @@ export const reviewedMigrations = Object.freeze([
   ...parisInProcessRunsMigrations,
   invictaCandidateReceiptUpgrade,
   Object.freeze({version:'20261226151000',name:'paris_atomic_core_dispatch',sha256:'d5974cb5328f2e85efc6e743bf655708dd5a54e7bbb0f2b293ce2b51e7502b77'}),
+  Object.freeze({version:'20261226170000',name:'paris_priority_redrive_guard',sha256:'da8d070a75fe68653be589075e2bc488e3cd597d59bb0925ea7cdca561338e2f'}),
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -1292,7 +1293,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
         and tgname='paris_execution_guard' and tgenabled in ('O','A') and tgtype=23
         and tgfoid=to_regprocedure('public.guard_paris_execution()'))
       and (select count(*)=3 from (values
-        ('public.guard_paris_execution()', '${coreDispatchInstalled?'85a4127f16da4949f9c79c1144e6d23f98086777b95811085c86645d4c9e7243':'d4d9186e6e229cf1ca5ea4c4274b2ad2c35221b193a7a777134c0838c7621e34'}'),
+        ('public.guard_paris_execution()', '${coreDispatchInstalled?'261b576db1197814f46a5d03407af15fbd59364afea66cf3488f2b13bdb60edc':'d4d9186e6e229cf1ca5ea4c4274b2ad2c35221b193a7a777134c0838c7621e34'}'),
         ('public.claim_exact_paris_merge_owner_v3(uuid,bigint,bigint,text,bigint,integer,text)', '892628164a34cd6e4a0a82f975af7b0653402786ffd99ecf08223fd2eae800c3'),
         ('public.record_exact_paris_merge_receipt_v3(uuid,bigint,bigint,text,bigint,integer,text,jsonb)', '51318e6e8e378e448e9d197b6a028f8f9882498d2244ec5f01393dea554de341')
       ) as expected(signature,digest) join pg_proc p on p.oid=to_regprocedure(signature)

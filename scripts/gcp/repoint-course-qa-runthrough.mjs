@@ -288,14 +288,29 @@ export async function repointCourseQaRunthrough({run = google, inventory = inven
         run(['run', entry.consumer.kind === 'job' ? 'jobs' : 'services', 'update', entry.consumer.name,
           '--region=' + entry.consumer.region, '--project=' + PROJECT,
           '--update-env-vars=' + VAR + '=' + entry.priorValue, '--quiet']);
-        const restored = readResource(entry.consumer);
         const expected = withEnvValue(entry.consumer.kind, entry.priorResource, VAR, entry.priorValue);
-        const restoredSlice = entry.consumer.kind === 'job' ? restored.spec : restored.spec?.template;
         const expectedSlice = entry.consumer.kind === 'job' ? expected.spec : expected.spec?.template;
-        if (!isDeepStrictEqual(restoredSlice, expectedSlice)) ok = false;
+        let matched = false;
+        for (let attempt = 0; attempt < 7 && !matched; attempt += 1) {
+          const restored = readResource(entry.consumer);
+          const restoredSlice = entry.consumer.kind === 'job' ? restored.spec : restored.spec?.template;
+          matched = isDeepStrictEqual(restoredSlice, expectedSlice);
+          if (!matched && attempt < 6) await new Promise(resolve => setTimeout(resolve, 5000));
+        }
+        if (!matched) ok = false;
       } catch { ok = false; }
     }
     return ok;
+  };
+  const specSlice = (kind, resource) => kind === 'job' ? resource.spec : resource.spec?.template;
+  const readBackMatches = async (consumer, expectedResource) => {
+    const expectedSlice = specSlice(consumer.kind, expectedResource);
+    for (let attempt = 0; attempt < 7; attempt += 1) {
+      const after = readResource(consumer);
+      if (isDeepStrictEqual(specSlice(consumer.kind, after), expectedSlice)) return true;
+      if (attempt < 6) await new Promise(resolve => setTimeout(resolve, 5000));
+    }
+    return false;
   };
   try {
     for (const consumer of targets) {
@@ -305,14 +320,13 @@ export async function repointCourseQaRunthrough({run = google, inventory = inven
       run(['run', consumer.kind === 'job' ? 'jobs' : 'services', 'update', consumer.name,
         '--region=' + consumer.region, '--project=' + PROJECT,
         '--update-env-vars=' + VAR + '=' + plan.newEndpoint, '--quiet']);
-      const after = readResource(consumer);
       const expected = withEnvValue(consumer.kind, priorResource, VAR, plan.newEndpoint);
-      const afterSlice = consumer.kind === 'job' ? after.spec : after.spec?.template;
-      const expectedSlice = consumer.kind === 'job' ? expected.spec : expected.spec?.template;
-      if (!isDeepStrictEqual(afterSlice, expectedSlice)) throw Error('REPOINT_READBACK_FAILED:' + consumer.name);
+      if (!await readBackMatches(consumer, expected)) throw Error('REPOINT_READBACK_FAILED:' + consumer.name);
       changed.push({consumer, priorValue: consumer.value, priorResource});
+      console.error(JSON.stringify({phase: 'consumer-repointed', consumer: consumer.name, region: consumer.region}));
     }
   } catch (error) {
+    console.error(JSON.stringify({phase: 'repoint-failed', error: String(error.message || '').slice(0, 300), code: typeof error.code === 'string' ? error.code : null, stderrTail: typeof error.stderrTail === 'string' ? error.stderrTail : null}));
     const restored = await rollbackChanged();
     throw Error(restored ? 'REPOINT_CHANGE_ROLLED_BACK' : 'REPOINT_ROLLBACK_UNVERIFIED');
   }

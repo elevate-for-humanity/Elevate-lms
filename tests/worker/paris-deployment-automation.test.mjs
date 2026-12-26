@@ -3,11 +3,8 @@ import {assertCommittedWriteReadback} from '../../lib/devstudio/paris-action-loo
 import {githubApiFetch as realGithubApiFetch} from '../../lib/devstudio/github-api-transport.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
-import { spawnSync } from 'node:child_process';
 import { infrastructureRepairPath, openInfrastructureRepair, infrastructureMergeEvidence, STORE_REPAIR_DEPLOYMENT, assertDeploymentInvariants } from '../../lib/devstudio/infrastructure-repair.mjs';
 import { REPAIR_DEPLOYMENTS, repairDeploymentState, nextRepairDeployment } from '../../lib/ai/runtime/code-repair-policy.mjs';
 import {REPAIR_INFERENCE_TIMEOUT_MS,REPAIR_MODEL_PROBE_TIMEOUT_MS} from '../../lib/devstudio/repair-inference-budget.mjs';
@@ -16,28 +13,18 @@ const engineer = readFileSync(new URL('../../lib/devstudio/paris-code-engineer.t
 const compiled = `const REPAIR_INFERENCE_TIMEOUT_MS=${REPAIR_INFERENCE_TIMEOUT_MS}; const REPAIR_MODEL_PROBE_TIMEOUT_MS=${REPAIR_MODEL_PROBE_TIMEOUT_MS};\n` + stripTypeScriptTypes(engineer).replace(/^import[\s\S]*?;\n/gm, '').replaceAll('export ', '');
 const blockedPath = new Function('AsyncLocalStorage', compiled + '\nreturn blockedPath;')(AsyncLocalStorage);
 const workflow = readFileSync(new URL('../../.github/workflows/paris-code-repair.yml', import.meta.url), 'utf8');
-const validationStep = workflow.split('      - name: Require an application patch and a new regression test')[1];
-const validationProgram = validationStep?.match(/python3 - <<'PY'\n([\s\S]*?)\n          PY/);
-assert.ok(validationProgram, 'Protected validation step must run its Python 3 source on the JIT runner');
-const validator = validationProgram[1].split('\n').map(line => line.slice(10)).join('\n');
-
-function validatePath(path) {
-  const directory = mkdtempSync(join(tmpdir(), 'paris-deployment-test-'));
-  const changes = `M\t${path}\nA\ttests/worker/deployment-regression.test.mjs\n`;
-  try {
-    const prefix = `import subprocess\nsubprocess.check_output=lambda *a,**k:${JSON.stringify(changes)}\n`;
-    return spawnSync('python3', ['-c', prefix + validator.replace("'/tmp/paris-tests.json'", JSON.stringify(join(directory, 'tests.json')))], {
-      encoding: 'utf8', env: { ...process.env, BASE_SHA: 'a'.repeat(40), PATCH_SHA: 'b'.repeat(40) },
-    });
-  } finally { rmSync(directory, { recursive: true }); }
-}
+// PARIS now executes repairs in-process. The old candidate-patch validation
+// step no longer exists; assert the current monitor contract instead. Write
+// authorization remains covered by blockedPath and the writeFile tests below.
+assert.match(workflow, /python3 - <<'PYCODE'\s/);
+assert.match(workflow, /phase':'auth-diagnostic/);
+assert.match(workflow, /phase':'tick/);
+assert.doesNotMatch(workflow, /Require an application patch and a new regression test/);
 
 test('deployment corrections require separate review outside autonomous candidates', () => {
   for (const path of ['.github/workflows/ci.yml', '.github/workflows/deploy-google-store-runtime.yml', '.github/workflows/deploy-google-marketing-trigger.yml', '.github/workflows/deploy-admin.yml', 'Dockerfile.marketing', 'scripts/gcp/activate-tested-public-revision.mjs']) {
     assert.equal(infrastructureRepairPath(path), true);
     assert.equal(blockedPath(path), true, path);
-    const result = validatePath(path);
-    assert.notEqual(result.status, 0, path);
   }
 });
 
@@ -47,14 +34,11 @@ test('authorization, release controls, secret files and traversal stay forbidden
     'lib/devstudio/infrastructure-repair.mjs','lib/devstudio/github-app-token.ts',
     'scripts/gcp/secret-export.mjs','package.json','tests/unit/course-builder-live-preview.test.tsx']) {
     assert.equal(blockedPath(path), true, path);
-    assert.notEqual(validatePath(path).status, 0, path);
   }
   for (const path of ['services/studio-browser/server.mjs','infra/pbx/asterisk/extensions.conf',
     'apps/admin/app/api/credentialing/route.ts','components/learner/Example.tsx',
     'tests/unit/application-regression.test.ts']) {
     assert.equal(blockedPath(path), false, path);
-    const result = validatePath(path);
-    assert.equal(result.status, 0, result.stderr);
   }
 });
 

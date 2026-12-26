@@ -4,6 +4,7 @@ import {getGitHubAppToken} from '@/lib/devstudio/github-app-token';
 import {probeOpenHandsReadiness} from '@/lib/devstudio/paris-openhands-readiness';
 import {readParisRepairWorker,authorizeParisWorkflow,authorizeParisDeploymentAppDiagnostic,readParisProtectedMergeWorkflow} from '@/lib/paris-workflow-identity';
 import {NextRequest,NextResponse} from 'next/server';
+import {isAuthorizedCronRequest} from '@/lib/server/cron-auth';
 import {reportParisRepairFailure,tickParisCodeRepairs,reportParisDispatchFailure,diagnoseParisGitHubCredential,recordParisMergeResult,authorizeParisProtectedMerge,findActiveParisInProcessRepair} from '@/lib/ai/runtime/code-repair';
 import {REPAIR_PHASE_LEASE_MS,repairDispatchRefusal} from '@/lib/ai/runtime/repair-phase-queue.mjs';
 import {driveParisRepairExecution,enqueueParisRepairPhase,getParisRepairDispatchState,getParisRepairPhaseJob,runParisRepairPhaseJob} from '@/lib/ai/runtime/repair-phase-worker';
@@ -15,7 +16,16 @@ export async function POST(request:NextRequest){
  const authorization=request.headers.get('authorization');
  const repairAuthority=await authorizeParisWorkflow(authorization);
  const deploymentDiagnosticOnly=!repairAuthority && await authorizeParisDeploymentAppDiagnostic(authorization);
- if(!repairAuthority && !deploymentDiagnosticOnly)return NextResponse.json({error:'Unauthorized',errorCode:'PARIS_WORKFLOW_UNAUTHORIZED'},{status:401});
+ // Platform identity (owner order, Dec 26, 2026 — PARIS calls its own
+ // engine): the platform's own scheduler credential, the same
+ // CRON_SECRET identity every other /api/cron route accepts, is
+ // authorized for the engine phases 'tick' and 'work' ONLY, so the
+ // engine takes its orders from the platform itself instead of from a
+ // GitHub workflow middleman. Every report-back and merge phase
+ // (prepare/publish/failure/dispatch-failure/merge-*) still requires
+ // the signed workflow identity, unchanged.
+ const platformScheduler=!repairAuthority&&isAuthorizedCronRequest(request);
+ if(!repairAuthority && !deploymentDiagnosticOnly && !platformScheduler)return NextResponse.json({error:'Unauthorized',errorCode:'PARIS_WORKFLOW_UNAUTHORIZED'},{status:401});
  const body=await request.json().catch(()=>null);
  if(!body || typeof body!=='object' || Array.isArray(body) || typeof body.phase!=='string')return NextResponse.json({error:'A JSON object with a phase is required'},{status:400});
  if(deploymentDiagnosticOnly && !['app-auth-diagnostic','auth-diagnostic'].includes(body.phase))return NextResponse.json({error:'Unauthorized',errorCode:'PARIS_WORKFLOW_UNAUTHORIZED'},{status:401});
@@ -37,7 +47,8 @@ export async function POST(request:NextRequest){
    const token=request.headers.get('x-paris-github-token');
    return token?await withWorkflowGitHubToken(token,diagnostic):await diagnostic();
   }
-  if (['tick','dispatch-failure','prepare','publish','failure'].includes(body.phase)) {
+  if(platformScheduler && !['tick','work'].includes(body.phase))return NextResponse.json({error:'Platform identity is authorized for the PARIS engine phases only',errorCode:'PARIS_PLATFORM_PHASE_FORBIDDEN'},{status:403});
+  if (!platformScheduler && ['tick','dispatch-failure','prepare','publish','failure'].includes(body.phase)) {
    const worker = await readParisRepairWorker(authorization);
    const execution = ['prepare','publish','failure'].includes(body.phase);
    if (!worker || (execution && (worker.event !== 'workflow_dispatch' || worker.runId !== body.runId))) {
@@ -84,6 +95,20 @@ export async function POST(request:NextRequest){
    return NextResponse.json({...result,repairPhase,inProcess});
   }
   if(body.phase==='work'){
+   if(platformScheduler){
+    // The platform driving its own engine: no workflow token exists
+    // or is wanted here — the engine's GitHub calls resolve to the
+    // PARIS GitHub App credential, the authority code already lands
+    // with. One durable phase job advances per call, as designed.
+    const repairId=typeof body.repairId==='string'&&repairIdPattern.test(body.repairId)?body.repairId:undefined;
+    return NextResponse.json(await runParisRepairPhaseJob({
+     workerId:`platform:${Date.now()}`,
+     now:Date.now(),
+     leaseMs:REPAIR_PHASE_LEASE_MS,
+     repairId,
+     runId:Number.isSafeInteger(body.runId)?body.runId:undefined,
+    }));
+   }
    const token=request.headers.get('x-paris-github-token');
    if(!token)return NextResponse.json({error:'Temporary workflow authorization required.',errorCode:'PARIS_WORKFLOW_GITHUB_TOKEN_REQUIRED'},{status:400});
    const repairId=typeof body.repairId==='string'&&repairIdPattern.test(body.repairId)?body.repairId:undefined;

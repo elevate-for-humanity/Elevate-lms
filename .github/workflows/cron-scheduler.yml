@@ -73,6 +73,7 @@ on:
           - video-render-queue
           - course-builder-queue
           - portal-completion-reminders
+          - paris-code-repair
 
   # ── Daily jobs — 8 AM UTC ──────────────────────────────────────────────────
   schedule:
@@ -185,6 +186,7 @@ jobs:
          || github.event.inputs.job == 'ai-lanes-drain'
          || github.event.inputs.job == 'video-render-queue'
          || github.event.inputs.job == 'course-builder-queue'
+         || github.event.inputs.job == 'paris-code-repair'
          || github.event.inputs.job == 'program-holder-payouts'
          || github.event.inputs.job == 'process-billing-fulfillment'
          ))
@@ -215,6 +217,18 @@ jobs:
             -H "Authorization: Bearer $CRON_SECRET" \
             -H "Content-Type: application/json" \
             --max-time 300 || echo "::warning::ai-lanes-drain sweep failed"
+
+      # PARIS repair engine (owner order, Dec 26, 2026 — PARIS is the
+      # worker): the platform's own scheduler identity drives the
+      # engine's tick, which claims and executes repairs in-process.
+      # No GitHub workflow stands between the clock and the engine.
+      - name: PARIS repair engine tick (in-process execution drive)
+        run: |
+          curl -sf -X POST "$ADMIN_URL/api/cron/paris-code-repair" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            -d '{"phase":"tick"}' \
+            --max-time 300 || echo "::warning::paris-code-repair tick sweep failed"
 
       # Notification Queue Worker is the single canonical POST processor.
       # GET /process-notifications only reads statistics and must never be

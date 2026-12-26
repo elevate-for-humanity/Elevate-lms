@@ -1,0 +1,37 @@
+name: Align runthrough runtime config (ULTIMATE_LEARNER_RUNTHROUGH_URL to serving endpoint)
+# Platform follow-up to the course-QA repoint (Dec 26, 2026): the live
+# job templates were repointed and the course-qa tag released, but the
+# fleet runtime config in Secret Manager can re-apply a stale value on
+# a future redeploy. This dispatch-only workflow runs the aligner,
+# which changes exactly that one key in each component's runtime
+# config (in memory, validated by the fleet's own validateConfig) and
+# reads it back. It prints dispositions only — never config values.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+id-token: write
+jobs:
+  align:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 15
+    concurrency:
+      group: google-runtime-config-align
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v6
+        with: {node-version: '22'}
+      - run: node --test scripts/gcp/gcp-guardian.test.mjs
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+      - name: Align ULTIMATE_LEARNER_RUNTHROUGH_URL in every component runtime config
+        run: node scripts/gcp/align-runthrough-runtime-config.mjs

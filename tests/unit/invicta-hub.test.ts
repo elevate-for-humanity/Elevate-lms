@@ -415,10 +415,8 @@ describe('space runs — attach/detach/list with run summaries', () => {
   it('attaches idempotently, rejects foreign runs/spaces, summarizes steps + kind', async () => {
     const aRun = seedRun({ id: 'run-a-1', user_id: A, goal: 'Build the landing page', status: 'completed' });
     const bRun = seedRun({ id: 'run-b-1', user_id: B, goal: 'B secret run' });
-    const internal = seedRun({id:'internal-paris',user_id:A,context:{plan_id:'internal'}});
-    const waiting = seedRun({id:'customer-waiting',user_id:A,context:{invicta_waiting:{reason:'workspace_connection'}}});
     const db = makeFakeDb({
-      studio_runs: [aRun, bRun,internal,waiting],
+      studio_runs: [aRun, bRun],
       studio_run_steps: [
         seedStep(aRun.id, 'verified', 1),
         seedStep(aRun.id, 'verified', 2),
@@ -838,8 +836,14 @@ describe('getRunSummaries — caller-scoped map, missing ids absent', () => {
       preview_url: 'https://preview.example/a',
     });
     const bRun = seedRun({ id: 'run-b-1', user_id: B, goal: 'B summary run' });
+    const internal = seedRun({ id: 'internal-paris', user_id: A, context: { plan_id: 'internal' } });
+    const waiting = seedRun({
+      id: 'customer-waiting',
+      user_id: A,
+      context: { invicta_waiting: { reason: 'workspace_connection' } },
+    });
     const db = makeFakeDb({
-      studio_runs: [aRun, bRun],
+      studio_runs: [aRun, bRun, internal, waiting],
       studio_run_steps: [
         seedStep(aRun.id, 'verified', 1),
         seedStep(aRun.id, 'skipped', 2),

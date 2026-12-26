@@ -80,6 +80,7 @@ type JobSummary = {
   intensity?: string | null;
   environment?: string | null;
   status: string;
+  waiting?: { missing: string[]; resumeAvailable: boolean } | null;
   preview_url: string | null;
   created_at: string;
   completed_at: string | null;
@@ -492,14 +493,25 @@ export function InvictaStudioApp({
       if (!res.ok) {
         const errorText =
           typeof data?.error === 'string' ? data.error : 'The job could not be started.';
+        if (data?.code === 'WORKSPACE_CONNECTION_NEEDED') {
+          // Not a refusal: the job is parked as a waiting job. Show
+          // the point-of-need ask as a notice, keep the job in the
+          // list below, and speak the same words the screen shows.
+          setSubmitError('');
+          setSubmitNotice(errorText);
+          voiceApiRef.current?.speak(errorText);
+          setGoal('');
+          inspectionRequest.current = null;
+          if (jobKind === 'browser') setTargetContext('');
+          await loadJobs();
+          await loadAccount();
+          return;
+        }
         setSubmitError(errorText);
         // A refusal is spoken in the same named words the screen shows.
         voiceApiRef.current?.speak(errorText);
-        if (data?.code === 'WORKSPACE_NOT_READY') {
-          setSubmitErrorTarget({ href: '#workspace', label: 'Finish connecting your accounts' });
-          void loadAccount();
-        } else if (data?.code === 'CUSTOMER_EXECUTOR_UNAVAILABLE') {
-          setSubmitErrorTarget({ href: '#workspace', label: 'Verify your workspace first' });
+        if (data?.code === 'CUSTOMER_EXECUTOR_UNAVAILABLE') {
+          setSubmitErrorTarget({ href: '#workspace', label: 'Verify my workspace (free)' });
         } else {
           setSubmitErrorTarget({ href: '/store/apps/invicta', label: 'View plans and credits' });
         }
@@ -569,7 +581,9 @@ export function InvictaStudioApp({
 
   const isTrial = (subscription?.status || access.status) === 'trial';
   const trialDays = isTrial ? daysUntil(subscription?.trialEndsAt ?? null) : null;
-  const hasActiveJobs = jobs.some((job) => !TERMINAL_JOB_STATUSES.has(job.status));
+  // A parked waiting job is not a running session: it sits free of
+  // charge until the customer connects the workspace it needs.
+  const hasActiveJobs = jobs.some((job) => !TERMINAL_JOB_STATUSES.has(job.status) && !job.waiting);
   const workspace = account?.workspace ?? null;
   const workspaceReady = workspace?.ready === true;
   // Until the account fetch lands we do not know the workspace state;
@@ -635,12 +649,12 @@ export function InvictaStudioApp({
         )}
       </section>
 
-      {jobs.some((job) => !TERMINAL_JOB_STATUSES.has(job.status)) && (
+      {jobs.some((job) => !TERMINAL_JOB_STATUSES.has(job.status) && !job.waiting) && (
         <section className="mt-4 rounded-2xl border border-neutral-200 p-4 sm:p-5" aria-label="Running sessions">
           <h2 className="text-sm font-semibold text-neutral-900">Running sessions</h2>
           <ul className="mt-2 space-y-2">
             {jobs
-              .filter((job) => !TERMINAL_JOB_STATUSES.has(job.status))
+              .filter((job) => !TERMINAL_JOB_STATUSES.has(job.status) && !job.waiting)
               .map((job) => (
                 <li key={job.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-neutral-700">
                   <span className="font-medium text-neutral-900">{job.goal}</span>
@@ -668,8 +682,9 @@ export function InvictaStudioApp({
           Your workspace — your GitHub, your Supabase. Elevate never hosts your code.
         </p>
         <p className="mt-1 text-sm text-neutral-600">
-          Every Invicta job runs in your own GitHub repository and your own Supabase project, created in your connected
-          accounts. Elevate keeps only the account record — your plan, credits, and run ledger.
+          Connecting is an optional plug-in: chat, questions and plug-ins never need it. Jobs that work on code run in
+          your own GitHub repository and your own Supabase project, created in your connected accounts. Elevate keeps
+          only the account record — your plan, credits, and run ledger.
         </p>
         {connectionNotice && (
           <p role="status" className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
@@ -711,13 +726,13 @@ export function InvictaStudioApp({
           </dl>
         ) : (
           <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            <p className="font-semibold">Finish connecting your accounts</p>
+            <p className="font-semibold">Connect your accounts (optional)</p>
             <p className="mt-1">
               {workspace?.status === 'provisioning'
-                ? 'Your workspace is being provisioned in your accounts — this page refreshes automatically, and job creation opens as soon as it is ready.'
+                ? 'Your workspace is being provisioned in your accounts — this page refreshes automatically.'
                 : workspace?.status === 'error'
                   ? 'Workspace provisioning hit a problem. Reconnect the account below and we will retry provisioning automatically.'
-                  : 'Invicta needs your GitHub and Supabase accounts connected before your first job, so your repository and project can be created in your own accounts.'}
+                  : 'Connecting provisions a workspace in your own accounts, so jobs can run against your own repository and project. Nothing else waits on it: chat, questions and plug-ins work without it, and a job that needs your workspace will ask here and wait — free of charge — until you connect.'}
             </p>
             <ul className="mt-2 list-inside list-disc">
               <li>GitHub: {workspace?.githubConnected ? 'connected' : 'not connected'}</li>
@@ -731,17 +746,9 @@ export function InvictaStudioApp({
       <section className="mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5">
         <h2 className="text-lg font-semibold text-neutral-900">Direct a job</h2>
         <p className="mt-1 text-sm text-neutral-600">
-          Describe the outcome. Invicta plans the work, runs it in your workspace, and keeps a full step-and-event ledger
-          you can inspect.
+          Describe the outcome. Invicta plans the work and keeps a full step-and-event ledger you can inspect. If a job
+          needs your workspace, it asks for the connection at that point and waits, free of charge, until you connect.
         </p>
-        {workspaceKnown && !workspaceReady && (
-          <p role="alert" className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            Job creation is paused until your workspace is ready.{' '}
-            <a href="#workspace" className="font-semibold underline">
-              Finish connecting your accounts
-            </a>
-          </p>
-        )}
         <form onSubmit={submitJob} className="mt-3">
           <fieldset className="mb-3">
             <legend className="text-sm font-medium text-neutral-900">Job type</legend>
@@ -794,8 +801,7 @@ export function InvictaStudioApp({
                   pickerTouchedRef.current = true;
                   setModelId(event.target.value as InvictaModelId);
                 }}
-                disabled={workspaceKnown && !workspaceReady}
-                className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+                                className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
               >
                 {[
                   ...INVICTA_MODELS.filter((model) => prefFavorites.includes(model.id)),
@@ -822,8 +828,7 @@ export function InvictaStudioApp({
                   pickerTouchedRef.current = true;
                   setEnvironmentId(event.target.value as InvictaEnvironmentId);
                 }}
-                disabled={workspaceKnown && !workspaceReady}
-                className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+                                className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
               >
                 {INVICTA_ENVIRONMENTS.map((env) => (
                   <option key={env.id} value={env.id}>
@@ -868,7 +873,7 @@ export function InvictaStudioApp({
             </p>
           </fieldset>
           <button type="button" onClick={() => { setJobKind('studio'); setGoal('Verify my workspace (read only)'); setCandidatePath(''); }}
-            className="mb-3 rounded-lg border border-neutral-300 px-3 py-2 text-sm font-semibold" disabled={submitting || (workspaceKnown && !workspaceReady)}>
+            className="mb-3 rounded-lg border border-neutral-300 px-3 py-2 text-sm font-semibold" disabled={submitting}>
             Verify my workspace (free, read-only)
           </button>
           <p className="mb-3 text-sm text-neutral-600">The workspace check is free and read-only. General coding, browser, terminal and production deployment remain unavailable.</p>
@@ -893,8 +898,7 @@ export function InvictaStudioApp({
             onChange={(event) => setGoal(event.target.value)}
             rows={4}
             maxLength={4000}
-            disabled={workspaceKnown && !workspaceReady}
-            placeholder={
+                        placeholder={
               jobKind === 'browser'
                 ? 'e.g. Log in to my supplier portal, download last month\u2019s invoices, and list anything overdue.'
                 : 'e.g. Build a landing page for my spring promotion and wire the signup form to my mailing list.'
@@ -912,13 +916,11 @@ export function InvictaStudioApp({
                 value={targetContext}
                 onChange={(event) => setTargetContext(event.target.value)}
                 maxLength={1000}
-                disabled={workspaceKnown && !workspaceReady}
-                placeholder="e.g. supplier.example.com — my connected supplier account"
+                                placeholder="e.g. supplier.example.com — my connected supplier account"
                 className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-base text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
               />
               <p className="mt-1 text-xs text-neutral-500">
-                The browser task runs against your own connected accounts and workspace — progress and results land in the
-                run ledger below, like any other job.
+                The browser task&apos;s progress and results land in the run ledger below, like any other job.
               </p>
             </div>
           )}
@@ -928,8 +930,7 @@ export function InvictaStudioApp({
             onConfirmSubmit={() => {
               void submitJob();
             }}
-            disabled={workspaceKnown && !workspaceReady}
-            onReady={handleVoiceReady}
+                        onReady={handleVoiceReady}
           />
           {submitError && (
             <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
@@ -946,7 +947,7 @@ export function InvictaStudioApp({
           )}
           <button
             type="submit"
-            disabled={submitting || !goal.trim() || (workspaceKnown && !workspaceReady)}
+            disabled={submitting || !goal.trim()}
             className="mt-3 w-full rounded-lg bg-neutral-900 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto"
           >
             {submitting
@@ -987,7 +988,7 @@ export function InvictaStudioApp({
                     >
                       {job.kind === 'browser' ? 'Browser task' : 'Studio job'}
                     </span>
-                    {job.status} · {job.steps.completed}/{job.steps.total} steps · {formatDate(job.created_at)}
+                    {job.waiting ? 'Waiting for connection' : job.status} · {job.steps.completed}/{job.steps.total} steps · {formatDate(job.created_at)}
                     {(job.model || job.environment) && (
                       <>
                         {' · '}
@@ -1107,8 +1108,8 @@ export function InvictaStudioApp({
                 ) : (
                   <>
                     <span className="text-sm text-neutral-600">
-                      Not connected yet. {provider.displayName} must be connected before your workspace can be provisioned —
-                      see <a href="#workspace" className="font-medium underline">Your workspace</a> above.
+                      Not connected yet. Connecting is optional — it lets Invicta provision a workspace in your own
+                      accounts for jobs that run on your code — see <a href="#workspace" className="font-medium underline">Your workspace</a> above.
                     </span>
                     <button
                       type="button"

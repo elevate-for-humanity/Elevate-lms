@@ -23,6 +23,7 @@ export default function ProgramCard({ program }: { program: Program }) {
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
           className="object-cover object-center"
           placeholder="empty"
+          unoptimized
         />
       </div>
 

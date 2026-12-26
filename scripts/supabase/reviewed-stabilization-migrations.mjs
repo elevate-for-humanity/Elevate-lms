@@ -1290,12 +1290,18 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   };
   const verifyExecutionGuard = async () => {
     const coreDispatchInstalled=history.some(row=>row.version==='20261226151000');
+    const leaseWindowInstalled=history.some(row=>row.version==='20261226210000');
+    const guardDigest=leaseWindowInstalled
+      ? '693c998dbda6ff4d9a667c44e52920b4c2f58f4234173dad486dd60667c59716'
+      : coreDispatchInstalled
+        ? '261b576db1197814f46a5d03407af15fbd59364afea66cf3488f2b13bdb60edc'
+        : 'd4d9186e6e229cf1ca5ea4c4274b2ad2c35221b193a7a777134c0838c7621e34';
     const [state] = await query(`select (
       exists(select from pg_trigger where tgrelid='public.paris_code_repairs'::regclass
         and tgname='paris_execution_guard' and tgenabled in ('O','A') and tgtype=23
         and tgfoid=to_regprocedure('public.guard_paris_execution()'))
       and (select count(*)=3 from (values
-        ('public.guard_paris_execution()', '${coreDispatchInstalled?'261b576db1197814f46a5d03407af15fbd59364afea66cf3488f2b13bdb60edc':'d4d9186e6e229cf1ca5ea4c4274b2ad2c35221b193a7a777134c0838c7621e34'}'),
+        ('public.guard_paris_execution()', '${guardDigest}'),
         ('public.claim_exact_paris_merge_owner_v3(uuid,bigint,bigint,text,bigint,integer,text)', '892628164a34cd6e4a0a82f975af7b0653402786ffd99ecf08223fd2eae800c3'),
         ('public.record_exact_paris_merge_receipt_v3(uuid,bigint,bigint,text,bigint,integer,text,jsonb)', '51318e6e8e378e448e9d197b6a028f8f9882498d2244ec5f01393dea554de341')
       ) as expected(signature,digest) join pg_proc p on p.oid=to_regprocedure(signature)

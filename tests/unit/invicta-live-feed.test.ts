@@ -481,9 +481,9 @@ class FeedQuery {
   or(filter: string) {
     // The same-owner PARIS and other non-Invicta rows remain visible in the
     // fake database; simulate the exact PostgREST scope predicate.
-    expect(filter).toBe('context->>invicta_execution_kind.in.(workspace_inspection,candidate_patch,browser_job),context->invicta_waiting->>reason.eq.workspace_connection');
+    expect(filter).toBe('context->>invicta_execution_kind.in.(workspace_inspection,candidate_patch,browser_job,general_job),context->invicta_waiting->>reason.eq.workspace_connection');
     this.filters.push((row) =>
-      ['workspace_inspection','candidate_patch','browser_job'].includes(row.context?.invicta_execution_kind) ||
+      ['workspace_inspection','candidate_patch','browser_job','general_job'].includes(row.context?.invicta_execution_kind) ||
       row.context?.invicta_waiting?.reason === 'workspace_connection');
     return this;
   }
@@ -597,6 +597,23 @@ describe('getInvictaLiveFeed', () => {
     expect(feed?.browser?.currentUrl).toBe('https://supplier.example.com/invoices');
     expect(feed?.browser?.turns[0].actions).toEqual([{ type: 'navigate', ref: null }]);
     expect(feed?.browserLogs).toHaveLength(2);
+  });
+
+  it('composes the feed for a general_job run (the general lane is customer-visible)', async () => {
+    const tables = browserFeedTables();
+    tables.studio_runs = [{ ...RUN_ROW, context: { invicta_execution_kind: 'general_job' } }];
+    tables.studio_run_events = [
+      { id: 31, run_id: 'run-1', step_id: null, event_type: 'invicta.job.submitted', level: 'info', message: 'Studio job submitted from the Invicta app', payload: { job_kind: 'studio' }, created_at: '2026-12-24T22:00:00.000Z' },
+      { id: 32, run_id: 'run-1', step_id: 'step-1', event_type: 'step.started', level: 'info', message: 'Write the files started', payload: {}, created_at: '2026-12-24T22:00:30.000Z' },
+    ];
+    tables.ai_tasks = [];
+    const feed = await getInvictaLiveFeed(feedDb(tables), 'customer-1', 'run-1', 0);
+    expect(feed).not.toBeNull();
+    expect(feed?.kind).toBe('studio');
+    expect(feed?.run.id).toBe('run-1');
+    expect(feed?.events.map((event) => event.id)).toEqual([31, 32]);
+    expect(feed?.steps).toHaveLength(1);
+    expect(feed?.browser).toBeNull();
   });
 
   it('honors the event cursor: only newer ledger events come back', async () => {

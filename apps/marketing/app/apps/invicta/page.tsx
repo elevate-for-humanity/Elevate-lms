@@ -20,9 +20,9 @@ import { InvictaInstallButton } from '@/apps/marketing/components/invicta/Invict
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Invicta — Autonomous Coding Studio | Elevate for Humanity',
+  title: 'Invicta — Autonomous AI Coding App | Elevate for Humanity',
   description:
-    'Invicta is Elevate\u2019s autonomous coding studio. Direct a job and the PARIS agent team — with ELLIE, LIZZY and ZORA — builds, repairs and ships it inside your own GitHub repository and Supabase project, with every job recorded in a run ledger you can inspect.',
+    'Invicta is Elevate\u2019s autonomous AI coding app and studio. Direct a job and the PARIS agent team — with ELLIE, LIZZY and ZORA — builds, repairs and ships it inside your own GitHub repository and Supabase project, with every job recorded in a run ledger you can inspect.',
   keywords: [
     'autonomous coding studio',
     'AI coding agents',
@@ -48,7 +48,7 @@ export const metadata: Metadata = {
     apple: [{ url: '/icons/invicta/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
   openGraph: {
-    title: 'Invicta — Autonomous Coding Studio | Elevate for Humanity',
+    title: 'Invicta — Autonomous AI Coding App | Elevate for Humanity',
     description:
       'Direct the job. The PARIS team builds, repairs and ships it — inside your own accounts, on a run ledger you can inspect.',
     url: 'https://www.elevateforhumanity.org/apps/invicta',
@@ -234,7 +234,7 @@ export default async function InvictaPage() {
     creator: publisherOrganization,
     publisher: publisherOrganization,
     description:
-      'Autonomous coding studio by Elevate for Humanity. The PARIS agent team builds, repairs and ships software work inside your own connected accounts, recorded in an inspectable run ledger.',
+      'Autonomous AI coding app by Elevate for Humanity. The PARIS agent team builds, repairs and ships software work inside your own connected accounts, recorded in an inspectable run ledger.',
     offers: plans.map((plan) => ({
       '@type': 'Offer',
       price: String(plan.priceMonthly),
@@ -351,7 +351,7 @@ export default async function InvictaPage() {
             className="invicta-enter mx-auto mt-4 max-w-3xl text-4xl font-black tracking-tight text-slate-950 sm:text-5xl lg:text-6xl"
             style={{ animationDelay: '240ms' }}
           >
-            An autonomous coding studio that builds and repairs software in your own accounts
+            The autonomous AI coding app that builds and repairs software in your own accounts
           </h1>
           <p
             className="invicta-enter mx-auto mt-5 max-w-2xl text-base font-medium leading-7 text-slate-700 sm:text-lg"
@@ -642,7 +642,7 @@ export default async function InvictaPage() {
           <div className="mx-auto max-w-3xl text-center">
             <h2 className="text-3xl font-black text-slate-950">Get the app</h2>
             <p className="mx-auto mt-3 max-w-2xl leading-7 text-slate-700">
-              Invicta installs on your phone or computer as an app — no app-store wait.
+              Invicta — the autonomous AI coding app — installs on your phone or computer as an app — no app-store wait.
               On Android and desktop Chrome, use the Download button and accept the
               install prompt. On iPhone or iPad, open this page in Safari, tap Share,
               then “Add to Home Screen.” Signed in once, the app opens straight into

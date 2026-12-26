@@ -198,9 +198,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   // Access + plan state are re-read at completion time (the commit is
   // what must be authorized, and it happens now, not at job creation).
+  // Owned sites are read through the admin client, scoped to the
+  // job owner's user id: the privileged-session (AAL2) RLS policy on
+  // user_websites hides a customer's own rows from the session client
+  // for ordinary sessions, so a bound generation target read as
+  // missing and every pre-reserved draft failed as "changed" before
+  // generation could start.
   const [access, sitesResult] = await Promise.all([
     getWebsiteBuilderAccess(user.id, supabase),
-    supabase.from('user_websites').select('id, site_name, site_config, organization_id, subdomain, is_published, updated_at').eq('user_id', user.id).order('updated_at', { ascending: false }),
+    admin.from('user_websites').select('id, site_name, site_config, organization_id, subdomain, is_published, updated_at').eq('user_id', user.id).order('updated_at', { ascending: false }),
   ]);
   if (sitesResult.error) return failJob('Could not load your existing websites. No new website was created.', 503);
   const ownedSites = sitesResult.data;

@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-id-token: write
+  id-token: write
 jobs:
   align:
     if: github.ref == 'refs/heads/main'

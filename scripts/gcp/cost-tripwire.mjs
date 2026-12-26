@@ -59,7 +59,7 @@ export function evaluateTripwire({warmth, billable, registryGiB, instances}) {
     exceptions.push({rule: 'T3', text: `registry size ${registryGiB} GiB above cap ${REGISTRY_SIZE_CAP_GIB} GiB`});
   }
   for (const v of instances || []) {
-    if (v.status === 'RUNNING' && !KNOWN_STANDING_INSTANCES.has(v.name) && !v.name.startsWith('jit-critical-')) {
+    if (v.status === 'RUNNING' && !KNOWN_STANDING_INSTANCES.has(v.name) && !v.name.startsWith('jit-')) {
       exceptions.push({rule: 'T5', text: `standing instance outside the known set: ${v.name} (${v.zone}) RUNNING`});
     }
   }

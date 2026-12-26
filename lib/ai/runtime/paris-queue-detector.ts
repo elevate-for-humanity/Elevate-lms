@@ -92,8 +92,8 @@ export async function runParisQueueDetector(now = Date.now()) {
  const detected = graceExpired || tickStale || reconciledRuns.length > 0 || regenerated.length > 0;
  let action = 'observed';
  let tickResult: any = null;
- let phaseWork: any[] = [];
- let drives: any[] = [];
+ const phaseWork: any[] = [];
+ const drives: any[] = [];
  if (graceExpired || tickStale || regenerated.length > 0) {
   action = 'fired-claim-and-work';
   tickResult = await tickParisCodeRepairs({platformOwned: true});

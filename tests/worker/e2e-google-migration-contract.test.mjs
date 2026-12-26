@@ -105,3 +105,12 @@ test('production E2E preserves localhost routing and local servers survive clien
     assert.match(server,/Promise\.resolve\(handle\(/);
   }
 });
+
+
+test('public testing lookup keeps unauthenticated rendering non-error while preserving sign-in UX',()=>{
+  const route=readFileSync(new URL('../../apps/marketing/app/api/testing/exam-selections/route.ts',import.meta.url),'utf8');
+  const booking=readFileSync(new URL('../../components/testing/VerifiedExamBooking.tsx',import.meta.url),'utf8');
+  assert.match(route,/authenticated: false, needsSignIn: true, options: []/);
+  assert.match(booking,/body.needsSignIn === true || body.authenticated === false/);
+  assert.doesNotMatch(booking,/response.status === 401/);
+});

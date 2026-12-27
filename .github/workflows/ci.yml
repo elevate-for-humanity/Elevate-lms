@@ -577,10 +577,24 @@ jobs:
       - name: Prove actual CLI handles mixed-width history and exact reviewed pending set
         run: node scripts/supabase/reviewed-cli-ordering.integration.mjs
 
+  schema-contract-gate:
+    name: Schema Contract Gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Gate tests — planted phantom references must fail, clean fixtures must pass
+        run: node --test scripts/schema-contract/check.test.mjs
+      - name: Fail the build on code references to schema objects production does not have
+        run: node scripts/schema-contract/check.mjs
+
   ci-gate:
     name: CI Required Gate
     runs-on: ubuntu-24.04
-    needs: [preflight, typecheck, lint, enrollment-database, website-database, diagnostics]
+    needs: [preflight, typecheck, lint, enrollment-database, website-database, diagnostics, schema-contract-gate]
     # The protected branch requires this exact check. The gate waits for
     # exact-head browser evidence within its budget below and fails closed
     # if that evidence never arrives; the completion finalizer remains as
@@ -607,6 +621,7 @@ jobs:
           test "${{ needs.enrollment-database.result }}" = "success"
           test "${{ needs.website-database.result }}" = "success"
           test "${{ needs.diagnostics.result }}" = "success"
+          test "${{ needs.schema-contract-gate.result }}" = "success"
       - name: Require completed exact-head browser acceptance for pull requests
         if: ${{ github.event_name == 'pull_request' }}
         env:

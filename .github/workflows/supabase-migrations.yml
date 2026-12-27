@@ -126,8 +126,29 @@ jobs:
       - name: Rehearse exact QA Auth retirement with synthetic receipts
         run: node --test scripts/qa/retire-exact-orphan-auth.test.mjs
 
+  schema-contract-gate:
+    needs: verify-trusted-source
+    if: inputs.scope != 'repair-write-contract-060000'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # No production environment or credentials are available here: the gate
+    # checks code references against the checked-in production schema
+    # contract (scripts/schema-contract/production-schema.json).
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify-trusted-source.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Gate tests — planted phantom references must fail, clean fixtures must pass
+        run: node --test scripts/schema-contract/check.test.mjs
+      - name: Fail the release on code references to schema objects production does not have
+        run: node scripts/schema-contract/check.mjs
+
   supabase-migrations:
-    needs: [verify-trusted-source, paris-schema-qa]
+    needs: [verify-trusted-source, paris-schema-qa, schema-contract-gate]
     if: github.repository == 'elevate-for-humanity/Elevate-lms' && github.ref == 'refs/heads/main' && inputs.scope != 'repair-write-contract-060000' && inputs.scope != 'retire-exact-qa-auth-20261226'
     runs-on: ubuntu-latest
     timeout-minutes: 30

@@ -12,9 +12,14 @@ import { produceZoraComplianceTasks } from '@/lib/ai/zora-producer';
 import { checkZoraSecret } from '@/lib/ai/zora-alarm';
 import { drainStudioMediaAcquisition } from '@/lib/studio/media-acquisition/worker';
 import { recoverParisCrewReviewTasks, reapOrphanedParisCrewTasks } from '@/lib/ai/runtime/crew-review';
+import { AI_LANES_DRAIN_BUDGET_MS } from '@/lib/ai/deadline-chain';
 
 export const runtime = 'nodejs';
-export const maxDuration = 300;
+// 900s is the drain chain's tick budget (lib/ai/deadline-chain.ts):
+// a queue-worker window, deliberately NOT the 300s long-job value —
+// the deadline sync only rewrites 'aligned' manifest entries and this
+// route is recorded 'background' there so the literal survives.
+export const maxDuration = 900;
 export const dynamic = 'force-dynamic';
 
 /**
@@ -39,6 +44,11 @@ async function handle(request: NextRequest) {
   if (!cronSecret || request.headers.get('authorization') !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  // The hosting contract for crew reviews (lib/ai/deadline-chain.ts):
+  // the lane engine claims a crew review only while this tick's
+  // remaining budget covers the review's full provider window plus
+  // the finish margin, so a hosted review always outlives its host.
+  const hostDeadlineAt = Date.now() + AI_LANES_DRAIN_BUDGET_MS;
   const db = await requireAdminClient();
   if (!db) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
   try {
@@ -84,10 +94,28 @@ async function handle(request: NextRequest) {
       }
       return [...roles];
     };
+    // The three lanes drain CONCURRENTLY (Dec 27, 2026): sequentially,
+    // ZORA — last in the order — started its reviews minutes into the
+    // tick, after ELLIE and LIZZY had consumed the window and the CPU
+    // worker's slots, and systematically starved (one completion in a
+    // full day of crew runs). The lanes are independent queues; the
+    // only shared resource is the owned model, whose contention the
+    // provider now absorbs (GPU preference + 429 slot retry). Each
+    // lane keeps its own per-tick limit.
     const lanes: Record<string, unknown> = {};
-    for (const agent of AI_LANE_AGENTS) {
-      const limit = agent === 'LIZZY' ? 25 : 10;
-      const summary = await drainLaneQueue(createSupabaseLaneStore(db, agent), { resolveActorRoles }, limit, agent);
+    const laneSummaries = await Promise.all(
+      AI_LANE_AGENTS.map(async (agent) => {
+        const limit = agent === 'LIZZY' ? 25 : 10;
+        const summary = await drainLaneQueue(
+          createSupabaseLaneStore(db, agent),
+          { resolveActorRoles, hostDeadlineAt },
+          limit,
+          agent,
+        );
+        return [agent, summary] as const;
+      }),
+    );
+    for (const [agent, summary] of laneSummaries) {
       lanes[agent] = {
         claimed: summary.claimed,
         completed: summary.completed,

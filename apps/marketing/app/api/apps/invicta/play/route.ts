@@ -7,7 +7,6 @@ import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { getInvictaAccess } from '@/lib/invicta/access';
 import { getInvictaCreditBalance } from '@/lib/invicta/credits';
 import { getInvictaSessionLimit } from '@/lib/invicta/sessions';
-import { playActionsEnabled } from '@/lib/invicta/play-distribution';
 import { PLAY_REVIEW_EVENT, latestPlayReview } from '@/lib/invicta/play-review';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { sendEmail } from '@/lib/email/service';
@@ -39,10 +38,8 @@ export async function GET(){
   const evidence=runIds.length?await db.from('studio_run_events').select('run_id').in('run_id',runIds).eq('event_type','invicta.job.submitted'):{data:[],error:null};
   if(evidence.error)return json({error:'Your Invicta activity could not be verified.'},503);
   const owned=new Set((evidence.data??[]).map(e=>e.run_id));
-  // Post-approval action state (prepared Dec 27, 2026): the customer's
-  // latest review per run, read from the append-only review events. The
-  // flag itself is reported so the Play UI only renders action controls
-  // when INVICTA_PLAY_ACTIONS is on; while it is off the UI is unchanged.
+  // Run action state (Play unblock, Dec 27, 2026): the customer's latest
+  // review per run, read from the append-only review events.
   const reviews=runIds.length?await db.from('studio_run_events').select('run_id,payload,created_at').in('run_id',runIds).eq('event_type',PLAY_REVIEW_EVENT).order('created_at',{ascending:false}):{data:[],error:null};
   if(reviews.error)return json({error:'Your Invicta activity could not be verified.'},503);
   const reviewByRun=new Map<string,ReturnType<typeof latestPlayReview>>();
@@ -51,7 +48,7 @@ export async function GET(){
     const review=latestPlayReview([row]);
     if(review)reviewByRun.set(row.run_id,review);
   }
-  return json({access:access?.allowed===true,creditBalance:credits,playActionsEnabled:playActionsEnabled(),
+  return json({access:access?.allowed===true,creditBalance:credits,
     runs:(runs.data??[]).filter(r=>owned.has(r.id)).map(r=>{
       const proof=r.result as {source?:string;commit?:string}|null;
       return {id:r.id,goal:r.goal,status:r.status,createdAt:r.created_at,completedAt:r.completed_at,review:reviewByRun.get(r.id)??null,

@@ -17,6 +17,7 @@ import {
   streamInvictaChatMessage,
   type InvictaChatAnswer,
   type InvictaChatAttachmentContext,
+  type InvictaChatMode,
 } from '@/lib/invicta/chat-answer';
 import {
   assessChatText,
@@ -228,7 +229,7 @@ export async function POST(request: NextRequest) {
   if (payload?.direct !== true) {
     // The mode is the surface's choice — 'general' (the universal
     // chat, default) or 'domain' (the grounded work-surface assistant).
-    const mode = payload?.mode === 'domain' ? 'domain' : 'general';
+    const mode: InvictaChatMode = payload?.mode === 'domain' ? 'domain' : 'general';
 
     // Consumer-chat moderation (Dec 27, 2026): a blocking filter on
     // the chat path. A blocked message is answered in-thread with the

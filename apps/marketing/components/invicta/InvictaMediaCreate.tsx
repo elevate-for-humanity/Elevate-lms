@@ -8,7 +8,15 @@ type MediaItem = {
   prompt: string;
   uri: string | null;
   provider: string | null;
+  credits_charged: number;
   created_at: string;
+};
+
+type MediaUsage = {
+  createdToday: number;
+  includedPerDay: number;
+  nextImageCredits: number;
+  balance: number | null;
 };
 
 function formatDate(value: string): string {
@@ -18,6 +26,7 @@ function formatDate(value: string): string {
 
 export function InvictaMediaCreate() {
   const [items, setItems] = useState<MediaItem[]>([]);
+  const [usage, setUsage] = useState<MediaUsage | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [prompt, setPrompt] = useState('');
   const [busy, setBusy] = useState(false);
@@ -30,6 +39,7 @@ export function InvictaMediaCreate() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error('media');
       setItems(data.items ?? []);
+      if (data.usage) setUsage(data.usage as MediaUsage);
     } catch {
       // The create form still works if the first list read fails; the
       // next successful create reloads the list.
@@ -60,7 +70,11 @@ export function InvictaMediaCreate() {
         return;
       }
       setPrompt('');
-      setNotice('Image created — it is in your creations below.');
+      setNotice(
+        typeof data?.charged === 'number' && data.charged > 0
+          ? `Image created — ${data.charged} credit charged${typeof data.balance === 'number' ? `; your balance is ${data.balance} credits` : ''}. It is in your creations below.`
+          : 'Image created — it is in your creations below.',
+      );
       await load();
     } catch {
       setError('The image could not be created. Check your connection and try again.');
@@ -73,8 +87,11 @@ export function InvictaMediaCreate() {
     <section className="mt-8 border-t border-neutral-100 pt-6" aria-label="Create media">
       <h3 className="text-lg font-semibold text-neutral-900">Create an image</h3>
       <p className="mt-1 text-sm text-neutral-600">
-        Describe it and Invicta makes it with the platform&apos;s image service. Creations ride your plan or trial,
-        up to 20 a day, and stay in your library.
+        Describe it and Invicta makes it with the platform&apos;s image service. Your first{' '}
+        {usage?.includedPerDay ?? 20} images each day are included with your plan or trial; after that, each
+        image costs {usage && usage.nextImageCredits > 0 ? usage.nextImageCredits : 1} credit
+        {usage?.balance != null ? ` (your balance is ${usage.balance} credits)` : ''}. Creations stay in your
+        library.
       </p>
 
       {error && (
@@ -119,6 +136,7 @@ export function InvictaMediaCreate() {
                 <p className="line-clamp-2 text-sm font-medium text-neutral-900">{item.prompt}</p>
                 <p className="mt-0.5 text-xs text-neutral-500">
                   {formatDate(item.created_at)}{item.provider ? ` · ${item.provider}` : ''}
+                  {item.credits_charged > 0 ? ` · ${item.credits_charged} credit${item.credits_charged === 1 ? '' : 's'}` : ''}
                 </p>
                 {item.uri && (
                   <a href={item.uri} target="_blank" rel="noreferrer" className="mt-1.5 inline-block text-sm font-semibold text-neutral-900 underline decoration-amber-500 decoration-2 underline-offset-4">

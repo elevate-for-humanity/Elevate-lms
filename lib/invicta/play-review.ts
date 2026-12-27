@@ -11,6 +11,8 @@ import { INVICTA_PLAY_PATH } from './play-distribution';
  * Review storage is append-only on the run's own event ledger
  * (studio_run_events, event_type 'invicta.job.reviewed') — no migration,
  * no new table, and the run row itself is never mutated by a review.
+ * The review core is shared: the Play surface and the web Studio both
+ * record through recordPlayReview, each naming its own source.
  * There is deliberately NO unique constraint on (run_id, event_type):
  * one cannot be added honestly until the migration ledger is reconciled
  * (owner-known deferral). Writes are therefore read-then-insert and
@@ -60,10 +62,16 @@ export function latestPlayReview(
   return null;
 }
 
+/** Which surface recorded a review. The ledger text and payload name
+ * the surface honestly — a decision made in the web Studio never
+ * reads as one made in the Android app, or the reverse. */
+export type PlayReviewSource = 'google-play' | 'web-studio';
+
 export async function recordPlayReview(
   db: SupabaseClient<any>,
-  input: { runId: string; userId: string; decision: PlayReviewDecision },
+  input: { runId: string; userId: string; decision: PlayReviewDecision; source?: PlayReviewSource },
 ): Promise<{ recorded: boolean; duplicate: boolean }> {
+  const source: PlayReviewSource = input.source ?? 'google-play';
   const { data: existing, error: readError } = await db
     .from('studio_run_events')
     .select('payload, created_at')
@@ -79,10 +87,14 @@ export async function recordPlayReview(
     event_type: PLAY_REVIEW_EVENT,
     level: 'info',
     message:
-      input.decision === 'approved'
-        ? 'Customer approved this job result from the Android app.'
-        : 'Customer rejected this job result from the Android app.',
-    payload: { decision: input.decision, source: 'google-play', user_id: input.userId },
+      source === 'web-studio'
+        ? input.decision === 'approved'
+          ? 'Customer approved this job result in the web Studio.'
+          : 'Customer rejected this job result in the web Studio.'
+        : input.decision === 'approved'
+          ? 'Customer approved this job result from the Android app.'
+          : 'Customer rejected this job result from the Android app.',
+    payload: { decision: input.decision, source, user_id: input.userId },
   });
   if (error) throw error;
   return { recorded: true, duplicate: false };

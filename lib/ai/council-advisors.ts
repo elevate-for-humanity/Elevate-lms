@@ -1,6 +1,6 @@
 import 'server-only';
 import type { SupabaseClient } from '@/lib/supabase';
-import { executePaidInference, paidArtifactFingerprint, PaidInferenceReconciliationRequired, reservePaidInference } from './paid-inference-gateway';
+import { executePaidInference, paidArtifactFingerprint, PaidInferenceReconciliationRequired, reservePaidInference, type ProviderUsage } from './paid-inference-gateway';
 import { recordCouncilFailure, type CouncilFailureStage } from './council-diagnostics';
 import type { AIProvider } from './types';
 import { AnthropicProvider } from './providers/anthropic';
@@ -82,6 +82,7 @@ export async function requestCouncilAdvice(input: {
   const deadline = AbortSignal.timeout(16_000);
   const signal = input.signal ? AbortSignal.any([input.signal, deadline]) : deadline;
   let receipt: string | undefined;
+  let usage: ProviderUsage | null = null;
   let stage: CouncilFailureStage = 'reservation';
   try {
     const result = await executePaidInference({
@@ -104,6 +105,13 @@ export async function requestCouncilAdvice(input: {
             ],
           });
           if (!response.content?.trim() || !response.model?.trim()) throw new Error('Empty response');
+          if (response.usage) {
+            usage = {
+              provider, model: response.model,
+              inputUnits: response.usage.promptTokens,
+              outputUnits: response.usage.completionTokens,
+            };
+          }
           answer = { model: response.model, content: response.content.trim() };
         } catch (error) {
           // Transport errors can echo prompt text or a credential-bearing URL.
@@ -130,6 +138,8 @@ export async function requestCouncilAdvice(input: {
         stage = 'settlement';
         return answer;
       },
+      usageOf: () => usage,
+      meterAs: { provider, model: advisor.model },
     });
     if (result.value && result.requestId) {
       return { provider, status: 'fulfilled', requestId: result.requestId, ...result.value };

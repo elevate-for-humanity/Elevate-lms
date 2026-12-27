@@ -291,6 +291,10 @@ export async function POST(request: NextRequest) {
         try {
           const result = await aiChat({
             providerPolicy: 'owned-only',
+            // The owner is waiting on this reply: GPU tier (the owned
+            // provider falls back to CPU with the fallback marked when
+            // the GPU endpoint is unavailable).
+            inferenceTier: 'gpu',
             signal: laneSignal,
             messages: [
               { role: 'system', content: lane.buildLanePrompt(context) },
@@ -322,6 +326,7 @@ export async function POST(request: NextRequest) {
       try {
         const merged = await aiChat({
           providerPolicy: 'owned-only',
+          inferenceTier: 'gpu',
           signal: AbortSignal.timeout(45_000),
           messages: [
             { role: 'system', content: buildTeamSynthesisPrompt(context, usable) },

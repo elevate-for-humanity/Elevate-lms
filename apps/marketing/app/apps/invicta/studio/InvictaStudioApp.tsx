@@ -222,8 +222,8 @@ function gatedCopy(reason: string | null): { title: string; body: string } {
   switch (reason) {
     case 'trial_scheduled':
       return {
-        title: 'Your Invicta trial starts January 9, 2027',
-        body: 'You signed up during pre-launch, so your place is held and your 14-day free trial — with its 25 trial credits — begins in full on launch day, January 9, 2027. Nothing is ticking yet. Studio jobs open the moment your trial activates.',
+        title: 'Your Invicta trial starts today',
+        body: 'You signed up during pre-launch, and Invicta launched on December 27, 2026 — so your 14-day free trial, with its 25 trial credits, begins in full today. Reload in a moment and studio jobs will be open.',
       };
     case 'trial_expired':
       return {

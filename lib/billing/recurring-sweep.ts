@@ -1,6 +1,7 @@
 import 'server-only';
 import { generateDueBillingInvoices } from './handlers/generate-billing-invoices';
 import { processFailedRenewals, recordDunningEvent } from './dunning';
+import { processOverdueInvoices } from './overdue-invoice-dunning';
 import { logger } from '@/lib/logger';
 
 /**
@@ -10,7 +11,10 @@ import { logger } from '@/lib/logger';
  *  1. generate due QuickBooks manual renewal invoices (idempotent, daily
  *     retry gate on failure),
  *  2. dun failed renewals (reminder/retry/grace/suspension + ledger),
- *  3. report automatic PayPal schedules honestly: a schedule with no
+ *  3. dun real overdue invoices that no schedule owns (due date, +7,
+ *     +14, +30 ladder in overdue-invoice-dunning.ts, invoice-linked
+ *     ledger rows; workforce-funded invoices are never dunned),
+ *  4. report automatic PayPal schedules honestly: a schedule with no
  *     approved PayPal agreement is 'not_configured' — recorded once per
  *     week in the ledger, never silently treated as collecting, and never
  *     provisioned here (PayPal setup requires the signed recurring release
@@ -46,6 +50,15 @@ export async function runRecurringBillingSweep(db: any, options: { now?: Date } 
     ok = false;
     result.paypal = { error: 'PayPal schedule reporting needs review.' };
     logger.error('[recurring-sweep] PayPal reporting failed', cause);
+  }
+
+  try {
+    result.overdueInvoices = await processOverdueInvoices(db, { now });
+    if ((result.overdueInvoices as any).failed) ok = false;
+  } catch (cause) {
+    ok = false;
+    result.overdueInvoices = { error: 'Overdue-invoice dunning needs review.' };
+    logger.error('[recurring-sweep] overdue-invoice dunning failed', cause);
   }
 
   return { ok, ...result };

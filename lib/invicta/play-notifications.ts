@@ -2,7 +2,6 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { PushNotificationService } from '@/lib/notifications/push-service';
 import { INVICTA_CUSTOMER_RUN_FILTER } from './customer-run-scope';
-import { playActionsEnabled } from './play-distribution';
 import {
   PLAY_NOTIFIED_EVENT,
   buildInvictaJobFinishedNotification,
@@ -10,7 +9,8 @@ import {
 } from './play-review';
 
 /**
- * Job-finished push for the Play surface (post-approval; flag-gated).
+ * Job-finished push for the Play surface (live with the Play unblock,
+ * owner ruling Dec 27, 2026).
  *
  * Delivery design, stated plainly: the notifier is called from the
  * studio step drain right after a customer lane runs (the drain is the
@@ -38,14 +38,12 @@ const SEND_BOUND_MS = 8000;
 
 export type PlayNotifyResult =
   | { sent: number; skipped?: undefined }
-  | { sent: 0; skipped: 'flag_off' | 'not_customer_run' | 'not_terminal' | 'already_notified' };
+  | { sent: 0; skipped: 'not_customer_run' | 'not_terminal' | 'already_notified' };
 
 export async function notifyInvictaPlayJobFinished(
   db: SupabaseClient<any>,
   runId: string,
 ): Promise<PlayNotifyResult> {
-  if (!playActionsEnabled()) return { sent: 0, skipped: 'flag_off' };
-
   const { data: run, error } = await db
     .from('studio_runs')
     .select('id, user_id, goal, status')

@@ -3,7 +3,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {INVICTA_PLAY_HEADER,INVICTA_PLAY_HEADER_VALUE} from '@/lib/invicta/play-distribution';
 import {PlayDeleteAccountForm,PlayPrivacyLinks,PlayReportButton} from './PlayAccountActions';
 
-type Activity={access:boolean;creditBalance:number|null;runs:Array<{id:string;goal:string;status:string;createdAt:string;workspaceCommit?:string|null}>;messages:Array<{id:string;body:string;created_at:string}>};
+type Activity={access:boolean;creditBalance:number|null;playActionsEnabled?:boolean;runs:Array<{id:string;goal:string;status:string;createdAt:string;workspaceCommit?:string|null;review?:{decision:string;at:string}|null}>;messages:Array<{id:string;body:string;created_at:string}>};
 const header={[INVICTA_PLAY_HEADER]:INVICTA_PLAY_HEADER_VALUE};
 /** Dedicated Android consumption surface; no imports of web Hub, cart,
  * checkout, upgrade, credit-pack, sales or external-link components. */
@@ -20,6 +20,37 @@ export function PlayConsumptionApp({email}:{email:string}){
     }catch(cause){setStatus(cause instanceof Error?cause.message:'Activity unavailable.');}
   },[]);
   useEffect(()=>{void load();const timer=setInterval(()=>void load(),10000);return()=>clearInterval(timer)},[load]);
+  const [actionRunId,setActionRunId]=useState<string|null>(null);
+  async function runAction(runId:string,action:'approve'|'reject'|'rerun'){
+    if(actionRunId)return;
+    setActionRunId(runId);setStatus('');
+    try{
+      const r=await fetch(`/api/apps/invicta/play/runs/${runId}/${action}`,{method:'POST',headers:{...header,'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()}});
+      const v=await r.json();
+      if(!r.ok)throw Error(v.error||'That action could not be completed.');
+      setStatus(action==='approve'?'Result approved. Thank you.':action==='reject'?'Result marked as not accepted. Your review is recorded.':`Job re-run started${typeof v.creditCost==='number'?` (${v.creditCost} credits)`}:''}.`);
+      await load();
+    }catch(cause){setStatus(cause instanceof Error?cause.message:'That action could not be completed.');}
+    finally{setActionRunId(null)}
+  }
+  async function enableNotifications(){
+    setStatus('');
+    try{
+      if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))throw Error('Notifications are not supported on this device.');
+      const permission=await Notification.requestPermission();
+      if(permission!=='granted')throw Error('Notification permission was not granted.');
+      const registration=await navigator.serviceWorker.register('/sw-marketing.js');
+      const vapid=process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+      if(!vapid)throw Error('Notifications are not configured yet.');
+      const existing=await registration.pushManager.getSubscription();
+      const key=Uint8Array.from(atob(vapid.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+      const subscription=existing??await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+      const r=await fetch('/api/apps/invicta/play/push-subscription',{method:'POST',headers:{...header,'Content-Type':'application/json'},body:JSON.stringify(subscription.toJSON())});
+      const v=await r.json();
+      if(!r.ok)throw Error(v.error||'Notification registration failed.');
+      setStatus('Job notifications are on. We will let you know when a job finishes.');
+    }catch(cause){setStatus(cause instanceof Error?cause.message:'Notification registration failed.');}
+  }
   async function verifyWorkspace(){
     if(pending||!data?.access)return;
     setPending(true);setStatus('');
@@ -52,10 +83,19 @@ export function PlayConsumptionApp({email}:{email:string}){
             {pending?'Recording…':'Verify connected workspace (read only, free)'}
           </button>}
         <p className="my-2 text-sm">Purchases, model upgrades, and paid coding/browser execution are not offered in this Android app. Existing records remain visible.</p>
+        {data.playActionsEnabled&&<button type="button" onClick={()=>void enableNotifications()} className="my-2 rounded border px-4 py-2">Notify me when a job finishes</button>}
         {data.runs.length===0?<p>No Invicta jobs found.</p>:<ul className="space-y-3">
           {data.runs.map(run=><li key={run.id} className="rounded border p-3">
             <p className="font-medium break-words">{run.goal}</p><p className="text-sm">Status: {run.status}</p>
             {run.workspaceCommit&&<p className="break-all text-sm">Verified repository commit: {run.workspaceCommit}</p>}
+            {data.playActionsEnabled&&run.status==='completed'&&<>
+              {run.review?<p className="text-sm">Your review: {run.review.decision==='approved'?'Approved':'Not accepted'}</p>:null}
+              <span className="mt-2 flex gap-2">
+                <button type="button" disabled={actionRunId!==null||run.review?.decision==='approved'} onClick={()=>void runAction(run.id,'approve')} className="rounded bg-black px-3 py-2 text-white">Approve result</button>
+                <button type="button" disabled={actionRunId!==null||run.review?.decision==='rejected'} onClick={()=>void runAction(run.id,'reject')} className="rounded border px-3 py-2">Not accepted</button>
+              </span>
+            </>}
+            {data.playActionsEnabled&&run.status==='failed'&&<button type="button" disabled={actionRunId!==null} onClick={()=>void runAction(run.id,'rerun')} className="mt-2 rounded bg-black px-3 py-2 text-white">{actionRunId===run.id?'Starting…':'Run it again'}</button>}
             <PlayReportButton targetType="run" targetId={run.id}/>
           </li>)}
         </ul>}

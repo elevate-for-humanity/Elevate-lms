@@ -8,8 +8,8 @@ on:
     branches: [main]
 
 concurrency:
-  group: predeploy-${{ github.event.pull_request.number || github.ref }}
-  # Preserve active main release evidence when another main commit lands.
+  group: predeploy-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  # Give each main run its own slot: pending runs must not be replaced either.
   # PR updates may still cancel superseded checks.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 

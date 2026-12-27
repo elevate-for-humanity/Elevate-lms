@@ -21,7 +21,7 @@ type InstallableApp = {
 const LMS_ORIGIN = process.env.NEXT_PUBLIC_APP_URL || 'https://app.elevateforhumanity.org';
 const apps: readonly InstallableApp[] = [
   { name: 'Admin', description: 'Administrative operations and Dev Studio', manageHref: '/dashboard', installHref: '/install', local: true },
-  { name: 'Elevate Phone', description: 'Calls, voicemail, texts and video meetings on (463) 240-1404.', manageHref: '/phone/dial-pad', manageLabel: 'Open app', installHref: '/phone/install', local: false },
+  { name: 'Elevate Phone', description: 'Calls, voicemail, texts and video meetings on (463) 240-1404 — the one standalone Elevate Phone app. Phone settings live under Phone in Admin.', manageHref: 'https://phone.elevateforhumanity.org/phone/dial-pad', manageLabel: 'Open app', installHref: 'https://phone.elevateforhumanity.org/phone/install', local: false },
   { name: 'PARIS', description: 'Open the signed-in PARIS assistant and install it from the browser menu.', manageHref: '/paris', manageLabel: 'Open app', installHref: '/paris', local: false },
   { name: 'Student / Learner', description: 'Select a real learner for an audited dashboard preview.', manageHref: '/students', installHref: `${LMS_ORIGIN}/install/learner`, local: false },
   { name: 'Apprentice', description: 'Select an enrolled apprentice before opening hours, RTI, and progress.', manageHref: '/students', installHref: `${LMS_ORIGIN}/install/apprentice`, local: false },
@@ -104,7 +104,7 @@ export function PwaInstallCenter({ showWorkspaceApps = false }: { showWorkspaceA
               <a href={app.manageHref} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-black text-slate-900 hover:bg-slate-100">
                 {app.manageLabel ?? (app.local ? 'Open app' : 'Select account')} <ExternalLink className="h-4 w-4" />
               </a>
-              {!app.local && app.name !== 'Elevate Phone' ? <a href={app.installHref} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-sm font-black text-white hover:bg-blue-800"><Download className="h-4 w-4" />Install PWA</a> : null}
+              {!app.local ? <a href={app.installHref} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-sm font-black text-white hover:bg-blue-800"><Download className="h-4 w-4" />Install PWA</a> : null}
             </div>
           </article>
         ))}

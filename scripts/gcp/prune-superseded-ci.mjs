@@ -11,8 +11,11 @@ const obsolete = (run, latestSha) =>
   run.head_sha !== latestSha &&
   waiting.has(run.status);
 
-/** Keep bounded, started validation so frequent main commits cannot starve
- * required evidence. Obsolete queued runs and historical hangs still retire. */
+/** Started validation always finishes: a run with any job in progress or
+ * completed is preserved at any age, so frequent main commits cannot
+ * starve required evidence (owner order, 2026-12-27 — the main CI gate
+ * completes on every main push). Only obsolete runs that never started
+ * (every job still queued) retire. */
 export async function pruneSupersededCi({ api, latestSha, execute = false, now = Date.now() }) {
   if (!/^[a-f0-9]{40}$/.test(latestSha || '')) throw Error('INVALID_MAIN_SHA');
   const runs = new Map();
@@ -34,15 +37,15 @@ export async function pruneSupersededCi({ api, latestSha, execute = false, now =
     const current = await api(endpoint);
     if (current.id !== run.id || current.head_sha !== run.head_sha || !obsolete(current, latestSha))
       continue;
-    const started = Date.parse(current.run_started_at || current.created_at || '');
-    if (Number.isFinite(started) && now - started >= 0 && now - started < 45 * 60 * 1000) {
-      const jobs = await api(endpoint + '/jobs?per_page=100');
-      if (!Array.isArray(jobs.jobs) || jobs.total_count > 100)
-        throw Error('CI_JOB_INVENTORY_UNAVAILABLE');
-      if (jobs.jobs.some(job => ['in_progress', 'completed'].includes(job.status) && job.name !== 'CI Required Gate')) {
-        results.push({ runId: run.id, commit: run.head_sha, status: 'active_validation_preserved' });
-        continue;
-      }
+    // Preservation no longer expires: the previous 45-minute window let
+    // supersede logic kill started gate runs mid-validation. Any started
+    // job preserves the run; only a run whose jobs never started retires.
+    const jobs = await api(endpoint + '/jobs?per_page=100');
+    if (!Array.isArray(jobs.jobs) || jobs.total_count > 100)
+      throw Error('CI_JOB_INVENTORY_UNAVAILABLE');
+    if (jobs.jobs.some(job => ['in_progress', 'completed'].includes(job.status) && job.name !== 'CI Required Gate')) {
+      results.push({ runId: run.id, commit: run.head_sha, status: 'active_validation_preserved' });
+      continue;
     }
     if (execute) {
       try {

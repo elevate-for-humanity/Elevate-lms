@@ -70,7 +70,8 @@ const stageCopy: Record<DunningStage, (name: string, payLine: string) => { subje
 };
 
 export async function recordDunningEvent(db: any, event: {
-  scheduleId: string;
+  /** Null for invoice-level dunning (no schedule owns the invoice). */
+  scheduleId: string | null;
   invoiceId?: string | null;
   stage: string;
   status: 'sent' | 'failed' | 'recorded' | 'not_configured';

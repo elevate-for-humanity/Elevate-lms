@@ -1041,6 +1041,16 @@ export function runReviewedCLI(args, options, spawn = spawnSync) {
 // One transient Management API or GitHub failure must not kill a release:
 // bounded retries with backoff absorb 429/5xx responses and network errors,
 // and the stage tag names where an unclassified failure stopped the run.
+// A later reviewed claim body must not be mistaken for database drift.
+// Keep exact pins for every installed generation; unknown bodies still fail.
+export function parisCoreClaimDigest(history) {
+  if (history.some(row=>row.version==='20261227090000' && row.name==='paris_claim_reconciles_orphaned_runs'))
+    return '83ea9429ef242cca6830e1e5408089ad82a2b5c46b4e1789dd41903b33b4b9c3';
+  if (history.some(row=>row.version==='20261226190000' && row.name==='paris_no_attempt_ceiling'))
+    return '34c5475e62823c36f74d6475f12dc0c803ed4dff2c6177b2731d6d03fadb34df';
+  return '2ef662c34f14e0dfe0c2fd521eaea1bd798b5e6e22bbd8aa39aeeca4d5d586dc';
+}
+
 export const reviewedRetryDelaysMs = [1000, 3000, 9000];
 export const isRetryableReviewedHttpStatus = (status) => status === 429 || status >= 500;
 let reviewedStage = 'startup';
@@ -1309,7 +1319,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
           and not has_function_privilege('anon',p.oid,'execute')
           and not has_function_privilege('authenticated',p.oid,'execute'))
       ${coreDispatchInstalled?`and (select count(*)=2 from (values
-        ('public.claim_paris_core_dispatch(uuid,bigint,integer,integer,jsonb,jsonb,jsonb)','34c5475e62823c36f74d6475f12dc0c803ed4dff2c6177b2731d6d03fadb34df'),
+        ('public.claim_paris_core_dispatch(uuid,bigint,integer,integer,jsonb,jsonb,jsonb)','${parisCoreClaimDigest(history)}'),
         ('public.reconcile_paris_unbound_dispatch(uuid,bigint,integer,timestamp with time zone,boolean)','fb062ba2390dea0b0cae320b4734e71b3ed08ef4589d39e1a2ff00aa7cffbc9d')
       ) as expected(signature,digest) join pg_proc p on p.oid=to_regprocedure(signature)
         where encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=digest

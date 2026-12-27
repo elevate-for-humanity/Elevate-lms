@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { writeFile,mkdtemp,mkdir,rm,readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { reviewedMigrations,recoveryPrerequisitesQuery,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations,runReviewedCLI,redactCliDiagnosticText,classifyCliFailure,formatCliFailure,reviewedErrorPattern } from './reviewed-stabilization-migrations.mjs';
+import { parisCoreClaimDigest,reviewedMigrations,recoveryPrerequisitesQuery,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations,runReviewedCLI,redactCliDiagnosticText,classifyCliFailure,formatCliFailure,reviewedErrorPattern } from './reviewed-stabilization-migrations.mjs';
 import { invictaExecutionMigrations, invictaCandidateReceiptUpgrade } from './invicta-execution-schema.mjs';
 const sha='a'.repeat(40);
 const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:sha,
@@ -866,4 +866,22 @@ test('Invicta receipt SQL changes only the exact provider runtime identity and p
  assert.match(successor,/INVICTA_RECEIPT_CONTRACT_PREDECESSOR_UNVERIFIED/);
  assert.match(successor,/INVICTA_RECEIPT_CONTRACT_SUCCESSOR_UNVERIFIED/);
  assert.match(successor,/not has_function_privilege\('authenticated',p.oid,'execute'\)/);
+});
+
+const generations=[
+  ['20261226151000','paris_atomic_core_dispatch'],
+  ['20261226190000','paris_no_attempt_ceiling'],
+  ['20261227090000','paris_claim_reconciles_orphaned_runs'],
+];
+for (const [version,name] of generations) {
+  test(`claim verification pins the exact SQL body for ${name}`,()=>{
+    const sql=readFileSync(new URL(`../../supabase/migrations/${version}_${name}.sql`,import.meta.url),'utf8');
+    const body=sql.match(/function public\.claim_paris_core_dispatch\([\s\S]*?as \$\$([\s\S]*?)\$\$;/i)?.[1];
+    assert.ok(body);
+    const history=generations.filter(([v])=>v<=version).map(([version,name])=>({version,name}));
+    assert.equal(parisCoreClaimDigest(history),createHash('sha256').update(body).digest('hex'));
+  });
+}
+test('an unknown migration name cannot authorize the newer claim body',()=>{
+  assert.equal(parisCoreClaimDigest([{version:'20261227090000',name:'unreviewed'}]),parisCoreClaimDigest([]));
 });

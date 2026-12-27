@@ -177,7 +177,8 @@ test('Host Shop blocks unverified manual dispatch and runs cleanup only after fi
  const workflow=readFileSync(new URL('../../.github/workflows/host-shop-cross-shop-acceptance.yml',import.meta.url),'utf8');
  assert.match(workflow,/deployed_sha:\s*[\s\S]*?required: true/);
  assert.match(workflow,/deployment_run_id:\s*[\s\S]*?required: true/);
- assert.ok(workflow.includes("if: " + "$" + "{{ github.event_name == 'workflow_dispatch' }}"));
+ assert.match(workflow,/ACCEPTANCE_SHA:.*inputs\.deployed_sha.*workflow_run\.head_sha/);
+ assert.match(workflow,/ACCEPTANCE_RUN_ID:.*inputs\.deployment_run_id.*workflow_run\.id/);
  assert.match(workflow,/name: Provision two disposable approved Host Shop identities and match requests\n\s+id: provision/);
  assert.ok(workflow.includes("steps.provision.outcome == 'success' || steps.provision.outcome == 'failure'"));
 });
@@ -301,18 +302,25 @@ test('Host Shop failure artifact never uploads raw authenticated browser state',
 });
 
 
-test('Host Shop production fixture opt-in is limited to attested provision and teardown steps',()=>{
+test('Host Shop fixture operations are bound to the isolated QA build and never production credentials',()=>{
  const workflow=readFileSync(new URL('../../.github/workflows/host-shop-cross-shop-acceptance.yml',import.meta.url),'utf8');
- const provision=workflow.split('      - name: Provision two disposable approved Host Shop identities and match requests\n')[1]?.split('\n      - name:')[0];
- const cleanup=workflow.split('      - name: Remove disposable match requests, shops, placements, and QA users\n')[1]?.split('\n      - name:')[0];
- assert.ok(provision && cleanup);
- const optIn=/^ {8}env:\n {10}QA_E2E_ALLOW_PRODUCTION_DISPOSABLES: '1'$/m;
- assert.match(provision,optIn);
- assert.match(cleanup,optIn);
- assert.equal((workflow.match(/QA_E2E_ALLOW_PRODUCTION_DISPOSABLES:/g)||[]).length,2);
- assert.ok(workflow.indexOf('Verify exact source-release and current-main production SHA before QA')<workflow.indexOf('id: provision'));
- assert.match(workflow,/case "\$\{NEXT_PUBLIC_SUPABASE_URL\}" in\s*https:\/\/cuxzzpsyufcewtmicszk\.supabase\.co\) ;;/);
- assert.match(workflow,/github\.ref == 'refs\/heads\/main'/);
+ const harness=readFileSync(new URL('../qa/host-shop-cross-shop-acceptance.mjs',import.meta.url),'utf8');
+ const spec=readFileSync(new URL('../../tests/e2e/host-shop-cross-shop-production.spec.ts',import.meta.url),'utf8');
+ for(const key of ['URL','ANON_KEY','SERVICE_ROLE_KEY']) assert.ok(workflow.includes('secrets.E2E_SUPABASE_'+key));
+ for(const key of ['NEXT_PUBLIC_SUPABASE_URL','NEXT_PUBLIC_SUPABASE_ANON_KEY','SUPABASE_SERVICE_ROLE_KEY']) assert.ok(!workflow.includes('secrets.'+key));
+ assert.ok(workflow.includes('https://isdgjcdabhxxozarmxta.supabase.co) ;;'));
+ assert.ok(workflow.includes("QA_ISOLATED_APPRENTICESHIP_FIXTURES: 'true'"));
+ assert.ok(workflow.includes('E2E_SERVE_MODE: production'));
+ assert.ok(workflow.includes('test "$(git rev-parse HEAD)" = "$QA_EXPECTED_MAIN_SHA"'));
+ const verify=workflow.indexOf('node scripts/gcp/production-acceptance.mjs verify');
+ const checkout=workflow.indexOf('Checkout the verified release source for isolated QA');
+ const build=workflow.indexOf('pnpm --filter @elevate/lms build');
+ const provision=workflow.indexOf('id: provision');
+ assert.ok(verify>=0 && verify<checkout && checkout<build && build<provision);
+ assert.ok(!workflow.includes('QA_E2E_ALLOW_PRODUCTION_DISPOSABLES'));
+ assert.ok(harness.indexOf("url !== 'https://isdgjcdabhxxozarmxta.supabase.co'")<harness.indexOf('const db = createClient'));
+ assert.ok(spec.includes("expect(BASE).toBe('http://localhost:3002')"));
+ assert.ok(spec.includes("expect([403,404]).toContain(mutation.status())"));
 });
 
 const claimObject='b'.repeat(40);

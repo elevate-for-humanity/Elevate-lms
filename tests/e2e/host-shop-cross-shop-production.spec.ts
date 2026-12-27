@@ -2,7 +2,7 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { waitForHydratedForm } from './helpers/form-hydration';
 import { appOrigin } from './helpers/app-origins';
 
-// This suite deliberately targets the serving production LMS, not a local mocked route.
+// This suite exercises a real production build locally against the isolated QA database.
 const BASE = appOrigin('lms');
 const fields = [
   'phone','apprentice_phone','apprentice_notes','shop_notes','admin_notes',
@@ -35,6 +35,7 @@ async function signIn(context:BrowserContext,shop:Shop):Promise<Page> {
   await password.fill(shop.password);
   await submit.click();
   await expect.poll(()=>new URL(page.url()).pathname,{timeout:60_000}).not.toMatch(/\/login(?:\/|$)/);
+  expect(new URL(page.url()).origin).toBe(BASE);
   await expect(page.locator('[data-elevate-dashboard-content]:visible')).toBeVisible({timeout:30_000});
   return page;
 }
@@ -67,7 +68,9 @@ function assertMinimal(record:any,expectedId:string,studentEmail:string) {
 test('separate approved Host Shop identities cannot read or mutate the other shop',async({
   browser, viewport, userAgent, deviceScaleFactor, hasTouch, isMobile,
 })=>{
-  expect(BASE).toBe('https://lms.elevateforhumanity.org');
+  expect(BASE).toBe('http://localhost:3002');
+  expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('https://isdgjcdabhxxozarmxta.supabase.co');
+  expect(process.env.QA_ISOLATED_APPRENTICESHIP_FIXTURES).toBe('true');
   const shops=configured();
   // Keep two independent cookie jars for both directions. No third or
   // fourth login is needed to re-read the targeted row after each denial.

@@ -17,6 +17,9 @@ const rootRun = process.env.GITHUB_RUN_ID || String(Date.now());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!url || !key) throw new Error('Missing QA database configuration');
+if (url !== 'https://isdgjcdabhxxozarmxta.supabase.co' || process.env.QA_ISOLATED_APPRENTICESHIP_FIXTURES !== 'true') {
+  throw new Error('Cross-shop fixture provision and cleanup require the dedicated isolated QA project');
+}
 const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 
 async function fixture(index, operation) {

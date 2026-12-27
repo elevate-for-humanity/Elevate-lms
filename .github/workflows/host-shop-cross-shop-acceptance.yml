@@ -1,8 +1,7 @@
 name: Host Shop authenticated isolation acceptance
 
-# Dedicated production security suite. Do not blend its result with Admin Studio E2E.
-# Production service-role credentials must never execute source from PR heads.
-# Certify only reviewed main after the LMS release workflow completes.
+# Dedicated security suite: production attestation is read-only; fixture mutation is QA-only.
+# Build the attested release commit locally with isolated credentials, never production credentials.
 on:
   pull_request:
     paths:
@@ -59,14 +58,24 @@ jobs:
       - run: node --test scripts/gcp/production-acceptance.test.mjs scripts/qa/qa-host-shop-alert-cleanup.test.mjs scripts/qa/native-web-acceptance-workflows.test.mjs
   authenticated-cross-shop:
     if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'workflow_dispatch') }}
-    name: Authenticated cross-shop isolation (production)
+    name: Authenticated cross-shop isolation (isolated QA)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 70
     env:
-      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      PLAYWRIGHT_LMS_URL: https://lms.elevateforhumanity.org
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.E2E_SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
+      E2E_ADMIN_EMAIL: ${{ secrets.E2E_ADMIN_EMAIL }}
+      QA_ISOLATED_APPRENTICESHIP_FIXTURES: 'true'
+      E2E_SERVE_MODE: production
+      ELEVATE_PLAYWRIGHT_DEV: '1'
+      NEXT_PUBLIC_ISOLATED_QA_ORIGINS: '1'
+      NEXT_PUBLIC_ELEVATE_PLAYWRIGHT_DEV: '1'
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      NEXT_PUBLIC_MARKETING_URL: http://localhost:3000
+      NEXT_PUBLIC_ADMIN_URL: http://localhost:3001
+      NEXT_PUBLIC_LMS_URL: http://localhost:3002
+      NEXT_PUBLIC_APP_URL: http://localhost:3002
       PLAYWRIGHT_APPS: lms
       TEST_MODE: 'true'
       QA_CROSS_SHOP_ACCEPTANCE: '1'
@@ -81,7 +90,7 @@ jobs:
           node-version: 22
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-      - name: Validate production-only, approved QA configuration
+      - name: Validate isolated QA configuration
         shell: bash
         run: |
           set -euo pipefail
@@ -89,18 +98,19 @@ jobs:
           test -n "${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}"
           test -n "${SUPABASE_SERVICE_ROLE_KEY:-}"
           case "${NEXT_PUBLIC_SUPABASE_URL}" in
-            https://cuxzzpsyufcewtmicszk.supabase.co) ;;
+            https://isdgjcdabhxxozarmxta.supabase.co) ;;
             *) echo "::error::Refusing to provision against an unexpected database"; exit 1 ;;
           esac
-          test "${PLAYWRIGHT_LMS_URL}" = "https://lms.elevateforhumanity.org"
+          test -z "${PLAYWRIGHT_LMS_URL:-}"
+          test -z "${PLAYWRIGHT_BASE_URL:-}"
+          [[ "${E2E_ADMIN_EMAIL:-}" == *@qa.invalid ]]
       - name: Verify exact source deployment before security acceptance
-        if: ${{ github.event_name == 'workflow_dispatch' }}
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           ACCEPTANCE_COMPONENT: ${{ inputs.component || 'lms' }}
-          ACCEPTANCE_SHA: ${{ inputs.deployed_sha }}
-          ACCEPTANCE_RUN_ID: ${{ inputs.deployment_run_id }}
+          ACCEPTANCE_SHA: ${{ inputs.deployed_sha || github.event.workflow_run.head_sha }}
+          ACCEPTANCE_RUN_ID: ${{ inputs.deployment_run_id || github.event.workflow_run.id }}
         run: |
           set -euo pipefail
           test "$ACCEPTANCE_COMPONENT" = lms
@@ -134,20 +144,27 @@ jobs:
               throw new Error("Production LMS readiness/commit mismatch");
             console.log("Production LMS exact SHA:",j.commit);
           '
+      - name: Checkout the verified release source for isolated QA
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.deployed_sha || github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Confirm isolated build source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$QA_EXPECTED_MAIN_SHA"
       - name: Install dependencies and Chromium
         run: |
-          pnpm install --frozen-lockfile --strict-peer-dependencies=false --ignore-scripts
+          pnpm install --frozen-lockfile --strict-peer-dependencies=false
           pnpm exec playwright install chromium webkit --with-deps
+      - name: Build exact release LMS with isolated QA credentials
+        run: |
+          pnpm --filter @elevate/lms build
+          cp -r public/. apps/lms/public/
       - name: Provision two disposable approved Host Shop identities and match requests
         id: provision
-        # This job is restricted to trusted main and the attested production LMS.
-        # NOTE (2026-12-27): the shared apprenticeship fixture is now bound
-        # to the isolated QA project by owner order — it refuses production
-        # unconditionally, so this provisioning step fails at its guard
-        # until this suite is redesigned onto the QA-served stack or the
-        # owner re-approves a production exception. The retired opt-in flag
-        # (QA_E2E_ALLOW_PRODUCTION_DISPOSABLES) is no longer set here: the
-        # fixture does not read it.
+        # Only the dedicated QA database receives disposable fixture writes.
         run: node scripts/qa/host-shop-cross-shop-acceptance.mjs provision
       - name: Certify authenticated roster and cross-shop API isolation
         id: browser
@@ -169,7 +186,7 @@ jobs:
             const j=await r.json();
             if (!r.ok || j.ready!==true || j.commit!==process.env.EXPECTED_SHA)
               throw new Error("Serving LMS commit changed during security acceptance");
-            console.log("Authenticated isolation validated on exact serving SHA:",j.commit);
+            console.log("Production LMS remained on the attested SHA during isolated QA:",j.commit);
           '
       - name: Remove disposable match requests, shops, placements, and QA users
         id: cleanup

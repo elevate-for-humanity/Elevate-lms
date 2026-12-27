@@ -11,9 +11,9 @@ it('admits ordinary customer identities without QA membership when enabled',()=>
  expect(customerCandidateEnabled('00000000-0000-4000-8000-000000000003')).toBe(true);
 });
 
-it.each(['false','','TRUE'])('retains the service-wide stop switch for %s',flag=>{
+it.each(['false','','TRUE','true'])('ignores the retired safety-switch flag value %s (removed on owner order, Dec 27, 2026)',flag=>{
  vi.stubEnv('INVICTA_CUSTOMER_CANDIDATE_ENABLED',flag);
- expect(customerCandidateEnabled('00000000-0000-4000-8000-000000000002')).toBe(false);
+ expect(customerCandidateEnabled('00000000-0000-4000-8000-000000000002')).toBe(true);
 });
 
 it.each(['','customer','------------------------------------','00000000-0000-4000-8000-00000000000z'])('rejects malformed identity %s',owner=>{

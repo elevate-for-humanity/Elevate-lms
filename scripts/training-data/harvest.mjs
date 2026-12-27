@@ -13,7 +13,7 @@
 // because scrub rejections exist precisely when content is unsafe to keep).
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { gatePairs, buildManifest } from './core.mjs';
+import { gatePairs, buildManifest, DEFAULT_GATES } from './core.mjs';
 import { gitCandidates, supabaseCandidates } from './extractors.mjs';
 
 function arg(name, fallback = null) {
@@ -40,11 +40,39 @@ if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
   candidates.push(...(await supabaseCandidates(process.env)));
 }
 
+// Owner ruling (Dec 27 2026): the contact emails already rendered on the
+// live published sites are whitelisted for the website_publication source
+// only. The allowlist is drawn from the published rows themselves (the
+// verify-* fixtures are not published sites), and the manifest records it
+// verbatim so the exception is provably limited to those addresses.
+async function publishedBusinessEmailAllowlist(env) {
+  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/website_publications?select=subdomain,site_config`, {
+    headers: {
+      apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+    },
+  });
+  if (!res.ok) throw new Error(`postgrest website_publications (allowlist) -> ${res.status}`);
+  const rows = await res.json();
+  const emails = new Set();
+  const emailRe = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+  for (const row of rows) {
+    if (/^verify-/.test(row.subdomain || '')) continue;
+    for (const m of JSON.stringify(row.site_config ?? {}).matchAll(emailRe)) emails.add(m[0]);
+  }
+  return emails;
+}
+
+const publishedBusinessEmails =
+  process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
+    ? await publishedBusinessEmailAllowlist(process.env)
+    : new Set();
+
 const seenSources = new Set(state.source_ids);
 const seenContent = new Set(state.content_hashes);
 const fresh = candidates.filter((c) => !seenSources.has(`${c.source_type}:${c.source_id}`));
 
-const { kept, rejected } = gatePairs(fresh);
+const { kept, rejected } = gatePairs(fresh, DEFAULT_GATES, { publishedBusinessEmails });
 const newPairs = kept.filter((p) => !seenContent.has(p.content_hash));
 
 const appendJsonl = (path, rows) => {
@@ -81,7 +109,14 @@ const manifest = buildManifest({
   pairs: newPairs,
   rejected,
   generatedAt: new Date().toISOString(),
-  harvest: { candidates: candidates.length, fresh_candidates: fresh.length, git_repo: gitRepo, git_limit: gitLimit, since },
+  harvest: {
+    candidates: candidates.length,
+    fresh_candidates: fresh.length,
+    git_repo: gitRepo,
+    git_limit: gitLimit,
+    since,
+    whitelist: { source: 'website_publication', addresses: [...publishedBusinessEmails].sort() },
+  },
 });
 writeFileSync(join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2));
 console.log(JSON.stringify(manifest.totals));

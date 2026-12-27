@@ -60,7 +60,15 @@ export async function GET(request: NextRequest) {
 
     if (error) return safeInternalError(error, 'Failed to fetch apprentice data');
 
-    const apprentices = (enrollments ?? []).map((e: any) => ({
+    // QA E2E fixture enrollments are not apprentices and must never be
+    // exported toward RAPIDS (authenticity audit, 2026-12-27).
+    const realEnrollments = (enrollments ?? []).filter((e: any) => {
+      const email = String(e.profiles?.email ?? '').toLowerCase();
+      const name = `${e.profiles?.first_name ?? ''} ${e.profiles?.last_name ?? ''}`;
+      return !email.endsWith('@qa.invalid') && !/\[QA E2E\]/i.test(name);
+    });
+
+    const apprentices = realEnrollments.map((e: any) => ({
       id: e.id,
       userId: e.user_id,
       firstName: e.profiles?.first_name ?? '',

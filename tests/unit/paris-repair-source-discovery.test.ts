@@ -19,6 +19,19 @@ vi.mock('@/lib/ai/paid-inference-gateway', () => ({
   paidArtifactFingerprint: () => 'test-fingerprint',
   reservePaidInference: vi.fn(),
   executePaidInference: async ({ dispatch }: any) => ({ decision: 'approved', value: await dispatch() }),
+  usageFromChatResult: (value: any) => {
+    const usage = value?.usage;
+    if (!usage) return null;
+    const inputUnits = Number(usage.promptTokens);
+    const outputUnits = Number(usage.completionTokens);
+    if (!Number.isFinite(inputUnits) || !Number.isFinite(outputUnits)) return null;
+    return {
+      provider: typeof value?.provider === 'string' ? value.provider : null,
+      model: typeof value?.model === 'string' ? value.model : null,
+      inputUnits, outputUnits,
+    };
+  },
+  recordProviderUsage: async () => false,
 }));
 vi.mock('@/lib/ai/ai-service', () => ({ aiChat: async (options: any) => {
   h.prompts.push(options);

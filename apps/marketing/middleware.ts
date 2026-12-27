@@ -175,6 +175,17 @@ export async function middleware(req: NextRequest) {
     response.headers.set('Cache-Control', 'no-store');
     return response;
   }
+  // Supersonic Fast Cash serves its OWN llms.txt on its own domain; the
+  // platform-wide public/llms.txt describes Elevate. Rewrite before the
+  // static pass-through below. Every other host is untouched.
+  if (pathname === '/llms.txt') {
+    const earlyHost = requestHost(req);
+    if (earlyHost === 'supersonicfastcash.org' || earlyHost === 'www.supersonicfastcash.org') {
+      const url = req.nextUrl.clone();
+      url.pathname = '/supersonic-llms.txt';
+      return NextResponse.rewrite(url);
+    }
+  }
   if (isStaticRequest(pathname) && !isProtectedPortal(pathname) && !getPortalKeyFromPath(pathname) && !pathname.startsWith('/admin/') && !pathname.startsWith('/cosmetology-host-shop/')) return NextResponse.next();
 
   const retiredPublicPage = resolvePublicPageRedirect({

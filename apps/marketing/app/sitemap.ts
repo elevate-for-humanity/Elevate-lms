@@ -1,5 +1,7 @@
 import type { MetadataRoute } from 'next';
+import { headers } from 'next/headers';
 import { PUBLIC_ROUTE_REGISTRY, PUBLIC_SITE_ORIGIN } from '@/lib/navigation/public-route-registry';
+import { isSupersonicHost, SUPERSONIC_SITEMAP } from '@/lib/tax-software/supersonic-discovery';
 import { getApprovedShops } from '@/lib/programs/host-shops';
 import { STATIC_PROGRAM_MAP } from '@/data/programs';
 import { loadPublishedProgramSlugs, NON_INDEXABLE_PROGRAM_PATHS } from '@/lib/programs/published-program-slugs';
@@ -37,6 +39,11 @@ export const dynamic = 'force-dynamic';
  * are intentionally excluded.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // Supersonic Fast Cash's own domain serves its own sitemap — the eight
+  // confirmed tax URLs on supersonicfastcash.org — not the platform's.
+  const requestHost = (await headers()).get('host');
+  if (isSupersonicHost(requestHost)) return SUPERSONIC_SITEMAP;
+
   // Storefront pages are served and indexed on store.elevateforhumanity.org;
   // www only redirects them, so they belong to the Store sitemap.
   const isStoreHostPath = (path: string) => path === '/store' || path.startsWith('/store/');

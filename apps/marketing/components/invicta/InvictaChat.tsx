@@ -688,7 +688,7 @@ export function InvictaChat({
             ref={fileInputRef}
             type="file"
             className="hidden"
-            accept="image/png,image/jpeg,image/webp,image/gif,.txt,.md,.csv,.json,.log,text/plain,text/markdown,text/csv,application/json"
+            accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.txt,.md,.csv,.json,.log,text/plain,text/markdown,text/csv,application/json"
             onChange={(event) => {
               const file = event.target.files?.[0];
               event.target.value = '';

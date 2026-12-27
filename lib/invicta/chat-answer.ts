@@ -59,6 +59,11 @@ export async function answerInvictaChatMessage(message: string): Promise<string>
   try {
     const result = await aiChat({
       providerPolicy: 'owned-only',
+      // A customer is waiting on this answer: route it to the GPU tier.
+      // The owned provider falls back to CPU (and marks the result) when
+      // the GPU endpoint is unavailable, so this can only get faster,
+      // never fail toward outage.
+      inferenceTier: 'gpu',
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: message },

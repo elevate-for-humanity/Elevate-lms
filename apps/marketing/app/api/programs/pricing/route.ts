@@ -100,9 +100,10 @@ export async function GET(request: NextRequest) {
         if (invoiceProgram && Number.isSafeInteger(tuitionCents) && tuitionCents > 0) {
           return NextResponse.json(invoicePricing(slug, program.title, tuitionCents, 'programs'));
         }
-        if (Number.isSafeInteger(tuitionCents) && tuitionCents > 0)
+        if (Number.isSafeInteger(tuitionCents) && tuitionCents > 0) {
           const schedule = installmentSchedule(slug, tuitionCents - getInitialProgramInvoiceCents(slug, tuitionCents));
           return NextResponse.json({program_slug:slug,program_name:program.title,tuition_cents:tuitionCents,deposit_min_cents:getInitialProgramInvoiceCents(slug, tuitionCents),deposit_default_cents:getInitialProgramInvoiceCents(slug, tuitionCents),payment_frequency:schedule.cadence,payment_weeks:schedule.installmentCount,source:'programs',notes:programInstallmentNotes(slug, tuitionCents)});
+        }
         return safeError('Pricing not found', 404);
       }
       const fallback = buildStaticPricing(slug);

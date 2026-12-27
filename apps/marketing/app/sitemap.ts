@@ -12,6 +12,15 @@ import {
   EMPLOYER_TALENT_PATHWAYS,
 } from '@/lib/marketing/employer-talent-network';
 
+// The DB-driven sections (published tenant sites and their pages, DB blog
+// routes) only populate when the sitemap is generated at request time with
+// database credentials available. Without revalidation the route is
+// prerendered at build time — where those reads silently fail — and every
+// tenant site vanishes from the sitemap in production (proven live
+// Dec 26, 2026: only the hand-registered meri-gold-round tenant survived).
+// Hourly ISR keeps the tenant sections real without a per-request rebuild.
+export const revalidate = 3600;
+
 /**
  * Canonical public sitemap authority.
  *
@@ -179,14 +188,56 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .select('hostname, website_id, updated_at')
         .eq('status', 'active')
         .in('website_id', siteIds);
+      const primaryHostBySite = new Map<string, string>();
       for (const domain of domains ?? []) {
         if (typeof domain.hostname !== 'string' || domain.hostname.trim().length === 0) continue;
+        const host = domain.hostname.trim().toLowerCase();
         tenantSiteRoutes.push({
-          url: `https://${domain.hostname.trim().toLowerCase()}/`,
+          url: `https://${host}/`,
           lastModified: new Date(domain.updated_at || Date.now()),
           changeFrequency: 'weekly' as const,
           priority: 0.8,
         });
+        const existing = primaryHostBySite.get(domain.website_id);
+        if (!existing || (host.startsWith('www.') && !existing.startsWith('www.'))) {
+          primaryHostBySite.set(domain.website_id, host);
+        }
+      }
+      // Every published page of every tenant site, on the site's own custom
+      // domain (preferred) and on its platform /sites/<subdomain> path, so
+      // search engines can discover the full site — not just its homepage.
+      const { data: publications } = await db
+        .from('website_publications')
+        .select('website_id, site_config, created_at')
+        .in('website_id', siteIds)
+        .order('created_at', { ascending: false });
+      const latestConfigBySite = new Map<string, any>();
+      for (const pub of publications ?? []) {
+        if (!latestConfigBySite.has(pub.website_id)) latestConfigBySite.set(pub.website_id, pub.site_config);
+      }
+      const emitted = new Set(tenantSiteRoutes.map((route) => route.url));
+      for (const site of published) {
+        const config = latestConfigBySite.get(site.id);
+        const pages = Array.isArray(config?.pages) ? config.pages : [];
+        const host = primaryHostBySite.get(site.id);
+        for (const page of pages) {
+          const slug = typeof page?.slug === 'string' ? page.slug.trim() : '';
+          if (!slug || slug === '/' || !slug.startsWith('/')) continue;
+          const candidates = [
+            ...(host ? [`https://${host}${slug}`] : []),
+            `${PUBLIC_SITE_ORIGIN}/sites/${site.subdomain}${slug}`,
+          ];
+          for (const url of candidates) {
+            if (emitted.has(url)) continue;
+            emitted.add(url);
+            tenantSiteRoutes.push({
+              url,
+              lastModified: new Date(site.updated_at || Date.now()),
+              changeFrequency: 'weekly' as const,
+              priority: 0.7,
+            });
+          }
+        }
       }
     }
   } catch {

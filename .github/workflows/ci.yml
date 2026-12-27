@@ -12,9 +12,12 @@ on:
     branches: [main, work, 'fix/unified-paris-acceptance-20261023']
 
 concurrency:
-  # Finish active main validation; retain only the newest pending commit.
-  # PR updates may cancel obsolete checks without starving main release evidence.
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # The main gate must reach a verdict on every main commit. Push and
+  # workflow_dispatch runs each get their own group (keyed by run id), so a
+  # newer commit can never supersede or cancel an older commit's CI run.
+  # Only pull_request runs share a per-ref group, where cancelling obsolete
+  # checks when a PR is updated is legitimate.
+  group: ${{ github.event_name == 'pull_request' && format('ci-{0}-{1}', github.workflow, github.ref) || format('ci-{0}-{1}', github.workflow, github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

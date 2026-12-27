@@ -37,7 +37,7 @@ export function PlayConsumptionApp({email}:{email:string}){
       const r=await fetch(`/api/apps/invicta/play/runs/${runId}/${action}`,{method:'POST',headers:{...header,'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()}});
       const v=await r.json();
       if(!r.ok)throw Error(v.error||'That action could not be completed.');
-      setStatus(action==='approve'?'Result approved. Thank you.':action==='reject'?'Result marked as not accepted. Your review is recorded.':`Job re-run started${typeof v.creditCost==='number'?` (${v.creditCost} credits)`}:''}.`);
+      setStatus(action==='approve'?'Result approved. Thank you.':action==='reject'?'Result marked as not accepted. Your review is recorded.':`Job re-run started${typeof v.creditCost==='number'?` (${v.creditCost} credits)`:''}.`);
       await load();
     }catch(cause){setStatus(cause instanceof Error?cause.message:'That action could not be completed.');}
     finally{setActionRunId(null)}

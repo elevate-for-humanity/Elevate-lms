@@ -109,3 +109,27 @@
 /* Editorial split photography: professional scale and crop for portraits
    and tall images, instead of filling the whole column. */
 [data-design-quality="premium"] .tenant-editorial-media img { max-height: 540px; object-position: center 25%; }
+
+/* Light hero scheme — opt-in per site via
+   meta.designPreferences.heroScheme = 'light'. Some brands are premium,
+   not dark: their header and hero take the paper background with
+   brand-primary type at full strength, while the accent stays gold for
+   rules, eyebrows and calls to action. Sites that do not opt in keep the
+   deep brand field above, unchanged. */
+[data-design-quality="premium"][data-hero-scheme="light"] > header { background: var(--tenant-paper); color: var(--tenant-primary); }
+[data-design-quality="premium"][data-hero-scheme="light"] > header > div > a:first-child span { color: var(--tenant-primary) !important; }
+[data-design-quality="premium"][data-hero-scheme="light"] > header nav a { color: color-mix(in srgb, var(--tenant-primary) 82%, var(--tenant-paper)) !important; }
+[data-design-quality="premium"][data-hero-scheme="light"] > header nav a.font-black { color: var(--premium-highlight) !important; }
+[data-design-quality="premium"][data-hero-scheme="light"] .tenant-hero { background: var(--premium-wash); color: var(--tenant-primary); }
+[data-design-quality="premium"][data-hero-scheme="light"] .tenant-hero h1 { color: var(--tenant-primary); }
+[data-design-quality="premium"][data-hero-scheme="light"] .tenant-hero :is(em, .tenant-title-highlight) { color: var(--premium-highlight); }
+[data-design-quality="premium"][data-hero-scheme="light"] .tenant-hero p.text-slate-600 { color: var(--premium-copy); }
+[data-design-quality="premium"][data-hero-scheme="light"] .tenant-hero p.uppercase { color: var(--premium-highlight) !important; }
+[data-design-quality="premium"][data-hero-scheme="light"] .tenant-hero-actions a:nth-child(2) { color: var(--tenant-primary) !important; border-color: color-mix(in srgb, var(--tenant-primary) 45%, transparent); }
+[data-design-quality="premium"][data-hero-scheme="light"] .tenant-hero .tenant-introduction { color: var(--tenant-primary); }
+[data-design-quality="premium"][data-hero-scheme="light"] .tenant-hero .tenant-introduction button { border-color: color-mix(in srgb, var(--tenant-primary) 45%, transparent); color: var(--tenant-primary); }
+[data-design-quality="premium"][data-hero-scheme="light"] .tenant-hero .tenant-introduction summary { color: var(--tenant-primary); }
+[data-design-quality="premium"][data-hero-scheme="light"] .tenant-hero-highlights { border-top-color: color-mix(in srgb, var(--tenant-primary) 22%, transparent); }
+[data-design-quality="premium"][data-hero-scheme="light"] .tenant-hero-highlights strong { color: var(--tenant-primary); }
+[data-design-quality="premium"][data-hero-scheme="light"] .tenant-hero-highlights span { color: var(--premium-copy); }
+[data-design-quality="premium"][data-hero-scheme="light"] .tenant-hero-media figcaption { color: var(--premium-copy); }

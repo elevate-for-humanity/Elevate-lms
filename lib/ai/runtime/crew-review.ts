@@ -135,3 +135,85 @@ export async function recoverParisCrewReviewTasks(db: SupabaseClient<any>) {
   }
   return { recovered };
 }
+
+/** A crew piece's execution writes updated_at at claim, then — since the
+ * Dec 27, 2026 check-in ruling — at every heartbeat beat while the
+ * review runs (lib/ai/lizzy/engine.ts startCrewHeartbeat, 30s cadence),
+ * and at finish. Silence is therefore a true signal: the longest
+ * context that can hold a claim is one ai-lanes-drain tick (route
+ * maxDuration 300s), and the review's inference is clamped by
+ * elevateRequestTimeoutMs() (210s default, 270s absolute,
+ * lib/ai/deadline-chain.ts) — so a piece still `running` with an
+ * updated_at older than 300s is not executing. Its context ended
+ * mid-review and no finish write will ever come (Dec 27, 2026: the
+ * admin hosting instance terminated at 12:16:22Z and orphaned run
+ * …043's three pieces seconds after their claim; 15 orphans in the
+ * closing census, some silent for over an hour, and nothing in the
+ * machinery ever re-examined a `running` piece).
+ *
+ * Owner ruling (Dec 27, 2026): an orphaned piece is RESCUED, never
+ * written off — it returns to `queued`, the crew's own claimable state,
+ * and the drain re-executes it until the review finishes. The piece is
+ * never settled as blocked for being orphaned and never deleted; its
+ * attempts and history stand, every reap is stamped on the row
+ * (crewOrphanReap.count — the count is the defect signal), and one
+ * runtime event is recorded per reap. A piece at its attempt ceiling
+ * would be refused by the drain and stranded in `queued` — the same
+ * hang in a different state — so the reap raises the ceiling past the
+ * piece's attempts and records the raise in the stamp. */
+export const PARIS_CREW_ORPHAN_STALE_MS = 300_000;
+const orphanReason = 'PARIS_CREW_ORPHANED_EXECUTION_LOST';
+
+export async function reapOrphanedParisCrewTasks(db: SupabaseClient<any>, now = new Date()) {
+  const cutoff = new Date(now.getTime() - PARIS_CREW_ORPHAN_STALE_MS).toISOString();
+  const read = await db.from('ai_tasks')
+    .select('id,agent_type,status,user_id,requested_by,correlation_id,attempts,max_attempts,started_at,updated_at,execution_token,result_json')
+    .in('agent_type', ['ELLIE', 'LIZZY', 'ZORA']).eq('status', 'running')
+    .like('correlation_id', 'paris-repair:%:run:%').lt('updated_at', cutoff)
+    .order('updated_at', { ascending: true }).limit(100);
+  if (read.error) throw Error('PARIS_CREW_ORPHAN_REAP_READ_FAILED');
+  let reaped = 0;
+  for (const task of (read.data ?? []) as LizzyTaskRow[]) {
+    if (!parseCrewReview(task)) continue;
+    const ageMs = now.getTime() - Date.parse(task.updated_at ?? task.started_at ?? '');
+    const prior = (task.result_json?.crewOrphanReap ?? null) as
+      { count?: unknown; history?: unknown } | null;
+    const reapCount = (typeof prior?.count === 'number' ? prior.count : 0) + 1;
+    const reason = `${orphanReason}: execution context ended mid-review; no check-in (updated_at) for ${Math.round(ageMs / 1000)}s against the ${PARIS_CREW_ORPHAN_STALE_MS / 1000}s bound. The piece is rescued to queued for re-execution (reap #${reapCount} for this piece); the attempt is preserved in the record.`;
+    const attempts = task.attempts ?? 0;
+    const ceiling = task.max_attempts ?? 3;
+    const ceilingRaised = attempts >= ceiling;
+    // CAS on the exact row state read above — status, updated_at and
+    // execution_token. A genuinely executing piece loses nothing: its
+    // heartbeat or finish write moves updated_at first, so this update
+    // matches zero rows. Clearing the token also fences any late
+    // finish: the engine's finish() guards on token equality, so a
+    // resurrected context gets ownership_lost and cannot overwrite
+    // the rescue.
+    let patch = db.from('ai_tasks').update({
+      status: 'queued', error_message: null, execution_token: null, completed_at: null,
+      ...(ceilingRaised ? { max_attempts: attempts + 1 } : {}),
+      result_json: { ...(task.result_json ?? {}), crewOrphanReap: {
+        reason: orphanReason, disposition: 'requeued', count: reapCount,
+        at: now.toISOString(), staleMs: PARIS_CREW_ORPHAN_STALE_MS,
+        ageMs, startedAt: task.started_at ?? null, attempts: task.attempts ?? null,
+        ...(ceilingRaised ? { ceilingRaisedFrom: ceiling, ceilingRaisedTo: attempts + 1 } : {}),
+        history: [...(Array.isArray(prior?.history) ? prior.history : []),
+          { at: now.toISOString(), ageMs }].slice(-10),
+      } }, updated_at: now.toISOString(),
+    }).eq('id', task.id).eq('status', 'running');
+    patch = task.updated_at == null ? patch.is('updated_at', null) : patch.eq('updated_at', task.updated_at);
+    patch = task.execution_token == null ? patch.is('execution_token', null) : patch.eq('execution_token', task.execution_token);
+    const { data, error } = await patch.select('id').maybeSingle();
+    if (error) throw Error('PARIS_CREW_ORPHAN_REAP_WRITE_FAILED');
+    if (!data) continue; // lost the race — the piece checked in or finished first; leave it
+    reaped++;
+    const { recordParisObservation } = await import('./supervision');
+    await recordParisObservation({
+      operation: 'paris.crew.orphan_reap', kind: 'workflow', status: 'advisory',
+      durationMs: ageMs, correlationId: task.correlation_id ?? task.id,
+      error: Error(reason),
+    });
+  }
+  return { reaped, requeued: reaped };
+}

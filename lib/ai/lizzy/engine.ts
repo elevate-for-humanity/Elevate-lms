@@ -304,6 +304,40 @@ function eligibleForDrain(task: LizzyTaskRow, agent: AiLaneAgent = 'LIZZY'): boo
     Number.isSafeInteger(ceiling) && attempts < ceiling;
 }
 
+/** Crew check-in cadence (owner ruling, Dec 27, 2026): a claimed crew
+ * piece must check in while it executes, not just at claim and finish —
+ * otherwise a context that dies mid-review is indistinguishable from a
+ * slow, living review, and its row sits `running` forever. The beat
+ * touches only `updated_at`, fenced on the claim's status + attempts +
+ * execution token (the same fence finish() uses), so a beat can never
+ * resurrect or overwrite a piece that was finished, failed, or reaped
+ * first: the update simply matches zero rows. 30s is one tenth of the
+ * orphan reaper's 300s stale bound (crew-review.ts
+ * PARIS_CREW_ORPHAN_STALE_MS) and one seventh of the review's 210s
+ * provider window — a living piece would have to miss ten consecutive
+ * beats, spanning longer than any context that can hold it, before the
+ * reaper can call it silent. Mirrors the phase-job heartbeat pattern in
+ * lib/ai/runtime/repair-phase-worker.ts. */
+export const PARIS_CREW_HEARTBEAT_MS = 30_000;
+
+export function startCrewHeartbeat(
+  store: LizzyTaskStore,
+  taskId: string,
+  fence: { expectedAttempts: number; expectedToken: string },
+  now: () => Date = () => new Date(),
+  intervalMs: number = PARIS_CREW_HEARTBEAT_MS,
+): () => void {
+  const heartbeat = setInterval(() => {
+    void store.updateTask(taskId, { updated_at: now().toISOString() }, {
+      expectedStatus: 'running',
+      expectedAttempts: fence.expectedAttempts,
+      expectedToken: fence.expectedToken,
+    }).catch(() => { /* a missed beat is evidence for the reaper, never a review failure */ });
+  }, intervalMs);
+  heartbeat.unref?.();
+  return () => clearInterval(heartbeat);
+}
+
 /**
  * Claim and execute one LIZZY task end-to-end. Returns a typed outcome;
  * every terminal outcome is recorded on the task row before returning.
@@ -389,8 +423,18 @@ export async function executeLaneTask(
   // Interactive HTTP tools cannot supply background review authentication.
   if (task.correlation_id?.startsWith('paris-repair:') && task.correlation_id.includes(':run:')) {
     if (!store.reviewCrewTask) return fail('blocked', 'PARIS_CREW_REVIEW_UNAVAILABLE');
+    // Check in while the review executes (owner ruling, Dec 27, 2026):
+    // the heartbeat keeps updated_at fresh for exactly the claim's
+    // token, so the orphan reaper's silence test measures a dead
+    // context, never a slow review. Stopped before any finish write.
+    const stopHeartbeat = startCrewHeartbeat(store, task.id, { expectedAttempts: attempts + 1, expectedToken: token }, now);
     try {
-      const reviewed = await store.reviewCrewTask({ ...task, execution_token: token });
+      let reviewed: LizzyExecutionResult;
+      try {
+        reviewed = await store.reviewCrewTask({ ...task, execution_token: token });
+      } finally {
+        stopHeartbeat();
+      }
       const prefix = { ELLIE: 'ACCEPTANCE', LIZZY: 'LANDING', ZORA: 'RULES' }[agent];
       if (!reviewed.ok || !reviewed.executed || reviewed.status !== 'completed' ||
           reviewed.tool !== 'paris.crew.review' || !new RegExp(`^${prefix} (CLEAR|BLOCKING)\\b`).test(reviewed.message)) {

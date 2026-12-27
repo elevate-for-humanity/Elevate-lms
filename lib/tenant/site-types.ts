@@ -60,7 +60,8 @@ export type TenantSiteSectionType =
   | 'booking'
   | 'assessment'
   | 'journal'
-  | 'events';
+  | 'events'
+  | 'invicta_demo';
 
 export type TenantSiteSection = {
   id: string;

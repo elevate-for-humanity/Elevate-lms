@@ -23,8 +23,9 @@
 //     confirmation), which is the cancelled-mid-flight signature.
 //
 // Actions:
-//  - STALE_LOCK: delete the lock tag (only after the owner run is proven
-//    terminal), then re-read the ref to verify it is gone.
+//  - STALE_LOCK: observe; canonical release admission reclaims terminal locks.
+//  - Frozen runs: request cancellation only when idle; wait for terminal readback.
+//  - Claimed candidates: report original-controller recovery, never redispatch.
 //  - STALLED_TRAIN / CONFIRM_WITHOUT_DEPLOY: dispatch
 //    release-approved-google-web.yml for the current main tip, at most
 //    one watchdog re-fire per tip per REFIRE_COOLDOWN_MS, then verify a
@@ -32,6 +33,9 @@
 // Every detection and action is printed as a RELEASE_TRAIN_WATCHDOG
 // JSON ledger line. The guard never pages the owner and never acts on
 // a lock or train owned by a live run.
+
+import { readApprovedReleaseClaim } from './claim-approved-release.mjs';
+import { inspectExactMainCI } from './require-exact-lms-ci.mjs';
 
 export const RELEASE_WORKFLOW = 'release-approved-google-web.yml';
 export const RELEASE_LOCK_REF = 'tags/efh-production-release-lock';
@@ -68,15 +72,16 @@ export function decide(world) {
   const { tip, lock, lockOwnerRun, releases, jobsByRun, now } = world;
 
   // 1. STALE_LOCK — lock held by a terminal (or vanished) run.
-  if (lock && (!lockOwnerRun || isTerminalRun(lockOwnerRun))) {
-    actions.push({ type: 'free-stale-lock', reason: 'STALE_LOCK', lockRunId: lock.runId });
+  if (lock && !lockOwnerRun) return [{ type: 'observe', reason: 'LOCK_OWNER_UNVERIFIED' }];
+  if (lock && isTerminalRun(lockOwnerRun)) {
+    // Only canonical admission may reclaim the terminal environment lock.
+    // A watchdog DELETE can race with a successor acquiring the same ref.
+    actions.push({ type: 'observe', reason: 'STALE_LOCK_CANONICAL_ADMISSION', lockRunId: lock.runId });
   }
 
   // 4. FROZEN_LOCK_OWNER — the lock's owning run is not terminal but is
-  // dead: older than the stall window with a cancelled job or a job
-  // still queued (the exact Dec 26 shape — the run never terminates,
-  // so trigger 1 can never fire for it). Cancel the corpse, free its
-  // lock, and re-fire for the current tip.
+  // stalled: older than the stall window, idle, and no active job.
+  // Request cancellation; wait for a later terminal observation.
   if (lock && lockOwnerRun && !isTerminalRun(lockOwnerRun)) {
     const ownerJobs = jobsByRun.get(lockOwnerRun.id) ?? [];
     const ownerAge = now - Date.parse(lockOwnerRun.created_at);
@@ -84,12 +89,13 @@ export function decide(world) {
       (j) => j.status === 'completed' && j.conclusion === 'cancelled',
     );
     const ownerLongQueued = ownerJobs.some((j) => j.status === 'queued') && ownerAge > STALL_MS;
-    if (ownerAge > STALL_MS && (ownerCancelled || ownerLongQueued)) {
+    const ownerStillWorking = ownerJobs.some(j => j.status === 'in_progress');
+    const ownerIdle = now - Date.parse(lockOwnerRun.updated_at) > JOB_QUEUE_STALL_MS;
+    if (ownerAge > STALL_MS && ownerIdle && !ownerStillWorking && (ownerCancelled || ownerLongQueued)) {
       actions.push({ type: 'cancel-run', reason: 'FROZEN_LOCK_OWNER', runId: lockOwnerRun.id });
-      actions.push({ type: 'free-stale-lock', reason: 'FROZEN_LOCK_OWNER', lockRunId: lock.runId });
-      actions.push({ type: 'refire-release', reason: 'FROZEN_LOCK_OWNER', forRunId: lockOwnerRun.id, sha: tip });
-      return actions;
     }
+    // Cancellation is asynchronous; no ref deletion or dispatch on this scan.
+    return actions;
   }
 
   const tipReleases = releases.filter((r) => r.head_sha === tip);
@@ -115,7 +121,14 @@ export function decide(world) {
     );
     const frozen = !isTerminalRun(newest) && ageMs > STALL_MS && (longQueuedJob || cancelledJob);
 
-    if (confirmFailed || terminalBad || frozen) {
+    if (!isTerminalRun(newest)) {
+      const idle = now - Date.parse(newest.updated_at) > JOB_QUEUE_STALL_MS;
+      if (frozen && idle && !jobs.some(j => j.status === 'in_progress')) {
+        actions.push({ type: 'cancel-run', reason: 'STALLED_TRAIN', runId: newest.id });
+      }
+      return actions;
+    }
+    if (confirmFailed || terminalBad) {
       const lastRefire = tipReleases.find(
         (r) => r.watchdog_refire === true,
       );
@@ -162,24 +175,25 @@ function ledger(event) {
   console.log(`RELEASE_TRAIN_WATCHDOG ${JSON.stringify({ at: new Date().toISOString(), ...event })}`);
 }
 
-export async function runWatchdog({ token, repo, now = Date.now(), dryRun = false }) {
+export async function runWatchdog({ token, repo, now = Date.now(), dryRun = false, github = gh, readClaim = readApprovedReleaseClaim, verifyCI = inspectExactMainCI }) {
   const repoPath = `/repos/${repo}`;
-  const tipSha = (await gh(token, 'GET', `${repoPath}/commits/main`))?.sha;
+  const tipSha = (await github(token, 'GET', `${repoPath}/commits/main`))?.sha;
   if (!tipSha) throw Error('WATCHDOG_TIP_UNREADABLE');
 
   // Lock state: the ref, then the annotated tag's message, then its run.
   let lock = null;
   let lockOwnerRun = null;
-  const ref = await gh(token, 'GET', `${repoPath}/git/ref/${RELEASE_LOCK_REF}`);
+  const ref = await github(token, 'GET', `${repoPath}/git/ref/${RELEASE_LOCK_REF}`);
   if (ref?.object?.sha) {
-    const tag = await gh(token, 'GET', `${repoPath}/git/tags/${ref.object.sha}`);
+    const tag = await github(token, 'GET', `${repoPath}/git/tags/${ref.object.sha}`);
     lock = parseLockMessage(tag?.message);
+    if (!lock || tag?.object?.sha !== lock.sha || tag?.object?.type !== 'commit') throw Error('WATCHDOG_LOCK_UNVERIFIED');
     if (lock) {
-      lockOwnerRun = await gh(token, 'GET', `${repoPath}/actions/runs/${lock.runId}`);
+      lockOwnerRun = await github(token, 'GET', `${repoPath}/actions/runs/${lock.runId}`);
     }
   }
 
-  const runsPage = await gh(
+  const runsPage = await github(
     token, 'GET',
     `${repoPath}/actions/workflows/${RELEASE_WORKFLOW}/runs?per_page=15`,
   );
@@ -191,7 +205,7 @@ export async function runWatchdog({ token, repo, now = Date.now(), dryRun = fals
 
   const jobsByRun = new Map();
   const fetchJobs = async (runId) => {
-    const jobsPage = await gh(token, 'GET', `${repoPath}/actions/runs/${runId}/jobs?per_page=100`);
+    const jobsPage = await github(token, 'GET', `${repoPath}/actions/runs/${runId}/jobs?per_page=100`);
     jobsByRun.set(runId, (jobsPage?.jobs ?? []).map((j) => ({
       name: j.name, status: j.status, conclusion: j.conclusion, started_at: j.started_at,
     })));
@@ -206,25 +220,44 @@ export async function runWatchdog({ token, repo, now = Date.now(), dryRun = fals
   for (const action of actions) {
     if (action.type === 'cancel-run') {
       if (dryRun) { ledger({ event: 'would-cancel-run', ...action }); continue; }
-      await gh(token, 'POST', `${repoPath}/actions/runs/${action.runId}/cancel`);
-      // Give the cancellation a moment to settle before the lock is
-      // freed and the train re-fired behind it.
-      await new Promise((resolve) => setTimeout(resolve, 15_000));
-      const after = await gh(token, 'GET', `${repoPath}/actions/runs/${action.runId}`);
-      ledger({ event: 'cancelled-run', ...action, verified: after?.status === 'completed' });
-    }
-    if (action.type === 'free-stale-lock') {
-      if (dryRun) { ledger({ event: 'would-free-stale-lock', ...action }); continue; }
-      await gh(token, 'DELETE', `${repoPath}/git/refs/${RELEASE_LOCK_REF}`);
-      const after = await gh(token, 'GET', `${repoPath}/git/ref/${RELEASE_LOCK_REF}`);
-      ledger({ event: 'freed-stale-lock', ...action, verified: after === null });
+      const current = await github(token, 'GET', `${repoPath}/actions/runs/${action.runId}`);
+      const inventory = await github(token, 'GET', `${repoPath}/actions/runs/${action.runId}/jobs?per_page=100`);
+      if (!current || isTerminalRun(current) ||
+          now - Date.parse(current.updated_at) <= JOB_QUEUE_STALL_MS ||
+          !Array.isArray(inventory?.jobs) || inventory.jobs.length === 0 ||
+          inventory.jobs.some(j => j.status === 'in_progress') ||
+          !inventory.jobs.some(j => j.status === 'queued' || j.conclusion === 'cancelled')) {
+        ledger({ event: 'cancel-deferred', ...action }); continue;
+      }
+      await github(token, 'POST', `${repoPath}/actions/runs/${action.runId}/cancel`);
+      ledger({ event: 'cancellation-requested', ...action, verified: false });
+      // Observe terminal state on the next scan; admission owns lock reclamation.
+      continue;
     }
     if (action.type === 'refire-release') {
+      // The immutable per-SHA claim survives cancellation. A fresh dispatch
+      // cannot own it and would fail RELEASE_NOT_OWNER.
+      const claim = await readClaim({ sha: action.sha, token });
+      if (claim) {
+        ledger({ event: 'claimed-controller-recovery-required', ...action, ownerRunId: claim.runId });
+        continue;
+      }
+      const gate = await verifyCI({ sha: action.sha, token });
+      if (gate.status !== 'verified' || gate.sha !== action.sha) {
+        ledger({ event: 'refire-deferred-ci', ...action }); continue;
+      }
+      const current = await github(token, 'GET', `${repoPath}/commits/main`);
+      const recent = await github(token, 'GET', `${repoPath}/actions/workflows/${RELEASE_WORKFLOW}/runs?per_page=30`);
+      if (current?.sha !== action.sha || !Array.isArray(recent?.workflow_runs) ||
+          recent.workflow_runs.some(r => !isTerminalRun(r)) ||
+          await readClaim({ sha: action.sha, token })) {
+        ledger({ event: 'refire-deferred-ownership', ...action }); continue;
+      }
       if (dryRun) { ledger({ event: 'would-refire-release', ...action }); continue; }
-      await gh(token, 'POST', `${repoPath}/actions/workflows/${RELEASE_WORKFLOW}/dispatches`, {
+      await github(token, 'POST', `${repoPath}/actions/workflows/${RELEASE_WORKFLOW}/dispatches`, {
         ref: 'main', inputs: { requested_sha: action.sha },
       });
-      const check = await gh(token, 'GET', `${repoPath}/actions/workflows/${RELEASE_WORKFLOW}/runs?per_page=5`);
+      const check = await github(token, 'GET', `${repoPath}/actions/workflows/${RELEASE_WORKFLOW}/runs?per_page=5`);
       const fresh = (check?.workflow_runs ?? []).some(
         (r) => r.head_sha === action.sha && r.id !== action.forRunId && !isTerminalRun(r),
       );

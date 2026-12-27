@@ -97,6 +97,10 @@ test('production E2E preserves localhost routing and local servers survive clien
   const platform=readFileSync(new URL('../../lib/config/platform-config.ts',import.meta.url),'utf8');
   assert.match(platform,/ELEVATE_PLAYWRIGHT_DEV === '1'/);
   assert.equal((workflow.match(/ELEVATE_PLAYWRIGHT_DEV: '1'/g) ?? []).length,2);
+  assert.equal((workflow.match(/NEXT_PUBLIC_ISOLATED_QA_ORIGINS: '1'/g) ?? []).length,2);
+  assert.match(platform,/NEXT_PUBLIC_ISOLATED_QA_ORIGINS === '1'/);
+  const internalOrigin=readFileSync(new URL('../../lib/routing/internal-origin.ts',import.meta.url),'utf8');
+  assert.match(internalOrigin,/NEXT_PUBLIC_ISOLATED_QA_ORIGINS === '1'/);
   for(const serverPath of ['apps/marketing/server.js','apps/lms/server.js']){
     const server=readFileSync(new URL('../../'+serverPath,import.meta.url),'utf8');
     assert.match(server,/uncaughtException/);

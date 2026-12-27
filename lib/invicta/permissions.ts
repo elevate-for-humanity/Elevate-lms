@@ -49,8 +49,15 @@ export const INVICTA_PERMISSION_ACTIONS: InvictaPermissionAction[] = [
     key: 'jobs.browser',
     label: 'Browser jobs',
     description:
-      'Jobs that drive a browser to look at pages for you. Browser jobs never buy, submit, publish, delete, or sign in — those actions are always off, whatever this is set to.',
+      'Jobs that drive a browser for you. On the look-only tier they only read pages — they never submit, publish, delete, or sign in. Doing work (signing in, filling in and submitting forms) is the separate control below.',
     defaultMode: 'allow',
+  },
+  {
+    key: 'jobs.browser.transact',
+    label: 'Browser jobs that do work',
+    description:
+      'Do-work browser jobs: under your instruction they can sign in with a login from your vault, fill in forms, and submit them on the sites you name. A purchase or payment step always stops for your own confirmation of that step, whatever this is set to — Invicta never finishes a payment on its own.',
+    defaultMode: 'ask',
   },
   {
     key: 'schedules.fire',
@@ -164,6 +171,113 @@ export function decideInvictaPermission(
     return { allowed: true, mode, confirmationRequired: false };
   }
   return { allowed: false, mode, confirmationRequired: Boolean(opts.interactive) };
+}
+
+/**
+ * The browser-tier gate (Dec 27, 2026) — the one decision the jobs
+ * door makes for a browser job, composed from the customer's modes:
+ *
+ *   - every browser job answers to `jobs.browser` first (the door
+ *     this control has always been);
+ *   - the do-work tier additionally answers to
+ *     `jobs.browser.transact`, whose catalog default is Ask — so a
+ *     transacting job asks before it runs unless the customer has
+ *     personally set Allow or Never;
+ *   - a job that names a vault login additionally answers to
+ *     `vault.use` (default Ask) for that use.
+ *
+ * A Deny anywhere refuses, with the refusing action named. An unmet
+ * Ask refuses with `confirmationRequired` and a prompt that names
+ * what the job will do, so the surface can ask in place and resubmit
+ * with `confirmed: true` — one confirmation answers every pending
+ * Ask on that submission, because the prompt named all of them.
+ *
+ * Purchases and payments are NOT governed here at all: no mode in
+ * this catalog can pre-authorize them. The executor parks at the
+ * payment step for the customer's own per-step confirmation,
+ * whatever any permission says (see customer-browser-executor.ts).
+ */
+export interface InvictaBrowserTierGateInput {
+  tier: 'browse' | 'work';
+  browserMode: InvictaPermissionMode;
+  transactMode: InvictaPermissionMode;
+  vaultMode: InvictaPermissionMode;
+  hasVaultItem: boolean;
+  confirmed?: boolean;
+  interactive?: boolean;
+}
+
+export interface InvictaBrowserTierGateDecision {
+  allowed: boolean;
+  /** The action whose Deny refused the job, when one did. */
+  blockedBy?: string;
+  /** True when the refusal is an unmet Ask the caller may confirm and resubmit. */
+  confirmationRequired: boolean;
+  /** The customer-facing words for the refusal / confirmation prompt. */
+  prompt: string;
+}
+
+export function decideInvictaBrowserTier(
+  input: InvictaBrowserTierGateInput,
+): InvictaBrowserTierGateDecision {
+  const opts = { confirmed: input.confirmed, interactive: input.interactive };
+  const browser = decideInvictaPermission(input.browserMode, opts);
+  if (!browser.allowed) {
+    if (browser.confirmationRequired) {
+      return {
+        allowed: false,
+        confirmationRequired: true,
+        prompt: 'Your permissions ask you to confirm this kind of job first. Confirm to run it.',
+      };
+    }
+    return {
+      allowed: false,
+      blockedBy: 'jobs.browser',
+      confirmationRequired: false,
+      prompt:
+        'Your permissions block browser jobs. Change it in Settings, under Permissions, if you want Invicta to run them.',
+    };
+  }
+  if (input.tier === 'work') {
+    const transact = decideInvictaPermission(input.transactMode, opts);
+    if (!transact.allowed && !transact.confirmationRequired) {
+      return {
+        allowed: false,
+        blockedBy: 'jobs.browser.transact',
+        confirmationRequired: false,
+        prompt:
+          'Your permissions block browser jobs that do work — signing in and submitting forms. Change "Browser jobs that do work" in Settings, under Permissions, if you want Invicta to run them.',
+      };
+    }
+    const vault = input.hasVaultItem
+      ? decideInvictaPermission(input.vaultMode, opts)
+      : null;
+    if (vault && !vault.allowed && !vault.confirmationRequired) {
+      return {
+        allowed: false,
+        blockedBy: 'vault.use',
+        confirmationRequired: false,
+        prompt:
+          'Your permissions block jobs from using your vault. Change "Use my vault in jobs" in Settings, under Permissions, if you want this job to sign in.',
+      };
+    }
+    if ((transact && !transact.allowed) || (vault && !vault.allowed)) {
+      // At least one Ask is unmet (a Deny would have returned above).
+      // One prompt names everything the job will do, so the single
+      // confirmation the surface collects answers all of them.
+      const parts = [
+        'This browser job will do work for you: it can fill in forms and submit them on the sites you named',
+      ];
+      if (input.hasVaultItem) {
+        parts.push('and sign in with the vault login you picked, if a sign-in is needed');
+      }
+      parts.push(
+        'A purchase or payment step always stops for your own confirmation of that step. Confirm to run it.',
+      );
+      return { allowed: false, confirmationRequired: true, prompt: parts.join(' ') };
+    }
+  }
+  return { allowed: true, confirmationRequired: false, prompt: '' };
 }
 
 /** Validate an untrusted permissions patch (route input). Throws a customer-safe Error. */

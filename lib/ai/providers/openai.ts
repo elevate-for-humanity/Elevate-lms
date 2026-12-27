@@ -63,10 +63,16 @@ export class OpenAIProvider implements AIProvider, AIImageProvider {
   }
 
   /**
-   * Returns a streaming chat completion as an async iterable of content deltas.
-   * Each yielded string is a raw text chunk from the model.
+   * Returns a streaming chat completion as an async iterable of content
+   * deltas. Each yielded string is a raw text chunk from the model. The
+   * generator RETURNS the accumulated completion (content, model, and —
+   * via stream_options.include_usage — the provider's own usage counts),
+   * so a metering caller settles a streamed turn from the same receipt
+   * the non-stream chat() produces instead of an estimate.
    */
-  async *chatStream(options: ChatCompletionOptions): AsyncIterable<string> {
+  async *chatStream(
+    options: ChatCompletionOptions,
+  ): AsyncGenerator<string, ChatCompletionResult | undefined> {
     const client = this.getClient();
     const stream = await client.chat.completions.create({
       model: options.model || MODEL_DEFAULTS.openaiChat,
@@ -74,11 +80,28 @@ export class OpenAIProvider implements AIProvider, AIImageProvider {
       temperature: options.temperature ?? 0.7,
       max_tokens: options.maxTokens || 2048,
       stream: true,
+      stream_options: { include_usage: true },
     });
+    let content = '';
+    let model = options.model || MODEL_DEFAULTS.openaiChat;
+    let usage: ChatCompletionResult['usage'];
     for await (const chunk of stream) {
+      if (typeof chunk.model === 'string' && chunk.model) model = chunk.model;
+      if (chunk.usage) {
+        usage = {
+          promptTokens: chunk.usage.prompt_tokens,
+          completionTokens: chunk.usage.completion_tokens,
+          totalTokens: chunk.usage.total_tokens,
+        };
+      }
       const delta = chunk.choices[0]?.delta?.content;
-      if (delta) yield delta;
+      if (delta) {
+        content += delta;
+        yield delta;
+      }
     }
+    if (!content) return undefined;
+    return { content, model, usage };
   }
 
   /**

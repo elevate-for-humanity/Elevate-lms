@@ -137,7 +137,11 @@ export function InvictaFeed() {
                   <span className="text-xs text-neutral-500">{formatDate(item.at)}</span>
                 </div>
                 <p className="mt-1 text-sm font-medium text-neutral-900">{item.title}</p>
-                {item.detail && <p className="mt-0.5 text-sm text-neutral-600">{item.detail}</p>}
+                {item.detail && (
+                  <p className={`mt-0.5 text-sm text-neutral-600 ${item.kind === 'digest' ? 'whitespace-pre-wrap' : ''}`}>
+                    {item.detail}
+                  </p>
+                )}
               </div>
             </li>
           ))}
@@ -146,4 +150,5 @@ export function InvictaFeed() {
     </div>
   );
 }
+
 

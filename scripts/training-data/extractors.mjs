@@ -39,11 +39,21 @@ export function gitCandidates(repoPath, { limit = 4000, since = null } = {}) {
     const trimmed = record.trim();
     if (!trimmed) continue;
     const [sha, date, subject, body = ''] = trimmed.split('\x1f');
-    const diff = execFileSync(
-      'git',
-      ['-C', repoPath, 'show', '--format=', '--no-ext-diff', '--unified=3', sha],
-      { maxBuffer: 16 * 1024 * 1024 },
-    ).toString('utf8');
+    let diff;
+    try {
+      diff = execFileSync(
+        'git',
+        ['-C', repoPath, 'show', '--format=', '--no-ext-diff', '--unified=3', sha],
+        { maxBuffer: 64 * 1024 * 1024 },
+      ).toString('utf8');
+    } catch {
+      // A diff too large to read into memory can never become a pair: the
+      // size gates reject any output over maxOutputChars. Skip the commit
+      // instead of aborting the whole sweep on one oversized diff (the
+      // full-history run died exactly here, on a >16 MiB deploy-manifest
+      // diff, before this guard existed).
+      continue;
+    }
     const files = [...diff.matchAll(/^diff --git a\/(.+?) b\/(.+)$/gm)].map((m) => ({ path: m[2] }));
     if (!isSubstantiveCommit(subject, files)) continue;
     // Strip lockfile/generated hunks from the kept diff.

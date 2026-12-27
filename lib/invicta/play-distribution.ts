@@ -36,6 +36,21 @@ export const INVICTA_PLAY_PUSH_SUBSCRIPTION_PATH='/api/apps/invicta/play/push-su
 export function isPlayActionPath(path:string):boolean{
   return path===INVICTA_PLAY_PUSH_SUBSCRIPTION_PATH||playRunActionFromPath(path)!==null;
 }
+/** Google Play Billing (owner ruling, Dec 27, 2026, 06:12 ET): Play's
+ * own register is the ONE sanctioned in-app purchase path — the three
+ * Invicta subscriptions (lib/invicta/play-billing.ts), bought through
+ * the Digital Goods API and granted only after server-side verification
+ * against Google. It is NOT web commerce: the store, web checkout,
+ * upgrades, trial starts and steering links stay sealed in BOTH switch
+ * states, in the commerce list above. Billing itself rides the same
+ * INVICTA_PLAY_ACTIONS switch as the other openings — sealed while the
+ * submitted app is in review, open on approval day — because the
+ * billing-enabled app build ships as the same post-approval version.
+ * Exact path only: no subpath inherits this classification. (The RTDN
+ * receiver under billing/rtdn is server-to-server from Google and
+ * never carries Play request headers, so this guard never sees it.) */
+export const INVICTA_PLAY_BILLING_PATH='/api/apps/invicta/play/billing';
+export function isPlayBillingPath(path:string){return path===INVICTA_PLAY_BILLING_PATH}
 /** The product-use openings the Dec 27 unblock introduced — the exact
  * set whose guard verdicts changed that day: the Studio pages, and every
  * non-GET Invicta API except the Play endpoint itself (jobs, chat, the
@@ -75,6 +90,10 @@ export function isPlayCommerceOrPaidMutation(path:string,method:string,options?:
     path==='/api/apps/invicta/start-trial'||path.startsWith('/api/apps/invicta/start-trial/'))return true;
   if(/^\/api\/apps\/invicta\/plugins\/[^/]+\/trial\/?$/.test(path))return true;
   const actionsEnabled=options?.playActionsEnabled??playActionsEnabled();
+  // Play Billing endpoint: gated exactly like the other openings (see
+  // INVICTA_PLAY_BILLING_PATH). Named explicitly so it can never drift
+  // into the always-sealed commerce list above or the always-open set.
+  if(isPlayBillingPath(path))return !actionsEnabled;
   if(!actionsEnabled&&isPlayUsageOpening(path,method))return true;
   return false;
 }
@@ -88,3 +107,4 @@ export function isExactPlayPostLoginReturn(url:URL,siteOrigin:string){
     (url.pathname===INVICTA_PLAY_PATH||url.pathname===INVICTA_PLAY_DELETE_PATH)&&
     !url.search&&!url.hash&&!url.username&&!url.password;
 }
+

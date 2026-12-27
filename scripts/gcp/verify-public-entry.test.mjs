@@ -20,7 +20,7 @@ async function inspect(overrides = {}, extraHtml = '', quote = calculator) {
     if (url.pathname === '/api/programs/pricing') {
       const slug = url.searchParams.get('slug');
       return {status:200,json:async()=>({tuition_cents:slug==='barber-apprenticeship'?498000:600000,
-        program_slug:slug,deposit_min_cents:60000,deposit_default_cents:60000,payment_frequency:slug==='barber-apprenticeship'?'weekly':'monthly',payment_weeks:slug==='barber-apprenticeship'?29:undefined,...overrides})};
+        program_slug:slug,deposit_min_cents:60000,deposit_default_cents:60000,payment_frequency:'weekly',payment_weeks:slug==='barber-apprenticeship'?29:54,...overrides})};
     }
     return {status:200,headers:new Headers(),body:null,text:async()=>
       '<h1>Program</h1>self-pay J Noelle Collective /images/partners/j-noelle/official-salon-2026.webp https://jnoellecollective.com/ https://www.vagaro.com/jnoelleandco' + quote + extraHtml};
@@ -45,28 +45,29 @@ for (const [caseName, quote] of [
   assert.equal(result.results.filter(row => !row.passed && row.name.startsWith('program:')).length, 4);
 });
 
-test('actual verifier accepts weekly barber and monthly beauty terms together', async()=>{
+test('actual verifier accepts weekly barber and weekly beauty terms together', async()=>{
   const result=await inspect();
   assert.equal(result.exitCode,undefined);
   const rows=result.results.filter(row=>row.name.startsWith('program:'));
   assert.equal(rows.find(row=>row.name==='program:barber-apprenticeship').paymentFrequency,'weekly');
   assert.equal(rows.find(row=>row.name==='program:barber-apprenticeship').paymentWeeks,29);
-  assert.equal(rows.filter(row=>row.paymentFrequency==='monthly'&&row.passed).length,3);
+  assert.equal(rows.filter(row=>row.paymentFrequency==='weekly'&&row.passed).length,4);
+  assert.equal(rows.filter(row=>row.name!=='program:barber-apprenticeship'&&row.paymentWeeks===54&&row.passed).length,3);
 });
-test('actual verifier rejects the former monthly barber assumption', async()=>{
+test('actual verifier rejects the former monthly assumption', async()=>{
   const result=await inspect({payment_frequency:'monthly'});
   assert.equal(result.exitCode,1);
-  assert.deepEqual(result.results.filter(row=>!row.passed).map(row=>row.name),['program:barber-apprenticeship']);
+  assert.deepEqual(result.results.filter(row=>!row.passed).map(row=>row.name),['program:barber-apprenticeship','program:cosmetology-apprenticeship','program:esthetician-apprenticeship','program:nail-technician-apprenticeship']);
 });
-test('actual verifier rejects weekly terms for the other three programs', async()=>{
-  const result=await inspect({payment_frequency:'weekly'});
+test('actual verifier rejects barber-length weekly terms for the other three programs', async()=>{
+  const result=await inspect({payment_weeks:29});
   assert.equal(result.exitCode,1);
-  assert.equal(result.results.filter(row=>!row.passed).length,3);
+  assert.deepEqual(result.results.filter(row=>!row.passed).map(row=>row.name),['program:cosmetology-apprenticeship','program:esthetician-apprenticeship','program:nail-technician-apprenticeship']);
 });
-test('actual verifier rejects an incorrect barber term', async()=>{
+test('actual verifier rejects an incorrect term', async()=>{
   const result=await inspect({payment_weeks:3});
   assert.equal(result.exitCode,1);
-  assert.deepEqual(result.results.filter(row=>!row.passed).map(row=>row.name),['program:barber-apprenticeship']);
+  assert.deepEqual(result.results.filter(row=>!row.passed).map(row=>row.name),['program:barber-apprenticeship','program:cosmetology-apprenticeship','program:esthetician-apprenticeship','program:nail-technician-apprenticeship']);
 });
 test('actual verifier rejects a conflicting minimum deposit', async()=>{
   const result=await inspect({deposit_min_cents:174300});

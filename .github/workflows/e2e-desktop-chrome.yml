@@ -101,6 +101,8 @@ jobs:
       E2E_SERVE_MODE: production
       # Local production E2E must preserve localhost routing while retaining canonical-host protection in real deployments.
       ELEVATE_PLAYWRIGHT_DEV: '1'
+      # NEXT_PUBLIC is required because cross-app host resolution is bundled into client code.
+      NEXT_PUBLIC_ELEVATE_PLAYWRIGHT_DEV: '1'
     steps:
       - name: Record job start for the shard execution budget
         run: |
@@ -485,6 +487,8 @@ jobs:
       E2E_SERVE_MODE: production
       # The authenticated apprenticeship job uses the same local production wrappers.
       ELEVATE_PLAYWRIGHT_DEV: '1'
+      # NEXT_PUBLIC is required because cross-app host resolution is bundled into client code.
+      NEXT_PUBLIC_ELEVATE_PLAYWRIGHT_DEV: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v6

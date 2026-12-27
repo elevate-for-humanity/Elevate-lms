@@ -741,7 +741,7 @@ export async function listInvictaLibrary(
 
 export interface InvictaFeedItem {
   id: string;
-  kind: 'job_started' | 'job_completed' | 'job_failed' | 'credit' | 'provisioning';
+  kind: 'job_started' | 'job_completed' | 'job_failed' | 'credit' | 'provisioning' | 'digest';
   title: string;
   detail: string | null;
   at: string;
@@ -872,6 +872,27 @@ export async function listInvictaFeed(
         status == null
           ? null
           : (PROVISIONING_STATUS_LABELS[status] ?? humanizeFeedToken(status)),
+      at: row.created_at,
+      runId: null,
+    });
+  }
+
+  // Posts Invicta itself writes for the customer (migration
+  // 20261227170000) — today the scheduled digest, composed from the
+  // customer's own records by lib/invicta/schedules.ts. They merge
+  // into the same feed as the derived activity items.
+  const { data: posts } = await db
+    .from('invicta_feed_posts')
+    .select('id, kind, title, body, created_at')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(50);
+  for (const row of (posts ?? []) as DbRow[]) {
+    items.push({
+      id: `post:${row.id}`,
+      kind: 'digest',
+      title: row.title,
+      detail: row.body ?? null,
       at: row.created_at,
       runId: null,
     });
@@ -1051,3 +1072,4 @@ export async function recordIdeaAction(
     throw new Error(`Invicta idea action could not be recorded: ${error.message}`);
   }
 }
+

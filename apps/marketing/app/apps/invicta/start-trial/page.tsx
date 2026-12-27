@@ -47,11 +47,11 @@ export default async function InvictaStartTrialPage() {
   // source of truth so a customer whose trial is already running is told
   // so — and sent to the Studio — instead of being offered a second trial.
   // The same read activates a held pre-launch trial once launch day has
-  // arrived (lib/invicta/trial-hold.ts), so a held customer who returns
-  // on or after launch lands in the Studio with a live trial. The held
-  // state is read from that access result, not from the row read above:
-  // the access gate's admin-backed sync sees the held row even when the
-  // RLS-scoped row read cannot.
+  // arrived (lib/invicta/trial-hold.ts) — launch day was December 27,
+  // 2026 — so a held customer who returns lands in the Studio with a
+  // live trial. The held state is read from that access result, not
+  // from the row read above: the access gate's admin-backed sync sees
+  // the held row even when the RLS-scoped row read cannot.
   const access = await getInvictaAccess(user.id, supabase);
   if (access.allowed) redirect('/apps/invicta/studio');
 
@@ -72,24 +72,23 @@ export default async function InvictaStartTrialPage() {
             className="mx-auto h-28 w-28 rounded-3xl object-cover shadow-xl shadow-amber-500/20 ring-1 ring-amber-500/40"
           />
           <p className="mt-5 text-sm font-black uppercase tracking-widest text-amber-700">
-            Invicta free trial — place held
+            Invicta free trial
           </p>
           <h1 className="mt-3 text-4xl font-black tracking-tight text-slate-950 sm:text-5xl">
-            You&rsquo;re in — your place is held
+            You&rsquo;re in — your trial is live
           </h1>
           <p className="mx-auto mt-5 max-w-2xl leading-7 text-slate-700">
-            Invicta is in pre-launch. Your {INVICTA_TRIAL.days}-day free trial, with{' '}
-            {INVICTA_TRIAL.credits} trial credits, starts on launch day —{' '}
-            <strong>January 9, 2027</strong>. Nothing is ticking now: no trial time runs
-            before launch, your credits arrive in full at launch, and no charge is made.
-            Come back on launch day and your trial will be live.
+            Invicta launched on <strong>December 27, 2026</strong> — your{' '}
+            {INVICTA_TRIAL.days}-day free trial, with {INVICTA_TRIAL.credits} trial
+            credits, starts today in full. No charge is made for the trial. Head to
+            the studio and direct your first job.
           </p>
           <p className="mt-8">
             <Link
-              href="/apps/invicta"
+              href="/apps/invicta/studio"
               className="inline-block rounded-full bg-slate-950 px-6 py-3 text-sm font-black text-white hover:bg-slate-800"
             >
-              See what launches January 9
+              Open the Invicta studio
             </Link>
           </p>
         </section>

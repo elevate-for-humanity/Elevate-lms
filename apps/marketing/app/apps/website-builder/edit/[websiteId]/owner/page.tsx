@@ -8,6 +8,7 @@ import { canManageHostedWebsite } from '@/lib/websites/can-manage-hosted-website
 import { summarizeReferrerSources } from '@/lib/websites/referrer-source';
 import { COURSE_BUILDER_CREDIT_COSTS } from '@/lib/course-builder/credits';
 import { OwnerLeadActions } from './OwnerLeadActions';
+import { OwnerAgentChats } from './OwnerAgentChats';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,25 +18,6 @@ export const metadata: Metadata = {
 };
 
 type Props = { params: Promise<{ websiteId: string }> };
-
-const CREW = [
-  {
-    name: 'PARIS',
-    job: 'Builds and repairs your website. When something on your site needs fixing or changing, PARIS does the work.',
-  },
-  {
-    name: 'ELLIE',
-    job: 'Curriculum. ELLIE directs the Course Builder, checks course content, and makes sure what you build teaches well.',
-  },
-  {
-    name: 'LIZZY',
-    job: 'Logistics. Scheduling, coordination, and the day-to-day moving pieces behind your programs.',
-  },
-  {
-    name: 'ZORA',
-    job: 'Compliance. ZORA checks your site and courses against the rules, and flags anything that needs correcting.',
-  },
-];
 
 const COST_LABELS: Record<string, string> = {
   generate: 'Build a full course',
@@ -332,19 +314,13 @@ export default async function WebsiteOwnerPage({ params }: Props) {
         ) : null}
 
         <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-xl font-black text-slate-950">Your crew</h2>
+          <h2 className="text-xl font-black text-slate-950">Your crew — talk to them</h2>
           <p className="mt-1 text-sm text-slate-600">
             Four specialists work on your site and your courses together, as one crew. All four are included in
-            your package.
+            your package — and each one has a real chat here. Open a chat, ask your question, and pick the
+            conversation back up any time; each specialist remembers your thread.
           </p>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            {CREW.map((member) => (
-              <div key={member.name} className="rounded-xl bg-slate-50 p-4">
-                <p className="font-black text-slate-950">{member.name}</p>
-                <p className="mt-1 text-sm text-slate-600">{member.job}</p>
-              </div>
-            ))}
-          </div>
+          <OwnerAgentChats websiteId={websiteId} />
           <p className="mt-4 text-sm text-slate-600">
             Your website also has its built-in assistant turned on, so visitors can ask questions on your site
             and their messages reach you here as inquiries.

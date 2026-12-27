@@ -107,8 +107,18 @@ export const metadata: Metadata = {
  * from their own site configuration instead.
  */
 async function OrganizationJsonLdScript() {
-  const host = (await headers()).get('host');
+  const requestHeaders = await headers();
+  const host = requestHeaders.get('host');
   if (isTenantSiteHost(host)) return null;
+  // The Invicta product pages carry their own SoftwareApplication schema —
+  // Invicta as the product, Elevate for Humanity as its publisher. Emitting
+  // the platform Organization schema there too would describe the product
+  // with the school's program list (knowsAbout: HVAC Training, Barber and
+  // Beauty Apprenticeships, ...), which is how search engines came to
+  // present Invicta as a workforce-training accessory. Product pages
+  // describe the product; platform pages describe the platform.
+  const pathname = (requestHeaders.get('x-pathname') ?? '').split('?')[0];
+  if (pathname === '/apps/invicta' || pathname.startsWith('/apps/invicta/')) return null;
   return (
     <script
       type="application/ld+json"

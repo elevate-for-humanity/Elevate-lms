@@ -1,4 +1,5 @@
-/** Play is a separate consumption-only surface, not the web storefront. */
+/** Play is a separate surface from the web storefront: open for product
+ * use, sealed against commerce (see the policy note below). */
 export const INVICTA_PLAY_PATH='/apps/invicta/play';
 export const INVICTA_PLAY_PRIVACY_PATH=INVICTA_PLAY_PATH+'/privacy';
 export const INVICTA_PLAY_DELETE_PATH=INVICTA_PLAY_PATH+'/delete-account';
@@ -6,17 +7,14 @@ export const INVICTA_PLAY_MANIFEST='/manifest-invicta-play.json';
 export const INVICTA_PLAY_HEADER='x-invicta-distribution';
 export const INVICTA_PLAY_HEADER_VALUE='google-play';
 export function isInvictaPlayPath(path:string){return path===INVICTA_PLAY_PATH||path.startsWith(INVICTA_PLAY_PATH+'/')}
-/** Post-approval Play actions (job review, re-run, job-finished push).
- * Prepared ahead of the Play review verdict (owner order, Dec 27, 2026)
- * but INERT until INVICTA_PLAY_ACTIONS is set to 'true' in the platform's
- * config stores on approval day. Default is OFF in every environment, and
- * with it off every function in this module behaves exactly as it did
- * before the actions existed — the submitted app's surface is unchanged. */
-export const INVICTA_PLAY_ACTIONS_ENV='INVICTA_PLAY_ACTIONS';
-export function playActionsEnabled(value?:string|null):boolean{
-  const resolved=value??(typeof process!=='undefined'?process.env?.[INVICTA_PLAY_ACTIONS_ENV]:undefined);
-  return resolved==='true'||resolved==='1';
-}
+/** Play surface policy (owner ruling, Dec 27, 2026, 06:10 ET): Google
+ * Play regulates PAYMENT for digital goods — it does not prohibit
+ * product USE. The Play surface is therefore open for real use by
+ * signed-in customers (chat, jobs, studio, job review, notifications)
+ * and sealed only against commerce: no purchase path exists in the app
+ * at all, and no Play page links or steers to a web checkout. This
+ * supersedes the earlier consumption-only guard, which conflated use
+ * with payment. */
 export const INVICTA_PLAY_RUN_ACTIONS=['approve','reject','rerun'] as const;
 export type InvictaPlayRunAction=typeof INVICTA_PLAY_RUN_ACTIONS[number];
 const PLAY_RUN_ACTION_PATTERN=/^\/api\/apps\/invicta\/play\/runs\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\/(approve|reject|rerun)$/i;
@@ -25,11 +23,6 @@ export function playRunActionFromPath(path:string):InvictaPlayRunAction|null{
   return match?(match[1].toLowerCase() as InvictaPlayRunAction):null;
 }
 export const INVICTA_PLAY_PUSH_SUBSCRIPTION_PATH='/api/apps/invicta/play/push-subscription';
-/** The only Play POST paths the post-approval actions add. Everything
- * else about the guard is untouched. */
-export function isPlayActionPath(path:string):boolean{
-  return path===INVICTA_PLAY_PUSH_SUBSCRIPTION_PATH||playRunActionFromPath(path)!==null;
-}
 export function isInvictaPlayRequest(headers:Pick<Headers,'get'>):boolean{
   if(headers.get(INVICTA_PLAY_HEADER)===INVICTA_PLAY_HEADER_VALUE)return true;
   try{
@@ -37,19 +30,26 @@ export function isInvictaPlayRequest(headers:Pick<Headers,'get'>):boolean{
     return ref.origin==='https://www.elevateforhumanity.org'&&isInvictaPlayPath(ref.pathname);
   }catch{return false}
 }
-/** Defense in depth for accidental Play navigation/API requests. This isn't
- * identity or security authorization: the dedicated UI and owned API never
- * generate purchase links or accept paid job instructions in the first place. */
-export function isPlayCommerceOrPaidMutation(path:string,method:string,options?:{playActionsEnabled?:boolean}){
-  // Post-approval actions only: with the flag on, the three run actions
-  // and the push-subscription registration are permitted from the Play
-  // surface. With it off (the default), this exception never fires and
-  // the guard's verdicts are byte-for-byte the pre-actions behavior.
-  if(options?.playActionsEnabled&&method==='POST'&&isPlayActionPath(path))return false;
-  if(path==='/store'||path.startsWith('/store/')||path==='/checkout'||path.startsWith('/checkout/')||
-    path==='/apps/invicta'||path==='/apps/invicta/studio'||path.startsWith('/apps/invicta/studio/'))return true;
-  if(path==='/api/store'||path.startsWith('/api/store/')||path==='/api/apps/upgrade'||path.startsWith('/api/checkout/'))return true;
-  return method!=='GET'&&method!=='HEAD'&&path.startsWith('/api/apps/invicta/')&&path!=='/api/apps/invicta/play';
+/** Defense in depth for Play navigation/API requests reaching commerce.
+ * This isn't identity or security authorization: the APIs behind the open
+ * paths verify the signed-in customer themselves, exactly as on the web. */
+/** Commerce paths stay sealed on the Play surface, without exception:
+ * the store, checkout, upgrade, trial starts, and every API that sells
+ * or starts a paid relationship. Everything else — chat, jobs, the
+ * studio, account, and the Play action routes — is product USE and is
+ * open to signed-in customers (owner ruling, Dec 27, 2026). `method` is
+ * retained in the signature for call-site compatibility; commerce is
+ * sealed for every method, because a purchase path that exists only for
+ * GET is still a purchase path. */
+export function isPlayCommerceOrPaidMutation(path:string,method:string){
+  void method;
+  if(path==='/store'||path.startsWith('/store/')||path==='/checkout'||path.startsWith('/checkout/'))return true;
+  if(path==='/apps/invicta'||path==='/apps/invicta/start-trial'||path.startsWith('/apps/invicta/start-trial/'))return true;
+  if(path==='/api/store'||path.startsWith('/api/store/')||path==='/api/apps/upgrade'||path.startsWith('/api/apps/upgrade/')||path.startsWith('/api/checkout/'))return true;
+  if(path==='/api/apps/invicta/checkout'||path.startsWith('/api/apps/invicta/checkout/')||
+    path==='/api/apps/invicta/start-trial'||path.startsWith('/api/apps/invicta/start-trial/'))return true;
+  if(/^\/api\/apps\/invicta\/plugins\/[^/]+\/trial\/?$/.test(path))return true;
+  return false;
 }
 export function buildPlaySignInUrl(appOrigin:string,siteOrigin:string,returnPath:string=INVICTA_PLAY_PATH){
   const target=new URL('/login',appOrigin);

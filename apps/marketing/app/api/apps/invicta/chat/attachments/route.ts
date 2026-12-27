@@ -127,7 +127,7 @@ async function describeImageGoverned(
   const turnId = randomUUID();
   try {
     await ensureChatGovernorPolicy(db, userId).catch(() => undefined);
-    const execution = await executePaidInference({
+    const execution = await executePaidInference<string>({
       db,
       authorize: () =>
         reservePaidInference(db, {

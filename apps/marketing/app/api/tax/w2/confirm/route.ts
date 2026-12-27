@@ -85,6 +85,24 @@ export async function POST(req: NextRequest) {
   };
   const { data, error } = await supabase.from('tax_w2_income').insert(row).select('id').single();
   if (error) return taxJson({ error: 'Unable to save confirmed W-2' }, { status: 500 });
+  // Close any open payroll-import attempt for this return: the confirmed
+  // W-2 is the import's completion, whichever door the figures came by.
+  // Best-effort in the fullest sense — any failure here (including the
+  // imports table not existing yet) must never fail the confirm itself.
+  try {
+    await supabase
+      .from('tax_w2_imports')
+      .update({ status: 'confirmed', updated_at: new Date().toISOString() })
+      .eq('tax_return_id', returnId)
+      .eq('user_id', user.id)
+      .in('status', ['guided_steps_issued', 'awaiting_document'])
+      .then(
+        () => {},
+        () => {},
+      );
+  } catch {
+    /* import close-out is bookkeeping; the confirmed W-2 already saved */
+  }
   await supabase
     .from('tax_return_events')
     .insert({

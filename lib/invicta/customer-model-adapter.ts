@@ -5,7 +5,7 @@ import { GeminiProvider } from '@/lib/ai/providers/gemini';
 import { OpenAIProvider } from '@/lib/ai/providers/openai';
 import { CloudflareProvider, cloudflareCredentialsConfigured } from '@/lib/ai/providers/cloudflare';
 import { resolveOwnedModelConnection } from '@/lib/ai/providers/owned-model-config.mjs';
-import { executePaidInference, reservePaidInference, paidArtifactFingerprint } from '@/lib/ai/paid-inference-gateway';
+import { executePaidInference, recordProviderUsage, reservePaidInference, paidArtifactFingerprint, usageFromChatResult } from '@/lib/ai/paid-inference-gateway';
 import { getInvictaModel, getInvictaIntensity, exactInvictaModelRoute, INVICTA_CANDIDATE_BUDGETS } from './model-catalog';
 import type { InvictaIntensity } from './model-catalog';
 import type { CandidateJob, ExactModelAdapter } from './customer-coding-candidate';
@@ -65,7 +65,22 @@ export function createCustomerModelAdapter(
       };
       let result, billingRequestId:string|undefined;
       if(profile.provider==='elevate'){
+        // The owned stack never passes the paid-inference governor, so it
+        // was never metered. Record the call's real usage + allocated
+        // Cloud Run cost in the usage ledger (best-effort: metering must
+        // never fail a customer job), which also rolls the actual cost
+        // up into this job's studio run and job record.
+        const startedAt=Date.now();
         result=await dispatch();
+        if(result.usage){
+          await recordProviderUsage(db,{
+            scopeKey:'invicta:'+job.ownerId,actorId:job.ownerId,runId:job.runId,
+            artifactFingerprint:paidArtifactFingerprint({runId:job.runId,dispatchId:input.dispatchId,provider:profile.provider,model:profile.model}),
+            provider:'elevate',model:result.model,operation:'invicta-candidate',
+            inputUnits:result.usage.promptTokens,outputUnits:result.usage.completionTokens,
+            latencyMs:Date.now()-startedAt,
+          }).catch(()=>undefined);
+        }
       }else{
         // Existing ledger reserves the explicit provider/model under the
         // customer's authorized scope; never bootstrap a budget automatically.
@@ -76,7 +91,7 @@ export function createCustomerModelAdapter(
           artifactFingerprint:paidArtifactFingerprint({runId:job.runId,dispatchId:input.dispatchId,provider:profile.provider,model:profile.model}),
           idempotencyKey:'invicta-candidate:'+job.runId+':'+input.dispatchId,
           provider:profile.provider,model:profile.model,operation:'invicta-candidate',projectedCostMicros:projection,
-        }),dispatch});
+        }),dispatch,usageOf:usageFromChatResult,meterAs:{provider:profile.provider,model:profile.model}});
         if(execution.decision!=='approved'||!execution.value||!execution.requestId) throw new Error('INVICTA_PAID_INFERENCE_NOT_AUTHORIZED');
         result=execution.value;billingRequestId=execution.requestId;
       }

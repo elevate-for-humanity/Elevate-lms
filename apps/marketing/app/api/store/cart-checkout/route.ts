@@ -346,7 +346,7 @@ export async function POST(request: NextRequest) {
     const healedOrigin = getPublicOrigin(request, STORE_ORIGIN);
     const healedConfirmationUrl =
       `${healedOrigin}/store/checkout/confirmation?order_id=${encodeURIComponent(priorOrder.data.id)}` +
-      `&token=${encodeURIComponent(priorOrder.data.confirmation_token)}`;
+      `&ct=${encodeURIComponent(priorOrder.data.confirmation_token)}`;
     return NextResponse.json({
       checkoutUrl: healedConfirmationUrl,
       orderId: priorOrder.data.id,
@@ -449,7 +449,7 @@ export async function POST(request: NextRequest) {
   const publicOrigin = getPublicOrigin(request, STORE_ORIGIN);
   const confirmationUrl =
     `${publicOrigin}/store/checkout/confirmation?order_id=${encodeURIComponent(pendingOrder.id)}` +
-    `&token=${encodeURIComponent(confirmationToken)}`;
+    `&ct=${encodeURIComponent(confirmationToken)}`;
 
   if (orderProvider === 'coupon') {
     // The promo code covered the full amount: settle now on the coupon

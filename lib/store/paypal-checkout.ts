@@ -136,6 +136,15 @@ export async function createPayPalStoreOrder(input: {
   return { paypalOrderId: String(body.id), approveUrl };
 }
 
+/** Read a PayPal order back without capturing (recovery sweep, diagnostics). */
+export async function getPayPalStoreOrder(paypalOrderId: string): Promise<PayPalCaptureSummary> {
+  const body = await payPalRequest<PayPalOrderBody>(
+    `/v2/checkout/orders/${encodeURIComponent(paypalOrderId)}`,
+    { method: 'GET' },
+  );
+  return summarizePayPalOrder(body);
+}
+
 export async function capturePayPalStoreOrder(paypalOrderId: string): Promise<PayPalCaptureSummary> {
   try {
     const body = await payPalRequest<PayPalOrderBody>(
@@ -150,11 +159,7 @@ export async function capturePayPalStoreOrder(paypalOrderId: string): Promise<Pa
     // verify the completed capture instead of failing a paid order.
     const message = error instanceof Error ? error.message : '';
     if (!/ORDER_ALREADY_CAPTURED|already been captured/i.test(message)) throw error;
-    const body = await payPalRequest<PayPalOrderBody>(
-      `/v2/checkout/orders/${encodeURIComponent(paypalOrderId)}`,
-      { method: 'GET' },
-    );
-    return summarizePayPalOrder(body);
+    return getPayPalStoreOrder(paypalOrderId);
   }
 }
 

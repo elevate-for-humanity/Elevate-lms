@@ -73,6 +73,7 @@ on:
           - qa-scan
           - process-application-submissions
           - process-job-queue
+          - store-paypal-recovery
           - video-render-queue
           - course-builder-queue
           - portal-completion-reminders
@@ -213,6 +214,7 @@ jobs:
          || github.event.inputs.job == 'program-holder-payouts'
          || github.event.inputs.job == 'process-billing-fulfillment'
          || github.event.inputs.job == 'process-job-queue'
+         || github.event.inputs.job == 'store-paypal-recovery'
          ))
     steps:
       # Agent queue drains ARE steps here again (restored Dec 23, 2026
@@ -253,6 +255,18 @@ jobs:
             -H "Authorization: Bearer $CRON_SECRET" \
             -H "Content-Type: application/json" \
             --max-time 120 || echo "::warning::process-job-queue sweep failed"
+
+      # Stranded PayPal store-order recovery (Dec 27, 2026): an approved
+      # PayPal order whose buyer return never completed the capture sits
+      # at pending forever without this — the sweep reconciles from
+      # PayPal's own record (capture the approved, finalize the captured,
+      # fail the voided/expired with the reason recorded).
+      - name: Stranded PayPal store-order recovery sweep
+        run: |
+          curl -sf -X GET "$ADMIN_URL/api/cron/store-paypal-recovery" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            --max-time 120 || echo "::warning::store-paypal-recovery sweep failed"
 
       # PARIS repair engine (owner order, Dec 26, 2026 — PARIS is the
       # worker): the platform's own scheduler identity drives the

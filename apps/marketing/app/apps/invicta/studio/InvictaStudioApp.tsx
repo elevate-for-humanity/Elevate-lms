@@ -281,6 +281,261 @@ function missionStatusWord(status: string): string {
   return 'Not started';
 }
 
+type DiffLineView = { kind: 'context' | 'add' | 'remove' | 'marker'; text: string };
+type DiffHunkView = {
+  index: number;
+  header: string;
+  lines: DiffLineView[];
+  decision: 'kept' | 'rejected' | null;
+};
+type DiffFileView = {
+  path: string;
+  status: string;
+  blobSha: string | null;
+  hunks: DiffHunkView[] | null;
+};
+type DiffView = {
+  delivery: {
+    repo: string;
+    branch: string;
+    baseSha: string;
+    commit: string;
+    head: string;
+    applied: { commit: string; rejectedHunks: number; at: string } | null;
+  };
+  files: DiffFileView[];
+};
+
+/**
+ * Per-hunk review of a job's staged delivery (gap build-out,
+ * Dec 27, 2026). The diff itself is read at view time from the
+ * customer's own repository by the diff route — the platform never
+ * stores customer source; what persists is the customer's decisions
+ * and, when they apply rejections, the new branch commit the route
+ * writes and verifies. Self-contained: renders nothing when the job
+ * has no staged delivery.
+ */
+function DeliveryHunks({ runId }: { runId: string }) {
+  const [view, setView] = useState<DiffView | null>(null);
+  const [phase, setPhase] = useState<'loading' | 'ready' | 'hidden' | 'error'>('loading');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/apps/invicta/jobs/${runId}/diff`, { cache: 'no-store' });
+      if (res.status === 409) {
+        setPhase('hidden');
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(typeof data?.error === 'string' ? data.error : 'The changes could not be loaded.');
+      }
+      setView(data as DiffView);
+      setPhase('ready');
+    } catch (cause) {
+      setPhase('error');
+      setError(cause instanceof Error ? cause.message : 'The changes could not be loaded.');
+    }
+  }, [runId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function decide(path: string, hunkIndex: number, decision: 'kept' | 'rejected') {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/apps/invicta/jobs/${runId}/diff`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'decide', path, hunkIndex, decision }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(typeof data?.error === 'string' ? data.error : 'Your decision could not be recorded.');
+      }
+      setView((current) =>
+        current
+          ? {
+              ...current,
+              files: current.files.map((file) =>
+                file.path !== path
+                  ? file
+                  : {
+                      ...file,
+                      hunks: file.hunks?.map((hunk) =>
+                        hunk.index === hunkIndex ? { ...hunk, decision } : hunk,
+                      ) ?? null,
+                    },
+              ),
+            }
+          : current,
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Your decision could not be recorded.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function applyRejections() {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/apps/invicta/jobs/${runId}/diff`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'apply' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(typeof data?.error === 'string' ? data.error : 'The rejected changes could not be applied.');
+      }
+      const commit = typeof data?.applied?.commit === 'string' ? data.applied.commit : '';
+      setNotice(
+        `Rejections applied — the branch now sits at commit ${commit.slice(0, 10)} with only the changes you kept.`,
+      );
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The rejected changes could not be applied.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (phase === 'hidden') return null;
+  if (phase === 'loading') {
+    return <p className="text-sm text-neutral-500">Loading the changes…</p>;
+  }
+  if (phase === 'error' || !view) {
+    return (
+      <div>
+        <h3 className="text-sm font-semibold text-neutral-900">Review the changes</h3>
+        <p className="mt-1 text-sm text-red-700">{error ?? 'The changes could not be loaded.'}</p>
+        <button
+          type="button"
+          onClick={() => void load()}
+          className="mt-2 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-800"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  const rejectedCount = view.files.reduce(
+    (total, file) =>
+      total + (file.hunks?.filter((hunk) => hunk.decision === 'rejected').length ?? 0),
+    0,
+  );
+
+  return (
+    <div>
+      <h3 className="text-sm font-semibold text-neutral-900">Review the changes, piece by piece</h3>
+      <p className="mt-1 text-sm text-neutral-600">
+        Each block below is one change the job made. Keep the ones you want; reject the ones you
+        don&apos;t, then apply — the branch is rewritten with only the kept changes, as a new commit
+        you can see in your repository.
+      </p>
+      {view.delivery.applied && (
+        <p className="mt-1 text-xs text-neutral-500">
+          Rejections were applied {formatDate(view.delivery.applied.at)} — current commit{' '}
+          {view.delivery.head.slice(0, 10)}.
+        </p>
+      )}
+      <div className="mt-3 space-y-4">
+        {view.files.map((file) => (
+          <div key={file.path}>
+            <p className="text-sm font-medium text-neutral-900">
+              {file.path}{' '}
+              <span className="text-xs font-normal text-neutral-500">
+                {file.status}
+                {file.blobSha ? ` · ${file.blobSha.slice(0, 10)}` : ' · removed'}
+              </span>
+            </p>
+            {file.hunks === null ? (
+              <p className="mt-1 text-xs text-neutral-500">
+                This file&apos;s changes could not be shown line by line.
+              </p>
+            ) : (
+              <div className="mt-2 space-y-3">
+                {file.hunks.map((hunk) => (
+                  <div key={hunk.index} className="overflow-hidden rounded-lg border border-neutral-200">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 px-3 py-1.5">
+                      <span className="font-mono text-xs text-neutral-500">{hunk.header}</span>
+                      <span className="flex items-center gap-1.5">
+                        {hunk.decision && (
+                          <span className="text-xs font-medium text-neutral-500">
+                            {hunk.decision === 'kept' ? 'Kept' : 'Rejected'}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          disabled={busy || hunk.decision === 'kept'}
+                          onClick={() => void decide(file.path, hunk.index, 'kept')}
+                          className="rounded-full bg-neutral-900 px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-40"
+                        >
+                          Keep
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy || hunk.decision === 'rejected'}
+                          onClick={() => void decide(file.path, hunk.index, 'rejected')}
+                          className="rounded-full border border-neutral-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-800 disabled:opacity-40"
+                        >
+                          Reject
+                        </button>
+                      </span>
+                    </div>
+                    <pre className="overflow-x-auto px-0 py-1 font-mono text-xs leading-relaxed">
+                      {hunk.lines.map((line, lineIndex) => (
+                        <div
+                          key={lineIndex}
+                          className={
+                            line.kind === 'add'
+                              ? 'bg-emerald-50 px-3 text-emerald-900'
+                              : line.kind === 'remove'
+                                ? 'bg-red-50 px-3 text-red-900'
+                                : line.kind === 'marker'
+                                  ? 'px-3 text-neutral-400'
+                                  : 'px-3 text-neutral-600'
+                          }
+                        >
+                          {line.kind === 'add' ? '+ ' : line.kind === 'remove' ? '− ' : '  '}
+                          {line.text}
+                        </div>
+                      ))}
+                    </pre>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      {rejectedCount > 0 && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void applyRejections()}
+          className="mt-3 rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+        >
+          Apply rejections — rewrite the branch without {rejectedCount} rejected change
+          {rejectedCount === 1 ? '' : 's'}
+        </button>
+      )}
+      {notice && <p className="mt-2 text-sm text-emerald-800">{notice}</p>}
+      {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+    </div>
+  );
+}
+
 export function InvictaStudioApp({
   userEmail,
   access,
@@ -1194,6 +1449,9 @@ export function InvictaStudioApp({
                             </div>
                           );
                         })()}
+                        {detail.run.status === 'completed' && (
+                          <DeliveryHunks runId={detail.run.id} />
+                        )}
                         {detail.run.status === 'completed' && (
                           <div>
                             <h3 className="text-sm font-semibold text-neutral-900">Your review</h3>

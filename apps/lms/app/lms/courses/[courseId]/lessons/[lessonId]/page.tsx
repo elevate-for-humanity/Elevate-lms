@@ -1006,7 +1006,7 @@ export default async function LessonPage({
               it was display:none whenever the video-first workspace opened
               in the preview view, so learners (and the live-lesson
               acceptance) never saw the chapter's hands-on 3D exploration. */}
-          <HvacChapterEquipmentScenes key={`equipment-${lesson.id}`} courseId={course.id} lessonId={lesson.id} />
+          <HvacChapterEquipmentScenes key={`equipment-${lesson.id}`} courseId={course.id} lessonId={lesson.id} visible={true} />
         </div>
       </TheoryWindowBoundary>
     </LessonFocusShell>

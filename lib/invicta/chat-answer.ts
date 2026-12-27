@@ -317,7 +317,7 @@ async function tryFrontierChat(
   const turnId = randomUUID();
   try {
     await ensureChatGovernorPolicy(db, userId).catch(() => undefined);
-    const execution = await executePaidInference({
+    const execution = await executePaidInference<ChatCompletionResult>({
       db,
       authorize: () =>
         reservePaidInference(db, {
@@ -624,7 +624,7 @@ async function* streamFrontierAttempt(
   const dispatch = (async () => {
     try {
       await ensureChatGovernorPolicy(db, userId).catch(() => undefined);
-      const execution = await executePaidInference({
+      const execution = await executePaidInference<ChatCompletionResult>({
         db,
         authorize: () =>
           reservePaidInference(db, {
@@ -653,7 +653,7 @@ async function* streamFrontierAttempt(
             signal: AbortSignal.timeout(CHAT_TIMEOUT_MS),
           });
           let step = await gen.next();
-          while (!step.done) {
+          while (step.done === false) {
             if (step.value) push(step.value);
             step = await gen.next();
           }
@@ -765,7 +765,7 @@ async function* streamDomainTurn(
   let body = '';
   const attempt = streamOwnedAttempt(messages);
   let step = await attempt.next();
-  while (!step.done) {
+  while (step.done === false) {
     body += step.value;
     yield { type: 'delta', text: step.value };
     step = await attempt.next();
@@ -852,7 +852,7 @@ async function* streamGeneralTurn(
       let body = '';
       const attempt = streamFrontierAttempt(db, userId, candidate, messages);
       let step = await attempt.next();
-      while (!step.done) {
+      while (step.done === false) {
         body += step.value;
         yield { type: 'delta', text: step.value };
         step = await attempt.next();
@@ -897,7 +897,7 @@ async function* streamGeneralTurn(
   let body = '';
   const attempt = streamOwnedAttempt(messages);
   let step = await attempt.next();
-  while (!step.done) {
+  while (step.done === false) {
     body += step.value;
     yield { type: 'delta', text: step.value };
     step = await attempt.next();

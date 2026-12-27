@@ -142,7 +142,7 @@ export async function POST(request: NextRequest) {
       metered,
       isAdmin: access.isAdmin,
     });
-    if (!result.ok) {
+    if (result.ok === false) {
       return NextResponse.json(
         {
           error: result.error,

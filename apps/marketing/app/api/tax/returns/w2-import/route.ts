@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
       employerName,
       employeeRef,
     });
-    if (!lookup.found) {
+    if (lookup.found === false) {
       const gate =
         lookup.reason === 'ambiguous_employer'
           ? OWN_PAYROLL_AMBIGUOUS_GATE

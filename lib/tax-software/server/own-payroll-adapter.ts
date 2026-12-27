@@ -168,7 +168,7 @@ export const ownPayrollAdapter: W2ProviderAdapter = {
       employerEin,
       employeeRef: employeeConsentRef,
     });
-    if (!result.found) {
+    if (result.found === false) {
       throw new Error(`OWN_PAYROLL_NOT_FOUND:${result.reason}`);
     }
     return { fields: result.fields, sourceRef: result.sourceRef };

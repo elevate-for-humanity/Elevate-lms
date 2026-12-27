@@ -19,7 +19,9 @@ test('a slow model returns a classified timeout before the enclosing health chec
   }), { timeoutMs: 250 });
   assert.equal(probe.status, 'completed');
   assert.deepEqual(probe.value.providers, { groq: true });
-  assert.deepEqual(probe.value.ownedModel, { configured: true, verified: false, status: 'request_failed', reason: 'timeout' });
+  // The verdict also carries the tier it resolved (Dec 27, 2026): the
+  // readiness record labels GPU vs CPU service from this field.
+  assert.deepEqual(probe.value.ownedModel, { configured: true, verified: false, status: 'request_failed', reason: 'timeout', tier: 'cpu' });
   assert.doesNotMatch(JSON.stringify(probe), /fixture-private-token|fixture\.run\.app/);
 });
 test('a responsive model retains verified model identity', async () => {

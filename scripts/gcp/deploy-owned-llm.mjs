@@ -104,28 +104,20 @@ async function main(){
   const resource=JSON.parse(google(['run','services','describe',SERVICE,'--project',PROJECT,'--region',REGION,'--format=json']));
   const url=resource.status?.url;
   const acceptance=await acceptOwnedModel(url,token);
-  // Do not reroute clients until authenticated model inference and tool calls pass.
-  const current=loadGoogleConfig('admin');
-  if(JSON.stringify(current)!==JSON.stringify(admin))throw new Error('google_configuration_changed_concurrently');
-  const next={...admin,runtimeEnvironment:{...admin.runtimeEnvironment,ELEVATE_LLM_URL:url,ELEVATE_LLM_SECRET:token}};
-  const payload=JSON.stringify(next);
-  if(Buffer.byteLength(payload)>65536)throw new Error('runtime_config_requires_split');
-  const added=JSON.parse(google(['secrets','versions','add','elevate-admin-runtime-config','--project',PROJECT,'--data-file=-','--format=json'],payload));
-  const version=added.name?.split('/').at(-1);
-  if(!/^\d+$/.test(version??'')||google(['secrets','versions','access',version,'--secret','elevate-admin-runtime-config','--project',PROJECT])!==payload)
-    throw new Error('model_client_configuration_readback_failed');
-  const liveAdmin=JSON.parse(google(['run','services','describe','elevate-admin-migration','--project',PROJECT,'--region',REGION,'--format=json']));
-  const adminIdentity=liveAdmin.spec?.template?.spec?.serviceAccountName;
-  if(!/^[a-z0-9-]+@elegant-racer-299721\.iam\.gserviceaccount\.com$/.test(adminIdentity??''))throw new Error('admin_runtime_identity_unverified');
-  ensureSecretReader(`serviceAccount:${adminIdentity}`);
-  // Replace the old environment binding with a scoped Secret Manager reference.
-  google(['run','services','update','elevate-admin-migration','--project',PROJECT,'--region',REGION,
-    `--update-env-vars=ELEVATE_LLM_URL=${url}`,'--remove-env-vars=ELEVATE_LLM_SECRET',`--update-secrets=ELEVATE_LLM_SECRET=${SECRET}:latest`,'--quiet']);
-  // Bind the same owned model into the other surfaces so the platform runs as
-  // one system; a failure here never rolls back the verified admin cutover.
-  const {configureOwnedModelConsumers}=await import('./activate-owned-cpu-model.mjs');
-  const consumers=await configureOwnedModelConsumers({base:url,token});
-  console.log(JSON.stringify({service:SERVICE,revision:resource.status?.latestReadyRevisionName,imageDigest:digest,minInstances:0,maxInstances:1,...acceptance,adminConnectionUpdated:true,consumers}));
+  // Additive GPU tier (Dec 27, 2026): the GPU service joins the platform
+  // ALONGSIDE the CPU service. Consumers keep their existing default
+  // connection and PARIS_INFERENCE_TIER untouched — background work
+  // (repairs, crew drains, batch) keeps resolving to CPU — while the GPU
+  // endpoint is stamped in as ELEVATE_LLM_GPU_URL with
+  // PARIS_GPU_ENABLED='true', so waited-on callers can prefer the GPU
+  // per call through resolveOwnedModelConnection. This step deliberately
+  // does NOT perform the old global cutover (rewriting ELEVATE_LLM_URL
+  // and stamping PARIS_INFERENCE_TIER='gpu' on every consumer): that
+  // would reroute all background inference at a scale-to-zero worker
+  // and re-saturate the waited-on path it exists to relieve.
+  const {configureOwnedModelGpuTier}=await import('./activate-owned-cpu-model.mjs');
+  const consumers=await configureOwnedModelGpuTier({gpuUrl:url,token});
+  console.log(JSON.stringify({service:SERVICE,revision:resource.status?.latestReadyRevisionName,imageDigest:digest,minInstances:0,maxInstances:1,...acceptance,gpuTierStamped:true,consumers}));
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)
   main().catch(error=>{console.error(JSON.stringify({operation:'deploy_owned_llm',code:error.code??error.message,detail:error.message}));process.exitCode=1;});

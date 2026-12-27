@@ -50,7 +50,7 @@ jobs:
       - uses: actions/setup-node@v6
         with: {node-version: '22'}
       - run: node --test scripts/gcp/deploy-owned-llm.test.mjs
-      - name: Make room for the existing 7B checkpoint on the ephemeral runner
+      - name: Make room for the approved GPU checkpoint on the ephemeral runner
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h /

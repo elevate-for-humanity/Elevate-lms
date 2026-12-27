@@ -85,8 +85,9 @@ describe('admitCustomerBrowserJob', () => {
     expect(result.runId).toBe(RUN);
     expect(result.plan.id).toBe('invicta-browser:' + REQUEST);
     expect(result.plan.stepCount).toBe(3);
-    expect(mocks.rpc).toHaveBeenCalledWith('admit_invicta_browser_job_v1', {
+    expect(mocks.rpc).toHaveBeenCalledWith('admit_invicta_browser_job_v2', {
       p_user_id: USER, p_request_id: REQUEST, p_goal: GOAL, p_model: 'elevate', p_intensity: 'standard',
+      p_tier: 'browse', p_vault_item_id: null,
     });
   });
 

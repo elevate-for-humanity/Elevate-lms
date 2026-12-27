@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
       return json({ error: 'That purchase could not be verified. Nothing was charged to your Invicta account.' }, 400);
     }
     const outcome = await verifyAndGrantPlayPurchase(db, { userId, playProductId: productId, purchaseToken });
-    if (!outcome.ok) {
+    if (outcome.ok === false) {
       const status = outcome.reason === 'verification_unavailable' ? 503 : 422;
       return json(
         { error: 'Google Play could not confirm an active subscription for that purchase. Nothing was granted.', reason: outcome.reason },
@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
       }
       const outcome = await verifyAndGrantPlayPurchase(db, { userId, playProductId: productId, purchaseToken });
       results.push(
-        outcome.ok
+        outcome.ok === true
           ? { productId, ok: true, plan: outcome.planSlug, state: outcome.state }
           : { productId, ok: false, reason: outcome.reason },
       );

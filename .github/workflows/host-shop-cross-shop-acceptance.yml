@@ -141,9 +141,13 @@ jobs:
       - name: Provision two disposable approved Host Shop identities and match requests
         id: provision
         # This job is restricted to trusted main and the attested production LMS.
-        # The shared fixture refuses production unless explicitly opted in.
-        env:
-          QA_E2E_ALLOW_PRODUCTION_DISPOSABLES: '1'
+        # NOTE (2026-12-27): the shared apprenticeship fixture is now bound
+        # to the isolated QA project by owner order — it refuses production
+        # unconditionally, so this provisioning step fails at its guard
+        # until this suite is redesigned onto the QA-served stack or the
+        # owner re-approves a production exception. The retired opt-in flag
+        # (QA_E2E_ALLOW_PRODUCTION_DISPOSABLES) is no longer set here: the
+        # fixture does not read it.
         run: node scripts/qa/host-shop-cross-shop-acceptance.mjs provision
       - name: Certify authenticated roster and cross-shop API isolation
         id: browser
@@ -173,8 +177,6 @@ jobs:
         # with an import failure when pnpm install never ran. Cancellation can leave
         # partial fixtures too, so clean up every started provisioning outcome.
         if: ${{ always() && (steps.provision.outcome == 'success' || steps.provision.outcome == 'failure' || steps.provision.outcome == 'cancelled') }}
-        env:
-          QA_E2E_ALLOW_PRODUCTION_DISPOSABLES: '1'
         run: node scripts/qa/host-shop-cross-shop-acceptance.mjs cleanup
       # Playwright screenshots, videos, traces and error contexts can contain
       # authenticated browser state. Never upload the raw test-results directory.

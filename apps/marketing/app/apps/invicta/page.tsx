@@ -93,7 +93,8 @@ const onboarding = [
  * number below is quoted from the job's own record — the repair
  * reports and merge records in the platform's operations files.
  */
-
+const realWork = [
+  {
     title: 'An acceptance suite that failed before any test ran',
     asked:
       'The release\u2019s portal acceptance suite failed in all five legs before a single browser test executed — find out why and fix it.',
@@ -128,8 +129,6 @@ const onboarding = [
     verified:
       'Node suites 29/29, diagnostics 17/17, phase-worker 4/4, PARIS unit batch 69/69 (104/104 across 14 files in the wider family); typecheck 0 diagnostics on all three apps; merged as exactly 11 files, +552/\u221217.',
   },
-  },
-  {const realWork = [
   {
     title: 'A lesson page section that never appeared',
     asked:
@@ -138,6 +137,7 @@ const onboarding = [
       'Three suspected causes were ruled out with evidence; the root cause was composition — the section was mounted inside a panel the page hides. One file changed (+7/\u22121): the section now mounts directly under the lesson workspace.',
     verified:
       'The old layout reproduced the failure in the playback harness; the fixed layout passes at 1440px and 390px, with part selection working (\u201CSelected part: Air filter\u201D). Suites 14/14, 9/9, and 4/4; LMS typecheck 0 diagnostics.',
+  },
 ];
 
 async function loadPlans(): Promise<InvictaPlan[]> {

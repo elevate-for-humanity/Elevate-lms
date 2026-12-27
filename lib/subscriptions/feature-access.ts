@@ -119,25 +119,23 @@ export async function getSubscriptionForHostShop(hostShopId: string): Promise<Su
     return null;
   }
 
-  // Get subscription with plan
+  // Get the subscription. Production's host_shop_subscriptions carries the
+  // plan as a text value on the row itself (id, host_shop_id, plan, status,
+  // owner_id, tenant_id, started_at, expires_at, created_at) — there is no
+  // plan_id, no plans embed, and no billing_cycle / ends_at /
+  // current_period_end column in production. The shape repo migration
+  // 20260810000006 describes was never the shape production runs; the
+  // production definition is recorded in migration
+  // 20261227093000_host_shop_subscriptions_production_shape.sql, and this
+  // query is aligned to it (full-platform compatibility sweep, Dec 27, 2026).
   const { data: subscription } = await supabase
     .from('host_shop_subscriptions')
     .select(`
       id,
-      plan_id,
+      plan,
       status,
-      billing_cycle,
-      ends_at,
-      current_period_end,
-      plans (
-        id,
-        name,
-        slug,
-        tier,
-        monthly_price,
-        annual_price,
-        metadata
-      )
+      started_at,
+      expires_at
     `)
     .eq('id', hostShop.subscription_id)
     .single();
@@ -146,20 +144,24 @@ export async function getSubscriptionForHostShop(hostShopId: string): Promise<Su
     return null;
   }
 
-  const plan = subscription.plans as any;
-  const tier = (plan?.tier || 'starter') as PlanTier;
+  const planText = (subscription.plan || '').toLowerCase();
+  const tier: PlanTier = planText.includes('enterprise')
+    ? 'enterprise'
+    : planText.includes('professional') || planText.includes('pro')
+      ? 'professional'
+      : 'starter';
   const features = getFeaturesByTier(tier);
   const limits = getLimitsByTier(tier);
 
   return {
     id: subscription.id,
-    planId: plan?.id || '',
-    planName: plan?.name || 'Unknown Plan',
+    planId: subscription.id,
+    planName: subscription.plan || 'Unknown Plan',
     planTier: tier,
     status: subscription.status,
-    billingCycle: subscription.billing_cycle,
-    endsAt: subscription.ends_at,
-    currentPeriodEnd: subscription.current_period_end,
+    billingCycle: 'monthly',
+    endsAt: subscription.expires_at,
+    currentPeriodEnd: subscription.expires_at,
     features,
     limits,
   };

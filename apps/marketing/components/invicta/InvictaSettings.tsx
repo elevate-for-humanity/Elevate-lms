@@ -11,6 +11,9 @@ import {
 import { INVICTA_ENVIRONMENTS, type InvictaEnvironmentId } from '@/lib/invicta/environments';
 import { getStudioVoiceMode, setStudioVoiceMode } from '@/lib/devstudio/studio-voice-preferences';
 import { InvictaConnectors } from './InvictaConnectors';
+import { InvictaMemorySettings } from './InvictaMemorySettings';
+import { InvictaPermissionsSettings } from './InvictaPermissionsSettings';
+import { InvictaVaultSettings } from './InvictaVaultSettings';
 
 /**
  * Invicta — Settings. One grouped page, reached from the drawer's
@@ -312,6 +315,11 @@ export function InvictaSettings({
         </div>
       </section>
 
+      <GroupTitle>Your Invicta</GroupTitle>
+      <InvictaMemorySettings />
+      <InvictaPermissionsSettings />
+      <InvictaVaultSettings />
+
       <GroupTitle>App</GroupTitle>
       <section className="mt-3 rounded-2xl border border-neutral-200 p-4 sm:p-5" aria-label="App">
         <div className="space-y-4">
@@ -334,3 +342,4 @@ export function InvictaSettings({
     </div>
   );
 }
+

@@ -36,7 +36,7 @@ type Claim = {
   status: string;
   created_at: string;
 };
-type Provider = { id: string; label: string; kind: string; partnerGate: string | null; portalUrl: string | null };
+type Provider = { id: string; label: string; kind: string; partnerGate: string | null; portalUrl: string | null; note: string | null };
 type W2Import = { id: string; provider_id: string; status: string; employer_name: string | null };
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
@@ -69,6 +69,7 @@ export function ReturnCompletionPanels({
   const [imports, setImports] = useState<W2Import[]>([]);
   const [steps, setSteps] = useState<string[]>([]);
   const [gate, setGate] = useState('');
+  const [fetched, setFetched] = useState<Record<string, string | number | null> | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState('');
 
@@ -197,6 +198,7 @@ export function ReturnCompletionPanels({
     setBusy('import');
     setSteps([]);
     setGate('');
+    setFetched(null);
     try {
       const r = await fetch('/api/tax/returns/w2-import', {
         method: 'POST',
@@ -206,18 +208,32 @@ export function ReturnCompletionPanels({
           returnId,
           providerId: form.get('providerId'),
           employerName: form.get('employerName'),
+          employeeRef: form.get('employeeRef'),
         }),
       });
       const result = await r.json();
       if (!r.ok) throw Error(result.error || 'Unable to start the import.');
       if (result.steps) setSteps(result.steps);
       if (result.gate) setGate(result.gate);
+      if (result.fields) setFetched(result.fields);
       await load();
     } catch (err) {
       setGate(err instanceof Error ? err.message : 'Unable to start the import.');
     } finally {
       setBusy('');
     }
+  }
+
+  function reviewFetched() {
+    if (!fetched) return;
+    try {
+      sessionStorage.setItem('sfc:w2-import', JSON.stringify(fetched));
+      sessionStorage.setItem('sfc:w2-import-return-id', returnId);
+      sessionStorage.setItem('sfc:w2-file-name', 'Our payroll record');
+    } catch {
+      /* the confirm screen also offers manual entry */
+    }
+    window.location.href = `/tax-software/self-file/w2/confirm?returnId=${encodeURIComponent(returnId)}`;
   }
 
   return (
@@ -316,7 +332,7 @@ export function ReturnCompletionPanels({
         <form onSubmit={startImport} className="mt-4 grid gap-3">
           <label className="text-sm font-bold">
             Provider
-            <select name="providerId" required className={inputCls} defaultValue="portal_document">
+            <select name="providerId" required className={inputCls} defaultValue="own_payroll">
               {providers.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.label}
@@ -324,9 +340,18 @@ export function ReturnCompletionPanels({
               ))}
             </select>
           </label>
+          {providers.find((p) => p.id === 'own_payroll')?.note && (
+            <p className="text-sm leading-6 text-slate-600">
+              {providers.find((p) => p.id === 'own_payroll')?.note}
+            </p>
+          )}
           <label className="text-sm font-bold">
             Employer (optional)
             <input name="employerName" maxLength={200} className={inputCls} />
+          </label>
+          <label className="text-sm font-bold">
+            Employee ID or name on your pay records (only for Our own payroll)
+            <input name="employeeRef" maxLength={120} className={inputCls} />
           </label>
           <button className={primaryBtn} disabled={busy === 'import'}>
             {busy === 'import' ? 'Starting…' : 'Start W-2 import'}
@@ -339,10 +364,26 @@ export function ReturnCompletionPanels({
             ))}
           </ol>
         )}
+        {fetched && (
+          <div className="mt-4 rounded-xl bg-emerald-50 p-4 text-sm leading-6">
+            <p className="font-bold">Your W-2 figures, pulled from our payroll record:</p>
+            <ul className="mt-2 space-y-1">
+              <li>Employer: {String(fetched.employerName ?? '—')}{fetched.employerEin ? ` · EIN ${String(fetched.employerEin)}` : ''}</li>
+              <li>Wages: {fetched.wages != null ? `$${Number(fetched.wages).toFixed(2)}` : '—'} · Federal withheld: {fetched.federalWithholding != null ? `$${Number(fetched.federalWithholding).toFixed(2)}` : '—'}</li>
+              <li>Social Security wages: {fetched.socialSecurityWages != null ? `$${Number(fetched.socialSecurityWages).toFixed(2)}` : '—'} · Medicare wages: {fetched.medicareWages != null ? `$${Number(fetched.medicareWages).toFixed(2)}` : '—'}</li>
+            </ul>
+            <button type="button" onClick={reviewFetched} className={`${primaryBtn} mt-3`}>
+              Review and confirm these figures
+            </button>
+            <p className="mt-2 text-slate-600">
+              Nothing reaches your return until you confirm every figure on the next screen
+              against your issued W-2.
+            </p>
+          </div>
+        )}
         {gate && (
           <p className="mt-4 rounded-xl bg-amber-50 p-4 text-sm leading-6" role="status">
-            This network is not connected yet. {gate} Until then, use the payroll-portal
-            download above — it reaches the same confirmation screen.
+            {gate}
           </p>
         )}
         {imports.length > 0 && (

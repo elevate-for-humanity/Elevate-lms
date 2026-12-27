@@ -2,6 +2,7 @@
 'use client';
 
 import { Component, Fragment, type CSSProperties, type ErrorInfo, type MouseEvent, type ReactNode } from 'react';
+import dynamic from 'next/dynamic';
 import './legacy83-premium.css';
 import './website-designs.css';
 import './website-premium.css';
@@ -33,6 +34,24 @@ import {
   TenantTrackedLink,
   type TenantCustomFormField,
 } from '@/components/tenant/TenantSiteClientOps';
+/* The Invicta interactive simulation ("Try it out for free") is a heavy
+   client component with a 3D studio floor. It is loaded lazily and only
+   ever mounts on a page whose config carries an `invicta_demo` section,
+   so no other tenant site pays for its bundle. */
+const InvictaSimDemo = dynamic(
+  () => import('@/apps/marketing/components/invicta/InvictaSimDemo').then((mod) => mod.InvictaSimDemo),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex min-h-[320px] items-center justify-center rounded-3xl bg-slate-950 px-6 text-center">
+        <p role="status" className="rounded-full bg-slate-950/85 px-4 py-2 text-sm font-bold text-amber-300 ring-1 ring-amber-500/40">
+          Loading the simulation…
+        </p>
+      </div>
+    ),
+  },
+);
+
 
 function external(href: string) {
   return /^https?:\/\//i.test(href);
@@ -280,11 +299,31 @@ function Section({ section, primary, secondary, basePath, websiteId, businessNam
 
   if (section.type === 'video') {
     const url = text(c.url);
+    const poster = text(c.poster);
+    const autoplay = section.settings?.autoplay === true;
     // Portrait films (phone-shot commercials, 9:16) get a frame shaped like
     // the film itself, centred and height-capped — never a landscape box the
     // film pillarboxes inside. Opt in per section: settings.frame = 'portrait'.
     const portrait = section.settings?.frame === 'portrait';
-    return <section className="mx-auto max-w-5xl px-5 py-14 sm:px-6">{text(c.title) ? <h2 className="mb-6 text-3xl font-black">{text(c.title)}</h2> : null}{url ? <div className={portrait ? 'mx-auto aspect-[9/16] max-h-[82vh] w-full max-w-[430px] overflow-hidden rounded-3xl bg-black shadow-2xl ring-1 ring-black/10' : 'aspect-video overflow-hidden rounded-3xl bg-black'}>{url.includes('youtube.com') || url.includes('youtu.be') || url.includes('vimeo.com') ? <iframe src={url} className="h-full w-full" title={text(c.title) || 'Video'} allowFullScreen /> : <video src={url} controls className={portrait ? 'h-full w-full object-contain' : 'h-full w-full'} />}</div> : null}</section>;
+    return <section className="mx-auto max-w-5xl px-5 py-14 sm:px-6">{text(c.title) ? <h2 className="mb-6 text-3xl font-black">{text(c.title)}</h2> : null}{url ? <div className={portrait ? 'mx-auto aspect-[9/16] max-h-[82vh] w-full max-w-[430px] overflow-hidden rounded-3xl bg-black shadow-2xl ring-1 ring-black/10' : 'aspect-video overflow-hidden rounded-3xl bg-black'}>{url.includes('youtube.com') || url.includes('youtu.be') || url.includes('vimeo.com') ? <iframe src={url} className="h-full w-full" title={text(c.title) || 'Video'} allowFullScreen /> : <video src={url} controls autoPlay={autoplay} muted={autoplay} loop={autoplay} playsInline poster={poster || undefined} preload={poster ? 'metadata' : undefined} ref={autoplay ? (el: HTMLVideoElement | null) => { if (el) el.muted = true; } : undefined} className={portrait ? 'h-full w-full object-contain' : 'h-full w-full'} />}</div> : null}</section>;
+  }
+
+  if (section.type === 'invicta_demo') {
+    // The interactive Invicta simulation — built for the Invicta product
+    // page (apps/marketing/components/invicta/InvictaSimDemo) and wired
+    // into the builder as an opt-in section so the builder-served
+    // joininvicta.com homepage can carry it. No other tenant config uses
+    // this type.
+    return (
+      <section {...narration} data-section-id={section.id} className="border-y border-amber-500/20 bg-black px-4 py-14">
+        <div className="mx-auto max-w-6xl">
+          <p className="text-sm font-black uppercase tracking-widest text-amber-400">{text(c.eyebrow) || 'The simulation'}</p>
+          <h2 className="mt-2 text-3xl font-black text-white">{text(c.title) || 'Try it out for free'}</h2>
+          {text(c.text) ? <p className="mt-3 max-w-3xl leading-7 text-slate-300">{text(c.text)}</p> : null}
+          <div className="mt-8"><InvictaSimDemo /></div>
+        </div>
+      </section>
+    );
   }
 
   if (section.type === 'faq') {

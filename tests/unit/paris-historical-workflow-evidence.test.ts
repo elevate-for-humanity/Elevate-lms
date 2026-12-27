@@ -6,7 +6,7 @@ vi.mock('@/lib/logger',()=>({logger:{error:vi.fn(),warn:vi.fn(),info:vi.fn()}}))
 vi.mock('@/lib/secrets',()=>({hydrateProcessEnv:async()=>{}}));
 vi.mock('@/lib/devstudio/github-token',()=>({getGitHubHeaders:async()=>({Authorization:'Bearer fixture'}),getGitHubToken:async()=>'fixture-token',verifyGitHubBranchAuthority:async()=>{},githubApiErrorMessage:()=> 'fixture error'}));
 vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:()=>{const q:any={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:{role:'admin'},error:null})};return q;}})}));
-vi.mock('@/lib/ai/paid-inference-gateway',()=>({paidArtifactFingerprint:()=> 'fixture',reservePaidInference:vi.fn(),executePaidInference:async({dispatch}:any)=>({decision:'approved',value:await dispatch()})}));
+vi.mock('@/lib/ai/paid-inference-gateway',()=>({paidArtifactFingerprint:()=> 'fixture',reservePaidInference:vi.fn(),executePaidInference:async({dispatch}:any)=>({decision:'approved',value:await dispatch()}),usageFromChatResult:(value:any)=>{const usage=value?.usage;if(!usage)return null;const inputUnits=Number(usage.promptTokens);const outputUnits=Number(usage.completionTokens);return Number.isFinite(inputUnits)&&Number.isFinite(outputUnits)?{provider:typeof value?.provider==='string'?value.provider:null,model:typeof value?.model==='string'?value.model:null,inputUnits,outputUnits}:null;},recordProviderUsage:async()=>false}));
 vi.mock('@/lib/ai/ai-service',()=>({aiChat:async(options:any)=>{h.prompts.push(options);return {provider:'openai',content:JSON.stringify(h.actions.shift())};}}));
 import {stageParisCodeRepair} from '@/lib/devstudio/paris-code-engineer';
 beforeEach(()=>{

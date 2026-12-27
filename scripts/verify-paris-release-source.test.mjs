@@ -2,8 +2,51 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { verifyLocalSource } from './verify-paris-release-source.mjs';
+import { verifyLocalSource, verifyImmutableSource } from './verify-paris-release-source.mjs';
 const digest = value => createHash('sha256').update(value).digest('hex');
+test('transient upstream responses retry the same pinned URL and still require its digest', async () => {
+  const calls=[], delays=[];let time=0;
+  await verifyImmutableSource('https://example.invalid/pinned/file',digest('original'),{
+    request:async url=>{calls.push(url);return new Response(calls.length<3?'temporary':'original',{status:calls.length<3?503:200});},
+    wait:async ms=>{delays.push(ms);time+=ms;},clock:()=>time,
+  });
+  assert.deepEqual(calls,Array(3).fill('https://example.invalid/pinned/file'));
+  assert.deepEqual(delays,[1000,3000]);
+});
+test('upstream content mismatch is never retried or accepted', async () => {
+  let calls=0;
+  await assert.rejects(verifyImmutableSource('https://example.invalid/pinned/file',digest('original'),{
+    request:async()=>{calls++;return new Response('changed');},wait:async()=>assert.fail('no delay expected'),
+  }),/Immutable source mismatch/);
+  assert.equal(calls,1);
+});
+test('permanent upstream denial is not retried', async () => {
+  let calls=0;
+  await assert.rejects(verifyImmutableSource('https://example.invalid/pinned/file',digest('original'),{
+    request:async()=>{calls++;return new Response('denied',{status:403});},wait:async()=>assert.fail('no delay expected'),
+  }),/Unable to verify immutable source/);
+  assert.equal(calls,1);
+});
+test('transient transport failure has a hard attempt ceiling', async () => {
+  let calls=0;
+  await assert.rejects(verifyImmutableSource('https://example.invalid/pinned/file',digest('original'),{
+    request:async()=>{calls++;throw new TypeError('fetch failed');},wait:async()=>{},
+  }),/fetch failed/);
+  assert.equal(calls,3);
+});
+test('expired per-file budget cannot start a retry', async () => {
+  let time=0,calls=0;
+  await assert.rejects(verifyImmutableSource('https://example.invalid/pinned/file',digest('original'),{
+    request:async()=>{calls++;time=20000;return new Response('temporary',{status:503});},
+    wait:async()=>assert.fail('no delay expected'),clock:()=>time,
+  }),/retry budget exhausted/);
+  assert.equal(calls,1);
+});
+test('a missing response can never count as verified content', async () => {
+  await assert.rejects(verifyImmutableSource('https://example.invalid/pinned/file',digest('original'),{
+    request:async()=>undefined,wait:async()=>{},
+  }),/Unable to verify immutable source/);
+});
 const fixture = () => ({ repository: 'elevate-for-humanity/next-platform-starter', commit: 'a'.repeat(40), files: [
   { source: 'upstream-a', target: 'local-a', sha256: digest('reviewed-a'), sourceSha256: digest('original-a') },
   { source: 'upstream-b', target: 'local-b', sha256: digest('reviewed-b') },

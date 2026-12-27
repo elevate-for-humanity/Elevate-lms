@@ -25,6 +25,36 @@ export function verifyLocalSource(manifest, read = readFileSync) {
   if (failures.length) throw new AggregateError(failures, failures.map(error => error.message).join('\n'));
 }
 
+// Retry transient reads of the SAME pinned URL, within the original per-file
+// 20-second budget. Never retry an integrity mismatch or a permanent denial.
+export async function verifyImmutableSource(url, expectedDigest, {
+  request = fetch, wait = ms => new Promise(resolve => setTimeout(resolve, ms)), clock = Date.now,
+} = {}) {
+  const deadline = clock() + 20000;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const remaining = deadline - clock();
+    assert.ok(remaining > 0, 'Immutable source retry budget exhausted');
+    let response;
+    try {
+      response = await request(url, { signal: AbortSignal.timeout(remaining) });
+    } catch (error) {
+      if (!['TypeError', 'TimeoutError'].includes(error?.name) || attempt === 2 || clock() >= deadline) throw error;
+    }
+    if (response?.status === 200) {
+      assert.equal(hash(Buffer.from(await response.arrayBuffer())), expectedDigest, 'Immutable source mismatch');
+      return;
+    }
+    if (response && (![429, 500, 502, 503, 504].includes(response.status) || attempt === 2)) {
+      assert.equal(response.status, 200, 'Unable to verify immutable source');
+    }
+    await response?.body?.cancel();
+    const delay = attempt === 0 ? 1000 : 3000;
+    assert.ok(clock() + delay < deadline, 'Immutable source retry budget exhausted');
+    await wait(delay);
+  }
+  throw new Error('Unable to verify immutable source');
+}
+
 export async function verifyReleaseSource() {
   const manifest = JSON.parse(readFileSync('config/paris-release-source.json', 'utf8'));
   verifyLocalSource(manifest);
@@ -33,9 +63,7 @@ export async function verifyReleaseSource() {
     try {
       // Keep the immutable upstream digest separate from reviewed local changes.
       const sourceSha256 = entry.sourceSha256 || entry.sha256;
-      const response = await fetch(`https://raw.githubusercontent.com/${manifest.repository}/${manifest.commit}/${entry.source}`, { signal: AbortSignal.timeout(20000) });
-      assert.equal(response.status, 200, 'Unable to verify immutable source');
-      assert.equal(hash(Buffer.from(await response.arrayBuffer())), sourceSha256, 'Immutable source mismatch');
+      await verifyImmutableSource(`https://raw.githubusercontent.com/${manifest.repository}/${manifest.commit}/${entry.source}`, sourceSha256);
     } catch (error) {
       failures.push(new Error(`${entry.source}: ${error.message}`));
     }

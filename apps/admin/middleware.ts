@@ -9,6 +9,7 @@ import { createMiddlewareSupabaseClient, hasSupabaseAuthCookie } from '@/lib/sup
 import { PRIVILEGED_MFA_ROLES, privilegedMfaEnforcementEnabled } from '@/lib/auth/privileged-mfa';
 import {
   ADMIN_ROLES,
+  API_ADMIN_ROLES,
   INSTRUCTOR_ROLES,
   STAFF_ROLES,
   TESTING_CENTER_ROLES,
@@ -135,6 +136,21 @@ function requiredRoles(pathname: string): readonly UserRole[] {
   // The shared entry immediately routes staff to their own workspace before
   // loading platform data. Other Admin pages and APIs are not staff tools.
   if (['/dashboard', '/api/auth/session', '/api/auth/signout'].includes(pathname)) return ADMIN_ROLES;
+
+  // The WorkOne funding queue is a staff work surface by design, and it is
+  // the one exception to the carve-out below: the page gates itself to
+  // admin/staff and scopes every query to the January 2027 access start
+  // (WORKONE_ACCESS_START_ISO), and the queue's confirm action keeps its
+  // own apiRequireAdmin gate. Both gates use API_ADMIN_ROLES. Without this
+  // branch the default return stripped 'staff' from this route too, so the
+  // queue's own role set was redirected to /unauthorized by middleware
+  // while the page admitted it — the page, the RBAC matrix and the
+  // acceptance spec all disagreed with the middleware default.
+  if (
+    pathname === '/workone-queue' ||
+    pathname.startsWith('/workone-queue/') ||
+    /^\/api\/admin\/applications\/[^/]+\/confirm-workone$/.test(pathname)
+  ) return API_ADMIN_ROLES;
 
   return ADMIN_ROLES.filter(role => role !== 'staff');
 }

@@ -20,6 +20,7 @@ import {retryRepairInference} from './repair-inference-retry.mjs';
 import { probeOwnedModel } from '@/lib/ai/providers/owned-model-health.mjs';
 import { NextResponse } from 'next/server';
 import { aiChat } from '@/lib/ai/ai-service';
+import type { ChatCompletionResult } from '@/lib/ai/types';
 import {requireAdminClient} from '@/lib/supabase/admin';
 import {executePaidInference,recordProviderUsage,reservePaidInference,paidArtifactFingerprint,usageFromChatResult} from '@/lib/ai/paid-inference-gateway';
 import { hydrateProcessEnv } from '@/lib/secrets';
@@ -707,7 +708,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       try {
         result = await retryRepairInference(async (signal: AbortSignal) => {
           const dispatch=()=>infer(signal);
-          const paid=provider==='elevate'?null:await executePaidInference({db,authorize:()=>reservePaidInference(db,{scopeKey:'studio-chat',actorId,runId:taskId,artifactFingerprint:paidArtifactFingerprint({taskId,turn,task}),idempotencyKey:`paris-repair:${taskId}:${turn}`,provider,model:'canonical',operation:'paris-code-repair',projectedCostMicros:Math.max(0,Number(process.env.STUDIO_CHAT_PROJECTED_COST_MICROS??'100000'))}),dispatch,usageOf:usageFromChatResult,meterAs:{provider,model:'canonical'}});
+          const paid=provider==='elevate'?null:await executePaidInference<ChatCompletionResult>({db,authorize:()=>reservePaidInference(db,{scopeKey:'studio-chat',actorId,runId:taskId,artifactFingerprint:paidArtifactFingerprint({taskId,turn,task}),idempotencyKey:`paris-repair:${taskId}:${turn}`,provider,model:'canonical',operation:'paris-code-repair',projectedCostMicros:Math.max(0,Number(process.env.STUDIO_CHAT_PROJECTED_COST_MICROS??'100000'))}),dispatch,usageOf:usageFromChatResult,meterAs:{provider,model:'canonical'}});
           if(paid&&paid.decision!=='approved')throw Error('PARIS_INFERENCE_'+paid.decision.toUpperCase());
           if(paid&&!paid.value)throw Error('PARIS_INFERENCE_RESULT_REQUIRED');
           return paid?paid.value!:await dispatch();

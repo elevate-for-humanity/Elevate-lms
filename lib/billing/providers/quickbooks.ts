@@ -59,15 +59,34 @@ async function ensureCustomer(db: Database, input: BillingCustomerInput) {
   );
   const found = await quickBooksRequest<any>(db, config, `query?query=${query}`);
   if (found.QueryResponse?.Customer?.[0]) return found.QueryResponse.Customer[0];
-  const created = await quickBooksRequest<any>(db, config, 'customer', {
-    method: 'POST',
-    body: JSON.stringify({
-      DisplayName: input.displayName,
-      PrimaryEmailAddr: { Address: input.email },
-      Notes: `Elevate customer key: ${input.externalKey}`,
-    }),
-  });
-  return created.Customer;
+  try {
+    const created = await quickBooksRequest<any>(db, config, 'customer', {
+      method: 'POST',
+      body: JSON.stringify({
+        DisplayName: input.displayName,
+        PrimaryEmailAddr: { Address: input.email },
+        Notes: `Elevate customer key: ${input.externalKey}`,
+      }),
+    });
+    return created.Customer;
+  } catch (cause) {
+    // QuickBooks rejects the create when a customer with the same
+    // DisplayName already exists under a different (or no) email —
+    // fault 6240 "Duplicate Name Exists". That customer is the one this
+    // invoice belongs to: look it up by name and reuse it instead of
+    // failing the issuance (the failure mode behind the Sep–Nov 2026
+    // program-enrollment invoices that never reached their students).
+    const faultCode = (cause as { faultCode?: string } | null)?.faultCode;
+    const message = cause instanceof Error ? cause.message : String(cause);
+    if (faultCode !== '6240' && !/duplicate name/i.test(message)) throw cause;
+    const byNameQuery = encodeURIComponent(
+      `select * from Customer where DisplayName = '${escapeQuickBooksQuery(input.displayName)}' maxresults 1`,
+    );
+    const byName = await quickBooksRequest<any>(db, config, `query?query=${byNameQuery}`);
+    const existing = byName.QueryResponse?.Customer?.[0];
+    if (!existing) throw cause;
+    return existing;
+  }
 }
 
 /** Idempotently prepare a customer for an existing billing schedule. No invoice or charge is created. */

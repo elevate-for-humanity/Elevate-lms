@@ -33,6 +33,10 @@ const PII_PATTERNS = [
   ['payment_card', /\b(?:\d[ -]?){13,16}\b/],
 ];
 
+// Global variant of the email pattern, for extracting every address in a
+// field when the published-business-email whitelist applies (see scrubPair).
+const EMAIL_PATTERN_GLOBAL = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+
 export function sha256(text) {
   return createHash('sha256').update(String(text), 'utf8').digest('hex');
 }
@@ -61,7 +65,18 @@ export function normalizePair(raw) {
 }
 
 // Returns { ok, findings: [{kind, pattern}] }. Any finding rejects the pair.
-export function scrubPair(pair) {
+//
+// Owner ruling (Dec 27 2026): published *business* contact emails are
+// whitelisted for the website_publication source only. An email finding is
+// excused only when ALL of these hold: the pair is a website_publication,
+// every email address in the field is in options.publishedBusinessEmails,
+// and (by that same check) the field contains no other email address
+// outside the allowlist. Every secret pattern and every other PII pattern
+// (ssn, us_phone, payment_card) still rejects for every source, including
+// website_publication, and personal emails remain rejected everywhere.
+export function scrubPair(pair, options = {}) {
+  const publishedBusinessEmails =
+    options.publishedBusinessEmails instanceof Set ? options.publishedBusinessEmails : null;
   const findings = [];
   const haystacks = {
     instruction: pair.instruction,
@@ -73,7 +88,12 @@ export function scrubPair(pair) {
       if (re.test(text)) findings.push({ kind: 'secret', pattern: name, field });
     }
     for (const [name, re] of PII_PATTERNS) {
-      if (re.test(text)) findings.push({ kind: 'pii', pattern: name, field });
+      if (!re.test(text)) continue;
+      if (name === 'email_address' && publishedBusinessEmails && pair.source_type === 'website_publication') {
+        const addresses = text.match(EMAIL_PATTERN_GLOBAL) || [];
+        if (addresses.length > 0 && addresses.every((a) => publishedBusinessEmails.has(a))) continue;
+      }
+      findings.push({ kind: 'pii', pattern: name, field });
     }
   }
   return { ok: findings.length === 0, findings };
@@ -177,7 +197,7 @@ export function buildManifest({ pairs, rejected, generatedAt, harvest }) {
 // Full gate pipeline over candidate pairs. Returns { kept, rejected } where
 // rejected entries are { pair, reason, detail? } — callers must persist only
 // metadata for scrub rejections, never the rejected content.
-export function gatePairs(candidates, gates = DEFAULT_GATES) {
+export function gatePairs(candidates, gates = DEFAULT_GATES, options = {}) {
   const rejected = [];
   const survivors = [];
   for (const raw of candidates) {
@@ -187,7 +207,7 @@ export function gatePairs(candidates, gates = DEFAULT_GATES) {
       rejected.push({ pair, reason: sizeReason });
       continue;
     }
-    const scrub = scrubPair(pair);
+    const scrub = scrubPair(pair, options);
     if (!scrub.ok) {
       const first = scrub.findings[0];
       rejected.push({ pair, reason: `${first.kind}_detected`, detail: first.pattern });

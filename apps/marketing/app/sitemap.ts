@@ -19,7 +19,14 @@ import {
 // tenant site vanishes from the sitemap in production (proven live
 // Dec 26, 2026: only the hand-registered meri-gold-round tenant survived).
 // Hourly ISR keeps the tenant sections real without a per-request rebuild.
-export const revalidate = 3600;
+// Rendered per request, deliberately: the tenant/blog/host-shop sections
+// below are database-driven, and any cached generation happens in a context
+// where database reads fail (build-time prerender has no credentials), which
+// silently froze those sections out of the served sitemap (proven live
+// Dec 27, 2026: every DB-driven section empty while the data was published).
+// A sitemap is crawler-polled, not user-latency traffic; correctness of the
+// contents outranks caching here.
+export const dynamic = 'force-dynamic';
 
 /**
  * Canonical public sitemap authority.
@@ -141,8 +148,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         changeFrequency: 'monthly' as const,
         priority: 0.68,
       }));
-  } catch {
-    // A build without database credentials must still emit the static sitemap.
+  } catch (err) {
+    // The static sitemap must still emit, but a failed database section is
+    // surfaced in the logs — never silently swallowed (Dec 27, 2026 audit).
+    console.error('[sitemap] database blog routes failed:', err);
   }
 
   let hostShopRoutes: MetadataRoute.Sitemap = [];
@@ -155,8 +164,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         changeFrequency: 'weekly' as const,
         priority: 0.82,
       }));
-  } catch {
-    // Dynamic discovery is optional during image compilation.
+  } catch (err) {
+    console.error('[sitemap] host-shop discovery failed:', err);
   }
 
   // Tenant/business presences are first-class sitemap citizens (owner ruling,
@@ -240,8 +249,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         }
       }
     }
-  } catch {
-    // Dynamic tenant discovery is optional during image compilation.
+  } catch (err) {
+    console.error('[sitemap] tenant site discovery failed:', err);
   }
 
   // Published tenant sites (Paul McIntosh's site, the Prestige Elevation
@@ -276,8 +285,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: path === '/' ? 0.8 : 0.6,
       }));
     });
-  } catch {
-    // Tenant discovery is optional during image compilation.
+  } catch (err) {
+    console.error('[sitemap] tenant publication discovery failed:', err);
   }
 
   const seen = new Set<string>();

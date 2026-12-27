@@ -8,6 +8,7 @@ import { canManageHostedWebsite } from '@/lib/websites/can-manage-hosted-website
 import { summarizeReferrerSources } from '@/lib/websites/referrer-source';
 import { COURSE_BUILDER_CREDIT_COSTS } from '@/lib/course-builder/credits';
 import { OwnerLeadActions } from './OwnerLeadActions';
+import { OwnerContacts } from './OwnerContacts';
 import { OwnerTeamChat } from './OwnerTeamChat';
 
 export const dynamic = 'force-dynamic';
@@ -104,6 +105,13 @@ export default async function WebsiteOwnerPage({ params }: Props) {
     .eq('website_id', websiteId)
     .order('created_at', { ascending: false })
     .limit(50);
+
+  const { data: contacts } = await admin
+    .from('tenant_site_contacts')
+    .select('id, name, email, phone, company, notes, origin, origin_detail, created_at')
+    .eq('website_id', websiteId)
+    .order('created_at', { ascending: false })
+    .limit(200);
 
   // Course Builder credits for this site's tenant, when the site belongs to
   // an organization that has been given a platform tenant.
@@ -257,6 +265,16 @@ export default async function WebsiteOwnerPage({ params }: Props) {
               ))}
             </div>
           )}
+        </section>
+
+        <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-xl font-black text-slate-950">Your contacts</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Your own address book for this website — people you add by hand, contacts you import from a
+            list you already have, and inquiries you save as contacts so they are never lost. It holds
+            only your website's people, and it is yours alone.
+          </p>
+          <OwnerContacts websiteId={websiteId} initialContacts={(contacts || []) as any} />
         </section>
 
         {wallet ? (

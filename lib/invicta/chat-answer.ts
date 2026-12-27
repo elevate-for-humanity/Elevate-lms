@@ -2,10 +2,12 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { aiChat } from '@/lib/ai/ai-service';
-import type { ChatCompletionResult } from '@/lib/ai/types';
+import type { ChatCompletionOptions, ChatCompletionResult } from '@/lib/ai/types';
 import { GeminiProvider } from '@/lib/ai/providers/gemini';
 import { OpenAIProvider } from '@/lib/ai/providers/openai';
 import { CloudflareProvider, cloudflareCredentialsConfigured } from '@/lib/ai/providers/cloudflare';
+import { ElevateProvider } from '@/lib/ai/providers/elevate';
+import { resolveOwnedModelConnection } from '@/lib/ai/providers/owned-model-config.mjs';
 import {
   executePaidInference,
   paidArtifactFingerprint,
@@ -62,6 +64,14 @@ import { exactInvictaModelRoute, type InvictaModelId } from './model-catalog';
  * directives are metered. External chat turns are metered in dollars
  * by the governor's usage ledger, never in customer credits, and a
  * plain message is never answered with a demand to connect accounts.
+ *
+ * Gap build-out (Dec 27, 2026): both modes now receive the
+ * conversation's memory window (buildChatHistoryMessages — the thread
+ * was always stored; now the model actually sees it) and any
+ * attachment context the route prepared (an image's governed vision
+ * description, a document's extracted text — both moderated at
+ * upload). streamInvictaChatMessage serves the identical turns as
+ * deltas; see the streaming section for its two transport rules.
  */
 
 export type InvictaChatMode = 'general' | 'domain';
@@ -80,11 +90,32 @@ export interface InvictaChatServingReceipt {
   searchProvider?: string;
   /** True when no model answered and the deterministic fallback replied. */
   deterministicFallback?: boolean;
+  /** Prior thread messages carried into this turn's context (memory). */
+  memoryTurns?: number;
+  /** True when the reply was delivered to the customer as a stream. */
+  streamed?: boolean;
+  /** True when a committed stream ended early; the recorded body is
+   * exactly what the customer saw, never spliced with another model. */
+  streamInterrupted?: boolean;
 }
 
 export interface InvictaChatAnswer {
   body: string;
   receipt: InvictaChatServingReceipt;
+}
+
+/** One prior thread message, as the route reads it from storage. */
+export interface InvictaChatHistoryEntry {
+  role: 'customer' | 'studio';
+  body: string;
+}
+
+/** One attachment's pre-built context (an image's vision description,
+ * or a document's extracted text), prepared by the upload route. */
+export interface InvictaChatAttachmentContext {
+  kind: 'image' | 'file';
+  name: string;
+  contextText: string;
 }
 
 export interface InvictaChatContext {
@@ -93,6 +124,61 @@ export interface InvictaChatContext {
   mode?: InvictaChatMode;
   /** Customer-selected catalog model for this turn, when they picked one. */
   modelId?: InvictaModelId | null;
+  /** Prior thread messages (oldest first), for conversation memory. */
+  history?: InvictaChatHistoryEntry[];
+  /** Attachments the customer sent with this message. */
+  attachments?: InvictaChatAttachmentContext[];
+}
+
+type ChatTurnMessage = { role: 'system' | 'user' | 'assistant'; content: string };
+
+/**
+ * Conversation memory (gap build-out, Dec 27, 2026): the thread has
+ * always been stored (lib/invicta/hub.ts); this window is what the
+ * model actually receives. Bounded on purpose — the last 12 thread
+ * messages, each capped, under a total character budget, oldest
+ * dropped first — so memory can never push a turn past the serving
+ * tier's context budget or the governor's projection. Pure and
+ * exported for tests.
+ */
+export const CHAT_HISTORY_MAX_TURNS = 12;
+export const CHAT_HISTORY_MESSAGE_CHARS = 2000;
+export const CHAT_HISTORY_TOTAL_CHARS = 12000;
+
+export function buildChatHistoryMessages(
+  history: InvictaChatHistoryEntry[] | undefined,
+): ChatTurnMessage[] {
+  const entries = (history ?? []).filter(
+    (entry) => entry && typeof entry.body === 'string' && entry.body.trim().length > 0,
+  );
+  const mapped: ChatTurnMessage[] = entries.slice(-CHAT_HISTORY_MAX_TURNS).map((entry) => ({
+    role: entry.role === 'customer' ? ('user' as const) : ('assistant' as const),
+    content: entry.body.trim().slice(0, CHAT_HISTORY_MESSAGE_CHARS),
+  }));
+  while (
+    mapped.length > 0 &&
+    mapped.reduce((total, message) => total + message.content.length, 0) > CHAT_HISTORY_TOTAL_CHARS
+  ) {
+    mapped.shift();
+  }
+  return mapped;
+}
+
+/** The attachment context appended to the customer's message: an
+ * image rides as its vision description (the chat models are served
+ * text), a document as its extracted text. The route has already run
+ * both through the moderation filter at upload time. */
+export function buildAttachmentContextBlock(
+  attachments: InvictaChatAttachmentContext[] | undefined,
+): string {
+  if (!attachments?.length) return '';
+  return attachments
+    .map((attachment) =>
+      attachment.kind === 'image'
+        ? `\n\n[Attached image "${attachment.name}" — described by the vision model: ${attachment.contextText}]`
+        : `\n\n[Attached file "${attachment.name}" — its contents follow]\n${attachment.contextText}`,
+    )
+    .join('');
 }
 
 const STUDIO_FACTS = [
@@ -182,7 +268,7 @@ function externalAvailable(provider: string, client: { isAvailable(): boolean })
  * human in the loop and anything larger is refused by the governor,
  * never silently run). An existing policy is never overwritten.
  */
-async function ensureChatGovernorPolicy(db: SupabaseClient<any>, userId: string): Promise<void> {
+export async function ensureChatGovernorPolicy(db: SupabaseClient<any>, userId: string): Promise<void> {
   await db
     .from('paid_inference_policies')
     .upsert(
@@ -276,8 +362,7 @@ async function tryFrontierChat(
 
 /** The owned engine's answer, with its honest tier receipt. */
 async function tryOwnedChat(
-  systemPrompt: string,
-  userContent: string,
+  messages: ChatTurnMessage[],
 ): Promise<{ result: ChatCompletionResult } | null> {
   try {
     const result = await aiChat({
@@ -288,10 +373,7 @@ async function tryOwnedChat(
       // never fail toward outage. The provider budgets the prompt
       // against the serving tier's own context capacity stamp.
       inferenceTier: 'gpu',
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userContent },
-      ],
+      messages,
       temperature: 0.4,
       maxTokens: CHAT_MAX_TOKENS,
       signal: AbortSignal.timeout(CHAT_TIMEOUT_MS),
@@ -303,8 +385,17 @@ async function tryOwnedChat(
   }
 }
 
-async function answerDomain(message: string): Promise<InvictaChatAnswer> {
-  const owned = await tryOwnedChat(DOMAIN_SYSTEM_PROMPT, message);
+async function answerDomain(
+  message: string,
+  context: InvictaChatContext,
+): Promise<InvictaChatAnswer> {
+  const historyTurns = buildChatHistoryMessages(context.history);
+  const messages: ChatTurnMessage[] = [
+    { role: 'system', content: DOMAIN_SYSTEM_PROMPT },
+    ...historyTurns,
+    { role: 'user', content: message + buildAttachmentContextBlock(context.attachments) },
+  ];
+  const owned = await tryOwnedChat(messages);
   if (owned) {
     return {
       body: owned.result.content.trim(),
@@ -315,6 +406,7 @@ async function answerDomain(message: string): Promise<InvictaChatAnswer> {
         tier: owned.result.inferenceTier,
         tierFallback: owned.result.tierFallback,
         searchUsed: false,
+        memoryTurns: historyTurns.length,
       },
     };
   }
@@ -326,14 +418,28 @@ async function answerDomain(message: string): Promise<InvictaChatAnswer> {
       model: 'deterministic-fallback',
       searchUsed: false,
       deterministicFallback: true,
+      memoryTurns: historyTurns.length,
     },
   };
 }
 
-async function answerGeneral(
+interface GeneralTurn {
+  messages: ChatTurnMessage[];
+  searchUsed: boolean;
+  searchProvider?: string;
+  memoryTurns: number;
+}
+
+/**
+ * The general turn's message list, shared by the whole-reply path and
+ * the streaming path so both serve the identical turn: system prompt,
+ * the conversation-memory window, then the customer's message with
+ * its web-search block and attachment context appended.
+ */
+async function buildGeneralTurn(
   message: string,
   context: InvictaChatContext,
-): Promise<InvictaChatAnswer> {
+): Promise<GeneralTurn> {
   // Web search, wired into the general path through the existing
   // PARIS web-search module. Its trigger was written for the
   // site-facts flow ("search when the catalog cannot answer"); a
@@ -354,11 +460,26 @@ async function answerGeneral(
         formatWebResults(results);
     }
   }
-  const userContent = message + searchBlock;
-  const messages = [
-    { role: 'system' as const, content: GENERAL_SYSTEM_PROMPT },
-    { role: 'user' as const, content: userContent },
-  ];
+  const historyTurns = buildChatHistoryMessages(context.history);
+  const userContent = message + searchBlock + buildAttachmentContextBlock(context.attachments);
+  return {
+    messages: [
+      { role: 'system', content: GENERAL_SYSTEM_PROMPT },
+      ...historyTurns,
+      { role: 'user', content: userContent },
+    ],
+    searchUsed,
+    searchProvider,
+    memoryTurns: historyTurns.length,
+  };
+}
+
+async function answerGeneral(
+  message: string,
+  context: InvictaChatContext,
+): Promise<InvictaChatAnswer> {
+  const turn = await buildGeneralTurn(message, context);
+  const { messages, searchUsed, searchProvider, memoryTurns } = turn;
 
   const { db, userId } = context;
   if (db && userId) {
@@ -375,6 +496,7 @@ async function answerGeneral(
             model: served.model,
             searchUsed,
             searchProvider,
+            memoryTurns,
           },
         };
       }
@@ -383,7 +505,7 @@ async function answerGeneral(
 
   // Owned-engine fallback: externals unconfigured, governor-denied, or
   // down. The receipt names it — the app works with externals absent.
-  const owned = await tryOwnedChat(GENERAL_SYSTEM_PROMPT, userContent);
+  const owned = await tryOwnedChat(messages);
   if (owned) {
     return {
       body: owned.result.content.trim(),
@@ -396,6 +518,7 @@ async function answerGeneral(
         ownedFallback: true,
         searchUsed,
         searchProvider,
+        memoryTurns,
       },
     };
   }
@@ -409,6 +532,7 @@ async function answerGeneral(
       searchUsed,
       searchProvider,
       deterministicFallback: true,
+      memoryTurns,
     },
   };
 }
@@ -421,6 +545,410 @@ export async function answerInvictaChatMessage(
   message: string,
   context: InvictaChatContext = {},
 ): Promise<InvictaChatAnswer> {
-  if (context.mode === 'domain') return answerDomain(message);
+  if (context.mode === 'domain') return answerDomain(message, context);
   return answerGeneral(message, context);
+}
+
+// ─── Streaming (gap build-out, Dec 27, 2026) ─────────────────────────
+//
+// The same turns, delivered as deltas. Serving order, governor
+// metering, receipts and fallback honesty are identical to the
+// whole-reply path above; the differences are transport only, plus
+// two rules the stream forces:
+//   - Fallback is honest only before the first delta (the owned
+//     provider's own streaming rule, elevate.ts): once content has
+//     flowed to the customer, a failure ends the turn with exactly
+//     what was shown — streamInterrupted on the receipt — and never
+//     splices a second model's text onto the first.
+//   - Cloudflare's stream carries no usage, and its strict receipt
+//     forbids guessing one, so a Cloudflare turn is served by the
+//     whole-reply path and emitted as a single delta with
+//     streamed: false on the receipt. It is never dressed up as a
+//     streamed turn.
+// Gemini and OpenAI streams return their accumulated completion
+// (provider layer), so a streamed frontier turn settles the governor
+// from the provider's own usage receipt, exactly like a whole reply.
+
+export interface InvictaChatStreamDelta {
+  type: 'delta';
+  text: string;
+}
+
+type StreamableClient = {
+  chatStream?: (
+    options: ChatCompletionOptions,
+  ) => AsyncGenerator<string, ChatCompletionResult | undefined>;
+};
+
+/**
+ * One frontier candidate, streamed under the governor. Deltas are
+ * yielded live as the provider produces them; the generator returns
+ * the settled result, or null when the candidate could not serve —
+ * with `emitted` counting the deltas already shown, which is what
+ * decides whether the caller may fall through to the next candidate.
+ */
+async function* streamFrontierAttempt(
+  db: SupabaseClient<any>,
+  userId: string,
+  modelId: InvictaModelId,
+  messages: ChatTurnMessage[],
+): AsyncGenerator<string, { served: ChatCompletionResult | null; emitted: number }> {
+  const route = exactInvictaModelRoute(modelId);
+  if (!route || route.provider === 'elevate') return { served: null, emitted: 0 };
+  const client = externalClient(route.provider) as StreamableClient | null;
+  if (!client || typeof client.chatStream !== 'function') return { served: null, emitted: 0 };
+  if (!externalAvailable(route.provider, client as { isAvailable(): boolean })) {
+    return { served: null, emitted: 0 };
+  }
+
+  const projected = computeActualCostMicros({
+    provider: route.provider,
+    model: route.model,
+    inputTokens: estimatePromptTokens(messages),
+    outputTokens: CHAT_MAX_TOKENS,
+    latencyMs: 0,
+  });
+  if (projected === null || projected <= 0) return { served: null, emitted: 0 };
+
+  const queue: string[] = [];
+  let emitted = 0;
+  let wake: (() => void) | null = null;
+  const push = (delta: string) => {
+    queue.push(delta);
+    emitted += 1;
+    wake?.();
+  };
+  let settled = false;
+  let served: ChatCompletionResult | null = null;
+  const turnId = randomUUID();
+  const dispatch = (async () => {
+    try {
+      await ensureChatGovernorPolicy(db, userId).catch(() => undefined);
+      const execution = await executePaidInference({
+        db,
+        authorize: () =>
+          reservePaidInference(db, {
+            scopeKey: `invicta:${userId}`,
+            actorId: userId,
+            artifactFingerprint: paidArtifactFingerprint({
+              turnId,
+              provider: route.provider,
+              model: route.model,
+              operation: 'invicta-general-chat',
+            }),
+            idempotencyKey: `invicta-general-chat:${turnId}`,
+            provider: route.provider,
+            model: route.model,
+            operation: 'invicta-general-chat',
+            projectedCostMicros: projected,
+          }),
+        dispatch: async () => {
+          const gen = client.chatStream!({
+            model: route.model,
+            strictModelReceipt: true,
+            jsonMode: false,
+            messages,
+            temperature: 0.4,
+            maxTokens: CHAT_MAX_TOKENS,
+            signal: AbortSignal.timeout(CHAT_TIMEOUT_MS),
+          });
+          let step = await gen.next();
+          while (!step.done) {
+            if (step.value) push(step.value);
+            step = await gen.next();
+          }
+          const result = step.value;
+          if (!result?.content?.trim() || !result.usage) {
+            throw new Error('INVICTA_CHAT_RECEIPT_UNVERIFIED');
+          }
+          return result;
+        },
+        usageOf: usageFromChatResult,
+        meterAs: { provider: route.provider, model: route.model },
+      });
+      if (execution.decision === 'approved' && execution.value) served = execution.value;
+    } catch {
+      served = null;
+    } finally {
+      settled = true;
+      wake?.();
+    }
+  })();
+
+  for (;;) {
+    while (queue.length > 0) {
+      yield queue.shift() as string;
+    }
+    if (settled) break;
+    await new Promise<void>((resolve) => {
+      wake = resolve;
+    });
+    wake = null;
+  }
+  await dispatch;
+  return { served, emitted };
+}
+
+/**
+ * The owned engine, streamed. ElevateProvider.chatStream already
+ * enforces the fallback-before-first-token rule between its own
+ * tiers; the receipt names the tier the connection resolved to at
+ * dispatch (the same resolution the non-stream path budgets from)
+ * and the served model name the worker reports for itself
+ * (SERVED_MODEL in elevate.ts).
+ */
+async function* streamOwnedAttempt(
+  messages: ChatTurnMessage[],
+): AsyncGenerator<
+  string,
+  { served: { model: string; tier: 'gpu' | 'cpu'; tierFallback?: boolean } | null; emitted: number }
+> {
+  const provider = new ElevateProvider();
+  if (!provider.isAvailable()) return { served: null, emitted: 0 };
+  const connection = resolveOwnedModelConnection(process.env, { tier: 'gpu' }) as {
+    tier: 'gpu' | 'cpu';
+    fellBack?: boolean;
+  };
+  let emitted = 0;
+  try {
+    const gen = provider.chatStream({
+      inferenceTier: 'gpu',
+      messages,
+      temperature: 0.4,
+      maxTokens: CHAT_MAX_TOKENS,
+      signal: AbortSignal.timeout(CHAT_TIMEOUT_MS),
+    });
+    for await (const delta of gen) {
+      if (delta) {
+        emitted += 1;
+        yield delta;
+      }
+    }
+  } catch {
+    return { served: null, emitted };
+  }
+  if (emitted === 0) return { served: null, emitted };
+  return {
+    served: {
+      model: 'elevate-admin-runtime',
+      tier: connection.tier,
+      tierFallback: connection.fellBack === true,
+    },
+    emitted,
+  };
+}
+
+/**
+ * Stream a chat turn: yields {type:'delta'} events and RETURNS the
+ * final InvictaChatAnswer (body + receipt), which the route records
+ * and hands to the client as the closing event. Never throws — every
+ * failure path ends in an answer, exactly like the whole-reply path.
+ */
+export async function* streamInvictaChatMessage(
+  message: string,
+  context: InvictaChatContext = {},
+): AsyncGenerator<InvictaChatStreamDelta, InvictaChatAnswer> {
+  if (context.mode === 'domain') return yield* streamDomainTurn(message, context);
+  return yield* streamGeneralTurn(message, context);
+}
+
+async function* streamDomainTurn(
+  message: string,
+  context: InvictaChatContext,
+): AsyncGenerator<InvictaChatStreamDelta, InvictaChatAnswer> {
+  const historyTurns = buildChatHistoryMessages(context.history);
+  const messages: ChatTurnMessage[] = [
+    { role: 'system', content: DOMAIN_SYSTEM_PROMPT },
+    ...historyTurns,
+    { role: 'user', content: message + buildAttachmentContextBlock(context.attachments) },
+  ];
+  let body = '';
+  const attempt = streamOwnedAttempt(messages);
+  let step = await attempt.next();
+  while (!step.done) {
+    body += step.value;
+    yield { type: 'delta', text: step.value };
+    step = await attempt.next();
+  }
+  const outcome = step.value;
+  if (outcome.served) {
+    return {
+      body: body.trim(),
+      receipt: {
+        mode: 'domain',
+        provider: 'elevate',
+        model: outcome.served.model,
+        tier: outcome.served.tier,
+        tierFallback: outcome.served.tierFallback,
+        searchUsed: false,
+        memoryTurns: historyTurns.length,
+        streamed: true,
+      },
+    };
+  }
+  if (outcome.emitted > 0 && body.trim()) {
+    return {
+      body: body.trim(),
+      receipt: {
+        mode: 'domain',
+        provider: 'elevate',
+        model: 'elevate-admin-runtime',
+        searchUsed: false,
+        memoryTurns: historyTurns.length,
+        streamed: true,
+        streamInterrupted: true,
+      },
+    };
+  }
+  const fallback = domainFallbackAnswer(message);
+  yield { type: 'delta', text: fallback };
+  return {
+    body: fallback,
+    receipt: {
+      mode: 'domain',
+      provider: 'elevate',
+      model: 'deterministic-fallback',
+      searchUsed: false,
+      deterministicFallback: true,
+      memoryTurns: historyTurns.length,
+    },
+  };
+}
+
+async function* streamGeneralTurn(
+  message: string,
+  context: InvictaChatContext,
+): AsyncGenerator<InvictaChatStreamDelta, InvictaChatAnswer> {
+  const turn = await buildGeneralTurn(message, context);
+  const { messages, searchUsed, searchProvider, memoryTurns } = turn;
+  const { db, userId } = context;
+
+  if (db && userId) {
+    const selected = context.modelId && context.modelId !== 'elevate' ? context.modelId : null;
+    const candidates = selected ? [selected] : GENERAL_FRONTIER_ORDER;
+    for (const candidate of candidates) {
+      const route = exactInvictaModelRoute(candidate);
+      // Cloudflare cannot stream an honest usage receipt (see the
+      // section header): serve it whole and emit it as one delta.
+      if (route?.provider === 'cloudflare') {
+        const served = await tryFrontierChat(db, userId, candidate, messages);
+        if (served) {
+          yield { type: 'delta', text: served.content.trim() };
+          return {
+            body: served.content.trim(),
+            receipt: {
+              mode: 'general',
+              provider: routeProviderOf(candidate),
+              model: served.model,
+              searchUsed,
+              searchProvider,
+              memoryTurns,
+              streamed: false,
+            },
+          };
+        }
+        continue;
+      }
+      let body = '';
+      const attempt = streamFrontierAttempt(db, userId, candidate, messages);
+      let step = await attempt.next();
+      while (!step.done) {
+        body += step.value;
+        yield { type: 'delta', text: step.value };
+        step = await attempt.next();
+      }
+      const outcome = step.value;
+      if (outcome.served) {
+        return {
+          body: outcome.served.content.trim(),
+          receipt: {
+            mode: 'general',
+            provider: routeProviderOf(candidate),
+            model: outcome.served.model,
+            searchUsed,
+            searchProvider,
+            memoryTurns,
+            streamed: true,
+          },
+        };
+      }
+      if (outcome.emitted > 0 && body.trim()) {
+        // Committed, then cut off: what the customer saw is the
+        // answer. No second model is spliced onto it.
+        return {
+          body: body.trim(),
+          receipt: {
+            mode: 'general',
+            provider: routeProviderOf(candidate),
+            model: route?.model ?? candidate,
+            searchUsed,
+            searchProvider,
+            memoryTurns,
+            streamed: true,
+            streamInterrupted: true,
+          },
+        };
+      }
+      // Nothing was shown for this candidate — fall through.
+    }
+  }
+
+  // Owned-engine fallback, streamed.
+  let body = '';
+  const attempt = streamOwnedAttempt(messages);
+  let step = await attempt.next();
+  while (!step.done) {
+    body += step.value;
+    yield { type: 'delta', text: step.value };
+    step = await attempt.next();
+  }
+  const outcome = step.value;
+  if (outcome.served) {
+    return {
+      body: body.trim(),
+      receipt: {
+        mode: 'general',
+        provider: 'elevate',
+        model: outcome.served.model,
+        tier: outcome.served.tier,
+        tierFallback: outcome.served.tierFallback,
+        ownedFallback: true,
+        searchUsed,
+        searchProvider,
+        memoryTurns,
+        streamed: true,
+      },
+    };
+  }
+  if (outcome.emitted > 0 && body.trim()) {
+    return {
+      body: body.trim(),
+      receipt: {
+        mode: 'general',
+        provider: 'elevate',
+        model: 'elevate-admin-runtime',
+        ownedFallback: true,
+        searchUsed,
+        searchProvider,
+        memoryTurns,
+        streamed: true,
+        streamInterrupted: true,
+      },
+    };
+  }
+  const fallback = generalFallbackAnswer();
+  yield { type: 'delta', text: fallback };
+  return {
+    body: fallback,
+    receipt: {
+      mode: 'general',
+      provider: 'elevate',
+      model: 'deterministic-fallback',
+      ownedFallback: true,
+      searchUsed,
+      searchProvider,
+      deterministicFallback: true,
+      memoryTurns,
+    },
+  };
 }

@@ -232,6 +232,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         for (const page of pages) {
           const slug = typeof page?.slug === 'string' ? page.slug.trim() : '';
           if (!slug || slug === '/' || !slug.startsWith('/')) continue;
+          if (page?.seo?.noindex === true) continue;
           const candidates = [
             ...(host ? [`https://${host}${slug}`] : []),
             `${PUBLIC_SITE_ORIGIN}/sites/${site.subdomain}${slug}`,
@@ -262,10 +263,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const db = await getDb();
     const { data: publications } = await db
       .from('website_publications')
-      .select('subdomain,site_config')
+      .select('subdomain,site_config,website_id')
       .not('subdomain', 'is', null);
+    // Publication snapshots outlive the site itself: a retired or
+    // unpublished site keeps its snapshot row, and listing its URLs here
+    // would keep a superseded duplicate in search discovery. Only sites
+    // that are published right now contribute routes.
+    const { data: publishedSites } = await db
+      .from('user_websites')
+      .select('id')
+      .eq('is_published', true);
+    const publishedSiteIds = new Set((publishedSites ?? []).map((site: any) => site.id));
 
     tenantPublicationRoutes = (publications ?? []).flatMap((publication: any) => {
+      if (publication.website_id && !publishedSiteIds.has(publication.website_id)) return [];
       const subdomain =
         typeof publication.subdomain === 'string' ? publication.subdomain.trim() : '';
       if (!subdomain) return [];
@@ -277,6 +288,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       for (const page of pages) {
         const slug = typeof page?.slug === 'string' ? page.slug.trim() : '';
         if (!slug) continue;
+        if (page?.seo?.noindex === true) continue;
         paths.add(slug.startsWith('/') ? slug : `/${slug}`);
       }
       return [...paths].map((path) => ({

@@ -2,16 +2,19 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {INVICTA_PLAY_HEADER,INVICTA_PLAY_HEADER_VALUE} from '@/lib/invicta/play-distribution';
 import {PlayDeleteAccountForm,PlayPrivacyLinks,PlayReportButton} from './PlayAccountActions';
+import {PlayBillingPanel} from './PlayBillingPanel';
 
 type Activity={access:boolean;creditBalance:number|null;runs:Array<{id:string;goal:string;status:string;createdAt:string;workspaceCommit?:string|null;review?:{decision:string;at:string}|null}>;messages:Array<{id:string;body:string;created_at:string}>};
 const header={[INVICTA_PLAY_HEADER]:INVICTA_PLAY_HEADER_VALUE};
 /** Dedicated Android surface: open for product use (activity, review,
- * re-run, the Studio), sealed against commerce — no imports of web Hub,
- * cart, checkout, upgrade, credit-pack or sales components, and no
- * purchase or upgrade link is rendered here. */
+ * re-run, the Studio), sealed against web commerce — no imports of web
+ * Hub, cart, checkout, upgrade, credit-pack or sales components, and no
+ * link steers to a web checkout. The one purchase path is Google Play
+ * Billing itself (Plans tab, owner ruling Dec 27, 2026, 06:12 ET),
+ * verified server-side against Google before anything is granted. */
 export function PlayConsumptionApp({email}:{email:string}){
   const [data,setData]=useState<Activity|null>(null),[status,setStatus]=useState(''),[pending,setPending]=useState(false);
-  const [tab,setTab]=useState<'activity'|'messages'|'account'>('activity');
+  const [tab,setTab]=useState<'activity'|'messages'|'plans'|'account'>('activity');
   const stableRequest=useRef<string|null>(null);
   const load=useCallback(async()=>{
     try{
@@ -73,7 +76,7 @@ export function PlayConsumptionApp({email}:{email:string}){
     </header>
     <PlayPrivacyLinks/>
     <nav className="my-4 flex gap-2 border-b" aria-label="Invicta Android sections">
-      {(['activity','messages','account'] as const).map(t=><button type="button" key={t} onClick={()=>setTab(t)}
+      {(['activity','messages','plans','account'] as const).map(t=><button type="button" key={t} onClick={()=>setTab(t)}
         aria-current={tab===t?'page':undefined} className="rounded px-3 py-2 capitalize">{t}</button>)}
     </nav>
     {status&&<p role="status" className="my-2 text-sm">{status}</p>}
@@ -84,7 +87,7 @@ export function PlayConsumptionApp({email}:{email:string}){
           <button type="button" disabled={pending} onClick={()=>void verifyWorkspace()} className="my-3 rounded bg-black px-4 py-2 text-white">
             {pending?'Recording…':'Verify connected workspace (read only, free)'}
           </button>}
-        <p className="my-2 text-sm">Purchases are not offered in this Android app. Your jobs, messages and results here are your real Invicta workspace.</p>
+        <p className="my-2 text-sm">Your jobs, messages and results here are your real Invicta workspace. Subscriptions inside this app are handled by Google Play — see the Plans tab.</p>
         <p className="my-2"><a href="/apps/invicta/studio" className="rounded bg-black px-4 py-2 text-white inline-block">Open the Studio — start or direct a job</a></p>
         {<button type="button" onClick={()=>void enableNotifications()} className="my-2 rounded border px-4 py-2">Notify me when a job finishes</button>}
         {data.runs.length===0?<p>No Invicta jobs found.</p>:<ul className="space-y-3">
@@ -109,6 +112,8 @@ export function PlayConsumptionApp({email}:{email:string}){
         <p className="whitespace-pre-wrap break-words">{message.body}</p><PlayReportButton targetType="message" targetId={message.id}/>
       </li>)}</ul>:<p>No existing AI messages.</p>}
     </section>}
+    {tab==='plans'&&<PlayBillingPanel/>}
     {tab==='account'&&<section><h2 className="text-xl font-semibold">Account and privacy</h2><PlayDeleteAccountForm/></section>}
   </main>
 }
+

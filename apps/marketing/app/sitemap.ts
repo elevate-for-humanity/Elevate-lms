@@ -208,9 +208,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       // search engines can discover the full site — not just its homepage.
       const { data: publications } = await db
         .from('website_publications')
-        .select('website_id, site_config, created_at')
-        .in('website_id', siteIds)
-        .order('created_at', { ascending: false });
+        .select('website_id, site_config')
+        .in('website_id', siteIds); // One canonical published snapshot per website (website_id primary key).
       const latestConfigBySite = new Map<string, any>();
       for (const pub of publications ?? []) {
         if (!latestConfigBySite.has(pub.website_id)) latestConfigBySite.set(pub.website_id, pub.site_config);

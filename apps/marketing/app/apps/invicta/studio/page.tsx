@@ -53,7 +53,7 @@ export default async function InvictaStudioPage({
     const back = trialJob
       ? `/apps/invicta/studio?trial_job=${encodeURIComponent(trialJob)}&source=sim`
       : '/apps/invicta/studio';
-    redirect(`/login?redirect=${encodeURIComponent(back)}&message=login-required`);
+    redirect(`/apps/invicta/signup?mode=signin&redirect=${encodeURIComponent(back)}`);
   }
 
   const access = await getInvictaAccess(user.id, supabase);

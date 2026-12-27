@@ -31,7 +31,7 @@ export default async function InvictaStartTrialPage() {
     throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
   }
   const user = verifiedSession.user;
-  if (!user) redirect('/login?redirect=/apps/invicta/start-trial');
+  if (!user) redirect('/apps/invicta/signup?redirect=/apps/invicta/start-trial');
 
   const { data: existingRows } = await supabase
     .from('user_app_subscriptions')

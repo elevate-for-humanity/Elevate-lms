@@ -69,7 +69,7 @@ export function InvictaPurchasePanel({
   const [error, setError] = useState<string | null>(null);
 
   const goToLogin = () => {
-    window.location.href = `/login?redirect=${encodeURIComponent(redirectPath)}`;
+    window.location.href = `/apps/invicta/signup?redirect=${encodeURIComponent(redirectPath)}`;
   };
 
   const postPurchaseAction = async (

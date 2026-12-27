@@ -300,7 +300,10 @@ export async function POST(request: NextRequest) {
             maxTokens: 550,
           });
           const text = normalizeContribution(result.content || '');
-          if (!text) return null;
+          // A contribution must carry real content: a normalized text
+          // that is still only PASS tokens (a multi-token PASS echo) is
+          // crew mechanics, not an answer, and never reaches the merge.
+          if (!text || !isUsableReply(text)) return null;
           return { laneName: lane.name, label: lane.label, text };
         } catch {
           return null;
@@ -334,6 +337,13 @@ export async function POST(request: NextRequest) {
       }
     }
   } catch {
+    reply = '';
+  }
+  // Final gate, whatever path produced the reply: a PASS-only text is
+  // crew mechanics leaking, never an answer the owner should see. It is
+  // treated exactly like an unavailable crew — the message stays saved
+  // and the owner is asked to retry — instead of persisting junk.
+  if (reply && !isUsableReply(reply)) {
     reply = '';
   }
   if (!reply) {

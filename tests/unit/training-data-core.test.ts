@@ -28,7 +28,7 @@ describe('training-data core gates', () => {
   });
 
   it('rejects a pair containing a secret-shaped token', () => {
-    const dirty = { ...clean, source_id: 'lesson-3', output: 'key = "sk-proj-abcdefghijklmnopqrstuvwxyz0123456789" ' + 'x'.repeat(200) };
+    const dirty = { ...clean, source_id: 'lesson-3', output: 'key = "sk-synthetic-fixture-0000000000000000" ' + 'x'.repeat(200) };
     const { kept, rejected } = gatePairs([dirty]);
     expect(kept).toHaveLength(0);
     expect(rejected[0].reason).toBe('secret_detected');

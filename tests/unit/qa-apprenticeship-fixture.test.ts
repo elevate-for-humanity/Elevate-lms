@@ -380,4 +380,17 @@ describe('isolated apprentice and Host Shop fixtures used by desktop shards', ()
     expect(fixture.writes).toEqual([]);
     expect(fixture.files.size).toBe(0);
   });
+
+  it('rejects the production database even with the retired opt-in flag set', async () => {
+    // Owner order 2026-12-27: the apprenticeship fixture is bound to the
+    // isolated QA project; QA_E2E_ALLOW_PRODUCTION_DISPOSABLES no longer
+    // reopens production for this provisioner.
+    const fixture = fixtureHarness();
+    await expect(fixture.run('provision', {
+      NEXT_PUBLIC_SUPABASE_URL: 'https://cuxzzpsyufcewtmicszk.supabase.co',
+      QA_E2E_ALLOW_PRODUCTION_DISPOSABLES: '1',
+    })).rejects.toThrow('only against the isolated QA project');
+    expect(fixture.writes).toEqual([]);
+    expect(fixture.files.size).toBe(0);
+  });
 });

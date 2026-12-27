@@ -8,6 +8,9 @@ const source = vi.hoisted(() => ({
   filters: [] as [string, string, boolean | string][],
 }));
 
+vi.mock('next/headers', () => ({
+  headers: async () => new Headers({ host: 'www.elevateforhumanity.org' }),
+}));
 vi.mock('@/lib/supabase/public', () => ({
   createPublicClient: () => ({
     from: (table: string) => {

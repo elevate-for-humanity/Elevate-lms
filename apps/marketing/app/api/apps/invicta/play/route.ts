@@ -8,6 +8,7 @@ import { getInvictaAccess } from '@/lib/invicta/access';
 import { getInvictaCreditBalance } from '@/lib/invicta/credits';
 import { getInvictaSessionLimit } from '@/lib/invicta/sessions';
 import { PLAY_REVIEW_EVENT, latestPlayReview } from '@/lib/invicta/play-review';
+import { playActionsEnabled } from '@/lib/invicta/play-distribution';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { sendEmail } from '@/lib/email/service';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
@@ -48,7 +49,7 @@ export async function GET(){
     const review=latestPlayReview([row]);
     if(review)reviewByRun.set(row.run_id,review);
   }
-  return json({access:access?.allowed===true,creditBalance:credits,
+  return json({access:access?.allowed===true,creditBalance:credits,playActionsEnabled:playActionsEnabled(),
     runs:(runs.data??[]).filter(r=>owned.has(r.id)).map(r=>{
       const proof=r.result as {source?:string;commit?:string}|null;
       return {id:r.id,goal:r.goal,status:r.status,createdAt:r.created_at,completedAt:r.completed_at,review:reviewByRun.get(r.id)??null,

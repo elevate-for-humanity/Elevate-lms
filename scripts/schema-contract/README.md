@@ -33,6 +33,17 @@ from a repo migration: run `refresh-snapshot.sql` against production (Supabase
 dashboard SQL editor or the Management API SQL endpoint), and save the output
 as `production-schema.json` with fresh `generated_at` / `source` fields.
 
+`production-relationships.json` records verified public foreign-key constraint
+names and single-column join heads, mapped to their referenced tables. Refresh
+it with `refresh-relationships.sql`. A column name alone does not establish a
+relationship. Unknown join heads still fail. This avoids treating valid
+PostgREST joins such as `programs:program_id(title)` as nonexistent tables.
+
+Selection checks follow the actual method-call chain. A later statement's
+selection and nested callback queries cannot supply columns for a preceding
+insert, update or delete. Quoted examples and comments are excluded. Dynamic
+query expressions remain outside this deliberately narrow literal checker.
+
 ## Exemptions
 
 `allowlist.json` exempts specific files (never wildcards), each with a

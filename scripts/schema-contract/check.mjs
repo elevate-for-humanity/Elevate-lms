@@ -13,7 +13,8 @@
 //     the production schema contract;
 //   * the first literal `.select('<cols>')` chained after each `.from()`
 //     names only columns that exist on that table (nested `relation(cols)`
-//     heads must name a real table/view; aggregates are ignored).
+//     heads must name a real table/view or a verified foreign-key relationship;
+//     aggregates are ignored).
 // The contract is production-schema.json (a snapshot of production
 // information_schema — production is the truth on this platform, the repo
 // migration ledger is known to lag it) UNION any table/column a migration in
@@ -132,12 +133,47 @@ export function parseSelectList(list) {
 
 const FROM_RE = /\.from\s*\(/g;
 
+// Keep offsets and line numbers, but do not scan examples in strings/comments.
+// The original source remains available for reading literal call arguments.
+function codeMask(src) {
+  return src.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|`(?:\\[\s\S]|[^`\\])*`/g,
+    (part) => part.replace(/[^\n]/g, ' '));
+}
+
+function callEnd(mask, start) {
+  let depth = 0;
+  for (let i = start; i < mask.length; i++) {
+    if (mask[i] === '(') depth++;
+    if (mask[i] === ')' && --depth === 0) return i + 1;
+  }
+  return null;
+}
+
+function chainedSelect(src, mask, start) {
+  let end = callEnd(mask, start);
+  while (end != null) {
+    const member = /^\s*(?:\?\.)?\.?(select|[A-Za-z_$][\w$]*)\s*(?:<[^;{}]*?>\s*)?\(/.exec(mask.slice(end));
+    // A call must be a member of this builder, never the next statement/query.
+    const prefix = mask.slice(end).match(/^\s*(\?\.|\.)/);
+    if (!prefix || !member) return null;
+    const open = end + member[0].lastIndexOf('(');
+    if (member[1] === 'select') {
+      let i = open + 1;
+      while (i < src.length && /\s/.test(src[i])) i++;
+      return readStringLiteral(src, i)?.value ?? null;
+    }
+    end = callEnd(mask, open);
+  }
+  return null;
+}
+
 // Extract { table, line, select } references from one source file's text.
 export function extractReferences(src) {
   const refs = [];
+  const mask = codeMask(src);
   FROM_RE.lastIndex = 0;
   let match;
-  while ((match = FROM_RE.exec(src)) !== null) {
+  while ((match = FROM_RE.exec(mask)) !== null) {
     // Skip storage bucket access: supabase.storage.from('bucket').
     const before = src.slice(Math.max(0, match.index - 24), match.index);
     if (/storage\s*$/.test(before)) continue;
@@ -148,16 +184,7 @@ export function extractReferences(src) {
     const table = literal.value;
     if (!IDENT.test(table)) continue;
     const line = src.slice(0, match.index).split('\n').length;
-    // First .select('...') chained within the following window.
-    let select = null;
-    const window = src.slice(literal.end, literal.end + 1500);
-    const selectMatch = window.match(/\.select\s*\(/);
-    if (selectMatch) {
-      let j = selectMatch.index + selectMatch[0].length;
-      while (j < window.length && /\s/.test(window[j])) j++;
-      const selectLiteral = readStringLiteral(window, j);
-      if (selectLiteral) select = selectLiteral.value;
-    }
+    const select = chainedSelect(src, mask, match.index + match[0].lastIndexOf('('));
     refs.push({ table, line, select });
   }
   return refs;
@@ -217,7 +244,7 @@ export function loadMigrationSql(root) {
 
 // Run the check. Returns a list of findings:
 // { file, line, kind: 'TABLE_MISSING'|'COLUMN_MISSING'|'RELATION_MISSING', detail }
-export function checkTree(root, snapshot, allowlist) {
+export function checkTree(root, snapshot, allowlist, relationships = {}) {
   const tables = buildEffectiveSchema(snapshot, loadMigrationSql(root));
   const exemptFiles = new Map();
   for (const entry of allowlist?.files ?? []) exemptFiles.set(entry.path, entry.reason ?? '');
@@ -240,7 +267,8 @@ export function checkTree(root, snapshot, allowlist) {
       const knownColumns = tables.get(ref.table);
       const { columns, relations } = parseSelectList(ref.select);
       for (const relation of relations) {
-        if (!tables.has(relation)) {
+        const foreignTarget = relationships.tables?.[ref.table]?.[relation];
+        if (!tables.has(relation) && !(foreignTarget && tables.has(foreignTarget))) {
           findings.push({ file: relPath, line: ref.line, kind: 'RELATION_MISSING', detail: `${ref.table} -> ${relation}` });
         }
       }
@@ -263,12 +291,14 @@ function main() {
   const snapshot = JSON.parse(readFileSync(join(here, 'production-schema.json'), 'utf8'));
   const allowlistPath = join(here, 'allowlist.json');
   const allowlist = existsSync(allowlistPath) ? JSON.parse(readFileSync(allowlistPath, 'utf8')) : {};
-  const findings = checkTree(root, snapshot, allowlist);
+  const relationshipPath = join(here, 'production-relationships.json');
+  const relationships = existsSync(relationshipPath) ? JSON.parse(readFileSync(relationshipPath, 'utf8')) : {};
+  const findings = checkTree(root, snapshot, allowlist, relationships);
   if (snapshot.generated_at) {
     console.log(`schema-contract: production snapshot generated_at=${snapshot.generated_at}`);
   }
   if (findings.length === 0) {
-    console.log('schema-contract: PASS — every table/column referenced by runtime code exists in the production schema contract.');
+    console.log('schema-contract: PASS — literal table, chained-select and relation references match the checked-in schema contracts.');
     return;
   }
   console.error(`schema-contract: FAIL — ${findings.length} reference(s) to schema objects that do not exist in production:`);

@@ -57,7 +57,23 @@ export async function verifyBilling(project, {
       return { project, billingEnabled: true };
     } catch (error) {
       if (!signal.aborted && error?.name !== 'TimeoutError') {
-        if (/^BILLING_(?:READ_HTTP_\d{3}(?::[A-Z_]+)?|READ_INVALID_RESPONSE|DISABLED_OR_UNLINKED)$/.test(error?.message || '')) throw error;
+        // A bare transient HTTP status (429/5xx with no definitive reason)
+        // is retried inside the same bounded budget as a timeout — proven
+        // live Dec 27, 2026, when a single Cloud Billing 503 killed the
+        // marketing rollout at its admission step. A status carrying a
+        // known reason (PERMISSION_DENIED, BILLING_DISABLED, ...) is a
+        // definitive answer and never retries.
+        const httpMatch = /^BILLING_READ_HTTP_(\d{3})(:[A-Z_]+)?$/.exec(error?.message || '');
+        if (httpMatch) {
+          const status = Number(httpMatch[1]);
+          const transient = !httpMatch[2] && [429, 500, 502, 503, 504].includes(status);
+          if (transient && attempt < BILLING_READ_ATTEMPTS && deadline - now() > BILLING_READ_RETRY_MS) {
+            await sleep(BILLING_READ_RETRY_MS);
+            continue;
+          }
+          throw error;
+        }
+        if (/^BILLING_(?:READ_INVALID_RESPONSE|DISABLED_OR_UNLINKED)$/.test(error?.message || '')) throw error;
         throw new Error('BILLING_READ_UNAVAILABLE');
       }
       if (attempt === BILLING_READ_ATTEMPTS || deadline - now() <= BILLING_READ_RETRY_MS) break;

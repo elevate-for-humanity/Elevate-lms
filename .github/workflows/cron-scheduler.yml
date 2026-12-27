@@ -239,10 +239,14 @@ jobs:
 
       - name: AI lanes drain sweep (ZORA producer, ELLIE/LIZZY/ZORA lane queues, LIZZY feed health)
         run: |
+          # 900s leash = the drain chain's tick budget
+          # (AI_LANES_DRAIN_BUDGET_MS, lib/ai/deadline-chain.ts): the
+          # tick hosts crew reviews under a 270s provider clamp, so
+          # its window must exceed start offset + clamp.
           curl -sf -X GET "$ADMIN_URL/api/cron/ai-lanes-drain" \
             -H "Authorization: Bearer $CRON_SECRET" \
             -H "Content-Type: application/json" \
-            --max-time 300 || echo "::warning::ai-lanes-drain sweep failed"
+            --max-time 900 || echo "::warning::ai-lanes-drain sweep failed"
 
       # Orphan job_queue consumer (full-platform compatibility sweep,
       # Dec 27, 2026): the route describes itself as running "every 5 min

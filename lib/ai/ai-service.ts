@@ -233,7 +233,15 @@ async function aiChatInternal(options: ChatCompletionOptions): Promise<ChatCompl
   try {
     provider = resolveConfiguredChatProvider(input);
     const result = await executeConfiguredChat(input, provider);
-    await recordParisObservation({kind:'inference', operation:'ai.chat', status:'completed', durationMs:Date.now()-started, provider:result.provider, correlationId});
+    // Tier attribution (Dec 27, 2026): the elevate provider reports the
+    // tier that actually served on the result (inferenceTier, with
+    // tierFallback marking an honest GPU->CPU degradation). A GPU-served
+    // call records under 'elevate-owned-gpu' so GPU service is provable
+    // from the runtime ledger; before this, every call recorded the
+    // flat provider name and the ledger could not show GPU service even
+    // where it happened. CPU-served calls keep the exact 'elevate'
+    // label the existing series uses.
+    await recordParisObservation({kind:'inference', operation:'ai.chat', status:'completed', durationMs:Date.now()-started, provider:result.provider==='elevate'&&result.inferenceTier==='gpu'?'elevate-owned-gpu':result.provider, correlationId});
     return result;
   } catch (error) {
     await recordParisObservation({kind:'inference', operation:'ai.chat', status:'failed', durationMs:Date.now()-started, provider:provider?.name, correlationId, error});

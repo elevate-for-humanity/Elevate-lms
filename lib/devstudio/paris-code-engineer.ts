@@ -18,6 +18,7 @@ import {budgetRepairMessages,repairCompletionTokens,REPAIR_INFERENCE_TIMEOUT_MS,
 import {budgetRepairTurn,parisTurnReserveMs} from './repair-inference-time-budget.mjs';
 import {retryRepairInference} from './repair-inference-retry.mjs';
 import { probeOwnedModel } from '@/lib/ai/providers/owned-model-health.mjs';
+import { ownedContextTokensForTier } from '@/lib/ai/providers/elevate';
 import { NextResponse } from 'next/server';
 import { aiChat } from '@/lib/ai/ai-service';
 import type { ChatCompletionResult } from '@/lib/ai/types';
@@ -453,7 +454,12 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
   // the platform deadline, which surfaces as an unattributed HTTP 502. A model
   // that goes down between turns is reported by the inference path itself.
   if(provider==='elevate' && !continuation?.checkpoint){
-    const owned = await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true});
+    // The probe verifies the tier the turns below will actually use:
+    // repair inference expresses the GPU preference (see ownedTier), so
+    // the readiness gate probes with the same preference — and the
+    // probe's request is what wakes the scale-to-zero GPU tier ahead
+    // of the first turn it gates.
+    const owned = await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true,tier:'gpu'});
     if (!owned.verified) {
       const transient = owned.status === 'request_failed' || [408, 429, 500, 502, 503, 504].includes(owned.httpStatus ?? 0);
       return NextResponse.json({error: (transient ? 'OWNED_MODEL_TEMPORARILY_UNAVAILABLE:' : 'OWNED_MODEL_NOT_READY:') + owned.status}, {status:503});
@@ -627,7 +633,15 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       const writeOnly = plannerWriteOnlyMode({writes, verifiedSourceExcerpts, verifiedReadPaths, forcedWriteTurns});
       const remainingPartNumbers = outstanding.numbers;
       const needsMoreSource = remainingPartNumbers.length > 0 && !missingRepairDeliverables(changedFiles, newRegressionTests);
-      const ownedTier = provider === 'elevate' ? resolveOwnedModelConnection().tier : undefined;
+      // The tier that will serve this planner's calls: repair inference
+      // is waited-on work, so it expresses the GPU preference through
+      // the same resolver the provider dispatches with (honest CPU
+      // fallback when the GPU tier is unarmed or unconfigured). The
+      // budgets below key off the SERVING tier — before this, the tier
+      // was read from the bare default resolution, which is always the
+      // CPU tier, so turns were budgeted (and dispatched) as CPU work
+      // even on a machine with a live GPU tier.
+      const ownedTier = provider === 'elevate' ? resolveOwnedModelConnection(process.env, {tier:'gpu'}).tier : undefined;
       const inferenceOptions = {
         correlationId: taskId,
         messages: [
@@ -668,9 +682,13 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         jsonMode: true,
       } as Parameters<typeof aiChat>[0];
       if (provider === 'elevate') {
+        // Dispatch with the same GPU preference the budgets assumed:
+        // without the option on the call itself the provider resolves
+        // the default (CPU) tier no matter what ownedTier computed.
+        inferenceOptions.inferenceTier = 'gpu';
         const reserveMs = parisTurnReserveMs(inferenceStrikes);
         inferenceOptions.messages = budgetRepairMessages(inferenceOptions.messages,
-          Number(process.env.ELEVATE_LLM_CONTEXT_TOKENS ?? 8192), inferenceOptions.maxTokens, ownedTier, reserveMs);
+          ownedContextTokensForTier(ownedTier ?? 'cpu'), inferenceOptions.maxTokens, ownedTier, reserveMs);
         // PR2 (#2515): estimate this turn against the 210s CPU budget
         // BEFORE dispatching. A turn that cannot fit is deferred with its
         // checkpoint intact instead of burning the single CPU slot for a

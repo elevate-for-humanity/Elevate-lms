@@ -55,6 +55,21 @@ const TERMINAL = new Set(['completed']);
 const isTerminalRun = (run) => TERMINAL.has(run?.status);
 const isLiveRun = (run) => run && !isTerminalRun(run);
 
+/** Newest sign of life for a run: the latest job start/completion stamp,
+ * or the run's own updated_at (GitHub bumps it on every job transition).
+ * A run with activity inside STALL_MS is progressing, not frozen. The
+ * Dec 26 corpse this guard exists for had no activity for over an
+ * hour; that silence is what "frozen" must mean. */
+export function lastActivityMs(run, jobs) {
+  let latest = Date.parse(run?.updated_at ?? '') || 0;
+  for (const j of jobs ?? []) {
+    const stamp = Date.parse(j?.completed_at ?? j?.started_at ?? '') || 0;
+    if (stamp > latest) latest = stamp;
+  }
+  return latest;
+}
+const isQuiet = (run, jobs, now) => now - lastActivityMs(run, jobs) > STALL_MS;
+
 /** Pure decision core: given the observed world, what must the guard do?
  * world = {
  *   tip: string,                       // current main SHA
@@ -90,7 +105,7 @@ export function decide(world) {
     );
     const ownerLongQueued = ownerJobs.some((j) => j.status === 'queued') && ownerAge > STALL_MS;
     const ownerStillWorking = ownerJobs.some(j => j.status === 'in_progress');
-    const ownerIdle = now - Date.parse(lockOwnerRun.updated_at) > JOB_QUEUE_STALL_MS;
+    const ownerIdle = isQuiet(lockOwnerRun, ownerJobs, now);
     if (ownerAge > STALL_MS && ownerIdle && !ownerStillWorking && (ownerCancelled || ownerLongQueued)) {
       actions.push({ type: 'cancel-run', reason: 'FROZEN_LOCK_OWNER', runId: lockOwnerRun.id });
     }
@@ -122,7 +137,7 @@ export function decide(world) {
     const frozen = !isTerminalRun(newest) && ageMs > STALL_MS && (longQueuedJob || cancelledJob);
 
     if (!isTerminalRun(newest)) {
-      const idle = now - Date.parse(newest.updated_at) > JOB_QUEUE_STALL_MS;
+      const idle = isQuiet(newest, jobs, now);
       if (frozen && idle && !jobs.some(j => j.status === 'in_progress')) {
         actions.push({ type: 'cancel-run', reason: 'STALLED_TRAIN', runId: newest.id });
       }
@@ -208,6 +223,7 @@ export async function runWatchdog({ token, repo, now = Date.now(), dryRun = fals
     const jobsPage = await github(token, 'GET', `${repoPath}/actions/runs/${runId}/jobs?per_page=100`);
     jobsByRun.set(runId, (jobsPage?.jobs ?? []).map((j) => ({
       name: j.name, status: j.status, conclusion: j.conclusion, started_at: j.started_at,
+      completed_at: j.completed_at,
     })));
   };
   const newestTip = releases.find((r) => r.head_sha === tipSha);
@@ -223,8 +239,9 @@ export async function runWatchdog({ token, repo, now = Date.now(), dryRun = fals
       const current = await github(token, 'GET', `${repoPath}/actions/runs/${action.runId}`);
       const inventory = await github(token, 'GET', `${repoPath}/actions/runs/${action.runId}/jobs?per_page=100`);
       if (!current || isTerminalRun(current) ||
-          now - Date.parse(current.updated_at) <= JOB_QUEUE_STALL_MS ||
+          !isQuiet(current, inventory?.jobs, now) ||
           !Array.isArray(inventory?.jobs) || inventory.jobs.length === 0 ||
+          (typeof inventory.total_count === 'number' && inventory.total_count !== inventory.jobs.length) ||
           inventory.jobs.some(j => j.status === 'in_progress') ||
           !inventory.jobs.some(j => j.status === 'queued' || j.conclusion === 'cancelled')) {
         ledger({ event: 'cancel-deferred', ...action }); continue;

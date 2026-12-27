@@ -53,7 +53,14 @@ export interface AgentQueueTrigger {
  */
 export function createAgentQueueTrigger(triggerDeps: AgentQueueTriggerDeps = {}): AgentQueueTrigger {
   const runDrain =
-    triggerDeps.runDrain ?? ((db: SupabaseClient, deps: UnifiedEngineDeps) => runAgentQueueDrain(db, deps));
+    triggerDeps.runDrain ??
+    // In-process drains run detached inside arbitrary requests whose
+    // remaining budget is unknowable, so they declare no hosting
+    // budget at all: crew reviews defer to the ai-lanes-drain tick
+    // (the drain chain in lib/ai/deadline-chain.ts); all other lane
+    // and unified work drains here as before.
+    ((db: SupabaseClient, deps: UnifiedEngineDeps) =>
+      runAgentQueueDrain(db, deps, { hostDeadlineAt: Date.now() }));
   const logError =
     triggerDeps.logError ??
     ((message: string, meta: Record<string, unknown>) => logger.error(message, meta));

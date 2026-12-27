@@ -34,7 +34,13 @@ async function _GET(request: Request) {
   }
 
   const db = await requireAdminClient();
-  const result = await runAgentQueueDrain(db);
+  // Hosting contract (lib/ai/deadline-chain.ts): this route's 60s
+  // window can never host a crew review (provider window 210s+ plus
+  // the finish margin), so it declares a deadline already inside the
+  // requirement — crew pieces stay queued, unattempted, for the
+  // ai-lanes-drain tick that can host them, while every non-crew lane
+  // task and the unified surface drain here exactly as before.
+  const result = await runAgentQueueDrain(db, {}, { hostDeadlineAt: Date.now() + 50_000 });
   logger.info('[cron] agent-queue-drain', {
     lizzyClaimed: result.lizzy?.claimed ?? null,
     unifiedClaimed: result.unified?.claimed ?? null,

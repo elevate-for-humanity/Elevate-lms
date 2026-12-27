@@ -87,6 +87,14 @@ def verify_upstream_host_pin(updated):
     handle = deploy.BLOCK.split('handle @phoneApp {', 1)[1]
     assert 'reverse_proxy https://admin.elevateforhumanity.org {' in handle
     assert 'header_up Host admin.elevateforhumanity.org' in handle
+    # v5 also marks proxied requests with the public origin, so the Admin
+    # app serves the installable Elevate Phone identity only to the
+    # standalone origin (one phone app, not one per origin).
+    assert 'header_up X-Elevate-Public-Host phone.elevateforhumanity.org' in handle
+    assert 'X-Elevate-Public-Host' not in deploy.V4_BLOCK
+    upgraded_v4, changed_v4 = deploy.apply_block(
+        FIXTURE.replace(deploy.ANCHOR, deploy.V4_BLOCK + deploy.ANCHOR))
+    assert changed_v4 is True and upgraded_v4 == updated
     # The defective generations carry no Host pin; they are recognized as
     # legacy and upgraded to the pinned block, never left in place.
     assert 'header_up Host' not in deploy.LEGACY_BLOCK

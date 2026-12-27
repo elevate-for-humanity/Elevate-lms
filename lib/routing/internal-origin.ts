@@ -66,7 +66,7 @@ export function configuredServiceOrigin(value: string | null | undefined, fallba
   // redirects stay inside the isolated browser environment instead of falling
   // back to public production hosts.
   const allowLoopback =
-    process.env.NODE_ENV === 'development' || process.env.ELEVATE_PLAYWRIGHT_DEV === '1';
+    process.env.NODE_ENV === 'development' || process.env.ELEVATE_PLAYWRIGHT_DEV === '1' || process.env.NEXT_PUBLIC_ELEVATE_PLAYWRIGHT_DEV === '1';
   if (allowLoopback && value) {
     try {
       const url = new URL(value);

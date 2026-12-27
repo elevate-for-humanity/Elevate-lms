@@ -120,7 +120,6 @@ export type LizzyTaskRow = {
   correlation_id?: string | null;
   result_json?: Record<string, unknown> | null;
   error_message?: string | null;
-  execution_token?: string | null;
 };
 
 /**
@@ -129,8 +128,6 @@ export type LizzyTaskRow = {
  * in-memory fake in tests.
  */
 export interface LizzyTaskStore {
-  resolveActorRoles?(actorId: string): Promise<readonly string[]>;
-  reviewCrewTask?(task: LizzyTaskRow): Promise<LizzyExecutionResult>;
   /** Lane this store is bound to (defaults to LIZZY for legacy fakes). */
   agentType?: AiLaneAgent;
   /** All rows for this lane currently in one of `statuses`. */
@@ -158,15 +155,6 @@ export function createSupabaseLaneStore(
 ): LizzyTaskStore {
   return {
     agentType,
-    async resolveActorRoles(actorId) {
-      const { data, error } = await db.from('profiles').select('role').eq('id', actorId).maybeSingle();
-      if (error) throw Error('AI_LANE_ACTOR_ROLE_UNAVAILABLE');
-      return typeof data?.role === 'string' ? [data.role] : [];
-    },
-    async reviewCrewTask(task) {
-      const { reviewParisCrewTask } = await import('@/lib/ai/runtime/crew-review');
-      return reviewParisCrewTask(db, task);
-    },
     async fetchTasks(statuses) {
       let query = db
         .from('ai_tasks')
@@ -243,6 +231,14 @@ export type LizzyEngineDeps = {
   /** Defaults to the canonical runtime (`executeAICommand`), lazily imported. */
   execute?: LizzyExecutor;
   actorRoles?: readonly string[];
+  /** Resolve the roles of the task's owner (requested_by ?? user_id) when
+   * no explicit actorRoles are supplied. The lane drains execute a task
+   * under its owner's authority — the same contract as /api/paris/execute,
+   * which passes the actor's effectiveRoles. Without this, the drain ran
+   * every lane with actorRoles [] and the tool executor's role gate refused
+   * every role-gated tool ("Authenticated role is not authorized for this
+   * tool"), so ELLIE/LIZZY/ZORA crew pieces could never complete. */
+  resolveActorRoles?: (task: LizzyTaskRow) => Promise<readonly string[]>;
   approvalGranted?: boolean;
   now?: () => Date;
 };
@@ -383,29 +379,6 @@ export async function executeLaneTask(
     return fail('failed', `${agent}_EMPTY_COMMAND: task carries no command, title, or description to execute.`);
   }
 
-  // Crew reviews are bound to a repair/run and an execution token. Natural
-  // language tool planning cannot represent this job: it previously routed
-  // ELLIE to workflows.inspect and required interactive HTTP authentication.
-  if (task.correlation_id?.startsWith('paris-repair:') && task.correlation_id.includes(':run:')) {
-    if (!store.reviewCrewTask) return fail('blocked', 'PARIS_CREW_REVIEW_UNAVAILABLE');
-    try {
-      const reviewed = await store.reviewCrewTask({ ...task, execution_token: token });
-      const prefix = { ELLIE: 'ACCEPTANCE', LIZZY: 'LANDING', ZORA: 'RULES' }[agent];
-      if (!reviewed.ok || !reviewed.executed || reviewed.status !== 'completed' ||
-          reviewed.tool !== 'paris.crew.review' || !new RegExp(`^${prefix} (CLEAR|BLOCKING)\\b`).test(reviewed.message)) {
-        return fail('blocked', 'PARIS_CREW_REVIEW_VERDICT_REQUIRED');
-      }
-      if (!await finish({ status: 'completed', completed_at: now().toISOString(), error_message: null,
-        result_json: { ...(task.result_json ?? {}), ok: true, engine: engineId, agent, role,
-          executed: true, status: 'completed', tool: reviewed.tool, message: reviewed.message, provider: reviewed.provider },
-        tool_output: reviewed.payload ?? null, tool_name: reviewed.tool, updated_at: now().toISOString(),
-      })) return lost;
-      return { outcome: 'completed', taskId: task.id, tool: reviewed.tool };
-    } catch (error) {
-      return fail('blocked', error instanceof Error ? error.message : 'PARIS_CREW_REVIEW_FAILED');
-    }
-  }
-
   // --- Plan against the real tool registry; refuse what Lizzy may not run ---
   const plannedTool = planAIToolFromCommand(command, {
     toolName: task.tool_name ?? undefined,
@@ -453,12 +426,17 @@ export async function executeLaneTask(
     return fail('blocked', `${agent}_REPAIR_OWNER_MISMATCH: engineering dispatch requires the task owner.`);
   }
   let result: LizzyExecutionResult;
+  const actorRoles = deps.actorRoles?.length
+    ? deps.actorRoles
+    : deps.resolveActorRoles
+      ? await deps.resolveActorRoles(task).catch(() => [] as readonly string[])
+      : [];
   try {
     result = await execute(command, {
       agent,
       actorId,
       idempotencyKey: `devstudio:${task.id}:${plannedTool?.name ?? 'advisory'}`,
-      actorRoles: deps.actorRoles ?? await store.resolveActorRoles?.(actorId) ?? [],
+      actorRoles,
       tenantId: task.tenant_id ?? null,
       correlationId: task.trace_id ?? task.correlation_id ?? task.id,
       approvalGranted: deps.approvalGranted === true,

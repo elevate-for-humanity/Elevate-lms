@@ -10,6 +10,19 @@ const mocks = vi.hoisted(() => ({
   paid: vi.fn(),
   reserve: vi.fn(),
   fingerprint: vi.fn(),
+  usage: vi.fn((value: unknown) => {
+    const record = value as { provider?: unknown; model?: unknown; usage?: { promptTokens?: unknown; completionTokens?: unknown } | null } | null;
+    if (!record || typeof record !== 'object' || !record.usage) return null;
+    const inputUnits = Number(record.usage.promptTokens);
+    const outputUnits = Number(record.usage.completionTokens);
+    if (!Number.isFinite(inputUnits) || !Number.isFinite(outputUnits)) return null;
+    return {
+      provider: typeof record.provider === 'string' ? record.provider : null,
+      model: typeof record.model === 'string' ? record.model : null,
+      inputUnits, outputUnits,
+    };
+  }),
+  recordUsage: vi.fn(async () => false),
 }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/ai/providers/elevate', () => ({
@@ -44,6 +57,8 @@ vi.mock('@/lib/ai/paid-inference-gateway', () => ({
   executePaidInference: mocks.paid,
   reservePaidInference: mocks.reserve,
   paidArtifactFingerprint: mocks.fingerprint,
+  usageFromChatResult: mocks.usage,
+  recordProviderUsage: mocks.recordUsage,
 }));
 
 import { createCustomerModelAdapter } from '@/lib/invicta/customer-model-adapter';

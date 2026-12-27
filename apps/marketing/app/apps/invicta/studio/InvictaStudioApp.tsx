@@ -805,20 +805,33 @@ export function InvictaStudioApp({
       if (!inspectionRequest.current || inspectionRequest.current.goal !== requestFingerprint) {
         inspectionRequest.current = { goal: requestFingerprint, id: crypto.randomUUID() };
       }
-      const res = await fetch('/api/apps/invicta/jobs', {
+      const jobPayload = {
+        goal: trimmed,
+        kind: jobKind,
+        model: modelId,
+        intensity,
+        environment: candidate?'auto':environmentId,
+        ...(candidate?{candidatePath:candidatePath.trim(),candidateBaseSha:candidateBaseSha.trim()}:{}),
+        ...(jobKind === 'browser' ? { targetContext: targetContext.trim() } : {}),
+      };
+      const sendJob = (confirmed: boolean) => fetch('/api/apps/invicta/jobs', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': inspectionRequest.current.id },
-        body: JSON.stringify({
-          goal: trimmed,
-          kind: jobKind,
-          model: modelId,
-          intensity,
-          environment: candidate?'auto':environmentId,
-          ...(candidate?{candidatePath:candidatePath.trim(),candidateBaseSha:candidateBaseSha.trim()}:{}),
-          ...(jobKind === 'browser' ? { targetContext: targetContext.trim() } : {}),
-        }),
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': inspectionRequest.current!.id },
+        body: JSON.stringify({ ...jobPayload, ...(confirmed ? { confirmed: true } : {}) }),
       });
-      const data = await res.json().catch(() => ({}));
+      let res = await sendJob(false);
+      let data = await res.json().catch(() => ({}));
+      if (res.status === 409 && data?.error === 'PERMISSION_CONFIRMATION_REQUIRED') {
+        const question = typeof data?.message === 'string'
+          ? data.message
+          : 'Your permissions ask you to confirm this kind of job first. Confirm to run it.';
+        if (!window.confirm(question)) {
+          setSubmitError('Job not started — confirmation was declined. You can change this rule in Settings, under Permissions.');
+          return;
+        }
+        res = await sendJob(true);
+        data = await res.json().catch(() => ({}));
+      }
       if (!res.ok) {
         const errorText =
           typeof data?.error === 'string' ? data.error : 'The job could not be started.';
@@ -1711,3 +1724,4 @@ export function InvictaStudioApp({
     </div>
   );
 }
+

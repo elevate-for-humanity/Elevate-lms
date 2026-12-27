@@ -22,6 +22,11 @@ import {
   type InvictaVoiceApi,
 } from '@/apps/marketing/components/invicta/InvictaVoiceControls';
 import type { VoiceProgressSnapshot } from '@/lib/invicta/voice-narration';
+import {
+  invictaDeliveryBranchUrl,
+  invictaDeliveryCommitUrl,
+  parseInvictaDelivery,
+} from '@/lib/invicta/delivery';
 
 /**
  * Ledger operation recorded by lib/invicta/grade-upgrade.ts when a site
@@ -329,6 +334,9 @@ export function InvictaStudioApp({
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [detail, setDetail] = useState<JobDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [review, setReview] = useState<{ decision: 'approved' | 'rejected'; at: string } | null>(null);
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [connectingProvider, setConnectingProvider] = useState<string | null>(null);
   const [connectError, setConnectError] = useState<string | null>(null);
@@ -452,6 +460,59 @@ export function InvictaStudioApp({
       cancelled = true;
     };
   }, [selectedRunId, jobs]);
+
+  // The customer's own review of a completed job (approve / reject),
+  // recorded on the run's event ledger by the review route — the same
+  // ledger the Play surface writes, latest decision wins.
+  useEffect(() => {
+    setReview(null);
+    setReviewError(null);
+    if (!detail || detail.run.status !== 'completed') return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/apps/invicta/jobs/${detail.run.id}/review`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          review: { decision: 'approved' | 'rejected'; at: string } | null;
+        };
+        if (!cancelled) setReview(data.review);
+      } catch {
+        // A failed review read leaves the decision buttons usable;
+        // recording a decision re-reads the ledger state.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [detail]);
+
+  async function submitReview(decision: 'approved' | 'rejected') {
+    if (!detail || reviewBusy) return;
+    setReviewBusy(true);
+    setReviewError(null);
+    try {
+      const res = await fetch(`/api/apps/invicta/jobs/${detail.run.id}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setReviewError(
+          typeof data?.error === 'string' ? data.error : 'Your review could not be recorded.',
+        );
+        return;
+      }
+      setReview(
+        data.review ?? { decision, at: new Date().toISOString() },
+      );
+    } catch {
+      setReviewError('Your review could not be recorded. Check your connection and try again.');
+    } finally {
+      setReviewBusy(false);
+    }
+  }
 
   // Deep link from Recents / Library / search: #job-<id> or the
   // 'invicta:open-job' event opens that run's ledger in place.
@@ -1072,6 +1133,101 @@ export function InvictaStudioApp({
                                 </li>
                               ))}
                             </ul>
+                          </div>
+                        )}
+                        {(() => {
+                          const delivery = parseInvictaDelivery(detail.run.result);
+                          if (!delivery) return null;
+                          const openItems = [
+                            !delivery.testsVerified && 'Tests are not verified by this delivery',
+                            !delivery.deploymentVerified && 'Deployment is not verified',
+                            !delivery.readyToMerge && 'The branch is not merged',
+                          ].filter(Boolean) as string[];
+                          return (
+                            <div>
+                              <h3 className="text-sm font-semibold text-neutral-900">Delivery</h3>
+                              <p className="mt-1 text-sm text-neutral-700">
+                                Staged on a branch in your repository and verified by readback — every file
+                                below was re-read from the commit before this delivery was recorded.
+                              </p>
+                              <ul className="mt-2 space-y-1 text-sm text-neutral-800">
+                                <li>
+                                  Branch:{' '}
+                                  <a
+                                    href={invictaDeliveryBranchUrl(delivery)}
+                                    className="underline"
+                                    target="_blank"
+                                    rel="noreferrer"
+                                  >
+                                    {delivery.branch}
+                                  </a>{' '}
+                                  <span className="text-xs text-neutral-500">in {delivery.repo}</span>
+                                </li>
+                                <li>
+                                  Commit:{' '}
+                                  <a
+                                    href={invictaDeliveryCommitUrl(delivery)}
+                                    className="underline"
+                                    target="_blank"
+                                    rel="noreferrer"
+                                  >
+                                    {delivery.commit.slice(0, 10)}
+                                  </a>
+                                </li>
+                              </ul>
+                              <ul className="mt-2 space-y-1 text-sm text-neutral-800">
+                                {delivery.files.map((file) => (
+                                  <li key={file.path} className="flex items-baseline justify-between gap-3">
+                                    <span>{file.path}</span>
+                                    <span className="shrink-0 text-xs text-neutral-500">
+                                      {file.blobSha.slice(0, 10)}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                              {openItems.length > 0 && (
+                                <p className="mt-2 text-xs text-neutral-500">
+                                  {openItems.join('. ')}. Review the changes, then direct a follow-up job or
+                                  merge when you are ready.
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })()}
+                        {detail.run.status === 'completed' && (
+                          <div>
+                            <h3 className="text-sm font-semibold text-neutral-900">Your review</h3>
+                            {review ? (
+                              <p className="mt-1 text-sm text-neutral-700">
+                                You {review.decision === 'approved' ? 'approved' : 'rejected'} this result
+                                {review.at ? ` · ${formatDate(review.at)}` : ''}. You can change your decision
+                                below — the latest one is the one that counts.
+                              </p>
+                            ) : (
+                              <p className="mt-1 text-sm text-neutral-600">
+                                Does this result do what you asked? Record your decision — it lands on the
+                                job&apos;s ledger.
+                              </p>
+                            )}
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                disabled={reviewBusy || review?.decision === 'approved'}
+                                onClick={() => void submitReview('approved')}
+                                className="rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                              >
+                                Approve this result
+                              </button>
+                              <button
+                                type="button"
+                                disabled={reviewBusy || review?.decision === 'rejected'}
+                                onClick={() => void submitReview('rejected')}
+                                className="rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-800 disabled:opacity-50"
+                              >
+                                Reject this result
+                              </button>
+                            </div>
+                            {reviewError && <p className="mt-2 text-sm text-red-700">{reviewError}</p>}
                           </div>
                         )}
                         <div>

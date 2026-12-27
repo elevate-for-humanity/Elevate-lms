@@ -57,7 +57,8 @@ CONTAINER_ASSETLINKS_FILE = f'{CONTAINER_LANDING_DIR}/assetlinks.json'
 # Digital Asset Links statement for the Elevate Phone Android package,
 # org.elevateforhumanity.phone, signed with the platform upload key).
 ASSETLINKS_SHA256 = 'fdee2a445313e5f35b8951f8460fbc27d134a0daa1b64e1c497b3e03e39d9f0c'
-MARKER = '# elevate-phone-app-site v4'
+MARKER = '# elevate-phone-app-site v5'
+V4_MARKER = '# elevate-phone-app-site v4'
 V3_MARKER = '# elevate-phone-app-site v3'
 LEGACY_MARKER = '# elevate-phone-app-site v2'
 LEGACY_V1_MARKER = '# elevate-phone-app-site v1'
@@ -91,7 +92,7 @@ V3_BLOCK = LEGACY_BLOCK.replace(LEGACY_MARKER, V3_MARKER).replace(
     '      header_up Host admin.elevateforhumanity.org\n'
     '    }\n')
 LEGACY_BLOCKS = ((V3_BLOCK, V3_MARKER), (LEGACY_BLOCK, LEGACY_MARKER),
-                 (LEGACY_V1_BLOCK, LEGACY_V1_MARKER))
+                 (LEGACY_V1_BLOCK, LEGACY_V1_MARKER))  # v4 is prepended below, once its block is built
 # v4 adds the Digital Asset Links handler: without
 # /.well-known/assetlinks.json the Elevate Phone TWA cannot verify
 # against this origin and opens with a browser bar instead of
@@ -104,11 +105,24 @@ ASSETLINKS_HANDLE = '''  @phoneAppAssetLinks path /.well-known/assetlinks.json
     file_server
   }
 '''
-BLOCK = V3_BLOCK.replace(V3_MARKER, MARKER).replace(
+V4_BLOCK = V3_BLOCK.replace(V3_MARKER, V4_MARKER).replace(
     '  @phoneAppLanding path /\n',
     ASSETLINKS_HANDLE + '  @phoneAppLanding path /\n')
+LEGACY_BLOCKS = ((V4_BLOCK, V4_MARKER),) + LEGACY_BLOCKS
+# v5 marks every gateway-proxied request with the public origin it was
+# received on. The upstream Host stays pinned to the Admin origin (the
+# load balancer routes by Host), so without this header the Admin app
+# cannot tell the standalone Elevate Phone app apart from its own /phone
+# configuration surface — and both origins presented the installable
+# "Elevate Phone" identity. With the mark, the Admin app serves the app
+# identity (manifest, phone worker, push) only to the standalone origin:
+# one phone app, one installable identity.
+BLOCK = V4_BLOCK.replace(V4_MARKER, MARKER).replace(
+    '      header_up Host admin.elevateforhumanity.org\n',
+    '      header_up Host admin.elevateforhumanity.org\n'
+    '      header_up X-Elevate-Public-Host phone.elevateforhumanity.org\n')
 ANCHOR = '  respond /healthz "ok" 200'
-ROLLBACK = Path('/var/lib/elevate-pbx/rollback/phone-app-Caddyfile.v4.original')
+ROLLBACK = Path('/var/lib/elevate-pbx/rollback/phone-app-Caddyfile.v5.original')
 
 
 def _structural_rows(lines):

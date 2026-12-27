@@ -1,6 +1,11 @@
 import { createServer } from 'http';
 import { parse } from 'url';
 import next from 'next';
+import { createRequire } from 'module';
+
+const require = createRequire(import.meta.url);
+const { isBenignConnectionError, registerConnectionGuards } = require('../../lib/server/register-connection-guards.cjs');
+registerConnectionGuards();
 
 const dev = process.env.NODE_ENV !== 'production';
 const hostname = process.env.HOSTNAME || '0.0.0.0';
@@ -11,11 +16,9 @@ const handle = app.getRequestHandler();
 
 function isBenignDisconnect(error) {
   return error?.code === 'ECONNRESET'
-    || error?.code === 'EPIPE'
+    || isBenignConnectionError(error)
     || error?.code === 'ECONNABORTED'
-    || error?.name === 'AbortError'
-    || error?.name === 'CancelledError'
-    || error?.message === 'aborted';
+    || error?.name === 'CancelledError';
 }
 
 function reportServerError(prefix, error) {
@@ -43,6 +46,9 @@ app.prepare().then(() => {
     req.on('aborted', () => {
       if (!res.writableEnded) res.destroy();
     });
+    req.on('error', (error) => {
+      if (!isBenignDisconnect(error)) console.error('[lms] request stream error', error);
+    });
     res.on('error', (error) => {
       if (!isBenignDisconnect(error)) console.error('[lms] response stream error', error);
     });
@@ -69,3 +75,5 @@ app.prepare().then(() => {
     console.info(`> LMS ready on http://${hostname}:${port}`);
   });
 });
+
+// Connection-abort guards are installed before Next starts.

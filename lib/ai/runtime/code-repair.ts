@@ -953,6 +953,7 @@ export async function prepareParisRepair(id:string,runId:number){
    const {stageParisCodeRepair}=await import('@/lib/devstudio/paris-code-engineer');
    const response=await stageParisCodeRepair(claimed.goal,id,claimed.actor_id,{
     checkpoint:candidate?.kind==='planner-checkpoint'?candidate.checkpoint:undefined,
+    runId,
     getRebasedBarredEdits:!candidate?(baseSha:string)=>barredEditsForAdmittedRebase(generationHistory,claimed.attempt_count,baseSha):undefined,
     sourceEvidence,
     save:async checkpoint=>{
@@ -1217,8 +1218,22 @@ async function requeueTimedOutRepair(db:any,repair:any){
  if(isParisInProcessRunId(repair.workflow_run_id)){
   const {data:run,error}=await db.from('paris_inprocess_runs').select('status,repair_id').eq('run_id',repair.workflow_run_id).maybeSingle();
   if(error||!run||run.repair_id!==repair.id)return 'deferred';
-  if(run.status==='in_progress')return false;
   if(run.status==='completed')return false;
+  if(run.status==='in_progress'){
+   // A run row that still says in_progress is live only while the repair
+   // holds an unexpired worker lease (the lease is the liveness signal:
+   // guard_paris_execution renews it on every durable worker write, so
+   // an expired lease means no worker can be writing for this run).
+   // This branch is reached only after inFlightRepairTimedOut(repair),
+   // so an in_progress row with a dead lease is a corpse whose worker
+   // died without settling it (turn budget, deadline, crash). Close the
+   // run as failed and fall through to the escalation below; leaving it
+   // open would orphan it -- the repair settles blocked while its run
+   // row stays in_progress and poisons every later claim.
+   const leaseAlive=Date.parse(repair.worker_lease_until??'')>Date.now();
+   if(leaseAlive)return false;
+   await completeParisInProcessRun(repair.workflow_run_id,'failed');
+  }
   const {data,error:writeError}=await db.from('paris_code_repairs').update({
    transition_guard:executionGuard(repair),status:'blocked',error_code:'REPAIR_INPROCESS_RUN_FAILED',updated_at:new Date().toISOString(),
   }).eq('id',repair.id).eq('status',repair.status).eq('ledger_revision',repair.ledger_revision)

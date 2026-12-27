@@ -355,8 +355,22 @@ export function PublicTenantComposableSite({ site, pathname = '/', basePath = ''
     </WellnessStorefront>{site.parisEnabled ? <TenantParis key={site.id} business={site.siteName} accent={primary} basePath={basePath} /> : null}</div>;
   }
 
+  // The tenant's own Organization schema, built from its own published
+  // contact facts — the platform's Elevate schema is never emitted on a
+  // tenant host (see the marketing root layout), so a tenant site carries
+  // its own name and address in its metadata, and no one else's.
+  const tenantJsonLd: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: site.siteName,
+  };
+  if (text(config.contact?.email)) tenantJsonLd.email = text(config.contact?.email);
+  if (text(config.contact?.phone)) tenantJsonLd.telephone = text(config.contact?.phone);
+  if (text(config.contact?.address)) tenantJsonLd.address = text(config.contact?.address);
+
   return (
     <TenantCommerce site={{...site,config}} basePath={basePath}><div data-template={design?.template} data-density={design?.density} data-page={page.slug} data-design-quality={config.meta?.designQuality === 'premium' && !isLegacy83 ? 'premium' : undefined} onClickCapture={onNavigate ? navigateDraft : undefined} className={`min-h-screen antialiased ${design ? 'tenant-designed' : ''} ${isLegacy83 ? "legacy83-premium" : ""}`} style={{ backgroundColor: background, color: textColor, '--tenant-primary': primary, '--tenant-accent': config.branding.accentColor || secondary, '--tenant-paper': background } as CSSProperties}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(tenantJsonLd) }} />
       {config.homepage.announcement ? <div className="px-4 py-2 text-center text-sm font-black text-white" style={{ backgroundColor: primary }}>{config.homepage.announcement}</div> : null}
       {/* Real document links remain usable when client routing cannot complete. */}
       <header className="sticky top-0 z-20 border-b border-black/10 bg-white/95 shadow-sm backdrop-blur-xl">
@@ -374,4 +388,5 @@ export function PublicTenantComposableSite({ site, pathname = '/', basePath = ''
     </div></TenantCommerce>
   );
 }
+
 

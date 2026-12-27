@@ -946,10 +946,11 @@ async function handler(request: NextRequest) {
       }
     } catch (error) {
       gathered.errors.push(`repair ${item.blocker}: ${errorMessage(error)}`);
-      logger.error('[application-snags] repair failed', {
-        blocker: item.blocker,
-        error: errorMessage(error),
-      });
+      logger.error(
+        '[application-snags] repair failed',
+        error instanceof Error ? error : new Error(errorMessage(error)),
+        { blocker: item.blocker },
+      );
     }
   }
 
@@ -983,9 +984,10 @@ async function handler(request: NextRequest) {
     });
     snagStoreSynced = true;
   } catch (error) {
-    logger.error('[application-snags] snag store sync failed', {
-      error: errorMessage(error),
-    });
+    logger.error(
+      '[application-snags] snag store sync failed',
+      error instanceof Error ? error : new Error(errorMessage(error)),
+    );
   }
   const { alertSent, alertDeduped, classes } = await surfaceSnags(
     db,

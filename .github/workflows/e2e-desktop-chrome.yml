@@ -101,6 +101,12 @@ jobs:
       E2E_SERVE_MODE: production
       # Local production E2E must preserve localhost routing while retaining canonical-host protection in real deployments.
       ELEVATE_PLAYWRIGHT_DEV: '1'
+      # Next inlines only NEXT_PUBLIC_* values into browser bundles. Both
+      # build-time opt-ins are set: without them, browser role redirects and
+      # cross-app host resolution escape the isolated QA environment to
+      # production hosts.
+      NEXT_PUBLIC_ISOLATED_QA_ORIGINS: '1'
+      NEXT_PUBLIC_ELEVATE_PLAYWRIGHT_DEV: '1'
     steps:
       - name: Record job start for the shard execution budget
         run: |
@@ -485,6 +491,12 @@ jobs:
       E2E_SERVE_MODE: production
       # The authenticated apprenticeship job uses the same local production wrappers.
       ELEVATE_PLAYWRIGHT_DEV: '1'
+      # Next inlines only NEXT_PUBLIC_* values into browser bundles. Both
+      # build-time opt-ins are set: without them, browser role redirects and
+      # cross-app host resolution escape the isolated QA environment to
+      # production hosts.
+      NEXT_PUBLIC_ISOLATED_QA_ORIGINS: '1'
+      NEXT_PUBLIC_ELEVATE_PLAYWRIGHT_DEV: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v6

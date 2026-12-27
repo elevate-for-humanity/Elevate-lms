@@ -12,6 +12,7 @@ import {
   OWNER_TEAM_GREETING,
   OWNER_TEAM_LANES,
   OWNER_TEAM_LANE_IDS,
+  buildFallbackMerge,
   buildTeamSynthesisPrompt,
   type OwnerTeamContext,
 } from '@/lib/ai/owner-team';
@@ -161,6 +162,33 @@ async function buildContext(
   };
 }
 
+/**
+ * A lane contribution is usable only if it carries real content. Models
+ * mostly honor the PASS contract exactly, but they also emit "PASS" with
+ * trailing punctuation, or a PASS line followed by their actual part —
+ * both shapes are normalized here instead of leaking crew mechanics into
+ * the owner's reply.
+ */
+function normalizeContribution(raw: string): string | null {
+  const text = raw.trim();
+  if (!text) return null;
+  if (/^pass[.!]?$/i.test(text)) return null;
+  const lines = text.split('\n');
+  if (lines.length > 1 && /^pass[.!]?$/i.test(lines[0].trim())) {
+    const rest = lines.slice(1).join('\n').trim();
+    return rest || null;
+  }
+  return text;
+}
+
+function isUsableReply(text: string): boolean {
+  if (!text) return false;
+  // A merged reply made only of PASS tokens is crew mechanics leaking,
+  // never an answer.
+  const stripped = text.replace(/pass/gi, '').replace(/[^a-z0-9]/gi, '');
+  return stripped.length > 0;
+}
+
 async function loadThread(admin: any, websiteId: string, userId: string) {
   const { data: conversation } = await admin
     .from('tenant_agent_conversations')
@@ -249,19 +277,21 @@ export async function POST(request: NextRequest) {
     }));
 
   // The crew pattern: every lane sees the same ask at the same time and
-  // contributes only its own part (or PASS). One deadline bounds the whole
-  // stage so a slow lane can never hold the reply hostage.
-  const signal = AbortSignal.timeout(55_000);
+  // contributes only its own part (or PASS). Each stage carries its own
+  // deadline so a slow stage can never hold the reply hostage, and the
+  // merge has a deterministic fallback (signed sections) so a synthesis
+  // failure can never eat contributions the lanes already produced.
   let reply = '';
   try {
     await hydrateProcessEnv();
+    const laneSignal = AbortSignal.timeout(75_000);
     const contributions = await Promise.all(
       OWNER_TEAM_LANE_IDS.map(async (laneId) => {
         const lane = OWNER_TEAM_LANES[laneId];
         try {
           const result = await aiChat({
             providerPolicy: 'owned-only',
-            signal,
+            signal: laneSignal,
             messages: [
               { role: 'system', content: lane.buildLanePrompt(context) },
               ...history,
@@ -269,16 +299,16 @@ export async function POST(request: NextRequest) {
             temperature: 0.4,
             maxTokens: 550,
           });
-          const text = (result.content || '').trim();
-          if (!text || text.toUpperCase() === LANE_PASS_TOKEN) return null;
-          return { laneName: lane.name, text };
+          const text = normalizeContribution(result.content || '');
+          if (!text) return null;
+          return { laneName: lane.name, label: lane.label, text };
         } catch {
           return null;
         }
       }),
     );
     const usable = contributions.filter(
-      (c): c is { laneName: string; text: string } => c !== null,
+      (c): c is { laneName: string; label: string; text: string } => c !== null,
     );
 
     if (usable.length === 1) {
@@ -286,17 +316,22 @@ export async function POST(request: NextRequest) {
       // owner's one thread and one voice.
       reply = usable[0].text;
     } else if (usable.length > 1) {
-      const merged = await aiChat({
-        providerPolicy: 'owned-only',
-        signal,
-        messages: [
-          { role: 'system', content: buildTeamSynthesisPrompt(context, usable) },
-          { role: 'user', content: message },
-        ],
-        temperature: 0.4,
-        maxTokens: 1000,
-      });
-      reply = (merged.content || '').trim();
+      try {
+        const merged = await aiChat({
+          providerPolicy: 'owned-only',
+          signal: AbortSignal.timeout(45_000),
+          messages: [
+            { role: 'system', content: buildTeamSynthesisPrompt(context, usable) },
+            { role: 'user', content: message },
+          ],
+          temperature: 0.4,
+          maxTokens: 1000,
+        });
+        const mergedText = (merged.content || '').trim();
+        reply = isUsableReply(mergedText) ? mergedText : buildFallbackMerge(usable);
+      } catch {
+        reply = buildFallbackMerge(usable);
+      }
     }
   } catch {
     reply = '';

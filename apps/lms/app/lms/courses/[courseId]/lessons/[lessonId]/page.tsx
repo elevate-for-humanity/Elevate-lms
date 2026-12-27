@@ -313,9 +313,9 @@ export default async function LessonPage({
     if (scheduled && !scheduled.available)
       return (
         <main className="mx-auto max-w-3xl space-y-5 p-8">
-          <Link href={`/lms/courses/${course.id}`} className="font-bold text-cyan-800">
+          <a href={`/lms/courses/${course.id}`} className="font-bold text-cyan-800">
             Back to course schedule
-          </Link>
+          </a>
           <h1 className="text-3xl font-extrabold">{scheduled.title}</h1>
           <p className="rounded-xl border border-amber-300 bg-amber-50 p-5 font-semibold">
             {scheduled.published
@@ -471,12 +471,12 @@ export default async function LessonPage({
   const lessonHeader = (
     <header className="border-b border-slate-200 bg-white">
       <div className={`${lessonWidth} px-4 py-6 sm:px-6`}>
-        <Link
+        <a
           href={`/lms/courses/${course.id}`}
           className="inline-flex items-center gap-2 text-sm font-bold text-cyan-800 hover:underline"
         >
           <ArrowLeft className="h-4 w-4" /> Back to {course.title}
-        </Link>
+        </a>
         <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-slate-600">
           {lessonType === 'exam'
             ? 'Final Exam'
@@ -878,29 +878,29 @@ export default async function LessonPage({
                 )}
                 <nav className="flex flex-col justify-between gap-3 border-t border-slate-200 pt-6 sm:flex-row">
                   {previous ? (
-                    <Link
+                    <a
                       href={`/lms/courses/${course.id}/lessons/${previous.id}`}
                       className="rounded-lg border border-slate-300 bg-white px-5 py-3 font-bold text-slate-900 hover:bg-slate-100"
                     >
                       ← {previous.title}
-                    </Link>
+                    </a>
                   ) : (
                     <span />
                   )}
                   {hvacLearner ? null : next ? (
-                    <Link
+                    <a
                       href={`/lms/courses/${course.id}/lessons/${next.id}`}
                       className="rounded-lg bg-cyan-700 px-5 py-3 text-right font-bold text-white hover:bg-cyan-800"
                     >
                       {next.title} →
-                    </Link>
+                    </a>
                   ) : (
-                    <Link
+                    <a
                       href={`/lms/courses/${course.id}`}
                       className="rounded-lg bg-cyan-700 px-5 py-3 font-bold text-white hover:bg-cyan-800"
                     >
                       Return to course
-                    </Link>
+                    </a>
                   )}
                 </nav>{' '}
               </>

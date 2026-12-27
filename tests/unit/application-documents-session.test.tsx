@@ -1,6 +1,13 @@
+import type { ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ParisApplicationWorkspace from '@/apps/marketing/app/apply/student/interview/ParisApplicationWorkspace';
+
+vi.mock('next/link', () => ({
+  default: ({children,href,className}: {children:ReactNode;href:string;className?:string}) => (
+    <a href={href} className={className} data-next-client-route="true">{children}</a>
+  ),
+}));
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/components/voice/useNaturalVoice', () => ({
@@ -127,6 +134,7 @@ describe('application document session lifecycle', () => {
       'href', '/apply/student/form?program=barber-apprenticeship&intent=inquiry&payment=plan&funding=workone',
     );
     expect(await screen.findByRole('alert')).toHaveTextContent('Unable to resume the application interview');
+  expect(screen.getByRole('link', {name:'Continue with the standard application / Continuar con la solicitud estándar'})).not.toHaveAttribute('data-next-client-route');
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('link', { name: 'Continue with the standard application / Continuar con la solicitud estándar' })).toHaveAttribute(
       'href', '/apply/student/form?program=barber-apprenticeship&intent=inquiry&payment=plan&funding=workone',
@@ -143,6 +151,7 @@ it.each([
   vi.stubGlobal('fetch', fetch);
   render(<ParisApplicationWorkspace programs={[]} />);
   expect(await screen.findByRole('alert')).toHaveTextContent('Unable to resume the application interview');
+  expect(screen.getByRole('link', {name:'Continue with the standard application / Continuar con la solicitud estándar'})).not.toHaveAttribute('data-next-client-route');
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(screen.getByRole('link', { name: 'Continue with the standard application / Continuar con la solicitud estándar' })).toHaveAttribute(
     'href', '/apply/student/form?intent=inquiry',
@@ -160,6 +169,7 @@ it.each([
   vi.stubGlobal('fetch', fetch);
   render(<ParisApplicationWorkspace programs={[]} initialProgram="barber-apprenticeship" />);
   expect(await screen.findByRole('alert')).toHaveTextContent('Unable to resume the application interview');
+  expect(screen.getByRole('link', {name:'Continue with the standard application / Continuar con la solicitud estándar'})).not.toHaveAttribute('data-next-client-route');
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(screen.getByRole('link', { name: 'Continue with the standard application / Continuar con la solicitud estándar' })).toHaveAttribute(
     'href', '/apply/student/form?program=barber-apprenticeship&intent=inquiry',

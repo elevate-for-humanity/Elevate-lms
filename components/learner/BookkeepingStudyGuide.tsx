@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { BOOKKEEPING_COURSE_ID } from '@/lib/lms/bookkeeping-workbook-contract';
 
 export default function BookkeepingStudyGuide({ coursePage = false }: { coursePage?: boolean }) {
@@ -23,12 +22,12 @@ export default function BookkeepingStudyGuide({ coursePage = false }: { coursePa
       </p>
       {!coursePage ? (
         <div className="mt-4">
-          <Link
+          <a
             href={`/lms/courses/${BOOKKEEPING_COURSE_ID}`}
             className="min-h-12 rounded-xl bg-teal-900 px-4 py-3 font-bold text-white"
           >
             Open my bookkeeping course and workbook
-          </Link>
+          </a>
         </div>
       ) : null}
     </section>

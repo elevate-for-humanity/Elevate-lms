@@ -50,15 +50,23 @@ export async function extractTextFromImage(
  */
 export async function extractTextFromPdf(pdfBuffer: Buffer): Promise<OCRResult> {
   try {
-    const pdfParse = await import(/* webpackIgnore: true */ 'pdf-parse');
-    const parsed = await (pdfParse as any).default(pdfBuffer);
-    const text = (parsed.text ?? '').trim();
-    return {
-      text,
-      confidence: text.length > 0 ? 100 : 0,
-      words: [],
-      source: 'pdf-parse',
-    };
+    // pdf-parse v2 exposes the PDFParse class (the v1 callable default
+    // is gone); this is the call shape every production extract route
+    // uses (documents/extract, courses/parse-file, learner/resumes).
+    const { PDFParse } = await import(/* webpackIgnore: true */ 'pdf-parse');
+    const parser = new PDFParse({ data: pdfBuffer });
+    try {
+      const parsed = await parser.getText();
+      const text = (parsed.text ?? '').trim();
+      return {
+        text,
+        confidence: text.length > 0 ? 100 : 0,
+        words: [],
+        source: 'pdf-parse',
+      };
+    } finally {
+      await parser.destroy();
+    }
   } catch {
     return { text: '', confidence: 0, words: [], source: 'none' };
   }

@@ -23,7 +23,7 @@ const job = { id: 'job', tenant_id: 'tenant', payload: { workspace_id: 'workspac
 function memoryDb({ membershipReceiptMissing = false } = {}) {
   const rows: Record<string, any[]> = {
     profiles: [{ id: 'staff-actor', role: 'staff' }],
-    tenants: [], organizations: [], customer_workspaces: [], organization_users: [], user_websites: [], provisioning_events: [],
+    tenants: [], organizations: [], customer_workspaces: [], organization_users: [], user_websites: [], website_collaborators: [], provisioning_events: [],
   };
   const writes: Array<{ table: string; operation: string; values: any }> = [];
   const db: any = {
@@ -48,7 +48,7 @@ function memoryDb({ membershipReceiptMissing = false } = {}) {
           const matched = matching(); rows[table] = rows[table].filter((row) => !matched.includes(row)); operation = 'select';
           return { data: null, error: null };
         }
-        return { data: matching()[0] ?? null, error: null };
+        return { data: table === 'website_collaborators' ? matching() : matching()[0] ?? null, error: null };
       }
       const query: any = {
         select: () => query,
@@ -96,6 +96,18 @@ describe('verified staff provisioning binds only the new organization', () => {
     f.rows.user_websites.push({ id: 'website', organization_id: 'organization', user_id: null }, { id: 'other', organization_id: 'other-organization', user_id: null });
     expect(await canManageHostedWebsite(f.db, 'website', 'staff-actor')).toBe(true);
     expect(await canManageHostedWebsite(f.db, 'other', 'staff-actor')).toBe(false);
+  });
+  it('honors a bounded website collaborator grant without granting access to other sites', async () => {
+    const f = workerFixture();
+    f.rows.profiles.push({ id: 'customer', role: 'student', email: 'customer@example.com' });
+    f.rows.user_websites.push({ id: 'other', organization_id: 'other-organization', user_id: null });
+    f.rows.website_collaborators.push({ website_id: 'website', user_id: 'customer' });
+    expect(await canManageHostedWebsite(f.db, 'website', 'customer')).toBe(true);
+    expect(await canManageHostedWebsite(f.db, 'other', 'customer')).toBe(false);
+    f.rows.website_collaborators[0].user_id = null;
+    f.rows.website_collaborators[0].email = 'CUSTOMER@example.com';
+    expect(await canManageHostedWebsite(f.db, 'website', 'customer')).toBe(true);
+    expect(await canManageHostedWebsite(f.db, 'other', 'customer')).toBe(false);
   });
   it('does not queue success without the membership insertion receipt', async () => {
     const f = memoryDb({ membershipReceiptMissing: true }); mocks.admin.mockResolvedValue(f.db);

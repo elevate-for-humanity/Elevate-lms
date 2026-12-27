@@ -328,7 +328,7 @@ export class UltimatePlatformInstructionalGenerator implements UltimateInstructi
         objectiveIds: s.objectiveIds,
         sourceRequirementIds: s.sourceRequirementIds,
         visualRequirement: s.visualRequirement,
-        sceneType: sceneRole(s.stage,s.sceneType,s.id,s.text),
+        sceneType: sceneRole(s.stage, s.sceneType, s.id, dialogue),
         teachingVisual: {...visual, steps: visual.steps.map(step => ({...step,
           narrationQuote: uniqueSourceQuote(step.narrationQuote, dialogue)}))},
         };

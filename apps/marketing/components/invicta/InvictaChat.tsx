@@ -28,8 +28,29 @@ type ChatMessage = {
   role: 'customer' | 'studio';
   body: string;
   run_id: string | null;
+  /** Per-turn serving record recorded by the chat route (mode,
+   * provider, model, tier, search) — shown under studio replies so
+   * the customer can see which model actually answered. */
+  meta?: {
+    mode?: string;
+    provider?: string;
+    model?: string;
+    tier?: string;
+    searchUsed?: boolean;
+  } | null;
   created_at: string;
 };
+
+/** Customer-facing label for the model that served a studio reply. */
+function servedByLabel(message: ChatMessage): string | null {
+  const meta = message.meta;
+  if (!meta?.model) return null;
+  if (meta.model === 'deterministic-fallback') return 'Answered by the built-in fallback';
+  const named = INVICTA_MODELS.find((model) => model.modelName === meta.model);
+  const label = named?.name ?? meta.model;
+  const viaSearch = meta.searchUsed ? ' · with web search' : '';
+  return `Answered by ${label}${viaSearch}`;
+}
 
 type ChatJob = {
   id: string;
@@ -295,7 +316,7 @@ export function InvictaChat({
                 ...(spaceId ? { spaceId } : {}),
                 ...(goalId ? { goalId } : {}),
               }
-            : {}),
+            : { model: modelId }),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -389,6 +410,9 @@ export function InvictaChat({
                   <span className="whitespace-pre-wrap">{message.body}</span>
                 </button>
                 {showTime && <p className="mt-0.5 text-xs text-neutral-400">{formatDate(message.created_at)}</p>}
+                {!isCustomer && servedByLabel(message) && (
+                  <p className="mt-0.5 text-xs text-neutral-400">{servedByLabel(message)}</p>
+                )}
                 {job && (
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-neutral-500">
                     <span

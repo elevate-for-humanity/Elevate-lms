@@ -72,7 +72,7 @@ test('owned health cancellation covers identity acquisition and prevents a later
   });
   controller.abort();
   assert.equal(identitySignal.aborted,true);
-  assert.deepEqual(await pending,{configured:true,verified:false,status:'request_failed',reason:'timeout'});
+  assert.deepEqual(await pending,{configured:true,verified:false,status:'request_failed',reason:'timeout',tier:'cpu'});
   assert.equal(modelRequests,0);
 });
 

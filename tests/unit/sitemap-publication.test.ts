@@ -75,6 +75,17 @@ describe('program publication in public sitemaps', () => {
     ]);
   });
 
+  it('includes AI Engineering in both indexes once it is published', async () => {
+    source.error = null;
+    source.rows = [{ slug: 'ai-engineering' }];
+    const urls = (await sitemap()).map(({ url }) => new URL(url).pathname);
+    const images = await (await imageSitemap()).text();
+    expect(urls).toContain('/programs/ai-engineering');
+    expect(images).toContain('/programs/ai-engineering</loc>');
+    expect(urls).not.toContain('/programs/commercial-cleaning');
+    expect(images).not.toContain('/programs/commercial-cleaning</loc>');
+  });
+
   it('preserves canonical entries when publication cannot be verified', async () => {
     source.error = new Error('Publication state unavailable');
     source.rows = [{ slug: 'commercial-cleaning' }];

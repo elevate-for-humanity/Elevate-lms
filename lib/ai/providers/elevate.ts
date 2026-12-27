@@ -21,6 +21,30 @@ export function elevateRequestTimeoutMs(): number {
 }
 const SERVED_MODEL = 'elevate-admin-runtime';
 
+/** Sleep that ends early (rejecting with the abort reason) when the
+ * caller's signal aborts, so a contention wait never outlives its caller. */
+function abortableSleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    const cleanup = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+    };
+    const onAbort = () => {
+      cleanup();
+      reject(signal?.reason);
+    };
+    const timer = setTimeout(() => {
+      cleanup();
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
 function configuredContextTokens(): number {
   const configured = Number.parseInt(process.env.ELEVATE_LLM_CONTEXT_TOKENS ?? '', 10);
   if (!Number.isFinite(configured)) return DEFAULT_CONTEXT_TOKENS;
@@ -254,14 +278,49 @@ export class ElevateProvider implements AIProvider {
     }
   }
 
-  private async *streamOnConnection(connection: OwnedConnection, options: ChatCompletionOptions): AsyncGenerator<string> {
+  /**
+   * Slot-contention retry (Dec 27, 2026): the owned worker answers
+   * HTTP 429 when all its inference slots are busy. A 429 means the
+   * request was REJECTED before any generation started — no orphan
+   * generation, no double charge — so waiting briefly and retrying is
+   * safe, unlike retrying a long attempt (which this provider
+   * deliberately never does: the worker does not cancel a generation
+   * when its client disconnects). Before this, a 429 failed the call
+   * in under a second, and under crew contention the last lane to call
+   * (ZORA) starved on slot rejections while its siblings held the
+   * slots. Bounded: 3 retries, ~19s of backoff total, always inside
+   * the caller's own signal; each attempt re-arms the full provider
+   * window because the generation it pays for has not begun.
+   */
+  private async fetchChatWithSlotRetry(
+    connection: OwnedConnection,
+    body: string,
+    callerSignal: AbortSignal | undefined,
+  ): Promise<Response> {
     const base = connection.base as string;
     const token = connection.token as string;
-    const response = await fetch(`${base}/v1/chat/completions`, {
-      method: 'POST',
-      redirect: 'error',
-      headers: await ownedModelHeaders(base,token,{signal:options.signal,tier:connection.tier}),
-      body: JSON.stringify({
+    const backoffsMs = [2_000, 5_000, 12_000];
+    for (let attempt = 0; ; attempt += 1) {
+      const signal = callerSignal
+        ? AbortSignal.any([callerSignal, AbortSignal.timeout(elevateRequestTimeoutMs())])
+        : AbortSignal.timeout(elevateRequestTimeoutMs());
+      const response = await fetch(`${base}/v1/chat/completions`, {
+        method: 'POST',
+        redirect: 'error',
+        headers: await ownedModelHeaders(base, token, { signal: callerSignal, tier: connection.tier }),
+        body,
+        signal,
+      });
+      if (response.status !== 429 || attempt >= backoffsMs.length) return response;
+      await response.body?.cancel().catch(() => undefined);
+      await abortableSleep(backoffsMs[attempt], callerSignal);
+    }
+  }
+
+  private async *streamOnConnection(connection: OwnedConnection, options: ChatCompletionOptions): AsyncGenerator<string> {
+    const response = await this.fetchChatWithSlotRetry(
+      connection,
+      JSON.stringify({
         model: SERVED_MODEL,
         messages: options.messages,
         temperature: options.temperature ?? 0.5,
@@ -269,10 +328,8 @@ export class ElevateProvider implements AIProvider {
         stream: true,
         ...(requestsJson(options) ? { response_format: { type: 'json_object' } } : {}),
       }),
-      signal: options.signal
-        ? AbortSignal.any([options.signal, AbortSignal.timeout(elevateRequestTimeoutMs())])
-        : AbortSignal.timeout(elevateRequestTimeoutMs()),
-    });
+      options.signal,
+    );
     if (!response.ok) {
       await response.body?.cancel();
       throw new Error(`Elevate LLM worker streaming request failed: HTTP ${response.status}`);
@@ -340,24 +397,17 @@ export class ElevateProvider implements AIProvider {
   }
 
   private async chatOnConnection(connection: OwnedConnection, options: ChatCompletionOptions): Promise<ChatCompletionResult> {
-    const base = connection.base as string;
-    const token = connection.token as string;
-
-    const response = await fetch(`${base}/v1/chat/completions`, {
-      method: 'POST',
-      redirect: 'error',
-      headers: await ownedModelHeaders(base,token,{signal:options.signal,tier:connection.tier}),
-      body: JSON.stringify({
+    const response = await this.fetchChatWithSlotRetry(
+      connection,
+      JSON.stringify({
         model: SERVED_MODEL,
         messages: options.messages,
         temperature: options.temperature ?? 0.5,
         max_tokens: elevateDispatchBudget({...options, inferenceTier: connection.tier}),
         ...(requestsJson(options) ? { response_format: { type: 'json_object' } } : {}),
       }),
-      signal: options.signal
-        ? AbortSignal.any([options.signal, AbortSignal.timeout(elevateRequestTimeoutMs())])
-        : AbortSignal.timeout(elevateRequestTimeoutMs()),
-    });
+      options.signal,
+    );
 
     const payload = (await response.json().catch(() => ({}))) as OpenAIChatResponse;
     if (!response.ok) {

@@ -96,7 +96,9 @@ test('every locally launched browser service binds for localhost and probes HTTP
 test('production E2E preserves localhost routing and local servers survive client disconnects',()=>{
   const platform=readFileSync(new URL('../../lib/config/platform-config.ts',import.meta.url),'utf8');
   assert.match(platform,/ELEVATE_PLAYWRIGHT_DEV === '1'/);
-  assert.equal((workflow.match(/ELEVATE_PLAYWRIGHT_DEV: '1'/g) ?? []).length,2);
+  // Count the private workflow key only; the public client marker contains
+  // the same token as a suffix and must not be mistaken for another private key.
+  assert.equal((workflow.match(/^\\s+ELEVATE_PLAYWRIGHT_DEV: '1'$/gm) ?? []).length,2);
   for(const serverPath of ['apps/marketing/server.js','apps/lms/server.js']){
     const server=readFileSync(new URL('../../'+serverPath,import.meta.url),'utf8');
     assert.match(server,/uncaughtException/);

@@ -6,10 +6,7 @@ import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { siteUrls } from '@/lib/utils/site-urls';
 import { INVICTA_CUSTOMER_RUN_FILTER } from '@/lib/invicta/customer-run-scope';
-import {
-  playActionsEnabled,
-  type InvictaPlayRunAction,
-} from '@/lib/invicta/play-distribution';
+import { type InvictaPlayRunAction } from '@/lib/invicta/play-distribution';
 import {
   PLAY_RERUN_EVENT,
   canRerunInvictaRun,
@@ -36,12 +33,9 @@ const json = (value: unknown, status = 200) =>
  * POST /api/apps/invicta/play/runs/[runId]/[action]
  * action: approve | reject | rerun
  *
- * Post-approval Play actions (prepared Dec 27, 2026). The route exists in
- * the build from the day it lands, but the FIRST check is the
- * INVICTA_PLAY_ACTIONS flag: while it is off — every environment, until
- * approval day — the route refuses with 403 and the middleware guard
- * independently blocks Play-referred calls to it, so the submitted app's
- * behavior is identical to today. Every action is scoped to the
+ * Play run actions (live with the Play unblock, owner ruling
+ * Dec 27, 2026: Play regulates payment, not product use — reviewing and
+ * re-running your own jobs is use, not commerce). Every action is scoped to the
  * signed-in customer's OWN runs, verified the same way the Play activity
  * read verifies them (customer run filter + the run's own
  * invicta.job.submitted ledger event): another customer's run is
@@ -66,9 +60,6 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ runId: string; action: string }> },
 ) {
-  if (!playActionsEnabled()) {
-    return json({ error: 'This action is not available in the Android app.' }, 403);
-  }
   const { runId, action } = await params;
   if (!UUID_PATTERN.test(runId) || !['approve', 'reject', 'rerun'].includes(action)) {
     return json({ error: 'Unknown Play action.' }, 404);

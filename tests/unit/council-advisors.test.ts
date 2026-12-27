@@ -186,7 +186,7 @@ it('retrieves a validated saved answer after settlement fails without paying aga
         return Response.json([{ decision: status ? 'duplicate' : 'approved', request_id: requestId }]);
       }
       if (url.pathname.endsWith('/claim_paid_inference_dispatch_v1')) { claims++; return Response.json(true); }
-      if (url.pathname.endsWith('/finish_paid_inference_v1')) {
+      if (url.pathname.endsWith('/finish_paid_inference_v2')) {
         if (payload.p_status === 'completed') return Response.json(false);
         status = payload.p_status;
         return Response.json(true);

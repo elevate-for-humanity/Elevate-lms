@@ -500,6 +500,18 @@ export async function drainStudioSteps(
         }
         outcomes.push(await resumeStudioRun(db, runRow));
       }
+      // Post-approval Play notification (prepared Dec 27, 2026): after a
+      // customer lane runs, a run that just reached a terminal state gets
+      // its job-finished push attempt. The notifier is flag-gated
+      // (INVICTA_PLAY_ACTIONS — a no-op while off), idempotent via the
+      // run's event ledger, bounded, and best-effort: it can never fail
+      // or delay the drain's own verdict for the run.
+      if (runRow.context?.invicta_execution_kind) {
+        try {
+          const { notifyInvictaPlayJobFinished } = await import('@/lib/invicta/play-notifications');
+          await notifyInvictaPlayJobFinished(db, runRow.id);
+        } catch { /* notification is supplementary; the run record is the truth */ }
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       outcomes.push({

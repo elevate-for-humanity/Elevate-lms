@@ -953,6 +953,7 @@ export async function prepareParisRepair(id:string,runId:number){
    const {stageParisCodeRepair}=await import('@/lib/devstudio/paris-code-engineer');
    const response=await stageParisCodeRepair(claimed.goal,id,claimed.actor_id,{
     checkpoint:candidate?.kind==='planner-checkpoint'?candidate.checkpoint:undefined,
+    runId,
     getRebasedBarredEdits:!candidate?(baseSha:string)=>barredEditsForAdmittedRebase(generationHistory,claimed.attempt_count,baseSha):undefined,
     sourceEvidence,
     save:async checkpoint=>{

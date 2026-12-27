@@ -5,7 +5,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { siteUrls } from '@/lib/utils/site-urls';
-import { isInvictaPlayRequest } from '@/lib/invicta/play-distribution';
+import { isInvictaPlayRequest, playActionsEnabled } from '@/lib/invicta/play-distribution';
 import { playBillingProductById } from '@/lib/invicta/play-billing';
 import { verifyAndGrantPlayPurchase } from '@/lib/invicta/play-billing-server';
 
@@ -35,6 +35,14 @@ const json = (value: unknown, status = 200) =>
 export async function POST(request: NextRequest) {
   if (!isInvictaPlayRequest(request.headers)) {
     return json({ error: 'Play Billing verification is only available in the Android app.' }, 403);
+  }
+  // Held with the rest of the post-approval version (owner rulings,
+  // Dec 27, 2026, 06:12 + 06:16 ET): while INVICTA_PLAY_ACTIONS is off
+  // the submitted app is the whole product, and this endpoint refuses
+  // — the middleware's guard redirect is the first line, this is the
+  // endpoint's own enforcement of the same switch.
+  if (!playActionsEnabled()) {
+    return json({ error: 'Play Billing is not open yet.' }, 403);
   }
   const origin = request.headers.get('origin');
   if (!origin || (origin !== new URL(siteUrls.site).origin && origin !== request.nextUrl.origin)) {

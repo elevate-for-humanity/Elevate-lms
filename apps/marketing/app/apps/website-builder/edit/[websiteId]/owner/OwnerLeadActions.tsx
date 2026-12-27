@@ -22,6 +22,8 @@ export function OwnerLeadActions({
   const [current, setCurrent] = useState((status || 'new').toLowerCase());
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [promoting, setPromoting] = useState(false);
+  const [promoteNote, setPromoteNote] = useState<string | null>(null);
 
   async function update(next: string) {
     if (next === current || saving) return;
@@ -46,6 +48,28 @@ export function OwnerLeadActions({
     }
   }
 
+  async function promote() {
+    if (promoting) return;
+    setPromoting(true);
+    setError(null);
+    setPromoteNote(null);
+    try {
+      const response = await fetch('/api/tenant-sites/contacts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ websiteId, leadId }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error || 'Could not save as contact. Try again.');
+      setPromoteNote(body.deduped ? 'Already in your contacts' : 'Saved to your contacts');
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save as contact. Try again.');
+    } finally {
+      setPromoting(false);
+    }
+  }
+
   return (
     <div>
       <div className="flex flex-wrap gap-2">
@@ -66,6 +90,17 @@ export function OwnerLeadActions({
         ))}
       </div>
       {error ? <p className="mt-2 text-xs font-semibold text-red-700">{error}</p> : null}
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          disabled={promoting}
+          onClick={promote}
+          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+        >
+          {promoting ? 'Saving…' : 'Save as contact'}
+        </button>
+        {promoteNote ? <span className="text-xs font-semibold text-emerald-700">{promoteNote}</span> : null}
+      </div>
     </div>
   );
 }

@@ -10,6 +10,9 @@ import { INVICTA_USER_AGREEMENT_URL } from '@/lib/invicta/user-agreement';
 
 export const metadata: Metadata = {
   title: 'Invicta Refund Policy',
+  // Legal documents stay reachable from the signup and purchase flows
+  // but must never headline a brand search — out of the index.
+  robots: { index: false, follow: true },
   description:
     'Invicta purchases — subscriptions, credit packs, and digital goods — are non-refundable. This policy states the rule and its only exceptions.',
 };

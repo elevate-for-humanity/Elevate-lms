@@ -127,6 +127,57 @@ async function OrganizationJsonLdScript() {
   );
 }
 
+/**
+ * Tenant sites are served by this same app on their own hosts, and a
+ * tenant's first frame must be the tenant's own brand — never the
+ * platform's header, footer, or PARIS launcher. That cannot be left to a
+ * runtime patch: the chrome streams ahead of the page segment, so the
+ * <head> suppression script and MarketingChromeBoundary's post-hydration
+ * removal were always racing the first paint. The gate therefore sits on
+ * the server, behind the same Suspense pattern as
+ * OrganizationJsonLdScript above: middleware stamps tenant requests
+ * (x-tenant-slug for tenant subdomains, x-tenant-host for custom
+ * domains), and isTenantSiteHost is the defense-in-depth check on the
+ * host itself. A tenant request renders the page bare — the same wrapper
+ * the client boundary's tenant branch produces — so the tenant response
+ * contains no platform-chrome markup and no /images/logo.png preload at
+ * all. Platform requests render MarketingChromeBoundary exactly as
+ * before: the boundary keeps classifying the path-based cases it exists
+ * for (operational prefixes, standalone brand routes, /sites previews on
+ * the platform host), and tenantHostBootstrap stays in <head> as the
+ * second line of defense.
+ */
+async function MarketingChromeGate({
+  children,
+  storeOnly,
+}: {
+  children: React.ReactNode;
+  storeOnly: boolean;
+}) {
+  const requestHeaders = await headers();
+  const tenantRequest =
+    requestHeaders.get('x-tenant-slug') !== null ||
+    requestHeaders.get('x-tenant-host') !== null ||
+    isTenantSiteHost(requestHeaders.get('host'));
+  if (tenantRequest) {
+    return (
+      <div id="main-content" tabIndex={-1} className="min-h-dvh focus:outline-none">
+        {children}
+      </div>
+    );
+  }
+  return (
+    <MarketingChromeBoundary
+      storeOnly={storeOnly}
+      header={<Header />}
+      footer={storeOnly ? <StoreFooter /> : <SiteFooter />}
+      paris={<PublicParisLauncher />}
+    >
+      {children}
+    </MarketingChromeBoundary>
+  );
+}
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const storeOnly = getPublicRuntimeService() === 'store';
   return (
@@ -150,14 +201,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Suspense fallback={null}><SpeechCanceller /></Suspense>
         <I18nProvider>
           <Suspense fallback={<div id="main-content" role="status" className="min-h-dvh p-6">Loading page…</div>}>
-          <MarketingChromeBoundary
-            storeOnly={storeOnly}
-            header={<Header />}
-            footer={storeOnly ? <StoreFooter /> : <SiteFooter />}
-            paris={<PublicParisLauncher />}
-          >
+          <MarketingChromeGate storeOnly={storeOnly}>
             <DashboardReadingSupport dashboardOnly>{children}</DashboardReadingSupport>
-          </MarketingChromeBoundary>
+          </MarketingChromeGate>
         </Suspense>
         </I18nProvider>
         <MediaPlaybackCoordinator />

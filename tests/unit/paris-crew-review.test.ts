@@ -75,6 +75,12 @@ it('refuses a run replaced while the model is working', async () => {
   await expect(reviewParisCrewTask(f.db, task)).rejects.toThrow('PARIS_CREW_BINDING_UNVERIFIED');
 });
 
+it('refuses a task reassigned while the model is working', async () => {
+  const f = fixture();
+  model.mockImplementationOnce(async () => { f.rows.ai_tasks[0].requested_by = 'another-owner'; return { provider: 'elevate', content: 'ACCEPTANCE CLEAR' }; });
+  await expect(reviewParisCrewTask(f.db, task)).rejects.toThrow('PARIS_CREW_LEASE_REQUIRED');
+});
+
 it('does not accept an external provider as the owned reviewer', async () => {
   model.mockResolvedValueOnce({ provider: 'openai', content: 'ACCEPTANCE CLEAR' });
   await expect(reviewParisCrewTask(fixture().db, task)).rejects.toThrow('PARIS_CREW_REVIEW_VERDICT_REQUIRED');
@@ -125,9 +131,9 @@ it('ordinary background tools receive the stored actor role, never an invented a
   const execute = vi.fn(async () => ({ ok: true, executed: true, status: 'completed' as const,
     tool: 'workflows.inspect', message: 'Read actual workflow state' }));
   const resolveActorRoles = vi.fn(async () => ['staff']);
-  const store: LizzyTaskStore = { agentType: 'LIZZY', fetchTasks: async () => rows, resolveActorRoles,
+  const store: LizzyTaskStore = { agentType: 'LIZZY', fetchTasks: async () => rows,
     updateTask: async (_id, patch, guard) => { if (rows[0].status !== guard.expectedStatus) return false; Object.assign(rows[0], patch); return true; } };
-  await drainLaneQueue(store, { execute }, 1, 'LIZZY');
-  expect(resolveActorRoles).toHaveBeenCalledWith(owner);
+  await drainLaneQueue(store, { execute, resolveActorRoles }, 1, 'LIZZY');
+  expect(resolveActorRoles).toHaveBeenCalledWith(expect.objectContaining({ requested_by: owner, user_id: owner }));
   expect(execute).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ actorId: owner, actorRoles: ['staff'] }));
 });

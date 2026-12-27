@@ -11,6 +11,7 @@ import { recordLizzyFeedHealth } from '@/lib/ai/lizzy/feed-health';
 import { produceZoraComplianceTasks } from '@/lib/ai/zora-producer';
 import { checkZoraSecret } from '@/lib/ai/zora-alarm';
 import { drainStudioMediaAcquisition } from '@/lib/studio/media-acquisition/worker';
+import { recoverParisCrewReviewTasks } from '@/lib/ai/runtime/crew-review';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -49,6 +50,12 @@ async function handle(request: NextRequest) {
       // in the response and the next tick retries the scan.
       logger.error('[ai-lanes-drain] ZORA producer failed', error);
       zoraProducer = { error: error instanceof Error ? error.message : 'zora_producer_failed' };
+    }
+    let crewRecovery: unknown;
+    try { crewRecovery = await recoverParisCrewReviewTasks(db); }
+    catch (error) {
+      logger.error('[ai-lanes-drain] crew recovery failed', error);
+      crewRecovery = { error: 'PARIS_CREW_RECOVERY_FAILED' };
     }
     // Lane tasks execute under their owner's roles (profiles.role + roles),
     // exactly as /api/paris/execute passes the actor's effectiveRoles.
@@ -111,7 +118,7 @@ async function handle(request: NextRequest) {
       logger.error('[ai-lanes-drain] media acquisition stage failed', error);
       media = { error: error instanceof Error ? error.message : 'media acquisition failed' };
     }
-    return NextResponse.json({ success: true, lanes, zoraProducer, recovery, zora, feed, media });
+    return NextResponse.json({ success: true, lanes, crewRecovery, zoraProducer, recovery, zora, feed, media });
   } catch (error) {
     logger.error('[ai-lanes-drain] failed', error);
     return NextResponse.json({ error: 'AI lanes drain failed' }, { status: 500 });

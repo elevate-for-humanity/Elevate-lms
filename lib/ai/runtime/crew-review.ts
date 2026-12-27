@@ -26,13 +26,14 @@ async function readCrewBinding(db: SupabaseClient<any>, task: LizzyTaskRow) {
       .eq('id', key.repairId).maybeSingle(),
     db.from('paris_inprocess_runs').select('run_id,repair_id,status')
       .eq('run_id', key.runId).eq('repair_id', key.repairId).maybeSingle(),
-    db.from('profiles').select('role').eq('id', actor).maybeSingle(),
+    db.from('profiles').select('role,roles').eq('id', actor).maybeSingle(),
   ]);
   const repair = repairRead.data;
+  const actorRoles = [ownerRead.data?.role, ...(Array.isArray(ownerRead.data?.roles) ? ownerRead.data.roles : [])];
   if (repairRead.error || runRead.error || ownerRead.error || !repair ||
       repair.actor_id !== actor || Number(repair.workflow_run_id) !== key.runId ||
       !active.includes(repair.status) || runRead.data?.status !== 'in_progress' ||
-      !['admin', 'super_admin'].includes(ownerRead.data?.role ?? '')) {
+      !actorRoles.some(role => role === 'admin' || role === 'super_admin')) {
     throw Error('PARIS_CREW_BINDING_UNVERIFIED');
   }
   if (key.kind === 'initial') {
@@ -50,9 +51,10 @@ async function readCrewBinding(db: SupabaseClient<any>, task: LizzyTaskRow) {
 /** Internal leased review, not an interactive admin HTTP request or a repair
  * dispatch. No new agent permissions, cookies, provider billing or writes. */
 export async function reviewParisCrewTask(db: SupabaseClient<any>, task: LizzyTaskRow): Promise<LizzyExecutionResult> {
-  const { key, repair } = await readCrewBinding(db, task);
+  const { key, actor, repair } = await readCrewBinding(db, task);
   if (!task.execution_token) throw Error('PARIS_CREW_LEASE_REQUIRED');
   const held = await db.from('ai_tasks').select('id').eq('id', task.id)
+    .eq('user_id', actor).eq('requested_by', actor).eq('correlation_id', task.correlation_id)
     .eq('agent_type', key.lane).eq('status', 'running').eq('execution_token', task.execution_token).maybeSingle();
   if (held.error || held.data?.id !== task.id) throw Error('PARIS_CREW_LEASE_REQUIRED');
   const candidate = repair.candidate ?? {};
@@ -81,6 +83,7 @@ export async function reviewParisCrewTask(db: SupabaseClient<any>, task: LizzyTa
   await readCrewBinding(db, task);
   // Recheck after inference: an expired/replaced lease must not complete work.
   const stillHeld = await db.from('ai_tasks').select('id').eq('id', task.id)
+    .eq('user_id', actor).eq('requested_by', actor).eq('agent_type', key.lane).eq('correlation_id', task.correlation_id)
     .eq('status', 'running').eq('execution_token', task.execution_token).maybeSingle();
   if (stillHeld.error || stillHeld.data?.id !== task.id) throw Error('PARIS_CREW_LEASE_REQUIRED');
   return {

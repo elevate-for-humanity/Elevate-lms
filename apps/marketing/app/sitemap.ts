@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { headers } from 'next/headers';
 import { PUBLIC_ROUTE_REGISTRY, PUBLIC_SITE_ORIGIN } from '@/lib/navigation/public-route-registry';
 import { isSupersonicHost, SUPERSONIC_SITEMAP } from '@/lib/tax-software/supersonic-discovery';
+import { hostPageAliasPath, tenantSlugFromAppHost } from '@/lib/tenant/middleware-tenant-routing';
 import { getApprovedShops } from '@/lib/programs/host-shops';
 import { STATIC_PROGRAM_MAP } from '@/data/programs';
 import { loadPublishedProgramSlugs, NON_INDEXABLE_PROGRAM_PATHS } from '@/lib/programs/published-program-slugs';
@@ -30,30 +31,134 @@ import {
 // contents outranks caching here.
 export const dynamic = 'force-dynamic';
 
-// A custom tenant domain belongs in the platform sitemap only while the
-// platform actually serves it. A domain held elsewhere (proven live
-// Dec 27, 2026: curvaturebodysculpting.store answers with Shopify's
-// robots.txt behind a 402 hold while its website_domains row still reads
-// active) would put foreign URLs into the canonical sitemap. The proof is
-// the platform's own robots.txt, which every platform-served host returns
-// pointing back at the canonical sitemap. Only a definitive foreign answer
-// excludes a domain; transient fetch failures keep it (fail-open) so a
-// network blip cannot drop a live tenant, and the domain returns to the
-// sitemap on its own once it serves the platform again.
-async function servesPlatformSitemap(host: string): Promise<boolean> {
-  try {
-    const response = await fetch(`https://${host}/robots.txt`, {
-      cache: 'no-store',
-      signal: AbortSignal.timeout(5000),
-    });
-    if (response.status !== 200) return true;
-    const body = await response.text();
-    return body.includes(`Sitemap: ${PUBLIC_SITE_ORIGIN}/sitemap.xml`);
-  } catch {
-    return true;
-  }
+// Host-aware sitemap separation (Dec 27, 2026). A sitemap file may only
+// list URLs on the host that serves it — the production verifier asserts
+// exactly that for the canonical sitemap, and it is correct: one file
+// mixing www, tenant subdomains and tenant custom domains is rejected as
+// noncanonical and blocks release acceptance. So each host serves its OWN
+// sitemap:
+//   - the canonical Elevate hosts serve the platform sitemap below, which
+//     contains only PUBLIC_SITE_ORIGIN URLs — tenant discovery is preserved
+//     inside it through every tenant's /sites/<subdomain> paths, which ARE
+//     canonical-origin URLs;
+//   - a tenant subdomain (<slug>.elevateforhumanity.org) or a tenant custom
+//     domain serves that one site's sitemap, on its own origin;
+//   - the store host serves the storefront routes on the store origin;
+//   - Supersonic's domain serves its own sitemap (above).
+// Middleware bypasses tenant rewriting for /sitemap paths, so the request
+// host reaches this function unmodified and host branching here is the
+// platform's established pattern (the Supersonic branch below predates it).
+
+const STORE_ORIGIN = 'https://store.elevateforhumanity.org';
+
+// Hosts the platform itself answers for — mirrors ELEVATE_PUBLIC_HOSTS in
+// middleware.ts. Anything else reaching this app is a tenant custom domain.
+const PLATFORM_HOSTS = new Set([
+  'elevateforhumanity.org',
+  'www.elevateforhumanity.org',
+  'app.elevateforhumanity.org',
+  'admin.elevateforhumanity.org',
+  'portal.elevateforhumanity.org',
+  'store.elevateforhumanity.org',
+  'testing.elevateforhumanity.org',
+  'supersonicfastcash.org',
+  'www.supersonicfastcash.org',
+]);
+
+function normalizeHost(host: string | null | undefined): string {
+  return (host ?? '').split(',')[0].trim().split(':')[0].toLowerCase();
 }
 
+function isCustomTenantHost(host: string): boolean {
+  if (!host || host === 'localhost' || host === '127.0.0.1' || host === '::1') return false;
+  if (PLATFORM_HOSTS.has(host)) return false;
+  if (host.endsWith('.elevateforhumanity.org')) return false;
+  if (host.endsWith('.run.app') || host.endsWith('.northflank.app')) return false;
+  return true;
+}
+
+type PublishedSiteRow = { id: string; subdomain: string | null; updated_at: string | null };
+
+async function loadPublishedSiteBySubdomain(
+  subdomain: string,
+): Promise<PublishedSiteRow | null> {
+  const db = await getDb();
+  const { data } = await db
+    .from('user_websites')
+    .select('id, subdomain, updated_at')
+    .eq('subdomain', subdomain)
+    .eq('is_published', true)
+    .limit(1);
+  return (data?.[0] as PublishedSiteRow) ?? null;
+}
+
+async function loadPublishedSiteByDomain(host: string): Promise<PublishedSiteRow | null> {
+  const db = await getDb();
+  const { data: domains } = await db
+    .from('website_domains')
+    .select('website_id')
+    .eq('hostname', host)
+    .eq('status', 'active')
+    .limit(1);
+  const websiteId = (domains?.[0] as any)?.website_id;
+  if (!websiteId) return null;
+  const { data } = await db
+    .from('user_websites')
+    .select('id, subdomain, updated_at')
+    .eq('id', websiteId)
+    .eq('is_published', true)
+    .limit(1);
+  return (data?.[0] as PublishedSiteRow) ?? null;
+}
+
+/**
+ * One tenant site's own sitemap, on the host it was requested from: its
+ * homepage plus every published page from its latest publication snapshot.
+ * Drafts and noindex pages are never listed.
+ */
+async function tenantSiteSitemap(
+  origin: string,
+  site: PublishedSiteRow,
+): Promise<MetadataRoute.Sitemap> {
+  const routes: MetadataRoute.Sitemap = [
+    {
+      url: origin,
+      lastModified: new Date(site.updated_at || Date.now()),
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    },
+  ];
+  try {
+    const db = await getDb();
+    const { data: publications } = await db
+      .from('website_publications')
+      .select('site_config, published_at')
+      .eq('website_id', site.id)
+      .order('published_at', { ascending: false })
+      .limit(1);
+    const config = (publications?.[0] as any)?.site_config;
+    const pages = Array.isArray(config?.pages) ? config.pages : [];
+    const seen = new Set<string>([origin]);
+    for (const page of pages) {
+      const raw = typeof page?.slug === 'string' ? page.slug.trim() : '';
+      if (!raw || raw === '/') continue;
+      if (page?.seo?.noindex === true) continue;
+      const slug = raw.startsWith('/') ? raw : `/${raw}`;
+      const url = `${origin}${slug}`;
+      if (seen.has(url)) continue;
+      seen.add(url);
+      routes.push({
+        url,
+        lastModified: new Date(site.updated_at || Date.now()),
+        changeFrequency: 'weekly' as const,
+        priority: 0.6,
+      });
+    }
+  } catch (err) {
+    console.error('[sitemap] tenant publication read failed:', err);
+  }
+  return routes;
+}
 
 /**
  * Canonical public sitemap authority.
@@ -61,17 +166,59 @@ async function servesPlatformSitemap(host: string): Promise<boolean> {
  * The hand-maintained route registry covers stable marketing/legal routes. Public
  * program records and blog posts are additive so Google discovery cannot silently
  * omit valid dynamic content. Private dashboards, authentication routes and APIs
- * are intentionally excluded.
+ * are intentionally excluded. Every URL emitted on the canonical hosts is on
+ * PUBLIC_SITE_ORIGIN — tenant sites appear through their /sites/<subdomain>
+ * paths here and through their own hosts' sitemaps (see the header note).
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const requestHost = normalizeHost((await headers()).get('host'));
+
   // Supersonic Fast Cash's own domain serves its own sitemap — the eight
   // confirmed tax URLs on supersonicfastcash.org — not the platform's.
-  const requestHost = (await headers()).get('host');
   if (isSupersonicHost(requestHost)) return SUPERSONIC_SITEMAP;
 
+  // Tenant subdomain (<slug>.elevateforhumanity.org): that site's own
+  // sitemap on its own origin. Reserved/platform subdomains resolve to
+  // null in tenantSlugFromAppHost and fall through to the canonical map.
+  const tenantSlug = tenantSlugFromAppHost(requestHost);
+  // First-party alias subdomains (e.g. prestige-barber) serve a main-site
+  // page, not a tenant site — they keep the canonical sitemap.
+  if (tenantSlug && !hostPageAliasPath(tenantSlug)) {
+    try {
+      const site = await loadPublishedSiteBySubdomain(tenantSlug);
+      if (site) return tenantSiteSitemap(`https://${requestHost}`, site);
+    } catch (err) {
+      console.error('[sitemap] tenant subdomain resolution failed:', err);
+    }
+    return [];
+  }
+
   // Storefront pages are served and indexed on store.elevateforhumanity.org;
-  // www only redirects them, so they belong to the Store sitemap.
+  // www only redirects them, so on the store host they form its own sitemap.
   const isStoreHostPath = (path: string) => path === '/store' || path.startsWith('/store/');
+  if (requestHost === 'store.elevateforhumanity.org') {
+    return PUBLIC_ROUTE_REGISTRY
+      .filter((route) => isStoreHostPath(route.path) && !NON_INDEXABLE_PROGRAM_PATHS.has(route.path))
+      .map((route) => ({
+        url: `${STORE_ORIGIN}${route.path}`,
+        lastModified: new Date(route.lastModified),
+        changeFrequency: route.changeFrequency,
+        priority: route.priority,
+      }));
+  }
+
+  // Tenant custom domain: that site's own sitemap on its own origin. A
+  // host that resolves to no published site gets an empty sitemap — never
+  // the canonical file, whose URLs are foreign on this host.
+  if (isCustomTenantHost(requestHost)) {
+    try {
+      const site = await loadPublishedSiteByDomain(requestHost);
+      if (site) return tenantSiteSitemap(`https://${requestHost}`, site);
+    } catch (err) {
+      console.error('[sitemap] tenant domain resolution failed:', err);
+    }
+    return [];
+  }
 
   const publishedProgramSlugs = await loadPublishedProgramSlugs();
   const staticRoutes: MetadataRoute.Sitemap = PUBLIC_ROUTE_REGISTRY
@@ -202,9 +349,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Tenant/business presences are first-class sitemap citizens (owner ruling,
   // Dec 24, 2026: every business presence gets the same setup as Elevate
-  // itself). Published hosted sites are discovered from the database — never
-  // hand-listed — both at their /sites/<subdomain> path on the main origin
-  // and at every active custom domain attached to them.
+  // itself). Inside the canonical sitemap they are discovered through their
+  // /sites/<subdomain> paths on this origin — homepage and every published
+  // page — never hand-listed. Their own hosts serve their own sitemaps
+  // (tenantSiteSitemap above), which is where their custom-domain and
+  // subdomain URLs live now; emitting those foreign origins here is what
+  // the production verifier rejects.
   let tenantSiteRoutes: MetadataRoute.Sitemap = [];
   try {
     const db = await getDb();
@@ -224,50 +374,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
     const siteIds = published.map((site: any) => site.id);
     if (siteIds.length > 0) {
-      const { data: domains } = await db
-        .from('website_domains')
-        .select('hostname, website_id, updated_at')
-        .eq('status', 'active')
-        .in('website_id', siteIds);
-      const domainHosts = [
-        ...new Set(
-          (domains ?? [])
-            .map((domain: any) =>
-              typeof domain.hostname === 'string' ? domain.hostname.trim().toLowerCase() : '',
-            )
-            .filter((host: string) => host.length > 0),
-        ),
-      ];
-      const serving = new Map<string, boolean>();
-      await Promise.all(
-        domainHosts.map(async (host) => {
-          serving.set(host, await servesPlatformSitemap(host));
-        }),
-      );
-      const primaryHostBySite = new Map<string, string>();
-      for (const domain of domains ?? []) {
-        if (typeof domain.hostname !== 'string' || domain.hostname.trim().length === 0) continue;
-        const host = domain.hostname.trim().toLowerCase();
-        if (!serving.get(host)) {
-          console.error(
-            `[sitemap] custom domain ${host} does not serve the platform; excluded from the platform sitemap`,
-          );
-          continue;
-        }
-        tenantSiteRoutes.push({
-          url: `https://${host}/`,
-          lastModified: new Date(domain.updated_at || Date.now()),
-          changeFrequency: 'weekly' as const,
-          priority: 0.8,
-        });
-        const existing = primaryHostBySite.get(domain.website_id);
-        if (!existing || (host.startsWith('www.') && !existing.startsWith('www.'))) {
-          primaryHostBySite.set(domain.website_id, host);
-        }
-      }
-      // Every published page of every tenant site, on the site's own custom
-      // domain (preferred) and on its platform /sites/<subdomain> path, so
-      // search engines can discover the full site — not just its homepage.
+      // Every published page of every tenant site at its platform
+      // /sites/<subdomain> path, so search engines can discover the full
+      // site from the canonical sitemap — not just its homepage.
       const { data: publications } = await db
         .from('website_publications')
         .select('website_id, site_config, published_at')
@@ -281,77 +390,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       for (const site of published) {
         const config = latestConfigBySite.get(site.id);
         const pages = Array.isArray(config?.pages) ? config.pages : [];
-        const host = primaryHostBySite.get(site.id);
         for (const page of pages) {
           const slug = typeof page?.slug === 'string' ? page.slug.trim() : '';
           if (!slug || slug === '/' || !slug.startsWith('/')) continue;
           if (page?.seo?.noindex === true) continue;
-          const candidates = [
-            ...(host ? [`https://${host}${slug}`] : []),
-            `${PUBLIC_SITE_ORIGIN}/sites/${site.subdomain}${slug}`,
-          ];
-          for (const url of candidates) {
-            if (emitted.has(url)) continue;
-            emitted.add(url);
-            tenantSiteRoutes.push({
-              url,
-              lastModified: new Date(site.updated_at || Date.now()),
-              changeFrequency: 'weekly' as const,
-              priority: 0.7,
-            });
-          }
+          const url = `${PUBLIC_SITE_ORIGIN}/sites/${site.subdomain}${slug}`;
+          if (emitted.has(url)) continue;
+          emitted.add(url);
+          tenantSiteRoutes.push({
+            url,
+            lastModified: new Date(site.updated_at || Date.now()),
+            changeFrequency: 'weekly' as const,
+            priority: 0.7,
+          });
         }
       }
     }
   } catch (err) {
     console.error('[sitemap] tenant site discovery failed:', err);
-  }
-
-  // Published tenant sites (Paul McIntosh's site, the Prestige Elevation
-  // Hub's own site, and every other published tenant) live on their own
-  // subdomains and were missing from discovery entirely. Their published
-  // snapshots are the source of truth — drafts are never listed.
-  let tenantPublicationRoutes: MetadataRoute.Sitemap = [];
-  try {
-    const db = await getDb();
-    const { data: publications } = await db
-      .from('website_publications')
-      .select('subdomain,site_config,website_id')
-      .not('subdomain', 'is', null);
-    // Publication snapshots outlive the site itself: a retired or
-    // unpublished site keeps its snapshot row, and listing its URLs here
-    // would keep a superseded duplicate in search discovery. Only sites
-    // that are published right now contribute routes.
-    const { data: publishedSites } = await db
-      .from('user_websites')
-      .select('id')
-      .eq('is_published', true);
-    const publishedSiteIds = new Set((publishedSites ?? []).map((site: any) => site.id));
-
-    tenantPublicationRoutes = (publications ?? []).flatMap((publication: any) => {
-      if (publication.website_id && !publishedSiteIds.has(publication.website_id)) return [];
-      const subdomain =
-        typeof publication.subdomain === 'string' ? publication.subdomain.trim() : '';
-      if (!subdomain) return [];
-      const origin = `https://${subdomain}.elevateforhumanity.org`;
-      const pages = Array.isArray(publication.site_config?.pages)
-        ? publication.site_config.pages
-        : [];
-      const paths = new Set<string>(['/']);
-      for (const page of pages) {
-        const slug = typeof page?.slug === 'string' ? page.slug.trim() : '';
-        if (!slug) continue;
-        if (page?.seo?.noindex === true) continue;
-        paths.add(slug.startsWith('/') ? slug : `/${slug}`);
-      }
-      return [...paths].map((path) => ({
-        url: `${origin}${path === '/' ? '' : path}`,
-        changeFrequency: 'weekly' as const,
-        priority: path === '/' ? 0.8 : 0.6,
-      }));
-    });
-  } catch (err) {
-    console.error('[sitemap] tenant publication discovery failed:', err);
   }
 
   const seen = new Set<string>();
@@ -366,7 +422,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...databaseBlogRoutes,
     ...hostShopRoutes,
     ...tenantSiteRoutes,
-    ...tenantPublicationRoutes,
   ].filter((entry) => {
     if (seen.has(entry.url)) return false;
     seen.add(entry.url);

@@ -2,6 +2,7 @@ import 'server-only';
 import crypto from 'node:crypto';
 import type { SupabaseClient } from '@/lib/supabase';
 import { runWithPaidInferenceContext } from './paid-inference-context';
+import { computeActualCostMicros } from './model-rate-card';
 
 export type PaidInferenceDecision =
   | 'approved'
@@ -141,10 +142,12 @@ async function finishPaidInference(
     errorCategory?: string | null;
     errorMessage?: string | null;
     resultLocation?: string | null;
+    inputUnits?: number;
+    outputUnits?: number;
   } = {},
 ): Promise<void> {
   const { data, error } = await db.rpc(
-    'finish_paid_inference_v1' as never,
+    'finish_paid_inference_v2' as never,
     {
       p_request_id: requestId,
       p_status: status,
@@ -154,6 +157,8 @@ async function finishPaidInference(
       p_error_category: details.errorCategory ?? null,
       p_error_message: details.errorMessage ?? null,
       p_result_location: details.resultLocation ?? null,
+      p_input_units: Math.max(0, Math.floor(details.inputUnits ?? 0)),
+      p_output_units: Math.max(0, Math.floor(details.outputUnits ?? 0)),
     } as never,
   );
   if (error || data !== true) {
@@ -176,10 +181,46 @@ function isUncertainProviderOutcome(cause: unknown): boolean {
   return /timed?\s*out|timeout|connection reset|socket hang up|aborted/i.test(message);
 }
 
+/** Token usage a dispatch result can report, for actual-cost metering. */
+export interface ProviderUsage {
+  provider?: string | null;
+  model?: string | null;
+  inputUnits: number;
+  outputUnits: number;
+  providerRequestId?: string | null;
+}
+
+/** Extract usage from a ChatCompletionResult-shaped dispatch value. */
+export function usageFromChatResult(value: unknown): ProviderUsage | null {
+  if (!value || typeof value !== 'object') return null;
+  const record = value as {
+    provider?: unknown;
+    model?: unknown;
+    usage?: { promptTokens?: unknown; completionTokens?: unknown } | null;
+  };
+  const usage = record.usage;
+  if (!usage) return null;
+  const inputUnits = Number(usage.promptTokens);
+  const outputUnits = Number(usage.completionTokens);
+  if (!Number.isFinite(inputUnits) || !Number.isFinite(outputUnits)) return null;
+  return {
+    provider: typeof record.provider === 'string' ? record.provider : null,
+    model: typeof record.model === 'string' ? record.model : null,
+    inputUnits,
+    outputUnits,
+  };
+}
+
 export async function executePaidInference<T>(input: {
   db: SupabaseClient;
   authorize: () => Promise<{ decision: PaidInferenceDecision; requestId: string | null }>;
   dispatch: (requestId: string) => Promise<T>;
+  /** Provider/model the reservation was made under; the rate card is keyed
+   *  by these when the dispatch value carries no usage identity. */
+  meterAs?: { provider: string; model: string };
+  /** Pull the real token usage out of the dispatch result so the finish
+   *  writes actual cost (rate card × units), never a placeholder. */
+  usageOf?: (value: T) => ProviderUsage | null;
 }): Promise<{ decision: PaidInferenceDecision; requestId?: string; value?: T }> {
   const authorization = await input.authorize();
   if (authorization.decision !== 'approved' || !authorization.requestId) {
@@ -195,7 +236,25 @@ export async function executePaidInference<T>(input: {
   try {
     const value = await runWithPaidInferenceContext(requestId, () => input.dispatch(requestId));
     try {
-      await finishPaidInference(input.db, requestId, 'completed', Date.now() - startedAt);
+      const latencyMs = Date.now() - startedAt;
+      const usage = input.usageOf ? input.usageOf(value) : null;
+      const provider = usage?.provider || input.meterAs?.provider || '';
+      const model = usage?.model || input.meterAs?.model || '';
+      const actualCostMicros = usage
+        ? computeActualCostMicros({
+            provider,
+            model,
+            inputTokens: usage.inputUnits,
+            outputTokens: usage.outputUnits,
+            latencyMs,
+          })
+        : null;
+      await finishPaidInference(input.db, requestId, 'completed', latencyMs, {
+        actualCostMicros,
+        providerRequestId: usage?.providerRequestId ?? null,
+        inputUnits: usage?.inputUnits ?? 0,
+        outputUnits: usage?.outputUnits ?? 0,
+      });
     } catch (cause) {
       throw new PaidInferenceReconciliationRequired('Provider returned a result but completion could not be confirmed', { cause });
     }
@@ -218,4 +277,63 @@ export async function executePaidInference<T>(input: {
       { cause },
     );
   }
+}
+
+/**
+ * Meter one provider operation that never passes the paid-inference
+ * governor — above all the owned 'elevate' stack, whose calls previously
+ * left no trace in provider_usage_ledger at all. Computes the actual cost
+ * from the rate card (published per-token rates; allocated Cloud Run
+ * instance cost for 'elevate') and writes it through
+ * record_provider_usage_v1, which also rolls the run's cost up into
+ * studio_runs.cost and the Invicta job record. Returns false when the
+ * model has no rate on the card: the call stays honestly unmetered
+ * rather than carrying an invented number. Callers must treat metering
+ * as best-effort — a metering failure never fails the job itself.
+ */
+export async function recordProviderUsage(
+  db: SupabaseClient,
+  input: {
+    scopeKey: string;
+    actorId?: string | null;
+    runId?: string | null;
+    jobId?: string | null;
+    artifactFingerprint: string;
+    provider: string;
+    model: string;
+    operation: string;
+    inputUnits: number;
+    outputUnits: number;
+    latencyMs: number;
+    status?: 'completed' | 'failed';
+  },
+): Promise<boolean> {
+  const actualCostMicros = computeActualCostMicros({
+    provider: input.provider,
+    model: input.model,
+    inputTokens: input.inputUnits,
+    outputTokens: input.outputUnits,
+    latencyMs: input.latencyMs,
+  });
+  if (actualCostMicros === null) return false;
+  const { error } = await db.rpc(
+    'record_provider_usage_v1' as never,
+    {
+      p_scope_key: input.scopeKey,
+      p_actor_id: input.actorId ?? null,
+      p_run_id: input.runId ?? null,
+      p_job_id: input.jobId ?? null,
+      p_artifact_fingerprint: input.artifactFingerprint,
+      p_provider: input.provider,
+      p_model: input.model,
+      p_operation: input.operation,
+      p_input_units: Math.max(0, Math.floor(input.inputUnits || 0)),
+      p_output_units: Math.max(0, Math.floor(input.outputUnits || 0)),
+      p_actual_cost_micros: actualCostMicros,
+      p_latency_ms: Math.max(0, Math.round(input.latencyMs || 0)),
+      p_status: input.status ?? 'completed',
+    } as never,
+  );
+  if (error) throw new Error(`Provider usage could not be recorded: ${error.message}`);
+  return true;
 }

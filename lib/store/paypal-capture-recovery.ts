@@ -122,10 +122,12 @@ export async function recoverStrandedPayPalStoreOrders(
       });
     } catch (sweepError) {
       const message = sweepError instanceof Error ? sweepError.message : String(sweepError);
-      // PayPal answers 404 (RESOURCE_NOT_FOUND) once an uncaptured order
-      // has expired out of its system; that is a terminal state, not a
-      // transient error — record it instead of retrying forever.
-      if (/RESOURCE_NOT_FOUND|not found|404/i.test(message)) {
+      // PayPal answers RESOURCE_NOT_FOUND ("Specified resource ID does
+      // not exist") once an uncaptured order has expired out of its
+      // system; that is a terminal state, not a transient error —
+      // record it instead of retrying forever. (Both pre-fix stranded
+      // orders, Dec 13 and Dec 26, read back exactly this way.)
+      if (/RESOURCE_NOT_FOUND|INVALID_RESOURCE_ID|does not exist|not found|404/i.test(message)) {
         await recordStoreOrderFailure(db, order.id, 'paypal', 'PayPal order no longer exists (expired before capture).');
         result.failed += 1;
         result.results.push({ orderId: order.id, outcome: 'failed_paypal_order_gone' });

@@ -268,6 +268,18 @@ jobs:
             -H "Content-Type: application/json" \
             --max-time 120 || echo "::warning::store-paypal-recovery sweep failed"
 
+      # Invicta customer schedules (Dec 27, 2026): the standing orders
+      # customers create for themselves — goal work, recurring jobs,
+      # digests — fired through the schedules processor, which
+      # re-checks permission, access, and credits per firing and
+      # ledgers every outcome, including refusals.
+      - name: Invicta customer schedules sweep
+        run: |
+          curl -sf -X GET "$ADMIN_URL/api/cron/invicta-schedules" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            --max-time 120 || echo "::warning::invicta-schedules sweep failed"
+
       # PARIS repair engine (owner order, Dec 26, 2026 — PARIS is the
       # worker): the platform's own scheduler identity drives the
       # engine's tick, which claims and executes repairs in-process.
@@ -897,3 +909,4 @@ jobs:
             -H "Authorization: Bearer $CRON_SECRET" \
             -H "Content-Type: application/json" \
             --max-time 60 || echo "::warning::lesson-pace-check failed"
+

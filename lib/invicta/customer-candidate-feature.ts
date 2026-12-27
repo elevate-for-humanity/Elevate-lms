@@ -1,8 +1,8 @@
 import 'server-only';
-/** Initial validation is restricted to explicitly authorized isolated QA
- * owners. Neither a flag alone nor an ordinary customer can enable it. */
+/** Available to authenticated customers when the service is enabled.
+ * Admission and execution independently verify entitlement, credits and
+ * ownership of the connected workspace; QA membership is not required. */
 export function customerCandidateEnabled(ownerId:string):boolean {
   return process.env.INVICTA_CUSTOMER_CANDIDATE_ENABLED==='true' &&
-    /^[a-f0-9-]{36}$/i.test(ownerId) &&
-    (process.env.INVICTA_CUSTOMER_CANDIDATE_QA_OWNERS??'').split(',').map(value=>value.trim()).filter(Boolean).includes(ownerId);
+    /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(ownerId);
 }

@@ -1,7 +1,6 @@
 name: Set Invicta candidate-lane runtime config
-# Dispatch-only (Dec 26, 2026): enables the Invicta customer-candidate
-# lane for the single QA owner in the marketing + admin runtime
-# configs, inside the fleet's WIF identity. Read-back verified.
+# Enables customer candidate jobs in marketing and admin and removes the
+# retired QA allowlist. Ownership, access and credit checks remain enforced.
 on:
   workflow_dispatch:
 permissions:

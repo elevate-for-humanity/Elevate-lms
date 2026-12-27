@@ -12,15 +12,39 @@ const enqueue=vi.hoisted(()=>vi.fn());
 const getJob=vi.hoisted(()=>vi.fn());
 const runWorker=vi.hoisted(()=>vi.fn());
 const dispatchState=vi.hoisted(()=>vi.fn());
+const drive=vi.hoisted(()=>vi.fn());
+const activeRepairs=vi.hoisted(()=>vi.fn(async()=>[]));
 vi.mock('@/lib/devstudio/paris-openhands-readiness',()=>({probeOpenHandsReadiness:openhands}));
 vi.mock('@/lib/paris-workflow-identity',()=>({authorizeParisWorkflow:authorized,authorizeParisDeploymentAppDiagnostic:deployDiagnostic,readParisRepairWorker:worker,readParisProtectedMergeWorkflow:vi.fn(async()=>null)}));
-vi.mock('@/lib/ai/runtime/code-repair',()=>({tickParisCodeRepairs:tick,prepareParisRepair:vi.fn(),publishParisRepair:vi.fn(),reportParisRepairFailure:vi.fn(),reportParisDispatchFailure:vi.fn(),diagnoseParisGitHubCredential:vi.fn(),recordParisMergeResult:vi.fn(),authorizeParisProtectedMerge:vi.fn()}));
-vi.mock('@/lib/ai/runtime/repair-phase-worker',()=>({enqueueParisRepairPhase:enqueue,getParisRepairPhaseJob:getJob,runParisRepairPhaseJob:runWorker,getParisRepairDispatchState:dispatchState}));
+vi.mock('@/lib/ai/runtime/code-repair',()=>({tickParisCodeRepairs:tick,prepareParisRepair:vi.fn(),publishParisRepair:vi.fn(),reportParisRepairFailure:vi.fn(),reportParisDispatchFailure:vi.fn(),diagnoseParisGitHubCredential:vi.fn(),recordParisMergeResult:vi.fn(),authorizeParisProtectedMerge:vi.fn(),findActiveParisInProcessRepairs:activeRepairs}));
+vi.mock('@/lib/ai/runtime/repair-phase-worker',()=>({enqueueParisRepairPhase:enqueue,getParisRepairPhaseJob:getJob,runParisRepairPhaseJob:runWorker,getParisRepairDispatchState:dispatchState,driveParisRepairExecution:drive}));
 import {POST} from '@/apps/admin/app/api/cron/paris-code-repair/route';
 afterEach(()=>{vi.unstubAllEnvs();vi.restoreAllMocks();tick.mockReset();openhands.mockReset();authorized.mockReset();authorized.mockResolvedValue(true);deployDiagnostic.mockReset();deployDiagnostic.mockResolvedValue(false);worker.mockReset();worker.mockResolvedValue({runId:7,event:'workflow_dispatch'});enqueue.mockReset();getJob.mockReset();runWorker.mockReset();dispatchState.mockReset();dispatchState.mockResolvedValue({status:'dispatched',workflow_run_id:null,error_code:null});});
 it('returns an actionable safe credential code to the trusted monitor',async()=>{
  vi.spyOn(console,'error').mockImplementation(()=>{});tick.mockRejectedValue(Error('PARIS_GITHUB_HTTP_401'));
  const response=await POST(new NextRequest('https://admin.example/api/cron/paris-code-repair',{method:'POST',headers:{authorization:'Bearer test-only'},body:JSON.stringify({phase:'tick'})}));expect(response.status).toBe(502);expect(await response.json()).toMatchObject({errorCode:'PARIS_GITHUB_HTTP_401'});
+});
+
+it('uses the monitor token only for the claim, never for preparation or continuation writes',async()=>{
+ const {currentWorkflowGitHubToken}=await import('@/lib/devstudio/workflow-github-context');
+ tick.mockImplementationOnce(async()=>{
+  expect(currentWorkflowGitHubToken()).toBe('temporary-read-only-monitor-token');
+  return {enabled:true,inProcess:true,repairId:'00000000-0000-4000-8000-000000000001',runId:9000000000027};
+ });
+ runWorker.mockImplementationOnce(async()=>{
+  expect(currentWorkflowGitHubToken()).toBeUndefined();
+  return {claimed:true,status:'pending'};
+ });
+ drive.mockImplementationOnce(async()=>{
+  expect(currentWorkflowGitHubToken()).toBeUndefined();
+  return {status:'pending'};
+ });
+ const response=await POST(new NextRequest('https://admin.example/api/cron/paris-code-repair',{
+  method:'POST',headers:{authorization:'Bearer signed-monitor','x-paris-github-token':'temporary-read-only-monitor-token'},body:JSON.stringify({phase:'tick'}),
+ }));
+ expect(response.status).toBe(200);
+ expect(await response.json()).toMatchObject({repairPhase:{claimed:true,status:'pending'},inProcess:{status:'pending'}});
+ expect(currentWorkflowGitHubToken()).toBeUndefined();
 });
 it('never returns arbitrary internal error content in the monitor response',async()=>{
  vi.spyOn(console,'error').mockImplementation(()=>{});tick.mockRejectedValue(Error('PARIS_PRIVATE_SECRET_VALUE'));

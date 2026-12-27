@@ -1,21 +1,11 @@
-// Enable the Invicta customer-candidate lane for the QA owner only
-// (owner order, Dec 26, 2026 — "run the customer build now"): sets
-// INVICTA_CUSTOMER_CANDIDATE_ENABLED=true and
-// INVICTA_CUSTOMER_CANDIDATE_QA_OWNERS=<the one workspace-ready QA
-// owner> in the runtime configs of the two components that read the
-// gate — marketing (the customer jobs route) and admin (the studio
-// step drain). Follows the aligner pattern exactly: runs ONLY inside
-// the workflow (WIF), reads each config in memory, changes exactly
-// these two keys, validates with the fleet's validateConfig, writes
-// a new secret version, reads back. Prints dispositions and the two
-// keys' read-back values (the flag and the allowlisted owner id —
-// an identifier, not a credential); never prints any other value.
+// Enable customer candidate jobs in marketing and admin. The retired QA
+// allowlist is removed; per-customer admission still checks access, credit
+// receipts and connected-workspace ownership. Read back only these controls.
 import { google, googleFailureCode, PROJECT, configSecret, validateConfig } from './runtime-config.mjs';
 
 const COMPONENTS_TO_SET = ['marketing', 'admin'];
 const KEYS = {
   INVICTA_CUSTOMER_CANDIDATE_ENABLED: 'true',
-  INVICTA_CUSTOMER_CANDIDATE_QA_OWNERS: '964dc85a-bce8-4e67-92eb-198ffafb2384',
 };
 
 const results = [];
@@ -35,6 +25,10 @@ for (const component of COMPONENTS_TO_SET) {
   try { config = JSON.parse(raw); } catch { results.push({ component, disposition: 'config-unparseable' }); failed = true; continue; }
   if (!config.runtimeEnvironment || typeof config.runtimeEnvironment !== 'object') config.runtimeEnvironment = {};
   let changed = false;
+  if (Object.hasOwn(config.runtimeEnvironment, 'INVICTA_CUSTOMER_CANDIDATE_QA_OWNERS')) {
+    delete config.runtimeEnvironment.INVICTA_CUSTOMER_CANDIDATE_QA_OWNERS;
+    changed = true;
+  }
   for (const [key, value] of Object.entries(KEYS)) {
     if (config.runtimeEnvironment[key] !== value) { config.runtimeEnvironment[key] = value; changed = true; }
   }
@@ -55,7 +49,8 @@ for (const component of COMPONENTS_TO_SET) {
     const back = JSON.parse(google(['secrets', 'versions', 'access', 'latest', '--secret', secret, '--project', PROJECT]));
     const readback = {};
     for (const key of Object.keys(KEYS)) readback[key] = back?.runtimeEnvironment?.[key] ?? null;
-    const ok = Object.entries(KEYS).every(([key, value]) => readback[key] === value);
+    const ok = Object.entries(KEYS).every(([key, value]) => readback[key] === value) &&
+      !Object.hasOwn(back.runtimeEnvironment ?? {}, 'INVICTA_CUSTOMER_CANDIDATE_QA_OWNERS');
     results.push({ component, disposition: ok ? 'set' : 'readback-mismatch', readback });
     if (!ok) failed = true;
   } catch (error) {

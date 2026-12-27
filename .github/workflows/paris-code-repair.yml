@@ -191,6 +191,15 @@ jobs:
             echo '## PARIS monitor deferred'
             echo "PARIS recovery blocked: $RECOVERY_BLOCKER. The deployed Admin control plane is not source-compatible with this run, so the monitor stood down without claiming or dispatching a repair. This is an expected safety deferral, not a failure."
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Ensure GitHub CLI is available on existing runner images
+        if: github.event_name == 'push' && steps.tick.outputs.runtime_sha != ''
+        run: |
+          set -euo pipefail
+          if ! command -v gh >/dev/null 2>&1; then
+            sudo -n apt-get update -qq
+            sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gh
+          fi
+          gh --version
       - name: Verify serving authorization after compatible control-plane updates
         if: github.event_name == 'push' && steps.tick.outputs.runtime_sha != ''
         env:

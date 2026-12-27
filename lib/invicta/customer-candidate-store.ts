@@ -49,8 +49,8 @@ export function createCustomerCandidateStore(db:SupabaseClient<any>):JobStore {
 /**
  * A dedicated customer candidate worker entrypoint; it has no shell,
  * Supabase mutation tool or global platform-repository executor. It remains
- * separate from the Admin Studio queue and is NOT enabled by the public
- * submission route until integrated acceptance succeeds.
+ * separate from the Admin Studio queue. Service enablement is shared with
+ * public admission; execution rechecks the owner-bound workspace and ledger.
  */
 export async function runCustomerCodingCandidate(db:SupabaseClient<any>,runId:string,ownerId:string) {
   if(!customerCandidateEnabled(ownerId))throw new Error('INVICTA_CUSTOMER_CANDIDATE_DISABLED');

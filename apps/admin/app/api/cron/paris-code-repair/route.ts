@@ -68,16 +68,17 @@ export async function POST(request:NextRequest){
   }
   if(body.phase==='tick'){
    const token=request.headers.get('x-paris-github-token');
-   const runTick=async()=>{
-    const result=await tickParisCodeRepairs(platformScheduler?{platformOwned:true}:{workflowOwnedDispatch:true});
-    const repairPhase=await runParisRepairPhaseJob({
+   const runTick=async()=>tickParisCodeRepairs(platformScheduler?{platformOwned:true}:{workflowOwnedDispatch:true});
+   const result=token?await withWorkflowGitHubToken(token,runTick):await runTick();
+   // The monitor token has Contents: read. It authenticates the claim only;
+   // preparation creates branches and must resolve PARIS's own App token.
+   // Keep this first worker call outside the temporary credential scope,
+   // just like the continuation drive below.
+   const repairPhase=await runParisRepairPhaseJob({
      workerId:`tick:${Date.now()}`,
      now:Date.now(),
      leaseMs:REPAIR_PHASE_LEASE_MS,
-    });
-    return {result,repairPhase};
-   };
-   const {result,repairPhase}=token?await withWorkflowGitHubToken(token,runTick):await runTick();
+   });
    // In-process execution (owner order, Dec 26, 2026): PARIS is the
    // worker. When the tick claimed a priority repair into a platform
    // in-process run — or one is still active from an earlier tick —

@@ -21,6 +21,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `Request Information — ${program.title} | ${PLATFORM_DEFAULTS.orgName}`,
     description: `Get answers about the ${program.title} program — funding options, schedule, credentials, and enrollment.`,
+    // Self-referential: this page used to inherit the /programs layout
+    // canonical and surrender its own indexing to the catalog page.
+    alternates: {
+      canonical: `${PLATFORM_DEFAULTS.siteUrl}/programs/${programSlug}/request-info`,
+    },
   };
 }
 

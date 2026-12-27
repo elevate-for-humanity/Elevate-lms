@@ -78,9 +78,13 @@ export const PROGRAM_PRICING: Record<string, ProgramPricing> = {
   // Owner ruling, Dec 24, 2026: CNA = $2,200 — the one set price. Every
   // other CNA figure (the older full-price, TPP-overview, and "regular"
   // price figures) is
-  // superseded. Self-pay structure per lib/billing/tuition-config.ts:
-  // $600 deposit + $100/week x 16. Workforce-funded students are never
-  // asked for a deposit (standing rule).
+  // superseded. Declared self-pay structure in this table: $600 deposit
+  // + $100/week. (An earlier version of this comment cited
+  // lib/billing/tuition-config.ts as the structure source; that module's
+  // dead plan tables were removed in the Dec 27, 2026 contract audit.
+  // The installment cadence a CNA enrollment actually bills on is
+  // governed by lib/programs/installment-terms.ts.) Workforce-funded
+  // students are never asked for a deposit (standing rule).
   'cna-certification': {
     slug: 'cna-certification',
     name: 'CNA (Certified Nursing Assistant)',

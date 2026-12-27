@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { PUBLIC_ROUTE_REGISTRY, PUBLIC_SITE_ORIGIN } from '@/lib/navigation/public-route-registry';
 import { isSupersonicHost, SUPERSONIC_SITEMAP } from '@/lib/tax-software/supersonic-discovery';
 import { hostPageAliasPath, tenantSlugFromAppHost } from '@/lib/tenant/middleware-tenant-routing';
+import { loadPublishedSiteBySubdomain as loadServableSiteBySubdomain } from '@/lib/tenant/load-published-site';
 import { getApprovedShops } from '@/lib/programs/host-shops';
 import { STATIC_PROGRAM_MAP } from '@/data/programs';
 import { loadPublishedProgramSlugs, NON_INDEXABLE_PROGRAM_PATHS } from '@/lib/programs/published-program-slugs';
@@ -186,7 +187,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (tenantSlug && !hostPageAliasPath(tenantSlug)) {
     try {
       const site = await loadPublishedSiteBySubdomain(tenantSlug);
-      if (site) return tenantSiteSitemap(`https://${requestHost}`, site);
+      // List only what the tenant renderer itself would serve: a site
+      // with no published snapshot or no active Website Builder
+      // entitlement renders as a noindexed "Site not found" page, and
+      // advertising it here is what fed Search Console's "Excluded by
+      // 'noindex' tag" report (Dec 24, 2026).
+      if (site && (await loadServableSiteBySubdomain(tenantSlug))) {
+        return tenantSiteSitemap(`https://${requestHost}`, site);
+      }
     } catch (err) {
       console.error('[sitemap] tenant subdomain resolution failed:', err);
     }
@@ -213,7 +221,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (isCustomTenantHost(requestHost)) {
     try {
       const site = await loadPublishedSiteByDomain(requestHost);
-      if (site) return tenantSiteSitemap(`https://${requestHost}`, site);
+      if (site?.subdomain && (await loadServableSiteBySubdomain(site.subdomain))) {
+        return tenantSiteSitemap(`https://${requestHost}`, site);
+      }
     } catch (err) {
       console.error('[sitemap] tenant domain resolution failed:', err);
     }
@@ -366,44 +376,51 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const published = (sites ?? []).filter(
       (site: any) => typeof site.subdomain === 'string' && site.subdomain.trim().length > 0,
     );
-    tenantSiteRoutes = published.map((site: any) => ({
-      url: `${PUBLIC_SITE_ORIGIN}/sites/${site.subdomain}`,
-      lastModified: new Date(site.updated_at || Date.now()),
-      changeFrequency: 'weekly' as const,
-      priority: 0.75,
-    }));
-    const siteIds = published.map((site: any) => site.id);
-    if (siteIds.length > 0) {
-      // Every published page of every tenant site at its platform
-      // /sites/<subdomain> path, so search engines can discover the full
-      // site from the canonical sitemap — not just its homepage.
-      const { data: publications } = await db
-        .from('website_publications')
-        .select('website_id, site_config, published_at')
-        .in('website_id', siteIds)
-        .order('published_at', { ascending: false });
-      const latestConfigBySite = new Map<string, any>();
-      for (const pub of publications ?? []) {
-        if (!latestConfigBySite.has(pub.website_id)) latestConfigBySite.set(pub.website_id, pub.site_config);
+    // A sitemap entry is a promise that the URL serves. The tenant
+    // renderer refuses a site with no published snapshot or no active
+    // Website Builder entitlement (lib/tenant/load-published-site) and
+    // renders a noindexed "Site not found" page instead — but this
+    // section used to list every is_published row on that flag alone,
+    // which is how dead verification/demo sites fed Search Console's
+    // "Excluded by 'noindex' tag" report (40 pages, Dec 24, 2026).
+    // Resolve each candidate through the renderer's own loader and
+    // list only the sites it would serve, at the snapshot's live
+    // subdomain, with the snapshot's own published pages.
+    const emitted = new Set<string>();
+    for (const site of published) {
+      let loaded: Awaited<ReturnType<typeof loadServableSiteBySubdomain>> = null;
+      try {
+        loaded = await loadServableSiteBySubdomain(site.subdomain);
+      } catch (err) {
+        console.error('[sitemap] tenant servability check failed:', err);
       }
-      const emitted = new Set(tenantSiteRoutes.map((route) => route.url));
-      for (const site of published) {
-        const config = latestConfigBySite.get(site.id);
-        const pages = Array.isArray(config?.pages) ? config.pages : [];
-        for (const page of pages) {
-          const slug = typeof page?.slug === 'string' ? page.slug.trim() : '';
-          if (!slug || slug === '/' || !slug.startsWith('/')) continue;
-          if (page?.seo?.noindex === true) continue;
-          const url = `${PUBLIC_SITE_ORIGIN}/sites/${site.subdomain}${slug}`;
-          if (emitted.has(url)) continue;
-          emitted.add(url);
-          tenantSiteRoutes.push({
-            url,
-            lastModified: new Date(site.updated_at || Date.now()),
-            changeFrequency: 'weekly' as const,
-            priority: 0.7,
-          });
-        }
+      if (!loaded) continue;
+      const lastModified = new Date(site.updated_at || Date.now());
+      const base = `${PUBLIC_SITE_ORIGIN}/sites/${loaded.subdomain}`;
+      if (!emitted.has(base)) {
+        emitted.add(base);
+        tenantSiteRoutes.push({
+          url: base,
+          lastModified,
+          changeFrequency: 'weekly' as const,
+          priority: 0.75,
+        });
+      }
+      const pages = Array.isArray(loaded.config?.pages) ? loaded.config.pages : [];
+      for (const page of pages) {
+        const raw = typeof page?.slug === 'string' ? page.slug.trim() : '';
+        if (!raw || raw === '/') continue;
+        if (page?.seo?.noindex === true) continue;
+        const slug = raw.startsWith('/') ? raw : `/${raw}`;
+        const url = `${base}${slug}`;
+        if (emitted.has(url)) continue;
+        emitted.add(url);
+        tenantSiteRoutes.push({
+          url,
+          lastModified,
+          changeFrequency: 'weekly' as const,
+          priority: 0.7,
+        });
       }
     }
   } catch (err) {

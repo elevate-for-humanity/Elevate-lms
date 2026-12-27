@@ -1,5 +1,10 @@
 import { INVICTA_CUSTOMER_RUN_FILTER } from '@/lib/invicta/customer-run-scope';
-import { decideInvictaPermission, getInvictaPermission } from '@/lib/invicta/permissions';
+import {
+  decideInvictaBrowserTier,
+  decideInvictaPermission,
+  getInvictaPermission,
+  getInvictaPermissions,
+} from '@/lib/invicta/permissions';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -118,7 +123,7 @@ export async function GET() {
   const kinds = new Map<string, InvictaJobKind>();
   const selections = new Map<
     string,
-    { model: string | null; intensity: string | null; environment: string | null }
+    { model: string | null; intensity: string | null; environment: string | null; tier: string | null }
   >();
   if (runRows.length > 0) {
     const runIds = runRows.map((run) => run.id);
@@ -152,6 +157,7 @@ export async function GET() {
         model: typeof payload.model === 'string' ? payload.model : null,
         intensity: typeof payload.intensity === 'string' ? payload.intensity : null,
         environment: typeof payload.environment === 'string' ? payload.environment : null,
+        tier: typeof payload.tier === 'string' ? payload.tier : null,
       });
     }
   }
@@ -182,6 +188,7 @@ export async function GET() {
       ...runFields,
       waiting,
       kind: kinds.get(run.id) ?? 'studio',
+      tier: selections.get(run.id)?.tier ?? null,
       model: selections.get(run.id)?.model ?? null,
       intensity: selections.get(run.id)?.intensity ?? null,
       environment: selections.get(run.id)?.environment ?? null,
@@ -213,7 +220,7 @@ export async function GET() {
 
 /**
  * POST /api/apps/invicta/jobs
- * { goal, kind?, targetContext?, model?, intensity?, environment? }
+ * { goal, kind?, targetContext?, tier?, vaultItemId?, model?, intensity?, environment? }
  *
  * kind is 'studio' (build / repair, studio_job operation) or 'browser'
  * (browser-automation task, browser_job operation — a first-class,
@@ -221,6 +228,16 @@ export async function GET() {
  * targetContext naming the site/account the task runs against). Both
  * kinds are included in the free trial through the same credit ledger
  * and neither is free beyond it.
+ *
+ * Browser jobs carry a tier: 'browse' (look only — the original
+ * behavior) or 'work' (the transacting tier: sign in with the
+ * customer's vault login, fill in and submit forms). tier 'work'
+ * may name vaultItemId — one of the customer's own vault logins the
+ * job may sign in with. The tier gate above (jobs.browser, plus
+ * jobs.browser.transact and vault.use for the work tier) decides
+ * before admission; a purchase or payment step is never part of
+ * admission at all — the executor parks for the customer's own
+ * confirmation of that step.
  *
  * model / intensity / environment are the customer's selection from
  * the Invicta catalogs (lib/invicta/model-catalog.ts,
@@ -313,6 +330,29 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Browser tier (Dec 27, 2026): 'browse' is the original look-only
+  // tier; 'work' is the transacting tier — sign in with the
+  // customer's vault login, fill in and submit forms. A vault login
+  // can only be named on a work-tier browser job, and it must be a
+  // well-formed item id (ownership and kind are proven again in the
+  // admission SQL — this door never trusts the id on its own).
+  const rawTier = body?.tier;
+  if (rawTier !== undefined && rawTier !== 'browse' && rawTier !== 'work') {
+    return NextResponse.json({ error: 'Browser tier must be "browse" or "work".' }, { status: 400 });
+  }
+  const browserTier: 'browse' | 'work' = kind === 'browser' && rawTier === 'work' ? 'work' : 'browse';
+  const rawVaultItemId =
+    typeof body?.vaultItemId === 'string' && body.vaultItemId.trim() ? body.vaultItemId.trim() : null;
+  if (rawVaultItemId && !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(rawVaultItemId)) {
+    return NextResponse.json({ error: 'That vault login id is not well-formed.' }, { status: 400 });
+  }
+  if (rawVaultItemId && (kind !== 'browser' || browserTier !== 'work')) {
+    return NextResponse.json(
+      { error: 'A vault login can only be named on a do-work browser job.' },
+      { status: 400 },
+    );
+  }
+
   const db = await requireAdminClient();
 
   // Per-action permission (Dec 27, 2026): the customer's own mode for
@@ -321,30 +361,60 @@ export async function POST(request: NextRequest) {
   // ask without the customer's confirmation answers 409 so the
   // surface can ask and resubmit with confirmed: true. The catalog
   // defaults (jobs allow) preserve the pre-permissions behavior.
-  const permissionAction = kind === 'browser' ? 'jobs.browser' : 'jobs.studio';
-  const permissionMode = await getInvictaPermission(db, user.id, permissionAction);
-  const permission = decideInvictaPermission(permissionMode, {
-    interactive: true,
-    confirmed: body?.confirmed === true,
-  });
-  if (!permission.allowed) {
-    if (permission.confirmationRequired) {
+  if (kind === 'browser') {
+    // The browser-tier gate composes the customer's modes:
+    // jobs.browser governs every browser job; the work tier also
+    // answers to jobs.browser.transact (default Ask), and a named
+    // vault login to vault.use (default Ask). The 409 prompt names
+    // what the job will do before it runs.
+    const modes = await getInvictaPermissions(db, user.id);
+    const gate = decideInvictaBrowserTier({
+      tier: browserTier,
+      browserMode: modes['jobs.browser'] ?? 'allow',
+      transactMode: modes['jobs.browser.transact'] ?? 'ask',
+      vaultMode: modes['vault.use'] ?? 'ask',
+      hasVaultItem: Boolean(rawVaultItemId),
+      interactive: true,
+      confirmed: body?.confirmed === true,
+    });
+    if (!gate.allowed) {
+      if (gate.confirmationRequired) {
+        return NextResponse.json(
+          {
+            error: 'PERMISSION_CONFIRMATION_REQUIRED',
+            message: gate.prompt,
+            action: gate.blockedBy ?? (browserTier === 'work' ? 'jobs.browser.transact' : 'jobs.browser'),
+          },
+          { status: 409 },
+        );
+      }
+      return NextResponse.json({ error: gate.prompt }, { status: 403 });
+    }
+  } else {
+    const permissionMode = await getInvictaPermission(db, user.id, 'jobs.studio');
+    const permission = decideInvictaPermission(permissionMode, {
+      interactive: true,
+      confirmed: body?.confirmed === true,
+    });
+    if (!permission.allowed) {
+      if (permission.confirmationRequired) {
+        return NextResponse.json(
+          {
+            error: 'PERMISSION_CONFIRMATION_REQUIRED',
+            message: 'Your permissions ask you to confirm this kind of job first. Confirm to run it.',
+            action: 'jobs.studio',
+          },
+          { status: 409 },
+        );
+      }
       return NextResponse.json(
         {
-          error: 'PERMISSION_CONFIRMATION_REQUIRED',
-          message: 'Your permissions ask you to confirm this kind of job first. Confirm to run it.',
-          action: permissionAction,
+          error:
+            'Your permissions block this kind of job. Change it in Settings, under Permissions, if you want Invicta to run it.',
         },
-        { status: 409 },
+        { status: 403 },
       );
     }
-    return NextResponse.json(
-      {
-        error:
-          'Your permissions block this kind of job. Change it in Settings, under Permissions, if you want Invicta to run it.',
-      },
-      { status: 403 },
-    );
   }
 
   // If the workspace became ready since a job was parked, pick the
@@ -355,6 +425,8 @@ export async function POST(request: NextRequest) {
     goal,
     kind,
     targetContext,
+    browserTier,
+    browserVaultItemId: rawVaultItemId,
     model: requestedModel,
     intensity: requestedIntensity,
     environment: requestedEnvironment,
@@ -397,6 +469,7 @@ export async function POST(request: NextRequest) {
     {
       runId: result.runId,
       kind: result.kind,
+      tier: result.tier ?? null,
       model: result.model,
       intensity: result.intensity,
       environment: result.environment,

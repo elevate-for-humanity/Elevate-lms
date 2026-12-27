@@ -21,6 +21,12 @@ import {
  * model/intensity label that opens a bottom sheet (cost shown before
  * sending), and a circular send. Plain chat is free; job directives
  * are metered — the placeholder says so, once.
+ *
+ * Plain chat streams (gap build-out, Dec 27, 2026): replies arrive
+ * as SSE deltas in a provisional message and the thread reloads from
+ * the server record when the stream closes; the composer attaches
+ * files/images in plain mode (uploaded, described/extracted and
+ * moderated by the attachments route before the send).
  */
 
 type ChatMessage = {
@@ -37,6 +43,9 @@ type ChatMessage = {
     model?: string;
     tier?: string;
     searchUsed?: boolean;
+    /** Files/images the customer attached to this message (recorded
+     * by the chat route from the attachments route's ids). */
+    attachments?: Array<{ id: string; name: string; kind: string; mimeType: string }>;
   } | null;
   created_at: string;
 };
@@ -127,6 +136,12 @@ export function InvictaChat({
   const [dictating, setDictating] = useState(false);
   const [tappedIds, setTappedIds] = useState<Set<string>>(new Set());
   const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
+  const [pendingAttachments, setPendingAttachments] = useState<
+    Array<{ id: string; name: string; kind: string }>
+  >([]);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [sendError, setSendError] = useState<JobError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -186,7 +201,9 @@ export function InvictaChat({
     void loadChat();
     void loadOptions();
     pollRef.current = setInterval(() => {
-      void loadChat();
+      // While a send is streaming, the poll must not clobber the
+      // provisional reply being written into the thread.
+      if (!sendingRef.current) void loadChat();
     }, POLL_INTERVAL_MS);
     return () => {
       if (pollRef.current) clearInterval(pollRef.current);
@@ -291,14 +308,141 @@ export function InvictaChat({
     typeof window !== 'undefined' &&
     ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window);
 
+  async function uploadAttachment(file: File) {
+    setUploading(true);
+    setSendError(null);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const res = await fetch('/api/apps/invicta/chat/attachments', { method: 'POST', body: form });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.attachment?.id) {
+        setSendError({
+          error: typeof data?.error === 'string' ? data.error : 'That file could not be attached.',
+        });
+        return;
+      }
+      setPendingAttachments((current) => [
+        ...current,
+        {
+          id: data.attachment.id as string,
+          name: data.attachment.name as string,
+          kind: data.attachment.kind as string,
+        },
+      ]);
+    } catch {
+      setSendError({ error: 'That file could not be attached. Check your connection and try again.' });
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function removeAttachment(id: string) {
+    setPendingAttachments((current) => current.filter((entry) => entry.id !== id));
+    await fetch(`/api/apps/invicta/chat/attachments?id=${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }).catch(() => undefined);
+  }
+
+  /**
+   * Plain chat, streamed (gap build-out): the reply arrives as SSE
+   * deltas written into a provisional studio message; when the
+   * stream closes, the thread reloads from the server record — the
+   * record, not the stream, is the source of truth.
+   */
+  async function sendPlainMessageStreaming(trimmed: string) {
+    const provisionalId = `pending-${crypto.randomUUID()}`;
+    const attachmentIds = pendingAttachments.map((entry) => entry.id);
+    setMessages((current) => [
+      ...current,
+      {
+        id: provisionalId,
+        role: 'studio',
+        body: '',
+        run_id: null,
+        meta: null,
+        created_at: new Date().toISOString(),
+      },
+    ]);
+    try {
+      const res = await fetch('/api/apps/invicta/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
+        body: JSON.stringify({
+          body: trimmed,
+          direct: false,
+          model: modelId,
+          stream: true,
+          ...(attachmentIds.length ? { attachmentIds } : {}),
+        }),
+      });
+      if (!res.ok || !res.body) {
+        const data = await res.json().catch(() => ({}));
+        setMessages((current) => current.filter((entry) => entry.id !== provisionalId));
+        setSendError({
+          error: typeof data?.error === 'string' ? data.error : 'Your message could not be sent.',
+        });
+        return;
+      }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let streamError: string | null = null;
+      const handleEvent = (raw: string) => {
+        if (!raw.startsWith('data: ')) return;
+        let event: { type?: string; text?: string; error?: string } | null = null;
+        try {
+          event = JSON.parse(raw.slice(6)) as typeof event;
+        } catch {
+          return;
+        }
+        if (event?.type === 'delta' && typeof event.text === 'string') {
+          const delta = event.text;
+          setMessages((current) =>
+            current.map((entry) =>
+              entry.id === provisionalId ? { ...entry, body: entry.body + delta } : entry,
+            ),
+          );
+        } else if (event?.type === 'error') {
+          streamError = typeof event.error === 'string' ? event.error : 'The reply could not be completed.';
+        }
+      };
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let boundary = buffer.indexOf('\n\n');
+        while (boundary >= 0) {
+          handleEvent(buffer.slice(0, boundary));
+          buffer = buffer.slice(boundary + 2);
+          boundary = buffer.indexOf('\n\n');
+        }
+      }
+      if (buffer.trim()) handleEvent(buffer);
+      if (streamError) setSendError({ error: streamError });
+      setBody('');
+      setPendingAttachments([]);
+      await loadChat();
+      void loadOptions();
+    } catch {
+      setMessages((current) => current.filter((entry) => entry.id !== provisionalId));
+      setSendError({ error: 'Your message could not be sent. Check your connection and try again.' });
+    }
+  }
+
   async function sendMessage(event: React.FormEvent) {
     event.preventDefault();
     const trimmed = body.trim();
     if (!trimmed || sending) return;
     setSending(true);
+    sendingRef.current = true;
     setSendError(null);
     setNotice(null);
     try {
+      if (!direct) {
+        await sendPlainMessageStreaming(trimmed);
+        return;
+      }
       const res = await fetch('/api/apps/invicta/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
@@ -353,6 +497,7 @@ export function InvictaChat({
       setSendError({ error: 'Your message could not be sent. Check your connection and try again.' });
     } finally {
       setSending(false);
+      sendingRef.current = false;
     }
   }
 
@@ -407,8 +552,22 @@ export function InvictaChat({
                   }`}
                   aria-label={showTime ? 'Hide time' : 'Show time'}
                 >
-                  <span className="whitespace-pre-wrap">{message.body}</span>
+                  <span className="whitespace-pre-wrap">
+                    {message.body || (message.id.startsWith('pending-') ? 'Writing…' : '')}
+                  </span>
                 </button>
+                {message.meta?.attachments && message.meta.attachments.length > 0 && (
+                  <div className={`mt-1 flex flex-wrap gap-1.5 ${isCustomer ? 'justify-end' : ''}`}>
+                    {message.meta.attachments.map((attachment) => (
+                      <span
+                        key={attachment.id}
+                        className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-700"
+                      >
+                        {attachment.kind === 'image' ? 'Image' : 'File'} · {attachment.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 {showTime && <p className="mt-0.5 text-xs text-neutral-400">{formatDate(message.created_at)}</p>}
                 {!isCustomer && servedByLabel(message) && (
                   <p className="mt-0.5 text-xs text-neutral-400">{servedByLabel(message)}</p>
@@ -474,6 +633,33 @@ export function InvictaChat({
           className="w-full resize-none rounded-2xl px-3 py-1.5 text-base text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
         />
 
+        {pendingAttachments.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 px-2 pb-1 pt-1">
+            {pendingAttachments.map((entry) => (
+              <span
+                key={entry.id}
+                className="flex items-center gap-1.5 rounded-full bg-neutral-100 py-1 pl-2.5 pr-1.5 text-xs font-medium text-neutral-700"
+              >
+                {entry.kind === 'image' ? 'Image' : 'File'} · {entry.name}
+                <button
+                  type="button"
+                  onClick={() => void removeAttachment(entry.id)}
+                  aria-label={`Remove ${entry.name}`}
+                  className="flex h-4 w-4 items-center justify-center rounded-full text-neutral-500 transition hover:bg-neutral-200 hover:text-neutral-900"
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+            {direct && (
+              <span className="text-xs text-neutral-500">
+                Attachments send with plain chat — turn the job tools off to send them with this message.
+              </span>
+            )}
+          </div>
+        )}
+        {uploading && <p className="px-3 pb-1 text-xs text-neutral-500">Attaching…</p>}
+
         <div className="flex items-center gap-1.5 px-1 pb-0.5">
           <button
             type="button"
@@ -485,6 +671,30 @@ export function InvictaChat({
           >
             +
           </button>
+          {!direct && (
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              aria-label="Attach a file or image"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-neutral-600 transition hover:bg-neutral-100 disabled:opacity-40"
+            >
+              <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden>
+                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+              </svg>
+            </button>
+          )}
+          <input
+            ref={fileInputRef}
+            type="file"
+            className="hidden"
+            accept="image/png,image/jpeg,image/webp,image/gif,.txt,.md,.csv,.json,.log,text/plain,text/markdown,text/csv,application/json"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file) void uploadAttachment(file);
+            }}
+          />
           <button
             type="button"
             onClick={() => setModelOpen(true)}

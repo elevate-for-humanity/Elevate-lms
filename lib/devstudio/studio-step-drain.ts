@@ -414,9 +414,12 @@ export async function drainStudioSteps(
   // (lane 0), then checkpoint candidates (lane 1), oldest first in
   // each lane, so an admitted customer check is never starved by
   // older stranded platform graphs.
-  const kinds = process.env.INVICTA_CUSTOMER_CANDIDATE_ENABLED === 'true'
-    ? ['workspace_inspection', 'candidate_patch', 'general_job', 'browser_job']
-    : ['workspace_inspection', 'general_job', 'browser_job'];
+  // Every customer lane drains unconditionally (Dec 27, 2026): the
+  // candidate-lane safety switch was removed on the owner's order, so
+  // candidate_patch is always among the drained kinds; each lane's own
+  // admission and execution checks (entitlement, credits, workspace
+  // ownership) remain the gates.
+  const kinds = ['workspace_inspection', 'candidate_patch', 'general_job', 'browser_job'];
   const { data: queued, error } = await db.rpc('select_studio_drain_runs_v1', {
     p_kinds: kinds,
     p_candidate_limit: 50,

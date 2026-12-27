@@ -12,7 +12,7 @@
  *   // The audit trigger now knows who did this.
  *
  * For background jobs / webhooks without a user session:
- *   await setAuditContext(db, { systemActor: 'stripe_webhook', requestId: event.id });
+ *   await setAuditContext(db, { systemActor: 'paypal_webhook', requestId: event.id });
  */
 import { logger } from '@/lib/logger';
 

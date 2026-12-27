@@ -31,6 +31,7 @@ const SECTION_TYPES: TenantSiteSectionType[] = [
   'assessment',
   'journal',
   'events',
+  'invicta_demo',
 ];
 
 function id(prefix: string) {

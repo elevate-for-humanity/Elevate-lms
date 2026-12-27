@@ -27,6 +27,32 @@ function configuredContextTokens(): number {
   return Math.max(2048, configured);
 }
 
+/**
+ * The context capacity of ONE owned serving tier, read from that tier's
+ * own stamp — never a hardcoded raise, and never one tier's number
+ * applied to the other (universal chat, Dec 27, 2026):
+ * - CPU: ELEVATE_LLM_CONTEXT_TOKENS, the app-side budget the activation
+ *   script stamps to match the CPU worker's physical slots
+ *   (--ctx-size 16384 --parallel 2 = 8,192 per slot; default 8,192).
+ * - GPU: ELEVATE_LLM_GPU_CONTEXT_TOKENS, the stamp the GPU deployment
+ *   sets to its vLLM worker's --max-model-len (the worker image's own
+ *   default is also 8,192, so an unstamped GPU deployment budgets
+ *   8,192 — the stamp and the worker flag are one contract, set
+ *   together by the GPU tier's deployment, exactly as the CPU pair).
+ * Raising a stamp without raising the worker it names would desync
+ * the budget from the physical slots and create silent truncation;
+ * elevateCompletionBudget below throws the named too-large error
+ * instead of truncating, on either tier.
+ */
+export function ownedContextTokensForTier(tier: 'gpu' | 'cpu'): number {
+  if (tier === 'gpu') {
+    const configured = Number.parseInt(process.env.ELEVATE_LLM_GPU_CONTEXT_TOKENS ?? '', 10);
+    if (!Number.isFinite(configured)) return DEFAULT_CONTEXT_TOKENS;
+    return Math.max(2048, configured);
+  }
+  return configuredContextTokens();
+}
+
 // Owned-CPU time fit. The CPU worker's calibrated planning rates — the same
 // constants and env overrides lib/devstudio/repair-inference-time-budget.mjs
 // budgets PARIS repair turns against (measured on the owned CPU worker;
@@ -86,10 +112,17 @@ export function elevateCompletionBudget(options: ChatCompletionOptions): number 
   );
   const estimatedPromptTokens =
     Math.ceil(promptCharacters / 3) + options.messages.length * 12;
-  const available = configuredContextTokens() - estimatedPromptTokens - COMPLETION_SAFETY_TOKENS;
+  // The budget follows the tier that will actually serve the call:
+  // resolve the caller's tier preference through the same connection
+  // resolver the dispatch uses, then read THAT tier's capacity stamp.
+  const servingTier = resolveOwnedModelConnection(process.env, {
+    tier: options.inferenceTier,
+  }).tier;
+  const contextTokens = ownedContextTokensForTier(servingTier);
+  const available = contextTokens - estimatedPromptTokens - COMPLETION_SAFETY_TOKENS;
   if (available < 256) {
     throw new Error(
-      `Elevate LLM prompt is too large for the configured ${configuredContextTokens()}-token context window`,
+      `Elevate LLM prompt is too large for the configured ${contextTokens}-token context window`,
     );
   }
 

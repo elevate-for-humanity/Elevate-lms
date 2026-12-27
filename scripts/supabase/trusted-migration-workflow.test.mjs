@@ -12,13 +12,16 @@ assert.ok(preflight && production,'Both trusted-source and credential-bearing jo
 const source=preflight.split("node <<'NODE'\n")[1]?.split('\n          NODE')[0]?.replace(/^          /gm,'');
 assert.ok(source,'The trusted-source preflight must remain inline');
 const sha='a'.repeat(40);
-async function check({patch={},main=sha,status=200}={}){
+async function check({patch={},main=sha,status=200,compareStatus='ahead',compareHttp=200}={}){
  const writes=[],calls=[],errors=[];
  const process={env:{GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:sha,EXPECTED_MIGRATION_SHA:sha,GH_TOKEN:'scoped-test-token',GITHUB_OUTPUT:'test-output',...patch},exitCode:0};
  await runInNewContext(source,{
   process,AbortSignal,console:{error:message=>errors.push(message)},
   require:name=>{assert.equal(name,'node:fs');return {appendFileSync:(file,value)=>writes.push([file,value])};},
-  fetch:async(url,options)=>{calls.push(url);assert.equal(url,'https://api.github.com/repos/elevate-for-humanity/Elevate-lms/git/ref/heads/main');assert.equal(options.headers.Authorization,'Bearer scoped-test-token');assert.equal(options.redirect,'error');return {ok:status===200,status,json:async()=>({object:{sha:main}})};},
+  fetch:async(url,options)=>{calls.push(url);assert.equal(options.headers.Authorization,'Bearer scoped-test-token');assert.equal(options.redirect,'error');
+   if(url==='https://api.github.com/repos/elevate-for-humanity/Elevate-lms/git/ref/heads/main')return {ok:status===200,status,json:async()=>({object:{sha:main}})};
+   if(url==='https://api.github.com/repos/elevate-for-humanity/Elevate-lms/compare/'+sha+'...'+main)return {ok:compareHttp===200,status:compareHttp,json:async()=>({status:compareStatus})};
+   throw new Error('unexpected fetch: '+url);},
  });
  return {writes,calls,errors,exitCode:process.exitCode};
 }
@@ -33,9 +36,13 @@ test('production credentials and executable source are unreachable until trusted
  assert.match(checkout,/ref: \$\{\{ needs\.verify-trusted-source\.outputs\.sha \}\}/);
  assert.match(checkout,/persist-credentials: false/);
 });
-test('the actual inline preflight accepts only exact dispatch SHA still serving as current main',async()=>{
+test('the actual inline preflight accepts the exact dispatch SHA when it is current main',async()=>{
  const result=await check();
  assert.equal(result.exitCode,0);assert.deepEqual(result.writes,[['test-output','sha='+sha+'\n']]);
+});
+test('release window: main advancing past the pinned dispatch SHA still admits it when the SHA is an ancestor of main',async()=>{
+ const result=await check({main:'c'.repeat(40),compareStatus:'ahead'});
+ assert.equal(result.exitCode,0);assert.deepEqual(result.writes,[['test-output','sha='+sha+'\n']]);assert.equal(result.calls.length,2);
 });
 test('an arbitrary checkout SHA, PR/fork dispatch or missing authority fails before any network or source output',async()=>{
  for(const patch of [{EXPECTED_MIGRATION_SHA:'b'.repeat(40)},{EXPECTED_MIGRATION_SHA:'main'},{GITHUB_REF:'refs/heads/attacker'},{GITHUB_REPOSITORY:'attacker/fork'},{GITHUB_EVENT_NAME:'pull_request'},{GH_TOKEN:''}]){
@@ -43,8 +50,16 @@ test('an arbitrary checkout SHA, PR/fork dispatch or missing authority fails bef
   assert.equal(result.exitCode,1);assert.equal(result.calls.length,0);assert.equal(result.writes.length,0);
  }
 });
-test('main movement and denied policy read never admit the database credential job',async()=>{
- for(const options of [{main:'b'.repeat(40)},{status:403},{status:404}]){
+test('a pinned SHA that is not an ancestor of main, and denied policy reads, never admit the database credential job',async()=>{
+ // Live main replaced by an unrelated history: the compare verdict is not
+ // ahead/identical, so the window does not apply and admission fails closed
+ // after both reads.
+ const diverged=await check({main:'b'.repeat(40),compareStatus:'diverged'});
+ assert.equal(diverged.exitCode,1);assert.equal(diverged.calls.length,2);assert.equal(diverged.writes.length,0);
+ const behind=await check({main:'b'.repeat(40),compareStatus:'behind'});
+ assert.equal(behind.exitCode,1);assert.equal(behind.writes.length,0);
+ // Denied/unavailable policy read: fails on the first read, no compare call.
+ for(const options of [{status:403},{status:404}]){
   const result=await check(options);
   assert.equal(result.exitCode,1);assert.equal(result.calls.length,1);assert.equal(result.writes.length,0);
  }

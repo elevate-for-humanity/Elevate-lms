@@ -1,7 +1,7 @@
 // @vitest-environment node
 import {test} from 'vitest';import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {isInvictaPlayPath,isInvictaPlayRequest,isPlayCommerceOrPaidMutation,buildPlaySignInUrl,isExactPlayPostLoginReturn,INVICTA_PLAY_PATH,playRunActionFromPath,INVICTA_PLAY_PUSH_SUBSCRIPTION_PATH} from '@/lib/invicta/play-distribution';
+import {isInvictaPlayPath,isInvictaPlayRequest,isPlayCommerceOrPaidMutation,buildPlaySignInUrl,isExactPlayPostLoginReturn,INVICTA_PLAY_PATH,playRunActionFromPath,INVICTA_PLAY_PUSH_SUBSCRIPTION_PATH,INVICTA_PLAY_BILLING_PATH,isPlayBillingPath} from '@/lib/invicta/play-distribution';
 test('dedicated Play paths and no false scope prefix',()=>{assert.ok(isInvictaPlayPath('/apps/invicta/play'));assert.ok(isInvictaPlayPath('/apps/invicta/play/delete-account'));assert.ok(!isInvictaPlayPath('/apps/invicta/playground'));assert.ok(!isInvictaPlayPath('/apps/invicta/studio'));});
 test('Play guard seals commerce only: store, checkout, upgrade and trial starts stay blocked for every method',()=>{
   const play=new Headers({referer:'https://www.elevateforhumanity.org/apps/invicta/play/privacy'}),web=new Headers({referer:'https://www.elevateforhumanity.org/apps/invicta/studio'});
@@ -28,3 +28,17 @@ test('Play guard opens product use: chat, jobs, studio and the Play action route
 });
 test('exact login return denies external URL, credentials, query, withdrawal into web store',()=>{const origin='https://www.elevateforhumanity.org',app='https://app.elevateforhumanity.org';assert.equal(new URL(buildPlaySignInUrl(app,origin,'/store/apps/invicta')).searchParams.get('redirect'),origin+INVICTA_PLAY_PATH);for(const path of [INVICTA_PLAY_PATH,INVICTA_PLAY_PATH+'/delete-account'])assert.ok(isExactPlayPostLoginReturn(new URL(origin+path),origin));for(const u of [origin+'/store/apps/invicta',origin+INVICTA_PLAY_PATH+'?redirect=/store',origin+INVICTA_PLAY_PATH+'#pay','https://evil.example'+INVICTA_PLAY_PATH,'https://a:b@www.elevateforhumanity.org'+INVICTA_PLAY_PATH])assert.ok(!isExactPlayPostLoginReturn(new URL(u),origin));});
 test('TWA points to Play manifest and scoped start; Play UI renders no purchase path or steering link',async()=>{const root=new URL('../../',import.meta.url),twa=JSON.parse(await readFile(new URL('apps/marketing/twa-invicta/twa-manifest.json',root),'utf8'));assert.equal(twa.startUrl,INVICTA_PLAY_PATH);assert.equal(twa.packageId,'com.elevateforhumanity.invicta');assert.equal(twa.webManifestUrl,'https://www.elevateforhumanity.org/manifest-invicta-play.json');const files=['PlayConsumptionApp.tsx','PlayAccountActions.tsx','page.tsx','delete-account/page.tsx','privacy/page.tsx'];for(const f of files){const src=await readFile(new URL('apps/marketing/app/apps/invicta/play/'+f,root),'utf8');assert.ok(!/href\s*=\s*["'`]\/?(?:store|checkout|pricing|upgrade)/i.test(src),f);assert.ok(!/fetch\(['"`]\/api\/(?:store|checkout|apps\/invicta\/(?:checkout|start-trial))/.test(src),f);assert.ok(!/InvictaHubApp|InvictaPurchasePanel|StoreCartView/.test(src),f);}const manifest=await readFile(new URL('apps/marketing/app/manifest-invicta-play.json/route.ts',root),'utf8');assert.ok(manifest.includes('start_url:INVICTA_PLAY_PATH,scope:INVICTA_PLAY_PATH'));});
+
+test('Play Billing carve-out: the exact Google register endpoint is open, every other commerce path stays sealed',()=>{
+  // Owner ruling (Dec 27, 2026, 06:12 ET): Play Billing subscriptions
+  // are the one sanctioned in-app purchase path. The carve-out is the
+  // exact endpoint only — subpaths do not inherit it, and the web
+  // storefront seal is unchanged around it.
+  assert.equal(INVICTA_PLAY_BILLING_PATH,'/api/apps/invicta/play/billing');
+  assert.ok(isPlayBillingPath(INVICTA_PLAY_BILLING_PATH));
+  assert.ok(!isPlayBillingPath(INVICTA_PLAY_BILLING_PATH+'/rtdn'));
+  assert.ok(!isPlayBillingPath('/api/apps/invicta/checkout'));
+  for(const method of ['GET','POST'])assert.ok(!isPlayCommerceOrPaidMutation(INVICTA_PLAY_BILLING_PATH,method),method);
+  for(const path of ['/api/apps/invicta/checkout','/api/apps/invicta/start-trial','/store/apps/invicta','/api/store/cart-checkout','/api/checkout/session','/api/apps/upgrade'])
+    assert.ok(isPlayCommerceOrPaidMutation(path,'POST'),path);
+});

@@ -16,6 +16,8 @@ export type DirectInvictaJobResult =
       ok: true;
       runId: string;
       kind: InvictaJobKind;
+      /** Browser jobs only: the admitted tier ('browse' | 'work'). */
+      tier?: string;
       creditCost: number;
       creditReceiptId?: string;
       creditBalance: number | null;
@@ -58,6 +60,11 @@ type DirectInvictaJobInput = {
   environment?: InvictaEnvironmentId | null; spaceId?: string | null; goalId?: string | null;
   access?: InvictaAccess | null; requestId?: string | null;
   candidatePath?: string | null; candidateBaseSha?: string | null;
+  /** Browser jobs only: 'browse' (read-only) or 'work' (transacting
+   * tier), plus the customer's own vault login item the work tier
+   * may sign in with. The jobs door has already decided the tier
+   * permissions before admission is reached. */
+  browserTier?: 'browse' | 'work'; browserVaultItemId?: string | null;
 };
 
 const UUID_PATTERN = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -393,7 +400,8 @@ export async function directInvictaJob(
     }
     const { admitCustomerBrowserJob } = await import('./customer-browser-admission');
     return admitCustomerBrowserJob(db, userId, { requestId: input.requestId, goal: input.goal,
-      model: input.model ?? 'elevate', intensity: input.intensity ?? 'standard' });
+      model: input.model ?? 'elevate', intensity: input.intensity ?? 'standard',
+      tier: input.browserTier ?? 'browse', vaultItemId: input.browserVaultItemId ?? null });
   }
   if (!needsWorkspace) {
     // Unreachable for every current kind (studio routes above or

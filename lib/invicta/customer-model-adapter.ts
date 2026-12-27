@@ -34,7 +34,12 @@ export function createCustomerModelAdapter(
   const route=exactInvictaModelRoute(job.modelId);
   if (!route||profile.provider!==route.provider||profile.model!==route.model||profile.intensity!==job.intensity) return null;
   const client=profile.provider==='elevate'? new ElevateProvider() : profile.provider==='gemini'? new GeminiProvider() : profile.provider==='cloudflare'? new CloudflareProvider() : new OpenAIProvider({maxRetries:0});
-  const tier=profile.provider==='elevate'?resolveOwnedModelConnection().tier:undefined;
+  // Customer studio jobs are waited-on work. 'deep' intensity is the GPU
+  // tier's job: resolve with a GPU preference so `tier` names the tier
+  // that would actually serve — 'gpu' only when the GPU endpoint is
+  // configured and enabled, otherwise the CPU fallback the resolver
+  // reports, which keeps deep honestly unavailable below.
+  const tier=profile.provider==='elevate'?resolveOwnedModelConnection(process.env,profile.intensity==='deep'?{tier:'gpu'}:{}).tier:undefined;
   // Cloudflare availability is its credential pair: the model is the
   // customer's selection, not the platform's configured default, so
   // the provider's own isAvailable (which also requires a configured
@@ -52,11 +57,19 @@ export function createCustomerModelAdapter(
           (profile.provider==='elevate'&&profile.intensity==='deep'&&tier!=='gpu')) throw new Error('INVICTA_SELECTED_MODEL_UNAVAILABLE');
       const dispatch=async()=>{
         try{
-          return await client.chat({
+          const served=await client.chat({
             model:profile.model,strictModelReceipt:true,jsonMode:true,maxTokens:input.maxTokens,
             messages:[{role:'user',content:input.prompt}],temperature:0.1,
             correlationId:input.dispatchId,signal:AbortSignal.timeout(240000),
+            ...(profile.provider==='elevate'&&profile.intensity==='deep'?{inferenceTier:'gpu' as const}:{}),
           });
+          // A deep job is a GPU-tier job: if the provider degraded it to
+          // the CPU tier (its honest fallback for unmetered chat), the
+          // selected route did not serve — fail as unavailable rather
+          // than billing a deep job for a CPU serving.
+          if(profile.provider==='elevate'&&profile.intensity==='deep'&&served.inferenceTier!=='gpu')
+            throw new Error('INVICTA_SELECTED_MODEL_UNAVAILABLE');
+          return served;
         }catch(cause){
           const message=cause instanceof Error?cause.message:'';
           if(/timeout|timed out|aborted|connection reset/i.test(message)) throw new Error('Invicta provider timeout; reconciliation required', { cause });

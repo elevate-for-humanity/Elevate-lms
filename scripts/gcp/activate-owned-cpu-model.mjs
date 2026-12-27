@@ -110,6 +110,59 @@ export async function configureOwnedModelConsumers({base,token,run=google,compon
 }
 
 
+/** Additive GPU-tier stamping (Dec 27, 2026): bind the GPU endpoint into
+ * every owned-model consumer ALONGSIDE its existing connection. The
+ * consumer's ELEVATE_LLM_URL / ELEVATE_LLM_CPU_URL and its
+ * PARIS_INFERENCE_TIER default are deliberately untouched — background
+ * work keeps resolving to the CPU tier, and waited-on callers opt into
+ * the GPU per call (resolveOwnedModelConnection tier preference) once
+ * PARIS_GPU_ENABLED is 'true' with ELEVATE_LLM_GPU_URL configured. A
+ * global tier flip is NOT this function's job: it would reroute every
+ * repair and crew call at a scale-to-zero worker. */
+export async function configureOwnedModelGpuTier({gpuUrl,token,run=google,components=['admin',...OWNED_MODEL_CONSUMERS],region='us-central1'}={}) {
+ const target=ownedModelTarget(gpuUrl);
+ if(!target||target.tier!=='gpu')fail('ENDPOINT_UNVERIFIED');
+ if(typeof token!=='string'||token.length<24)fail('APPLICATION_SECRET_REQUIRED');
+ const results=[];
+ for(const component of components) {
+  const service=`elevate-${component}-migration`;
+  try {
+   const original=loadGoogleConfig(component,run);
+   const next=validateConfig({...original,runtimeEnvironment:{...original.runtimeEnvironment,
+    ELEVATE_LLM_GPU_URL:gpuUrl,ELEVATE_LLM_GPU_SECRET:token,PARIS_GPU_ENABLED:'true'}},component);
+   const payload=JSON.stringify(next);
+   const added=JSON.parse(run(['secrets','versions','add',`elevate-${component}-runtime-config`,'--project',PROJECT,'--data-file=-','--format=json'],payload));
+   const version=added.name?.split('/').at(-1);
+   if(!/^\d+$/.test(version??'')||run(['secrets','versions','access',version,'--secret',`elevate-${component}-runtime-config`,'--project',PROJECT])!==payload)
+    {results.push({component,service,configured:false,code:'CONSUMER_CONFIGURATION_READBACK_FAILED'});continue;}
+   const describe=JSON.parse(run(['run','services','describe',service,'--project',PROJECT,'--region',region,'--format=json']));
+   const identity=describe.spec?.template?.spec?.serviceAccountName;
+   if(!IDENTITY_RE.test(identity??'')){results.push({component,service,configured:false,code:'CONSUMER_IDENTITY_UNVERIFIED'});continue;}
+   ensureOwnedModelSecretReader(run,`serviceAccount:${identity}`);
+   run(['run','services','update',service,'--project',PROJECT,'--region',region,
+    `--update-env-vars=ELEVATE_LLM_GPU_URL=${gpuUrl},PARIS_GPU_ENABLED=true`,
+    `--update-secrets=ELEVATE_LLM_GPU_SECRET=${OWNED_MODEL_TOKEN_SECRET}:latest`,'--quiet']);
+   let invokerGranted=false;
+   try {
+    run(['run','services','add-iam-policy-binding',target.service,'--project',PROJECT,'--region',target.region,`--member=serviceAccount:${identity}`,'--role=roles/run.invoker','--condition=None','--quiet']);
+    invokerGranted=true;
+   } catch(error) { invokerGranted=false; }
+   // The update created a new revision carrying the GPU connection; route
+   // traffic to it so the stamped revision actually serves.
+   let trafficRouted=false;
+   try {
+    run(['run','services','update-traffic',service,'--project',PROJECT,'--region',region,'--to-latest','--quiet']);
+    const routed=JSON.parse(run(['run','services','describe',service,'--project',PROJECT,'--region',region,'--format=json']));
+    trafficRouted=Boolean(routed.status?.traffic?.some(item=>item.latestRevision===true&&item.percent>0));
+   } catch(error) { trafficRouted=false; }
+   results.push({component,service,identity,version,configured:true,invokerGranted,trafficRouted});
+  } catch(error) {
+   results.push({component,service,configured:false,code:error.message?.startsWith('PRIVATE_CPU_ACTIVATION_')?error.message:(error.code||'consumer_configuration_failed')});
+  }
+ }
+ return results;
+}
+
 export async function activatePrivateCpuModel({base,invokerToken,expectedRevision,run=google,request=fetch,accept=acceptOwnedCpuModel,activate=activateTestedRevision,probeAdmin=probeServingAdminModel,githubToken=process.env.GH_TOKEN||process.env.GITHUB_TOKEN||''}={}) {
  const original=loadGoogleConfig('admin',run);
  const token=modelCredential(original);

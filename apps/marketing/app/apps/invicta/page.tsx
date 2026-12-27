@@ -497,7 +497,7 @@ export default async function InvictaPage() {
           </div>
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             <article className="overflow-hidden rounded-3xl border border-slate-200 bg-black shadow-sm">
-              <Image src="/images/invicta/phoenix-mark.png" alt="PARIS — the Invicta phoenix" width={640} height={640} className="aspect-square w-full object-cover" />
+              <Image src="/images/invicta/phoenix-mark.webp" alt="PARIS — the Invicta phoenix" width={640} height={640} sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 288px" className="aspect-square w-full object-cover" />
               <div className="p-5">
                 <h3 className="text-xl font-black text-white">PARIS</h3>
                 <p className="mt-1 text-sm font-bold uppercase tracking-wide text-amber-400">Engineering lead</p>
@@ -505,7 +505,7 @@ export default async function InvictaPage() {
               </div>
             </article>
             <article className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-              <Image src="/images/invicta/crew-ellie.jpg" alt="ELLIE — support" width={640} height={640} className="aspect-square w-full object-cover" />
+              <Image src="/images/invicta/crew-ellie.jpg" alt="ELLIE — support" width={640} height={640} sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 288px" className="aspect-square w-full object-cover" />
               <div className="p-5">
                 <h3 className="text-xl font-black text-slate-950">ELLIE</h3>
                 <p className="mt-1 text-sm font-bold uppercase tracking-wide text-amber-700">Support</p>
@@ -513,7 +513,7 @@ export default async function InvictaPage() {
               </div>
             </article>
             <article className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-              <Image src="/images/invicta/crew-lizzy.jpg" alt="LIZZY — admin and media" width={640} height={640} className="aspect-square w-full object-cover" />
+              <Image src="/images/invicta/crew-lizzy.jpg" alt="LIZZY — admin and media" width={640} height={640} sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 288px" className="aspect-square w-full object-cover" />
               <div className="p-5">
                 <h3 className="text-xl font-black text-slate-950">LIZZY</h3>
                 <p className="mt-1 text-sm font-bold uppercase tracking-wide text-amber-700">Admin &amp; media</p>
@@ -521,7 +521,7 @@ export default async function InvictaPage() {
               </div>
             </article>
             <article className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-              <Image src="/images/invicta/crew-zora.jpg" alt="ZORA — QA and compliance" width={640} height={640} className="aspect-square w-full object-cover" />
+              <Image src="/images/invicta/crew-zora.jpg" alt="ZORA — QA and compliance" width={640} height={640} sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 288px" className="aspect-square w-full object-cover" />
               <div className="p-5">
                 <h3 className="text-xl font-black text-slate-950">ZORA</h3>
                 <p className="mt-1 text-sm font-bold uppercase tracking-wide text-amber-700">QA &amp; compliance</p>

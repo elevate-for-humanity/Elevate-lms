@@ -1,12 +1,13 @@
 #!/bin/bash
-# Elevate LLM worker entrypoint.
+# Elevate LLM GPU worker entrypoint.
 #
-# Starts the vLLM OpenAI-compatible server. The model id is configurable via
-# LLM_MODEL; defaults to a Qwen2.5 7B instruct model that fits comfortably on
-# a 24GB L4 GPU. Bearer auth is enforced by vLLM via --api-key.
+# Starts the vLLM OpenAI-compatible server for the GPU tier. The model is
+# the baked Qwen3-Coder-30B-A3B-Instruct AWQ checkpoint at /models/elevate
+# (see bake_model.py); LLM_MODEL may point elsewhere for diagnostics.
+# Bearer auth is enforced by vLLM via --api-key.
 set -euo pipefail
 
-LLM_MODEL="${LLM_MODEL:-Qwen/Qwen2.5-7B-Instruct}"
+LLM_MODEL="${LLM_MODEL:-/models/elevate}"
 PORT="${PORT:-8080}"
 
 if [[ -z "${LLM_WORKER_SECRET:-}" ]]; then
@@ -24,4 +25,4 @@ exec python3 -m vllm.entrypoints.openai.api_server \
   --max-model-len "${MAX_MODEL_LEN:-8192}" \
   --download-dir "${HF_HOME:-/models/huggingface}" \
   --enable-auto-tool-choice \
-  --tool-call-parser hermes
+  --tool-call-parser qwen3_coder

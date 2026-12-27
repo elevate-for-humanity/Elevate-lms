@@ -81,6 +81,7 @@ type JobSummary = {
   id: string;
   goal: string;
   kind?: 'studio' | 'browser';
+  tier?: string | null;
   model?: string | null;
   intensity?: string | null;
   environment?: string | null;
@@ -112,6 +113,12 @@ type JobsResponse = {
 type JobDetail = {
   run: JobSummary & { result: unknown; failure: unknown };
   kind?: 'studio' | 'browser';
+  browser?: {
+    tier: string;
+    state: string;
+    vaultLoginNamed: boolean;
+    pendingConfirmation: { id: string; summary: string; url: string; requestedAt: string } | null;
+  } | null;
   steps: Array<{
     id: string;
     ordinal: number;
@@ -536,6 +543,76 @@ function DeliveryHunks({ runId }: { runId: string }) {
   );
 }
 
+/**
+ * A work-tier browser job parked at a payment step (Dec 27, 2026).
+ * The executor never finishes a purchase or payment on its own —
+ * it stops at the step and waits here, in the job's own ledger,
+ * for the customer's confirmation of exactly that step. Confirming
+ * records the decision on the run's event ledger through the
+ * confirm-payment route; the job then resumes on its own and
+ * completes only the step named. Self-contained: renders nothing
+ * when no step is waiting.
+ */
+function BrowserPaymentConfirmation({
+  runId,
+  pending,
+}: {
+  runId: string;
+  pending: { id: string; summary: string; url: string; requestedAt: string };
+}) {
+  const [busy, setBusy] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function confirm() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/apps/invicta/jobs/${runId}/confirm-payment`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirmationId: pending.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(typeof data?.error === 'string' ? data.error : 'Your confirmation could not be recorded.');
+      }
+      setConfirmed(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Your confirmation could not be recorded.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="rounded-lg bg-amber-50 px-3 py-3 ring-1 ring-amber-200">
+      <h3 className="text-sm font-semibold text-amber-900">This job is waiting for you — a payment step</h3>
+      <p className="mt-1 text-sm text-amber-900">{pending.summary}</p>
+      <p className="mt-0.5 text-xs text-amber-800">
+        At {pending.url} · Invicta stopped before this step. It never finishes a purchase or payment
+        without your own confirmation of that exact step.
+      </p>
+      {confirmed ? (
+        <p className="mt-2 text-sm font-medium text-emerald-800" role="status">
+          Confirmed — the job is resuming and will complete only this step. Any further payment step
+          stops for you again.
+        </p>
+      ) : (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void confirm()}
+          className="mt-2 rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+        >
+          {busy ? 'Recording…' : 'Confirm this payment step'}
+        </button>
+      )}
+      {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+    </div>
+  );
+}
+
 export function InvictaStudioApp({
   userEmail,
   access,
@@ -567,6 +644,42 @@ export function InvictaStudioApp({
   const workspaceInspection = goal.trim().toLowerCase() === 'verify my workspace (read only)';
   const [jobKind, setJobKind] = useState<'studio' | 'browser'>('studio');
   const [targetContext, setTargetContext] = useState('');
+  // Browser tier: 'browse' looks only; 'work' does the work — sign
+  // in with a vault login, fill in and submit forms. The vault
+  // picker lists the customer's own login items (metadata only —
+  // the secrets themselves never come to this page).
+  const [browserTier, setBrowserTier] = useState<'browse' | 'work'>('browse');
+  const [vaultLogins, setVaultLogins] = useState<
+    Array<{ id: string; label: string; usernameHint: string | null }>
+  >([]);
+  const [vaultItemId, setVaultItemId] = useState('');
+
+  useEffect(() => {
+    if (jobKind !== 'browser' || browserTier !== 'work') return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/apps/invicta/vault', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          items?: Array<{ id: string; label: string; kind: string; usernameHint: string | null }>;
+        };
+        if (!cancelled) {
+          setVaultLogins(
+            (data.items ?? [])
+              .filter((item) => item.kind === 'login')
+              .map((item) => ({ id: item.id, label: item.label, usernameHint: item.usernameHint })),
+          );
+        }
+      } catch {
+        // The picker simply stays empty; the server enforces the
+        // vault rules on submission either way.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [jobKind, browserTier]);
   // Model / intensity / environment selection. Initialized from the
   // customer's saved preferences when the account loads (until then,
   // and until the customer touches the picker, the catalog defaults
@@ -801,7 +914,8 @@ export function InvictaStudioApp({
     try {
       const candidate = candidateEnabled && !workspaceInspection && jobKind==='studio' && !!candidatePath.trim();
       const requestFingerprint=JSON.stringify({goal:trimmed,kind:jobKind,model:modelId,intensity,environment:candidate?'auto':environmentId,
-        candidatePath:candidate?candidatePath.trim():null,candidateBaseSha:candidate?candidateBaseSha.trim():null});
+        candidatePath:candidate?candidatePath.trim():null,candidateBaseSha:candidate?candidateBaseSha.trim():null,
+        tier:jobKind==='browser'?browserTier:null,vaultItemId:jobKind==='browser'&&browserTier==='work'&&vaultItemId?vaultItemId:null});
       if (!inspectionRequest.current || inspectionRequest.current.goal !== requestFingerprint) {
         inspectionRequest.current = { goal: requestFingerprint, id: crypto.randomUUID() };
       }
@@ -812,7 +926,11 @@ export function InvictaStudioApp({
         intensity,
         environment: candidate?'auto':environmentId,
         ...(candidate?{candidatePath:candidatePath.trim(),candidateBaseSha:candidateBaseSha.trim()}:{}),
-        ...(jobKind === 'browser' ? { targetContext: targetContext.trim() } : {}),
+        ...(jobKind === 'browser' ? {
+          targetContext: targetContext.trim(),
+          tier: browserTier,
+          ...(browserTier === 'work' && vaultItemId ? { vaultItemId } : {}),
+        } : {}),
       };
       const sendJob = (confirmed: boolean) => fetch('/api/apps/invicta/jobs', {
         method: 'POST',
@@ -1171,6 +1289,70 @@ export function InvictaStudioApp({
               </p>
             </div>
           )}
+          {jobKind === 'browser' && (
+            <fieldset className="mt-3">
+              <legend className="text-sm font-medium text-neutral-900">What may the browser do?</legend>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                <label className={`flex cursor-pointer flex-col rounded-lg border px-3 py-2 ${browserTier === 'browse' ? 'border-neutral-900 bg-neutral-50' : 'border-neutral-300'}`}>
+                  <span className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
+                    <input
+                      type="radio"
+                      name="invicta-browser-tier"
+                      value="browse"
+                      checked={browserTier === 'browse'}
+                      onChange={() => setBrowserTier('browse')}
+                    />
+                    Look only
+                  </span>
+                  <span className="mt-1 text-xs text-neutral-600">
+                    Reads pages and reports back. Never signs in, submits, or changes anything.
+                  </span>
+                </label>
+                <label className={`flex cursor-pointer flex-col rounded-lg border px-3 py-2 ${browserTier === 'work' ? 'border-neutral-900 bg-neutral-50' : 'border-neutral-300'}`}>
+                  <span className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
+                    <input
+                      type="radio"
+                      name="invicta-browser-tier"
+                      value="work"
+                      checked={browserTier === 'work'}
+                      onChange={() => setBrowserTier('work')}
+                    />
+                    Do the work
+                  </span>
+                  <span className="mt-1 text-xs text-neutral-600">
+                    Signs in with your vault login, fills in forms, and submits them to finish the task.
+                    A purchase or payment step always stops for your own confirmation of that step.
+                  </span>
+                </label>
+              </div>
+              {browserTier === 'work' && (
+                <div className="mt-3">
+                  <label htmlFor="invicta-vault-login" className="text-sm font-medium text-neutral-900">
+                    Sign in with (optional)
+                  </label>
+                  <select
+                    id="invicta-vault-login"
+                    value={vaultItemId}
+                    onChange={(event) => setVaultItemId(event.target.value)}
+                    className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
+                  >
+                    <option value="">No sign-in — work without logging in</option>
+                    {vaultLogins.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.label}
+                        {item.usernameHint ? ` · ${item.usernameHint}` : ''}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-1 text-xs text-neutral-500">
+                    {vaultLogins.length === 0
+                      ? 'You have no logins in your vault yet — add one in Settings, under Vault, and it can be picked here. The login itself never leaves your vault except to sign this job in.'
+                      : 'The login goes straight from your vault to the sign-in page when the job needs it. It is never shown to the planner or written into the job record.'}
+                  </p>
+                </div>
+              )}
+            </fieldset>
+          )}
           <InvictaVoiceControls
             goal={goal}
             onGoalChange={setGoal}
@@ -1300,7 +1482,11 @@ export function InvictaStudioApp({
                         job.kind === 'browser' ? 'bg-indigo-100 text-indigo-900' : 'bg-neutral-200 text-neutral-700'
                       }`}
                     >
-                      {job.kind === 'browser' ? 'Browser task' : 'Studio job'}
+                      {job.kind === 'browser'
+                        ? job.tier === 'work'
+                          ? 'Browser task · does work'
+                          : 'Browser task'
+                        : 'Studio job'}
                     </span>
                     {job.waiting ? 'Waiting for connection' : job.status} · {job.steps.completed}/{job.steps.total} steps · {formatDate(job.created_at)}
                     {(job.model || job.environment) && (
@@ -1325,6 +1511,18 @@ export function InvictaStudioApp({
                           goal={job.goal}
                           onProgress={handleVoiceProgress}
                         />
+                        {detail.browser?.pendingConfirmation && (
+                          <BrowserPaymentConfirmation
+                            runId={job.id}
+                            pending={detail.browser.pendingConfirmation}
+                          />
+                        )}
+                        {detail.browser?.tier === 'work' && !detail.browser.pendingConfirmation && (
+                          <p className="text-xs text-neutral-500">
+                            Do-work browser job — it can sign in with your vault login and submit forms.
+                            Every action it takes is receipted in the ledger below.
+                          </p>
+                        )}
                         {!TERMINAL_JOB_STATUSES.has(detail.run.status) && !detail.run.waiting && (
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-white px-3 py-2 text-sm text-neutral-800 ring-1 ring-neutral-200">
                             <span className="font-medium text-neutral-900">

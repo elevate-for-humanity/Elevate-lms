@@ -5,9 +5,10 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
  * Direct-job boundary for the general lane (Dec 26, 2026): a general
  * studio job is admitted into the general executor lane; a general job
  * whose workspace is not connected is parked as a durable waiting job
- * (never refused, never charged); browser jobs keep the named
- * CUSTOMER_EXECUTOR_UNAVAILABLE gate, now scoped to browser work only;
- * and the free workspace inspection still routes to its own admission.
+ * (never refused, never charged); browser jobs route to the browser
+ * lane (customer-browser-admission) and never park — browser work
+ * needs no connected workspace; and the free workspace inspection
+ * still routes to its own admission.
  */
 
 const mocks = vi.hoisted(() => ({
@@ -15,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   workspace: vi.fn(),
   admitGeneral: vi.fn(),
   admitCandidate: vi.fn(),
+  admitBrowser: vi.fn(),
 }));
 
 vi.mock('@/lib/invicta/access', () => ({ getInvictaAccess: mocks.access }));
@@ -24,6 +26,7 @@ vi.mock('@/lib/invicta/sessions', () => ({ getInvictaSessionLimit: async () => 3
 vi.mock('@/lib/invicta/hub', () => ({ recordChatMessage: async () => undefined }));
 vi.mock('@/lib/invicta/customer-general-admission', () => ({ admitCustomerGeneralJob: mocks.admitGeneral }));
 vi.mock('@/lib/invicta/customer-candidate-admission', () => ({ admitCustomerSourceCandidate: mocks.admitCandidate }));
+vi.mock('@/lib/invicta/customer-browser-admission', () => ({ admitCustomerBrowserJob: mocks.admitBrowser }));
 
 import { directInvictaJob, type DirectInvictaJobResult } from '@/lib/invicta/direct-job';
 
@@ -102,16 +105,49 @@ describe('directInvictaJob general lane', () => {
     expect(mocks.admitGeneral).not.toHaveBeenCalled();
   });
 
-  it('keeps the executor gate for browser jobs only, with browser wording', async () => {
+  it('routes a browser job to the browser lane', async () => {
+    mocks.workspace.mockResolvedValue(READY_WORKSPACE);
+    mocks.admitBrowser.mockResolvedValue({
+      ok: true, runId: '00000000-0000-0000-0000-0000000000ff', kind: 'browser', creditCost: 5,
+      creditBalance: 20, model: 'elevate', intensity: 'standard', environment: 'auto',
+      plan: { id: 'invicta-browser:' + REQUEST, goal: 'Check the supplier portal', status: 'pending', stepCount: 3, steps: [] },
+      target: { repo: null, repoUrl: null, supabaseProjectRef: null, supabaseProjectName: null },
+    });
+    const result = await directInvictaJob(fakeDb(), USER, {
+      goal: 'Check the supplier portal and report the newest invoice total', kind: 'browser', requestId: REQUEST,
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.kind).toBe('browser');
+    expect(mocks.admitBrowser).toHaveBeenCalledWith(expect.anything(), USER, {
+      requestId: REQUEST, goal: 'Check the supplier portal and report the newest invoice total', model: 'elevate', intensity: 'standard',
+    });
+    expect(mocks.admitGeneral).not.toHaveBeenCalled();
+  });
+
+  it('admits a browser job even when the workspace is not connected — browser work never parks', async () => {
+    mocks.workspace.mockResolvedValue(UNCONNECTED_WORKSPACE);
+    mocks.admitBrowser.mockResolvedValue({
+      ok: true, runId: '00000000-0000-0000-0000-0000000000ff', kind: 'browser', creditCost: 5,
+      creditBalance: 20, model: 'elevate', intensity: 'standard', environment: 'auto',
+      plan: { id: 'invicta-browser:' + REQUEST, goal: 'Check the supplier portal', status: 'pending', stepCount: 3, steps: [] },
+      target: { repo: null, repoUrl: null, supabaseProjectRef: null, supabaseProjectName: null },
+    });
+    const result = await directInvictaJob(fakeDb(), USER, {
+      goal: 'Check the supplier portal and report the newest invoice total', kind: 'browser', requestId: REQUEST,
+    });
+    expect(result.ok).toBe(true);
+    expect(mocks.admitBrowser).toHaveBeenCalledOnce();
+  });
+
+  it('refuses a browser job that asks to launch an environment, before admission', async () => {
     mocks.workspace.mockResolvedValue(READY_WORKSPACE);
     const result = await directInvictaJob(fakeDb(), USER, {
-      goal: 'Log in to my supplier portal and download last month\u2019s invoices', kind: 'browser', requestId: REQUEST,
+      goal: 'Check the supplier portal and report the newest invoice total', kind: 'browser', requestId: REQUEST,
+      environment: 'static-site',
     });
     expect(result.ok).toBe(false);
-    const failed = result as FailedResult;
-    expect(failed.code).toBe('CUSTOMER_EXECUTOR_UNAVAILABLE');
-    expect(failed.error).toMatch(/^Browser execution is not verified yet/);
-    expect(mocks.admitGeneral).not.toHaveBeenCalled();
+    expect((result as FailedResult).code).toBe('BROWSER_SCOPE_REQUIRED');
+    expect(mocks.admitBrowser).not.toHaveBeenCalled();
   });
 
   it('refuses a general job that asks to launch an environment, before admission', async () => {

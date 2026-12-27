@@ -74,9 +74,9 @@ class FakeQuery {
   or(filter: string) {
     // The same-owner PARIS and other non-Invicta rows remain visible in the
     // fake database; simulate the exact PostgREST scope predicate.
-    expect(filter).toBe('context->>invicta_execution_kind.in.(workspace_inspection,candidate_patch),context->invicta_waiting->>reason.eq.workspace_connection');
+    expect(filter).toBe('context->>invicta_execution_kind.in.(workspace_inspection,candidate_patch,browser_job,general_job),context->invicta_waiting->>reason.eq.workspace_connection');
     this.filters.push((row) =>
-      ['workspace_inspection','candidate_patch'].includes(row.context?.invicta_execution_kind) ||
+      ['workspace_inspection','candidate_patch','browser_job','general_job'].includes(row.context?.invicta_execution_kind) ||
       row.context?.invicta_waiting?.reason === 'workspace_connection');
     return this;
   }
@@ -842,20 +842,35 @@ describe('getRunSummaries — caller-scoped map, missing ids absent', () => {
       user_id: A,
       context: { invicta_waiting: { reason: 'workspace_connection' } },
     });
+    const general = seedRun({
+      id: 'run-general-1',
+      user_id: A,
+      goal: 'General lane run',
+      context: { invicta_execution_kind: 'general_job' },
+    });
     const db = makeFakeDb({
-      studio_runs: [aRun, bRun, internal, waiting],
+      studio_runs: [aRun, bRun, internal, waiting, general],
       studio_run_steps: [
         seedStep(aRun.id, 'verified', 1),
         seedStep(aRun.id, 'skipped', 2),
         seedStep(aRun.id, 'pending', 3),
       ],
-      studio_run_events: [seedSubmittedEvent(aRun.id, 'studio')],
+      studio_run_events: [seedSubmittedEvent(aRun.id, 'studio'), seedSubmittedEvent(general.id, 'studio')],
     });
 
-    const summaries = await getRunSummaries(db, A, [aRun.id, bRun.id, internal.id, waiting.id, 'run-missing']);
-    expect(summaries.size).toBe(2);
+    const summaries = await getRunSummaries(db, A, [aRun.id, bRun.id, internal.id, waiting.id, general.id, 'run-missing']);
+    expect(summaries.size).toBe(3);
     expect(summaries.has(internal.id)).toBe(false);
     expect(summaries.has(waiting.id)).toBe(true);
+    // A run executed through the general lane (invicta_execution_kind
+    // 'general_job') is a customer job: it surfaces in the hub with the
+    // studio kind it was submitted as.
+    expect(summaries.get(general.id)).toMatchObject({
+      id: general.id,
+      goal: 'General lane run',
+      status: 'completed',
+      kind: 'studio',
+    });
     expect(summaries.has(bRun.id)).toBe(false);
     expect(summaries.has('run-missing')).toBe(false);
     expect(summaries.get(aRun.id)).toMatchObject({
@@ -867,5 +882,26 @@ describe('getRunSummaries — caller-scoped map, missing ids absent', () => {
       // 'verified' and 'skipped' both count as completed steps.
       steps: { total: 3, completed: 2 },
     });
+  });
+
+  it('surfaces a general_job run in the hub feed', async () => {
+    const general = seedRun({
+      id: 'run-general-feed',
+      user_id: A,
+      goal: 'Build the bakery site',
+      status: 'completed',
+      context: { invicta_execution_kind: 'general_job' },
+    });
+    const db = makeFakeDb({
+      studio_runs: [general],
+      studio_run_events: [seedSubmittedEvent(general.id, 'studio')],
+    });
+
+    const feed = await listInvictaFeed(db, A);
+    const started = feed.find((item) => item.id === `run:${general.id}`);
+    expect(started).toMatchObject({ kind: 'job_started', title: 'Build the bakery site', runId: general.id });
+    expect(feed.some((item) => item.id === `run:${general.id}:completed`)).toBe(true);
+    // The same run stays invisible to another customer.
+    expect(await listInvictaFeed(db, B)).toEqual([]);
   });
 });

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { appSubscriptionUpgradeUrl, syncIndividualAppSubscription } from '@/lib/apps/sync-subscription';
+import { materializeAppAccessGrant } from '@/lib/apps/app-access-grants';
 
 export type WebsiteBuilderAccess = {
   allowed: boolean;
@@ -31,11 +32,20 @@ export async function getWebsiteBuilderAccess(
     return { allowed: true, isAdmin: true, plan: 'enterprise', status: 'active' };
   }
 
-  const subscription = await syncIndividualAppSubscription(
+  let subscription = await syncIndividualAppSubscription(
     userId,
     'website-builder',
     supabase,
   );
+
+  if (!subscription) {
+    // Owner-granted package access (app_access_grants, keyed by email):
+    // a standing grant recorded for this person materializes into the
+    // normal subscription row on first pass through this gate, so a
+    // customer whose package includes the builder is never bounced into
+    // a trial or the store for an app already granted to them.
+    subscription = await materializeAppAccessGrant(userId, 'website-builder');
+  }
 
   if (!subscription) {
     return {

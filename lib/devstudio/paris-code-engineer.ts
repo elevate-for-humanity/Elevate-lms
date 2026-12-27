@@ -408,7 +408,7 @@ function parseAction(value: Record<string, unknown>): AgentAction {
 }
 
 export type ParisRepairCheckpoint = {
-  version: 1; boundedCpuEdits?: boolean; verifiedSourceRead?: boolean; startedAt?: string; branch: string; baseSha: string; headSha: string; nextTurn: number;
+  version: 1; boundedCpuEdits?: boolean; verifiedSourceRead?: boolean; startedAt?: string; budgetRunId?: number; branch: string; baseSha: string; headSha: string; nextTurn: number;
   observations: string[]; changedFiles: string[]; newRegressionTests: string[];
   inspectionHistory?: string[]; editHistory?: string[]; strategyStop?: {stops:number}; discoveredFiles?: string[]; sourceEvidence?: Record<string, unknown>;
   barredEdits?: {entries:{key:string;path:string;lines:string[];recheckSource?:boolean}[];repeats:number}; goalPartsAddressed?: number[]; lastIncompleteGoal?: string;
@@ -422,6 +422,7 @@ export type ParisRepairCheckpoint = {
 };
 type RepairContinuation = {
   checkpoint?: ParisRepairCheckpoint;
+  runId?: number;
   getRebasedBarredEdits?: (baseSha: string) => ParisRepairCheckpoint['barredEdits'];
   sourceEvidence?: Record<string, unknown>;
   save: (checkpoint: ParisRepairCheckpoint) => Promise<void>;
@@ -459,13 +460,33 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
   }
   const taskId = repairId ?? crypto.randomUUID();
   const saved = continuation?.checkpoint;
-  const startedAt = saved?.startedAt ?? new Date().toISOString();
-  const startedMs = Date.parse(startedAt);
+  let startedAt = saved?.startedAt ?? new Date().toISOString();
+  let startedMs = Date.parse(startedAt);
   if (!Number.isFinite(startedMs) || startedMs > Date.now() + 60_000) {
     throw Error('PARIS_REPAIR_CHECKPOINT_TIME_INVALID');
   }
   if (Date.now() - startedMs > REPAIR_PLANNING_BUDGET_MS - REPAIR_TURN_RESERVE_MS) {
-    return NextResponse.json({error:'PARIS_REPAIR_PLANNING_DEADLINE_REACHED'}, {status:422});
+    // The planning budget bounds ONE execution (one in-process run),
+    // not the repair's whole lifetime. The checkpoint is repair-scoped,
+    // so without this seam a repair whose first execution spent the
+    // budget could never be planned again: every later claim died here
+    // in about a second with PLANNING_DEADLINE_REACHED, the backlog
+    // disposition requeued the zero-write failure, and the claim scan
+    // re-picked the same row first on every tick — a permanent
+    // head-of-line starvation loop (repair 511bc402, Dec 27, 2026:
+    // budget spent ~02:20Z; the claims at 02:23Z, 02:55Z and 06:09Z
+    // were all born dead and the queue behind the row froze). A
+    // staging call carrying a DIFFERENT run identity than the one
+    // that opened the current budget window inherits the planner's
+    // work (branch, turns, commits) but opens a fresh window.
+    // Continuations of the SAME run keep the original anchor: the
+    // deadline still survives planner continuations inside the
+    // execution that opened it.
+    if (!saved || saved.budgetRunId === continuation?.runId) {
+      return NextResponse.json({error:'PARIS_REPAIR_PLANNING_DEADLINE_REACHED'}, {status:422});
+    }
+    startedAt = new Date().toISOString();
+    startedMs = Date.parse(startedAt);
   }
   if (saved && (saved.version !== 1 || !/^studio\/[a-z0-9-]+$/.test(saved.branch) ||
     !/^[a-f0-9]{40}$/.test(saved.baseSha) || !/^[a-f0-9]{40}$/.test(saved.headSha) ||
@@ -579,7 +600,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
     const ref = await githubJson(`/git/ref/heads/${encodeURIComponent(branch)}`);
     headSha = String(ref.object?.sha ?? '');
     if (!/^[a-f0-9]{40}$/.test(headSha)) throw Error('PARIS_REPAIR_CHECKPOINT_SHA_REQUIRED');
-    await continuation.save({version:1,boundedCpuEdits:true,startedAt,branch,baseSha,headSha,nextTurn,surfaceDiscoverySha,
+    await continuation.save({version:1,boundedCpuEdits:true,startedAt,budgetRunId:continuation?.runId ?? saved?.budgetRunId,branch,baseSha,headSha,nextTurn,surfaceDiscoverySha,
       observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:[...inspectionHistory],editHistory:editHistory.slice(-30),strategyStop,barredEdits,attemptLedger,lastIncompleteGoal,zeroWriteCorrectionUsed,goalPartsAddressed:[...goalPartsAddressed],
       verifiedReadPaths,newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts,inferenceStrikes,forcedWriteTurns});
   };

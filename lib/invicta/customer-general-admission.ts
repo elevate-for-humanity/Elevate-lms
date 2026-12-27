@@ -5,7 +5,7 @@ import { getConnectionCredentialForUser } from '@/lib/connections/service';
 import { inspectCustomerWorkspace } from './customer-workspace-inspection';
 import { createCustomerGeneralStore } from './customer-general-store';
 import { createCustomerModelAdapter } from './customer-model-adapter';
-import { INVICTA_GENERAL_BUDGETS } from './model-catalog';
+import { INVICTA_GENERAL_BUDGETS, exactInvictaModelRoute, isInvictaModelId } from './model-catalog';
 import { preflightCustomerGeneralJob, type GeneralJob } from './customer-general-executor';
 import { getInvictaCreditBalance } from './credits';
 import { INVICTA_CREDIT_COSTS } from './credit-policy';
@@ -15,16 +15,19 @@ import type { DirectInvictaJobResult } from './direct-job';
  * Admission for the general customer job lane: a free-form studio goal
  * executed in the customer's own repository as a staged branch
  * (plan → write files → verify by readback). It never uses the global
- * Admin checkout. The first bounded production lane is owned inference
- * only, mirroring the candidate lane: external provider adapters must
- * be proven with their own approved budget before a customer's
- * credits are admitted against them.
+ * Admin checkout. Every model in the catalog is admissible: the owned
+ * Elevate engine directly, and the external providers (Gemini,
+ * OpenAI, Cloudflare Workers AI) through the exact-model adapter
+ * under the paid-inference governor — the admission RPC seeds the
+ * customer's own Invicta scope policy on first external admission, so
+ * a selected model is never admitted against an unconfigured budget.
+ * A selection with no catalog route is refused before any charge.
  */
 export async function admitCustomerGeneralJob(db: SupabaseClient<any>, userId: string, input: {
   requestId: string; goal: string; model: GeneralJob['modelId']; intensity: GeneralJob['intensity'];
 }): Promise<DirectInvictaJobResult> {
   const refuse = (error: string, code = 'CUSTOMER_EXECUTOR_UNAVAILABLE', status = 503): DirectInvictaJobResult => ({ ok: false, status, code, error });
-  if (input.model !== 'elevate') return refuse('This selected model has not passed customer-run acceptance. No credits were charged.', 'SELECTED_MODEL_UNAVAILABLE');
+  if (!isInvictaModelId(input.model) || !exactInvictaModelRoute(input.model)) return refuse('This selected model is not available for customer runs. No credits were charged.', 'SELECTED_MODEL_UNAVAILABLE');
   const present = await db.from('invicta_general_jobs').select('run_id,scope,goal,model_id,intensity,credit_receipt_id,credit_cost,state')
     .eq('owner_id', userId).eq('request_id', input.requestId).maybeSingle();
   if (present.error) return refuse('General job admission could not be checked. No additional credits were charged.');

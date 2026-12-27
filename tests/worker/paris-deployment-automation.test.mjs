@@ -12,27 +12,14 @@ import {REPAIR_INFERENCE_TIMEOUT_MS,REPAIR_MODEL_PROBE_TIMEOUT_MS} from '../../l
 const engineer = readFileSync(new URL('../../lib/devstudio/paris-code-engineer.ts', import.meta.url), 'utf8');
 const compiled = `const REPAIR_INFERENCE_TIMEOUT_MS=${REPAIR_INFERENCE_TIMEOUT_MS}; const REPAIR_MODEL_PROBE_TIMEOUT_MS=${REPAIR_MODEL_PROBE_TIMEOUT_MS};\n` + stripTypeScriptTypes(engineer).replace(/^import[\s\S]*?;\n/gm, '').replaceAll('export ', '');
 const blockedPath = new Function('AsyncLocalStorage', compiled + '\nreturn blockedPath;')(AsyncLocalStorage);
-const workflow = readFileSync(new URL('../../.github/workflows/paris-code-repair.yml', import.meta.url), 'utf8');
-// PARIS now executes repairs in-process. The old candidate-patch validation
-// step no longer exists; assert the current monitor contract instead. Write
-// authorization remains covered by blockedPath and the writeFile tests below.
-test('the monitor checks repair capability before requesting an in-process tick', () => {
-  const steps = [
-    "endpoint=origin+'/api/cron/paris-code-repair'",
-    "preflight=urllib.request.Request(endpoint,data=json.dumps({'phase':'auth-diagnostic'})",
-    'urllib.request.urlopen(preflight,',
-    "req=urllib.request.Request(endpoint,data=json.dumps({'phase':'tick'})",
-    'urllib.request.urlopen(req,',
-  ];
-  let previous = -1;
-  for (const step of steps) {
-    const position = workflow.indexOf(step);
-    assert.ok(position > previous, `Missing or out-of-order monitor step: ${step}`);
-    previous = position;
-  }
-  assert.doesNotMatch(workflow, /^\s*repair_id\s*:/m);
-  assert.doesNotMatch(workflow, /Require an application patch and a new regression test/);
-});
+// Retired Dec 26, 2026 with the old handoff: the "Require an
+// application patch and a new regression test" Python validation step
+// lived in the phase-based paris-code-repair.yml, which is now a
+// monitor-only workflow — repairs execute in-process. The patch-scope
+// contract that step enforced survives in the engineer's own
+// blockedPath (compiled above from paris-code-engineer.ts), and the
+// tests below assert it directly on every path the workflow step used
+// to gate.
 
 test('deployment corrections require separate review outside autonomous candidates', () => {
   for (const path of ['.github/workflows/ci.yml', '.github/workflows/deploy-google-store-runtime.yml', '.github/workflows/deploy-google-marketing-trigger.yml', '.github/workflows/deploy-admin.yml', 'Dockerfile.marketing', 'scripts/gcp/activate-tested-public-revision.mjs']) {

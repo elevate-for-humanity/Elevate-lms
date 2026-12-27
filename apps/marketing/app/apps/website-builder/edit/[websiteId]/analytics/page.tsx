@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { getWebsiteBuilderAccess } from '@/lib/apps/website-builder-access';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { summarizeReferrerSources } from '@/lib/websites/referrer-source';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,7 +43,7 @@ export default async function WebsiteAnalyticsPage({ params }: Props) {
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
   const { data: events } = await db
     .from('tenant_site_events')
-    .select('event_name, path, session_key, created_at')
+    .select('event_name, path, referrer, session_key, created_at')
     .eq('website_id', websiteId)
     .gte('created_at', since)
     .order('created_at', { ascending: false })
@@ -59,6 +60,7 @@ export default async function WebsiteAnalyticsPage({ params }: Props) {
     pageCounts.set(path, (pageCounts.get(path) || 0) + 1);
   }
   const topPages = [...pageCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const sources = summarizeReferrerSources(pageViews.map((row) => row.referrer));
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-10">
@@ -69,7 +71,10 @@ export default async function WebsiteAnalyticsPage({ params }: Props) {
             <h1 className="mt-1 text-3xl font-black text-slate-950">Analytics · {site.site_name || 'Website'}</h1>
             <p className="mt-2 text-slate-600">Last 30 days of first-party activity from the published tenant website.</p>
           </div>
-          <Link href={`/apps/website-builder/edit/${websiteId}`} className="rounded-xl border border-slate-300 bg-white px-4 py-2 font-bold text-slate-800">Back to editor</Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/apps/website-builder/edit/${websiteId}/owner`} className="rounded-xl border border-slate-300 bg-white px-4 py-2 font-bold text-slate-800">Owner dashboard</Link>
+            <Link href={`/apps/website-builder/edit/${websiteId}`} className="rounded-xl border border-slate-300 bg-white px-4 py-2 font-bold text-slate-800">Back to editor</Link>
+          </div>
         </div>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -85,6 +90,22 @@ export default async function WebsiteAnalyticsPage({ params }: Props) {
             </div>
           ))}
         </div>
+
+        <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-xl font-black text-slate-950">Traffic sources</h2>
+          {!sources.length ? (
+            <p className="mt-4 text-sm text-slate-500">No page-view data yet.</p>
+          ) : (
+            <div className="mt-4 divide-y divide-slate-100">
+              {sources.map((source) => (
+                <div key={source.label} className="flex items-center justify-between gap-4 py-3 text-sm">
+                  <span className="font-semibold text-slate-700">{source.label}</span>
+                  <span className="font-black text-slate-950">{source.count}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
 
         <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-xl font-black text-slate-950">Top pages</h2>

@@ -141,7 +141,7 @@ export type TenantSiteConfig = {
   testimonial?: { quote: string; author: string };
   navigation: Array<{ label: string; href: string }>;
   navigationGroups?: TenantSiteLinkGroup[];
-  footer: { showLogo?: boolean; layout?: 'stacked' | 'columns'; socialLinks?: TenantSiteSocialLink[]; showContactDetails?: boolean; description: string; contactEmail?: string; linkGroups?: TenantSiteLinkGroup[] };
+  footer: { showLogo?: boolean; layout?: 'stacked' | 'columns'; socialLinks?: TenantSiteSocialLink[]; showContactDetails?: boolean; description: string; contactEmail?: string; linkGroups?: TenantSiteLinkGroup[]; transparencySeal?: { imageUrl: string; href: string; alt: string } };
   seo?: { title: string; description: string; keywords?: string[] };
   claims?: TenantSiteClaim[];
   meta?: Record<string, unknown>;

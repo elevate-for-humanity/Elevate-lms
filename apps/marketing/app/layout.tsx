@@ -6,6 +6,7 @@ import { DashboardReadingSupport } from '@/components/accessibility/DashboardRea
 import './client-polyfills';
 
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { Suspense } from 'react';
 import '@marketing-css/core.css';
 import '@marketing-css/part-1.css';
@@ -22,7 +23,7 @@ import { getPublicRuntimeService } from '@/lib/health/public-runtime-service';
 import { PublicParisLauncher } from './PublicParisLauncher';
 import { I18nProvider } from '@/lib/i18n/context';
 import { chunkRecoveryBootstrap } from '@/lib/browser/chunk-recovery-bootstrap';
-import { tenantHostBootstrap } from '@/lib/tenant/tenant-host';
+import { isTenantSiteHost, tenantHostBootstrap } from '@/lib/tenant/tenant-host';
 import { MarketingPwaClient } from '@/components/pwa/MarketingPwaClient';
 import { SupabasePublicConfigScript } from '@/components/supabase/SupabasePublicConfigScript';
 import { SupabaseConfigBootstrap } from '@/components/supabase/SupabaseConfigBootstrap';
@@ -96,6 +97,26 @@ export const metadata: Metadata = {
 // Public pages can prerender or revalidate. Authenticated route layouts and
 // request-dependent pages retain their own dynamic rendering boundaries.
 
+/**
+ * The platform Organization schema describes Elevate for Humanity only.
+ * This app also serves tenant sites on their own hosts, so the schema is
+ * emitted solely for platform hosts — on a tenant site it would attribute
+ * Elevate's name and address to another business. The check sits behind a
+ * Suspense boundary so the root layout stays safe for static prerendering
+ * of platform pages; tenant pages carry their own Organization schema
+ * from their own site configuration instead.
+ */
+async function OrganizationJsonLdScript() {
+  const host = (await headers()).get('host');
+  if (isTenantSiteHost(host)) return null;
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+    />
+  );
+}
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const storeOnly = getPublicRuntimeService() === 'store';
   return (
@@ -104,10 +125,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script id="marketing-chunk-recovery" dangerouslySetInnerHTML={{ __html: chunkRecoveryBootstrap() }} />
         <script id="tenant-host-bootstrap" dangerouslySetInnerHTML={{ __html: tenantHostBootstrap }} />
         <SupabasePublicConfigScript />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
-        />
+        <Suspense fallback={null}>
+          <OrganizationJsonLdScript />
+        </Suspense>
       </head>
       <body className="efh-contrast">
         <SkipToContent />
@@ -137,3 +157,4 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     </html>
   );
 }
+

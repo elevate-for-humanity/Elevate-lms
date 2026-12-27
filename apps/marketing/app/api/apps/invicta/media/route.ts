@@ -3,11 +3,13 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { getInvictaAccess } from '@/lib/invicta/access';
+import { getInvictaCreditBalance } from '@/lib/invicta/credits';
 import {
-  MEDIA_DAILY_CAP,
+  MEDIA_DAILY_INCLUDED,
   countInvictaMediaToday,
   createInvictaImage,
   listInvictaMediaItems,
+  mediaImageCharge,
   validateInvictaImagePrompt,
 } from '@/lib/invicta/media';
 
@@ -48,17 +50,31 @@ async function resolveCustomer(): Promise<
 /**
  * GET /api/apps/invicta/media
  *
- * The signed-in customer's own media creations, newest first.
+ * The signed-in customer's own media creations, newest first, plus the
+ * metering state for the surface: how many they created today, how
+ * many a day are included, what the next image costs, and the wallet
+ * balance the charge would draw from.
  */
 export async function GET() {
   const resolved = await resolveCustomer();
   if ('response' in resolved) return resolved.response;
-  const { user } = resolved;
+  const { user, supabase } = resolved;
 
   const db = await requireAdminClient();
 
   const items = await listInvictaMediaItems(db, user.id);
-  return NextResponse.json({ items });
+  const access = await getInvictaAccess(user.id, supabase);
+  const todayCount = await countInvictaMediaToday(db, user.id);
+  const balance = access.isAdmin ? null : await getInvictaCreditBalance(db, user.id);
+  return NextResponse.json({
+    items,
+    usage: {
+      createdToday: todayCount,
+      includedPerDay: MEDIA_DAILY_INCLUDED,
+      nextImageCredits: access.isAdmin ? 0 : mediaImageCharge(todayCount).credits,
+      balance,
+    },
+  });
 }
 
 /**
@@ -66,9 +82,12 @@ export async function GET() {
  *
  * Create an image with the platform's configured image service.
  * Creation rides the customer's existing Invicta access (the same
- * entitlement jobs use) and a per-customer daily cap, so a trial
- * cannot become an unbounded provider bill. The creation is recorded
- * in invicta_media_items with its prompt and provider.
+ * entitlement jobs use). The first MEDIA_DAILY_INCLUDED images each
+ * day are included; past that, each image is charged
+ * INVICTA_CREDIT_COSTS.media_image credits through the credit ledger
+ * — charged only when the generation succeeds (owner ruling Dec 27,
+ * 2026). The creation is recorded in invicta_media_items with its
+ * prompt, provider, and the credits it cost.
  */
 export async function POST(request: NextRequest) {
   const resolved = await resolveCustomer();
@@ -97,16 +116,47 @@ export async function POST(request: NextRequest) {
   const db = await requireAdminClient();
 
   const todayCount = await countInvictaMediaToday(db, user.id);
-  if (todayCount >= MEDIA_DAILY_CAP) {
-    return NextResponse.json(
-      { error: `You have created ${MEDIA_DAILY_CAP} images today — the daily cap. It resets tomorrow.` },
-      { status: 429 },
-    );
+  const charge = mediaImageCharge(todayCount);
+  const metered = !charge.included && !access.isAdmin;
+
+  if (metered) {
+    // Pre-flight: refuse before any provider spend when the balance
+    // plainly cannot cover the charge. The debit inside
+    // createInvictaImage re-checks authoritatively at charge time.
+    const balance = await getInvictaCreditBalance(db, user.id);
+    if (balance < charge.credits) {
+      return NextResponse.json(
+        {
+          error: `You have used your ${MEDIA_DAILY_INCLUDED} included images today. Each additional image costs ${charge.credits} credit, and your balance is ${balance}. Buy a credit pack to keep creating.`,
+          code: 'insufficient_credits',
+          balance,
+          upgradeUrl: access.upgradeUrl,
+        },
+        { status: 402 },
+      );
+    }
   }
 
   try {
-    const item = await createInvictaImage(db, user.id, prompt);
-    return NextResponse.json({ item }, { status: 201 });
+    const result = await createInvictaImage(db, user.id, prompt, {
+      metered,
+      isAdmin: access.isAdmin,
+    });
+    if (!result.ok) {
+      return NextResponse.json(
+        {
+          error: result.error,
+          code: result.code,
+          balance: result.balance,
+          upgradeUrl: access.upgradeUrl,
+        },
+        { status: result.code === 'insufficient_credits' ? 402 : 503 },
+      );
+    }
+    return NextResponse.json(
+      { item: result.item, charged: result.charged, balance: result.balance },
+      { status: 201 },
+    );
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'The image could not be created.' },

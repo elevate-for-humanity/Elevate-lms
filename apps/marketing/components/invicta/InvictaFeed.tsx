@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 type FeedItem = {
   id: string;
-  kind: 'job_started' | 'job_completed' | 'job_failed' | 'credit' | 'provisioning';
+  kind: 'job_started' | 'job_completed' | 'job_failed' | 'credit' | 'provisioning' | 'digest';
   title: string;
   detail: string | null;
   at: string;
@@ -39,6 +39,8 @@ function kindLabel(kind: FeedItem['kind']): string {
       return 'Credits';
     case 'provisioning':
       return 'Workspace';
+    case 'digest':
+      return 'Digest';
     default:
       return kind;
   }
@@ -54,6 +56,8 @@ function kindClasses(kind: FeedItem['kind']): string {
       return 'bg-indigo-100 text-indigo-900';
     case 'provisioning':
       return 'bg-amber-100 text-amber-900';
+    case 'digest':
+      return 'bg-sky-100 text-sky-900';
     default:
       return 'bg-neutral-200 text-neutral-700';
   }
@@ -93,7 +97,7 @@ export function InvictaFeed() {
     <div>
       <h2 className="text-lg font-semibold text-neutral-900">Feed</h2>
       <p className="mt-1 text-sm text-neutral-600">
-        What has happened on your account — jobs, credits, and your workspace, newest first.
+        What has happened on your account — jobs, credits, your workspace, and the digests Invicta posts for you, newest first.
       </p>
 
       {loadError && (
@@ -142,3 +146,4 @@ export function InvictaFeed() {
     </div>
   );
 }
+

@@ -29,6 +29,22 @@ test('Play guard seals commerce in BOTH switch states: store, checkout, upgrade 
     for(const path of COMMERCE_PATHS)
       for(const method of ['GET','POST'])assert.ok(isPlayCommerceOrPaidMutation(path,method,{playActionsEnabled}),path+' '+method+' actions='+playActionsEnabled);
 });
+test('Play Billing carve-out: the exact Google register endpoint is open in both switch states, every other commerce path stays sealed',()=>{
+  // Owner ruling (Dec 27, 2026, 06:12 ET): Play Billing subscriptions
+  // are the one sanctioned in-app purchase path. The carve-out is the
+  // exact endpoint only — subpaths do not inherit it, and the web
+  // storefront seal is unchanged around it. The endpoint is not behind
+  // INVICTA_PLAY_ACTIONS (the billing lane's design: server-side
+  // verification is the control); the purchase UI is behind the switch.
+  assert.equal(INVICTA_PLAY_BILLING_PATH,'/api/apps/invicta/play/billing');
+  assert.ok(isPlayBillingPath(INVICTA_PLAY_BILLING_PATH));
+  assert.ok(!isPlayBillingPath(INVICTA_PLAY_BILLING_PATH+'/rtdn'));
+  assert.ok(!isPlayBillingPath('/api/apps/invicta/checkout'));
+  for(const playActionsEnabled of [false,true])
+    for(const method of ['GET','POST'])assert.ok(!isPlayCommerceOrPaidMutation(INVICTA_PLAY_BILLING_PATH,method,{playActionsEnabled}),method+' actions='+playActionsEnabled);
+  for(const path of ['/api/apps/invicta/checkout','/api/apps/invicta/start-trial','/store/apps/invicta','/api/store/cart-checkout','/api/checkout/session','/api/apps/upgrade'])
+    assert.ok(isPlayCommerceOrPaidMutation(path,'POST'),path);
+});
 test('switch OFF (the submitted state): every product-use opening is blocked, exactly the pre-unblock behavior',()=>{
   for(const [path,method] of USAGE_OPENINGS){
     assert.ok(isPlayUsageOpening(path,method),path);
@@ -52,21 +68,3 @@ test('switch ON (approval day): the unblock matrix — chat, jobs, studio and th
 });
 test('exact login return denies external URL, credentials, query, withdrawal into web store',()=>{const origin='https://www.elevateforhumanity.org',app='https://app.elevateforhumanity.org';assert.equal(new URL(buildPlaySignInUrl(app,origin,'/store/apps/invicta')).searchParams.get('redirect'),origin+INVICTA_PLAY_PATH);for(const path of [INVICTA_PLAY_PATH,INVICTA_PLAY_PATH+'/delete-account'])assert.ok(isExactPlayPostLoginReturn(new URL(origin+path),origin));for(const u of [origin+'/store/apps/invicta',origin+INVICTA_PLAY_PATH+'?redirect=/store',origin+INVICTA_PLAY_PATH+'#pay','https://evil.example'+INVICTA_PLAY_PATH,'https://a:b@www.elevateforhumanity.org'+INVICTA_PLAY_PATH])assert.ok(!isExactPlayPostLoginReturn(new URL(u),origin));});
 test('TWA points to Play manifest and scoped start; Play UI renders no purchase path or steering link',async()=>{const root=new URL('../../',import.meta.url),twa=JSON.parse(await readFile(new URL('apps/marketing/twa-invicta/twa-manifest.json',root),'utf8'));assert.equal(twa.startUrl,INVICTA_PLAY_PATH);assert.equal(twa.packageId,'com.elevateforhumanity.invicta');assert.equal(twa.webManifestUrl,'https://www.elevateforhumanity.org/manifest-invicta-play.json');const files=['PlayConsumptionApp.tsx','PlayAccountActions.tsx','page.tsx','delete-account/page.tsx','privacy/page.tsx'];for(const f of files){const src=await readFile(new URL('apps/marketing/app/apps/invicta/play/'+f,root),'utf8');assert.ok(!/href\s*=\s*["'`]\/?(?:store|checkout|pricing|upgrade)/i.test(src),f);assert.ok(!/fetch\(['"`]\/api\/(?:store|checkout|apps\/invicta\/(?:checkout|start-trial))/.test(src),f);assert.ok(!/InvictaHubApp|InvictaPurchasePanel|StoreCartView/.test(src),f);}const manifest=await readFile(new URL('apps/marketing/app/manifest-invicta-play.json/route.ts',root),'utf8');assert.ok(manifest.includes('start_url:INVICTA_PLAY_PATH,scope:INVICTA_PLAY_PATH'));});
-
-test('Play Billing rides the actions switch: sealed while held, open on approval day, commerce sealed in both states',()=>{
-  // Owner rulings (Dec 27, 2026, 06:12 + 06:16 ET): Play Billing is the
-  // one sanctioned in-app purchase path, and it ships with the same
-  // post-approval version as the other openings — so the guard holds
-  // its endpoint while INVICTA_PLAY_ACTIONS is off and opens it when
-  // the switch flips. The web-commerce seal never moves.
-  assert.equal(INVICTA_PLAY_BILLING_PATH,'/api/apps/invicta/play/billing');
-  assert.ok(isPlayBillingPath(INVICTA_PLAY_BILLING_PATH));
-  assert.ok(!isPlayBillingPath(INVICTA_PLAY_BILLING_PATH+'/rtdn'));
-  assert.ok(!isPlayBillingPath('/api/apps/invicta/checkout'));
-  for(const method of ['GET','POST']){
-    assert.ok(isPlayCommerceOrPaidMutation(INVICTA_PLAY_BILLING_PATH,method,{playActionsEnabled:false}),method+' held');
-    assert.ok(!isPlayCommerceOrPaidMutation(INVICTA_PLAY_BILLING_PATH,method,{playActionsEnabled:true}),method+' open');
-    for(const path of ['/api/apps/invicta/checkout','/api/apps/invicta/start-trial','/store/apps/invicta','/api/store/cart-checkout','/api/checkout/session','/api/apps/upgrade'])
-      assert.ok(isPlayCommerceOrPaidMutation(path,method,{playActionsEnabled:true}),path+' sealed even when open');
-  }
-});

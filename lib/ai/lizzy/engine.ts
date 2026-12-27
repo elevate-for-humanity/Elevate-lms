@@ -57,6 +57,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { canAgentUseTool, getAITool } from '@/lib/ai/tools/registry';
 import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
+import { elevateRequestTimeoutMs } from '@/lib/ai/providers/elevate';
+import { CREW_REVIEW_FINISH_MARGIN_MS } from '@/lib/ai/deadline-chain';
 
 export const LIZZY_AGENT_TYPE = 'LIZZY';
 export const LIZZY_ROLE = 'LOGISTICS';
@@ -247,6 +249,19 @@ export type LizzyEngineDeps = {
   resolveActorRoles?: (task: LizzyTaskRow) => Promise<readonly string[]>;
   approvalGranted?: boolean;
   now?: () => Date;
+  /** Hosting budget of the calling tick (ms epoch). A crew review is
+   * claimed only when the host's remaining budget covers the review's
+   * full provider window plus the finish margin (the drain chain in
+   * lib/ai/deadline-chain.ts) — a review claimed later than that dies
+   * with its host mid-generation and orphans: the reaper rescues the
+   * piece, but binding then refuses the post-verdict completion, so
+   * the review is discarded either way (Dec 27, 2026). Hosts that
+   * cannot host a review (the 60s agent-queue-drain route, detached
+   * in-process triggers) pass a deadline already inside the
+   * requirement, so crew pieces stay queued — unattempted — for the
+   * ai-lanes-drain tick that can host them. Undefined = no hosting
+   * contract (direct/unit callers keep the pre-chain behavior). */
+  hostDeadlineAt?: number;
 };
 
 /** Production executor: the canonical AI runtime. Engineering commands
@@ -354,6 +369,19 @@ export async function executeLaneTask(
   const engineId = AI_LANE_ENGINE_IDS[agent];
 
   if (!eligibleForDrain(task, agent)) return { outcome: 'not_claimed', taskId: task.id };
+
+  // --- Hosting contract for crew reviews (see hostDeadlineAt) ---
+  // Checked BEFORE the claim: a piece this host cannot outlive is
+  // never attempted, so it is never orphaned and never binding-refused
+  // after the fact — it simply waits for a host that fits it.
+  if (
+    deps.hostDeadlineAt !== undefined &&
+    task.correlation_id?.startsWith('paris-repair:') &&
+    task.correlation_id.includes(':run:') &&
+    deps.hostDeadlineAt - now().getTime() < elevateRequestTimeoutMs() + CREW_REVIEW_FINISH_MARGIN_MS
+  ) {
+    return { outcome: 'not_claimed', taskId: task.id };
+  }
 
   // --- Claim (optimistic fence on status + attempts) ---
   const attempts = Number(task.attempts ?? 0);

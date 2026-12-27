@@ -9,7 +9,9 @@ on:
 
 concurrency:
   group: compliance-${{ github.ref }}
-  cancel-in-progress: true
+  # Preserve active main release evidence when another main commit lands.
+  # PR updates may still cancel superseded checks.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   NODE_VERSION: '22'

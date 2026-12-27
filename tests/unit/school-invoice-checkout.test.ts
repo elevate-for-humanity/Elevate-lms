@@ -62,7 +62,7 @@ describe('school invoice tuition checkout', () => {
     const input = state.createInvoice.mock.calls[0][0];
     expect(input.lines[0].unitAmountCents).toBe(60000);
     expect(input.fulfillment.payload.amount_cents).toBe(60000);
-    expect(state.schedule).toHaveBeenCalledWith(expect.objectContaining({ amount_cents: 180000, remaining_invoices: 3, fulfillment_payload: expect.objectContaining({ amount_cents: 180000 }) }));
+    expect(state.schedule).toHaveBeenCalledWith(expect.objectContaining({ amount_cents: 10000, remaining_invoices: 54, cadence: 'weekly', fulfillment_payload: expect.objectContaining({ amount_cents: 10000, remaining_tuition_cents: 540000, total_tuition_cents: 600000, initial_payment_amount_cents: 60000 }) }));
   });
   it.each([{ enrollment_state: 'closed' }, { price: Number.MAX_VALUE }, { price: 'missing' }])(
     'rejects an unavailable quote at checkout before creating an invoice or schedule (%j)', async catalog => {

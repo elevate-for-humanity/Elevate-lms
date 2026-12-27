@@ -11,6 +11,7 @@ export type ProgramEntry = { slug: string; name: string; category: string; formT
 
 export const PROGRAMS: ProgramEntry[] = [
   { slug: 'administrative-assistant', name: 'Administrative Assistant', category: 'business', formType: 'apply', active: true },
+  { slug: 'ai-engineering', name: 'AI Engineering', category: 'technology', formType: 'apply', active: true },
   { slug: 'automotive-technician', name: 'Automotive Technician', category: 'trades', formType: 'apply', active: true },
   { slug: 'barber-apprenticeship', name: 'Barber Apprenticeship', category: 'beauty', formType: 'apply', active: true },
   { slug: 'bookkeeping', name: 'Bookkeeping / Financial Literacy', category: 'business', formType: 'apply', active: true },

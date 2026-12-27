@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { randomBytes } from 'node:crypto';
 // @ts-ignore - plain ESM module under scripts/
 import { gatePairs, assignSplit, normalizePair } from '../../scripts/training-data/core.mjs';
 
@@ -28,10 +29,20 @@ describe('training-data core gates', () => {
   });
 
   it('rejects a pair containing a secret-shaped token', () => {
-    const dirty = { ...clean, source_id: 'lesson-3', output: 'key = "sk-synthetic-fixture-0000000000000000" ' + 'x'.repeat(200) };
+    // Owner ruling (Dec 27, 2026): the fixture must be realistic — a
+    // randomly generated, correctly formatted, high-entropy key shape —
+    // so the detector is proven against the real thing. It is generated
+    // at runtime from crypto randomness: never issued by any provider,
+    // never a real credential, and no key-shaped literal rests in the
+    // repo for the credential scan to (correctly) block.
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-';
+    const bytes = randomBytes(64);
+    const syntheticKey = 'sk-proj-' + [...bytes].map((b) => alphabet[b % alphabet.length]).join('');
+    const dirty = { ...clean, source_id: 'lesson-3', output: `key = "${syntheticKey}" ` + 'x'.repeat(200) };
     const { kept, rejected } = gatePairs([dirty]);
     expect(kept).toHaveLength(0);
     expect(rejected[0].reason).toBe('secret_detected');
+    expect(rejected[0].detail).toBe('openai_style_key');
   });
 
   it('dedupes identical content', () => {

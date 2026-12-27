@@ -21,7 +21,7 @@ import { probeOwnedModel } from '@/lib/ai/providers/owned-model-health.mjs';
 import { NextResponse } from 'next/server';
 import { aiChat } from '@/lib/ai/ai-service';
 import {requireAdminClient} from '@/lib/supabase/admin';
-import {executePaidInference,reservePaidInference,paidArtifactFingerprint} from '@/lib/ai/paid-inference-gateway';
+import {executePaidInference,recordProviderUsage,reservePaidInference,paidArtifactFingerprint,usageFromChatResult} from '@/lib/ai/paid-inference-gateway';
 import { hydrateProcessEnv } from '@/lib/secrets';
 import { getGitHubHeaders, getGitHubToken, githubApiErrorMessage, verifyGitHubBranchAuthority } from '@/lib/devstudio/github-token';
 import { classifySearchFailure, type SearchFallback } from './github-search-fallback';
@@ -703,10 +703,11 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       // times; if the provider stays down, surface a retryable infrastructure
       // error instead of a misleading "no verifiable repository change".
       let result: Awaited<ReturnType<typeof aiChat>>;
+      const inferenceStartedAt = Date.now();
       try {
         result = await retryRepairInference(async (signal: AbortSignal) => {
           const dispatch=()=>infer(signal);
-          const paid=provider==='elevate'?null:await executePaidInference({db,authorize:()=>reservePaidInference(db,{scopeKey:'studio-chat',actorId,runId:taskId,artifactFingerprint:paidArtifactFingerprint({taskId,turn,task}),idempotencyKey:`paris-repair:${taskId}:${turn}`,provider,model:'canonical',operation:'paris-code-repair',projectedCostMicros:Math.max(0,Number(process.env.STUDIO_CHAT_PROJECTED_COST_MICROS??'100000'))}),dispatch});
+          const paid=provider==='elevate'?null:await executePaidInference({db,authorize:()=>reservePaidInference(db,{scopeKey:'studio-chat',actorId,runId:taskId,artifactFingerprint:paidArtifactFingerprint({taskId,turn,task}),idempotencyKey:`paris-repair:${taskId}:${turn}`,provider,model:'canonical',operation:'paris-code-repair',projectedCostMicros:Math.max(0,Number(process.env.STUDIO_CHAT_PROJECTED_COST_MICROS??'100000'))}),dispatch,usageOf:usageFromChatResult,meterAs:{provider,model:'canonical'}});
           if(paid&&paid.decision!=='approved')throw Error('PARIS_INFERENCE_'+paid.decision.toUpperCase());
           if(paid&&!paid.value)throw Error('PARIS_INFERENCE_RESULT_REQUIRED');
           return paid?paid.value!:await dispatch();
@@ -739,6 +740,22 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
           branch:{name:branch},changed_files:[...changedFiles],observations:observations.slice(-6)}, {status:503});
       }
       usedProvider=result.provider;
+
+      if (usedProvider === 'elevate' && result.usage) {
+        // The owned stack never passes the paid-inference governor, so it
+        // was never metered. Record the turn's real usage + allocated
+        // Cloud Run cost in the usage ledger (best-effort: metering must
+        // never fail a repair).
+        await recordProviderUsage(db, {
+          scopeKey: 'studio-chat', actorId, runId: taskId,
+          artifactFingerprint: paidArtifactFingerprint({ taskId, turn, task }),
+          provider: 'elevate', model: result.model, operation: 'paris-code-repair',
+          inputUnits: result.usage.promptTokens, outputUnits: result.usage.completionTokens,
+          latencyMs: Date.now() - inferenceStartedAt,
+        }).catch((cause) => {
+          logger.warn('[PARIS] usage metering failed', { repairId: taskId, turn: turn + 1, cause: String(cause) });
+        });
+      }
 
       let action: AgentAction;
       try { action = parseAction(jsonObject(result.content)); }

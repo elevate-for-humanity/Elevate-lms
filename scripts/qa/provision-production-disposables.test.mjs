@@ -10,8 +10,11 @@ const scriptsDir = dirname(fileURLToPath(import.meta.url));
 const scripts = [
   'provision-remaining-portal-e2e.mjs',
   'provision-learner-program-holder-e2e.mjs',
-  'provision-apprenticeship-e2e.mjs',
 ];
+// provision-apprenticeship-e2e.mjs is NOT in the shared list above: since
+// the owner's 2026-12-27 order it is bound to the isolated QA project with
+// no production opt-in at all. Its stricter contract is tested separately
+// below ('apprenticeship fixture: ...').
 
 const PRODUCTION_URL = 'https://cuxzzpsyufcewtmicszk.supabase.co';
 const QA_URL = 'https://isdgjcdabhxxozarmxta.supabase.co';
@@ -161,19 +164,53 @@ test('gate: QA apprenticeship enrollment (paid + verified self-pay) still passes
   assert.equal(isApprovedPaidEnrollment(row), true);
 });
 
-test('provision-apprenticeship-e2e.mjs: production payment is waived with fixture approval and no payment reference', () => {
+test('provision-apprenticeship-e2e.mjs: QA-only — no production payment shape or opt-in remains', () => {
   const source = readScript('provision-apprenticeship-e2e.mjs');
-  const production = extractObjectLiteral(source, 'productionPayment');
-  assert.match(production, /payment_status:\s*'waived'/);
-  // Production program_enrollments_funding_status_check excludes 'waived'.
-  // Waiver is a payment state only; no synthetic funding claim is permitted.
-  assert.match(production, /funding_status:\s*'unfunded_self_continuing'/);
-  assert.doesNotMatch(production, /funding_status:\s*'waived'/);
-  assert.match(production, /approved_by:/);
-  assert.doesNotMatch(production, /payment_reference/);
-  assert.doesNotMatch(production, /self_pay_application_verified_at/);
-  assert.doesNotMatch(production, /'paid'/);
-  assert.ok(source.includes('isProductionDisposable ? productionPayment : qaPayment'));
+  // The production-disposables mode was retired by the owner's 2026-12-27
+  // order (authenticity audit: 29 fixture enrollments left in production).
+  assert.ok(!source.includes('productionPayment'), 'production payment shape must be gone');
+  assert.ok(!source.includes('isProductionDisposable'), 'production mode branch must be gone');
+  assert.ok(
+    !source.includes('process.env.QA_E2E_ALLOW_PRODUCTION_DISPOSABLES'),
+    'the production opt-in flag must not be read anywhere',
+  );
+  const qa = extractObjectLiteral(source, 'qaPayment');
+  assert.match(qa, /payment_status:\s*'paid'/);
+  assert.match(qa, /funding_status:\s*'unfunded_self_continuing'/);
+  assert.match(qa, /payment_reference:/);
+  assert.match(qa, /self_pay_application_verified_at:/);
+  assert.ok(source.includes('const enrollmentPayment = qaPayment;'));
+});
+
+// The apprenticeship fixture's guard contract is stricter than the shared
+// one: production is rejected WITH the retired flag set, too — the flag is
+// not merely off by default, it no longer exists in this provisioner.
+test('apprenticeship fixture: production host is rejected without the retired flag', () => {
+  const result = runScript('provision-apprenticeship-e2e.mjs', {});
+  assert.notEqual(result.status, 0);
+  assert.ok(output(result).includes(GUARD_MESSAGE), 'should fail at the QA-only guard');
+});
+
+test('apprenticeship fixture: production host is rejected even with the retired flag set', () => {
+  const result = runScript('provision-apprenticeship-e2e.mjs', { QA_E2E_ALLOW_PRODUCTION_DISPOSABLES: '1' });
+  assert.notEqual(result.status, 0);
+  assert.ok(output(result).includes(GUARD_MESSAGE), 'the retired flag must not reopen production');
+});
+
+test('apprenticeship fixture: any other host is rejected even with the retired flag set', () => {
+  const result = runScript('provision-apprenticeship-e2e.mjs', {
+    NEXT_PUBLIC_SUPABASE_URL: OTHER_URL,
+    QA_E2E_ALLOW_PRODUCTION_DISPOSABLES: '1',
+  });
+  assert.notEqual(result.status, 0);
+  assert.ok(output(result).includes(GUARD_MESSAGE));
+});
+
+test('apprenticeship fixture: the isolated QA project still passes the guard', () => {
+  const result = runScript('provision-apprenticeship-e2e.mjs', { NEXT_PUBLIC_SUPABASE_URL: QA_URL });
+  assert.notEqual(result.status, 0, 'should fail downstream with a fake key');
+  assert.ok(!output(result).includes(GUARD_MESSAGE), 'should pass the guard for the QA project');
+  assert.match(output(result), /anchor|load|Invalid API key|401|fetch/i);
 });
 
 test('provision-apprenticeship-e2e.mjs: cleanup deletes every trigger-derived row', () => {

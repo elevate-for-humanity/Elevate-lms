@@ -42,6 +42,8 @@ export interface OwnerTeamContext {
 export interface OwnerTeamLane {
   id: OwnerTeamLaneId;
   name: string;
+  /** Inline signature used when a contribution is signed in a reply. */
+  label: string;
   /** Platform feature key this lane needs (all four come with the ai-team addon). */
   feature: 'ai_paris' | 'ai_ellie' | 'ai_lizzy' | 'ai_zora';
   buildLanePrompt: (ctx: OwnerTeamContext) => string;
@@ -92,6 +94,7 @@ export const OWNER_TEAM_LANES: Record<OwnerTeamLaneId, OwnerTeamLane> = {
   paris: {
     id: 'paris',
     name: 'PARIS',
+    label: 'PARIS',
     feature: 'ai_paris',
     buildLanePrompt: (ctx) =>
       [
@@ -107,6 +110,7 @@ export const OWNER_TEAM_LANES: Record<OwnerTeamLaneId, OwnerTeamLane> = {
   ellie: {
     id: 'ellie',
     name: 'ELLIE',
+    label: 'ELLIE (curriculum)',
     feature: 'ai_ellie',
     buildLanePrompt: (ctx) =>
       [
@@ -123,6 +127,7 @@ export const OWNER_TEAM_LANES: Record<OwnerTeamLaneId, OwnerTeamLane> = {
   lizzy: {
     id: 'lizzy',
     name: 'LIZZY',
+    label: 'LIZZY (logistics)',
     feature: 'ai_lizzy',
     buildLanePrompt: (ctx) =>
       [
@@ -139,6 +144,7 @@ export const OWNER_TEAM_LANES: Record<OwnerTeamLaneId, OwnerTeamLane> = {
   zora: {
     id: 'zora',
     name: 'ZORA',
+    label: 'ZORA (compliance)',
     feature: 'ai_zora',
     buildLanePrompt: (ctx) =>
       [
@@ -178,4 +184,15 @@ export function buildTeamSynthesisPrompt(
     '- Never claim the crew changed the website, built a course, sent a message, or booked anything from this chat. Where execution belongs in the Site editor or the Course Builder, end with the exact next step the owner takes there.',
     '- Plain language, focused, practical. Short paragraphs or short lists are fine.',
   ].join('\n');
+}
+
+/**
+ * Deterministic merge used when the synthesis call is unavailable or
+ * returns nothing usable: the contributions are presented as signed
+ * sections in crew order — still one reply in the owner's one thread.
+ */
+export function buildFallbackMerge(
+  contributions: Array<{ laneName: string; label: string; text: string }>,
+): string {
+  return contributions.map((c) => `${c.label}:\n${c.text}`).join('\n\n');
 }

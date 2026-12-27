@@ -405,6 +405,11 @@ export function PlatformShell({
                       <Link
                         key={item.id}
                         href={item.href}
+                        // Sidebar navigation spans server-rendered protected sections. Avoid
+                        // prefetching every portal route at once; under CI and cold starts,
+                        // competing RSC prefetches can abort the selected transition and leave
+                        // the user on the dashboard even though the destination responded 200.
+                        prefetch={false}
                         onClick={() => setSidebarOpen(false)}
                         aria-current={active ? 'page' : undefined}
                         className={`mx-2 flex min-h-11 items-center gap-3 rounded-lg px-4 py-2.5 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${

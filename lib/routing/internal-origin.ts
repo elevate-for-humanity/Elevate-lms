@@ -67,6 +67,7 @@ export function configuredServiceOrigin(value: string | null | undefined, fallba
   // back to public production hosts.
   const allowLoopback =
     process.env.NODE_ENV === 'development' || process.env.ELEVATE_PLAYWRIGHT_DEV === '1' ||
+    process.env.NEXT_PUBLIC_ELEVATE_PLAYWRIGHT_DEV === '1' ||
     process.env.NEXT_PUBLIC_ISOLATED_QA_ORIGINS === '1';
   if (allowLoopback && value) {
     try {

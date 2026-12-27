@@ -4,7 +4,7 @@ import { NextRequest } from 'next/server';
 const mocks = vi.hoisted(() => ({
   admin: vi.fn(), auth: vi.fn(), enqueue: vi.fn(), website: vi.fn(), emit: vi.fn(), subscription: vi.fn(),
 }));
-vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: mocks.admin }));
+vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: mocks.admin, getAdminClient: mocks.admin }));
 vi.mock('@/lib/admin/guards', () => ({ apiRequirePlatformStaff: mocks.auth }));
 vi.mock('@/lib/api/withRateLimit', () => ({ applyRateLimit: vi.fn(async () => null) }));
 vi.mock('@/lib/platform/platform-owner', () => ({ fetchPlatformOwnerTenantId: vi.fn(async () => 'platform-tenant') }));
@@ -23,7 +23,7 @@ const job = { id: 'job', tenant_id: 'tenant', payload: { workspace_id: 'workspac
 function memoryDb({ membershipReceiptMissing = false } = {}) {
   const rows: Record<string, any[]> = {
     profiles: [{ id: 'staff-actor', role: 'staff' }],
-    tenants: [], organizations: [], customer_workspaces: [], organization_users: [], user_websites: [], website_collaborators: [], provisioning_events: [],
+    tenants: [], organizations: [], customer_workspaces: [], organization_users: [], user_websites: [], website_collaborators: [], provisioning_events: [], app_access_grants: [], user_app_subscriptions: [],
   };
   const writes: Array<{ table: string; operation: string; values: any }> = [];
   const db: any = {
@@ -58,6 +58,7 @@ function memoryDb({ membershipReceiptMissing = false } = {}) {
         update: (input: any) => { operation = 'update'; values = input; return query; },
         delete: () => { operation = 'delete'; return query; },
         maybeSingle: async () => result(),
+        single: async () => result(),
         then: (resolve: any, reject: any) => Promise.resolve(result()).then(resolve, reject),
       };
       return query;

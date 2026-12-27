@@ -2,12 +2,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { INVICTA_PLAY_PATH } from './play-distribution';
 
 /**
- * Play post-approval actions — review + notification core (Dec 27, 2026).
+ * Play run actions — review + notification core (Dec 27, 2026).
  *
- * Prepared ahead of the Google Play verdict under the owner's order and
- * gated everywhere by INVICTA_PLAY_ACTIONS (see play-distribution.ts):
- * nothing in this module is reachable from the Play surface while the
- * flag is off.
+ * Live with the Play unblock (owner ruling, Dec 27, 2026): Play
+ * regulates payment, not product use, so reviewing and re-running your
+ * own jobs is open product use on the Play surface.
  *
  * Review storage is append-only on the run's own event ledger
  * (studio_run_events, event_type 'invicta.job.reviewed') — no migration,

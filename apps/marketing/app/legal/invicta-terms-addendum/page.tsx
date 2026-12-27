@@ -10,6 +10,9 @@ import { INVICTA_USER_AGREEMENT_URL } from '@/lib/invicta/user-agreement';
 
 export const metadata: Metadata = {
   title: 'Invicta User Agreement Addendum — Grades, Credit Ceilings, and Automatic Upgrades',
+  // Legal documents stay reachable from the signup and purchase flows
+  // but must never headline a brand search — out of the index.
+  robots: { index: false, follow: true },
   description:
     'The addendum to the Invicta User Agreement: the three grades of site (Basic, Premium, Enterprise Grade), credit ceilings and automatic upgrades, business use requiring Enterprise Grade, and the lost-work disclaimer.',
 };

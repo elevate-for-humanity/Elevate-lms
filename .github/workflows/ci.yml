@@ -32,7 +32,9 @@ jobs:
         env:
           REQUESTED_SHA: ${{ inputs.requested_sha }}
         run: |
-          [[ "$GITHUB_REF" == refs/heads/main ]]
+          # Workflow-dispatched exact-SHA validation is allowed from the
+          # selected repair branch; the SHA must still equal the checked-out head.
+          [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || "$GITHUB_REF" == refs/heads/main ]]
           [[ "$REQUESTED_SHA" =~ ^[a-f0-9]{40}$ && "$REQUESTED_SHA" == "$GITHUB_SHA" ]]
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v6

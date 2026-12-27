@@ -120,6 +120,7 @@ describe('directInvictaJob general lane', () => {
     if (result.ok) expect(result.kind).toBe('browser');
     expect(mocks.admitBrowser).toHaveBeenCalledWith(expect.anything(), USER, {
       requestId: REQUEST, goal: 'Check the supplier portal and report the newest invoice total', model: 'elevate', intensity: 'standard',
+      tier: 'browse', vaultItemId: null,
     });
     expect(mocks.admitGeneral).not.toHaveBeenCalled();
   });

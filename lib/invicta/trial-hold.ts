@@ -1,22 +1,26 @@
 /**
- * Invicta pre-launch trial hold (Elizabeth's ruling, Dec 26, 2026:
- * "Hold trial starts until launch day").
+ * Invicta trial hold — created under Elizabeth's ruling of Dec 26,
+ * 2026 ("Hold trial starts until launch day") and released under her
+ * ruling of Dec 27, 2026 ("Launch it now — trials start today,
+ * pre-launch comes off").
  *
- * Invicta is in pre-launch; full launch is January 9, 2027. A customer
- * who signs up during pre-launch gets their place held, but their
- * 14-day / 25-credit trial does NOT start ticking at sign-up. The
- * subscription row is recorded with status 'trial_held', its period
- * pre-set to the launch window (launch day through launch + 14 days),
- * and NO credit grant and NO workspace provisioning happen yet — both
- * are trial-start effects and belong to the activation, not the hold.
+ * While Invicta was in pre-launch, a customer who signed up got their
+ * place held, but their 14-day / 25-credit trial did NOT start ticking
+ * at sign-up. The subscription row was recorded with status
+ * 'trial_held', its period pre-set to the launch window (launch day
+ * through launch + 14 days), and NO credit grant and NO workspace
+ * provisioning happened yet — both are trial-start effects and belong
+ * to the activation, not the hold.
  *
- * Activation is lazy and idempotent: the first canonical access read
- * on or after launch day (activateInvictaTrialIfDue, called from
- * lib/invicta/access.ts) flips the held row to a live 'trial' with the
+ * Launch day is December 27, 2026 (INVICTA_LAUNCH_AT). Activation is
+ * lazy and idempotent: the first canonical access read on or after
+ * launch day (activateInvictaTrialIfDue, called from
+ * lib/invicta/access.ts) flips a held row to a live 'trial' with the
  * full 14 days, writes the 25-credit trial grant through the same
  * ledger-backed wallet RPC a normal trial start uses, and provisions
  * the customer's workspace — exactly the effects startAppTrial runs
- * for a post-launch trial start.
+ * for a post-launch trial start. Sign-ups on or after launch day
+ * start live trials immediately and never pass through the held state.
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -26,8 +30,8 @@ import { INVICTA_APP_SLUG } from './plans';
 import { INVICTA_TRIAL } from './credit-policy';
 import { ensureInvictaWorkspace } from './provisioning';
 
-/** Launch day: January 9, 2027, 12:00 a.m. America/New_York (EST, UTC-5). */
-export const INVICTA_LAUNCH_AT = new Date('2027-01-09T05:00:00.000Z');
+/** Launch day: December 27, 2026, 12:00 a.m. America/New_York (EST, UTC-5). */
+export const INVICTA_LAUNCH_AT = new Date('2026-12-27T05:00:00.000Z');
 
 /** Subscription status recorded for a pre-launch sign-up whose trial is held. */
 export const INVICTA_TRIAL_HELD_STATUS = 'trial_held';

@@ -32,6 +32,22 @@ test('portal registry preserves explicit development service origins without adm
   assert.equal(developmentOrigins.configuredServiceOrigin('http://0.0.0.0:3000', fallback), fallback);
   assert.equal(origins.configuredServiceOrigin('http://127.0.0.1:3000', fallback), fallback);
 });
+test('production-mode isolated browser bundle honors only explicitly pinned loopback origins', () => {
+  // Client bundles cannot see ELEVATE_PLAYWRIGHT_DEV. Exercise only the
+  // public build-time flag with NODE_ENV=production, exactly as in CI.
+  const qa = { process: { env: { NODE_ENV: 'production', NEXT_PUBLIC_ISOLATED_QA_ORIGINS: '1',
+    NEXT_PUBLIC_MARKETING_URL: 'http://localhost:3000', NEXT_PUBLIC_SITE_URL: 'http://localhost:3000',
+    NEXT_PUBLIC_ADMIN_URL: 'http://localhost:3001', NEXT_PUBLIC_LMS_URL: 'http://localhost:3002' } }, URL };
+  const qaOrigins = evaluate('lib/routing/internal-origin.ts', qa, ['configuredServiceOrigin', 'isInternalOrigin', 'isWildcardBindOrigin']);
+  const qaLms = evaluate('lib/routing/lms-host.ts', { ...qa, ...qaOrigins }, ['resolveLmsHost']);
+  const { PORTAL_MAP: qaMap } = evaluate('lib/routing/portal-map.ts', { ...matrix, ...qa, ...qaOrigins, ...qaLms }, ['PORTAL_MAP']);
+  assert.equal(qaMap.casemanager.host, 'http://localhost:3000');
+  assert.equal(qaMap.admin.host, 'http://localhost:3001');
+  assert.equal(qaMap.lms.host, 'http://localhost:3002');
+  const fallback = 'https://www.elevateforhumanity.org';
+  assert.equal(qaOrigins.configuredServiceOrigin('http://0.0.0.0:3000', fallback), fallback);
+  assert.equal(origins.configuredServiceOrigin('http://localhost:3000', fallback), fallback);
+});
 test('workforce portal admits organization administrators without changing their default destination', () => {
   assert.deepEqual(Array.from(PORTAL_MAP.workforce.accessRoles), Array.from(matrix.WORKFORCE_PORTAL_ACCESS_ROLES));
   assert.ok(PORTAL_MAP.workforce.accessRoles.includes('org_admin'));

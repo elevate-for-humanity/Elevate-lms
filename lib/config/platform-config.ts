@@ -54,7 +54,7 @@ export function canonicalSiteUrl(raw: string | undefined): string {
       host === 'elevateforhumanity.org'
       || host.endsWith('.elevateforhumanity.org')
       || (
-        process.env.ELEVATE_PLAYWRIGHT_DEV === '1'
+        (process.env.ELEVATE_PLAYWRIGHT_DEV === '1' || process.env.NEXT_PUBLIC_ISOLATED_QA_ORIGINS === '1')
         && (host === 'localhost' || host === '127.0.0.1')
       )
     ) {

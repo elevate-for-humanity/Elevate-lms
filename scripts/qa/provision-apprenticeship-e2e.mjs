@@ -24,29 +24,23 @@ const db = createClient(supabaseUrl, serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
-// The isolated QA project is the default. The release-acceptance workflow
-// runs these fixtures against production with disposable, per-run identities
-// (owner-approved 2026-11-24: throwaway users on the live site, removed by
-// the workflow cleanup step). Production is allowed only with the explicit
-// opt-in flag, and only for the production host — any other host is rejected.
-const allowProductionDisposables =
-  process.env.QA_E2E_ALLOW_PRODUCTION_DISPOSABLES === '1';
+// The isolated QA project (elevate-lms-qa) is the ONLY permitted target.
+// This fixture previously accepted production with an opt-in flag
+// (QA_E2E_ALLOW_PRODUCTION_DISPOSABLES, owner-approved 2026-11-24); the
+// authenticity audit of 2026-12-27 found 29 of its fixture enrollments
+// still live in production (Barber 33 active rows, 23 of them fixtures),
+// and the owner ordered the suite bound to the QA project so it can never
+// write fixtures into production again. The flag no longer exists: any
+// non-QA host — production included, flag or not — fails here, before any
+// Auth or table mutation.
 const qaHostname = new URL(supabaseUrl).hostname;
 if (qaHostname !== 'isdgjcdabhxxozarmxta.supabase.co') {
-  if (!(allowProductionDisposables && qaHostname === 'cuxzzpsyufcewtmicszk.supabase.co')) {
-    throw new Error(
-      'This fixture may run only against the isolated QA project, or against production with QA_E2E_ALLOW_PRODUCTION_DISPOSABLES=1',
-    );
-  }
+  throw new Error(
+    'This fixture may run only against the isolated QA project (elevate-lms-qa); production fixture writes are retired (owner order, 2026-12-27)',
+  );
 }
 
 const tenantId = '6ba71334-58f4-4104-9b2a-5114f2a7614c';
-// Production disposables are the only mode that may touch the live
-// project. In that mode the disposable enrollment must never be a paid
-// enrollment (see the enrollment insert below): a paid row invites
-// billing/reconciliation and RAPIDS side effects that cleanup cannot
-// fully unwind. QA mode keeps the verified self-pay grant.
-const isProductionDisposable = qaHostname === 'cuxzzpsyufcewtmicszk.supabase.co';
 // The desktop-chrome workflow runs shards in parallel against the same QA
 // project: QA_PORTAL_E2E_RUN_ID is per-shard (run-attempt-shard), while
 // GITHUB_RUN_ID is shared, so a shared marker would collide on the
@@ -114,19 +108,10 @@ async function provision() {
   let state = { runId, marker, host: null, apprentice: null, approver: null, partnerId: null, shopId: null, hostShopId: null, enrollmentId: null, placementId: null };
 
   try {
-    // Production disposables are approved by a dedicated QA approver
-    // identity created by this fixture — never by a real administrator.
-    // The learner gate admits a waived enrollment only with a recorded
-    // manual approval (approved_at + approved_by), so the approver must
-    // exist before the enrollment is inserted. QA mode does not create
-    // one: it keeps the verified self-pay grant and needs no approver.
-    let approver = null;
-    if (isProductionDisposable) {
-      approver = await createQaUser('approver', 'admin', '[QA E2E] Approver');
-      state.approver = approver;
-      // Persist every completed resource immediately so interrupted QA can clean it.
-      await writePrivateQaState(statePath, state);
-    }
+    // No approver identity is created: the QA enrollment below keeps the
+    // verified self-pay grant, which the learner gate admits without a
+    // manual approval. (The waived + fixture-approver shape belonged to
+    // the retired production-disposables mode.)
     const program = await must(
       db.from('programs').select('id,slug,organization_id,tenant_id').eq('slug', 'barber-apprenticeship').maybeSingle(),
       'load barber apprenticeship program',
@@ -281,33 +266,21 @@ async function provision() {
     // as non-admitting), and no approval or verification, so the
     // disposable apprentice landed on /lms/access-pending and no
     // apprentice surface could be certified (run 45266295624, shard 4/4).
-    // Production disposables are WAIVED, never paid: a paid row carries a
-    // synthetic payment_reference and self-pay verification, and invites
-    // billing/reconciliation side effects that cleanup cannot fully
-    // unwind. The gate admits 'waived' as a settled payment status, so
-    // the production enrollment is waived + fixture-approved by the QA
-    // approver identity created above (no payment reference, no self-pay
-    // verification). QA mode keeps the verified self-pay grant so the
-    // isolated-QA playback path is unchanged. A voucher (WIOA) shape was
+    // The QA enrollment keeps the verified self-pay grant: a synthetic
+    // payment_reference + self-pay verification inside the isolated QA
+    // project only (this fixture can no longer target production — see
+    // the host guard at the top of this file). A voucher (WIOA) shape was
     // rejected: it would fabricate a funding claim for a synthetic
     // enrollment and could trigger voucher-payout processing. The QA
     // marker survives on funding_pathway 'qa_e2e', draft_data and
     // source 'qa_e2e'.
-    const productionPayment = {
-      payment_status: 'waived',
-      // Funding classification is independent of the waived payment state.
-      // Keep this disposable self-pay fixture unfunded; never fabricate funding.
-      funding_status: 'unfunded_self_continuing',
-      approved_at: new Date().toISOString(),
-      approved_by: approver ? approver.id : null,
-    };
     const qaPayment = {
       payment_status: 'paid',
       funding_status: 'unfunded_self_continuing',
       payment_reference: `qa-e2e-${runId}`,
       self_pay_application_verified_at: new Date().toISOString(),
     };
-    const enrollmentPayment = isProductionDisposable ? productionPayment : qaPayment;
+    const enrollmentPayment = qaPayment;
     const enrollment = await must(
       db.from('program_enrollments').insert({
         user_id: apprentice.id,
@@ -426,7 +399,7 @@ async function cleanup() {
   }
   // The sealed receipt predates the runner's local auth-only checkpoint.
   // A lost checkpoint can only authorize readback, never additional deletes.
-  const sealedReplay = !checkpoint && !isProductionDisposable
+  const sealedReplay = !checkpoint
     && process.env.QA_SEALED_RECOVERY_OWNER === runId
     && state.host?.id && state.apprentice?.id && state.partnerId && state.shopId
     && state.hostShopId && state.enrollmentId && state.placementId;
@@ -588,8 +561,7 @@ async function cleanup() {
       // Backstop the deployed QA-alert trigger guard. Scope by both fixture
       // identities, never by the actual holder receiving the notification.
       const holderAlertDelete = scopeQaHolderAssignmentAlert(db.from('notifications').delete(), enrollmentId, apprenticeId);
-      if (isProductionDisposable) await checked(holderAlertDelete, 'delete fixture holder assignment alert');
-      else await deleteDerived(holderAlertDelete, 'delete fixture holder assignment alert');
+      await deleteDerived(holderAlertDelete, 'delete fixture holder assignment alert');
       await deleteDerived(db.from('notification_outbox').delete()
         .eq('template_key', 'enrollment_welcome').eq('entity_type', 'program_enrollment')
         .eq('entity_id', enrollmentId), 'delete welcome outbox entry');
@@ -647,10 +619,7 @@ async function cleanup() {
       .select('id').eq('type', 'apprentice_ready_for_rapids')
       .eq('metadata->>enrollment_id', enrollmentId).limit(1), 'RAPIDS staff notification');
     const holderAlertReadback = scopeQaHolderAssignmentAlert(db.from('notifications').select('id'), enrollmentId, apprenticeId).limit(1);
-    if (isProductionDisposable) {
-      const remaining = await checked(holderAlertReadback, 'verify fixture holder assignment alert');
-      if (remaining.length) throw new Error('QA cleanup incomplete: fixture holder assignment alert');
-    } else await assertDerivedGone(holderAlertReadback, 'fixture holder assignment alert');
+    await assertDerivedGone(holderAlertReadback, 'fixture holder assignment alert');
     await assertDerivedGone(db.from('notification_outbox')
       .select('id').eq('template_key', 'enrollment_welcome')
       .eq('entity_type', 'program_enrollment').eq('entity_id', enrollmentId).limit(1), 'welcome outbox entry');

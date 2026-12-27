@@ -1,5 +1,5 @@
 import { INVICTA_CUSTOMER_RUN_FILTER } from '@/lib/invicta/customer-run-scope';
-import { decideInvictaPermission } from '@/lib/invicta/permissions';
+import { decideInvictaPermission, getInvictaPermission } from '@/lib/invicta/permissions';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -322,7 +322,8 @@ export async function POST(request: NextRequest) {
   // surface can ask and resubmit with confirmed: true. The catalog
   // defaults (jobs allow) preserve the pre-permissions behavior.
   const permissionAction = kind === 'browser' ? 'jobs.browser' : 'jobs.studio';
-  const permission = await decideInvictaPermission(db, user.id, permissionAction, {
+  const permissionMode = await getInvictaPermission(db, user.id, permissionAction);
+  const permission = decideInvictaPermission(permissionMode, {
     interactive: true,
     confirmed: body?.confirmed === true,
   });
@@ -408,4 +409,5 @@ export async function POST(request: NextRequest) {
     { status: 201 },
   );
 }
+
 

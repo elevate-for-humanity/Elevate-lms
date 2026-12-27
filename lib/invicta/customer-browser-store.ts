@@ -10,6 +10,7 @@ import {
   syncBrowserFramesToRun,
 } from '@/lib/devstudio/browser-frame-recording';
 import { hydrateProcessEnv } from '@/lib/secrets';
+import { listInvictaVaultItems, useInvictaVaultItem } from './vault';
 import {
   executeCustomerBrowserJob,
   type BrowserJob,
@@ -47,6 +48,10 @@ export function createCustomerBrowserStore(db: SupabaseClient<any>): BrowserJobS
         modelId: j.model_id, intensity: j.intensity, creditReceiptId: j.credit_receipt_id,
         creditCost: j.credit_cost, state: j.state, executionId: j.execution_id ?? null,
         sessionId: j.session_id ?? null, taskId: j.task_id ?? null,
+        // Rows admitted before the work tier existed have no tier
+        // column value to read beyond its 'browse' default.
+        tier: j.tier === 'work' ? 'work' : 'browse',
+        vaultItemId: typeof j.vault_item_id === 'string' ? j.vault_item_id : null,
         result: (j.result as BrowserJob['result']) ?? null,
       };
     },
@@ -211,7 +216,10 @@ export function createBrowserTaskStore(db: SupabaseClient<any>): BrowserTaskStor
  * reads, and settles through the lane's transition RPC — verified
  * completion from the task record, refund only before a session is
  * bound, truthful failure with its named reason after it. A pass that
- * finds another driver live on the task settles nothing.
+ * finds another driver live on the task settles nothing. A work-tier
+ * pass that returns 'awaiting_confirmation' also settles nothing:
+ * the job is parked at its checkpoint for the customer's own
+ * confirmation of a payment step, and a later drain pass resumes it.
  */
 export async function runCustomerBrowserJob(db: SupabaseClient<any>, runId: string, ownerId: string) {
   await hydrateProcessEnv().catch(() => undefined);
@@ -229,6 +237,34 @@ export async function runCustomerBrowserJob(db: SupabaseClient<any>, runId: stri
         snapshot: input.snapshot, history: input.history,
       })),
     tasks: createBrowserTaskStore(db),
+    vault: {
+      // The label comes from the metadata-only list (never the
+      // sealed payload); the payload itself is opened by the
+      // vault's own use door, which ledgers the use with the actor
+      // named. Only 'login' items can sign a job in.
+      async use(ownerId, itemId, actor) {
+        const items = await listInvictaVaultItems(db, ownerId).catch(() => []);
+        const meta = items.find((item) => item.id === itemId);
+        if (!meta || meta.kind !== 'login') return null;
+        const payload = await useInvictaVaultItem(db, ownerId, itemId, actor).catch(() => null);
+        if (!payload) return null;
+        return { label: meta.label, username: payload.username, secret: payload.secret };
+      },
+    },
+    confirmations: {
+      async list(runId, owner) {
+        const { data, error } = await db.from('studio_run_events')
+          .select('payload')
+          .eq('run_id', runId)
+          .eq('event_type', 'invicta.browser.payment_confirmed')
+          .order('id', { ascending: true })
+          .limit(50);
+        if (error || !data) return [];
+        return (data as Array<{ payload: Record<string, unknown> | null }>)
+          .map((row) => row.payload?.confirmation_id)
+          .filter((id): id is string => typeof id === 'string');
+      },
+    },
     frames: {
       enable: (session) => {
         if (!internalUrl) return;

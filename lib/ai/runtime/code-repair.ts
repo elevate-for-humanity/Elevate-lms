@@ -945,9 +945,29 @@ export async function prepareParisRepair(id:string,runId:number){
      String(prior.observations?.at(-1)??'').startsWith('INFERENCE_UNAVAILABLE:')){
     const {probeOwnedModel}=await import('@/lib/ai/providers/owned-model-health.mjs');
     const probeStartedAt=Date.now();
-    const health=await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true});
+    const health=await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true,tier:'gpu'});
     await recordModelReadiness(health,probeStartedAt);
-    if(!health.verified)throw Error('PARIS_PATCH_FAILED: OWNED_MODEL_NOT_READY');
+    if(!health.verified){
+     // Busy is not dead (owner order, Dec 25, 2026 — the doctrine the
+     // staging endpoint below already applies to its own probe): a
+     // TRANSIENT verdict — the owned model did not answer inside its
+     // deadline (request_failed) or answered with a gateway-class
+     // status while saturated or cold-starting — DEFERS this run
+     // through the same channel as a deferred inference turn: the
+     // repair stays patching under its claim, the phase job requeues,
+     // and a later probe that answers lets the same run proceed. This
+     // gate never got that classification: its 55-second probe timeout
+     // under contention was terminal, so repairs died here with
+     // OWNED_MODEL_NOT_READY after their crew legs had signed, while
+     // the model was simply busy (Dec 27, 2026: the principal crew run
+     // and two more repairs blocked exactly this way). Non-transient
+     // verdicts (not configured, authentication failed, model
+     // unavailable, untrusted endpoint) keep failing loudly as
+     // OWNED_MODEL_NOT_READY — those are configuration truth, not load.
+     const transient=health.status==='request_failed'||[408,429,500,502,503,504].includes(health.httpStatus??0);
+     if(transient){deferredInference=Error('PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE');throw deferredInference;}
+     throw Error('PARIS_PATCH_FAILED: OWNED_MODEL_NOT_READY');
+    }
    }
    let savedCheckpoint:unknown;
    const {stageParisCodeRepair}=await import('@/lib/devstudio/paris-code-engineer');
@@ -1450,7 +1470,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
    const checkpoint=repair.candidate.checkpoint;
    const {probeOwnedModel}=await import('@/lib/ai/providers/owned-model-health.mjs');
    if(providerRecoveryHealth===undefined){
-    const health=await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true}).catch(()=>({verified:false}));
+    const health=await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true,tier:'gpu'}).catch(()=>({verified:false}));
     ownedProviderReadiness=health;
     const identity=health.verified?await diagnoseParisGitHubCredential().catch(()=>null):null;
     providerRecoveryHealth=Boolean(health.verified && identity?.repository?.ok &&
@@ -1490,7 +1510,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
    const checkpoint=repair.candidate.checkpoint;
    const {probeOwnedModel}=await import('@/lib/ai/providers/owned-model-health.mjs');
    if(providerRecoveryHealth===undefined){
-    const health=await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true}).catch(()=>({verified:false}));
+    const health=await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true,tier:'gpu'}).catch(()=>({verified:false}));
     ownedProviderReadiness=health;
     const identity=health.verified?await diagnoseParisGitHubCredential().catch(()=>null):null;
     providerRecoveryHealth=Boolean(health.verified && identity?.repository?.ok &&
@@ -1608,7 +1628,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
   if(!recoveredProviderThisTick && (legacyCpuEdit || contextBudgetRecovery || canRetryHealthyProviderRepair(repair))){
    if(providerRecoveryHealth===undefined){
     const {probeOwnedModel}=await import('@/lib/ai/providers/owned-model-health.mjs');
-    const health=await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true}).catch(()=>({verified:false}));
+    const health=await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true,tier:'gpu'}).catch(()=>({verified:false}));
     ownedProviderReadiness=health;
     const identity=health.verified?await diagnoseParisGitHubCredential().catch(()=>null):null;
     providerRecoveryHealth=Boolean(health.verified&&identity?.repository?.ok&&identity?.contents?.ok&&identity?.workflow?.ok);
@@ -2048,6 +2068,33 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
    }else{
     verification.zoraVerification=zoraRecord;
    }
+   // The signed verdict ALSO lands in the compliance ledger (Dec 27,
+   // 2026). The team's design names compliance_events as where ZORA's
+   // verdicts live — the unified surface's ZORA executor writes
+   // 'zora.verdict_signed' rows there — but this repair path, the only
+   // path that actually produces her verdicts, never wrote one, so the
+   // ledger sat at zero while verdicts accumulated on repair rows and
+   // no repair could ever show a compliance stage. Recorded once per
+   // verdict signature: the monitor's later passes over the same
+   // evidence see the stamp and skip. NO-BOTTLENECK (Dec 8, 2026): a
+   // ledger failure never gates the repair — it is stamped on the
+   // verification record and certification proceeds on the independent
+   // evidence alone, exactly like an unavailable ZORA above.
+   if(zoraRecord&&verification.zoraLedger?.signature!==zoraRecord.signature){
+    try{
+     const {recordComplianceEvent}=await import('@/lib/ai/compliance-ledger');
+     const ledgerEvent=await recordComplianceEvent(db,{agentType:'ZORA',action:'zora.verdict_signed',
+      verdict:String(zoraRecord.verdict??''),signature:String(zoraRecord.signature??''),
+      details:{tool:'zora.verification',repairId:repair.id,
+       candidateSha:repair.candidate?.branch?.sha??null,baseSha:repair.candidate?.base_sha??null,
+       acceptedReleaseSha:targetSha,
+       reasons:Array.isArray(zoraRecord.reasons)?zoraRecord.reasons:[]}});
+     verification.zoraLedger={recorded:true,eventId:ledgerEvent.id,signature:zoraRecord.signature,at:new Date().toISOString()};
+    }catch(ledgerError){
+     verification.zoraLedger={recorded:false,signature:zoraRecord.signature,
+      error:String((ledgerError as Error)?.message??ledgerError).slice(0,200),at:new Date().toISOString()};
+    }
+   }
    if(repair.source_job_id){
     const {data:source,error:sourceError}=await db.from('ultimate_build_jobs').select('*').eq('id',repair.source_job_id).single();
     if(sourceError)throw sourceError;
@@ -2439,7 +2486,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
  if((process.env.AI_PROVIDER??'elevate').trim().toLowerCase()==='elevate'){
   const {probeOwnedModel}=await import('@/lib/ai/providers/owned-model-health.mjs');
   const probeStartedAt=Date.now();
-  const health=ownedProviderReadiness??await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true}).catch(()=>({verified:false,status:'request_failed'}));
+  const health=ownedProviderReadiness??await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true,tier:'gpu'}).catch(()=>({verified:false,status:'request_failed'}));
   await recordModelReadiness(health,probeStartedAt);
   if(!health.verified)return {enabled:true,dispatched:0,awaitingProvider:true,
    reason:'OWNED_MODEL_READINESS_UNVERIFIED',providerStatus:health.status??'request_failed'};

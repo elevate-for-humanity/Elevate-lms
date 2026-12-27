@@ -51,7 +51,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     keywords: page?.seo?.keywords?.length ? page.seo.keywords : config.seo?.keywords,
-    robots: { index: true, follow: true },
+    // A page can declare itself out of the index (legal documents and
+    // similar): reachable by link, never a search result.
+    robots: page?.seo?.noindex ? { index: false, follow: true } : { index: true, follow: true },
     openGraph: { title, description, type: 'website', images: heroImage ? [{ url: heroImage }] : undefined },
     // Tenant pages must never inherit the platform root layout's default
     // share image. Use this site's own hero image, or no image at all.

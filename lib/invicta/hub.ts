@@ -569,6 +569,37 @@ export async function listChatMessages(
   }));
 }
 
+/**
+ * The most recent thread messages, oldest first — the conversation-
+ * memory source for the chat answer path (gap build-out, Dec 27,
+ * 2026). listChatMessages above serves the thread display from the
+ * start of the thread; memory needs the tail, so this reads the
+ * newest `limit` rows and reverses them into thread order.
+ */
+export async function listRecentChatMessages(
+  db: SupabaseClient<any>,
+  userId: string,
+  limit = 48,
+): Promise<InvictaChatMessage[]> {
+  const { data } = await db
+    .from('invicta_chat_messages')
+    .select('id, user_id, role, body, run_id, meta, created_at')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  return ((data ?? []) as DbRow[])
+    .map((row) => ({
+      id: row.id,
+      user_id: row.user_id,
+      role: row.role,
+      body: row.body,
+      run_id: row.run_id ?? null,
+      meta: (row.meta ?? {}) as Record<string, unknown>,
+      created_at: row.created_at,
+    }))
+    .reverse();
+}
+
 export async function recordChatMessage(
   db: SupabaseClient<any>,
   userId: string,

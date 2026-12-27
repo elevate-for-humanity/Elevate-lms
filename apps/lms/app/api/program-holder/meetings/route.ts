@@ -16,32 +16,23 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 async function holderWorkspace(ctx: Awaited<ReturnType<typeof requireProgramHolder>>) {
-  let query = ctx.db.from('communication_workspaces').select('id,phone_system_id,status').limit(1);
-  query = ctx.tenantId ? query.eq('tenant_id', ctx.tenantId) : query.is('tenant_id', null);
-  const tenantResult = await query.maybeSingle();
-  if (tenantResult.data || tenantResult.error || !ctx.tenantId) return tenantResult;
-
+  // One phone system, one workspace: holders meet in the workspace linked
+  // to the phone system (the platform workspace). This resolver used to
+  // look up — and on first use CREATE — a tenant-scoped workspace, which
+  // is what split holder meetings onto the Dec-14 duplicate that held no
+  // extensions. Never create a second workspace for the phone system.
   const { data: platformWorkspace, error: platformError } = await ctx.db
     .from('communication_workspaces')
-    .select('phone_system_id')
+    .select('id,phone_system_id,status')
     .is('tenant_id', null)
     .limit(1)
     .maybeSingle();
   if (platformError) return { data: null, error: platformError };
+  if (platformWorkspace) return { data: platformWorkspace, error: null };
 
-  const created = await ctx.db
-    .from('communication_workspaces')
-    .insert({
-      tenant_id: ctx.tenantId,
-      phone_system_id: platformWorkspace?.phone_system_id ?? null,
-      name: 'Elevate Communications',
-      status: liveKitReadiness().ready ? 'active' : 'setup',
-    })
-    .select('id,phone_system_id,status')
-    .single();
-  if (!created.error) return created;
-
-  // A concurrent first meeting may have created the unique tenant workspace.
+  // No platform workspace exists yet: fall back to a tenant-scoped row if
+  // one is somehow present, but never insert a duplicate.
+  if (!ctx.tenantId) return { data: null, error: null };
   return ctx.db
     .from('communication_workspaces')
     .select('id,phone_system_id,status')

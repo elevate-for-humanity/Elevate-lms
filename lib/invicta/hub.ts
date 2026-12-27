@@ -541,6 +541,9 @@ export interface InvictaChatMessage {
   role: 'customer' | 'studio';
   body: string;
   run_id: string | null;
+  /** Per-turn serving record for studio replies (mode, provider,
+   * model, owned tier, search use, fallback marker); {} when absent. */
+  meta: Record<string, unknown>;
   created_at: string;
 }
 
@@ -551,7 +554,7 @@ export async function listChatMessages(
 ): Promise<InvictaChatMessage[]> {
   const { data } = await db
     .from('invicta_chat_messages')
-    .select('id, user_id, role, body, run_id, created_at')
+    .select('id, user_id, role, body, run_id, meta, created_at')
     .eq('user_id', userId)
     .order('created_at', { ascending: true })
     .limit(limit);
@@ -561,6 +564,7 @@ export async function listChatMessages(
     role: row.role,
     body: row.body,
     run_id: row.run_id ?? null,
+    meta: (row.meta ?? {}) as Record<string, unknown>,
     created_at: row.created_at,
   }));
 }
@@ -568,7 +572,12 @@ export async function listChatMessages(
 export async function recordChatMessage(
   db: SupabaseClient<any>,
   userId: string,
-  input: { role: 'customer' | 'studio'; body: string; runId?: string | null },
+  input: {
+    role: 'customer' | 'studio';
+    body: string;
+    runId?: string | null;
+    meta?: Record<string, unknown> | null;
+  },
 ): Promise<InvictaChatMessage> {
   const { data, error } = await db
     .from('invicta_chat_messages')
@@ -577,8 +586,9 @@ export async function recordChatMessage(
       role: input.role,
       body: input.body,
       run_id: input.runId ?? null,
+      meta: input.meta ?? {},
     })
-    .select('id, user_id, role, body, run_id, created_at')
+    .select('id, user_id, role, body, run_id, meta, created_at')
     .single();
   if (error) throw new Error(`Invicta chat message could not be recorded: ${error.message}`);
   const row = data as DbRow;
@@ -588,6 +598,7 @@ export async function recordChatMessage(
     role: row.role,
     body: row.body,
     run_id: row.run_id ?? null,
+    meta: (row.meta ?? {}) as Record<string, unknown>,
     created_at: row.created_at,
   };
 }

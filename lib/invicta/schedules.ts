@@ -256,7 +256,8 @@ export async function deleteInvictaSchedule(
 
 export interface InvictaDigestInput {
   feed: InvictaFeedItem[];
-  goals: InvictaGoal[];
+  /** Goals as listInvictaGoals returns them — with their progress counts attached. */
+  goals: Array<InvictaGoal & { progress: { total: number; completed: number } }>;
   ideas: InvictaIdea[];
   cadence: InvictaScheduleCadence;
 }
@@ -496,3 +497,4 @@ export async function processDueInvictaSchedules(
   }
   return { due: rows.length, fired, failures };
 }
+

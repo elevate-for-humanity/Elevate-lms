@@ -12,6 +12,12 @@ import {
 import { directInvictaJob, resumeWaitingInvictaJobs } from '@/lib/invicta/direct-job';
 import type { DirectInvictaJobResult } from '@/lib/invicta/direct-job';
 import { answerInvictaChatMessage } from '@/lib/invicta/chat-answer';
+import {
+  assessChatText,
+  moderationBlockReply,
+  MODERATION_OUTBOUND_REPLACEMENT,
+  type ChatModerationCategory,
+} from '@/lib/invicta/chat-moderation';
 import { isInvictaIntensity, isInvictaModelId } from '@/lib/invicta/model-catalog';
 import { isInvictaEnvironmentId } from '@/lib/invicta/environments';
 
@@ -78,7 +84,12 @@ export async function GET() {
  * Records the customer's message. With direct !== true the studio also
  * answers the message in the thread (201 { message, reply }) — plain
  * chat is fully usable with no accounts connected, is never charged,
- * and is never answered with a connect demand. With direct === true the
+ * and is never answered with a connect demand. Plain chat runs in
+ * GENERAL mode by default (the universal assistant; a work surface may
+ * pass mode: 'domain' for the grounded assistant), passes through the
+ * consumer-chat moderation filter in both directions, and records the
+ * turn's serving receipt (mode/provider/model/tier/search) on the
+ * reply's meta. With direct === true the
  * message is also dispatched immediately as a job through
  * directInvictaJob, and a studio receipt message is recorded either
  * way: the job summary on success, or the reason on failure (the job
@@ -112,11 +123,88 @@ export async function POST(request: NextRequest) {
   // receipts land in this same thread).
   await resumeWaitingInvictaJobs(db, user.id).catch(() => undefined);
 
+  // The composer's model picker applies to plain chat too: a
+  // customer-selected model is validated against the same catalog
+  // the jobs route uses, before anything is recorded.
+  if (
+    payload?.direct !== true &&
+    payload?.model !== undefined &&
+    !isInvictaModelId(payload.model)
+  ) {
+    return NextResponse.json({ error: 'Unknown model.' }, { status: 400 });
+  }
+
   const message = await recordChatMessage(db, user.id, { role: 'customer', body: text });
 
   if (payload?.direct !== true) {
-    const answer = await answerInvictaChatMessage(text.trim());
-    const reply = await recordChatMessage(db, user.id, { role: 'studio', body: answer });
+    // The mode is the surface's choice — 'general' (the universal
+    // chat, default) or 'domain' (the grounded work-surface assistant).
+    const mode = payload?.mode === 'domain' ? 'domain' : 'general';
+
+    // Consumer-chat moderation (Dec 27, 2026): a blocking filter on
+    // the chat path. A blocked message is answered in-thread with the
+    // reason, and the block is logged (category + rule, excerpt
+    // capped) — proportionate, auditable, and the model is never
+    // called. Report-AI remains the customer's own reporting path.
+    const inbound = assessChatText(text);
+    if (inbound.blocked && inbound.category) {
+      const category: ChatModerationCategory = inbound.category;
+      await db
+        .from('invicta_chat_moderation_events')
+        .insert({
+          user_id: user.id,
+          direction: 'inbound',
+          category,
+          rule: inbound.rule,
+          excerpt: text.trim().slice(0, 200),
+        })
+        .then(() => undefined, () => undefined);
+      const reply = await recordChatMessage(db, user.id, {
+        role: 'studio',
+        body: moderationBlockReply(category),
+        meta: { mode, moderation: { blocked: true, direction: 'inbound', category } },
+      });
+      return NextResponse.json(
+        { message, reply, moderation: { blocked: true, category } },
+        { status: 201 },
+      );
+    }
+
+    const answer = await answerInvictaChatMessage(text.trim(), {
+      db,
+      userId: user.id,
+      mode,
+      modelId: isInvictaModelId(payload?.model) ? payload.model : null,
+    });
+
+    // The same filter guards the outbound side: a reply that trips it
+    // is withheld, replaced, and logged.
+    let body = answer.body;
+    let receipt: Record<string, unknown> = { ...answer.receipt };
+    const outbound = assessChatText(body);
+    if (outbound.blocked && outbound.category) {
+      await db
+        .from('invicta_chat_moderation_events')
+        .insert({
+          user_id: user.id,
+          direction: 'outbound',
+          category: outbound.category,
+          rule: outbound.rule,
+          excerpt: body.slice(0, 200),
+        })
+        .then(() => undefined, () => undefined);
+      body = MODERATION_OUTBOUND_REPLACEMENT;
+      receipt = {
+        ...receipt,
+        moderation: { blocked: true, direction: 'outbound', category: outbound.category },
+      };
+    }
+
+    const reply = await recordChatMessage(db, user.id, {
+      role: 'studio',
+      body,
+      meta: receipt,
+    });
     return NextResponse.json({ message, reply }, { status: 201 });
   }
 

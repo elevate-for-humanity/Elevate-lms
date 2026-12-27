@@ -132,6 +132,7 @@ describe('invicta schedules', () => {
       goals: [
         {
           id: 'g1',
+          user_id: 'user-a',
           title: 'Launch the bakery site',
           detail: null,
           target_date: null,
@@ -142,7 +143,14 @@ describe('invicta schedules', () => {
           progress: { total: 2, completed: 1 },
         },
       ],
-      ideas: [{ id: 'i1', title: 'Try again', body: 'A job needs attention.', kind: 'retry', runId: null } as never],
+      ideas: [
+        {
+          key: 'idea-1',
+          title: 'Try again',
+          body: 'A job needs attention.',
+          action: { type: 'link', href: '/apps/invicta/studio', label: 'Open Studio' },
+        },
+      ],
     });
     expect(digest.title).toBe('Your daily Invicta digest');
     expect(digest.body).toContain('1 job started, 1 completed');

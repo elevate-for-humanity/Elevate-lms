@@ -31,8 +31,15 @@ async function readCrewBinding(db: SupabaseClient<any>, task: LizzyTaskRow) {
   ]);
   const repair = repairRead.data;
   const actorRoles = [ownerRead.data?.role, ...(Array.isArray(ownerRead.data?.roles) ? ownerRead.data.roles : [])];
+  // Run linkage: the claim RPC stamps the run id atomically into
+  // verification.inProcessRunId and nulls workflow_run_id (the
+  // backfill to workflow_run_id lands later, when the run's worker
+  // first stamps it). Requiring workflow_run_id alone falsely refused
+  // every piece attempted in that window — exactly the window the
+  // insert wake-up targets — so accept the claim's own linkage.
+  const linkedRunId = Number(repair.workflow_run_id) || Number(repair.verification?.inProcessRunId);
   if (repairRead.error || runRead.error || ownerRead.error || !repair ||
-      repair.actor_id !== actor || Number(repair.workflow_run_id) !== key.runId ||
+      repair.actor_id !== actor || linkedRunId !== key.runId ||
       !active.includes(repair.status) || runRead.data?.status !== 'in_progress' ||
       !actorRoles.some(role => role === 'admin' || role === 'super_admin')) {
     throw Error('PARIS_CREW_BINDING_UNVERIFIED');

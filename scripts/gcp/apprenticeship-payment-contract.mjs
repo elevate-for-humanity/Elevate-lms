@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 
 export const APPRENTICESHIP_RELEASE_TERMS = Object.freeze({
   'barber-apprenticeship': { tuitionCents: 498000, frequency: 'weekly', weeks: 29 },
-  'cosmetology-apprenticeship': { tuitionCents: 600000, frequency: 'monthly' },
-  'esthetician-apprenticeship': { tuitionCents: 600000, frequency: 'monthly' },
-  'nail-technician-apprenticeship': { tuitionCents: 600000, frequency: 'monthly' },
+  'cosmetology-apprenticeship': { tuitionCents: 600000, frequency: 'weekly', weeks: 54 },
+  'esthetician-apprenticeship': { tuitionCents: 600000, frequency: 'weekly', weeks: 54 },
+  'nail-technician-apprenticeship': { tuitionCents: 600000, frequency: 'weekly', weeks: 54 },
 });
 
 export function assertApprenticeshipPricingContract(slug, pricing) {

@@ -30,6 +30,31 @@ import {
 // contents outranks caching here.
 export const dynamic = 'force-dynamic';
 
+// A custom tenant domain belongs in the platform sitemap only while the
+// platform actually serves it. A domain held elsewhere (proven live
+// Dec 27, 2026: curvaturebodysculpting.store answers with Shopify's
+// robots.txt behind a 402 hold while its website_domains row still reads
+// active) would put foreign URLs into the canonical sitemap. The proof is
+// the platform's own robots.txt, which every platform-served host returns
+// pointing back at the canonical sitemap. Only a definitive foreign answer
+// excludes a domain; transient fetch failures keep it (fail-open) so a
+// network blip cannot drop a live tenant, and the domain returns to the
+// sitemap on its own once it serves the platform again.
+async function servesPlatformSitemap(host: string): Promise<boolean> {
+  try {
+    const response = await fetch(`https://${host}/robots.txt`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5000),
+    });
+    if (response.status !== 200) return true;
+    const body = await response.text();
+    return body.includes(`Sitemap: ${PUBLIC_SITE_ORIGIN}/sitemap.xml`);
+  } catch {
+    return true;
+  }
+}
+
+
 /**
  * Canonical public sitemap authority.
  *
@@ -204,10 +229,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .select('hostname, website_id, updated_at')
         .eq('status', 'active')
         .in('website_id', siteIds);
+      const domainHosts = [
+        ...new Set(
+          (domains ?? [])
+            .map((domain: any) =>
+              typeof domain.hostname === 'string' ? domain.hostname.trim().toLowerCase() : '',
+            )
+            .filter((host: string) => host.length > 0),
+        ),
+      ];
+      const serving = new Map<string, boolean>();
+      await Promise.all(
+        domainHosts.map(async (host) => {
+          serving.set(host, await servesPlatformSitemap(host));
+        }),
+      );
       const primaryHostBySite = new Map<string, string>();
       for (const domain of domains ?? []) {
         if (typeof domain.hostname !== 'string' || domain.hostname.trim().length === 0) continue;
         const host = domain.hostname.trim().toLowerCase();
+        if (!serving.get(host)) {
+          console.error(
+            `[sitemap] custom domain ${host} does not serve the platform; excluded from the platform sitemap`,
+          );
+          continue;
+        }
         tenantSiteRoutes.push({
           url: `https://${host}/`,
           lastModified: new Date(domain.updated_at || Date.now()),

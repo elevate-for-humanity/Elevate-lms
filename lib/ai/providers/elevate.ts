@@ -118,7 +118,7 @@ export function elevateDispatchBudget(options: ChatCompletionOptions): number {
   const contextBudget = elevateCompletionBudget(options);
   const requested = options.maxTokens ?? 4096;
   if (requested < ELEVATE_GENERATION_CLASS_MIN_TOKENS) return contextBudget;
-  if (resolveOwnedModelConnection().tier !== 'cpu') return contextBudget;
+  if (resolveOwnedModelConnection(process.env, { tier: options.inferenceTier }).tier !== 'cpu') return contextBudget;
   const promptCharacters = options.messages.reduce(
     (total, message) => total + message.content.length,
     0,
@@ -153,12 +153,29 @@ type OpenAIChatResponse = {
   error?: { message?: string };
 };
 
-function endpoint(): string | null {
-  return resolveOwnedModelConnection().base;
+type OwnedConnection = ReturnType<typeof resolveOwnedModelConnection>;
+
+/**
+ * Honest tier degradation (Dec 27, 2026): a waited-on GPU attempt that
+ * failed at the transport level — the endpoint unreachable (network
+ * TypeError), a gateway 502/503/504, or the provider-side request
+ * deadline (TimeoutError) — may retry once on the CPU tier. A caller
+ * abort is never eligible: the caller ended the call, and the error's
+ * name/signal state proves it. Content failures, model-receipt
+ * failures and 4xx responses are never masked by a tier switch.
+ */
+function isTierFallbackEligible(error: unknown, options: ChatCompletionOptions): boolean {
+  if (options.signal?.aborted) return false;
+  if (error instanceof Error && error.name === 'AbortError') return false;
+  if (error instanceof TypeError) return true;
+  if (error instanceof Error && error.name === 'TimeoutError') return true;
+  const message = error instanceof Error ? error.message : String(error);
+  return /HTTP (502|503|504)\b/.test(message);
 }
 
-function secret(): string | null {
-  return resolveOwnedModelConnection().token;
+function cpuFallbackConnection(): OwnedConnection | null {
+  const cpu = resolveOwnedModelConnection(process.env, { tier: 'cpu' });
+  return cpu.configured && cpu.base && cpu.token && cpu.tier === 'cpu' ? cpu : null;
 }
 
 /**
@@ -176,22 +193,46 @@ export class ElevateProvider implements AIProvider {
   readonly name = 'elevate' as const;
 
   isAvailable(): boolean {
-    return Boolean(endpoint() && secret());
+    const connection = resolveOwnedModelConnection();
+    return Boolean(connection.base && connection.token);
   }
 
   async *chatStream(options: ChatCompletionOptions): AsyncGenerator<string> {
-    const base = endpoint();
-    const token = secret();
-    if (!base || !token) throw new Error('Elevate LLM worker not configured (ELEVATE_LLM_URL / ELEVATE_LLM_SECRET)');
+    const connection = resolveOwnedModelConnection(process.env, { tier: options.inferenceTier });
+    if (!connection.base || !connection.token) throw new Error('Elevate LLM worker not configured (ELEVATE_LLM_URL / ELEVATE_LLM_SECRET)');
+    let yielded = false;
+    try {
+      for await (const delta of this.streamOnConnection(connection, options)) {
+        yielded = true;
+        yield delta;
+      }
+    } catch (error) {
+      // Streaming fallback is only honest before the first token: once
+      // content has flowed, a mid-stream failure surfaces as-is rather
+      // than splicing a second generation onto the first.
+      if (!yielded && connection.tier === 'gpu' && options.inferenceTier === 'gpu' && isTierFallbackEligible(error, options)) {
+        const cpu = cpuFallbackConnection();
+        if (cpu) {
+          yield* this.streamOnConnection(cpu, options);
+          return;
+        }
+      }
+      throw error;
+    }
+  }
+
+  private async *streamOnConnection(connection: OwnedConnection, options: ChatCompletionOptions): AsyncGenerator<string> {
+    const base = connection.base as string;
+    const token = connection.token as string;
     const response = await fetch(`${base}/v1/chat/completions`, {
       method: 'POST',
       redirect: 'error',
-      headers: await ownedModelHeaders(base,token,{signal:options.signal}),
+      headers: await ownedModelHeaders(base,token,{signal:options.signal,tier:connection.tier}),
       body: JSON.stringify({
         model: SERVED_MODEL,
         messages: options.messages,
         temperature: options.temperature ?? 0.5,
-        max_tokens: elevateDispatchBudget(options),
+        max_tokens: elevateDispatchBudget({...options, inferenceTier: connection.tier}),
         stream: true,
         ...(requestsJson(options) ? { response_format: { type: 'json_object' } } : {}),
       }),
@@ -244,19 +285,40 @@ export class ElevateProvider implements AIProvider {
 
   async chat(options: ChatCompletionOptions): Promise<ChatCompletionResult> {
     if(options.strictModelReceipt && options.model!==SERVED_MODEL) throw new Error('Selected Elevate model unavailable');
-    const base = endpoint();
-    const token = secret();
-    if (!base || !token) throw new Error('Elevate LLM worker not configured (ELEVATE_LLM_URL / ELEVATE_LLM_SECRET)');
+    const connection = resolveOwnedModelConnection(process.env, { tier: options.inferenceTier });
+    if (!connection.base || !connection.token) throw new Error('Elevate LLM worker not configured (ELEVATE_LLM_URL / ELEVATE_LLM_SECRET)');
+    try {
+      return await this.chatOnConnection(connection, options);
+    } catch (error) {
+      // Honest degradation: a waited-on call whose GPU attempt failed at
+      // the transport level retries once on the CPU tier and says so on
+      // the result (tierFallback). It never fails toward outage while
+      // the CPU tier can serve, and never masks a caller abort, a
+      // content failure, or a strict model-receipt failure.
+      if (connection.tier === 'gpu' && options.inferenceTier === 'gpu' && isTierFallbackEligible(error, options)) {
+        const cpu = cpuFallbackConnection();
+        if (cpu) {
+          const result = await this.chatOnConnection(cpu, options);
+          return { ...result, inferenceTier: 'cpu', requestedTier: 'gpu', tierFallback: true };
+        }
+      }
+      throw error;
+    }
+  }
+
+  private async chatOnConnection(connection: OwnedConnection, options: ChatCompletionOptions): Promise<ChatCompletionResult> {
+    const base = connection.base as string;
+    const token = connection.token as string;
 
     const response = await fetch(`${base}/v1/chat/completions`, {
       method: 'POST',
       redirect: 'error',
-      headers: await ownedModelHeaders(base,token,{signal:options.signal}),
+      headers: await ownedModelHeaders(base,token,{signal:options.signal,tier:connection.tier}),
       body: JSON.stringify({
         model: SERVED_MODEL,
         messages: options.messages,
         temperature: options.temperature ?? 0.5,
-        max_tokens: elevateDispatchBudget(options),
+        max_tokens: elevateDispatchBudget({...options, inferenceTier: connection.tier}),
         ...(requestsJson(options) ? { response_format: { type: 'json_object' } } : {}),
       }),
       signal: options.signal
@@ -281,6 +343,9 @@ export class ElevateProvider implements AIProvider {
     return {
       content: normalizeStructuredOutput(String(content), options),
       model: payload.model || SERVED_MODEL,
+      inferenceTier: connection.tier,
+      ...(connection.requestedTier ? { requestedTier: connection.requestedTier } : {}),
+      ...(connection.fellBack ? { tierFallback: true } : {}),
       usage: {
         promptTokens,
         completionTokens,

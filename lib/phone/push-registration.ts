@@ -1,7 +1,11 @@
 import { PWA_APPLICATIONS } from '@/lib/pwa/registry';
 
 export async function phonePushRegistration(): Promise<ServiceWorkerRegistration> {
-  if (!window.location.pathname.startsWith('/phone/')) return navigator.serviceWorker.ready;
+  // The dedicated registration belongs to the standalone phone app only.
+  // Everywhere else the ambient registration is preserved untouched.
+  if (!window.location.pathname.startsWith('/phone/') || !phoneOrigins.has(window.location.origin)) {
+    return navigator.serviceWorker.ready;
+  }
   const config = PWA_APPLICATIONS.phone;
   const registration = await navigator.serviceWorker.register(config.workerPath, {
     scope: config.scope,
@@ -29,10 +33,12 @@ export async function phonePushRegistration(): Promise<ServiceWorkerRegistration
 }
 
 const phoneDeviceEndpoint = '/api/notifications/device';
-const phoneOrigins = new Set([
-  'https://phone.elevateforhumanity.org',
-  'https://admin.elevateforhumanity.org',
-]);
+// The Elevate Phone app lives on exactly one origin — the standalone app
+// at phone.elevateforhumanity.org. The Admin /phone surface is the
+// configuration surface for the same system; it must not register the
+// phone worker or hold phone push subscriptions, or the browser treats
+// it as a second installable phone app.
+const phoneOrigins = new Set(['https://phone.elevateforhumanity.org']);
 
 export function isStandalonePhonePath(path: string) {
   return path.startsWith(PWA_APPLICATIONS.phone.scope);

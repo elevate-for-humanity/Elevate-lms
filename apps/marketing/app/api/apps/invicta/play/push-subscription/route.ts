@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { derivePushScope } from '@/lib/notifications/push-scope';
-import { isInvictaPlayRequest, playActionsEnabled } from '@/lib/invicta/play-distribution';
+import { isInvictaPlayRequest } from '@/lib/invicta/play-distribution';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -12,9 +12,7 @@ export const dynamic = 'force-dynamic';
  * POST /api/apps/invicta/play/push-subscription
  *
  * Registers the Play surface's web-push subscription for job-finished
- * notifications (post-approval; flag-gated by INVICTA_PLAY_ACTIONS —
- * while the flag is off this route refuses with 403 and the middleware
- * guard independently blocks Play-referred calls to it).
+ * notifications (live with the Play unblock, owner ruling Dec 27, 2026).
  *
  * The registering app is derived server-side from Origin/Referer by the
  * platform's own push-scope rules, never trusted from the body: a Play
@@ -25,12 +23,6 @@ export const dynamic = 'force-dynamic';
  * refused — the general web registration path is the LMS route.
  */
 export async function POST(request: NextRequest) {
-  if (!playActionsEnabled()) {
-    return NextResponse.json(
-      { error: 'Notifications are not available in the Android app yet.' },
-      { status: 403, headers: { 'Cache-Control': 'private, no-store' } },
-    );
-  }
   if (!isInvictaPlayRequest(request.headers)) {
     return NextResponse.json(
       { error: 'This registration is only for the Android app.' },

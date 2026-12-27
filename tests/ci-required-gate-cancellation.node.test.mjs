@@ -6,7 +6,7 @@ import { load } from 'js-yaml';
 import { inspectExactPrBrowserEvidence } from '../scripts/ci/require-exact-pr-browser-evidence.mjs';
 const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
 const gate = workflow.split('\n  ci-gate:')[1];
-const dependencies = ['preflight', 'typecheck', 'lint', 'enrollment-database', 'website-database', 'diagnostics'];
+const dependencies = ['preflight', 'typecheck', 'lint', 'enrollment-database', 'website-database', 'diagnostics', 'schema-contract-gate'];
 const runBlock = gate
   .match(/^        run: \|\n((?: {10}[^\n]*\n)+)/m)?.[1]
   .replace(/^ {10}/gm, '');

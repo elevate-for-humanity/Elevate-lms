@@ -86,7 +86,24 @@ jobs:
               redirect: 'error', signal: AbortSignal.timeout(15000),
             });
             if (!response.ok) throw Error('MIGRATION_TRUSTED_MAIN_HTTP_' + response.status);
-            if ((await response.json()).object?.sha !== sha) throw Error('MIGRATION_TRUSTED_MAIN_CHANGED');
+            const liveMainSha = (await response.json()).object?.sha;
+            if (liveMainSha !== sha) {
+              // Release window (owner ruling, Dec 27, 2026): the pinned
+              // revision need not still be the tip — main advancing during
+              // a release must not invalidate it. The trust property this
+              // job exists for is that the source is immutable main
+              // history, so require the pinned revision to be an ancestor
+              // of (or identical to) current main via the compare API.
+              // Anything else — a forked, rewritten or never-merged
+              // revision — still fails exactly as before.
+              const cmp = await fetch('https://api.github.com/repos/' + repository + '/compare/' + sha + '...' + liveMainSha, {
+                headers: { Authorization: 'Bearer ' + env.GH_TOKEN, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+                redirect: 'error', signal: AbortSignal.timeout(15000),
+              });
+              if (!cmp.ok) throw Error('MIGRATION_TRUSTED_MAIN_HTTP_' + cmp.status);
+              const status = (await cmp.json()).status;
+              if (status !== 'ahead' && status !== 'identical') throw Error('MIGRATION_TRUSTED_MAIN_CHANGED');
+            }
             require('node:fs').appendFileSync(env.GITHUB_OUTPUT, 'sha=' + sha + '\n');
           })().catch(error => { console.error(error.message); process.exitCode = 1; });
           NODE

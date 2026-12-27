@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { InvictaMediaCreate } from './InvictaMediaCreate';
 
 /**
  * Invicta hub — Library.
@@ -177,6 +178,9 @@ export function InvictaLibrary({ onOpenJob }: { onOpenJob?: (runId: string) => v
           ))}
         </ul>
       )}
+
+      <InvictaMediaCreate />
     </div>
   );
 }
+

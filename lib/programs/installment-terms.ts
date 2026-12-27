@@ -33,8 +33,47 @@ export function programInstallmentTerms(
   return { downPaymentCents: down, ...installmentSchedule(slug, balance) };
 }
 
+/**
+ * Owner-ruled self-pay installment shapes (Elizabeth, Dec 24, 2026):
+ * - Barber Apprenticeship: $600 down, then weekly invoices over BARBER_PRICING.paymentTermWeeks.
+ * - The $6,000 beauty apprenticeships (nail technician, esthetician, cosmetology):
+ *   $600 deposit + $100/week. No other shape may be quoted or billed for these programs.
+ * Every other program keeps the generic 3-monthly split until the owner rules otherwise.
+ * This module is the single source: the calculator, the public pricing API,
+ * checkout and the manual-invoice schedule all derive from it.
+ */
+export const WEEKLY_100_PROGRAM_SLUGS = new Set([
+  'nail-technician-apprenticeship',
+  'esthetician-apprenticeship',
+  'cosmetology-apprenticeship',
+]);
+export const WEEKLY_100_INSTALLMENT_CENTS = 10000;
+
 export function installmentSchedule(slug: string, balance: number) {
-  const term = slug === 'barber-apprenticeship' ? BARBER_PRICING.paymentTermWeeks : 3;
+  if (slug === 'barber-apprenticeship') {
+    const term = BARBER_PRICING.paymentTermWeeks;
+    const installment = Math.ceil(balance / term);
+    const count = installment ? Math.ceil(balance / installment) : 0;
+    return {
+      balanceCents: balance,
+      installmentCents: installment,
+      installmentCount: balance ? count : 0,
+      finalInstallmentCents: balance ? balance - installment * (count - 1) : 0,
+      cadence: 'weekly' as const,
+    };
+  }
+  if (WEEKLY_100_PROGRAM_SLUGS.has(slug)) {
+    const installment = Math.min(WEEKLY_100_INSTALLMENT_CENTS, Math.max(0, balance));
+    const count = installment ? Math.ceil(balance / installment) : 0;
+    return {
+      balanceCents: balance,
+      installmentCents: installment,
+      installmentCount: balance ? count : 0,
+      finalInstallmentCents: balance ? balance - installment * (count - 1) : 0,
+      cadence: 'weekly' as const,
+    };
+  }
+  const term = 3;
   const installment = Math.ceil(balance / term);
   const count = installment ? Math.ceil(balance / installment) : 0;
   return {
@@ -42,8 +81,23 @@ export function installmentSchedule(slug: string, balance: number) {
     installmentCents: installment,
     installmentCount: balance ? count : 0,
     finalInstallmentCents: balance ? balance - installment * (count - 1) : 0,
-    cadence: slug === 'barber-apprenticeship' ? ('weekly' as const) : ('monthly' as const),
+    cadence: 'monthly' as const,
   };
+}
+
+/** The public note for a program's installment terms, derived from the same
+ * ruled shapes as installmentSchedule so no surface can quote a second schedule. */
+export function programInstallmentNotes(slug: string, tuitionCents: number): string {
+  if (slug === 'barber-apprenticeship') {
+    return 'Start with $600 down and weekly manual invoices. A larger down payment reduces weekly payments. Final invoice is capped to the balance.';
+  }
+  if (WEEKLY_100_PROGRAM_SLUGS.has(slug)) {
+    return 'Pay in full or a $600 deposit and $100 weekly invoices. Provider-approved BNPL is separate.';
+  }
+  if (slug.includes('apprenticeship')) {
+    return 'Pay in full or a $600 deposit and three monthly invoices. Provider-approved BNPL is separate.';
+  }
+  return 'Review the remaining balance and invoice schedule before payment.';
 }
 
 /** A calendar date in Indianapolis, never a same-day Friday invoice. */

@@ -128,6 +128,45 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+// Web Push — Invicta job-finished notifications (post-approval Play
+// actions, prepared Dec 27, 2026). Inert until a customer registers a
+// push subscription from the Play surface (flag-gated server-side by
+// INVICTA_PLAY_ACTIONS); this worker previously had no push handlers at
+// all, so adding them changes nothing for existing installs. A tap opens
+// the Play activity surface — never a store, checkout or upgrade path.
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    payload = { body: event.data ? event.data.text() : '' };
+  }
+  const title = payload.title || 'Invicta';
+  const options = {
+    body: payload.body || '',
+    icon: payload.icon || '/icons/invicta/icon-192.png',
+    badge: payload.badge || '/icons/invicta/icon-192.png',
+    tag: payload.tag || undefined,
+    data: { ...(payload.data || {}), url: payload.url || '/apps/invicta/play' },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || '/apps/invicta/play';
+  const targetUrl = new URL(target, self.location.origin).toString();
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const client of windows) {
+        if (client.url === targetUrl && 'focus' in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+    })(),
+  );
+});
+
 self.addEventListener('message', (event) => {
   const { type } = event.data || {};
   if (type === 'SKIP_WAITING') self.skipWaiting();

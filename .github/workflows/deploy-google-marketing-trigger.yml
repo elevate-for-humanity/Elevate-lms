@@ -328,6 +328,13 @@ jobs:
           test "$DIGEST" = "$IMAGE_DIGEST"
           TAX_ARGS=()
           if [[ -n "$TAX_ENCRYPTION_BINDING" ]]; then TAX_ARGS+=(--update-secrets="$TAX_ENCRYPTION_BINDING"); fi
+          # Invicta Play actions switch (owner ruling, Dec 27, 2026, 06:28 ET:
+          # "Keep the lights on" — the switch ships ON; she sells outside
+          # Google too). Declared here so every deploy re-asserts it, the same
+          # pattern as the tax-encryption binding above: a flag that lives
+          # only on the running service is a defect. Commerce stays sealed in
+          # the guard in both states; this env var opens product use only.
+          PLAY_ACTIONS_ARGS=(--update-env-vars=INVICTA_PLAY_ACTIONS=true)
           SUFFIX="r${GITHUB_SHA:0:8}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           echo "revision=elevate-marketing-migration-$SUFFIX" >> "$GITHUB_OUTPUT"
           CANDIDATE_SERVICE=elevate-marketing-migration node scripts/gcp/cleanup-unused-candidate-tags.mjs
@@ -338,6 +345,7 @@ jobs:
             --cpu=1 --memory=4Gi --max=1 --max-instances=1 --no-cpu-boost \
             --timeout=1800 \
             "${TAX_ARGS[@]}" \
+            "${PLAY_ACTIONS_ARGS[@]}" \
             --image="$IMAGE@$DIGEST" \
             --revision-suffix="$SUFFIX" \
             --remove-env-vars=GIT_SHA,GITHUB_SHA,NEXT_PUBLIC_GIT_SHA,NEXT_PUBLIC_COMMIT_SHA,NEXT_PUBLIC_BUILD_ID,NF_GIT_SHA,BUILD_TIMESTAMP \

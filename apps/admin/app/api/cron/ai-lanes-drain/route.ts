@@ -11,7 +11,6 @@ import { recordLizzyFeedHealth } from '@/lib/ai/lizzy/feed-health';
 import { produceZoraComplianceTasks } from '@/lib/ai/zora-producer';
 import { checkZoraSecret } from '@/lib/ai/zora-alarm';
 import { drainStudioMediaAcquisition } from '@/lib/studio/media-acquisition/worker';
-import { recoverParisCrewReviewTasks } from '@/lib/ai/runtime/crew-review';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -51,16 +50,25 @@ async function handle(request: NextRequest) {
       logger.error('[ai-lanes-drain] ZORA producer failed', error);
       zoraProducer = { error: error instanceof Error ? error.message : 'zora_producer_failed' };
     }
-    let crewRecovery: unknown;
-    try { crewRecovery = await recoverParisCrewReviewTasks(db); }
-    catch (error) {
-      logger.error('[ai-lanes-drain] crew recovery failed', error);
-      crewRecovery = { error: 'PARIS_CREW_RECOVERY_FAILED' };
-    }
+    // Lane tasks execute under their owner's roles (profiles.role + roles),
+    // exactly as /api/paris/execute passes the actor's effectiveRoles.
+    // Crew pieces are filed by the repair's actor; running them role-less
+    // made the tool executor refuse every role-gated tool.
+    const resolveActorRoles = async (task: { requested_by?: string | null; user_id?: string | null }) => {
+      const ownerId = task.requested_by ?? task.user_id;
+      if (!ownerId) return [] as string[];
+      const { data } = await db.from('profiles').select('role, roles').eq('id', ownerId).maybeSingle();
+      const roles = new Set<string>();
+      if (typeof data?.role === 'string' && data.role) roles.add(data.role);
+      if (Array.isArray(data?.roles)) {
+        for (const r of data.roles) if (typeof r === 'string' && r) roles.add(r);
+      }
+      return [...roles];
+    };
     const lanes: Record<string, unknown> = {};
     for (const agent of AI_LANE_AGENTS) {
       const limit = agent === 'LIZZY' ? 25 : 10;
-      const summary = await drainLaneQueue(createSupabaseLaneStore(db, agent), {}, limit, agent);
+      const summary = await drainLaneQueue(createSupabaseLaneStore(db, agent), { resolveActorRoles }, limit, agent);
       lanes[agent] = {
         claimed: summary.claimed,
         completed: summary.completed,
@@ -103,7 +111,7 @@ async function handle(request: NextRequest) {
       logger.error('[ai-lanes-drain] media acquisition stage failed', error);
       media = { error: error instanceof Error ? error.message : 'media acquisition failed' };
     }
-    return NextResponse.json({ success: true, lanes, crewRecovery, zoraProducer, recovery, zora, feed, media });
+    return NextResponse.json({ success: true, lanes, zoraProducer, recovery, zora, feed, media });
   } catch (error) {
     logger.error('[ai-lanes-drain] failed', error);
     return NextResponse.json({ error: 'AI lanes drain failed' }, { status: 500 });

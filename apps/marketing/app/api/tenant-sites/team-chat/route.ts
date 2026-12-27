@@ -8,18 +8,21 @@ import { COURSE_BUILDER_CREDIT_COSTS } from '@/lib/course-builder/credits';
 import { aiChat } from '@/lib/ai/ai-service';
 import { hydrateProcessEnv } from '@/lib/secrets';
 import {
-  OWNER_AGENT_LANES,
-  isOwnerAgentId,
-  type OwnerAgentContext,
-  type OwnerAgentId,
-} from '@/lib/ai/owner-agent-lanes';
+  LANE_PASS_TOKEN,
+  OWNER_TEAM_GREETING,
+  OWNER_TEAM_LANES,
+  OWNER_TEAM_LANE_IDS,
+  buildTeamSynthesisPrompt,
+  type OwnerTeamContext,
+} from '@/lib/ai/owner-team';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const HISTORY_LIMIT = 50;
-const CONTEXT_LIMIT = 20;
+const CONTEXT_LIMIT = 16;
+const TEAM_THREAD_AGENT = 'team';
 
 const COST_LABELS: Record<string, string> = {
   generate: 'build a full course',
@@ -33,24 +36,27 @@ const COST_LABELS: Record<string, string> = {
 };
 
 /**
- * Owner agent chats: one persistent conversation per agent (PARIS, ELLIE,
- * LIZZY, ZORA) inside a hosted website's owner dashboard.
+ * The owner team chat: ONE conversation with the whole crew (PARIS, ELLIE,
+ * LIZZY, ZORA) inside a hosted website's owner dashboard — Elizabeth's
+ * ruling, Dec 27, 2026: the agents work as one team, not in separate boxes.
  *
  * Access is exactly the owner boundary, twice over:
  *  1. canManageHostedWebsite — the site's owner account, a
  *     website_collaborators grant for this site, or platform staff for the
  *     site's organization. Nothing outside this one website is reachable.
- *  2. The site's platform tenant must carry the agent's feature
+ *  2. The site's platform tenant must carry ALL FOUR ai-team features
  *     (ai_paris / ai_ellie / ai_lizzy / ai_zora, granted by the ai-team
- *     addon) — the entitlement Elizabeth provisioned for the package.
+ *     addon) — the crew is provisioned as a team or not at all.
  *
- * Replies run on the platform's own inference (aiChat, owned-only), with
- * the lane's customer-safe scope from lib/ai/owner-agent-lanes.ts. Threads
- * persist in tenant_agent_conversations / tenant_agent_messages, scoped to
- * (website, user, agent), so the owner can leave and come back.
+ * Each message runs the crew pattern: the four lanes answer concurrently,
+ * each contributing only its own part (or PASS), and PARIS merges the
+ * contributions into one unified reply. All inference is the platform's
+ * own (aiChat, owned-only). The single thread persists in
+ * tenant_agent_conversations / tenant_agent_messages under agent='team',
+ * scoped to (website, user), so the owner can leave and come back.
  */
 
-async function resolveOwner(request: NextRequest) {
+async function resolveOwner() {
   const supabase = await createClient();
   const verifiedSession = await getVerifiedUser(supabase);
   if (verifiedSession.status === 'verification_unavailable') {
@@ -68,7 +74,7 @@ async function resolveOwner(request: NextRequest) {
   return { user };
 }
 
-async function authorizeAgentChat(websiteId: string, userId: string, agent: OwnerAgentId) {
+async function authorizeTeamChat(websiteId: string, userId: string) {
   const admin = await requireAdminClient();
   const { data: site } = await admin
     .from('user_websites')
@@ -79,9 +85,6 @@ async function authorizeAgentChat(websiteId: string, userId: string, agent: Owne
     return { error: NextResponse.json({ error: 'Website not found' }, { status: 404 }) };
   }
 
-  // The agent must be in the package: the site's organization maps to a
-  // platform tenant, and that tenant's entitlements must carry the lane's
-  // feature. No tenant / no feature = the agent is not provisioned here.
   let tenantId: string | null = null;
   let orgName: string | null = null;
   if (site.organization_id) {
@@ -93,20 +96,22 @@ async function authorizeAgentChat(websiteId: string, userId: string, agent: Owne
     tenantId = org?.tenant_id || null;
     orgName = org?.name || null;
   }
-  const lane = OWNER_AGENT_LANES[agent];
   if (!tenantId) {
     return {
       error: NextResponse.json(
-        { error: `${lane.name} is not included in this website's package.` },
+        { error: 'Your AI crew is not included in this website\'s package.' },
         { status: 403 },
       ),
     };
   }
   const entitlements = await getOrganizationFeatures(tenantId, admin);
-  if (!organizationHasFeature(entitlements, lane.feature)) {
+  const missing = OWNER_TEAM_LANE_IDS.filter(
+    (laneId) => !organizationHasFeature(entitlements, OWNER_TEAM_LANES[laneId].feature),
+  );
+  if (missing.length) {
     return {
       error: NextResponse.json(
-        { error: `${lane.name} is not included in this website's package.` },
+        { error: 'Your AI crew is not included in this website\'s package.' },
         { status: 403 },
       ),
     };
@@ -119,7 +124,7 @@ async function buildContext(
   site: any,
   tenantId: string,
   orgName: string | null,
-): Promise<OwnerAgentContext> {
+): Promise<OwnerTeamContext> {
   const { data: domains } = await admin
     .from('website_domains')
     .select('hostname')
@@ -156,13 +161,13 @@ async function buildContext(
   };
 }
 
-async function loadThread(admin: any, websiteId: string, userId: string, agent: OwnerAgentId) {
+async function loadThread(admin: any, websiteId: string, userId: string) {
   const { data: conversation } = await admin
     .from('tenant_agent_conversations')
     .select('id')
     .eq('website_id', websiteId)
     .eq('user_id', userId)
-    .eq('agent', agent)
+    .eq('agent', TEAM_THREAD_AGENT)
     .maybeSingle();
   if (!conversation) return { conversationId: null as string | null, messages: [] as any[] };
   const { data: messages } = await admin
@@ -175,61 +180,50 @@ async function loadThread(admin: any, websiteId: string, userId: string, agent: 
 }
 
 export async function GET(request: NextRequest) {
-  const resolved = await resolveOwner(request);
+  const resolved = await resolveOwner();
   if ('error' in resolved) return resolved.error;
   const user = resolved.user!;
 
   const websiteId = request.nextUrl.searchParams.get('websiteId') || '';
-  const agentParam = request.nextUrl.searchParams.get('agent') || '';
-  if (!websiteId || !isOwnerAgentId(agentParam)) {
-    return NextResponse.json({ error: 'websiteId and a valid agent are required' }, { status: 400 });
+  if (!websiteId) {
+    return NextResponse.json({ error: 'websiteId is required' }, { status: 400 });
   }
-  const agent = agentParam;
 
-  const authorized = await authorizeAgentChat(websiteId, user.id, agent);
+  const authorized = await authorizeTeamChat(websiteId, user.id);
   if ('error' in authorized) return authorized.error;
 
-  const thread = await loadThread(authorized.admin, websiteId, user.id, agent);
-  const lane = OWNER_AGENT_LANES[agent];
+  const thread = await loadThread(authorized.admin, websiteId, user.id);
   return NextResponse.json({
-    agent,
-    name: lane.name,
-    greeting: lane.greeting,
+    greeting: OWNER_TEAM_GREETING,
     conversationId: thread.conversationId,
     messages: thread.messages,
   });
 }
 
 export async function POST(request: NextRequest) {
-  const resolved = await resolveOwner(request);
+  const resolved = await resolveOwner();
   if ('error' in resolved) return resolved.error;
   const user = resolved.user!;
 
   const body = await request.json().catch(() => ({}));
   const websiteId = typeof body.websiteId === 'string' ? body.websiteId : '';
-  const agentParam = typeof body.agent === 'string' ? body.agent : '';
   const message = typeof body.message === 'string' ? body.message.trim().slice(0, 2000) : '';
-  if (!websiteId || !isOwnerAgentId(agentParam) || !message) {
-    return NextResponse.json(
-      { error: 'websiteId, a valid agent and a message are required' },
-      { status: 400 },
-    );
+  if (!websiteId || !message) {
+    return NextResponse.json({ error: 'websiteId and a message are required' }, { status: 400 });
   }
-  const agent = agentParam;
-  const lane = OWNER_AGENT_LANES[agent];
 
-  const authorized = await authorizeAgentChat(websiteId, user.id, agent);
+  const authorized = await authorizeTeamChat(websiteId, user.id);
   if ('error' in authorized) return authorized.error;
   const { admin, site, tenantId, orgName } = authorized;
 
-  // Load or create the thread, then persist the owner's message first so a
-  // failed inference never loses what they said.
-  let thread = await loadThread(admin, websiteId, user.id, agent);
+  // Load or create the one team thread, then persist the owner's message
+  // first so a failed inference never loses what they said.
+  let thread = await loadThread(admin, websiteId, user.id);
   let conversationId = thread.conversationId;
   if (!conversationId) {
     const { data: created, error: createError } = await admin
       .from('tenant_agent_conversations')
-      .insert({ website_id: websiteId, user_id: user.id, agent })
+      .insert({ website_id: websiteId, user_id: user.id, agent: TEAM_THREAD_AGENT })
       .select('id')
       .single();
     if (createError || !created) {
@@ -254,28 +248,62 @@ export async function POST(request: NextRequest) {
       content: String(entry.content || '').slice(0, 2000),
     }));
 
+  // The crew pattern: every lane sees the same ask at the same time and
+  // contributes only its own part (or PASS). One deadline bounds the whole
+  // stage so a slow lane can never hold the reply hostage.
+  const signal = AbortSignal.timeout(55_000);
   let reply = '';
   try {
     await hydrateProcessEnv();
-    const result = await aiChat({
-      providerPolicy: 'owned-only',
-      messages: [
-        { role: 'system', content: lane.buildSystemPrompt(context) },
-        ...history,
-      ],
-      temperature: 0.4,
-      maxTokens: 900,
-    });
-    reply = (result.content || '').trim();
-  } catch {
-    return NextResponse.json(
-      { error: `${lane.name} is temporarily unavailable. Your message was saved — try again in a moment.` },
-      { status: 503 },
+    const contributions = await Promise.all(
+      OWNER_TEAM_LANE_IDS.map(async (laneId) => {
+        const lane = OWNER_TEAM_LANES[laneId];
+        try {
+          const result = await aiChat({
+            providerPolicy: 'owned-only',
+            signal,
+            messages: [
+              { role: 'system', content: lane.buildLanePrompt(context) },
+              ...history,
+            ],
+            temperature: 0.4,
+            maxTokens: 550,
+          });
+          const text = (result.content || '').trim();
+          if (!text || text.toUpperCase() === LANE_PASS_TOKEN) return null;
+          return { laneName: lane.name, text };
+        } catch {
+          return null;
+        }
+      }),
     );
+    const usable = contributions.filter(
+      (c): c is { laneName: string; text: string } => c !== null,
+    );
+
+    if (usable.length === 1) {
+      // A single-lane answer needs no merge pass; it is already in the
+      // owner's one thread and one voice.
+      reply = usable[0].text;
+    } else if (usable.length > 1) {
+      const merged = await aiChat({
+        providerPolicy: 'owned-only',
+        signal,
+        messages: [
+          { role: 'system', content: buildTeamSynthesisPrompt(context, usable) },
+          { role: 'user', content: message },
+        ],
+        temperature: 0.4,
+        maxTokens: 1000,
+      });
+      reply = (merged.content || '').trim();
+    }
+  } catch {
+    reply = '';
   }
   if (!reply) {
     return NextResponse.json(
-      { error: `${lane.name} did not answer just now. Your message was saved — try again in a moment.` },
+      { error: 'Your crew is temporarily unavailable. Your message was saved — try again in a moment.' },
       { status: 503 },
     );
   }
@@ -291,5 +319,5 @@ export async function POST(request: NextRequest) {
     .update({ updated_at: new Date().toISOString() })
     .eq('id', conversationId);
 
-  return NextResponse.json({ agent, conversationId, message: reply });
+  return NextResponse.json({ conversationId, message: reply });
 }

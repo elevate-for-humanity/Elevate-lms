@@ -8,7 +8,7 @@ import { canManageHostedWebsite } from '@/lib/websites/can-manage-hosted-website
 import { summarizeReferrerSources } from '@/lib/websites/referrer-source';
 import { COURSE_BUILDER_CREDIT_COSTS } from '@/lib/course-builder/credits';
 import { OwnerLeadActions } from './OwnerLeadActions';
-import { OwnerAgentChats } from './OwnerAgentChats';
+import { OwnerTeamChat } from './OwnerTeamChat';
 
 export const dynamic = 'force-dynamic';
 
@@ -314,13 +314,27 @@ export default async function WebsiteOwnerPage({ params }: Props) {
         ) : null}
 
         <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-xl font-black text-slate-950">Your crew — talk to them</h2>
+          <h2 className="text-xl font-black text-slate-950">Your crew — one team, one chat</h2>
           <p className="mt-1 text-sm text-slate-600">
-            Four specialists work on your site and your courses together, as one crew. All four are included in
-            your package — and each one has a real chat here. Open a chat, ask your question, and pick the
-            conversation back up any time; each specialist remembers your thread.
+            PARIS, ELLIE, LIZZY and ZORA work on your site and your courses together, as one crew — and this
+            is their one shared chat. Ask anything: the crew divides the work between them and answers you
+            together, in one reply. Your conversation stays here, so you can leave and pick it back up any
+            time.
           </p>
-          <OwnerAgentChats websiteId={websiteId} />
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {[
+              ['PARIS', 'Your website, and coordinating the crew.'],
+              ['ELLIE', 'Curriculum — directs the Course Builder and checks course content.'],
+              ['LIZZY', 'Logistics — scheduling, coordination, and the day-to-day moving pieces.'],
+              ['ZORA', 'Compliance — checks your site and courses against the rules.'],
+            ].map(([name, job]) => (
+              <div key={name} className="rounded-xl bg-slate-50 p-4">
+                <p className="font-black text-slate-950">{name}</p>
+                <p className="mt-1 text-sm text-slate-600">{job}</p>
+              </div>
+            ))}
+          </div>
+          <OwnerTeamChat websiteId={websiteId} />
           <p className="mt-4 text-sm text-slate-600">
             Your website also has its built-in assistant turned on, so visitors can ask questions on your site
             and their messages reach you here as inquiries.

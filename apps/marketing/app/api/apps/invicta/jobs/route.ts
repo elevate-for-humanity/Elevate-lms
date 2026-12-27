@@ -1,4 +1,5 @@
 import { INVICTA_CUSTOMER_RUN_FILTER } from '@/lib/invicta/customer-run-scope';
+import { decideInvictaPermission } from '@/lib/invicta/permissions';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -313,6 +314,38 @@ export async function POST(request: NextRequest) {
   }
 
   const db = await requireAdminClient();
+
+  // Per-action permission (Dec 27, 2026): the customer's own mode for
+  // this job kind governs, consulted here — the one door every job
+  // submission passes through. Deny refuses before any admission;
+  // ask without the customer's confirmation answers 409 so the
+  // surface can ask and resubmit with confirmed: true. The catalog
+  // defaults (jobs allow) preserve the pre-permissions behavior.
+  const permissionAction = kind === 'browser' ? 'jobs.browser' : 'jobs.studio';
+  const permission = await decideInvictaPermission(db, user.id, permissionAction, {
+    interactive: true,
+    confirmed: body?.confirmed === true,
+  });
+  if (!permission.allowed) {
+    if (permission.confirmationRequired) {
+      return NextResponse.json(
+        {
+          error: 'PERMISSION_CONFIRMATION_REQUIRED',
+          message: 'Your permissions ask you to confirm this kind of job first. Confirm to run it.',
+          action: permissionAction,
+        },
+        { status: 409 },
+      );
+    }
+    return NextResponse.json(
+      {
+        error:
+          'Your permissions block this kind of job. Change it in Settings, under Permissions, if you want Invicta to run it.',
+      },
+      { status: 403 },
+    );
+  }
+
   // If the workspace became ready since a job was parked, pick the
   // waiting jobs up first (best-effort).
   await resumeWaitingInvictaJobs(db, user.id).catch(() => undefined);
@@ -375,3 +408,4 @@ export async function POST(request: NextRequest) {
     { status: 201 },
   );
 }
+

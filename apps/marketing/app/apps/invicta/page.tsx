@@ -67,8 +67,8 @@ export const metadata: Metadata = {
 
 const onboarding = [
   {
-    title: 'Sign up now — subscribe or start the free trial at launch',
-    desc: `Sign up now to hold your place for the January 9, 2027 launch. At launch, start the ${INVICTA_TRIAL.days}-day free trial (includes ${INVICTA_TRIAL.credits} trial credits) or pick a plan below. Accepting the Invicta User Agreement is part of starting — your acceptance is recorded.`,
+    title: 'Sign up now — subscribe or start the free trial today',
+    desc: `Sign up now and start the ${INVICTA_TRIAL.days}-day free trial today (includes ${INVICTA_TRIAL.credits} trial credits) or pick a plan below. Accepting the Invicta User Agreement is part of starting — your acceptance is recorded.`,
   },
   {
     title: 'Connect your GitHub and Supabase',
@@ -80,7 +80,7 @@ const onboarding = [
   },
   {
     title: 'Direct your first job',
-    desc: 'From launch day: open the studio, describe the work, and watch it land in your repository — recorded in your run ledger.',
+    desc: 'Open the studio, describe the work, and watch it land in your repository — recorded in your run ledger.',
   },
 ];
 
@@ -176,9 +176,9 @@ function formatCell(value: number | null, singular: string, plural: string): str
 
 const INVICTA_FAQ_ITEMS = [
   {
-    question: 'When does Invicta launch?',
+    question: 'When did Invicta launch?',
     answer:
-      'Invicta is in pre-launch. Full launch is January 9, 2027. Sign up now to hold your place — your free trial and plan start at launch.',
+      'Invicta launched on December 27, 2026, and it is live now. Sign up today — your free trial and plan start immediately.',
   },
   {
     question: 'How does Invicta differ from Lovable or Bolt?',
@@ -203,7 +203,7 @@ const INVICTA_FAQ_ITEMS = [
   {
     question: 'Is there a free trial?',
     answer:
-      'Yes — starting at launch. Invicta is in pre-launch, with full launch on January 9, 2027. Sign up now to hold your place, and your free trial — 14 days and 25 trial credits, no card required to look around — starts on launch day. When the trial ends, studio access stops unless you hold a paid subscription.',
+      'Yes. Invicta is live — sign up now and your free trial — 14 days and 25 trial credits, no card required to look around — starts today. When the trial ends, studio access stops unless you hold a paid subscription.',
   },
 ] as const;
 
@@ -267,13 +267,12 @@ export default async function InvictaPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
 
-      {/* Pre-launch banner — owner directive, Dec 26, 2026: Invicta is in
-          pre-launch; full launch January 9, 2027; sign-ups are open now
-          so people can hold their place for launch. */}
+      {/* Launch banner — owner directive, Dec 27, 2026: Invicta launched
+          today; sign-ups start their free trial immediately. */}
       <div className="bg-amber-500 px-4 py-3 text-center">
         <p className="text-sm font-black text-slate-950 sm:text-base">
-          Invicta is in pre-launch. Full launch January 9, 2027. Sign up now to hold your
-          place — your trial starts at launch.
+          Invicta is live — launched December 27, 2026. Sign up now and your free trial
+          starts today.
         </p>
       </div>
 
@@ -373,7 +372,7 @@ export default async function InvictaPage() {
             className="invicta-enter mx-auto mt-5 max-w-2xl text-base font-medium leading-7 text-slate-700 sm:text-lg"
             style={{ animationDelay: '360ms' }}
           >
-            From launch day — January 9, 2027 — you direct a job in plain words. PARIS,
+            You direct a job in plain words. PARIS,
             with ELLIE, LIZZY, and ZORA, will build it, repair it at the root, verify it,
             and ship it inside your own accounts, on a run ledger you can inspect.
           </p>
@@ -385,7 +384,7 @@ export default async function InvictaPage() {
               href="/apps/invicta/start-trial"
               className="rounded-xl bg-amber-500 px-6 py-3 font-black text-slate-950 hover:bg-amber-400"
             >
-              Sign up now — hold your place
+              Sign up now — start your free trial
             </Link>
             <InvictaInstallButton />
             <Link
@@ -405,8 +404,8 @@ export default async function InvictaPage() {
             className="invicta-enter mt-5 text-sm font-semibold text-slate-500"
             style={{ animationDelay: '740ms' }}
           >
-            Pre-launch sign-ups open now · your {INVICTA_TRIAL.days}-day free trial and
-            {INVICTA_TRIAL.credits} trial credits start at launch on January 9, 2027 · no card required
+            Sign-ups open now · your {INVICTA_TRIAL.days}-day free trial and
+            {INVICTA_TRIAL.credits} trial credits start today · no card required
           </p>
         </div>
       </section>
@@ -641,14 +640,13 @@ export default async function InvictaPage() {
         <div className="mx-auto max-w-6xl">
           <div className="mb-10 text-center">
             <span className="inline-flex items-center gap-2 rounded-full bg-amber-100 px-4 py-2 text-sm font-bold text-amber-900">
-              Pre-launch — full launch January 9, 2027 · your trial starts at launch
+              Live now — launched December 27, 2026 · your trial starts today
             </span>
             <h2 className="mb-2 mt-4 text-3xl font-bold text-slate-900">Choose your Invicta plan</h2>
             <p className="mx-auto max-w-3xl text-slate-600">
-              Launch pricing — plans bill monthly from launch until canceled. Sign up now to
-              hold your place; at launch, accept the Invicta User Agreement below to subscribe
-              or to start the free trial — your acceptance is recorded before any payment or
-              trial starts.
+              Launch pricing — plans bill monthly until canceled. Sign up now and accept
+              the Invicta User Agreement below to subscribe or to start the free trial —
+              your acceptance is recorded before any payment or trial starts.
             </p>
           </div>
           <InvictaPurchasePanel
@@ -683,7 +681,7 @@ export default async function InvictaPage() {
               Invicta — the autonomous AI coding app — installs on your phone or computer as an app — no app-store wait.
               On Android and desktop Chrome, use the Download button and accept the
               install prompt. On iPhone or iPad, open this page in Safari, tap Share,
-              then “Add to Home Screen.” From launch day, signed in once, the app opens straight into
+              then “Add to Home Screen.” Signed in once, the app opens straight into
               your studio.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
@@ -720,11 +718,10 @@ export default async function InvictaPage() {
       {/* Closing CTA */}
       <section className="border-t border-slate-200 bg-slate-950 px-4 py-16 text-center">
         <InvictaReveal>
-        <h2 className="text-3xl font-black text-white">Sign up now — your {INVICTA_TRIAL.days} free days start at launch</h2>
+        <h2 className="text-3xl font-black text-white">Sign up now — your {INVICTA_TRIAL.days} free days start today</h2>
         <p className="mx-auto mt-3 max-w-2xl leading-7 text-slate-300">
-          Invicta is in pre-launch — full launch January 9, 2027. Sign up now to hold your
-          place, and your free trial — including {INVICTA_TRIAL.credits} trial credits — starts on
-          launch day. When the trial ends, studio access stops unless you hold a paid subscription. All Invicta purchases are
+          Invicta is live — launched December 27, 2026. Sign up now, and your free trial — including {INVICTA_TRIAL.credits} trial credits — starts
+          today. When the trial ends, studio access stops unless you hold a paid subscription. All Invicta purchases are
           non-refundable under the{' '}
           <Link href={INVICTA_REFUND_POLICY_URL} className="font-semibold text-amber-400 underline">
             Invicta Refund Policy
@@ -740,7 +737,7 @@ export default async function InvictaPage() {
             href="/apps/invicta/start-trial"
             className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-6 py-3 font-black text-slate-950 hover:bg-amber-400"
           >
-            Sign up now — hold your place <ArrowRight className="h-4 w-4" />
+            Sign up now — start your free trial <ArrowRight className="h-4 w-4" />
           </Link>
           <Link
             href="/apps/invicta/studio"

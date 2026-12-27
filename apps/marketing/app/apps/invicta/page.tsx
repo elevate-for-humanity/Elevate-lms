@@ -21,22 +21,25 @@ import { InvictaInstallButton } from '@/apps/marketing/components/invicta/Invict
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Invicta — Autonomous AI Coding App | Elevate for Humanity',
+  title: { absolute: 'Invicta — AI Coding App & AI Assistant That Builds Real Software' },
   description:
-    'Invicta is Elevate\u2019s autonomous AI coding app and studio. Direct a job and the PARIS agent team — with ELLIE, LIZZY and ZORA — builds, repairs and ships it inside your own GitHub repository and Supabase project, with every job recorded in a run ledger you can inspect.',
+    'Invicta is an AI coding app and AI assistant for anybody with something to build. Direct a job and the PARIS agent team — with ELLIE, LIZZY and ZORA — builds, repairs, and finishes it inside your own GitHub repository and Supabase project, with every job recorded in a run ledger you can inspect. Free 14-day trial; plans $20 / $60 / $120 a month. Sponsored by Elevate for Humanity.',
   keywords: [
-    'autonomous coding studio',
-    'AI coding agents',
     'AI coding app',
-    'autonomous AI developer',
+    'AI assistant',
+    'AI coding assistant',
+    'AI chat',
+    'AI app builder',
     'AI website builder',
+    'AI software builder',
+    'autonomous coding agent',
+    'AI coding agents',
     'build an app with AI',
     'Invicta app',
     'Invicta download',
     'joininvicta',
     'Invicta',
     'PARIS agent team',
-    'Elevate for Humanity',
   ],
   alternates: { canonical: 'https://www.elevateforhumanity.org/apps/invicta' },
   manifest: '/manifest-invicta-play.json',
@@ -49,7 +52,7 @@ export const metadata: Metadata = {
     apple: [{ url: '/icons/invicta/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
   openGraph: {
-    title: 'Invicta — Autonomous AI Coding App | Elevate for Humanity',
+    title: 'Invicta — AI Coding App & AI Assistant That Builds Real Software',
     description:
       'Direct the job. The PARIS team builds, repairs and ships it — inside your own accounts, on a run ledger you can inspect.',
     url: 'https://www.elevateforhumanity.org/apps/invicta',
@@ -90,17 +93,7 @@ const onboarding = [
  * number below is quoted from the job's own record — the repair
  * reports and merge records in the platform's operations files.
  */
-const realWork = [
-  {
-    title: 'A lesson page section that never appeared',
-    asked:
-      'The \u201CChapter equipment exploration\u201D section on the HVAC lesson page never showed for learners. The acceptance test failed on all five browser engines — find the cause and fix it.',
-    done:
-      'Three suspected causes were ruled out with evidence; the root cause was composition — the section was mounted inside a panel the page hides. One file changed (+7/\u22121): the section now mounts directly under the lesson workspace.',
-    verified:
-      'The old layout reproduced the failure in the playback harness; the fixed layout passes at 1440px and 390px, with part selection working (\u201CSelected part: Air filter\u201D). Suites 14/14, 9/9, and 4/4; LMS typecheck 0 diagnostics.',
-  },
-  {
+
     title: 'An acceptance suite that failed before any test ran',
     asked:
       'The release\u2019s portal acceptance suite failed in all five legs before a single browser test executed — find out why and fix it.',
@@ -135,6 +128,16 @@ const realWork = [
     verified:
       'Node suites 29/29, diagnostics 17/17, phase-worker 4/4, PARIS unit batch 69/69 (104/104 across 14 files in the wider family); typecheck 0 diagnostics on all three apps; merged as exactly 11 files, +552/\u221217.',
   },
+  },
+  {const realWork = [
+  {
+    title: 'A lesson page section that never appeared',
+    asked:
+      'The \u201CChapter equipment exploration\u201D section on the HVAC lesson page never showed for learners. The acceptance test failed on all five browser engines — find the cause and fix it.',
+    done:
+      'Three suspected causes were ruled out with evidence; the root cause was composition — the section was mounted inside a panel the page hides. One file changed (+7/\u22121): the section now mounts directly under the lesson workspace.',
+    verified:
+      'The old layout reproduced the failure in the playback harness; the fixed layout passes at 1440px and 390px, with part selection working (\u201CSelected part: Air filter\u201D). Suites 14/14, 9/9, and 4/4; LMS typecheck 0 diagnostics.',
 ];
 
 async function loadPlans(): Promise<InvictaPlan[]> {
@@ -191,9 +194,9 @@ const INVICTA_FAQ_ITEMS = [
       'You do. Every job runs in your own connected GitHub repository and Supabase project, so the code, the data, and the commit history belong to you from the first commit — not to Elevate for Humanity and not to a hosted platform.',
   },
   {
-    question: 'How much does Invicta cost for schools?',
+    question: 'What is the Invicta Business plan?',
     answer:
-      'The Invicta Business plan is $120 per month and includes 700 credits pooled across your seats, so instructors and student cohorts draw from one shared balance. It is built for schools, workforce programs, and companies.',
+      'Invicta Business is $120 per month and includes 700 credits pooled across your seats, so a whole team draws from one shared balance. It is built for teams, studios, schools, and companies of every kind.',
   },
   {
     question: 'What does a standard job cost?',
@@ -240,7 +243,7 @@ export default async function InvictaPage() {
     creator: publisherOrganization,
     publisher: publisherOrganization,
     description:
-      'Autonomous AI coding app by Elevate for Humanity. The PARIS agent team builds, repairs and ships software work inside your own connected accounts, recorded in an inspectable run ledger.',
+      'Invicta is an AI coding app and AI assistant for anybody: the PARIS agent team builds, repairs, and finishes software inside your own connected GitHub and Supabase accounts, recorded in an inspectable run ledger. Sponsored by Elevate for Humanity.',
     offers: plans.map((plan) => ({
       '@type': 'Offer',
       price: String(plan.priceMonthly),
@@ -497,7 +500,7 @@ export default async function InvictaPage() {
           </div>
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             <article className="overflow-hidden rounded-3xl border border-slate-200 bg-black shadow-sm">
-              <Image src="/images/invicta/phoenix-mark.webp" alt="PARIS — the Invicta phoenix" width={640} height={640} sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 288px" className="aspect-square w-full object-cover" />
+              <Image src="/images/invicta/phoenix-mark.webp" alt="PARIS — the Invicta phoenix" width={640} height={640} sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 288px" className="aspect-square w-full object-contain" />
               <div className="p-5">
                 <h3 className="text-xl font-black text-white">PARIS</h3>
                 <p className="mt-1 text-sm font-bold uppercase tracking-wide text-amber-400">Engineering lead</p>

@@ -365,7 +365,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // (tenantSiteSitemap above), which is where their custom-domain and
   // subdomain URLs live now; emitting those foreign origins here is what
   // the production verifier rejects.
-  let tenantSiteRoutes: MetadataRoute.Sitemap = [];
+  const tenantSiteRoutes: MetadataRoute.Sitemap = [];
   try {
     const db = await getDb();
     const { data: sites } = await db

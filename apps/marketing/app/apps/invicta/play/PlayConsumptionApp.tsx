@@ -3,10 +3,12 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {INVICTA_PLAY_HEADER,INVICTA_PLAY_HEADER_VALUE} from '@/lib/invicta/play-distribution';
 import {PlayDeleteAccountForm,PlayPrivacyLinks,PlayReportButton} from './PlayAccountActions';
 
-type Activity={access:boolean;creditBalance:number|null;playActionsEnabled?:boolean;runs:Array<{id:string;goal:string;status:string;createdAt:string;workspaceCommit?:string|null;review?:{decision:string;at:string}|null}>;messages:Array<{id:string;body:string;created_at:string}>};
+type Activity={access:boolean;creditBalance:number|null;runs:Array<{id:string;goal:string;status:string;createdAt:string;workspaceCommit?:string|null;review?:{decision:string;at:string}|null}>;messages:Array<{id:string;body:string;created_at:string}>};
 const header={[INVICTA_PLAY_HEADER]:INVICTA_PLAY_HEADER_VALUE};
-/** Dedicated Android consumption surface; no imports of web Hub, cart,
- * checkout, upgrade, credit-pack, sales or external-link components. */
+/** Dedicated Android surface: open for product use (activity, review,
+ * re-run, the Studio), sealed against commerce — no imports of web Hub,
+ * cart, checkout, upgrade, credit-pack or sales components, and no
+ * purchase or upgrade link is rendered here. */
 export function PlayConsumptionApp({email}:{email:string}){
   const [data,setData]=useState<Activity|null>(null),[status,setStatus]=useState(''),[pending,setPending]=useState(false);
   const [tab,setTab]=useState<'activity'|'messages'|'account'>('activity');
@@ -82,20 +84,21 @@ export function PlayConsumptionApp({email}:{email:string}){
           <button type="button" disabled={pending} onClick={()=>void verifyWorkspace()} className="my-3 rounded bg-black px-4 py-2 text-white">
             {pending?'Recording…':'Verify connected workspace (read only, free)'}
           </button>}
-        <p className="my-2 text-sm">Purchases, model upgrades, and paid coding/browser execution are not offered in this Android app. Existing records remain visible.</p>
-        {data.playActionsEnabled&&<button type="button" onClick={()=>void enableNotifications()} className="my-2 rounded border px-4 py-2">Notify me when a job finishes</button>}
+        <p className="my-2 text-sm">Purchases are not offered in this Android app. Your jobs, messages and results here are your real Invicta workspace.</p>
+        <p className="my-2"><a href="/apps/invicta/studio" className="rounded bg-black px-4 py-2 text-white inline-block">Open the Studio — start or direct a job</a></p>
+        {<button type="button" onClick={()=>void enableNotifications()} className="my-2 rounded border px-4 py-2">Notify me when a job finishes</button>}
         {data.runs.length===0?<p>No Invicta jobs found.</p>:<ul className="space-y-3">
           {data.runs.map(run=><li key={run.id} className="rounded border p-3">
             <p className="font-medium break-words">{run.goal}</p><p className="text-sm">Status: {run.status}</p>
             {run.workspaceCommit&&<p className="break-all text-sm">Verified repository commit: {run.workspaceCommit}</p>}
-            {data.playActionsEnabled&&run.status==='completed'&&<>
+            {run.status==='completed'&&<>
               {run.review?<p className="text-sm">Your review: {run.review.decision==='approved'?'Approved':'Not accepted'}</p>:null}
               <span className="mt-2 flex gap-2">
                 <button type="button" disabled={actionRunId!==null||run.review?.decision==='approved'} onClick={()=>void runAction(run.id,'approve')} className="rounded bg-black px-3 py-2 text-white">Approve result</button>
                 <button type="button" disabled={actionRunId!==null||run.review?.decision==='rejected'} onClick={()=>void runAction(run.id,'reject')} className="rounded border px-3 py-2">Not accepted</button>
               </span>
             </>}
-            {data.playActionsEnabled&&run.status==='failed'&&<button type="button" disabled={actionRunId!==null} onClick={()=>void runAction(run.id,'rerun')} className="mt-2 rounded bg-black px-3 py-2 text-white">{actionRunId===run.id?'Starting…':'Run it again'}</button>}
+            {run.status==='failed'&&<button type="button" disabled={actionRunId!==null} onClick={()=>void runAction(run.id,'rerun')} className="mt-2 rounded bg-black px-3 py-2 text-white">{actionRunId===run.id?'Starting…':'Run it again'}</button>}
             <PlayReportButton targetType="run" targetId={run.id}/>
           </li>)}
         </ul>}

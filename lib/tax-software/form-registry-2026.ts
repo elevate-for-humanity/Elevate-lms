@@ -16,5 +16,11 @@ export const TY2026_1040_FORM_REGISTRY:TaxFormDefinition[]=[
 {code:'8863',name:'Education Credits',category:'credit',interviewTrigger:'education_credit',selfFileChargeCode:'FORM_8863',mef:true},
 {code:'8889',name:'Health Savings Accounts',category:'deduction',interviewTrigger:'hsa',selfFileChargeCode:'FORM_8889',mef:true},
 {code:'4868',name:'Application for Automatic Extension of Time to File',category:'extension',interviewTrigger:'extension',mef:true},
+{code:'1040SS',name:'U.S. Self-Employment Tax Return (territories)',category:'core',interviewTrigger:'territory_self_employment',mef:true},
+{code:'8888',name:'Allocation of Refund (Form 8888)',category:'payment',interviewTrigger:'refund_allocation',mef:true},
+{code:'SCHEDULE_1',name:'Schedule 1 — Additional Income and Adjustments',category:'income',interviewTrigger:'additional_income',mef:true},
+{code:'SCHEDULE_2',name:'Schedule 2 — Additional Taxes',category:'payment',interviewTrigger:'additional_taxes',mef:true},
+{code:'SCHEDULE_EIC',name:'Schedule EIC — Earned Income Credit',category:'credit',interviewTrigger:'earned_income_credit',mef:true},
+{code:'SCHEDULE_8812',name:'Schedule 8812 — Credits for Qualifying Children and Other Dependents',category:'credit',interviewTrigger:'dependent_credits',mef:true},
 ];
 export function formsForTriggers(triggers:string[]){return TY2026_1040_FORM_REGISTRY.filter(f=>f.interviewTrigger==='always'||triggers.includes(f.interviewTrigger));}

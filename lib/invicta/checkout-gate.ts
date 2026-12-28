@@ -10,6 +10,14 @@ export interface InvictaProductMetadata {
   kind?: 'subscription' | 'credit_pack' | string;
   plan_slug?: string;
   credits?: number;
+  /**
+   * Which credit purse a credit pack fills: 'work' packs grant to the
+   * Browser's purse (lib/invicta/work-packs.ts); absent means the
+   * regular purse, as the original packs have always done.
+   */
+  purse?: 'work' | string;
+  /** Autopay-deal unit price in cents (work packs; exactly half the standard price). */
+  autopay_price_cents?: number;
 }
 
 export function productMetadata(product: {

@@ -446,3 +446,60 @@ describe('policy is shown at purchase time', () => {
     expect(page).not.toContain('STRIPE_SECRET_KEY');
   });
 });
+
+describe('work-credit pack fulfillment — the Browser\u2019s purse only (owner rulings, Dec 28, 2026)', () => {
+  const WORK_PRODUCTS: Row[] = [
+    { id: 'prod-work-25', slug: 'invicta-work-credits-25', metadata: { app_slug: 'invicta', kind: 'credit_pack', purse: 'work', credits: 25, autopay_price_cents: 2500 } },
+    { id: 'prod-work-250', slug: 'invicta-work-credits-250', metadata: { app_slug: 'invicta', kind: 'credit_pack', purse: 'work', credits: 250, autopay_price_cents: 25000 } },
+    { id: 'prod-pack-25', slug: 'invicta-credits-25', metadata: { app_slug: 'invicta', kind: 'credit_pack', credits: 25 } },
+  ];
+
+  it('grants a work pack to the WORK purse under its own operation; the regular purse is never created', async () => {
+    const db = makeFakeDb({ products: WORK_PRODUCTS });
+    const input = {
+      userId: USER,
+      orderId: 'order-w1',
+      items: [{ product_id: 'prod-work-250', slug: 'invicta-work-credits-250', quantity: 1 }],
+    };
+    expect(await fulfillInvictaStoreOrderItems(db, input)).toEqual([]);
+    const wallets = db.store.get('user_app_credit_wallets');
+    expect(wallets).toHaveLength(1);
+    expect(wallets[0]).toMatchObject({ app_slug: 'invicta-work', balance: 250 });
+    const ledger = db.store.get('user_app_credit_ledger');
+    expect(ledger).toHaveLength(1);
+    expect(ledger[0]).toMatchObject({
+      app_slug: 'invicta-work',
+      operation: 'work_credit_pack_purchase',
+      credits_delta: 250,
+      balance_after: 250,
+      source: 'purchase',
+    });
+    expect(ledger[0].metadata).toMatchObject({ purse: 'work', product_slug: 'invicta-work-credits-250' });
+
+    // A replayed delivery grants nothing twice.
+    expect(await fulfillInvictaStoreOrderItems(db, input)).toEqual([]);
+    expect(db.store.get('user_app_credit_wallets')[0].balance).toBe(250);
+    expect(db.store.get('user_app_credit_ledger')).toHaveLength(1);
+  });
+
+  it('a mixed order routes each pack to its own purse — no pooling in either direction', async () => {
+    const db = makeFakeDb({ products: WORK_PRODUCTS });
+    const failures = await fulfillInvictaStoreOrderItems(db, {
+      userId: USER,
+      orderId: 'order-w2',
+      items: [
+        { product_id: 'prod-work-25', slug: 'invicta-work-credits-25', quantity: 2 },
+        { product_id: 'prod-pack-25', slug: 'invicta-credits-25', quantity: 1 },
+      ],
+    });
+    expect(failures).toEqual([]);
+    const wallets = db.store.get('user_app_credit_wallets');
+    expect(wallets.find((w: Row) => w.app_slug === 'invicta-work')?.balance).toBe(50);
+    expect(wallets.find((w: Row) => w.app_slug === 'invicta')?.balance).toBe(25);
+    const ops = (db.store.get('user_app_credit_ledger') as Row[]).map((r) => [r.app_slug, r.operation, r.credits_delta]);
+    expect(ops).toEqual([
+      ['invicta-work', 'work_credit_pack_purchase', 50],
+      ['invicta', 'credit_pack_purchase', 25],
+    ]);
+  });
+});

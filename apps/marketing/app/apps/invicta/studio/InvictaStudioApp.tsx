@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { INVICTA_CREDIT_COSTS } from '@/lib/invicta/credit-policy';
+import { INVICTA_CREDIT_COSTS, INVICTA_WORK_CREDITS_BUY_CTA } from '@/lib/invicta/credit-policy';
 import { INVICTA_ADDENDUM_VERSION, INVICTA_GRADES } from '@/lib/invicta/addendum';
 import {
   INVICTA_INTENSITIES,
@@ -17,6 +17,7 @@ import {
   type InvictaEnvironmentId,
 } from '@/lib/invicta/environments';
 import { InvictaLiveView } from '@/apps/marketing/components/invicta/InvictaLiveView';
+import { InvictaReplayView } from '@/apps/marketing/components/invicta/InvictaReplayView';
 import {
   InvictaVoiceControls,
   type InvictaVoiceApi,
@@ -28,6 +29,7 @@ import {
   parseInvictaDelivery,
   parseInvictaPlatformDelivery,
 } from '@/lib/invicta/delivery';
+import { invictaStudioDoor } from '@/lib/invicta/studio-door';
 
 /**
  * Ledger operation recorded by lib/invicta/grade-upgrade.ts when a site
@@ -163,6 +165,33 @@ type GradeState = {
 
 type AccountResponse = {
   creditBalance: number | null;
+  /** The work purse (the Browser's credits) — a separate balance, never pooled. */
+  workCreditBalance: number | null;
+  /** Take-away entitlement (Pro / Business only), decided server-side in lib/invicta/take-away.ts. */
+  takeAway: {
+    allowed: boolean;
+    plan: string;
+    status: string;
+    reason: string | null;
+    upgradeUrl: string | null;
+  } | null;
+  /** In-product credit alerts (weekly replenish receipts), newest first. */
+  creditAlerts?: Array<{
+    id: string;
+    kind: string;
+    message: string;
+    regularAdded: number;
+    workAdded: number;
+    nextReplenishAt: string;
+    createdAt: string;
+  }>;
+  /** Weekly replenish state for Pro / Business (null on other plans). */
+  replenish?: {
+    eligible: boolean;
+    regularRefillTo: number;
+    workRefillTo: number;
+    nextReplenishAt: string | null;
+  } | null;
   grade: GradeState;
   workspace: WorkspaceState;
   creditLedger: Array<{
@@ -236,12 +265,12 @@ function gatedCopy(reason: string | null): { title: string; body: string } {
     case 'trial_scheduled':
       return {
         title: 'Your Invicta trial starts today',
-        body: 'You signed up during pre-launch, and Invicta launched on December 27, 2026 — so your 14-day free trial, with its 25 trial credits, begins in full today. Reload in a moment and studio jobs will be open.',
+        body: 'You signed up during pre-launch, and Invicta launched on December 27, 2026 — so your 14-day free trial, with its 20 build credits and 5 Browser work credits, begins in full today. Reload in a moment and studio jobs will be open.',
       };
     case 'trial_expired':
       return {
         title: 'Your Invicta free trial has ended',
-        body: 'Your trial window closed without a paid plan, so studio jobs are paused. Subscribe to pick up right where you left off — your jobs and run history stay on your account.',
+        body: 'Your trial window closed, so your account is shut down — nothing runs until you choose a way forward. Add credits to keep going, or upgrade to a full plan. Your jobs and run history stay on your account either way.',
       };
     case 'inactive':
       return {
@@ -628,6 +657,13 @@ export function InvictaStudioApp({
   const [jobs, setJobs] = useState<JobSummary[]>([]);
   const [creditBalance, setCreditBalance] = useState<number | null>(null);
   const [account, setAccount] = useState<AccountResponse | null>(null);
+  // Which door this customer gets (owner's screen critique, Dec 28,
+  // 2026; the predicate lives in lib/invicta/studio-door.ts): the
+  // full connected-workspace intake form only for a customer who has
+  // connected both of their accounts; the plain door — the goal box
+  // in plain words, no repo-lane machinery — for everyone else,
+  // including trial customers and the not-yet-loaded state.
+  const plainDoor = invictaStudioDoor(account?.workspace ?? null) === 'plain';
   const [goal, setGoal] = useState(initialGoal ?? '');
   const [candidateEnabled,setCandidateEnabled]=useState(false);
   const [candidatePath,setCandidatePath]=useState('');
@@ -710,6 +746,17 @@ export function InvictaStudioApp({
   const [connectingProvider, setConnectingProvider] = useState<string | null>(null);
   const [connectError, setConnectError] = useState<string | null>(null);
   const [connectionNotice, setConnectionNotice] = useState<string | null>(null);
+  // Take-away upgrade prompt (owner ruling, Dec 28, 2026): shown the
+  // moment a take-away attempt is refused by the gate, and
+  // proactively once the account has a completed deliverable. It
+  // never blocks work — only the take-away itself stays gated.
+  const [takeAwayAttempt, setTakeAwayAttempt] = useState(false);
+  const [takeAwayPromptDismissed, setTakeAwayPromptDismissed] = useState(false);
+  // Zero-work-credit buy prompt + weekly replenish alert (owner
+  // rulings, Dec 28, 2026): dismissals are presentation-only, like
+  // the take-away prompt's — neither ever blocks work.
+  const [workCreditPromptDismissed, setWorkCreditPromptDismissed] = useState(false);
+  const [creditAlertDismissedId, setCreditAlertDismissedId] = useState<string | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -719,6 +766,10 @@ export function InvictaStudioApp({
     if (connected) {
       const name = connected === 'github' ? 'GitHub' : connected === 'supabase' ? 'Supabase' : connected;
       setConnectionNotice(`${name} connected.`);
+    } else if (connectionError === 'TAKEAWAY_REQUIRES_PRO_OR_BUSINESS') {
+      // The take-away gate refused the completion — answer with the
+      // upgrade prompt, not a failure message.
+      setTakeAwayAttempt(true);
     } else if (connectionError) {
       setConnectError(`Connection failed (${connectionError}). Please try connecting again.`);
     }
@@ -732,6 +783,12 @@ export function InvictaStudioApp({
       const res = await fetch(`/api/apps/invicta/connections/${provider}/start`, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || typeof data?.authorizeUrl !== 'string') {
+        if (data?.error === 'TAKEAWAY_REQUIRES_PRO_OR_BUSINESS') {
+          // A take-away attempt on a plan without take-away: the gate
+          // answers with the upgrade call to action, not a dead end.
+          setTakeAwayAttempt(true);
+          return;
+        }
         setConnectError(
           typeof data?.error === 'string'
             ? `Connection could not be started (${data.error}). Please try again.`
@@ -904,9 +961,15 @@ export function InvictaStudioApp({
     const trimmed = goal.trim();
     if (!trimmed || submitting) return;
     if (jobKind === 'browser' && !targetContext.trim()) {
-      setSubmitError('Name the target site or account this browser task runs against.');
-      voiceApiRef.current?.speak('Name the target site or account this browser task runs against.');
-      setSubmitErrorTarget({ href: '#workspace', label: 'Review your workspace' });
+      setSubmitError('Name the target site or account the Browser runs against.');
+      voiceApiRef.current?.speak('Name the target site or account the Browser runs against.');
+      // The plain door has no workspace section in the customer's
+      // world to point at — send them back to the job box instead.
+      setSubmitErrorTarget(
+        plainDoor
+          ? { href: '#direct-a-job', label: 'Back to your job' }
+          : { href: '#workspace', label: 'Review your workspace' },
+      );
       return;
     }
     setSubmitting(true);
@@ -972,7 +1035,19 @@ export function InvictaStudioApp({
         // A refusal is spoken in the same named words the screen shows.
         voiceApiRef.current?.speak(errorText);
         if (data?.code === 'CUSTOMER_EXECUTOR_UNAVAILABLE') {
-          setSubmitErrorTarget({ href: '#workspace', label: 'Verify my workspace (free)' });
+          setSubmitErrorTarget(
+            plainDoor
+              ? { href: '/store/apps/invicta', label: 'View plans and credits' }
+              : { href: '#workspace', label: 'Verify my workspace (free)' },
+          );
+        } else if (data?.code === 'INSUFFICIENT_CREDITS') {
+          // The zero-work-credit prompt (owner ruling, Dec 28, 2026):
+          // a Browser attempt on an empty work purse answers with the
+          // buy call to action — the pack surface — not a dead end.
+          setSubmitErrorTarget({
+            href: typeof data?.upgradeUrl === 'string' ? data.upgradeUrl : INVICTA_WORK_CREDITS_BUY_CTA.url,
+            label: INVICTA_WORK_CREDITS_BUY_CTA.label,
+          });
         } else {
           setSubmitErrorTarget({ href: '/store/apps/invicta', label: 'View plans and credits' });
         }
@@ -981,7 +1056,11 @@ export function InvictaStudioApp({
       setGoal('');
       inspectionRequest.current = null;
       if (jobKind === 'browser') setTargetContext('');
-      const noticeText = candidate ? data?.plan?.status==='failed' ? 'Candidate did not stage; reserved credits were returned.' : data?.plan?.status==='done' ? 'Source candidate staged; tests and deployment are not verified.' : 'Bounded source candidate admitted; credits reserved. Tests and deployment are not verified.' : 'Workspace verification recorded. Watch its readback evidence below. No model or credits were used.';
+      const noticeText = plainDoor
+        ? jobKind === 'browser'
+          ? 'Your Browser job is running — watch its progress below.'
+          : 'Your job is running — watch it build below.'
+        : candidate ? data?.plan?.status==='failed' ? 'Candidate did not stage; reserved credits were returned.' : data?.plan?.status==='done' ? 'Source candidate staged; tests and deployment are not verified.' : 'Bounded source candidate admitted; credits reserved. Tests and deployment are not verified.' : 'Workspace verification recorded. Watch its readback evidence below. No model or credits were used.';
       setSubmitNotice(noticeText);
       voiceApiRef.current?.speak(noticeText);
       if (typeof data?.runId === 'string') setSelectedRunId(data.runId);
@@ -1015,20 +1094,37 @@ export function InvictaStudioApp({
         </div>
         <h1 className="mt-6 text-3xl font-bold text-neutral-900">{copy.title}</h1>
         <p className="mt-3 text-base leading-relaxed text-neutral-600">{copy.body}</p>
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <Link
-            href={upgradeUrl}
-            className="inline-flex items-center justify-center rounded-lg bg-neutral-900 px-5 py-3 text-sm font-semibold text-white"
-          >
-            See Invicta plans
-          </Link>
-          <Link
-            href="/apps/invicta"
-            className="inline-flex items-center justify-center rounded-lg border border-neutral-300 px-5 py-3 text-sm font-semibold text-neutral-900"
-          >
-            Start free trial / learn more
-          </Link>
-        </div>
+        {access.reason === 'trial_expired' ? (
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Link
+              href="/store/apps/invicta#credits"
+              className="inline-flex items-center justify-center rounded-lg bg-neutral-900 px-5 py-3 text-sm font-semibold text-white"
+            >
+              Add credits to keep going
+            </Link>
+            <Link
+              href={upgradeUrl}
+              className="inline-flex items-center justify-center rounded-lg border border-neutral-300 px-5 py-3 text-sm font-semibold text-neutral-900"
+            >
+              Upgrade to a full plan
+            </Link>
+          </div>
+        ) : (
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Link
+              href={upgradeUrl}
+              className="inline-flex items-center justify-center rounded-lg bg-neutral-900 px-5 py-3 text-sm font-semibold text-white"
+            >
+              See Invicta plans
+            </Link>
+            <Link
+              href="/apps/invicta"
+              className="inline-flex items-center justify-center rounded-lg border border-neutral-300 px-5 py-3 text-sm font-semibold text-neutral-900"
+            >
+              Start free trial / learn more
+            </Link>
+          </div>
+        )}
         <p className="mt-8 text-sm text-neutral-500">
           Signed in as {userEmail}. Billing is managed under{' '}
           <Link href="/store/account/billing" className="font-medium text-neutral-900 underline">
@@ -1054,6 +1150,31 @@ export function InvictaStudioApp({
   const gradePlanName = grade ? (INVICTA_GRADES[grade.planSlug]?.planName ?? null) : null;
   const gradeMeterPercent =
     grade && grade.ceiling > 0 ? Math.min(100, Math.round((grade.consumedThisPeriod / grade.ceiling) * 100)) : 0;
+  // The proactive prompt: the account can work but cannot take work
+  // out, and it has a completed deliverable — the build matters now.
+  // Mirrors shouldPromptTakeAwayUpgrade in lib/invicta/take-away.ts
+  // (server-only; the predicate is inlined here for the client).
+  const completedDeliverables = jobs.filter((job) => job.status === 'completed').length;
+  const showTakeAwayPrompt =
+    !takeAwayPromptDismissed &&
+    account?.takeAway != null &&
+    !account.takeAway.allowed &&
+    (takeAwayAttempt || (access.allowed && completedDeliverables >= 1));
+  // The zero-work-credit buy prompt (owner ruling, Dec 28, 2026):
+  // the work purse is empty for a customer who has used the Browser —
+  // their work credits ran out. Mirrors shouldPromptBuyWorkCredits in
+  // lib/invicta/replenish.ts (server-only; the predicate is inlined
+  // here for the client). It never blocks work: the chatbot and
+  // Studio jobs run on the regular purse either way.
+  const hasUsedBrowser = jobs.some((job) => job.kind === 'browser');
+  const showWorkCreditPrompt =
+    !workCreditPromptDismissed && account?.workCreditBalance === 0 && hasUsedBrowser;
+  // The latest weekly-replenish alert, shown until dismissed.
+  const latestCreditAlert = account?.creditAlerts?.[0] ?? null;
+  const showCreditAlert =
+    latestCreditAlert !== null &&
+    latestCreditAlert.kind === 'weekly_replenish' &&
+    creditAlertDismissedId !== latestCreditAlert.id;
 
   return (
     <div className="flex flex-col">
@@ -1061,7 +1182,9 @@ export function InvictaStudioApp({
         <div>
           <h2 className="text-xl font-bold text-neutral-900">Jobs</h2>
           <p className="mt-0.5 text-sm text-neutral-600">
-            Direct a job below — the crew plans it, runs it, and keeps the full ledger here.
+            {plainDoor
+              ? 'Tell Invicta what to build below — every job you start, and everything it makes, shows up right here.'
+              : 'Direct a job below — the crew plans it, runs it, and keeps the full ledger here.'}
           </p>
         </div>
         {isTrial && trialDays !== null && (
@@ -1071,11 +1194,54 @@ export function InvictaStudioApp({
         )}
         {creditBalance !== null && (
           <p className="text-xs text-neutral-500">
-            {creditBalance} credit{creditBalance === 1 ? '' : 's'} left · longer jobs cost more
-            {subscription?.currentPeriodEnd ? ` · resets ${formatDate(subscription.currentPeriodEnd)}` : ''}
+            {creditBalance} credit{creditBalance === 1 ? '' : 's'} left{plainDoor ? '' : ' · longer jobs cost more'}
+            {subscription?.currentPeriodEnd ? ` · monthly plan credits land ${formatDate(subscription.currentPeriodEnd)}` : ''}
+            {account?.workCreditBalance != null
+              ? ` · ${account.workCreditBalance} work credit${account.workCreditBalance === 1 ? '' : 's'} for the Browser`
+              : ''}
+            {account?.replenish?.nextReplenishAt
+              ? ` · weekly replenish ${formatDate(account.replenish.nextReplenishAt)}`
+              : ''}
           </p>
         )}
       </div>
+      {showTakeAwayPrompt && (
+        <div className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
+          <span className="font-semibold">Want to take your work with you?</span>{' '}
+          On your current plan your work lives in Invicta. Upgrade to Pro or Business to connect your own GitHub and
+          Supabase and take everything you build with you — your work stays right here, ready to go with you.{' '}
+          <a
+            className="font-semibold underline"
+            href={account?.takeAway?.upgradeUrl ?? account?.planUrl ?? '/store/apps/invicta'}
+          >
+            Upgrade to Pro or Business
+          </a>{' '}
+          <button type="button" className="underline" onClick={() => setTakeAwayPromptDismissed(true)}>
+            Not now
+          </button>
+        </div>
+      )}
+      {showWorkCreditPrompt && (
+        <div className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
+          <span className="font-semibold">Your Browser work credits are used up.</span>{' '}
+          The Browser runs on its own work credits. Buy more work credits to keep using the Browser — your regular
+          credits and the chatbot are not affected.{' '}
+          <a className="font-semibold underline" href={INVICTA_WORK_CREDITS_BUY_CTA.url}>
+            {INVICTA_WORK_CREDITS_BUY_CTA.label}
+          </a>{' '}
+          <button type="button" className="underline" onClick={() => setWorkCreditPromptDismissed(true)}>
+            Not now
+          </button>
+        </div>
+      )}
+      {showCreditAlert && latestCreditAlert && (
+        <div className="mt-4 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900" role="status">
+          {latestCreditAlert.message}{' '}
+          <button type="button" className="underline" onClick={() => setCreditAlertDismissedId(latestCreditAlert.id)}>
+            Dismiss
+          </button>
+        </div>
+      )}
       {jobs.some((job) => !TERMINAL_JOB_STATUSES.has(job.status) && !job.waiting) && (
         <section className="mt-4 rounded-2xl border border-neutral-200 p-4 sm:p-5" aria-label="Running sessions">
           <h2 className="text-sm font-semibold text-neutral-900">Running sessions</h2>
@@ -1085,33 +1251,50 @@ export function InvictaStudioApp({
               .map((job) => (
                 <li key={job.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-neutral-700">
                   <span className="font-medium text-neutral-900">{job.goal}</span>
-                  <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-700">
-                    {environmentName(job.environment) ?? 'Auto-detect'}
-                  </span>
-                  <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-700">
-                    {job.model == null && job.goal === 'Verify my workspace (read only)' ? 'Read-only · no model' : modelName(job.model) ?? 'Platform default model'}
-                    {job.intensity ? ` · ${job.intensity}` : ''}
-                  </span>
+                  {!plainDoor && (
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-700">
+                      {environmentName(job.environment) ?? 'Auto-detect'}
+                    </span>
+                  )}
+                  {!plainDoor && (
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-700">
+                      {job.model == null && job.goal === 'Verify my workspace (read only)' ? 'Read-only · no model' : modelName(job.model) ?? 'Platform default model'}
+                      {job.intensity ? ` · ${job.intensity}` : ''}
+                    </span>
+                  )}
                   <span className="text-xs text-neutral-500">{job.status}</span>
                 </li>
               ))}
           </ul>
           <p className="mt-2 text-xs text-neutral-500">
-            Sessions can run different environments and models side by side — your plan&apos;s parallel-session limit
-            governs how many at once.
+            {plainDoor
+              ? 'Jobs can run side by side — your plan sets how many at once.'
+              : 'Sessions can run different environments and models side by side — your plan\u2019s parallel-session limit governs how many at once.'}
           </p>
         </section>
       )}
 
       <section id="direct-a-job" className="mt-6 scroll-mt-20 rounded-2xl border border-neutral-200 p-4 sm:p-5">
-        <h2 className="text-lg font-semibold text-neutral-900">Direct a job</h2>
-        <p className="mt-1 text-sm text-neutral-600">
-          Describe the outcome. Invicta plans the work and keeps a full step-and-event ledger you can inspect. If a job
-          needs your workspace, it asks for the connection at that point and waits, free of charge, until you connect.
-        </p>
+        {plainDoor ? (
+          <>
+            <h2 className="text-lg font-semibold text-neutral-900">Tell Invicta what to build</h2>
+            <p className="mt-1 text-sm text-neutral-600">
+              Say it in your own words — a page, a site, a fix. Invicta plans it, builds it, and shows it to you
+              right here as it comes together. You watch every step; you never have to guess what it is doing.
+            </p>
+          </>
+        ) : (
+          <>
+            <h2 className="text-lg font-semibold text-neutral-900">Direct a job</h2>
+            <p className="mt-1 text-sm text-neutral-600">
+              Describe the outcome. Invicta plans the work and keeps a full step-and-event ledger you can inspect. If a job
+              needs your workspace, it asks for the connection at that point and waits, free of charge, until you connect.
+            </p>
+          </>
+        )}
         <form onSubmit={submitJob} className="mt-3">
           <fieldset className="mb-3">
-            <legend className="text-sm font-medium text-neutral-900">Job type</legend>
+            <legend className="text-sm font-medium text-neutral-900">{plainDoor ? 'What kind of job is it?' : 'Job type'}</legend>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               <label className={`flex cursor-pointer flex-col rounded-lg border px-3 py-2 ${jobKind === 'studio' ? 'border-neutral-900 bg-neutral-50' : 'border-neutral-300'}`}>
                 <span className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
@@ -1122,11 +1305,12 @@ export function InvictaStudioApp({
                     checked={jobKind === 'studio'}
                     onChange={() => setJobKind('studio')}
                   />
-                  Studio build / repair
+                  {plainDoor ? 'Build something' : 'Studio build / repair'}
                 </span>
                 <span className="mt-1 text-xs text-neutral-600">
-                  Code work in your workspace — {STUDIO_JOB_COST} credits on the standard profile; model &amp; intensity
-                  below adjust it.
+                  {plainDoor
+                    ? `A page, a site, or a fix — built here in Invicta, where you watch it come together as it works. ${STUDIO_JOB_COST} credits a job.`
+                    : `Code work in your workspace — ${STUDIO_JOB_COST} credits on the standard profile; model & intensity below adjust it.`}
                 </span>
               </label>
               <label className={`flex flex-col rounded-lg border px-3 py-2 ${jobKind === 'browser' ? 'border-neutral-900 bg-neutral-50' : 'border-neutral-300'} ${typeof BROWSER_JOB_COST !== 'number' ? 'opacity-60' : 'cursor-pointer'}`}>
@@ -1139,16 +1323,21 @@ export function InvictaStudioApp({
                     disabled={typeof BROWSER_JOB_COST !== 'number'}
                     onChange={() => setJobKind('browser')}
                   />
-                  Browser task
+                  The Browser
                 </span>
                 <span className="mt-1 text-xs text-neutral-600">
-                  {typeof BROWSER_JOB_COST === 'number'
-                    ? `Invicta carries out a task in a browser session for you — ${BROWSER_JOB_COST} credits on the standard profile; model & intensity below adjust it.`
-                    : 'Browser tasks are being enabled — available here shortly.'}
+                  {plainDoor
+                    ? typeof BROWSER_JOB_COST === 'number'
+                      ? `Invicta goes out on the web and does a task for you — ${BROWSER_JOB_COST} work credits a job. Work credits are the Browser's own supply, kept separate from your regular credits.`
+                      : 'The Browser is being enabled — available here shortly.'
+                    : typeof BROWSER_JOB_COST === 'number'
+                      ? `The Browser goes outside the app and works for you — ${BROWSER_JOB_COST} work credits on the standard profile; model & intensity below adjust it. Work credits are the Browser's own purse.`
+                      : 'The Browser is being enabled — available here shortly.'}
                 </span>
               </label>
             </div>
           </fieldset>
+          {!plainDoor && (<>
           <div className="mb-3 grid gap-3 sm:grid-cols-2">
             <div>
               <label htmlFor="invicta-model" className="text-sm font-medium text-neutral-900">
@@ -1249,8 +1438,15 @@ export function InvictaStudioApp({
                 className="w-full rounded border px-2 py-1" />
             </div>
           )}
+          </>)}
           <label htmlFor="invicta-goal" className="sr-only">
-            {jobKind === 'browser' ? 'Browser task' : 'Job goal'}
+            {plainDoor
+              ? jobKind === 'browser'
+                ? 'What should the Browser do?'
+                : 'Tell Invicta what to build'
+              : jobKind === 'browser'
+                ? 'Browser task'
+                : 'Job goal'}
           </label>
           <textarea
             id="invicta-goal"
@@ -1267,8 +1463,9 @@ export function InvictaStudioApp({
           />
           {initialGoal && goal === initialGoal && (
             <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900" role="status">
-              Your simulation job came with you — it is loaded above. Press Run when you are ready
-              and it runs for real, in your workspace.
+              {plainDoor
+                ? 'Your simulation job came with you — it is loaded above. Press Start when you are ready and it runs for real.'
+                : 'Your simulation job came with you — it is loaded above. Press Run when you are ready and it runs for real, in your workspace.'}
             </p>
           )}
           {jobKind === 'browser' && (
@@ -1286,13 +1483,15 @@ export function InvictaStudioApp({
                 className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-base text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
               />
               <p className="mt-1 text-xs text-neutral-500">
-                The browser task&apos;s progress and results land in the run ledger below, like any other job.
+                {plainDoor
+                  ? 'The Browser\u2019s progress and results show up below, like any other job.'
+                  : 'The Browser\u2019s progress and results land in the run ledger below, like any other job.'}
               </p>
             </div>
           )}
           {jobKind === 'browser' && (
             <fieldset className="mt-3">
-              <legend className="text-sm font-medium text-neutral-900">What may the browser do?</legend>
+              <legend className="text-sm font-medium text-neutral-900">What may the Browser do?</legend>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 <label className={`flex cursor-pointer flex-col rounded-lg border px-3 py-2 ${browserTier === 'browse' ? 'border-neutral-900 bg-neutral-50' : 'border-neutral-300'}`}>
                   <span className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
@@ -1382,7 +1581,13 @@ export function InvictaStudioApp({
           >
             {submitting
               ? 'Starting…'
-              : jobKind === 'browser'
+              : plainDoor
+                ? jobKind === 'browser'
+                  ? typeof BROWSER_JOB_COST === 'number'
+                    ? `Start the Browser task — ${BROWSER_JOB_COST} work credits`
+                    : 'Start the Browser task'
+                  : `Start the build — ${STUDIO_JOB_COST} credits`
+                : jobKind === 'browser'
                 ? 'Check browser availability'
                 : workspaceInspection ? 'Verify workspace — 0 credits' : candidateEnabled && candidatePath.trim() ? `Reserve source candidate — ${invictaCreditRate(modelId,intensity,'studio')} credits` : 'Check coding availability'}
           </button>
@@ -1465,7 +1670,9 @@ export function InvictaStudioApp({
       <section className="mt-8">
         <h2 className="text-lg font-semibold text-neutral-900">Your jobs</h2>
         {jobs.length === 0 ? (
-          <p className="mt-2 text-sm text-neutral-600">No jobs yet. Direct your first job above.</p>
+          <p className="mt-2 text-sm text-neutral-600">
+            {plainDoor ? 'No jobs yet. Start your first one above.' : 'No jobs yet. Direct your first job above.'}
+          </p>
         ) : (
           <ul className="mt-3 divide-y divide-neutral-200 rounded-2xl border border-neutral-200">
             {jobs.map((job) => (
@@ -1490,7 +1697,7 @@ export function InvictaStudioApp({
                         : 'Studio job'}
                     </span>
                     {job.waiting ? 'Waiting for connection' : job.status} · {job.steps.completed}/{job.steps.total} steps · {formatDate(job.created_at)}
-                    {(job.model || job.environment) && (
+                    {!plainDoor && (job.model || job.environment) && (
                       <>
                         {' · '}
                         {job.model == null && job.goal === 'Verify my workspace (read only)' ? 'Read-only · no model' : modelName(job.model) ?? 'Platform default model'}
@@ -1502,9 +1709,10 @@ export function InvictaStudioApp({
                 </button>
                 {selectedRunId === job.id && (
                   <div className="border-t border-neutral-100 bg-neutral-50 px-4 py-3">
-                    {detailLoading && <p className="text-sm text-neutral-500">Loading run ledger…</p>}
+                    {detailLoading && <p className="text-sm text-neutral-500">{plainDoor ? 'Loading your job…' : 'Loading run ledger…'}</p>}
                     {!detailLoading && detail && detail.run.id === job.id && (
                       <div className="space-y-4">
+                        {(detail.kind ?? job.kind) === 'studio' && <InvictaReplayView runId={job.id} />}
                         <InvictaLiveView
                           runId={job.id}
                           kind={detail.kind ?? job.kind}
@@ -1520,8 +1728,9 @@ export function InvictaStudioApp({
                         )}
                         {detail.browser?.tier === 'work' && !detail.browser.pendingConfirmation && (
                           <p className="text-xs text-neutral-500">
-                            Do-work browser job — it can sign in with your vault login and submit forms.
-                            Every action it takes is receipted in the ledger below.
+                            {plainDoor
+                              ? 'Do-work browser job — it can sign in with your vault login and submit forms. Every action it takes is listed below.'
+                              : 'Do-work browser job — it can sign in with your vault login and submit forms. Every action it takes is receipted in the ledger below.'}
                           </p>
                         )}
                         {!TERMINAL_JOB_STATUSES.has(detail.run.status) && !detail.run.waiting && (
@@ -1720,8 +1929,9 @@ export function InvictaStudioApp({
                               </p>
                             ) : (
                               <p className="mt-1 text-sm text-neutral-600">
-                                Does this result do what you asked? Record your decision — it lands on the
-                                job&apos;s ledger.
+                                {plainDoor
+                                  ? 'Does this result do what you asked? Record your decision.'
+                                  : 'Does this result do what you asked? Record your decision — it lands on the job\u2019s ledger.'}
                               </p>
                             )}
                             <div className="mt-2 flex flex-wrap gap-2">
@@ -1746,7 +1956,7 @@ export function InvictaStudioApp({
                           </div>
                         )}
                         <div>
-                          <h3 className="text-sm font-semibold text-neutral-900">Run ledger</h3>
+                          <h3 className="text-sm font-semibold text-neutral-900">{plainDoor ? 'What happened' : 'Run ledger'}</h3>
                           {detail.events.length === 0 ? (
                             <p className="mt-1 text-sm text-neutral-600">No events recorded yet.</p>
                           ) : (

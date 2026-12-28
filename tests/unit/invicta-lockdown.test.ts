@@ -669,3 +669,94 @@ describe('13. BROWSER JOB — PURCHASE UNBLOCKS — buying credits reopens the b
     expect(walletBalance(db)).toBe(95);
   });
 });
+
+describe('14. TRIAL WALL — ADD CREDITS is a real way forward (owner ruling, Dec 28, 2026)', () => {
+  it('an expired trial that buys a credit pack reopens as pay-as-you-go credits access, metered, and shuts down again at zero', async () => {
+    const db = makeFakeDb({
+      ...customerProfile,
+      user_app_subscriptions: [trialSub(past())],
+      user_app_credit_wallets: [wallet(0, 25)],
+    });
+
+    // Before any purchase the expired trial is shut down.
+    const shut = await getInvictaAccess(USER, db);
+    expect(shut.allowed).toBe(false);
+    expect(shut.reason).toBe('trial_expired');
+
+    // The purchase itself: fulfillment grants through the real grant
+    // path with the credit_pack_purchase operation.
+    const granted = await grantInvictaCredits(db, {
+      userId: USER,
+      credits: 25,
+      operation: 'credit_pack_purchase',
+      source: 'purchase',
+      idempotencyKey: 'order-wall-1',
+    });
+    expect(granted.balance).toBe(25);
+
+    // The wall's add-credits option now restores access — as
+    // pay-as-you-go 'credits', not as a revived trial.
+    const reopened = await getInvictaAccess(USER, db);
+    expect(reopened.allowed).toBe(true);
+    expect(reopened.status).toBe('credits');
+
+    // Work runs and meters from the same wallet at the studio rate.
+    const gate = await authorizeInvictaStudioJob(db, USER);
+    expect(gate).toMatchObject({ allowed: true, charged: 2, balance: 23, isTrial: false });
+    expect(walletBalance(db)).toBe(23);
+
+    // When the purchased balance reaches zero the shutdown is
+    // automatic again — no nag, no grace period.
+    db.store.get('user_app_credit_wallets')[0].balance = 0;
+    const shutAgain = await getInvictaAccess(USER, db);
+    expect(shutAgain.allowed).toBe(false);
+    expect(shutAgain.reason).toBe('trial_expired');
+    const gateShut = await authorizeInvictaStudioJob(db, USER);
+    expect(gateShut.allowed).toBe(false);
+    expect(consumeCalls(db)).toHaveLength(1);
+  });
+
+  it('a pack purchase whose credits are fully spent does NOT reopen an expired trial', async () => {
+    const db = makeFakeDb({
+      ...customerProfile,
+      user_app_subscriptions: [trialSub(past())],
+      user_app_credit_wallets: [wallet(0, 25)],
+      user_app_credit_ledger: [
+        {
+          user_id: USER,
+          app_slug: 'invicta',
+          operation: 'credit_pack_purchase',
+          credits_delta: 25,
+          balance_after: 0,
+          source: 'purchase',
+          metadata: {},
+        },
+      ],
+    });
+    const access = await getInvictaAccess(USER, db);
+    expect(access.allowed).toBe(false);
+    expect(access.reason).toBe('trial_expired');
+  });
+
+  it('a balance that never came from a credit-pack purchase does NOT reopen an expired trial', async () => {
+    const db = makeFakeDb({
+      ...customerProfile,
+      user_app_subscriptions: [trialSub(past())],
+      user_app_credit_wallets: [wallet(25)],
+      user_app_credit_ledger: [
+        {
+          user_id: USER,
+          app_slug: 'invicta',
+          operation: 'subscription_credit_grant',
+          credits_delta: 25,
+          balance_after: 25,
+          source: 'subscription',
+          metadata: {},
+        },
+      ],
+    });
+    const access = await getInvictaAccess(USER, db);
+    expect(access.allowed).toBe(false);
+    expect(access.reason).toBe('trial_expired');
+  });
+});

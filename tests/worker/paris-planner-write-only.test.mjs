@@ -110,8 +110,8 @@ test('write-only prompt offers no inspection action', () => {
 test('engine persists the read ledger and selects the write-only prompt', () => {
   const source = readFileSync(new URL('../../lib/devstudio/paris-code-engineer.ts', import.meta.url), 'utf8');
   assert.match(source, /verifiedReadPaths = recordVerifiedReadPath\(verifiedReadPaths, file\.path\)/);
-  assert.match(source, /verifiedReadPaths,newRegressionTests:.*verifiedSourceExcerpts,inferenceStrikes,forcedWriteTurns\}\);/);
+  assert.match(source, /verifiedReadPaths,newRegressionTests:.*verifiedSourceExcerpts,inferenceStrikes,forcedWriteTurns,forcedDeliverableTurns,deliverableExtensionTurns,deliverableCorrectionUsed\}\);/);
   assert.match(source, /plannerProgressGate\(\{writes, verifiedReadPaths, verifiedSourceExcerpts, forcedWriteTurns, actionType: action\.type\}\)/);
-  assert.match(source, /writeOnly \? PARIS_REPAIR_WRITE_ONLY_POLICY : PARIS_REPAIR_ACTION_POLICY/);
-  assert.match(source, /discoveredFiles: writeOnly \? \[\] : discoveredFiles/);
+  assert.match(source, /writeOnly \? PARIS_REPAIR_WRITE_ONLY_POLICY : deliverableMode \? PARIS_REPAIR_DELIVERABLE_POLICY : PARIS_REPAIR_ACTION_POLICY/);
+  assert.match(source, /discoveredFiles: \(writeOnly \|\| deliverableMode\) \? \[\] : discoveredFiles/);
 });

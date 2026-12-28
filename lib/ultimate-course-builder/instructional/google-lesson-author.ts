@@ -31,7 +31,7 @@ export function validateGoogleAuthoringEvidence(blueprint: LessonBlueprint, sour
   if (evidence?.version !== GOOGLE_LESSON_AUTHOR_VERSION || evidence.sourceHash !== contractHash(sources) ||
       evidence.blueprintHash !== contractHash(payload) || evidence.review?.pass !== true ||
       evidence.review.blueprintHash !== evidence.blueprintHash || evidence.review.competencyId !== blueprint.competencyId ||
-      !Array.isArray(evidence.review.findings) || evidence.review.findings.length)
+      !Array.isArray(evidence.review.findings) || evidence.review.findings.length > 0)
     throw new Error('ULTIMATE_CURRENT_AUTHORING_EVIDENCE_REQUIRED');
 }
 

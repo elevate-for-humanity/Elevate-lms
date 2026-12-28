@@ -35,6 +35,7 @@ function directorSetup({
   };
   const jobsMap = { 501: gateJobs, 499: gateJobs, ...jobsByRun };
   const calls = [];
+  const cancelled = [];
   const request = async (url, init = {}) => {
     const parsed = new URL(url);
     calls.push({ url, method: init.method ?? 'GET', body: init.body && JSON.parse(init.body) });
@@ -67,10 +68,15 @@ function directorSetup({
     if (runJobs) return Response.json({ jobs: jobsMap[Number(runJobs[1])] ?? [] });
     const runRead = path.match(/\/actions\/runs\/(\d+)$/);
     if (runRead) return Response.json(runsById[Number(runRead[1])]);
+    const cancel = path.match(/\/actions\/runs\/(\d+)\/cancel$/);
+    if (cancel && init.method === 'POST') {
+      cancelled.push(Number(cancel[1]));
+      return new Response(null, { status: 202 });
+    }
     if (path.endsWith('/dispatches')) return new Response(null, { status: 204 });
     throw Error(`Unexpected director request: ${url}`);
   };
-  return { calls, request };
+  return { calls, cancelled, request };
 }
 const dispatchPosts = calls => calls.filter(c => c.method === 'POST' && c.url.endsWith('/dispatches'));
 
@@ -245,4 +251,101 @@ test('a failed controller past the settle window lets the candidate dispatch', a
   assert.equal(result.status, 'dispatched');
   assert.equal(result.commit, green);
   assert.equal(dispatchPosts(s.calls).length, 1);
+});
+
+const pendingController = (id, sha, ageMin) => ({
+  id, event: 'workflow_dispatch', head_sha: sha, status: 'pending', conclusion: null,
+  created_at: minutesAgo(ageMin), updated_at: minutesAgo(ageMin),
+});
+const queuedPredecessor = (id, sha, ageMin) => ({
+  id, event: 'workflow_dispatch', head_sha: sha, status: 'queued', conclusion: null,
+  created_at: minutesAgo(ageMin), updated_at: minutesAgo(30),
+});
+
+test('a pending zero-jobs controller behind a fully-live predecessor with a queued tail is unblocked by cancelling the predecessor', async () => {
+  const s = directorSetup({
+    controllerRuns: [pendingController(702, green, 95), queuedPredecessor(701, older, 200)],
+    jobsByRun: {
+      702: [],
+      701: [
+        { name: 'deploy', status: 'completed', conclusion: 'success' },
+        { name: 'acceptance tail', status: 'queued', conclusion: null },
+      ],
+    },
+  });
+  const result = await directRelease({ env, request: s.request, now });
+  assert.equal(result.status, 'controller_unblocked');
+  assert.equal(result.controllerRunId, 702);
+  assert.equal(result.cancelledRunId, 701);
+  assert.equal(result.cancelledSha, older);
+  assert.deepEqual(s.cancelled, [701]);
+  assert.equal(dispatchPosts(s.calls).length, 0);
+});
+
+test('a pending controller younger than the bound is busy, never healed', async () => {
+  const s = directorSetup({
+    controllerRuns: [pendingController(702, green, 10), queuedPredecessor(701, older, 200)],
+    jobsByRun: { 702: [], 701: [{ name: 'acceptance tail', status: 'queued', conclusion: null }] },
+  });
+  const result = await directRelease({ env, request: s.request, now });
+  assert.equal(result.status, 'controller_busy');
+  assert.equal(result.controllerRunId, 702);
+  assert.deepEqual(s.cancelled, []);
+  assert.equal(dispatchPosts(s.calls).length, 0);
+});
+
+test('a predecessor still executing a job is never cancelled', async () => {
+  const s = directorSetup({
+    controllerRuns: [pendingController(702, green, 95), queuedPredecessor(701, older, 200)],
+    jobsByRun: {
+      702: [],
+      701: [{ name: 'deploy', status: 'in_progress', conclusion: null }],
+    },
+  });
+  const result = await directRelease({ env, request: s.request, now });
+  assert.equal(result.status, 'controller_busy');
+  assert.deepEqual(s.cancelled, []);
+  assert.equal(dispatchPosts(s.calls).length, 0);
+});
+
+test('a predecessor whose pin is not fully live is never cancelled', async () => {
+  const s = directorSetup({
+    live: { store: green },
+    controllerRuns: [pendingController(702, green, 95), queuedPredecessor(701, older, 200)],
+    jobsByRun: { 702: [], 701: [{ name: 'acceptance tail', status: 'queued', conclusion: null }] },
+  });
+  const result = await directRelease({ env, request: s.request, now });
+  assert.equal(result.status, 'controller_busy');
+  assert.deepEqual(s.cancelled, []);
+  assert.equal(dispatchPosts(s.calls).length, 0);
+});
+
+test('an orphaned pending controller with no predecessor is re-materialized by a fresh dispatch', async () => {
+  const s = directorSetup({
+    controllerRuns: [pendingController(702, green, 95)],
+    jobsByRun: { 702: [] },
+  });
+  const result = await directRelease({ env, request: s.request, now });
+  assert.equal(result.status, 'dispatched');
+  assert.equal(result.commit, green);
+  assert.deepEqual(s.cancelled, []);
+  assert.equal(dispatchPosts(s.calls).length, 1);
+});
+
+test('the pending-controller heal also fires when the pending run owns the candidate claim', async () => {
+  const s = directorSetup({
+    claim: 'elevate-approved-release:v2:702:1',
+    runsById: { 702: { id: 702, status: 'pending', conclusion: null, created_at: minutesAgo(95), updated_at: minutesAgo(95) } },
+    controllerRuns: [queuedPredecessor(701, older, 200)],
+    jobsByRun: {
+      702: [],
+      701: [{ name: 'acceptance tail', status: 'queued', conclusion: null }],
+    },
+  });
+  const result = await directRelease({ env, request: s.request, now });
+  assert.equal(result.status, 'controller_unblocked');
+  assert.equal(result.controllerRunId, 702);
+  assert.equal(result.cancelledRunId, 701);
+  assert.deepEqual(s.cancelled, [701]);
+  assert.equal(dispatchPosts(s.calls).length, 0);
 });

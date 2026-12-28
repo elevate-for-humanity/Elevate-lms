@@ -1,6 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getInvictaWorkCreditBalance } from './credits';
+import { INVICTA_WORK_CREDITS_BUY_CTA } from './credit-policy';
 import { browserConfiguration } from '@/lib/devstudio/browser-configuration';
 import { describeBrowserReadiness } from '@/lib/devstudio/browser-readiness';
 import { hydrateProcessEnv } from '@/lib/secrets';
@@ -91,7 +92,20 @@ export async function admitCustomerBrowserJob(db: SupabaseClient<any>, userId: s
     receipt = data;
   }
   if (receipt?.status === 'capacity') return refuse('Your session limit is reached. No credits were charged.', 'PARALLEL_SESSION_LIMIT', 429);
-  if (receipt?.status === 'insufficient_credits') return refuse('Your work credits cannot cover this job. The Browser spends work credits only — your regular credits stay in their own purse.', 'INSUFFICIENT_CREDITS', 403);
+  if (receipt?.status === 'insufficient_credits') {
+    // The zero-work-credit prompt (owner ruling, Dec 28, 2026): the
+    // refusal carries the buy call to action — the pack surface —
+    // never a dead end. The chatbot and regular work are unaffected;
+    // only the Browser stops at an empty work purse.
+    return {
+      ok: false,
+      status: 403,
+      code: 'INSUFFICIENT_CREDITS',
+      error:
+        'Your work credits cannot cover this job. The Browser spends work credits only — your regular credits stay in their own purse. Buy more work credits to keep using the Browser.',
+      upgradeUrl: INVICTA_WORK_CREDITS_BUY_CTA.url,
+    };
+  }
   if (receipt?.status === 'access_denied') return refuse('Active access is required. No credits were charged.', 'ACCESS_DENIED', 403);
   if (receipt?.status !== 'accepted' || typeof receipt.run_id !== 'string' || receipt.scope?.user_id !== userId ||
     typeof receipt.credit_receipt_id !== 'string')

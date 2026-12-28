@@ -1,0 +1,125 @@
+import 'server-only';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { createCustomerModelAdapter } from './customer-model-adapter';
+import { INVICTA_GENERAL_BUDGETS } from './model-catalog';
+import {
+  INVICTA_PLATFORM_BUCKET,
+  contentTypeForPath,
+  platformFilePath,
+  prepareCustomerPlatformJob, publishCustomerPlatformJob,
+  type PlatformJob, type PlatformCheckpoint, type PlatformResult, type PlatformJobStore, type PlatformFileStore,
+} from './customer-platform-executor';
+import type { CandidateJob } from './customer-coding-candidate';
+
+/** The workspace bucket as a PlatformFileStore. Writes are scoped to
+ * the job's own <owner>/<run> folder; the bucket is private and every
+ * access here runs under the caller's already-verified (runId,
+ * ownerId) pair from the lane ledger. */
+export function createPlatformFileStore(db: SupabaseClient<any>): PlatformFileStore {
+  const bucket = () => db.storage.from(INVICTA_PLATFORM_BUCKET);
+  return {
+    async put(ownerId, runId, path, bytes) {
+      const { error } = await bucket().upload(platformFilePath(ownerId, runId, path), bytes, {
+        contentType: contentTypeForPath(path), upsert: true,
+      });
+      if (error) throw new Error('INVICTA_PLATFORM_STORAGE_WRITE_FAILED');
+    },
+    async get(ownerId, runId, path) {
+      const { data, error } = await bucket().download(platformFilePath(ownerId, runId, path));
+      if (error || !data) return null;
+      return Buffer.from(await data.arrayBuffer());
+    },
+  };
+}
+
+/** Database-backed store for the platform-workspace lane. No file
+ * content is persisted here; only scoped content digests and
+ * immutable receipts, exactly as the general lane's ledger. */
+export function createCustomerPlatformStore(db: SupabaseClient<any>): PlatformJobStore {
+  const transition = async (runId: string, ownerId: string, action: string, payload: unknown = {}) => {
+    const { data, error } = await db.rpc('transition_invicta_platform_job_v1',
+      { p_run_id: runId, p_owner_id: ownerId, p_action: action, p_payload: payload });
+    if (error) throw new Error('INVICTA_PLATFORM_TRANSITION_UNVERIFIED');
+    return data as Record<string, unknown> | null;
+  };
+  async function row(runId: string, ownerId: string) {
+    const { data, error } = await db.from('invicta_platform_jobs').select('*').eq('run_id', runId).eq('owner_id', ownerId).maybeSingle();
+    if (error) throw new Error('INVICTA_PLATFORM_LEDGER_UNAVAILABLE');
+    return data as any;
+  }
+  return {
+    async load(runId, ownerId) {
+      const j = await row(runId, ownerId);
+      if (!j || j.state === 'refunded') return null;
+      return {
+        runId: j.run_id, ownerId: j.owner_id, scope: j.scope, goal: j.goal,
+        modelId: j.model_id, intensity: j.intensity, creditReceiptId: j.credit_receipt_id,
+        creditCost: j.credit_cost, state: j.state, result: (j.result as PlatformResult | null) ?? null,
+      };
+    },
+    async verifyCredit(job) {
+      const j = await row(job.runId, job.ownerId);
+      if (!j || j.state === 'refunded' || j.credit_receipt_id !== job.creditReceiptId || j.credit_cost !== job.creditCost) return false;
+      const { data, error } = await db.from('user_app_credit_ledger')
+        .select('user_id,app_slug,credits_delta,metadata').eq('id', job.creditReceiptId).eq('user_id', job.ownerId).maybeSingle();
+      const l = data as unknown as { user_id: string; app_slug: string; credits_delta: number; metadata: Record<string, unknown> } | null;
+      return !error && !!l && l.user_id === job.ownerId && l.app_slug === 'invicta' && l.credits_delta === -job.creditCost && l.metadata?.invicta_run_id === job.runId;
+    },
+    async beginInference(job) { const r = await transition(job.runId, job.ownerId, 'begin_inference'); return typeof r?.dispatch_id === 'string' ? r.dispatch_id : null; },
+    async savePlan(job, checkpoint: PlatformCheckpoint) { return (await transition(job.runId, job.ownerId, 'record_plan', checkpoint))?.ok === true; },
+    async loadCheckpoint(runId, ownerId) { const j = await row(runId, ownerId); return (j?.checkpoint as PlatformCheckpoint | null) ?? null; },
+    async recordStaged(job, result: PlatformResult) { return (await transition(job.runId, job.ownerId, 'staged', result))?.ok === true; },
+    async refund(job, dispatchId) { return (await transition(job.runId, job.ownerId, 'refund', { dispatchId }))?.ok === true; },
+    async fail(job, reason) { return (await transition(job.runId, job.ownerId, 'fail', { reason }))?.ok === true; },
+  };
+}
+
+/**
+ * The dedicated platform-workspace worker entrypoint. It has no
+ * shell, no Git provider and no global platform-repository executor:
+ * it plans with the customer's selected model under the general-lane
+ * budgets, writes complete files into the job's own folder in the
+ * Invicta-provided workspace bucket, and verifies them by readback.
+ * A failure before the plan is durably recorded returns the credit
+ * reservation; a failure after it ends the job truthfully failed
+ * with the reason on the run ledger — never a fake success, never a
+ * silent strand.
+ */
+export async function runCustomerPlatformJob(db: SupabaseClient<any>, runId: string, ownerId: string) {
+  const store = createCustomerPlatformStore(db);
+  const job = await store.load(runId, ownerId);
+  if (!job) throw new Error('INVICTA_PLATFORM_MISSING');
+  let ownedDispatchId: string | null = null;
+  const workerStore: PlatformJobStore = {
+    ...store,
+    beginInference: async (candidate: PlatformJob) => {
+      const dispatchId = await store.beginInference(candidate);
+      if (dispatchId) ownedDispatchId = dispatchId;
+      return dispatchId;
+    },
+  };
+  const adapterJob: Pick<CandidateJob, 'modelId' | 'intensity' | 'ownerId' | 'runId'> = job;
+  const dependencies = {
+    store: workerStore,
+    files: createPlatformFileStore(db),
+    adapter: async (profile: Parameters<typeof createCustomerModelAdapter>[2]) =>
+      createCustomerModelAdapter(db, adapterJob, profile, INVICTA_GENERAL_BUDGETS),
+  };
+  try {
+    await prepareCustomerPlatformJob(dependencies, runId, ownerId);
+    return await publishCustomerPlatformJob(dependencies, runId, ownerId);
+  } catch (cause) {
+    // Settle the job truthfully before surfacing the failure. The SQL
+    // refund permits only a provably pre-plan failure (no file write
+    // can have been recorded in a plan); anything later is recorded
+    // as a failure with its reason, so the run never sits non-terminal
+    // and credits are never returned for work that may already exist.
+    const reason = cause instanceof Error && /^INVICTA_[A-Z0-9_]{1,70}$/.test(cause.message)
+      ? cause.message : 'INVICTA_PLATFORM_EXECUTION_FAILED';
+    try {
+      const refunded = await store.refund(job, ownedDispatchId).catch(() => false);
+      if (!refunded) await store.fail(job, reason).catch(() => undefined);
+    } catch { /* the original failure is the one that matters */ }
+    throw cause;
+  }
+}

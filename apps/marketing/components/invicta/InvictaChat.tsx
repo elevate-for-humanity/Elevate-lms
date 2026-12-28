@@ -586,7 +586,7 @@ export function InvictaChat({
                       {job.status}
                     </span>
                     <span>
-                      {job.kind === 'browser' ? 'Browser task' : 'Build'} · {job.steps.completed}/{job.steps.total}{' '}
+                      {job.kind === 'browser' ? 'The Browser' : 'Build'} · {job.steps.completed}/{job.steps.total}{' '}
                       steps
                       {TERMINAL_JOB_STATUSES.has(job.status) && job.completed_at
                         ? ` · finished ${formatDate(job.completed_at)}`
@@ -778,7 +778,7 @@ export function InvictaChat({
                           checked={kind === 'browser'}
                           onChange={() => setKind('browser')}
                         />
-                        Browser task
+                        The Browser
                       </span>
                       <span className="mt-1 text-xs text-neutral-600">
                         A task in a browser session — {BROWSER_JOB_COST} credits on the standard profile.

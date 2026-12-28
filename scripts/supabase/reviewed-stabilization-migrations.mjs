@@ -542,6 +542,23 @@ const parisInProcessRunsMigrations = Object.freeze([
   Object.freeze({version:'20261226073000',name:'paris_inprocess_runs',sha256:'2678b9a565dbf378992260cad6043ec4c54047d140ac42f5ff2a4f1e92f9b444'}),
 ]);
 
+// Registered Dec 27, 2026 for the provider-joint fix (the drain chain
+// in lib/ai/deadline-chain.ts): the crew wake-up's pg_net timeout rises
+// from 300s to the drain tick's 900s budget, so a crew-woken drain is
+// not severed at 300s while hosting reviews under the provider clamp.
+// The SQL landed as a file (f41ebd94) but was never enrolled here, so
+// the release schema jobs reported success while applying nothing for
+// it — the same invisibility defect the paris_lease_heartbeat note
+// above records. Applied to production Dec 27, 2026 via the Management
+// API with its schema_migrations ledger row inserted in the same pass
+// (prosrc read back at timeout_milliseconds 900000); enrolling it here
+// makes the reviewed set complete. It carries the highest version in
+// the reviewed set, so the flat list appends it last (the ordering
+// contract requires version order).
+const crewWakeDrainTimeoutMigrations = Object.freeze([
+  Object.freeze({version:'20261227230000',name:'crew_wake_drain_timeout',sha256:'2e4fca611b6e2c5bfd2ee38196268f1f06b9914cfee27d32ffdc48d7888e652b'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -620,6 +637,7 @@ export const reviewedMigrations = Object.freeze([
   Object.freeze({version:'20261226170000',name:'paris_priority_redrive_guard',sha256:'da8d070a75fe68653be589075e2bc488e3cd597d59bb0925ea7cdca561338e2f'}),
   Object.freeze({version:'20261226190000',name:'paris_no_attempt_ceiling',sha256:'e91ead02bd4261cab7b633c5f004e38c575f5896d2763490fd63ca864cda8d51'}),
   Object.freeze({version:'20261226193000',name:'paris_queue_detector',sha256:'f3f32c1358f3d5fff7d935edfbb76ce66863e33653d80692314c1d6ff67d70da'}),
+  ...crewWakeDrainTimeoutMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

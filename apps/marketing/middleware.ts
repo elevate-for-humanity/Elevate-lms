@@ -16,7 +16,9 @@ import {
   checkProgramPage,
   checkTenantPage,
   dynamicProgramSlug,
-  resolveTenantSlugForCustomHost,
+  resolveCustomHostCorrection,
+  resolveProgramCorrection,
+  resolveTenantCorrection,
 } from '@/lib/routing/existence-gate';
 import { isWithdrawnProgramRequest } from '@/lib/programs/withdrawn-programs.mjs';
 import { resolvePublicEntryAlias, resolvePublicPageRedirect } from '@/lib/routing/public-entry-aliases.mjs';
@@ -162,23 +164,24 @@ function handleStoreOnlyRuntime(req: NextRequest, pathname: string): NextRespons
 }
 
 /**
- * Existence-gate rewrite (lib/routing/existence-gate): the tenant and
- * program renderers learn of a miss only after an async load, inside
- * streamed layouts, so their notFound() answered a soft-404 (HTTP 200).
- * A confirmed miss is rewritten here — before rendering starts — to a
- * route that throws notFound() synchronously, which the server answers
- * with a true 404 and the app's own not-found page. The original URL
- * stays in the address bar (rewrite, not redirect).
+ * Address-correction redirects (lib/routing/existence-gate): the
+ * tenant and program renderers learn of a miss only after an async
+ * load, inside streamed layouts, so their notFound() answered a
+ * soft-404 (HTTP 200). A confirmed miss is a wrong address — moved or
+ * mistyped — and moved pages keep redirects (owner ruling, Dec 27,
+ * 2026: "I don't want not found — I want the real address
+ * corrected"). The gate therefore answers a proven miss here, before
+ * rendering starts, with a permanent redirect (308) to the corrected
+ * real address it resolved and verified from the platform's own
+ * records. A correction of null means the address exists or the
+ * verdict is uncertain — the request then renders exactly as before.
  */
-function rewriteToTrueNotFound(
-  req: NextRequest,
-  requestHeaders: Headers,
-  family: 'root' | 'programs' = 'root',
-) {
-  const url = req.nextUrl.clone();
-  url.pathname = family === 'programs' ? '/programs/true-404' : '/true-404';
-  url.search = '';
-  return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+function redirectToAddress(url: URL) {
+  return NextResponse.redirect(url, 308);
+}
+
+function platformHomeRedirect() {
+  return NextResponse.redirect('https://www.elevateforhumanity.org/', 308);
 }
 
 function isReadRequest(req: NextRequest) {
@@ -350,58 +353,90 @@ export async function middleware(req: NextRequest) {
   const aliasPath = tenantSlug ? hostPageAliasPath(tenantSlug) : null;
   if (tenantSlug && aliasPath) return rewriteHostPageAliasRequest(req, aliasPath, requestHeaders);
   if (tenantSlug) {
-    // Existence gate, tenant-site family: a dead tenant subdomain or a
-    // junk page under a live one is a true 404. Tenant /admin paths are
-    // operational and keep their own handling in the rewrite below.
+    // Address-correction gate, tenant-site family: a dead tenant
+    // subdomain or a junk page under a live one redirects (308) to
+    // the corrected real address. Tenant /admin paths are operational
+    // and keep their own handling in the rewrite below.
     if (isReadRequest(req) && pathname !== '/admin' && !pathname.startsWith('/admin/')) {
       const verdict = await checkTenantPage('tenant-site', tenantSlug, pathname);
       if (verdict === 'missing') {
-        const notFoundHeaders = new Headers(requestHeaders);
-        notFoundHeaders.set('x-tenant-slug', tenantSlug);
-        notFoundHeaders.set('x-pathname', pathname);
-        return rewriteToTrueNotFound(req, notFoundHeaders);
+        const correction = await resolveTenantCorrection('tenant-site', tenantSlug, pathname);
+        if (correction?.kind === 'tenant') {
+          return redirectToAddress(
+            new URL(
+              correction.path,
+              `https://${correction.subdomain}.elevateforhumanity.org`,
+            ),
+          );
+        }
+        if (correction?.kind === 'platform-home') return platformHomeRedirect();
       }
     }
     return rewriteTenantAppHostRequest(req, tenantSlug, pathname, requestHeaders);
   }
   if (isCustomTenantHost(host)) {
-    // Existence gate, custom-domain family: an unmapped host, a dead
-    // tenant site, or a junk page under a live one is a true 404. API
-    // paths are not renderer pages and keep their existing handling.
+    // Address-correction gate, custom-domain family: an unmapped host,
+    // a dead tenant site, or a junk page under a live one redirects
+    // (308) to the corrected real address — the registered domain the
+    // host was mistyped from, the real page on this domain, or the
+    // platform home. API paths are not renderer pages and keep their
+    // existing handling.
     if (isReadRequest(req) && !pathname.startsWith('/api/')) {
-      const slug = await resolveTenantSlugForCustomHost(host);
-      if (slug === null) {
-        const notFoundHeaders = new Headers(requestHeaders);
-        notFoundHeaders.set('x-tenant-host', host);
-        notFoundHeaders.set('x-pathname', pathname);
-        return rewriteToTrueNotFound(req, notFoundHeaders);
-      }
-      if (slug !== 'unknown') {
-        const verdict = await checkTenantPage('tenant-site', slug, pathname);
-        if (verdict === 'missing') {
-          const notFoundHeaders = new Headers(requestHeaders);
-          notFoundHeaders.set('x-tenant-host', host);
-          notFoundHeaders.set('x-pathname', pathname);
-          return rewriteToTrueNotFound(req, notFoundHeaders);
+      const correction = await resolveCustomHostCorrection(host, pathname);
+      if (correction?.kind === 'host') {
+        if (correction.host === host) {
+          const url = req.nextUrl.clone();
+          url.pathname = correction.path;
+          url.search = '';
+          return redirectToAddress(url);
         }
+        return redirectToAddress(new URL(correction.path, `https://${correction.host}`));
       }
+      if (correction?.kind === 'platform-home') return platformHomeRedirect();
     }
     return rewriteCustomDomainRequest(req, host, pathname, requestHeaders);
   }
 
-  // Existence gate, platform-host families: /sites/<subdomain>/... is
-  // the tenant renderer on the platform host, and /programs/<slug> is
-  // the dynamic program page. Confirmed misses become true 404s.
+  // Address-correction gate, platform-host families: /sites/<subdomain>/...
+  // is the tenant renderer on the platform host, and /programs/<slug>
+  // is the dynamic program page. Confirmed misses redirect (308) to
+  // the corrected real address.
   if (isReadRequest(req)) {
     const sitesMatch = pathname.match(/^\/sites\/([^/]+)(\/.*)?$/);
     if (sitesMatch) {
       const verdict = await checkTenantPage('sites', sitesMatch[1], sitesMatch[2] ?? '');
-      if (verdict === 'missing') return rewriteToTrueNotFound(req, requestHeaders);
+      if (verdict === 'missing') {
+        const correction = await resolveTenantCorrection('sites', sitesMatch[1], sitesMatch[2] ?? '');
+        if (correction?.kind === 'tenant') {
+          const url = req.nextUrl.clone();
+          url.pathname = correction.path === '/'
+            ? `/sites/${correction.subdomain}`
+            : `/sites/${correction.subdomain}${correction.path}`;
+          url.search = '';
+          return redirectToAddress(url);
+        }
+        if (correction?.kind === 'platform-home') {
+          const url = req.nextUrl.clone();
+          url.pathname = '/';
+          url.search = '';
+          return redirectToAddress(url);
+        }
+      }
     } else {
       const programSlug = dynamicProgramSlug(pathname);
       if (programSlug) {
         const verdict = await checkProgramPage(programSlug);
-        if (verdict === 'missing') return rewriteToTrueNotFound(req, requestHeaders, 'programs');
+        if (verdict === 'missing') {
+          const correction = await resolveProgramCorrection(programSlug);
+          if (correction) {
+            const url = req.nextUrl.clone();
+            url.pathname = correction.kind === 'program'
+              ? `/programs/${correction.slug}`
+              : '/programs';
+            url.search = '';
+            return redirectToAddress(url);
+          }
+        }
       }
     }
   }

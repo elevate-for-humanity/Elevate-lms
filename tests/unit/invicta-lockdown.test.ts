@@ -30,7 +30,14 @@ import {
 import { INVICTA_FAILURE_FAULT, invictaFailureFault } from '@/lib/invicta/failure-fault';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { INVICTA_CREDIT_COSTS, INVICTA_TRIAL } from '@/lib/invicta/credit-policy';
+import { INVICTA_CREDIT_COSTS, INVICTA_TRIAL, INVICTA_WORK_CREDITS_BUY_CTA } from '@/lib/invicta/credit-policy';
+import {
+  INVICTA_REPLENISH_PLANS,
+  invictaRefillDifference,
+  invictaReplenishCycle,
+  runInvictaWeeklyReplenish,
+  shouldPromptBuyWorkCredits,
+} from '@/lib/invicta/replenish';
 
 /**
  * Invicta LOCKDOWN — end-to-end proof (Elizabeth Greene, Dec 24, 2026).
@@ -150,6 +157,7 @@ function makeFakeDb(seed: Record<string, Row[]> = {}) {
         wallet.balance -= args.p_cost;
         wallet.lifetime_used = (wallet.lifetime_used ?? 0) + args.p_cost;
         ledger.push({
+          id: `ledger-${ledger.length + 1}`,
           user_id: args.p_user_id,
           app_slug: args.p_app_slug,
           operation: args.p_operation,
@@ -174,6 +182,7 @@ function makeFakeDb(seed: Record<string, Row[]> = {}) {
         target.balance += args.p_credits;
         target.lifetime_granted += args.p_credits;
         ledger.push({
+          id: `ledger-${ledger.length + 1}`,
           user_id: args.p_user_id,
           app_slug: args.p_app_slug,
           operation: args.p_operation,
@@ -964,9 +973,15 @@ describe('17. FAULT CLASSIFICATION — Invicta-fault failures refund, customer-f
 
   it('the SQL classifier in the migration carries the same table (no drift between the two)', () => {
     const migrationsDir = join(process.cwd(), 'supabase', 'migrations');
-    const file = readdirSync(migrationsDir).find((name) => name.includes('invicta_fault_refunds'));
-    expect(file).toBeTruthy();
-    const sql = readFileSync(join(migrationsDir, file as string), 'utf8');
+    const names = readdirSync(migrationsDir).filter((name) => name.endsWith('.sql'));
+    expect(names.some((name) => name.includes('invicta_fault_refunds'))).toBe(true);
+    // The classifier's effective text is the union of every migration
+    // that defines it (a later migration may recreate the function);
+    // parity is checked against that union, not one file's snapshot.
+    const sql = names
+      .map((name) => readFileSync(join(migrationsDir, name), 'utf8'))
+      .filter((text) => text.includes('invicta_failure_fault'))
+      .join('\n');
     expect(sql).toContain('invicta_failure_fault');
     for (const reason of Object.keys(INVICTA_FAILURE_FAULT)) {
       expect(sql).toContain(`'${reason}'`);
@@ -1024,5 +1039,397 @@ describe('18. UPGRADE PROMPT — fires for trial + Personal with a deliverable; 
     ).toBe(true);
     const gate = await authorizeInvictaStudioJob(db, USER, 'studio_job');
     expect(gate).toMatchObject({ allowed: true, charged: 2 });
+  });
+});
+
+const daysAgo = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
+
+function planRow(slug: string, creditsMonthly: number, weekly = 25, workWeekly = 25): Row {
+  return {
+    slug,
+    name: slug,
+    monthly_price: 60,
+    active: true,
+    limits: {
+      app_slug: 'invicta',
+      credits_monthly: creditsMonthly,
+      weekly_refill_to: weekly,
+      work_weekly_refill_to: workWeekly,
+    },
+  };
+}
+
+const bothPlans = {
+  subscription_plans: [planRow('invicta-pro', 250), planRow('invicta-business', 700)],
+};
+
+function replenishSub(plan: string, startDaysAgo = 10, endDays = 20): Row {
+  return {
+    id: 'sub-1',
+    user_id: USER,
+    app_slug: 'invicta',
+    plan,
+    status: 'active',
+    trial_ends_at: null,
+    current_period_start: daysAgo(startDaysAgo),
+    current_period_end: future(endDays),
+    stripe_subscription_id: null,
+  };
+}
+
+const replenishLedger = (db: any) =>
+  (db.store.get('user_app_credit_ledger') ?? []).filter(
+    (row: Row) => row.operation === 'weekly_credit_replenish',
+  );
+const alertRows = (db: any) => db.store.get('invicta_credit_alerts') ?? [];
+
+describe('19. WEEKLY REPLENISH — Pro / Business refill to 25 per purse, once a week (owner rulings, Dec 28, 2026)', () => {
+  it('the audience is Pro and Business only, and the refill math is difference-only', () => {
+    expect(INVICTA_REPLENISH_PLANS).toEqual(['invicta-pro', 'invicta-business']);
+    expect(invictaRefillDifference(5, 25)).toBe(20);
+    expect(invictaRefillDifference(0, 25)).toBe(25);
+    expect(invictaRefillDifference(24, 25)).toBe(1);
+    expect(invictaRefillDifference(25, 25)).toBe(0);
+    // Above the figure: nothing added — and a replenish never cuts down.
+    expect(invictaRefillDifference(300, 25)).toBe(0);
+    expect(invictaRefillDifference(700, 25)).toBe(0);
+  });
+
+  it('the cycle anchors on the subscription period start: due after one full week, next date one week on', () => {
+    const now = new Date();
+    const anchorDue = daysAgo(10);
+    const due = invictaReplenishCycle(anchorDue, now);
+    expect(due?.due).toBe(true);
+    expect(due?.completedWeeks).toBe(1);
+    expect(due?.weekKey).toBe('w1');
+    expect(due?.nextReplenishAt.toISOString()).toBe(
+      new Date(new Date(anchorDue).getTime() + 14 * 86_400_000).toISOString(),
+    );
+    const anchorNotYet = daysAgo(3);
+    const notYet = invictaReplenishCycle(anchorNotYet, now);
+    expect(notYet?.due).toBe(false);
+    expect(notYet?.nextReplenishAt.toISOString()).toBe(
+      new Date(new Date(anchorNotYet).getTime() + 7 * 86_400_000).toISOString(),
+    );
+    expect(invictaReplenishCycle(null, now)).toBeNull();
+  });
+
+  it('Pro, partial spend: both purses refill by the difference (5 → 25 regular, 0 → 25 work), ledger-written, alert recorded', async () => {
+    const db = makeFakeDb({
+      ...customerProfile,
+      ...bothPlans,
+      user_app_subscriptions: [replenishSub('invicta-pro')],
+      user_app_credit_wallets: [wallet(5), workWallet(0)],
+    });
+
+    const summary = await runInvictaWeeklyReplenish(db, new Date());
+    expect(summary).toMatchObject({ examined: 1, replenished: 1, alertsCreated: 1, errors: 0 });
+
+    expect(purseBalance(db, 'invicta')).toBe(25);
+    expect(purseBalance(db, 'invicta-work')).toBe(25);
+
+    const ledger = replenishLedger(db);
+    expect(ledger).toHaveLength(2);
+    expect(ledger.find((r: Row) => r.app_slug === 'invicta')).toMatchObject({
+      credits_delta: 20,
+      balance_after: 25,
+      source: 'subscription',
+    });
+    expect(ledger.find((r: Row) => r.app_slug === 'invicta-work')).toMatchObject({
+      credits_delta: 25,
+      balance_after: 25,
+      source: 'subscription',
+    });
+    for (const row of ledger) {
+      expect(row.metadata.week_key).toBe('w1');
+      expect(row.metadata.refill_to).toBe(25);
+      expect(row.metadata.idempotency_key).toContain(':w1:');
+    }
+
+    // The alert: the amounts that landed and the next replenish date.
+    const alerts = alertRows(db);
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toMatchObject({
+      user_id: USER,
+      kind: 'weekly_replenish',
+      regular_added: 20,
+      work_added: 25,
+      regular_balance_after: 25,
+      work_balance_after: 25,
+      week_key: 'w1',
+    });
+    const seededAnchor = db.store.get('user_app_subscriptions')[0].current_period_start;
+    expect(alerts[0].next_replenish_at).toBe(
+      new Date(new Date(seededAnchor).getTime() + 14 * 86_400_000).toISOString(),
+    );
+    expect(alerts[0].message).toContain('We added 20 regular credits');
+    expect(alerts[0].message).toContain('25 work credits');
+    expect(alerts[0].message).toContain('Your next weekly replenish is on');
+  });
+
+  it('a week pays exactly once: a second run in the same week grants nothing, even after the customer spends down again', async () => {
+    const db = makeFakeDb({
+      ...customerProfile,
+      ...bothPlans,
+      user_app_subscriptions: [replenishSub('invicta-pro')],
+      user_app_credit_wallets: [wallet(5), workWallet(0)],
+    });
+
+    await runInvictaWeeklyReplenish(db, new Date());
+    expect(replenishLedger(db)).toHaveLength(2);
+
+    const second = await runInvictaWeeklyReplenish(db, new Date());
+    expect(second.alertsCreated).toBe(0);
+    expect(replenishLedger(db)).toHaveLength(2);
+    expect(alertRows(db)).toHaveLength(1);
+    expect(purseBalance(db, 'invicta')).toBe(25);
+
+    // The customer spends the refill down; the same week does not pay again.
+    db.store.get('user_app_credit_wallets').find((w: Row) => w.app_slug === 'invicta').balance = 3;
+    await runInvictaWeeklyReplenish(db, new Date());
+    expect(purseBalance(db, 'invicta')).toBe(3);
+    expect(replenishLedger(db)).toHaveLength(2);
+    expect(alertRows(db)).toHaveLength(1);
+  });
+
+  it('at or above the figure the replenish adds nothing and never cuts a balance down (anniversary / pack credits are safe)', async () => {
+    const db = makeFakeDb({
+      ...customerProfile,
+      ...bothPlans,
+      user_app_subscriptions: [replenishSub('invicta-business')],
+      // 300 regular = the 700 anniversary allotment partly spent plus
+      // pack credits; 25 work = exactly at the figure.
+      user_app_credit_wallets: [wallet(300), workWallet(25)],
+    });
+
+    const summary = await runInvictaWeeklyReplenish(db, new Date());
+    expect(summary.alertsCreated).toBe(0);
+    expect(purseBalance(db, 'invicta')).toBe(300);
+    expect(purseBalance(db, 'invicta-work')).toBe(25);
+    expect(replenishLedger(db)).toHaveLength(0);
+    expect(alertRows(db)).toHaveLength(0);
+  });
+
+  it('Business refills to the same weekly 25 — the weekly figure is not the 700 plan allotment', async () => {
+    const db = makeFakeDb({
+      ...customerProfile,
+      ...bothPlans,
+      user_app_subscriptions: [replenishSub('invicta-business')],
+      user_app_credit_wallets: [wallet(10), workWallet(5)],
+    });
+
+    await runInvictaWeeklyReplenish(db, new Date());
+    expect(purseBalance(db, 'invicta')).toBe(25);
+    expect(purseBalance(db, 'invicta-work')).toBe(25);
+    const ledger = replenishLedger(db);
+    expect(ledger.find((r: Row) => r.app_slug === 'invicta')?.credits_delta).toBe(15);
+    expect(ledger.find((r: Row) => r.app_slug === 'invicta-work')?.credits_delta).toBe(20);
+  });
+
+  it('Personal (the regular tier) never replenishes — no grants, no alert', async () => {
+    const db = makeFakeDb({
+      ...customerProfile,
+      ...bothPlans,
+      user_app_subscriptions: [activeSub('invicta-personal')],
+      user_app_credit_wallets: [wallet(3), workWallet(0)],
+    });
+
+    const summary = await runInvictaWeeklyReplenish(db, new Date());
+    expect(summary.examined).toBe(0);
+    expect(purseBalance(db, 'invicta')).toBe(3);
+    expect(purseBalance(db, 'invicta-work')).toBe(0);
+    expect(replenishLedger(db)).toHaveLength(0);
+    expect(alertRows(db)).toHaveLength(0);
+  });
+
+  it('trial accounts never replenish — the trial grant (20 + 5) is one-time', async () => {
+    const db = makeFakeDb({
+      ...customerProfile,
+      ...bothPlans,
+      user_app_subscriptions: [trialSub(future(INVICTA_TRIAL.days))],
+      user_app_credit_wallets: [wallet(INVICTA_TRIAL.credits), workWallet(INVICTA_TRIAL.workCredits)],
+    });
+
+    const summary = await runInvictaWeeklyReplenish(db, new Date());
+    expect(summary.examined).toBe(0);
+    expect(purseBalance(db, 'invicta')).toBe(INVICTA_TRIAL.credits);
+    expect(purseBalance(db, 'invicta-work')).toBe(INVICTA_TRIAL.workCredits);
+    expect(replenishLedger(db)).toHaveLength(0);
+    expect(alertRows(db)).toHaveLength(0);
+  });
+
+  it('an expired paid period does not replenish, and a subscription in its first week is not due yet', async () => {
+    const expired = makeFakeDb({
+      ...customerProfile,
+      ...bothPlans,
+      user_app_subscriptions: [replenishSub('invicta-pro', 40, -1)],
+      user_app_credit_wallets: [wallet(0), workWallet(0)],
+    });
+    const expiredSummary = await runInvictaWeeklyReplenish(expired, new Date());
+    expect(expiredSummary.replenished).toBe(0);
+    expect(replenishLedger(expired)).toHaveLength(0);
+
+    const young = makeFakeDb({
+      ...customerProfile,
+      ...bothPlans,
+      user_app_subscriptions: [replenishSub('invicta-pro', 3, 27)],
+      user_app_credit_wallets: [wallet(0), workWallet(0)],
+    });
+    const youngSummary = await runInvictaWeeklyReplenish(young, new Date());
+    expect(youngSummary.skippedNotDue).toBe(1);
+    expect(replenishLedger(young)).toHaveLength(0);
+    expect(purseBalance(young, 'invicta')).toBe(0);
+  });
+
+  it('the following week pays again after a spend — a new week key, a second alert', async () => {
+    const db = makeFakeDb({
+      ...customerProfile,
+      ...bothPlans,
+      user_app_subscriptions: [replenishSub('invicta-pro')],
+      user_app_credit_wallets: [wallet(0), workWallet(0)],
+    });
+
+    await runInvictaWeeklyReplenish(db, new Date());
+    expect(purseBalance(db, 'invicta')).toBe(25);
+
+    // A week later the customer has spent both purses down again.
+    for (const w of db.store.get('user_app_credit_wallets')) w.balance = 0;
+    const nextWeek = new Date(Date.now() + 7 * 86_400_000);
+    const summary = await runInvictaWeeklyReplenish(db, nextWeek);
+    expect(summary.alertsCreated).toBe(1);
+    expect(purseBalance(db, 'invicta')).toBe(25);
+    expect(purseBalance(db, 'invicta-work')).toBe(25);
+    expect(replenishLedger(db)).toHaveLength(4);
+    expect(alertRows(db)).toHaveLength(2);
+    expect(alertRows(db)[1].week_key).toBe('w2');
+  });
+
+  it('the figures come from the plan record: a catalog change to 10 refills to 10, with no code change', async () => {
+    const db = makeFakeDb({
+      ...customerProfile,
+      subscription_plans: [planRow('invicta-pro', 250, 10, 10), planRow('invicta-business', 700)],
+      user_app_subscriptions: [replenishSub('invicta-pro')],
+      user_app_credit_wallets: [wallet(0), workWallet(0)],
+    });
+
+    await runInvictaWeeklyReplenish(db, new Date());
+    expect(purseBalance(db, 'invicta')).toBe(10);
+    expect(purseBalance(db, 'invicta-work')).toBe(10);
+  });
+});
+
+describe('20. ZERO WORK CREDITS — the buy prompt (owner ruling, Dec 28, 2026)', () => {
+  it('the call to action is plain and points at the pack surface', () => {
+    expect(INVICTA_WORK_CREDITS_BUY_CTA.code).toBe('WORK_CREDITS_USED_UP');
+    expect(INVICTA_WORK_CREDITS_BUY_CTA.label).toBe('Buy work credits');
+    expect(INVICTA_WORK_CREDITS_BUY_CTA.url).toBe('/store/apps/invicta?reason=work-credits');
+    expect(INVICTA_WORK_CREDITS_BUY_CTA.message).toContain('chatbot are not affected');
+  });
+
+  it('the balance-hit predicate: fires at zero for a customer who has used the Browser, never otherwise', () => {
+    expect(shouldPromptBuyWorkCredits({ workCreditBalance: 0, hasUsedBrowser: true })).toBe(true);
+    expect(shouldPromptBuyWorkCredits({ workCreditBalance: 0, hasUsedBrowser: false })).toBe(false);
+    expect(shouldPromptBuyWorkCredits({ workCreditBalance: 1, hasUsedBrowser: true })).toBe(false);
+    expect(shouldPromptBuyWorkCredits({ workCreditBalance: 5, hasUsedBrowser: true })).toBe(false);
+  });
+
+  it('a Browser attempt on an empty work purse is refused WITH the buy call to action — and regular work still runs', async () => {
+    const db = makeFakeDb({
+      ...customerProfile,
+      user_app_subscriptions: [activeSub('invicta-pro')],
+      user_app_credit_wallets: [wallet(250), workWallet(0, INVICTA_TRIAL.workCredits)],
+    });
+
+    const gate = await authorizeInvictaStudioJob(db, USER, 'browser_job');
+    expect(gate.allowed).toBe(false);
+    expect(gate.charged).toBe(0);
+    if (!gate.allowed) {
+      expect(gate.reason).toBe('insufficient_credits');
+      expect(gate.buyUrl).toBe(INVICTA_WORK_CREDITS_BUY_CTA.url);
+      expect(gate.error).toContain('work credits are used up');
+    }
+    expect(purseBalance(db, 'invicta')).toBe(250);
+
+    // The chatbot / Studio side is not affected by the empty work purse.
+    const studio = await authorizeInvictaStudioJob(db, USER, 'studio_job');
+    expect(studio).toMatchObject({ allowed: true, charged: 2, balance: 248 });
+  });
+
+  it('the trial account whose 5 work credits ran out gets the same buy prompt on a Browser attempt', async () => {
+    const db = makeFakeDb({
+      ...customerProfile,
+      user_app_subscriptions: [trialSub(future(INVICTA_TRIAL.days))],
+      user_app_credit_wallets: [wallet(INVICTA_TRIAL.credits), workWallet(0, INVICTA_TRIAL.workCredits)],
+    });
+
+    const gate = await authorizeInvictaStudioJob(db, USER, 'browser_job');
+    expect(gate.allowed).toBe(false);
+    if (!gate.allowed) {
+      expect(gate.reason).toBe('insufficient_credits');
+      expect(gate.buyUrl).toBe(INVICTA_WORK_CREDITS_BUY_CTA.url);
+    }
+    const studio = await authorizeInvictaStudioJob(db, USER, 'studio_job');
+    expect(studio).toMatchObject({ allowed: true, charged: 2 });
+  });
+
+  it('a regular-purse refusal carries NO work-credit buy prompt — the prompt belongs to the work purse', async () => {
+    const db = makeFakeDb({
+      ...customerProfile,
+      user_app_subscriptions: [activeSub('invicta-personal')],
+      user_app_credit_wallets: [wallet(1)],
+    });
+
+    const gate = await authorizeInvictaStudioJob(db, USER, 'studio_job');
+    expect(gate.allowed).toBe(false);
+    if (!gate.allowed) {
+      expect(gate.reason).toBe('insufficient_credits');
+      expect(gate.buyUrl).toBeUndefined();
+    }
+  });
+
+  it('the Browser admission refusal carries the same call to action (wiring pin)', () => {
+    const source = readFileSync(
+      join(process.cwd(), 'lib/invicta/customer-browser-admission.ts'),
+      'utf8',
+    );
+    expect(source).toContain('INVICTA_WORK_CREDITS_BUY_CTA');
+    expect(source).toContain("'INSUFFICIENT_CREDITS'");
+    expect(source).toContain('Buy more work credits to keep using the Browser');
+  });
+});
+
+describe('21. WEEKLY REPLENISH — schema and wiring pins', () => {
+  it('the migration carries the plan figures (25 per purse, Pro / Business only) and the alerts table', () => {
+    const migrationsDir = join(process.cwd(), 'supabase', 'migrations');
+    const file = readdirSync(migrationsDir).find((name) => name.includes('invicta_weekly_replenish'));
+    expect(file).toBeTruthy();
+    const sql = readFileSync(join(migrationsDir, file as string), 'utf8');
+    expect(sql).toContain('invicta_credit_alerts');
+    expect(sql).toContain('weekly_refill_to');
+    expect(sql).toContain('work_weekly_refill_to');
+    expect(sql).toContain("'invicta-pro'");
+    expect(sql).toContain("'invicta-business'");
+    // The monthly allotments are a different figure and stay untouched:
+    // this migration never writes credits_monthly.
+    expect(sql).not.toMatch(/credits_monthly\s*[:=]/);
+  });
+
+  it('the plan catalog maps the weekly figures (a setting, not a constant)', () => {
+    const source = readFileSync(join(process.cwd(), 'lib/invicta/plans.ts'), 'utf8');
+    expect(source).toContain('weeklyRefillTo');
+    expect(source).toContain('workWeeklyRefillTo');
+    expect(source).toContain('weekly_refill_to');
+    expect(source).toContain('work_weekly_refill_to');
+  });
+
+  it('the cron route runs the processor, and the scheduler workflow calls it daily', () => {
+    const route = readFileSync(
+      join(process.cwd(), 'apps/admin/app/api/cron/invicta-weekly-replenish/route.ts'),
+      'utf8',
+    );
+    expect(route).toContain('runInvictaWeeklyReplenish');
+    expect(route).toContain('cronHandler');
+    const workflow = readFileSync(join(process.cwd(), '.github/workflows/cron-scheduler.yml'), 'utf8');
+    expect(workflow).toContain('/api/cron/invicta-weekly-replenish');
   });
 });

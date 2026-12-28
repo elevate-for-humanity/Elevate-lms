@@ -42,7 +42,7 @@ import {readRecentRepairEvents} from './repair-events';
 import {modelReadinessObservation} from './model-readiness.mjs';
 import {inspectNativeWebJobs,readOriginalJobInventory,latestOriginalNamedJobs} from '../../../scripts/gcp/verified-service-release.mjs';
 import {readApprovedReleaseClaim} from '../../../scripts/gcp/claim-approved-release.mjs';
-import {servingBuildCarriesTargetingFix,REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,canResumeStrategyExhaustedPlannerRepair,PLANNER_TARGETING_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,maxConcurrentParisRepairs,PARIS_REPAIR_AT_CAPACITY,namespacedParisRepairErrorCode,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,stalledRepairDisposition,readStalledRepairRunEvidence,repairGoalFingerprint,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion} from './code-repair-policy.mjs';
+import {servingBuildCarriesTargetingFix,REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,canResumeStrategyExhaustedPlannerRepair,PLANNER_TARGETING_FIX_MERGE_SHA,canResumeDeliverableGateRepair,PLANNER_DELIVERABLE_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,maxConcurrentParisRepairs,PARIS_REPAIR_AT_CAPACITY,namespacedParisRepairErrorCode,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,stalledRepairDisposition,readStalledRepairRunEvidence,repairGoalFingerprint,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion} from './code-repair-policy.mjs';
 // OpenHands has been removed: the owned internal engine is the only repair
 // engine. A historical OpenHands checkpoint is restaged on the owned engine
 // instead of waiting for the removed provider; no environment variable can
@@ -655,12 +655,14 @@ async function failRepairTerminal(
  * remainder pass in the tick (re-driven or terminal-failed). */
 function parisBlockedRecoveryClass(
  repair:any,
- context:{events?:unknown;ownedTier?:unknown;zeroWriteServingBuild?:unknown;targetingServingBuild?:unknown},
+ context:{events?:unknown;ownedTier?:unknown;zeroWriteServingBuild?:unknown;targetingServingBuild?:unknown;deliverableServingBuild?:unknown},
 ):{name:string;inputNeeded:string}|null{
  if(canResumeZeroWritePlannerRepair(repair,context.zeroWriteServingBuild))return {name:'zero-write-planner-resume',
   inputNeeded:'Owned-model and GitHub identity health plus the recorded checkpoint branch ref, on a serving build descending from the planner-proposal fix.'};
  if(canResumeStrategyExhaustedPlannerRepair(repair,context.targetingServingBuild))return {name:'strategy-exhausted-planner-resume',
   inputNeeded:'A serving build descending from the planner targeting fix merge.'};
+ if(canResumeDeliverableGateRepair(repair,context.deliverableServingBuild))return {name:'deliverable-gate-resume',
+  inputNeeded:'Owned-model and GitHub identity health plus the recorded checkpoint branch ref, on a serving build descending from the planner deliverable fix.'};
  if(canResumePlannerInspectionRepair(repair))return {name:'planner-inspection-resume',
   inputNeeded:'The source defect still failed on the current active, unpaused build.'};
  if(canRetryVerifiedGithubAppRepair(repair))return {name:'verified-github-app-retry',
@@ -971,9 +973,17 @@ export async function prepareParisRepair(id:string,runId:number){
    }
    let savedCheckpoint:unknown;
    const {stageParisCodeRepair}=await import('@/lib/devstudio/paris-code-engineer');
+   // A claim whose row carries this tick's deliverable-gate recovery
+   // preflight for THIS checkpoint head resumes under the audited class:
+   // the planner starts with a fresh forced-deliverable allowance. The
+   // head-sha binding means a later, unrelated claim on a moved
+   // checkpoint never inherits the allowance.
+   const deliverableResume=Boolean(prior) &&
+    (claimed.verification as any)?.deliverableRecoveryPreflight?.checkpointHeadSha===prior.headSha;
    const response=await stageParisCodeRepair(claimed.goal,id,claimed.actor_id,{
     checkpoint:candidate?.kind==='planner-checkpoint'?candidate.checkpoint:undefined,
     runId,
+    deliverableResume,
     getRebasedBarredEdits:!candidate?(baseSha:string)=>barredEditsForAdmittedRebase(generationHistory,claimed.attempt_count,baseSha):undefined,
     sourceEvidence,
     save:async checkpoint=>{
@@ -1424,6 +1434,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
  // Retired provider checkpoints remain evidence only; owned recovery handles eligible repairs.
  let recoveredProviderThisTick=false;
  let recoveredTargetingThisTick=false;
+ let recoveredDeliverableThisTick=false;
  let providerRecoveryHealth: boolean | undefined;
  let ownedProviderReadiness: {verified:boolean;status?:string} | undefined;
  let recoveredAppThisTick=false;
@@ -1457,6 +1468,21 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
    if(/^[a-f0-9]{40}$/.test(servingSha)){
     const comparison=await gh('/compare/'+PLANNER_TARGETING_FIX_MERGE_SHA+'...'+servingSha);
     targetingServingBuild={sha:servingSha,comparisonStatus:typeof comparison?.status==='string'?comparison.status:null};
+   }
+  }catch{/* Fail closed: the proof stays empty and no resume stages. */}
+ }
+ // The deliverable-gate resume class (2026-12-27) additionally requires
+ // the serving build to descend from the planner deliverable fix commit.
+ // While PLANNER_DELIVERABLE_FIX_MERGE_SHA holds its placeholder (not a
+ // SHA), no compare is attempted and the proof stays empty — the class
+ // cannot admit. Fail closed on any error, exactly as the classes above.
+ let deliverableServingBuild:{sha:string;comparisonStatus:string|null}={sha:'',comparisonStatus:null};
+ if(/^[a-f0-9]{40}$/.test(PLANNER_DELIVERABLE_FIX_MERGE_SHA)){
+  try{
+   const servingSha=getAppVersion();
+   if(/^[a-f0-9]{40}$/.test(servingSha)){
+    const comparison=await gh('/compare/'+PLANNER_DELIVERABLE_FIX_MERGE_SHA+'...'+servingSha);
+    deliverableServingBuild={sha:servingSha,comparisonStatus:typeof comparison?.status==='string'?comparison.status:null};
    }
   }catch{/* Fail closed: the proof stays empty and no resume stages. */}
  }
@@ -1538,6 +1564,69 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
     .eq('attempt_count',repair.attempt_count).eq('updated_at',repair.updated_at).select('id').maybeSingle();
    if(updated.error)throw updated.error;
    if(updated.data)recoveredTargetingThisTick=true;
+   continue;
+  }
+  // One audited resume for a planner that starved at the deliverables
+  // gate (patch-gate starvation cure, 2026-12-27): the checkpoint holds
+  // a committed source correction and owes only its regression test.
+  // Same preflights as the zero-write resume (owned model verified,
+  // GitHub identity verified, checkpoint branch ref unchanged), plus
+  // the source-linked revalidation: the originating Course Builder job
+  // must still be failed, unleased, and the current disposition for its
+  // build — a build 'blocked' on this very repair is the expected state,
+  // not a disqualifier (courseDefectDisposition decides). The requeue
+  // keeps the checkpoint intact; the resumed session runs in deliverable
+  // mode under the bounded deliverable-completion extension and starts
+  // with a fresh forced-deliverable allowance, stamped here as
+  // deliverableRecoveryPreflight so prepare can recognize the claim.
+  // One per tick, like the other recovery classes.
+  if(!recoveredDeliverableThisTick && canResumeDeliverableGateRepair(repair,deliverableServingBuild)){
+   const checkpoint=repair.candidate.checkpoint;
+   const {probeOwnedModel}=await import('@/lib/ai/providers/owned-model-health.mjs');
+   if(providerRecoveryHealth===undefined){
+    const health=await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true,tier:'gpu'}).catch(()=>({verified:false}));
+    ownedProviderReadiness=health;
+    const identity=health.verified?await diagnoseParisGitHubCredential().catch(()=>null):null;
+    providerRecoveryHealth=Boolean(health.verified && identity?.repository?.ok &&
+     identity?.contents?.ok && identity?.workflow?.ok);
+   }
+   if(!providerRecoveryHealth)continue;
+   if(repair.source_job_id){
+    const source=await db.from('ultimate_build_jobs')
+     .select('id,build_id,job_type,status,lease_owner,lease_expires_at')
+     .eq('id',repair.source_job_id).maybeSingle();
+    if(source.error)throw source.error;
+    if(!source.data || source.data.status!=='failed' || source.data.lease_owner &&
+       Date.parse(source.data.lease_expires_at??'')>Date.now())continue;
+    const [build,latest]=await Promise.all([
+     db.from('ultimate_course_builds').select('id,status,profile,findings').eq('id',source.data.build_id).maybeSingle(),
+     db.from('ultimate_build_jobs').select('id,build_id,status').eq('build_id',source.data.build_id)
+      .eq('job_type',source.data.job_type).order('created_at',{ascending:false}).limit(1).maybeSingle(),
+    ]);
+    if(build.error||latest.error)throw build.error??latest.error;
+    if(!build.data || courseDefectDisposition({source:source.data,latest:latest.data,build:build.data})!=='repair')continue;
+   }
+   const ref=await gh('/git/ref/heads/'+encodeURIComponent(checkpoint.branch)).catch(()=>null);
+   if(ref?.object?.sha!==checkpoint.headSha)continue;
+   const updated=await db.from('paris_code_repairs').update({transition_guard:executionGuard(repair),
+    status:'queued',error_code:null,
+    attempt_history:[...(repair.attempt_history??[]),{
+     error:repair.error_code,at:repair.updated_at,retryReason:'deliverable-gate-v1',
+     checkpointHeadSha:checkpoint.headSha
+    }],
+    verification:{...repair.verification,deliverableRecoveryPreflight:{
+     ownedModelVerified:true,githubRepositoryRead:true,workflowEnabled:true,
+     checkpointHeadSha:checkpoint.headSha,
+     servingBuildSha:deliverableServingBuild.sha,
+     deliverableFixMergeSha:PLANNER_DELIVERABLE_FIX_MERGE_SHA,
+     servingBuildComparison:deliverableServingBuild.comparisonStatus,
+     checkedAt:new Date().toISOString()
+    }},
+    updated_at:new Date().toISOString(),
+   }).eq('id',repair.id).eq('status','blocked')
+    .eq('attempt_count',repair.attempt_count).eq('updated_at',repair.updated_at).select('id').maybeSingle();
+   if(updated.error)throw updated.error;
+   if(updated.data)recoveredDeliverableThisTick=true;
    continue;
   }
   if(canResumePlannerInspectionRepair(repair)){
@@ -1705,7 +1794,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
     retryPath:'A recurrence of the underlying failure enqueues a fresh repair generation; the reconciliation record on this row is its durable evidence.'});
    continue;
   }
-  const recoveryClass=parisBlockedRecoveryClass(repair,{events,ownedTier,zeroWriteServingBuild,targetingServingBuild});
+  const recoveryClass=parisBlockedRecoveryClass(repair,{events,ownedTier,zeroWriteServingBuild,targetingServingBuild,deliverableServingBuild});
   if(recoveryClass){
    if(repair.verification?.recoveryClass?.name!==recoveryClass.name){
     const noted=await db.from('paris_code_repairs').update({transition_guard:executionGuard(repair),

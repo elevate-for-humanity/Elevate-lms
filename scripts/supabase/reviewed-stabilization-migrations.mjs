@@ -616,6 +616,41 @@ const agentQueueDrainInhouseCarrierMigrations = Object.freeze([
   Object.freeze({version:'20261228140000',name:'agent_queue_drain_inhouse_carrier',sha256:'8888c433e410c6c97d60ed9ec9939f000ba997bd7cfc518b75ebbe8d1a69e94e'}),
 ]);
 
+// HVAC workbook course-version continuity (Dec 28, 2026): scopes the
+// two HVAC workbook slugs (hvac-epa608-guided-practice,
+// hvac-technician-workbook-v2) to their assigned course versions in
+// the workbook_assigned_read policy and can_edit_digital_workbook,
+// and reactivates the guided-practice workbook where published
+// assignments exist — the program-wide policy form is insufficient
+// when two versions of a program coexist. The correction arrived as
+// PR #3514's migration; under the no-PR regime the file lands on main
+// directly and the PR is drift. Applied to production Dec 28, 2026
+// via the Management API with its schema_migrations ledger row
+// inserted in the same pass (policy and function read back against
+// the production forms they replace). It follows
+// agent_queue_drain_inhouse_carrier in the flat list (the ordering
+// contract requires version order).
+const hvacWorkbookCourseVersionContinuityMigrations = Object.freeze([
+  Object.freeze({version:'20261228143500',name:'hvac_workbook_course_version_continuity',sha256:'43d8df435bc9ccaef1dd03be44ca61abb5073191d991e4c7c00b3426d665fddd'}),
+]);
+
+// Invicta weekly replenish + credit alerts (owner rulings, Dec 28,
+// 2026): creates public.invicta_credit_alerts and lands the
+// weekly_refill_to / work_weekly_refill_to catalog figures on the
+// Pro and Business plan records. The migration file landed with the
+// replenish build but was never enrolled here, so the release schema
+// path silently skipped it and the alerts table was missing in
+// production (schema-validation finding, Dec 28, 2026) — the same
+// invisibility defect the invicta_platform_jobs note above records.
+// Applied to production Dec 28, 2026 via the Management API with its
+// schema_migrations ledger row inserted in the same pass (table and
+// plan limits read back); enrolling it here makes the reviewed set
+// complete. It follows hvac_workbook_course_version_continuity in
+// the flat list (the ordering contract requires version order).
+const invictaWeeklyReplenishMigrations = Object.freeze([
+  Object.freeze({version:'20261228144500',name:'invicta_weekly_replenish',sha256:'c0e00a377471d5692666f33e1b0c832c1c2af59b496f76e9214fecb46d1a2bd1'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -699,6 +734,8 @@ export const reviewedMigrations = Object.freeze([
   ...parisRepairEventsMigrations,
   ...hostShopSubscriptionEradicationMigrations,
   ...agentQueueDrainInhouseCarrierMigrations,
+  ...hvacWorkbookCourseVersionContinuityMigrations,
+  ...invictaWeeklyReplenishMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

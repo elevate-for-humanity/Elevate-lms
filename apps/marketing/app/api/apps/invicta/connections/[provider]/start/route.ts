@@ -3,6 +3,8 @@ import { createClient } from '@/lib/supabase/server';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { safeInternalError } from '@/lib/api/safe-error';
 import { resolveTenantIdForUser } from '@/lib/platform/resolve-tenant-for-user';
+import { requireAdminClient } from '@/lib/supabase/admin';
+import { getInvictaAccess } from '@/lib/invicta/access';
 import { startConnection } from '@/lib/connections/service';
 import { isConnectionProvider } from '@/lib/connections/providers';
 import { ConnectionError } from '@/lib/connections/types';
@@ -42,6 +44,27 @@ export async function POST(
   const user = verifiedSession.user;
   if (!user?.id) {
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+  }
+
+  // Trial containment (owner ruling, Dec 28, 2026): during the free
+  // trial the work stays in Invicta — a trial account cannot connect
+  // its own GitHub/Supabase workspace and take trial-built work out.
+  // Connections open for paying accounts: an active subscription, or a
+  // trial-expired account running on purchased credits. Fails closed
+  // on any access-read error.
+  const adminDb = await requireAdminClient().catch(() => null);
+  const invictaAccess = adminDb
+    ? await getInvictaAccess(user.id, adminDb as never).catch(() => null)
+    : null;
+  if (!invictaAccess?.allowed || invictaAccess.status === 'trial') {
+    return NextResponse.json(
+      {
+        error: 'CONNECTIONS_LOCKED_DURING_TRIAL',
+        message:
+          'Workspace connections open when your account is a paying one. During your free trial your work stays inside Invicta — upgrade to a plan to connect your own GitHub and Supabase.',
+      },
+      { status: 403 },
+    );
   }
 
   const { provider } = await params;

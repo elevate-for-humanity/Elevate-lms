@@ -46,8 +46,8 @@ export const MIN_SETUP_FEE_CENTS = (() => {
   return 60000; // $600 default
 })();
 
-/** Payment term — fixed at 29 weekly invoices. */
-export const PAYMENT_TERM_WEEKS = 29;
+/** Payment term — fixed at 54 weekly invoices. */
+export const PAYMENT_TERM_WEEKS = 54;
 
 /** Total program hours required. Used for duration display only — not pricing. */
 export const TOTAL_HOURS_REQUIRED = 2000;

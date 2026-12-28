@@ -1,6 +1,7 @@
 import { aiChat } from '@/lib/ai/ai-service';
 import { PARIS_SYSTEM_IDENTITY } from '@/lib/ai/paris-identity';
 import type { ChatMessage } from '@/lib/ai/types';
+import { INCLUSIVE_TEACHING_GUIDANCE } from './inclusive-teaching';
 
 export function learnerConversation(history: unknown): ChatMessage[] {
   if (!Array.isArray(history)) return [];
@@ -42,6 +43,7 @@ export function buildLearnerSystemPrompt(teachingContext: string): string {
     LEARNER_INTEGRITY_INSTRUCTIONS,
     TEACHING_METHOD_INSTRUCTIONS,
     teachingContext,
+    INCLUSIVE_TEACHING_GUIDANCE,
   ].join('\n\n');
 }
 

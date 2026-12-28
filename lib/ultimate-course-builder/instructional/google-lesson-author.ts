@@ -7,6 +7,7 @@ import { contractHash } from '../core/lesson-contract';
 import { validateLessonBlueprint, type LessonBlueprint } from './lesson-blueprint';
 import { validateTeachingVisual } from './teaching-visual';
 import { ULTIMATE_TEACHING_SEQUENCE } from './teaching-sequence';
+import { assertUniversalTeachingBlueprint, UNIVERSAL_TEACHING_REQUIREMENTS } from './universal-teaching-policy.mjs';
 
 
 /** Requirement identities come from the trusted curriculum, never model output. */
@@ -112,7 +113,7 @@ Output only a complete JSON object with double-quoted property names and strings
   const hvacSafetyRequirements = isHvacProfile(input.profile)
     ? 'For a safety-sensitive HVAC lesson, include a source-grounded segment with sceneType safety_warning. Its spoken text must name the concrete refrigerant, pressure, cylinder, electrical, voltage or ignition hazard, the resulting injury or equipment danger, and the required protective action. Do not invent a safety fact that is absent from the authorized sources.'
     : '';
-  const authorSystem = [system, rtiRequirements, hvacSafetyRequirements].filter(Boolean).join('\n');
+  const authorSystem = [system, UNIVERSAL_TEACHING_REQUIREMENTS, rtiRequirements, hvacSafetyRequirements].filter(Boolean).join('\n');
   const authorRequest = { ...(rtiRequirements ? {rtiRequirements} : {}), ...(input.repairDirective?{repair:input.repairDirective}:{}), lessonTitle:input.competency.title, titleRequirement:'Explain this exact lesson topic in the spoken introduction; teach all title concepts using authorized sources. Recap and application checks must be substantive, not labels.', courseTitle: input.profile.title, audience: input.profile.audience || 'Adult career learners', competency: input.competency, sequence: ULTIMATE_TEACHING_SEQUENCE, sources: input.sources, blueprintSchema: schema, ...(presentationRequirements ? {presentationRequirements, presentationContract: input.profile.presentationContract} : {}) };
   let result = bindBlueprintRequirements(await generate(authorSystem, authorRequest), input.competency);
   reportCourseProgress('authoring:' + input.competency.id + ':draft', 1);
@@ -121,6 +122,7 @@ Output only a complete JSON object with double-quoted property names and strings
     try {
       assertGeneratedLessonAssessment(result?.blueprint?.assessment);
       validateLessonBlueprint(result?.blueprint, input.competency);
+      assertUniversalTeachingBlueprint(result?.blueprint);
       assertHvacSafetyBlueprint(result?.blueprint, input.profile, input.competency);
       assertRtiSubjectTeaching(result?.blueprint, input.profile);
       break;
@@ -137,7 +139,7 @@ Output only a complete JSON object with double-quoted property names and strings
       result = bindBlueprintRequirements(await generate(authorSystem, {...authorRequest, repair: {
         code: error.message, previousResult: result, invalidVisuals,
         ...(rtiRequirements ? {rtiRequirements, contentRepair: ['Replace navigation and test-taking filler with the substantive supplied module content. Preserve actual subject questions, safety facts and all teaching stages.', hvacSafetyRepair].filter(Boolean).join(' ')} : hvacSafetyRepair ? {contentRepair: hvacSafetyRepair} : {}),
-        instructions: ['Repair the reported blueprint validation failure using blueprintSchema. Return all required 13-16 segments with nonempty text and visualRequirement, unique segment IDs, objectiveIds that match actual blueprint objectives and omit sourceRequirementIds because the builder supplies them. Preserve all thirteen stages in order and all required activity and assessment fields. Repair invalid teaching visuals. Return the full {blueprint}. Preserve spoken narration, objectives and valid assessment items. Supply at least two recap questions and at least two distinct reassessment questions. Each value and narrationQuote must be the SAME short contiguous exact excerpt from that segment narration; no paraphrase. Use 1-4 meaningful steps, labels <=28 characters and values <=90 characters. Preserve negations and technical conditions. Never claim validation or approval yourself.', hvacSafetyRepair].filter(Boolean).join(' '),
+        instructions: [UNIVERSAL_TEACHING_REQUIREMENTS, 'Repair the reported blueprint validation failure using blueprintSchema. Return all required 13-16 segments with nonempty text and visualRequirement, unique segment IDs, objectiveIds that match actual blueprint objectives and omit sourceRequirementIds because the builder supplies them. Preserve all thirteen stages in order and all required activity and assessment fields. Repair invalid teaching visuals. Return the full {blueprint}. Preserve spoken narration, objectives and valid assessment items. Supply at least two recap questions and at least two distinct reassessment questions. Each value and narrationQuote must be the SAME short contiguous exact excerpt from that segment narration; no paraphrase. Use 1-4 meaningful steps, labels <=28 characters and values <=90 characters. Preserve negations and technical conditions. Never claim validation or approval yourself.', hvacSafetyRepair].filter(Boolean).join(' '),
       }}), input.competency);
       reportCourseProgress('authoring:' + input.competency.id + ':repair', attempt + 1);
     }
@@ -145,6 +147,7 @@ Output only a complete JSON object with double-quoted property names and strings
   if (result?.blocked) throw new Error('ULTIMATE_AUTHORING_SOURCE_GAP:' + String(result.reason).slice(0, 300));
   const blueprint = result?.blueprint as LessonBlueprint;
   validateLessonBlueprint(blueprint, input.competency);
+  assertUniversalTeachingBlueprint(blueprint);
   assertHvacSafetyBlueprint(blueprint, input.profile, input.competency);
   let previousStage = -1;
   for (const segment of blueprint.segments) {

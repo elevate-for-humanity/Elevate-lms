@@ -1,3 +1,4 @@
+import { INCLUSIVE_TEACHING_GUIDANCE } from '@/lib/ai-instructor/inclusive-teaching';
 import { PARIS_SYSTEM_IDENTITY } from './paris-identity';
 import { withLaminarSpan } from '@/lib/observability/laminar';
 /**
@@ -302,6 +303,9 @@ async function runAITaskInternal(input: AITaskInput): Promise<AITaskResult> {
   // ── Build system prompt ───────────────────────────────────────────────────
   const systemPromptFn = SYSTEM_PROMPTS[task];
   let systemPrompt = (context.commercialIdentity ? '' : PARIS_SYSTEM_IDENTITY + '\n\nTask requirements:\n') + systemPromptFn(context);
+  if (['instructor_assignment_chat', 'instructor_support', 'lesson_explanation'].includes(task)) {
+    systemPrompt += '\n\n' + INCLUSIVE_TEACHING_GUIDANCE;
+  }
 
   // Augment with knowledge graph for architecture-aware tasks
   const KG_TASKS: AITask[] = ['diagnostics', 'deployment_analysis', 'knowledge_graph_query'];

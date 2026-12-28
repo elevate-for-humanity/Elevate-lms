@@ -2,6 +2,7 @@ import HvacTrainingShowcase from '@/components/programs/HvacTrainingShowcase';
 // Keep the homepage focused on training, the featured shops, and enrollment.
 // Detailed platform operations remain on the dedicated platform pages.
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { HomeHowItWorks } from '@/components/home/HomeHowItWorks';
 import { HomeCareerPathways } from '@/components/home/HomeCareerPathways';
 import { HomeSocialAppCTA } from '@/components/home/HomeSocialAppCTA';
@@ -60,6 +61,13 @@ export default function HomePage() {
         <HomeCareerPathways />
         <HomeFeaturedHostShop />
         <HomeHowItWorks />
+        <section className="bg-slate-50 px-4 py-10" aria-labelledby="inclusive-learning-title">
+          <div className="mx-auto max-w-6xl">
+            <h2 id="inclusive-learning-title" className="text-2xl font-bold tracking-tight text-slate-950">Everyone deserves a fair chance to learn.</h2>
+            <p className="mt-3 max-w-3xl leading-7 text-slate-700">We welcome students with disabilities and design career training around clear explanations, visual demonstrations, guided practice, and supportive feedback. We work with students to address individual learning barriers.</p>
+            <Link href="/accessibility#inclusive-learning-heading" className="mt-3 inline-flex min-h-11 items-center font-bold text-brand-red-700 hover:underline">Learn how we support accessible learning</Link>
+          </div>
+        </section>
         <HomeEmployerStrip />
         <HomeSocialAppCTA />
         <HomeFinalCTA />

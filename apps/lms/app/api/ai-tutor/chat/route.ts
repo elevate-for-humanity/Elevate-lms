@@ -1,3 +1,4 @@
+import { INCLUSIVE_TEACHING_GUIDANCE } from '@/lib/ai-instructor/inclusive-teaching';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createClient } from '@/lib/supabase/server';
@@ -44,7 +45,7 @@ function getFallbackResponse(mode: unknown): string {
 
 function getSystemPrompt(mode: unknown): string {
   const key = typeof mode === 'string' ? mode : 'chat';
-  return SYSTEM_PROMPTS[key] ?? SYSTEM_PROMPTS.chat ?? 'Provide accurate, practical tutoring help.';
+  return (SYSTEM_PROMPTS[key] ?? SYSTEM_PROMPTS.chat ?? 'Provide accurate, practical tutoring help.') + '\n\n' + INCLUSIVE_TEACHING_GUIDANCE;
 }
 
 async function _POST(request: NextRequest) {

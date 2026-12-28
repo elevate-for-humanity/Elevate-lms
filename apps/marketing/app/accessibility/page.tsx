@@ -58,7 +58,7 @@ export default function AccessibilityPage() {
           <p className="mt-4 max-w-3xl text-lg leading-8 text-slate-200">
             {PLATFORM_DEFAULTS.orgName} is committed to making its digital services understandable, operable, and usable by people with disabilities.
           </p>
-          <p className="mt-5 text-sm font-semibold text-slate-300">Updated: August 22, 2026</p>
+          <p className="mt-5 text-sm font-semibold text-slate-300">Updated: December 28, 2026</p>
         </div>
       </section>
 
@@ -69,6 +69,22 @@ export default function AccessibilityPage() {
             We use WCAG 2.2 Level AA as the accessibility target for public and authenticated web experiences. Accessibility is an ongoing engineering and content responsibility; this statement does not claim that every historical document, third-party service, or page has been independently certified as fully conformant.
           </p>
         </div>
+
+        <section className="mt-12 max-w-4xl" aria-labelledby="inclusive-learning-heading">
+          <h2 id="inclusive-learning-heading" className="text-3xl font-black tracking-tight">Learning designed for everyone</h2>
+          <p className="mt-3 leading-7 text-slate-700">
+            We welcome students with disabilities, including learning disabilities and differences in reading comprehension, attention, and information processing. Our goal is to give every student a fair opportunity to understand, practice, and succeed in career training.
+          </p>
+          <p className="mt-3 leading-7 text-slate-700">Our curriculum standard brings these supports into the same lesson, rather than asking students to choose a separate learning track:</p>
+          <ul className="mt-4 list-disc space-y-2 pl-6 leading-7 text-slate-700">
+            <li>Clear explanations in everyday language, with technical terms introduced step by step.</li>
+            <li>Relevant visuals, demonstrated procedures, and narrated instruction with captions or transcripts.</li>
+            <li>Worked examples, guided practice, hands-on learning or simulations when appropriate, and independent practice.</li>
+            <li>Short checks for understanding, corrective feedback, another chance to practice, and review.</li>
+            <li>AI learning assistance that demonstrates concepts and coaches practice, supported by human instructors.</li>
+          </ul>
+          <p className="mt-4 leading-7 text-slate-700">We are applying this standard across our courses as materials are reviewed and improved. Specific accommodations can be discussed privately with our team; program competency and credential requirements remain the same.</p>
+        </section>
 
         <section className="mt-12" aria-labelledby="accessibility-process-heading">
           <p className="text-sm font-black uppercase tracking-[0.14em] text-brand-red-700">How we maintain accessibility</p>

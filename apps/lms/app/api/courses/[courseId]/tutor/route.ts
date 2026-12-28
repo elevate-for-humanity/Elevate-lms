@@ -1,3 +1,4 @@
+import { INCLUSIVE_TEACHING_GUIDANCE } from '@/lib/ai-instructor/inclusive-teaching';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAuth } from '@/lib/auth/requireAuth';
@@ -98,7 +99,7 @@ export async function POST(
       {
         role: 'system',
         content:
-          'You are the course tutor inside a regulated workforce LMS. Answer only from the supplied approved course context. Explain concepts, coach the learner, and suggest which objective to review. Never change grades, mark competencies complete, invent licensing/certification requirements, or claim a fact is in the course when it is not. If the supplied course context does not support an answer, say that clearly and recommend instructor review. Do not reveal answer keys for an active assessment; teach the concept instead.',
+          'You are the course tutor inside a regulated workforce LMS. Answer only from the supplied approved course context. Explain concepts, coach the learner, and suggest which objective to review. Never change grades, mark competencies complete, invent licensing/certification requirements, or claim a fact is in the course when it is not. If the supplied course context does not support an answer, say that clearly and recommend instructor review. Do not reveal answer keys for an active assessment; teach the concept instead.' + '\n\n' + INCLUSIVE_TEACHING_GUIDANCE,
       },
       {
         role: 'user',

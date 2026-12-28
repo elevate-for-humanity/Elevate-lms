@@ -36,7 +36,7 @@ jobs:
         run: docker build -f services/llm-cpu-worker/Dockerfile.google -t elevate-owned-cpu-candidate .
       - name: Record where full model acceptance runs
         run: |
-          echo 'This job verified CPU workload policy, the bounded acceptance unit tests, and that the candidate image builds. It no longer runs the model locally: no available runner can host the 8 CPU / 16 GiB candidate (Docker rejects --cpus=8 on the four-CPU hosted runner, and the only self-hosted runner is a four-vCPU VM whose runner group allows only the marketing deploy workflow). Full model acceptance runs in the verify-cloud-run job of this workflow on workflow_dispatch from main, against a temporary Cloud Run service at the production candidate spec (8 CPU / 16 GiB / concurrency 2); the service is deleted in the same run and the production service is never touched.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'This job verified CPU workload policy, the bounded acceptance unit tests, and that the candidate image builds. It no longer runs the model locally: no available runner can host the 8 CPU / 16 GiB candidate (Docker rejects --cpus=8 on the four-CPU hosted runner, and the only self-hosted runner is a four-vCPU VM whose runner group allows only the marketing deploy workflow). Full model acceptance runs in the verify-cloud-run job of this workflow on workflow_dispatch from main, against a temporary Cloud Run service at the production candidate spec (8 CPU / 16 GiB / concurrency 4); the service is deleted in the same run and the production service is never touched.' >> "$GITHUB_STEP_SUMMARY"
   verify-cloud-run:
     needs: verify
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
@@ -86,7 +86,7 @@ jobs:
             --image=us-central1-docker.pkg.dev/elegant-racer-299721/elevate/owned-cpu-llm@${{ steps.image.outputs.digest }} \
             --service-account=elevate-llm-runtime@elegant-racer-299721.iam.gserviceaccount.com \
             --port=8080 --cpu=8 --memory=16Gi \
-            --min-instances=0 --max-instances=1 --concurrency=2 --timeout=300s --cpu-boost \
+            --min-instances=0 --max-instances=1 --concurrency=4 --timeout=300s --cpu-boost \
             --update-env-vars=LLAMA_ARG_CACHE_RAM=0,LLAMA_ARG_CTX_CHECKPOINTS=0 \
             --startup-probe='httpGet.path=/health,httpGet.port=8080,periodSeconds=10,timeoutSeconds=5,failureThreshold=24' \
             --set-secrets=LLM_WORKER_SECRET=elevate-owned-llm-token:latest \
@@ -170,7 +170,7 @@ jobs:
           if (ttftMs === null || tokens === 0) fail('STREAM_EMPTY');
           const serverTimings = completionPayload.timings ?? {};
           const report = {
-            spec: 'cloud-run 8 cpu / 16 GiB / concurrency 2 (temporary service elevate-owned-cpu-verify)',
+            spec: 'cloud-run 8 cpu / 16 GiB / concurrency 4 (temporary service elevate-owned-cpu-verify)',
             completion: {
               totalMs: completionTotalMs,
               promptTokens: completionPayload.usage?.prompt_tokens ?? null,

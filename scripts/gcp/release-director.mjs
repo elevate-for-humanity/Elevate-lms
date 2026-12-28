@@ -1,5 +1,6 @@
 import { pathToFileURL } from 'node:url';
 import { selectNewestGreenCandidate, isAncestorOrEqual } from './release-candidate.mjs';
+import { inspectExactMainCI } from './require-exact-lms-ci.mjs';
 
 const repository = 'elevate-for-humanity/Elevate-lms';
 const releaseWorkflow = 'release-approved-google-web.yml';
@@ -105,6 +106,14 @@ export async function directRelease({ env, request = fetch, now = Date.now() }) 
         cancelledRunId: heal.cancelledRunId, cancelledSha: heal.cancelledSha, deploymentVerified: false };
     }
   }
+  // The cancelled-CI heal is likewise mechanics, not admission: it runs
+  // before candidate selection because a stranded tip CI is exactly the
+  // state in which no candidate can ever come into existence.
+  const ciHeal = await healCancelledTipCi();
+  if (ciHeal) {
+    return { status: 'cancelled_ci_refired', commit: tip, tip, live, cancelledCiRunId: ciHeal.cancelledRunId,
+      deploymentVerified: false };
+  }
   // This controller's run-level updated_at freezes while its jobs execute
   // (the jobs endpoint is the ground truth for this workflow), so a stall
   // judgement must consult job activity before it is believed. The extra
@@ -166,6 +175,44 @@ export async function directRelease({ env, request = fetch, now = Date.now() }) 
       return { status: 'live_ahead_of_candidate', commit: pin, tip, live,
         app, liveSha: sha, deploymentVerified: false };
     }
+  }
+  // Cancelled-CI heal (owner ruling, Dec 27, 2026, restated Dec 28:
+  // anything that is cancelled is automatically rerun — a cancellation
+  // is never a terminal state). Candidate selection can only admit a
+  // commit whose CI completed fully green, and the superseded-CI
+  // pruner retires every unstarted push CI the moment a newer commit
+  // lands, so under a landing burst EVERY recent commit's CI can end
+  // cancelled: no green candidate exists, the CI-completion handoff
+  // never fires, and the train strands behind the last green build
+  // with nothing in the machinery whose job it is to notice (Dec 28,
+  // 2026: the Invicta replenish tips' CI runs were cancelled in queue
+  // at 13:51Z, 14:04Z and 14:27Z and sat un-rerun for over an hour
+  // while production stayed on the late-morning build). The heal
+  // inspects the tip's own CI through the same judge the release legs
+  // use (inspectExactMainCI): a cancelled-only state — no success, no
+  // newer failure, nothing in flight — is the absence of a verdict,
+  // so the newest cancelled run is re-fired in place; a re-run
+  // preserves the exact SHA, a fresh dispatch would not. One re-fire
+  // per pass: once the new attempt starts, the state reads in-flight
+  // and the pruner preserves started runs, so the heal cannot
+  // hot-loop; if the pruner retires the new attempt unstarted again,
+  // the next pass re-fires it again. A failed CI is a verdict and is
+  // never re-fired here; a tip with no CI at all belongs to the
+  // push-less-merge reconciler, not to this heal. A refused re-run
+  // returns null and the pass continues exactly as before.
+  async function healCancelledTipCi() {
+    let state;
+    try {
+      state = await inspectExactMainCI({ sha: tip, token: env.GH_TOKEN, request });
+    } catch { return null; }
+    if (state?.reason !== 'LMS_RELEASE_CI_CANCELLED' || !state.cancelledRunId) return null;
+    try {
+      const rerunResponse = await request(`https://api.github.com/repos/${repository}/actions/runs/${state.cancelledRunId}/rerun`, {
+        method: 'POST', headers, redirect: 'error', signal: AbortSignal.timeout(15000),
+      });
+      if (!rerunResponse.ok) return null;
+    } catch { return null; }
+    return { cancelledRunId: state.cancelledRunId };
   }
   // Pending-controller heal. A `pending` controller has zero jobs: the
   // single-slot controller concurrency group is held by the previous

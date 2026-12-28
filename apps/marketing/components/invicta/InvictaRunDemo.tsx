@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, Download, Pause, Play, RotateCcw } from 'lucide-react';
+import { INVICTA_TRIAL } from '@/lib/invicta/credit-policy';
 import { InvictaLiveView } from './InvictaLiveView';
 import {
   DEMO_DURATION_SECONDS,

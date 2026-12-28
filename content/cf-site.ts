@@ -5,7 +5,7 @@ export const siteConfig = {
   url: 'https://www.elevateforhumanity.org',
   description:
     'Career training, workforce pathways, and community-centered education programs for re-entry, workforce development, and economic mobility.',
-  ogImage: '/images/og-default.jpg',
+  ogImage: '/images/Elevate_for_Humanity_logo_81bf0fab.jpg',
   handoff: {
     apply: '/apply',
     login: '/login',

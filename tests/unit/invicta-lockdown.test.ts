@@ -941,23 +941,23 @@ describe('16. TWO PURSES — grant/debit independence and the trial wiring', () 
 describe('17. FAULT CLASSIFICATION — Invicta-fault failures refund, customer-fault keeps the charge', () => {
   it('classifies representative codes from every lane', () => {
     // Invicta's fault — engine / provider / infrastructure.
-    expect(invictaFailureFault('INVICTA_GENERAL_JOB_PROVIDER_REQUEST_FAILED')).toBe('invicta');
-    expect(invictaFailureFault('INVICTA_GENERAL_JOB_COMMIT_UNVERIFIED')).toBe('invicta');
-    expect(invictaFailureFault('INVICTA_PLATFORM_JOB_READBACK_UNVERIFIED')).toBe('invicta');
-    expect(invictaFailureFault('INVICTA_PLATFORM_JOB_INVALID_MODEL_OUTPUT')).toBe('invicta');
-    expect(invictaFailureFault('INVICTA_BROWSER_JOB_RUNTIME_UNAVAILABLE')).toBe('invicta');
-    expect(invictaFailureFault('INVICTA_BROWSER_JOB_PLANNER_FAILED')).toBe('invicta');
+    expect(invictaFailureFault('INVICTA_GENERAL_PROVIDER_REQUEST_FAILED')).toBe('invicta');
+    expect(invictaFailureFault('INVICTA_GENERAL_COMMIT_UNVERIFIED')).toBe('invicta');
+    expect(invictaFailureFault('INVICTA_PLATFORM_READBACK_UNVERIFIED')).toBe('invicta');
+    expect(invictaFailureFault('INVICTA_PLATFORM_INVALID_MODEL_OUTPUT')).toBe('invicta');
+    expect(invictaFailureFault('INVICTA_BROWSER_RUNTIME_UNAVAILABLE')).toBe('invicta');
+    expect(invictaFailureFault('INVICTA_BROWSER_PLANNER_FAILED')).toBe('invicta');
     // The customer's fault — their repo, inputs, approvals, aborts.
-    expect(invictaFailureFault('INVICTA_GENERAL_JOB_PROTECTED_BRANCH')).toBe('customer');
-    expect(invictaFailureFault('INVICTA_GENERAL_JOB_REPOSITORY_OWNER_MISMATCH')).toBe('customer');
-    expect(invictaFailureFault('INVICTA_PLATFORM_JOB_JOB_IDENTITY_INVALID')).toBe('customer');
-    expect(invictaFailureFault('INVICTA_BROWSER_JOB_TASK_CANCELLED')).toBe('customer');
-    expect(invictaFailureFault('INVICTA_BROWSER_JOB_APPROVAL_REQUIRED')).toBe('customer');
+    expect(invictaFailureFault('INVICTA_GENERAL_PROTECTED_BRANCH')).toBe('customer');
+    expect(invictaFailureFault('INVICTA_GENERAL_REPOSITORY_OWNER_MISMATCH')).toBe('customer');
+    expect(invictaFailureFault('INVICTA_PLATFORM_JOB_IDENTITY_INVALID')).toBe('customer');
+    expect(invictaFailureFault('INVICTA_BROWSER_TASK_CANCELLED')).toBe('customer');
+    expect(invictaFailureFault('INVICTA_BROWSER_APPROVAL_REQUIRED')).toBe('customer');
     // Genuinely ambiguous — named unknown, never guessed into a bucket.
-    expect(invictaFailureFault('INVICTA_BROWSER_JOB_EXECUTION_FAILED')).toBe('unknown');
-    expect(invictaFailureFault('INVICTA_GENERAL_JOB_NO_VALID_CHANGE')).toBe('unknown');
-    expect(invictaFailureFault('INVICTA_BROWSER_JOB_STEP_BUDGET_EXHAUSTED')).toBe('unknown');
-    expect(invictaFailureFault('INVICTA_GENERAL_JOB_UNLISTED_FUTURE_CODE')).toBe('unknown');
+    expect(invictaFailureFault('INVICTA_BROWSER_EXECUTION_FAILED')).toBe('unknown');
+    expect(invictaFailureFault('INVICTA_GENERAL_NO_VALID_CHANGE')).toBe('unknown');
+    expect(invictaFailureFault('INVICTA_BROWSER_STEP_BUDGET_EXHAUSTED')).toBe('unknown');
+    expect(invictaFailureFault('INVICTA_GENERAL_UNLISTED_FUTURE_CODE')).toBe('unknown');
     expect(invictaFailureFault(null)).toBe('unknown');
     expect(invictaFailureFault('')).toBe('unknown');
   });

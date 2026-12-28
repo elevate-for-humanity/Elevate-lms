@@ -21,9 +21,11 @@ concurrency:
   group: google-runtime-us-central1
   cancel-in-progress: false
   queue: max
+env:
+  RELEASE_PINNED_SHA: ${{ inputs.image_sha }}
 jobs:
   deploy:
-    if: vars.GOOGLE_RELEASE_HOLD == 'false' && github.ref == 'refs/heads/main' && github.workflow_ref == 'elevate-for-humanity/Elevate-lms/.github/workflows/release-approved-google-web.yml@refs/heads/main' && inputs.component == 'lms' && inputs.image_sha == github.sha
+    if: vars.GOOGLE_RELEASE_HOLD == 'false' && github.ref == 'refs/heads/main' && github.workflow_ref == 'elevate-for-humanity/Elevate-lms/.github/workflows/release-approved-google-web.yml@refs/heads/main' && inputs.component == 'lms'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -33,6 +35,7 @@ jobs:
         component: ${{ fromJSON(inputs.component == 'all' && '["marketing","admin","lms"]' || format('["{0}"]', inputs.component)) }}
     steps:
       - uses: actions/checkout@v4
+        with: { ref: '${{ inputs.image_sha }}', persist-credentials: false }
       - uses: google-github-actions/auth@v3
         with:
           project_id: elegant-racer-299721

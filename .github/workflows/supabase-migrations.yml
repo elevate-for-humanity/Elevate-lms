@@ -78,7 +78,7 @@ jobs:
             const repository = 'elevate-for-humanity/Elevate-lms';
             if (env.GITHUB_REPOSITORY !== repository || env.GITHUB_REF !== 'refs/heads/main' ||
                 !['workflow_dispatch', 'workflow_call'].includes(env.GITHUB_EVENT_NAME) ||
-                !/^[a-f0-9]{40}$/.test(sha || '') || sha !== env.GITHUB_SHA || !env.GH_TOKEN) {
+                !/^[a-f0-9]{40}$/.test(sha || '') || !env.GH_TOKEN) {
               throw Error('MIGRATION_TRUSTED_MAIN_SOURCE_REQUIRED');
             }
             const response = await fetch('https://api.github.com/repos/' + repository + '/git/ref/heads/main', {

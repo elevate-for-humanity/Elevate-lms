@@ -1,5 +1,5 @@
 name: Deploy Admin
-run-name: "Execute Admin release · ${{ github.sha }}"
+run-name: "Execute Admin release · ${{ inputs.requested_sha }}"
 
 on:
   # The reviewed web release controller dispatches after schema
@@ -21,6 +21,8 @@ permissions:
   id-token: write
 
 
+env:
+  RELEASE_PINNED_SHA: ${{ inputs.requested_sha }}
 jobs:
   ownership:
     if: vars.GOOGLE_RELEASE_HOLD == 'false' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
@@ -31,7 +33,7 @@ jobs:
       actions: read
     steps:
       - uses: actions/checkout@v4
-        with: { persist-credentials: false }
+        with: { ref: '${{ inputs.requested_sha }}', persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
       - name: Enforce the original exact-source deployment request
@@ -54,6 +56,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.requested_sha }}
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -64,13 +67,13 @@ jobs:
           REQUESTED_SHA: ${{ inputs.requested_sha }}
         run: |
           set -euo pipefail
-          if test -n "$REQUESTED_SHA" && test "$REQUESTED_SHA" != "$GITHUB_SHA"; then
+          if test -n "$REQUESTED_SHA" && test "$(git rev-parse HEAD)" != "$REQUESTED_SHA"; then
             echo "::error::Requested Admin release differs from the checked-out commit."
             exit 1
           fi
           node --input-type=module -e '
             import { waitForReviewedSchemaRelease } from "./scripts/gcp/require-reviewed-schema-release.mjs";
-            const sha = process.env.REQUESTED_SHA || process.env.GITHUB_SHA;
+            const sha = process.env.REQUESTED_SHA || process.env.RELEASE_PINNED_SHA;
             const schema = await waitForReviewedSchemaRelease(
               { sha, token: process.env.GH_TOKEN }, { attempts: 60, intervalMs: 15000 }
             );
@@ -97,6 +100,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.requested_sha }}
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -122,12 +126,12 @@ jobs:
             echo "::error::Invalid requested_sha"
             exit 1
           fi
-          if test -n "$REQUESTED_SHA" && test "$REQUESTED_SHA" != "$GITHUB_SHA"; then
+          if test -n "$REQUESTED_SHA" && test "$(git rev-parse HEAD)" != "$REQUESTED_SHA"; then
             echo "::error::Requested Admin release differs from the checked-out commit."
             exit 1
           fi
           git fetch --depth=50 origin main
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          git merge-base --is-ancestor "$RELEASE_PINNED_SHA" origin/main
           # Later unrelated commits do not invalidate the latest Admin request.
           # A newer Admin request does; retire it before any expensive build.
           node scripts/gcp/prune-web-release-requests.mjs --assert-latest
@@ -148,8 +152,8 @@ jobs:
           node --test scripts/test-independent-studio-diagnostics.mjs
           node scripts/verify-admin-instrumentation-boundary.mjs
           node scripts/verify-portal-production-contracts.mjs
-          docker build -f Dockerfile.admin -t "elevate-admin:$GITHUB_SHA" \
-            --build-arg "GIT_SHA=$GITHUB_SHA" \
+          docker build -f Dockerfile.admin -t "elevate-admin:$RELEASE_PINNED_SHA" \
+            --build-arg "GIT_SHA=$RELEASE_PINNED_SHA" \
             --build-arg "BUILD_TIMESTAMP=$(date -u +%FT%TZ)" \
             --build-arg NEXT_PUBLIC_SUPABASE_URL \
             --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY .
@@ -173,9 +177,9 @@ jobs:
           set -euo pipefail
           IMAGE='us-central1-docker.pkg.dev/elegant-racer-299721/elevate/admin'
           gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
-          docker tag "elevate-admin:$GITHUB_SHA" "$IMAGE:$GITHUB_SHA"
-          docker push "$IMAGE:$GITHUB_SHA"
-          DIGEST="$(gcloud artifacts docker images describe "$IMAGE:$GITHUB_SHA" --project=elegant-racer-299721 --format='value(image_summary.digest)')"
+          docker tag "elevate-admin:$RELEASE_PINNED_SHA" "$IMAGE:$RELEASE_PINNED_SHA"
+          docker push "$IMAGE:$RELEASE_PINNED_SHA"
+          DIGEST="$(gcloud artifacts docker images describe "$IMAGE:$RELEASE_PINNED_SHA" --project=elegant-racer-299721 --format='value(image_summary.digest)')"
           [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
 
@@ -197,6 +201,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.requested_sha }}
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -230,7 +235,7 @@ jobs:
           esac
           IMAGE='us-central1-docker.pkg.dev/elegant-racer-299721/elevate/admin'
           [[ "$IMAGE_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
-          DIGEST="$(gcloud artifacts docker images describe "$IMAGE:$GITHUB_SHA" --project=elegant-racer-299721 --format='value(image_summary.digest)')"
+          DIGEST="$(gcloud artifacts docker images describe "$IMAGE:$RELEASE_PINNED_SHA" --project=elegant-racer-299721 --format='value(image_summary.digest)')"
           test "$DIGEST" = "$IMAGE_DIGEST"
           CANDIDATE_SERVICE=elevate-admin-migration node scripts/gcp/cleanup-unused-candidate-tags.mjs
           CANDIDATE_SERVICE=elevate-admin-migration node scripts/gcp/preflight-web-rollout.mjs
@@ -291,7 +296,7 @@ jobs:
       - name: Dispatch read-only runtime verification using the scoped Actions identity
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/verify-paris-production-authorization.yml/dispatches" -f ref=main -f "inputs[expected_sha]=$GITHUB_SHA" -f 'inputs[credential_source]=runtime-token'
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/verify-paris-production-authorization.yml/dispatches" -f ref=main -f "inputs[expected_sha]=$RELEASE_PINNED_SHA" -f 'inputs[credential_source]=runtime-token'
 
   acceptance:
     needs: deploy-admin
@@ -302,7 +307,7 @@ jobs:
       actions: read
     with:
       component: admin
-      deployed_sha: ${{ github.sha }}
+      deployed_sha: ${{ inputs.requested_sha }}
       deployment_run_id: ${{ format('{0}', github.run_id) }}
     secrets: inherit
 
@@ -315,7 +320,7 @@ jobs:
       actions: write
       id-token: write
     with:
-      deployed_sha: ${{ github.sha }}
+      deployed_sha: ${{ inputs.requested_sha }}
       deployment_run_id: ${{ format('{0}', github.run_id) }}
     secrets: inherit
 
@@ -327,7 +332,7 @@ jobs:
       contents: read
       actions: read
     with:
-      deployed_sha: ${{ github.sha }}
+      deployed_sha: ${{ inputs.requested_sha }}
       deployment_run_id: ${{ format('{0}', github.run_id) }}
       employer_only: true
       component: admin
@@ -352,7 +357,7 @@ jobs:
           incomplete = {name: job['result'] for name, job in jobs.items() if job['result'] != 'success'}
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
               summary.write('## Admin release execution\n')
-              summary.write('Commit: ' + os.environ['GITHUB_SHA'] + '\n\n')
+              summary.write('Commit: ' + os.environ['RELEASE_PINNED_SHA'] + '\n\n')
               for name, job in jobs.items():
                   summary.write('- ' + name + ': ' + job['result'] + '\n')
               summary.write('\nNative acceptance jobs execute inside this original release run.\n')

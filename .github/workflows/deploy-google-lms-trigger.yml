@@ -1,5 +1,5 @@
 name: Deploy LMS automatically on Google
-run-name: "${{ github.event_name == 'push' && 'Request' || 'Execute' }} LMS release · ${{ github.sha }}"
+run-name: "${{ github.event_name == 'push' && 'Request' || 'Execute' }} LMS release · ${{ inputs.requested_sha }}"
 on:
   # Automatic web releases are owned by the approved CI-completion path.
   workflow_call:
@@ -17,6 +17,8 @@ permissions:
   contents: read
   actions: write
   id-token: write
+env:
+  RELEASE_PINNED_SHA: ${{ inputs.requested_sha }}
 jobs:
   ownership:
     if: vars.GOOGLE_RELEASE_HOLD == 'false' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
@@ -27,7 +29,7 @@ jobs:
       actions: read
     steps:
       - uses: actions/checkout@v4
-        with: { persist-credentials: false }
+        with: { ref: '${{ inputs.requested_sha }}', persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
       - name: Enforce the original exact-source deployment request
@@ -52,7 +54,7 @@ jobs:
       ready: ${{ steps.release.outputs.ready }}
     steps:
       - uses: actions/checkout@v4
-        with: { persist-credentials: false }
+        with: { ref: '${{ inputs.requested_sha }}', persist-credentials: false }
       - name: Resolve current main or hand off superseded release
         id: release
         env:
@@ -69,7 +71,7 @@ jobs:
     timeout-minutes: 66
     steps:
       - uses: actions/checkout@v4
-        with: { persist-credentials: false }
+        with: { ref: '${{ inputs.requested_sha }}', persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
       - name: Regression-test exact-main CI release denial
@@ -77,6 +79,7 @@ jobs:
       - name: Require green exact-main push CI before build and traffic activation
         env:
           GH_TOKEN: ${{ github.token }}
+          REQUESTED_SHA: ${{ inputs.requested_sha }}
         run: node scripts/gcp/require-exact-lms-ci.mjs
   build:
     needs: [validate, ci-required]
@@ -84,6 +87,7 @@ jobs:
     uses: ./.github/workflows/build-google-migration-images.yml
     with:
       component: lms
+      requested_sha: ${{ inputs.requested_sha }}
     secrets: inherit
   deploy:
     if: vars.GOOGLE_RELEASE_HOLD != 'true'
@@ -91,7 +95,7 @@ jobs:
     uses: ./.github/workflows/deploy-google-repaired.yml
     with:
       component: lms
-      image_sha: ${{ github.sha }}
+      image_sha: ${{ inputs.requested_sha }}
       candidate_size: lms-2cpu-4gi
     secrets: inherit
   acceptance:
@@ -103,7 +107,7 @@ jobs:
       actions: read
     with:
       component: lms
-      deployed_sha: ${{ github.sha }}
+      deployed_sha: ${{ inputs.requested_sha }}
       deployment_run_id: ${{ format('{0}', github.run_id) }}
     secrets: inherit
 
@@ -116,7 +120,7 @@ jobs:
       actions: read
     with:
       component: lms
-      deployed_sha: ${{ github.sha }}
+      deployed_sha: ${{ inputs.requested_sha }}
       deployment_run_id: ${{ format('{0}', github.run_id) }}
     secrets: inherit
 
@@ -127,7 +131,7 @@ jobs:
       matrix:
         project: [desktop-chrome, android-chrome, iphone-webkit]
     needs: deploy
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.requested_sha == github.sha
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     environment: production
     timeout-minutes: 30
@@ -151,7 +155,7 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
     steps:
       - uses: actions/checkout@v4
-        with: { ref: '${{ github.sha }}', persist-credentials: false }
+        with: { ref: '${{ inputs.requested_sha }}', persist-credentials: false }
       - uses: pnpm/action-setup@v6
         with: { version: 10.28.2 }
       - uses: actions/setup-node@v6
@@ -206,7 +210,7 @@ jobs:
           incomplete = {name: job['result'] for name, job in jobs.items() if job['result'] != 'success'}
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
               summary.write('## LMS release execution\n')
-              summary.write('Commit: ' + os.environ['GITHUB_SHA'] + '\n\n')
+              summary.write('Commit: ' + os.environ['RELEASE_PINNED_SHA'] + '\n\n')
               for name, job in jobs.items():
                   summary.write('- ' + name + ': ' + job['result'] + '\n')
               summary.write('\nNative acceptance jobs execute inside this original release run.\n')

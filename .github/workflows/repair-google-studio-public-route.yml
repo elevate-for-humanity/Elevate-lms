@@ -9,9 +9,11 @@ permissions:
   contents: read
   actions: read
   id-token: write
+env:
+  RELEASE_PINNED_SHA: ${{ inputs.requested_sha }}
 jobs:
   repair:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.GOOGLE_RELEASE_HOLD == 'false' && inputs.requested_sha == github.sha
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.GOOGLE_RELEASE_HOLD == 'false'
     runs-on: ubuntu-24.04
     environment: production
     timeout-minutes: 20
@@ -26,7 +28,7 @@ jobs:
       STUDIO_CANDIDATE_ONLY: 'false'
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0, persist-credentials: false }
+        with: { ref: '${{ inputs.requested_sha }}', fetch-depth: 0, persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
       - name: Verify Studio planning and public route preservation contracts

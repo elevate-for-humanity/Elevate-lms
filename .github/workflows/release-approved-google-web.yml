@@ -1,5 +1,7 @@
 name: Release approved Google web repairs
-# Deploy on an explicitly cleared release hold. Exact-commit CI no longer gates shipment (owner order, Dec 23, 2026).
+# Deploy on an explicitly cleared release hold. A release pins the newest
+# commit on main with a completed, fully green Required CI, even when main
+# has since advanced past it (owner ruling, Dec 27, 2026).
 # Service workflows independently retain their hold, capacity and health gates.
 on:
   workflow_run:
@@ -51,16 +53,17 @@ jobs:
       actions: read
     outputs:
       owner: ${{ steps.claim.outputs.owner }}
+      head_sha: ${{ steps.gate.outputs.head_sha }}
       paris_proof_required: ${{ steps.paris-scope.outputs.required || (steps.paris-scope.outcome == 'failure' && 'unknown') }}
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-        with: { persist-credentials: false }
+        with: { ref: '${{ inputs.requested_sha }}', persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
-      - name: Require cleared release hold and exact-main revision before schema writes
+      - name: Require cleared release hold and pinned main-ancestor revision before schema writes
         id: gate
         env:
           GH_TOKEN: ${{ github.token }}
@@ -68,28 +71,37 @@ jobs:
           REQUESTED_SHA: ${{ inputs.requested_sha }}
         run: |
           set -euo pipefail
-          if ! [[ "$REQUESTED_SHA" =~ ^[a-f0-9]{40}$ && "$REQUESTED_SHA" == "$GITHUB_SHA" ]]; then
-            echo "::error::RELEASE_REVISION_MISMATCH: main differs from the requested revision. Admission stopped before any lock claim."
+          if ! [[ "$REQUESTED_SHA" =~ ^[a-f0-9]{40}$ ]]; then
+            echo "::error::RELEASE_REVISION_MISMATCH: the requested revision is not a commit SHA. Admission stopped before any lock claim."
             exit 1
           fi
           test "$GOOGLE_RELEASE_HOLD" = 'false'
-          # Release window (owner ruling, Dec 27, 2026): a dispatched
-          # controller run deploys its PINNED revision to completion.
-          # Commits landing on main during the window do NOT supersede
-          # this run — they queue behind it and the next release takes
-          # the new tip. The former coalesce branch
-          # (RELEASE_COALESCED_SUPERSEDED) let a run report success
-          # while deploying nothing whenever main advanced during
-          # admission, which — under continuous commit activity —
-          # abandoned every release. The pinned revision is an ancestor
-          # of main by construction (it was main's tip at dispatch and
-          # main only moves forward), so deploying it is always
-          # deploying main's own history. Integrity is unchanged: the
-          # requested revision must still equal this run's own
-          # GITHUB_SHA (above), the release hold must be cleared, the
-          # claim and the production release lock below still gate the
-          # rollout, and every child still verifies the exact pinned
-          # source. What changed is only WHEN commits join a release.
+          # Admission (owner ruling, Dec 27, 2026): a release pins the
+          # NEWEST commit on main with a completed, fully green Required
+          # CI — which may sit BEHIND the live tip, because PARIS lands
+          # repair bursts every few minutes and the former exact-tip
+          # equality (REQUESTED_SHA == GITHUB_SHA) re-pinned and starved
+          # every release. The pin must be main's own history: the
+          # compare below proves the requested commit is an ancestor of
+          # (or equal to) main, and the checkout above is pinned to it,
+          # so the measured HEAD must equal the request. Release window
+          # (same ruling): commits landing during the window do NOT
+          # supersede this run — they queue behind it and the next
+          # release takes the newest green commit then. Integrity is
+          # unchanged: the release hold must be cleared, the claim and
+          # the production release lock below still gate the rollout,
+          # and every child still verifies the exact pinned source.
+          state="$(gh api "repos/$GITHUB_REPOSITORY/compare/$REQUESTED_SHA...main" --jq .status)"
+          if [[ "$state" != 'ahead' && "$state" != 'identical' ]]; then
+            echo "::error::RELEASE_REVISION_MISMATCH: the requested revision is not an ancestor of main (compare: $state). Admission stopped before any lock claim."
+            exit 1
+          fi
+          head_sha="$(git rev-parse HEAD)"
+          if [[ "$head_sha" != "$REQUESTED_SHA" ]]; then
+            echo "::error::RELEASE_REVISION_MISMATCH: the pinned checkout ($head_sha) differs from the requested revision. Admission stopped before any lock claim."
+            exit 1
+          fi
+          echo "head_sha=$head_sha" >> "$GITHUB_OUTPUT"
           echo "superseded=false" >> "$GITHUB_OUTPUT"
       - name: Claim exactly one release controller run for this commit
         id: claim
@@ -98,6 +110,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
           REQUESTED_SHA: ${{ inputs.requested_sha }}
+          RELEASE_PINNED_SHA: ${{ steps.gate.outputs.head_sha }}
         run: node scripts/gcp/claim-approved-release.mjs
       - name: Require this run owns the release claim
         if: steps.claim.outputs.owner != 'true'
@@ -118,6 +131,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REQUESTED_SHA: ${{ inputs.requested_sha }}
+          RELEASE_PINNED_SHA: ${{ steps.gate.outputs.head_sha }}
         # Environment-scoped durable lock (scripts/gcp/release-coordination.mjs):
         # one active production release across ALL candidates. A second owner
         # is refused here with RELEASE_LOCK_HELD:<runId>:<sha> instead of
@@ -151,7 +165,7 @@ jobs:
       scope: reviewed-2912
       apply: true
       confirm: APPLY_PRODUCTION
-      expected_sha: ${{ github.sha }}
+      expected_sha: ${{ inputs.requested_sha }}
     secrets: inherit
   release:
     needs: [schema]
@@ -170,7 +184,7 @@ jobs:
       course_approved_sha: ${{ steps.course_plan.outputs.approved_sha }}
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0, persist-credentials: false }
+        with: { ref: '${{ inputs.requested_sha }}', fetch-depth: 0, persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
       - run: node --test scripts/gcp/release-approved-web.test.mjs scripts/gcp/require-marketing-reader.test.mjs
@@ -190,6 +204,7 @@ jobs:
           GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
           STUDIO_CANDIDATE_ONLY: 'false'
           REQUESTED_SHA: ${{ inputs.requested_sha }}
+          RELEASE_PINNED_SHA: ${{ inputs.requested_sha }}
         run: node scripts/gcp/plan-approved-studio-release.mjs
       - name: Decide whether worker sources differ from the live immutable workforce image
         id: course_plan
@@ -197,6 +212,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
           REQUESTED_SHA: ${{ inputs.requested_sha }}
+          RELEASE_PINNED_SHA: ${{ inputs.requested_sha }}
         run: |
           node scripts/gcp/plan-approved-course-release.mjs
 
@@ -204,7 +220,7 @@ jobs:
     # GitHub schedules this exact-source child inside this controller run.
     # No REST dispatch, mutable-ref lookup, or lost response to replay.
     needs: [schema, release]
-    if: github.event_name == 'workflow_dispatch' && needs.release.outputs.course_required == 'true' && needs.release.outputs.course_approved_sha == github.sha
+    if: github.event_name == 'workflow_dispatch' && needs.release.outputs.course_required == 'true' && needs.release.outputs.course_approved_sha == inputs.requested_sha
     uses: ./.github/workflows/deploy-google-course-worker.yml
     permissions:
       contents: read
@@ -216,7 +232,7 @@ jobs:
 
   course-source-compatible:
     needs: [schema, release]
-    if: github.event_name == 'workflow_dispatch' && needs.release.outputs.course_required == 'false' && needs.release.outputs.course_approved_sha == github.sha
+    if: github.event_name == 'workflow_dispatch' && needs.release.outputs.course_required == 'false' && needs.release.outputs.course_approved_sha == inputs.requested_sha
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions:
@@ -227,7 +243,7 @@ jobs:
 
   studio-browser:
     needs: [schema, release]
-    if: github.event_name == 'workflow_dispatch' && needs.release.outputs.studio_required == 'true' && needs.release.outputs.studio_approved_sha == github.sha
+    if: github.event_name == 'workflow_dispatch' && needs.release.outputs.studio_required == 'true' && needs.release.outputs.studio_approved_sha == inputs.requested_sha
     uses: ./.github/workflows/repair-google-studio-browser.yml
     permissions:
       contents: read
@@ -242,7 +258,7 @@ jobs:
     # A public edge fault must not replace a healthy browser with live work.
     # Runtime changes verify their edge inside the mutually exclusive child.
     needs: [schema, release]
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.GOOGLE_RELEASE_HOLD == 'false' && needs.release.outputs.studio_required == 'false' && needs.release.outputs.studio_approved_sha == github.sha
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.GOOGLE_RELEASE_HOLD == 'false' && needs.release.outputs.studio_required == 'false' && needs.release.outputs.studio_approved_sha == inputs.requested_sha
     uses: ./.github/workflows/repair-google-studio-public-route.yml
     permissions:
       contents: read
@@ -264,7 +280,7 @@ jobs:
       actions: write
       id-token: write
     with:
-      requested_sha: ${{ github.sha }}
+      requested_sha: ${{ inputs.requested_sha }}
       controller_run_id: ${{ format('{0}', github.run_id) }}
     secrets: inherit
 
@@ -278,7 +294,7 @@ jobs:
       id-token: write
       deployments: write
     with:
-      requested_sha: ${{ github.sha }}
+      requested_sha: ${{ inputs.requested_sha }}
       controller_run_id: ${{ format('{0}', github.run_id) }}
     secrets: inherit
 
@@ -291,7 +307,7 @@ jobs:
       actions: write
       id-token: write
     with:
-      requested_sha: ${{ github.sha }}
+      requested_sha: ${{ inputs.requested_sha }}
       controller_run_id: ${{ format('{0}', github.run_id) }}
     secrets: inherit
 
@@ -304,7 +320,7 @@ jobs:
       actions: write
       id-token: write
     with:
-      requested_sha: ${{ github.sha }}
+      requested_sha: ${{ inputs.requested_sha }}
       controller_run_id: ${{ format('{0}', github.run_id) }}
     secrets: inherit
 
@@ -318,7 +334,7 @@ jobs:
       actions: read
     with:
       component: marketing
-      deployed_sha: ${{ github.sha }}
+      deployed_sha: ${{ inputs.requested_sha }}
       deployment_run_id: ${{ format('{0}', github.run_id) }}
     secrets: inherit
 
@@ -346,6 +362,8 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v3
       - name: Preserve a verified compatible revision for each holder signing surface
         id: pin
+        env:
+          RELEASE_PINNED_SHA: ${{ inputs.requested_sha }}
         run: node scripts/gcp/pin-holder-mou-rollback.mjs
 
   holder-receipt-protections:
@@ -356,7 +374,7 @@ jobs:
       scope: reviewed-2912
       apply: true
       confirm: APPLY_PRODUCTION
-      expected_sha: ${{ github.sha }}
+      expected_sha: ${{ inputs.requested_sha }}
       holder_mou_phase: after-web
       holder_mou_lms_rollback_url: ${{ needs.holder-writer-rollback.outputs.lms }}
       holder_mou_marketing_rollback_url: ${{ needs.holder-writer-rollback.outputs.marketing }}
@@ -387,7 +405,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ACCEPTANCE_COMPONENT: marketing
-          ACCEPTANCE_SHA: ${{ github.sha }}
+          ACCEPTANCE_SHA: ${{ inputs.requested_sha }}
           ACCEPTANCE_RUN_ID: ${{ github.run_id }}
         run: node scripts/gcp/production-acceptance.mjs verify
       - name: Independently verify Marketing reader before other services
@@ -396,14 +414,14 @@ jobs:
         run: |
           node --input-type=module -e '
                         import { waitForMarketingReader } from "./scripts/gcp/require-marketing-reader.mjs";
-            // Immutable candidate: this release is pinned to GITHUB_SHA (==
-            // requested_sha, enforced at schema-admission). The reader check
+            // Immutable candidate: this release is pinned to ACCEPTANCE_SHA
+            // (== requested_sha, enforced at schema-admission). The reader check
             // verifies the LIVE revision serves exactly that pinned SHA.
             // It must NOT re-check current main: a merge landing during this
             // release supersedes the NEXT release, it does not invalidate
             // this already-deployed one (that recheck failed release
             // 47719536120-class runs after every deploy had succeeded).
-            await waitForMarketingReader({sha:process.env.GITHUB_SHA});
+            await waitForMarketingReader({sha:process.env.ACCEPTANCE_SHA});
           '
 
   paris-documents-acceptance:
@@ -417,7 +435,7 @@ jobs:
       paris_documents: true
       paris_scope_unavailable: ${{ needs.schema-admission.outputs.paris_proof_required == 'unknown' }}
       component: lms
-      deployed_sha: ${{ github.sha }}
+      deployed_sha: ${{ inputs.requested_sha }}
       deployment_run_id: ${{ format('{0}', github.run_id) }}
     secrets: inherit
 
@@ -437,7 +455,7 @@ jobs:
       id-token: write
     with:
       expected_component: all
-      expected_commit: ${{ github.sha }}
+      expected_commit: ${{ inputs.requested_sha }}
     secrets: inherit
 
   release-lock-release:
@@ -447,18 +465,19 @@ jobs:
     # the lock. Keep cleanup on matching revisions even after a failed claim
     # response, since the lock may already exist. The script checks ownership.
     needs: [schema-admission, schema, release, course, course-source-compatible, studio-browser, studio-public-route, admin, marketing, lms, store, marketing-acceptance, marketing-reader, holder-writer-rollback, holder-receipt-protections, independent-cutover]
-    if: ${{ always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.requested_sha == github.sha }}
+    if: ${{ always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
-        with: { persist-credentials: false }
+        with: { ref: '${{ inputs.requested_sha }}', persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
       - name: Release the production release lock if this run holds it
         env:
           GH_TOKEN: ${{ github.token }}
           REQUESTED_SHA: ${{ inputs.requested_sha }}
+          RELEASE_PINNED_SHA: ${{ inputs.requested_sha }}
         run: node scripts/gcp/release-coordination.mjs release-lock

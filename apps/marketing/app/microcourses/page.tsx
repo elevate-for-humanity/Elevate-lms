@@ -2,11 +2,13 @@ import type { Metadata } from 'next';
 import HeroPicture from '@/components/marketing/HeroPicture';
 import { createPublicClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
+import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import MicrocourseCart, { type CatalogMicrocourse } from './MicrocourseCart';
 
 export const metadata: Metadata = {
   title: 'Microcourses | Elevate for Humanity',
   description: 'Short, employer-recognized courses from approved third-party certifiers.',
+  alternates: { canonical: `${PLATFORM_DEFAULTS.siteUrl}/microcourses` },
 };
 
 export const revalidate = 300;

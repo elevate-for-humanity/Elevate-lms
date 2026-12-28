@@ -33,6 +33,32 @@ export const dynamic = 'force-dynamic';
 
 const MAX_MESSAGE_LENGTH = 4000;
 
+/**
+ * The submission receipt for a directed job, in the customer's words:
+ * the job's own goal, its plan, where it runs, and what it cost. The
+ * outcome message that follows when the job settles is recorded by
+ * the drain (lib/invicta/job-outcome.ts).
+ */
+function jobReceiptBody(result: Extract<DirectInvictaJobResult, { ok: true }>): string {
+  const steps = result.plan.steps.map((step) => step.title).join(' \u2192 ');
+  const where = result.target.repo
+    ? `It runs in your repository ${result.target.repo}.`
+    : result.kind === 'browser'
+      ? 'It runs in Invicta\u2019s isolated browser.'
+      : 'It runs in your Invicta workspace — no connection needed.';
+  const charge =
+    result.creditCost > 0
+      ? `${result.creditCost} credits charged${typeof result.creditBalance === 'number' ? ` — ${result.creditBalance} left` : ''}.`
+      : 'No credits charged.';
+  const state =
+    result.plan.status === 'done'
+      ? 'already finished'
+      : result.plan.status === 'failed'
+        ? 'already settled'
+        : 'is running';
+  return `Job accepted — \u201c${result.plan.goal}\u201d ${state}. Plan: ${steps}. ${where} ${charge} I\u2019ll post the result here when it finishes.`;
+}
+
 type AuthedUser = { id: string; email?: string };
 
 /**
@@ -422,9 +448,25 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // The receipt must describe the job that was actually admitted —
+  // until Dec 27, 2026 every successful submission was answered with
+  // the workspace-inspection sentence ("Workspace verification
+  // recorded; no code or model execution…") whatever the job was,
+  // which told customers a build had not run while it was in fact
+  // admitted (and, in the failed cases Elizabeth screenshotted, left
+  // the thread with no truthful word at all). The inspection sentence
+  // is now recorded only for the inspection itself; every other job
+  // gets its own plan, its own target, and its own charge, and the
+  // terminal outcome is posted back by the drain when the job settles
+  // (lib/invicta/job-outcome.ts).
+  const isInspectionReceipt = result.plan.steps.some(
+    (step) => step.runner === 'invicta-workspace-inspection',
+  );
   const receipt = await recordChatMessage(db, user.id, {
     role: 'studio',
-    body: 'Workspace verification recorded; no code or model execution and no credits charged.',
+    body: isInspectionReceipt
+      ? 'Workspace verification recorded; no code or model execution and no credits charged.'
+      : jobReceiptBody(result),
     runId: result.runId,
   });
 

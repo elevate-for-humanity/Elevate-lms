@@ -345,6 +345,8 @@ export function ProgramHolderOfficeTools({ mode }: { mode: 'meetings' | 'mail' }
                   {meeting.communication_room_id && meeting.status === 'scheduled' ? (
                     <Link
                       href={`/program-holder/meetings/${meeting.communication_room_id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-indigo-700 px-4 py-2 font-black text-white"
                     >
                       <Video className="h-4 w-4" /> Join room

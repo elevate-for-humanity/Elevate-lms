@@ -24,10 +24,12 @@ const STATE_CLASS: Record<LessonState, string> = {
  */
 export function StudentCourseReplica({
   studentName,
-  view,
+  view, enrollmentId, lessonPreview,
 }: {
   studentName: string;
   view: StudentCourseView;
+  enrollmentId?: string;
+  lessonPreview?: { title: string; html: string; mediaAvailable: boolean };
 }) {
   return (
     <div className="space-y-6">
@@ -35,7 +37,7 @@ export function StudentCourseReplica({
         role="note"
         className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm font-bold text-amber-900"
       >
-        Viewing {studentName}&rsquo;s course as they see it — read-only.
+        Viewing {studentName}&rsquo;s assigned course and recorded progress — read-only.
       </div>
 
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -92,6 +94,12 @@ export function StudentCourseReplica({
         </section>
       ) : null}
 
+      {lessonPreview && <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+        <h2 className="text-xl font-black">{lessonPreview.title}</h2>
+        {lessonPreview.html ? <div className="prose max-w-none mt-4" dangerouslySetInnerHTML={{ __html: lessonPreview.html }} /> : <p className="mt-3 text-sm">This lesson has no separately viewable published reading material, or is an assessment.</p>}
+        {lessonPreview.mediaAvailable && <p className="mt-3 text-sm">This lesson includes video. Playback and interactive work remain in the student's secured learning session.</p>}
+        <p className="mt-3 text-xs text-slate-600">This instructional preview cannot submit answers, change grades, or advance student progress.</p>
+      </section>}
       {view.courses.map((course) => (
         <section key={course.courseId} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
           <h2 className="text-lg font-black text-slate-950">
@@ -105,7 +113,7 @@ export function StudentCourseReplica({
                 <ul className="mt-1 divide-y divide-slate-100">
                   {module.lessons.map((lesson) => (
                     <li key={lesson.lessonId} className="flex items-center justify-between gap-3 py-1.5 text-sm">
-                      <span className="min-w-0 break-words">{lesson.title}</span>
+                      {enrollmentId ? <Link className="min-w-0 break-words font-semibold text-blue-800 underline" href={`/program-holder/students/${encodeURIComponent(enrollmentId)}/view?lesson=${encodeURIComponent(lesson.lessonId)}`}>{lesson.title}</Link> : <span className="min-w-0 break-words">{lesson.title}</span>}
                       <span
                         className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-black ${STATE_CLASS[lesson.state]}`}
                       >

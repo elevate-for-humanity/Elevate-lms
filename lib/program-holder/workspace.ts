@@ -20,7 +20,6 @@ import { requireProgramHolder } from '@/lib/auth/require-program-holder';
 import { calculateDistanceMiles, geocodeAddress, isGeocodingResult } from '@/lib/geo/geocode';
 import {
   buildEnrollmentLessonDetail,
-  candidateLearnerIds,
   type CourseModuleNode,
   type CourseStructure,
   type HolderEnrollmentLessonDetail,
@@ -111,6 +110,21 @@ export async function loadHolderStudentLessonDetails(
     if (!list.includes(link.course_id)) list.push(link.course_id);
     courseIdsByProgram.set(link.program_id, list);
   }
+  // Course progress must be calculated from the actual learner course enrollment,
+  // not every course linked to the program. Reject ambiguous identity pairs.
+  const learnerIds = [...new Set(enrolledRoster.map((row: any) => learnerProfileId(row)).filter((id): id is string => Boolean(id)))];
+  const enrolledCourses = learnerIds.length ? await loadTrainingRows((start, end) =>
+    db.from('course_enrollments').select('student_id,course_id,status').in('student_id', learnerIds)
+      .in('status', ['active', 'completed']).is('revoked_at', null).order('student_id').order('course_id').range(start, end)
+  ) : {data: [], error: null};
+  if (enrolledCourses.error) throw new Error('Assigned learner courses could not load.');
+  const enrolledCourseIdsByLearner = new Map<string, Set<string>>();
+  for (const row of enrolledCourses.data ?? []) {
+    if (!row.student_id || !row.course_id) continue;
+    const list = enrolledCourseIdsByLearner.get(row.student_id) ?? new Set<string>();
+    list.add(row.course_id);
+    enrolledCourseIdsByLearner.set(row.student_id, list);
+  }
   const courseIdsFor = (enrollment: any): string[] => {
     const ids: string[] = [];
     const add = (id: unknown) => {
@@ -118,7 +132,9 @@ export async function loadHolderStudentLessonDetails(
     };
     add(enrollment.course_id);
     for (const id of courseIdsByProgram.get(enrollment.program_id) ?? []) add(id);
-    return ids;
+    const learner = learnerProfileId(enrollment);
+    const assigned = learner ? enrolledCourseIdsByLearner.get(learner) : undefined;
+    return ids.filter(id => assigned?.has(id));
   };
   const allCourseIds = [...new Set(enrolledRoster.flatMap(courseIdsFor))];
 
@@ -171,15 +187,14 @@ export async function loadHolderStudentLessonDetails(
       });
     }
 
-    const candidateIds = [...new Set(enrolledRoster.flatMap((row: any) => candidateLearnerIds(row)))];
-    if (candidateIds.length) {
+    if (learnerIds.length) {
       const progress = await loadTrainingRows((start, end) =>
         db
           .from('lesson_progress')
           .select(
             'user_id,course_id,lesson_id,completed,completed_at,last_watched,time_spent_seconds,updated_at',
           )
-          .in('user_id', candidateIds)
+          .in('user_id', learnerIds)
           .in('course_id', allCourseIds)
           .order('user_id')
           .order('lesson_id')
@@ -212,7 +227,7 @@ export async function loadHolderStudentLessonDetails(
       today,
     });
     const detail = buildEnrollmentLessonDetail({
-      enrollment,
+      enrollment: { ...enrollment, user_id: learnerProfileId(enrollment), student_id: null },
       courses,
       progressRows,
       weekWindow: pace.currentWeekWindow,

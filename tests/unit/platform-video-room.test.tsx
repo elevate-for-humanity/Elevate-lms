@@ -57,3 +57,17 @@ it('reports provider connection errors instead of leaving a frozen room', async 
   expect(screen.getByRole('alert').textContent).toContain('Video service could not connect');
   expect(screen.getByRole('button', { name: 'Retry meeting connection' })).toBeTruthy();
 });
+
+it('opens ordinary portal navigation in a separate tab while the meeting stays mounted', async () => {
+  const open = vi.spyOn(window, 'open').mockReturnValue(null);
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ token: 'token', serverUrl: 'wss://video.example.test' }) }));
+  try {
+    render(<><a href="/program-holder/email">Portal email</a><PlatformVideoRoom tokenEndpoint="/api/meetings/assigned/token" emailHref="/program-holder/email" /></>);
+    fireEvent.click(screen.getByRole('button', { name: 'Join meeting' }));
+    await screen.findByText('Video controls');
+    fireEvent.click(screen.getByRole('link', { name: 'Portal email' }));
+    expect(open).toHaveBeenCalledWith(new URL('/program-holder/email', window.location.href).href, '_blank', 'noopener,noreferrer');
+    expect(screen.getByText('Video controls')).toBeTruthy();
+    expect(screen.getByRole('link', {name: 'Open email in a new tab'}).getAttribute('target')).toBe('_blank');
+  } finally { open.mockRestore(); }
+});

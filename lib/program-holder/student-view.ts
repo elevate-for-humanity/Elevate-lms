@@ -78,3 +78,14 @@ export function buildStudentCourseView(detail: HolderEnrollmentLessonDetail): St
     allComplete: detail.totalLessons > 0 && detail.completedLessons >= detail.totalLessons,
   };
 }
+
+/** Look up only the published lesson already in the holder-authorized course outline. */
+export function findRosterLesson(view: StudentCourseView, lessonId: string) {
+  for (const course of view.courses) {
+    for (const module of course.modules) {
+      const lesson = module.lessons.find(item => item.lessonId === lessonId);
+      if (lesson) return { courseId: course.courseId, courseTitle: course.title, lesson };
+    }
+  }
+  return null;
+}

@@ -867,7 +867,7 @@ function EnrollmentTable({
                   <p className="break-all text-xs text-slate-500">{row.email || ''}</p>
                 </div>
                 <span className="shrink-0 rounded-full bg-blue-100 px-2.5 py-1 text-xs font-black text-blue-800">
-                  {Number(row.progress_percent || 0)}%
+                  {lessonDetails?.[row.id] ? `${lessonDetails[row.id].progressPercent}% course` : 'Course progress unavailable'}
                 </span>
               </div>
               <dl className="mt-4 grid gap-2 text-sm">
@@ -935,6 +935,7 @@ function EnrollmentTable({
                 >
                   Record progress
                 </Link>
+                {lessonDetails?.[row.id] && <Link href={`/program-holder/students/${encodeURIComponent(row.id)}/view`} className="inline-flex min-h-10 items-center rounded-lg border px-3 py-2 text-xs font-black">View course &amp; progress</Link>}
                 {row.phone && (
                   <a
                     className="block break-words font-bold text-blue-900 underline"
@@ -1032,7 +1033,7 @@ function EnrollmentTable({
                     )}
                   </td>
                   <td className="px-3 py-4 font-bold">
-                    <p>{Number(row.progress_percent || 0)}%</p>
+                    <p>{lessonDetails?.[row.id] ? `${lessonDetails[row.id].progressPercent}% course` : 'Course progress unavailable'}</p>
                     {lessonDetails?.[row.id] && lessonDetails[row.id].totalLessons > 0 && (
                       <p className="mt-1 text-xs font-bold text-slate-600">
                         This week: {lessonDetails[row.id].completedThisWeek} of{' '}
@@ -1045,6 +1046,7 @@ function EnrollmentTable({
                     >
                       Record progress
                     </Link>
+                    {lessonDetails?.[row.id] && <Link href={`/program-holder/students/${encodeURIComponent(row.id)}/view`} className="inline-flex min-h-10 items-center rounded-lg border px-3 py-2 text-xs font-black">View course &amp; progress</Link>}
                   </td>
                   <td className="px-3 py-4 font-bold">
                     <p>{trainingHoursDisplay(row)}</p>

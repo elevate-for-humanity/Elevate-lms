@@ -10,6 +10,9 @@ export const metadata: Metadata = {
   title: 'Tax Preparation Pricing | Supersonic Fast Cash',
   description:
     'Free base federal preparation, additional form charges and professional tax preparation options.',
+  // Relative canonical, resolved against the tax-software layout's
+  // serving-host metadataBase (see app/tax-software/layout.tsx).
+  alternates: { canonical: '/tax-software/pricing' },
 };
 export default function Pricing() {
   return (

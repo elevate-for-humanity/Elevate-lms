@@ -1,4 +1,5 @@
 import { ULTIMATE_TEACHING_SEQUENCE } from './teaching-sequence';
+import { narrationWorksExample } from '../../video/instructional-quality-gate';
 
 // Teaching text is drawn from complete authored sections. Transport JSON,
 // authoring labels and HTML are never narration, and source text is not clipped.
@@ -32,6 +33,7 @@ type Question = { question: string; options: string[]; correct: number; explanat
 export function sourceTeaching(sources: Source[], title: string) {
   const teaching: string[] = [], terminology: string[] = [], examples: string[] = [];
   const procedure: string[] = [], safety: string[] = [], exercises: string[] = [], recap: string[] = [];
+  const exerciseSteps: string[] = [];
   const questions: Question[] = [];
   const flashcards: Array<{front: string; back: string}> = [];
   const practiceFeedback: string[] = [];
@@ -85,9 +87,11 @@ export function sourceTeaching(sources: Source[], title: string) {
       for (const exercise of experience.exercises ?? []) {
         const text = spokenText([exercise.title, ...(exercise.instructions ?? []), exercise.expectedArtifact].filter(Boolean).join('. '));
         if (text) exercises.push(text);
+        const instructions = spokenText((exercise.instructions ?? []).filter(Boolean).join('. '));
+        if (instructions) exerciseSteps.push(instructions);
         const expected = spokenText(exercise.expectedArtifact);
         if (expected) practiceFeedback.push(expected);
-        // Keep the expected artifact out of the learner task prompt. It is feedback, not a practice instruction.
+        // Preserve authored feedback separately from the learner task prompt.
         const prompt = spokenText([exercise.title, ...(exercise.instructions ?? [])].filter(Boolean).join('. '));
         if (prompt && expected) practiceTasks.push({ prompt, feedback: expected });
       }
@@ -194,35 +198,60 @@ export function sourceTeaching(sources: Source[], title: string) {
         : `What is the correct procedure for ${title}, step by step? `) + stageText[stage];
     }
   }
-  const worksExample = (text: string) =>
-    /(\d|\$|%|\bpercent\b)/i.test(text) &&
-    /for example|suppose|let's say|step (one|1|two|2)|first,|next,|then,|gives us|equals|total/i.test(text);
-  // The same instruction view also promotes the demonstration stage to the
-  // worked_example scene type, so the worked-example guarantee covers both
-  // stage texts: each one either already works an example in its narration
-  // or is reframed as a walk-through of the taught procedure's own steps.
+  // The worked-example guarantee uses the render gate's own definition
+  // (narrationWorksExample, shared — the two must never drift apart): an
+  // example works the taught procedure's own steps on a concrete case. A
+  // sourced example that already does that stands untouched, in the
+  // source's own form (including its IF … THEN conditional guidance). When
+  // neither stage text works an example, the stage is reframed as a
+  // walk-through of the taught procedure's own steps — the supposed-case
+  // voice for the instructor example, the step-by-step voice for the
+  // demonstration, so the two stages never repeat each other's narration.
+  // The walk-through draws on the lesson's own workable steps, in the
+  // source's order of authority: the taught procedure first; when the
+  // source carries no (or only a fragment of a) procedure, the teaching
+  // body's own sentences and the authored exercise instructions are the
+  // steps the source does carry. Generation refuses only when the pooled
+  // material cannot fill a sequenced walk-through at all.
+  const sentencesOf = (text: string) =>
+    text.split(/(?<=[.!?])\s+|\n+/).map((sentence) => sentence.trim()).filter(Boolean);
+  const pool: string[] = [];
+  const poolKeys = new Set<string>();
+  for (const sentence of [
+    ...sentencesOf(steps),
+    ...sentencesOf(body),
+    ...sentencesOf(clean(exerciseSteps)),
+  ]) {
+    const key = sentence.toLowerCase().replace(/\s+/g, ' ');
+    if (!poolKeys.has(key)) { poolKeys.add(key); pool.push(sentence); }
+  }
+  // Keep the authored case and demonstrate the whole procedure. A source
+  // with only one instruction can still be worked by checking an omission
+  // against that instruction, without adding a made-up value or trade rule.
+  const context = clean(examples) ? stageText.instructor_example : '';
+  const criterion = pool.find(sentence => /[a-z]/i.test(sentence));
+  const supposedCase = criterion ? [
+    context,
+    `For example, suppose a trainee marked ${title} complete. First, check the work against this requirement: “${criterion}”`,
+    'The trainee skipped that check. Next, ask the trainee to demonstrate the missing action and verify the result before signing off.',
+  ].filter(Boolean).join(' ') : '';
+  const actions = steps ? sentencesOf(stageText.demonstration) : pool.slice(0, 3);
+  if (actions.length === 1 && criterion)
+    actions.push('Check the result against that instruction and correct any mismatch.');
+  const stepByStep = actions.length && criterion
+    ? 'For example, work through the task step by step. ' +
+      actions.map((sentence, index) => `Step ${index + 1}: ${sentence}`).join(' ')
+    : '';
   for (const stage of ['instructor_example', 'demonstration']) {
-    if (worksExample(stageText[stage])) continue;
-    const walkthrough = (stage === 'demonstration' ? stageText[stage] : steps || body)
-      .split(/(?<=[.!?])\s+|\n+/)
-      .map((sentence) => sentence.trim())
-      .filter(Boolean)
-      .slice(0, 3);
-    const walked = walkthrough.length
-      ? `For example, suppose a workplace task requires ${title}. Work it with the taught procedure. ` +
-        walkthrough
-          .map((sentence, index) => `${['First', 'Next', 'Then'][index]}, ${sentence.charAt(0).toLowerCase()}${sentence.slice(1)}`)
-          .join(' ') +
-        ` Compare your total result with the authorized lesson.`
-      : '';
-    // The demonstration stage already narrates the procedure itself; it only
-    // lacks the example framing, so it gains one lead sentence and keeps its
-    // own sentences (copying the example's walk-through into it would repeat
-    // the narration the duplication gate rejects).
+    if (narrationWorksExample(stageText[stage])) continue;
+    // The demonstration stage already narrates the procedure itself; it may
+    // only lack the example framing, so it first gains one lead sentence and
+    // keeps its own sentences (copying the example's walk-through into it
+    // would repeat the narration the duplication gate rejects).
     const candidates = stage === 'demonstration'
-      ? [`For example, follow the taught procedure step by step. ${stageText[stage]}`, walked]
-      : [walked];
-    const framed = candidates.find((candidate) => candidate && worksExample(candidate));
+      ? [`For example, follow the taught procedure step by step. ${stageText[stage]}`, stepByStep]
+      : [supposedCase];
+    const framed = candidates.find((candidate) => candidate && narrationWorksExample(candidate));
     if (!framed)
       throw new Error('ULTIMATE_SOURCE_WORKED_EXAMPLE_REQUIRED');
     stageText[stage] = framed;

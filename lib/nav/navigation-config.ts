@@ -121,7 +121,7 @@ export const footerNavigation = {
       { label: 'Tutoring', href: '/tutoring' },
       { label: 'Writing Center', href: '/writing-center' },
       { label: 'WorkKeys / NCRC', href: '/workkeys' },
-      { label: 'Certification Testing', href: '/certification-testing' },
+      { label: 'Certification Testing', href: '/testing' },
       { label: 'Scholarships', href: '/scholarships' },
     ],
   },

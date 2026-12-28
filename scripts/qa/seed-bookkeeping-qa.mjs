@@ -290,7 +290,7 @@ async function main() {
   );
   if (!mapping) {
     await must(
-      db.from('program_courses').insert({ program_id: program.id, course_id: BOOKKEEPING_COURSE_ID, is_required: true, sort_order: 0 }),
+      db.from('program_courses').insert({ program_id: program.id, course_id: BOOKKEEPING_COURSE_ID, is_required: true, order_index: 0 }),
       'create program_courses mapping',
     );
     report.created.push('program_courses:bookkeeping');

@@ -54,10 +54,35 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // canonical (Search Console, Dec 24, 2026).
   const host = ((await headers()).get('host') ?? '').split(',')[0].trim();
   const canonical = `https://${host}/sites/${subdomain}${path === '/' ? '' : path}`;
+  // Favicon ownership (owner order, Dec 28, 2026): a tenant's tab icon is
+  // the tenant's OWN logo where it has one — never another brand's mark.
+  // joininvicta carries the Invicta icon set (the same set its webmanifest
+  // and the /apps/invicta pages declare); a tenant with a branding logo
+  // uses that logo; a tenant with neither inherits the platform root
+  // layout's Elevate logo icons, the builder's existing fallback pattern.
+  const branding = site.config.branding;
+  const icons =
+    subdomain === 'joininvicta'
+      ? {
+          icon: [
+            { url: '/icons/invicta/favicon-48.png', sizes: '48x48', type: 'image/png' },
+            { url: '/icons/invicta/favicon-32.png', sizes: '32x32', type: 'image/png' },
+            { url: '/icons/invicta/favicon.ico', sizes: '16x16 32x32 48x48' },
+            { url: '/icons/invicta/icon-192.png', sizes: '192x192', type: 'image/png' },
+          ],
+          apple: [{ url: '/icons/invicta/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+        }
+      : branding?.logoImage
+        ? {
+            icon: [{ url: branding.logoImage }],
+            apple: [{ url: branding.logoImage }],
+          }
+        : undefined;
   return {
     title,
     description,
     alternates: { canonical },
+    icons,
     keywords: page?.seo?.keywords?.length ? page.seo.keywords : config.seo?.keywords,
     // A page can declare itself out of the index (legal documents and
     // similar): reachable by link, never a search result.

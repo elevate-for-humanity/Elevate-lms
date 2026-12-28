@@ -40,9 +40,10 @@ import {
   replayStageUnits,
   type ReplayFeedData,
 } from '@/lib/invicta/replay';
-import { assessStagedPage, visibleBodyText } from '@/lib/invicta/rendered-content';
+import { assessStagedPage, unresolvedLocalReferences, visibleBodyText } from '@/lib/invicta/rendered-content';
 import { invictaFailureFault } from '@/lib/invicta/failure-fault';
 import {
+  prepareCustomerPlatformJob,
   publishCustomerPlatformJob,
   type PlatformCheckpoint,
   type PlatformJob,
@@ -474,7 +475,10 @@ describe('6. the blank-page gate', () => {
   }
 
   it('publish stages a page with real content', async () => {
-    const { deps, staged } = publishDeps({ 'index.html': INDEX_HTML, 'style.css': STYLE_CSS });
+    // The fixture page references script.js, so the delivery must
+    // contain it — a delivery missing a file its own page references
+    // is the phantom-asset defect (describe 7) and no longer stages.
+    const { deps, staged } = publishDeps({ 'index.html': INDEX_HTML, 'style.css': STYLE_CSS, 'script.js': SCRIPT_JS });
     const result = await publishCustomerPlatformJob(deps, 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', 'ffffffff-1111-2222-3333-444444444444');
     expect(result.status).toBe('platform_staged');
     expect(staged).toHaveLength(1);
@@ -487,5 +491,210 @@ describe('6. the blank-page gate', () => {
       publishCustomerPlatformJob(deps, 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', 'ffffffff-1111-2222-3333-444444444444'),
     ).rejects.toThrow('INVICTA_PLATFORM_BLANK_DELIVERY');
     expect(staged).toEqual([]);
+  });
+});
+
+describe('7. the design-output fix — design contract, phantom assets, planning liveness', () => {
+  const RUN = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+  const OWNER = 'ffffffff-1111-2222-3333-444444444444';
+  const RECEIPT = '99999999-8888-7777-6666-555555555555';
+  const DISPATCH = '12345678-1234-1234-1234-123456789012';
+
+  it('unresolvedLocalReferences: a referenced-but-undelivered image is a phantom', () => {
+    const files = [
+      { path: 'index.html', content: '<html><body><img src="hero.jpg" alt="Fresh bread"><link rel="stylesheet" href="style.css"></body></html>' },
+      { path: 'style.css', content: 'body { color: #333; }' },
+    ];
+    expect(unresolvedLocalReferences(files)).toEqual(['index.html -> hero.jpg']);
+  });
+
+  it('unresolvedLocalReferences: delivered files, anchors, schemes and goal-given URLs resolve', () => {
+    const files = [
+      {
+        path: 'index.html',
+        content:
+          '<html><head><link rel="stylesheet" href="./style.css"></head><body>' +
+          '<a href="#menu">Menu</a><a href="tel:(317)314-3757">Call</a>' +
+          '<a href="https://example.com/book">Book</a>' +
+          '<img src="data:image/svg+xml;base64,AAAA" alt="dot">' +
+          '<svg><rect width="10" height="10"/></svg></body></html>',
+      },
+      { path: 'style.css', content: 'body { background: #fff8ec; }' },
+    ];
+    expect(unresolvedLocalReferences(files)).toEqual([]);
+  });
+
+  it('unresolvedLocalReferences: CSS url() and subdirectory resolution are checked', () => {
+    const files = [
+      { path: 'index.html', content: '<html><body><link rel="stylesheet" href="css/main.css"></body></html>' },
+      { path: 'css/main.css', content: '.hero { background-image: url("../images/hero.jpg"); } .ok { background: url("paper.png"); }' },
+      { path: 'css/paper.png', content: 'not really a png — a delivered path is a delivered path' },
+    ];
+    expect(unresolvedLocalReferences(files)).toEqual(['css/main.css -> ../images/hero.jpg']);
+  });
+
+  function prepareDeps(modelFiles: Array<{ path: string; content: string }>, jobOverrides: Partial<PlatformJob> = {}) {
+    const job: PlatformJob = {
+      runId: RUN,
+      ownerId: OWNER,
+      scope: { workspace: 'invicta_platform', user_id: OWNER },
+      goal: 'Build a one-page website for my bakery. Use warm cream and deep burgundy with gold accents.',
+      modelId: 'elevate',
+      intensity: 'standard',
+      creditReceiptId: RECEIPT,
+      creditCost: 2,
+      state: 'reserved',
+      result: null,
+      ...jobOverrides,
+    };
+    let saved: PlatformCheckpoint | null = null;
+    let promptSeen = '';
+    const puts: string[] = [];
+    const deps = {
+      store: {
+        load: async () => job,
+        verifyCredit: async () => true,
+        beginInference: async () => DISPATCH,
+        savePlan: async (_job: PlatformJob, checkpoint: PlatformCheckpoint) => {
+          saved = JSON.parse(JSON.stringify(checkpoint)) as PlatformCheckpoint;
+          return true;
+        },
+        loadCheckpoint: async () => saved,
+        recordStaged: async () => true,
+        refund: async () => false,
+        fail: async () => true,
+      },
+      files: {
+        put: async (_o: string, _r: string, path: string) => { puts.push(path); },
+        get: async () => null,
+      },
+      adapter: async () => ({
+        provider: 'elevate' as const,
+        model: 'elevate-admin-runtime',
+        available: async () => true,
+        invoke: async (input: { prompt: string }) => {
+          promptSeen = input.prompt;
+          return {
+            provider: 'elevate' as const,
+            model: 'elevate-admin-runtime',
+            content: JSON.stringify({ files: modelFiles }),
+            usage: { promptTokens: 100, completionTokens: 200, totalTokens: 300 },
+          };
+        },
+      }),
+    };
+    return { deps: deps as never, puts, prompt: () => promptSeen, job };
+  }
+
+  const DESIGNED_FILES = [
+    {
+      path: 'index.html',
+      content:
+        '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">' +
+        '<title>Mabel\u2019s Hearth Bakery</title><link rel="stylesheet" href="style.css"></head><body>' +
+        '<header><h1>Mabel\u2019s Hearth Bakery</h1><p>Baked at dawn, gone by noon</p>' +
+        '<svg viewBox="0 0 100 40"><rect width="100" height="40" fill="#800020"/></svg></header>' +
+        '<section><h2>Our Menu</h2><p>Sourdough Loaf $9 — fresh every morning from our ovens.</p></section>' +
+        '<a href="tel:(317)314-3757">Call to Order</a></body></html>',
+    },
+    {
+      path: 'style.css',
+      content: ':root { --cream: #fff8ec; --burgundy: #800020; --gold: #c9a227; } body { background: var(--cream); color: var(--burgundy); }',
+    },
+  ];
+
+  it('prepare carries the design contract in the plan prompt', async () => {
+    const { deps, prompt } = prepareDeps(DESIGNED_FILES);
+    await prepareCustomerPlatformJob(deps, RUN, OWNER);
+    expect(prompt()).toContain('DESIGN CONTRACT');
+    expect(prompt()).toContain('never a bare bulleted list');
+    expect(prompt()).toContain('deep burgundy');
+  });
+
+  it('prepare accepts a designed page whose references all resolve', async () => {
+    const { deps, puts } = prepareDeps(DESIGNED_FILES);
+    const checkpoint = await prepareCustomerPlatformJob(deps, RUN, OWNER);
+    expect(checkpoint.files.map((f) => f.path)).toEqual(['index.html', 'style.css']);
+    expect(puts).toEqual(['index.html', 'style.css']);
+  });
+
+  it('prepare rejects a page that references an image it does not deliver', async () => {
+    const phantom = [
+      { path: 'index.html', content: '<html><body><h1>Bakery</h1><img src="hero.jpg" alt="Fresh bread and pastries on a wooden counter"></body></html>' },
+    ];
+    const { deps, puts } = prepareDeps(phantom);
+    await expect(prepareCustomerPlatformJob(deps, RUN, OWNER)).rejects.toThrow('INVICTA_PLATFORM_INVALID_MODEL_OUTPUT');
+    expect(puts).toEqual([]);
+  });
+
+  it('a planning job inside its liveness window is in flight, not wedged', async () => {
+    const { deps } = prepareDeps(DESIGNED_FILES, {
+      state: 'planning',
+      dispatchId: DISPATCH,
+      stateChangedAt: new Date().toISOString(),
+    });
+    await expect(prepareCustomerPlatformJob(deps, RUN, OWNER)).rejects.toThrow('INVICTA_PLATFORM_INFERENCE_IN_FLIGHT');
+  });
+
+  it('a planning job past its liveness window reconciles', async () => {
+    const { deps } = prepareDeps(DESIGNED_FILES, {
+      state: 'planning',
+      dispatchId: DISPATCH,
+      stateChangedAt: new Date(Date.now() - 3_600_000).toISOString(),
+    });
+    await expect(prepareCustomerPlatformJob(deps, RUN, OWNER)).rejects.toThrow('INVICTA_PLATFORM_INFERENCE_RECONCILIATION_REQUIRED');
+  });
+
+  it('publish refuses a page whose hero image was never built', async () => {
+    const contents: Record<string, string> = {
+      'index.html':
+        '<!doctype html><html><head><title>Mabel\u2019s Hearth Bakery</title><link rel="stylesheet" href="style.css"></head>' +
+        '<body><h1>Mabel\u2019s Hearth Bakery</h1><img src="hero.jpg" alt="Fresh bread and pastries">' +
+        '<p>Baked at dawn, gone by noon — sourdough, croissants and pies every morning.</p></body></html>',
+      'style.css': 'body { background: #f0e68c; color: #d2691e; }',
+    };
+    const job: PlatformJob = {
+      runId: RUN, ownerId: OWNER,
+      scope: { workspace: 'invicta_platform', user_id: OWNER },
+      goal: 'Build a one-page site for my bakery',
+      modelId: 'elevate', intensity: 'standard',
+      creditReceiptId: RECEIPT, creditCost: 2, state: 'planned', result: null,
+    };
+    const checkpoint: PlatformCheckpoint = {
+      runId: RUN, ownerId: OWNER, workspace: 'invicta_platform',
+      files: Object.entries(contents).map(([path, content]) => ({
+        path, action: 'create' as const,
+        contentDigest: digest(content), bytes: Buffer.byteLength(content),
+      })),
+      inference: {
+        dispatchId: DISPATCH, provider: 'elevate', model: 'elevate-admin-runtime',
+        promptTokens: 100, completionTokens: 200, totalTokens: 300,
+      },
+      creditReceiptId: RECEIPT,
+    };
+    const staged: unknown[] = [];
+    const deps = {
+      store: {
+        load: async () => job,
+        verifyCredit: async () => true,
+        beginInference: async () => null,
+        savePlan: async () => true,
+        loadCheckpoint: async () => checkpoint,
+        recordStaged: async (_job: PlatformJob, result: unknown) => { staged.push(result); return true; },
+        refund: async () => false,
+        fail: async () => true,
+      },
+      files: {
+        put: async () => {},
+        get: async (_o: string, _r: string, path: string) =>
+          path in contents ? Buffer.from(contents[path], 'utf8') : null,
+      },
+      adapter: async () => null,
+    };
+    await expect(
+      publishCustomerPlatformJob(deps as never, RUN, OWNER),
+    ).rejects.toThrow('INVICTA_PLATFORM_PHANTOM_ASSET_DELIVERY');
+    expect(staged).toEqual([]);
+    expect(invictaFailureFault('INVICTA_PLATFORM_PHANTOM_ASSET_DELIVERY')).toBe('invicta');
   });
 });

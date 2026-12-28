@@ -762,6 +762,16 @@ const recordCanAccessLessonFunctionMigrations = Object.freeze([
 const invictaPlatformBlankDeliveryFaultMigrations = Object.freeze([
   Object.freeze({version:'20261228200000',name:'invicta_platform_blank_delivery_fault',sha256:'4c72bcea444b31a9dbcdb9cd024efd2d8e9194ad48c1d15b22e92a60a257e434'}),
 ]);
+// - 20261228210000 (invicta_platform_phantom_asset_fault) recreates
+//   invicta_failure_fault with INVICTA_PLATFORM_PHANTOM_ASSET_DELIVERY
+//   added to the 'invicta' branch: the phantom-asset gate fails a
+//   platform job whose staged page references a file the delivery
+//   does not contain (the hero.jpg defect), and the failure is
+//   Invicta-fault so the credit settle refunds it. Landed with the
+//   Studio design-output fix (Dec 28, 2026).
+const invictaPlatformPhantomAssetFaultMigrations = Object.freeze([
+  Object.freeze({version:'20261228210000',name:'invicta_platform_phantom_asset_fault',sha256:'04fb9a18cef8599cb587e236cd3abdf507c2198a941811cd08b2a1e80f5662e8'}),
+]);
 
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
@@ -859,6 +869,7 @@ export const reviewedMigrations = Object.freeze([
   ...recordStoreTablesProductionDefinitionMigrations,
   ...recordCanAccessLessonFunctionMigrations,
   ...invictaPlatformBlankDeliveryFaultMigrations,
+  ...invictaPlatformPhantomAssetFaultMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

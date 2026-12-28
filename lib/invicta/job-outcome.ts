@@ -39,6 +39,8 @@ const REASON_WORDS: Record<string, string> = {
   PLAN_NOT_DURABLE: 'the plan could not be recorded',
   CHECKPOINT_MISMATCH: 'the job\u2019s checkpoint could not be verified',
   CREDIT_RECEIPT_UNVERIFIED: 'the credit receipt could not be verified',
+  BLANK_DELIVERY: 'the page it built came out blank',
+  PHANTOM_ASSET_DELIVERY: 'the page pointed at a picture or file that was never built',
 };
 
 function reasonWords(reason: string | null | undefined): string {
@@ -52,6 +54,9 @@ type LaneSettlement = {
   creditCost: number;
   reason: string | null;
   result: Record<string, unknown> | null;
+  /** The settle returned the charge (a pre-plan refund, or a
+   * post-plan failure the fault classifier laid on Invicta). */
+  refunded: boolean;
 };
 
 async function laneSettlement(
@@ -64,7 +69,7 @@ async function laneSettlement(
     : kind === 'platform_job' ? 'invicta_platform_jobs'
     : kind === 'browser_job' ? 'invicta_browser_jobs'
     : null;
-  if (!table) return { state: null, creditCost: 0, reason: null, result: null };
+  if (!table) return { state: null, creditCost: 0, reason: null, result: null, refunded: false };
   const { data } = await db
     .from(table)
     .select('state, credit_cost, result')
@@ -72,12 +77,13 @@ async function laneSettlement(
     .eq('owner_id', userId)
     .maybeSingle();
   const row = data as { state?: string; credit_cost?: number; result?: Record<string, unknown> | null } | null;
-  if (!row) return { state: null, creditCost: 0, reason: null, result: null };
+  if (!row) return { state: null, creditCost: 0, reason: null, result: null, refunded: false };
   return {
     state: row.state ?? null,
     creditCost: typeof row.credit_cost === 'number' ? row.credit_cost : 0,
     reason: typeof row.result?.reason === 'string' ? (row.result.reason as string) : null,
     result: row.result ?? null,
+    refunded: row.result?.refunded === true,
   };
 }
 
@@ -141,7 +147,13 @@ export async function recordInvictaJobOutcomeMessage(
       settlement.reason = typeof message === 'string' ? message : null;
     }
     const words = reasonWords(settlement.reason);
-    if (settlement.state === 'refunded') {
+    if (settlement.state === 'refunded' || settlement.refunded) {
+      // A refunded failure says so, whichever settle returned the
+      // charge — the pre-plan refund, or the post-plan settle that
+      // refunds an Invicta-fault failure in the same transaction.
+      // Before this, a fault-refunded failure read as a plain
+      // failure and the customer was never told the credits came
+      // back.
       body = settlement.creditCost > 0
         ? `\u201c${goal}\u201d couldn\u2019t run — ${words}. Your ${settlement.creditCost} credits were returned; nothing was charged for it.`
         : `\u201c${goal}\u201d couldn\u2019t run — ${words}. No credits were charged.`;

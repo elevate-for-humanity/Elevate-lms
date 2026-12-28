@@ -87,6 +87,101 @@ export function stylesheetHidesPage(cssContents: readonly string[]): boolean {
   return false;
 }
 
+/** One file of a staged delivery, as read back from the workspace. */
+export interface DeliverableFile {
+  path: string;
+  content: string;
+}
+
+function normalizeDeliveredPath(path: string): string {
+  const parts: string[] = [];
+  for (const segment of path.replace(/\\/g, '/').split('/')) {
+    if (!segment || segment === '.') continue;
+    if (segment === '..') { parts.pop(); continue; }
+    parts.push(segment);
+  }
+  return parts.join('/');
+}
+
+/**
+ * Classify one reference found in a delivered HTML/CSS file.
+ * Returns the workspace-relative path the reference points at, or
+ * null when the reference is not a local file reference at all:
+ * absolute URLs (http:, https:, protocol-relative), data:/tel:/
+ * mailto: and every other scheme, and pure in-page #anchors are
+ * the page's own business — only a reference to a file is the
+ * delivery's promise to keep.
+ */
+function localReferenceTarget(reference: string, fromPath: string): string | null {
+  let ref = reference.trim();
+  if (!ref || ref.startsWith('#') || ref.startsWith('//')) return null;
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(ref)) return null;
+  ref = ref.split(/[?#]/)[0];
+  if (!ref) return null;
+  try { ref = decodeURIComponent(ref); } catch { /* keep the raw form */ }
+  if (ref.startsWith('/')) return normalizeDeliveredPath(ref.slice(1));
+  const dir = fromPath.includes('/') ? fromPath.slice(0, fromPath.lastIndexOf('/')) : '';
+  return normalizeDeliveredPath(dir ? `${dir}/${ref}` : ref);
+}
+
+function referencesIn(file: DeliverableFile): string[] {
+  const refs: string[] = [];
+  const lower = file.path.toLowerCase();
+  if (/\.html?$/.test(lower)) {
+    for (const match of file.content.matchAll(/\b(?:src|href|poster)\s*=\s*"([^"]*)"|\b(?:src|href|poster)\s*=\s*'([^']*)'/gi)) {
+      refs.push(match[1] ?? match[2] ?? '');
+    }
+    for (const match of file.content.matchAll(/\bsrcset\s*=\s*"([^"]*)"|\bsrcset\s*=\s*'([^']*)'/gi)) {
+      for (const candidate of (match[1] ?? match[2] ?? '').split(',')) {
+        const token = candidate.trim().split(/\s+/)[0];
+        if (token) refs.push(token);
+      }
+    }
+  } else if (/\.(?:css|scss)$/.test(lower)) {
+    for (const match of file.content.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\)/gi)) {
+      refs.push((match[1] ?? match[2] ?? match[3] ?? '').trim());
+    }
+    for (const match of file.content.matchAll(/@import\s+(?:"([^"]*)"|'([^']*)')/gi)) {
+      refs.push(match[1] ?? match[2] ?? '');
+    }
+  }
+  return refs;
+}
+
+/**
+ * Phantom-asset gate (owner defect, Dec 28, 2026 — the bakery page
+ * staged referencing `hero.jpg`, an image the job never built, and
+ * the customer opened her finished page to a broken-image icon).
+ *
+ * Digest readback proves the delivered bytes are the bytes the
+ * model wrote, and the blank-page gate proves the page shows
+ * something; neither proves the page's own references resolve.
+ * Delivered files are text only, so a page can never ship a photo
+ * file beside itself: every local reference in the delivered HTML
+ * and CSS — an <img src>, a <link href>, a CSS url() — must name
+ * one of the delivered files, or the reference is a phantom and
+ * the delivery is lying about what it contains. References a
+ * script computes at runtime cannot be enumerated statically and
+ * are out of this gate's reach by design; the plan contract puts
+ * the page's references in its HTML and CSS.
+ *
+ * Returns one `from -> reference` string per unresolved local
+ * reference, sorted; an empty list means every reference resolves.
+ */
+export function unresolvedLocalReferences(files: readonly DeliverableFile[]): string[] {
+  const delivered = new Set(files.map((f) => normalizeDeliveredPath(f.path)));
+  const unresolved = new Set<string>();
+  for (const file of files) {
+    for (const ref of referencesIn(file)) {
+      const target = localReferenceTarget(ref, file.path);
+      if (target !== null && !delivered.has(target)) {
+        unresolved.add(`${file.path} -> ${ref}`);
+      }
+    }
+  }
+  return [...unresolved].sort();
+}
+
 /**
  * Assess the staged page (the job's preview/entry HTML plus every
  * stylesheet in the same delivery). `ok` only when the rendered page

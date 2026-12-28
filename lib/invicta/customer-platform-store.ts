@@ -55,6 +55,8 @@ export function createCustomerPlatformStore(db: SupabaseClient<any>): PlatformJo
         runId: j.run_id, ownerId: j.owner_id, scope: j.scope, goal: j.goal,
         modelId: j.model_id, intensity: j.intensity, creditReceiptId: j.credit_receipt_id,
         creditCost: j.credit_cost, state: j.state, result: (j.result as PlatformResult | null) ?? null,
+        dispatchId: (j.dispatch_id as string | null) ?? null,
+        stateChangedAt: (j.updated_at as string | null) ?? null,
       };
     },
     async verifyCredit(job) {
@@ -109,15 +111,37 @@ export async function runCustomerPlatformJob(db: SupabaseClient<any>, runId: str
     await prepareCustomerPlatformJob(dependencies, runId, ownerId);
     return await publishCustomerPlatformJob(dependencies, runId, ownerId);
   } catch (cause) {
+    const reason = cause instanceof Error && /^INVICTA_[A-Z0-9_]{1,70}$/.test(cause.message)
+      ? cause.message : 'INVICTA_PLATFORM_EXECUTION_FAILED';
+    // In flight is not a failure: another worker's dispatch is still
+    // inside its liveness window (the executor proved it from the
+    // ledger's own timestamps). Settle nothing, record nothing —
+    // the run is still running and a later pass owns its verdict.
+    if (reason === 'INVICTA_PLATFORM_INFERENCE_IN_FLIGHT') throw cause;
+    // Record the cause on the run's event ledger BEFORE settling
+    // (best-effort). The refund settle's own event carries only the
+    // generic "not built; credits returned" — on Dec 28, 2026 six
+    // refunded jobs left no recorded reason anywhere, and a failure
+    // nobody can diagnose cannot be fixed at the root.
+    await db.from('studio_run_events').insert({
+      run_id: runId,
+      event_type: 'invicta.job.failure_cause',
+      level: 'warning',
+      message: `Platform job failed: ${reason}`,
+      payload: { reason, lane: 'platform_job' },
+    }).then(() => undefined, () => undefined);
     // Settle the job truthfully before surfacing the failure. The SQL
     // refund permits only a provably pre-plan failure (no file write
     // can have been recorded in a plan); anything later is recorded
     // as a failure with its reason, so the run never sits non-terminal
     // and credits are never returned for work that may already exist.
-    const reason = cause instanceof Error && /^INVICTA_[A-Z0-9_]{1,70}$/.test(cause.message)
-      ? cause.message : 'INVICTA_PLATFORM_EXECUTION_FAILED';
+    // The refund dispatch is the one this worker began — or, when
+    // this pass is reconciling a provably orphaned 'planning' job,
+    // the dispatch the ledger itself recorded for the job.
+    const refundDispatch = ownedDispatchId
+      ?? (job.state === 'planning' ? job.dispatchId ?? null : null);
     try {
-      const refunded = await store.refund(job, ownedDispatchId).catch(() => false);
+      const refunded = await store.refund(job, refundDispatch).catch(() => false);
       if (!refunded) await store.fail(job, reason).catch(() => undefined);
     } catch { /* the original failure is the one that matters */ }
     throw cause;

@@ -28,7 +28,7 @@ type Generate = (system: string, input: unknown) => Promise<any>;
 
 export function validateGoogleAuthoringEvidence(blueprint: LessonBlueprint, sources: Source[]) {
   const { authoringEvidence: evidence, ...payload } = blueprint as any;
-  if (evidence?.version !== GOOGLE_LESSON_AUTHOR_VERSION || evidence.sourceHash !== contractHash(sources) ||
+  if (!evidence || evidence?.version !== GOOGLE_LESSON_AUTHOR_VERSION || evidence.sourceHash !== contractHash(sources) ||
       evidence.blueprintHash !== contractHash(payload) || evidence.review?.pass !== true ||
       evidence.review.blueprintHash !== evidence.blueprintHash || evidence.review.competencyId !== blueprint.competencyId ||
       !Array.isArray(evidence.review.findings) || evidence.review.findings.length)

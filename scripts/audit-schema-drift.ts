@@ -244,7 +244,13 @@ function parseMigrations(migrationsDir: string): TableSchema {
       schema.get(t)!.add(m[2].toLowerCase());
     }
 
-    const multiRe = /ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:public\.)?"?(\w+)"?\s*\n([\s\S]*?)(?=;\s*\n|ALTER\s+TABLE|CREATE\s+)/gi;
+    // Multi-action ALTER TABLE statements may begin their actions on the
+    // same line as the table name (e.g. `alter table t add column a jsonb,
+    // add column b timestamptz;` in 20261213112000_paris_execution_lease.sql).
+    // Requiring a newline after the table name hid every action after the
+    // first from the parsed schema (worker_lease_until was invisible), so
+    // allow any whitespace run between the table name and its actions.
+    const multiRe = /ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:public\.)?"?(\w+)"?\s+([\s\S]*?)(?=;\s*\n|ALTER\s+TABLE|CREATE\s+)/gi;
     while ((m = multiRe.exec(sql)) !== null) {
       const t = m[1].toLowerCase();
       const blockRe = /ADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?"?(\w+)"?\s+\w/gi;

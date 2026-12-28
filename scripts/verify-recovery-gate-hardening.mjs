@@ -148,7 +148,8 @@ requireText('scripts/gcp/verify-admin-revision.mjs', 'verifyAdminRevision(proces
 requireText('scripts/gcp/verify-admin-revision.mjs', "response.status === 200 && body.service === 'admin' && body.commit === commit && body.healthy === true && body.dependencies?.supabase?.ok === true", 'Admin verifier must require the exact commit, Admin identity and healthy Supabase.');
 requireText('scripts/gcp/verify-admin-revision.mjs', 'process.exitCode = 1', 'Admin verification failures must fail the release.');
 requireText('.github/workflows/deploy-google-marketing-trigger.yml', 'git merge-base --is-ancestor', 'Marketing SHA must belong to main.');
-requireText('.github/workflows/deploy-google-marketing-trigger.yml', 'sha===process.env.GITHUB_SHA', 'Marketing public exact commit verification is required.');
+requireText('.github/workflows/deploy-google-marketing-trigger.yml', 'sha===process.env.RELEASE_PINNED_SHA', 'Marketing public exact commit verification is required.');
+forbidText('.github/workflows/deploy-google-marketing-trigger.yml', 'sha===process.env.GITHUB_SHA', 'Marketing public verification must use the pinned release SHA, not the trigger run SHA.');
 for (const old of ['northflank-trigger-dispatch.yml','deploy-lms.yml','deploy-marketing.yml','recover-marketing.yml','elevate-production-deploy.yml']) {
   if (fs.existsSync('.github/workflows/' + old)) failures.push('Retired deployment workflow still present: ' + old);
 }

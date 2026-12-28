@@ -7,6 +7,9 @@ export const metadata: Metadata = {
   title: 'Hire a Tax Professional | Supersonic Fast Cash',
   description:
     'Get help with personal, self-employed, business and amended tax returns. Ask about free preparation eligibility.',
+  // Relative canonical, resolved against the tax-software layout's
+  // serving-host metadataBase (see app/tax-software/layout.tsx).
+  alternates: { canonical: '/tax-software/contact' },
 };
 export default function Contact() {
   return (

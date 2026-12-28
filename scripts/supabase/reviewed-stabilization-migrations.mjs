@@ -589,6 +589,20 @@ const invictaPlatformJobsMigrations = Object.freeze([
   Object.freeze({version:'20261228050000',name:'invicta_platform_jobs',sha256:'e235ee05d611c03eec565894b18260f10d84bca2b0f81660afe504da5310b4ac'}),
 ]);
 
+// Host-shop subscription eradication (Elizabeth's ruling, Dec 28, 2026:
+// host shops are free; the charging machine's table goes). Migration
+// 20261228070000 drops public.host_shop_subscriptions behind a zero-row
+// guard (the table never held a row; no foreign keys, views, functions
+// or triggers reference it). Applied to production Dec 28, 2026 via the
+// Management API with its schema_migrations ledger row inserted in the
+// same pass (drop verified by read-back: to_regclass returns null);
+// enrolling it here makes the reviewed set complete. It follows
+// paris_repair_events in the flat list (the ordering contract requires
+// version order).
+const hostShopSubscriptionEradicationMigrations = Object.freeze([
+  Object.freeze({version:'20261228070000',name:'host_shop_subscriptions_eradication',sha256:'1d7d56e21c8d962ff811528b2c31c36b10dc3553a2562e4d23d2d4a51eb665c0'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -670,6 +684,7 @@ export const reviewedMigrations = Object.freeze([
   ...crewWakeDrainTimeoutMigrations,
   ...invictaPlatformJobsMigrations,
   ...parisRepairEventsMigrations,
+  ...hostShopSubscriptionEradicationMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

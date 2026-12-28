@@ -11,6 +11,16 @@
  * delegation router (./delegation-router.ts) refuses any assignment
  * that contradicts it.
  *
+ * REPAIR-LAYER ENFORCEMENT (Dec 27, 2026): for coordinated code
+ * repairs, the same four agents operate under the one role model in
+ * lib/ai/runtime/repair-governance.ts (REPAIR_ROLE_MODEL), which the
+ * repair layer actually enforces: PARIS coordinates/patches and is
+ * the only deploy claimant, ZORA verifies, ELLIE owns the repair's
+ * customer-facing comms, LIZZY its admin/docs. The check/produce
+ * names above remain this surface's vocabulary for ELLIE/LIZZY; the
+ * governance module is where their repair-lane write permissions
+ * (comms-only, admin/docs-only) are refused or allowed.
+ *
  * ENGINES (Items 1-4, wired 2026-12-13): agents are resolved through
  * lib/ai/agent-registry.ts, and every registry entry has a live engine
  * behind it — PARIS, ELLIE, LIZZY and ZORA all run as engines, none is

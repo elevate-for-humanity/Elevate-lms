@@ -558,6 +558,19 @@ const parisInProcessRunsMigrations = Object.freeze([
 const crewWakeDrainTimeoutMigrations = Object.freeze([
   Object.freeze({version:'20261227230000',name:'crew_wake_drain_timeout',sha256:'2e4fca611b6e2c5bfd2ee38196268f1f06b9914cfee27d32ffdc48d7888e652b'}),
 ]);
+// Registered Dec 27, 2026 for the governed PARIS team workflow (owner
+// ruling: one intake queue, one repair ID, one coordinator, shared
+// status and logs, a test gate, and one deployment authority per
+// repair). The migration adds only the append-only paris_repair_events
+// log and its two service-role-only access functions; enrolling it
+// here keeps the release schema path able to apply it (an un-enrolled
+// file is silently skipped, per the crew_wake_drain_timeout note
+// above). It carries the highest version in the reviewed set, so the
+// flat list appends it last (the ordering contract requires version
+// order).
+const parisRepairEventsMigrations = Object.freeze([
+  Object.freeze({version:'20261228060000',name:'paris_repair_events',sha256:'b0797f0fe4b881c179a4138546c37c9aeb85e0b5486dad2117478897748b31b6'}),
+]);
 
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
@@ -638,6 +651,7 @@ export const reviewedMigrations = Object.freeze([
   Object.freeze({version:'20261226190000',name:'paris_no_attempt_ceiling',sha256:'e91ead02bd4261cab7b633c5f004e38c575f5896d2763490fd63ca864cda8d51'}),
   Object.freeze({version:'20261226193000',name:'paris_queue_detector',sha256:'f3f32c1358f3d5fff7d935edfbb76ce66863e33653d80692314c1d6ff67d70da'}),
   ...crewWakeDrainTimeoutMigrations,
+  ...parisRepairEventsMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

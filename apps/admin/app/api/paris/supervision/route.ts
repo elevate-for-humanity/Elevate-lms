@@ -3,6 +3,7 @@ import { apiRequireAdmin } from '@/lib/admin/guards';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { PARIS_IDENTITY } from '@/lib/ai/paris-identity';
 import { hasCertifiedRepair } from '@/lib/ai/runtime/repair-certification.server.mjs';
+import { teamStateForRepair, latestTestGateResult, repairDeploymentClaim, REPAIR_COORDINATOR } from '@/lib/ai/runtime/repair-governance';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -37,7 +38,7 @@ export async function GET(req: NextRequest) {
     const query = db.from('paris_code_repairs').select('id', { head: true, count: 'exact' }).eq('status', status);
     return buildId ? query.in('source_job_id', selectedJobs) : query;
   };
-  const repairQuery=db.from('paris_code_repairs').select('id,status,source_job_id,workflow_run_id,release_sha,error_code,verification,created_at,updated_at').order('created_at',{ascending:false}).limit(20);
+  const repairQuery=db.from('paris_code_repairs').select('id,status,source_job_id,workflow_run_id,release_sha,error_code,verification,worker_lease_until,created_at,updated_at').order('created_at',{ascending:false}).limit(20);
   const repairs=await (buildId ? repairQuery.in('source_job_id', selectedJobs) : repairQuery);
   if (repairs.error) return NextResponse.json({identity:PARIS_IDENTITY,status:'unavailable',
     error:'PARIS could not read its durable supervision records.'}, {status:503});
@@ -91,6 +92,62 @@ export async function GET(req: NextRequest) {
   const receipts = (repairs.data ?? []).map(row => ({
     ...row, serverCertified: certifiedIds.has(row.id) && isCertifiedReceipt(row),
   }));
+  // Governed team workflow (Dec 27, 2026): per-repair team state read
+  // from the SHARED record — the repair row itself (status, lease,
+  // release_sha, crew convergence in verification) plus its append-only
+  // event log (paris_repair_events). If the log cannot be read in this
+  // environment (its migration has not landed), the feed is reported
+  // as not yet wired for every repair; it is never fabricated, and the
+  // row-derived state above is still shown because it is real.
+  let repairEventsWired = true;
+  const teamReceipts = [];
+  for (const row of receipts) {
+    let events: Array<{repairId:string;actor:any;role:string;event:any;payload:any;createdAt:string}> | null = null;
+    if (repairEventsWired) {
+      try {
+        const feed = await db.rpc('read_paris_repair_events', { p_repair_id: row.id, p_limit: 100 });
+        if (feed.error || !Array.isArray(feed.data)) repairEventsWired = false;
+        else events = feed.data.map((entry: any) => ({
+          repairId: String(entry.repair_id ?? row.id), actor: entry.actor, role: String(entry.role ?? ''),
+          event: entry.event, payload: entry.payload ?? {}, createdAt: String(entry.created_at ?? ''),
+        }));
+      } catch { repairEventsWired = false; }
+    }
+    const convergence = (row.verification as any)?.crewConvergence;
+    const gateEvent = events ? latestTestGateResult(events as any) : null;
+    const deployClaim = events ? repairDeploymentClaim(events as any) : null;
+    const inProcessValidation = (row.verification as any)?.inProcessValidation;
+    teamReceipts.push({
+      ...row,
+      team: {
+        coordinator: REPAIR_COORDINATOR,
+        state: teamStateForRepair(row),
+        lease: {
+          until: row.worker_lease_until ?? null,
+          live: row.worker_lease_until ? Date.parse(row.worker_lease_until) > Date.now() : false,
+        },
+        lanes: Array.isArray(convergence?.pieces)
+          ? convergence.pieces.map((piece: any) => ({
+              lane: piece.lane, status: piece.status ?? null,
+              verdict: piece.verdict ?? null, verdictLine: piece.verdictLine ?? null,
+            }))
+          : null,
+        testGate: gateEvent
+          ? { passed: gateEvent.payload?.passed === true, at: gateEvent.createdAt, recordedBy: gateEvent.actor, source: 'event-log' }
+          : inProcessValidation
+            ? { passed: inProcessValidation.status === 'passed', at: inProcessValidation.at ?? null, recordedBy: 'PARIS', source: 'validation-receipt' }
+            : null,
+        deployment: deployClaim
+          ? { state: 'claimed', releaseSha: (deployClaim.payload as any)?.releaseSha ?? row.release_sha ?? null, at: deployClaim.createdAt, source: 'event-log' }
+          : row.release_sha
+            ? { state: 'release-sha-recorded', releaseSha: row.release_sha, at: null, source: 'repair-row' }
+            : { state: 'not-deployed', releaseSha: null, at: null, source: null },
+        events: events
+          ? events.slice(-10).map((entry) => ({ actor: entry.actor, role: entry.role, event: entry.event, created_at: entry.createdAt }))
+          : null,
+      },
+    });
+  }
   const inFlight = ['dispatched','patching','validating','deploying','verifying'].reduce(
     (total, status) => total + (summary[status] ?? 0),
     0,
@@ -116,7 +173,7 @@ export async function GET(req: NextRequest) {
       workflows:'API handlers using withApiAudit',courses:'canonical course queue monitor'},
     events:events.data,courses:jobs.data,
     monitor_stalled:monitorStalled,
-    codeRepair:{available:!repairs.error&&!repairPolicy.error,policy,monitor_stalled:monitorStalled,summary:repairSummary,repairs:receipts},
+    codeRepair:{available:!repairs.error&&!repairPolicy.error,policy,monitor_stalled:monitorStalled,summary:repairSummary,repairs:teamReceipts,teamEventsWired:repairEventsWired},
     limits:['Recent failures are historical observations, not proof a service is still failing.',
       'Uninstrumented endpoints and external services are not covered.',
       'Code repair uses independent tests, bounded dispatch and exact deployment verification; protected failures remain blocked.']},

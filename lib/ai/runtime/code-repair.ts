@@ -39,6 +39,7 @@ import {verifyProtectedParisMerge} from '@/lib/devstudio/paris-protected-merge.m
 import {currentWorkflowGitHubToken} from '@/lib/devstudio/workflow-github-context';
 import {getAppVersion} from '@/lib/version/getAppVersion';
 import {readRecentRepairEvents} from './repair-events';
+import {createSupabaseRepairEventStore,recordRepairEvent,claimRepairDeployment,RepairGovernanceError} from './repair-governance';
 import {modelReadinessObservation} from './model-readiness.mjs';
 import {inspectNativeWebJobs,readOriginalJobInventory,latestOriginalNamedJobs} from '../../../scripts/gcp/verified-service-release.mjs';
 import {readApprovedReleaseClaim} from '../../../scripts/gcp/claim-approved-release.mjs';
@@ -199,7 +200,17 @@ export async function completeParisInProcessRun(runId:number,status:'completed'|
  * credential; each piece is attributed to its lane in the record
  * (lane-named task, lane-signed result), so when each lane's own
  * GitHub key lands, the same run shape files each piece under its
- * own key with no redesign. */
+ * own key with no redesign.
+ *
+ * Governed team workflow (owner ruling, Dec 27, 2026): the ONE role
+ * model these lanes operate under — who may patch, publish, verify,
+ * communicate, or claim a deployment — lives in ./repair-governance.ts
+ * (REPAIR_ROLE_MODEL) and is enforced there: PARIS coordinates and is
+ * the only patcher and deploy claimant; ZORA verifies; ELLIE owns the
+ * repair's customer-facing comms; LIZZY owns its admin/docs. The
+ * verdict lines these specs demand (RULES / ACCEPTANCE / LANDING
+ * CLEAR or BLOCKING) remain how each lane signs the run record; they
+ * are recorded signals, not write permissions. */
 export const PARIS_CREW_LANES=['ZORA','ELLIE','LIZZY'] as const;
 export function parisCrewTaskSpecs(repair:any){
  const goal=String(repair?.goal??'').slice(0,900);
@@ -314,6 +325,13 @@ export async function recordParisCrewConvergence(id:string,runId:number){
  await updateOwnedRepair(id,runId,fresh.ledger_revision,'validating',{
   verification:{...(fresh.verification??{}),crewConvergence:{...convergence,signing:{PARIS:CREW_SIGNING_APPS.PARIS,ELLIE:CREW_SIGNING_APPS.ELLIE,LIZZY:CREW_SIGNING_APPS.LIZZY,ZORA:CREW_SIGNING_APPS.ZORA},at:new Date().toISOString()}},
  });
+ // Governed event log: each lane's verdict joins the repair's shared
+ // record under the same repair ID. A verdict is a recorded signal
+ // (Dec 8 no-bottleneck rule) — appending it here gates nothing.
+ for(const piece of convergence.pieces){
+  await appendRepairGovernanceEvent(db,{repairId:id,actor:piece.lane as 'ZORA'|'ELLIE'|'LIZZY',event:'lane-verdict',
+   payload:{verdict:piece.verdict,line:piece.verdictLine??null,status:piece.status,taskId:piece.taskId??null,runId}});
+ }
  return convergence;
 }
 /** Reconcile historical labels only when the original source has independent
@@ -673,11 +691,34 @@ function parisBlockedRecoveryClass(
   inputNeeded:'The recorded candidate branch comparison and failed-job evidence from its workflow run.'};
  return null;
 }
+/** Governed team workflow (owner ruling, Dec 27, 2026): governed
+ * transitions append to the ONE per-repair event log
+ * (public.paris_repair_events, via ./repair-governance.ts) keyed by the
+ * repair's one ID. Recording is evidence, never a repair blocker: a
+ * missing or failing log write is swallowed here — the repair's own
+ * guarded transitions remain the authority — and the admin supervision
+ * view labels the feed "not yet wired" wherever the log cannot be
+ * read. The single exception is the deploy claim in the publish
+ * driver, which must prove single-claim + test gate from the log
+ * before a repair may advance to 'deploying'. */
+async function appendRepairGovernanceEvent(db:any,input:{repairId:string;actor:'PARIS'|'ELLIE'|'LIZZY'|'ZORA';event:'intake'|'claim'|'lane-assignment'|'lane-verdict'|'test-gate-result';payload?:Record<string,unknown>}){
+ try{await recordRepairEvent(createSupabaseRepairEventStore(db),input);}catch{/* evidence only — never block the repair */}
+}
 /** Transitions originating at enqueue: a repair enters the ledger in
  * its initial queued state here, and every later state change is a
  * guarded transition on that original row (see update above and
  * updateOwnedRepair). */
-export async function enqueueParisRepair({actorId,goal,candidate,fingerprint,sourceJobId}:{actorId:string;goal:string;candidate?:any;fingerprint?:string;sourceJobId?:string}){
+export async function enqueueParisRepair(input:{actorId:string;goal:string;candidate?:any;fingerprint?:string;sourceJobId?:string}){
+ const receipt=await enqueueParisRepairRow(input);
+ // One intake queue, one repair ID: every admission — including a
+ // deduped resubmission that returns the ORIGINAL receipt — is the
+ // first entry in that repair's governed event log.
+ const db=await requireAdminClient();
+ await appendRepairGovernanceEvent(db,{repairId:receipt.id,actor:'PARIS',event:'intake',
+  payload:{sourceJobId:input.sourceJobId??null,via:'enqueueParisRepair'}});
+ return receipt;
+}
+async function enqueueParisRepairRow({actorId,goal,candidate,fingerprint,sourceJobId}:{actorId:string;goal:string;candidate?:any;fingerprint?:string;sourceJobId?:string}){
  const db=await requireAdminClient();
  // A worker failure is durable across source releases. Reuse the original
  // receipt before upgrading legacy SHA-based fingerprints.
@@ -1129,6 +1170,13 @@ export async function publishParisRepair(id:string,runId:number){
  const comparison=await gh(`/compare/${candidate.base_sha}...${candidate.branch.sha}`);
  requirePatchDelta(comparison,candidate);
  requireLease(row);
+ // Governed test gate: independent validation has passed for this
+ // exact candidate (the receipt/artifact checks above), so the gate
+ // result is recorded on the repair's own event log. The publish
+ // driver's deploy claim refuses to advance this repair to
+ // 'deploying' without this record (REPAIR_TEST_GATE_REQUIRED).
+ await appendRepairGovernanceEvent(db,{repairId:id,actor:'PARIS',event:'test-gate-result',
+  payload:{passed:true,basis:isParisInProcessRunId(runId)?'in-process-ci-receipt':'workflow-validation-artifact',headSha:candidate.branch.sha,runId}});
  const infrastructureRepair=comparison.files.some((file:any)=>infrastructureRepairPath(file.filename));
  const pullRequest=await openInfrastructureRepair({candidate,repairId:id,github:infrastructureGitHub});
  await updateOwnedRepair(id,runId,row.ledger_revision,'validating',{verification:{...row.verification,protectedMerge:true,infrastructureRepair,pullRequest}});
@@ -1999,6 +2047,24 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
      });
      continue;
     }
+    // Governed deploy identity (Dec 27, 2026): before this repair may
+    // advance to 'deploying', claim its ONE deployment in the event
+    // log — coordinator only, a passing test-gate result on record,
+    // and no earlier claim for this repair ID. A refusal throws its
+    // named code into the catch below, which blocks the repair with
+    // that code (REPAIR_DEPLOY_ALREADY_CLAIMED /
+    // REPAIR_TEST_GATE_REQUIRED). If the event log itself is not yet
+    // wired in this environment (REPAIR_EVENT_LOG_UNAVAILABLE), the
+    // legacy per-SHA release claim remains the deploy control and the
+    // transition proceeds exactly as before — the supervision view
+    // labels that state "not yet wired" rather than pretending the
+    // per-repair claim happened.
+    try{
+     await claimRepairDeployment(createSupabaseRepairEventStore(db),{repairId:repair.id,actor:'PARIS',releaseSha:sha});
+    }catch(claimError){
+     const code=claimError instanceof RepairGovernanceError?claimError.code:'REPAIR_DEPLOY_CLAIM_FAILED';
+     if(code!=='REPAIR_EVENT_LOG_UNAVAILABLE')throw Error(code);
+    }
     await update(repair,{status:'deploying',release_sha:sha,verification:{...repair.verification,protectedReviewAcceptance:protectedEvidence,requestedDeployments:[]}});
    }catch(error){await update(repair,{status:'blocked',error_code:String(error instanceof Error?error.message:error).slice(0,500)});}
    continue;
@@ -2616,6 +2682,15 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
  if(claim.data?.state==='stale')return {enabled:true,dispatched:0};
  if(claim.data?.state!=='claimed'||claim.data.repairId!==pending.id||!isParisInProcessRunId(claim.data.runId))
   throw Error('PARIS_CORE_DISPATCH_RECEIPT_INVALID');
+ // Governed event log: the joint claim and each lane's assignment are
+ // recorded under the repair's one ID, so the team's shared record
+ // shows who holds which lane from the moment of the claim.
+ await appendRepairGovernanceEvent(db,{repairId:pending.id,actor:'PARIS',event:'claim',
+  payload:{runId:claim.data.runId,coordinator:'PARIS'}});
+ for(const spec of parisCrewTaskSpecs(pending)){
+  await appendRepairGovernanceEvent(db,{repairId:pending.id,actor:spec.lane as 'ZORA'|'ELLIE'|'LIZZY',event:'lane-assignment',
+   payload:{lane:spec.lane,runId:claim.data.runId,title:spec.title}});
+ }
  return {enabled:true,dispatched:0,inProcess:true,repairId:claim.data.repairId,runId:claim.data.runId};
 }
 

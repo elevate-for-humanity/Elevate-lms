@@ -153,6 +153,16 @@ jobs:
             --set-env-vars "SUPABASE_URL=${QA_SUPABASE_URL},NEXT_PUBLIC_SUPABASE_URL=${QA_SUPABASE_URL},SUPABASE_ANON_KEY=${QA_PUBLIC_KEY},NEXT_PUBLIC_SUPABASE_ANON_KEY=${QA_PUBLIC_KEY},NODE_OPTIONS=--max-old-space-size=2560" \
             --set-secrets "SUPABASE_SERVICE_ROLE_KEY=sva-qa-lms-service-role-key:latest"
           URL="$(gcloud run services describe "$GCP_SERVICE" --project "$GCP_PROJECT" --region "$GCP_REGION" --format='value(status.url)')"
+          # The LMS derives its public origin from NEXT_PUBLIC_LMS_URL and
+          # otherwise falls back to the canonical production host, which sent
+          # this QA service's own login redirects to production and failed
+          # the walk at sign-in. Pin the QA service to its own origin
+          # (resolveLmsHost honors an explicit LMS URL). Production
+          # configuration is untouched.
+          gcloud run services update "$GCP_SERVICE" \
+            --project "$GCP_PROJECT" \
+            --region "$GCP_REGION" \
+            --update-env-vars "NEXT_PUBLIC_LMS_URL=${URL}"
           echo "url=$URL" >> "$GITHUB_OUTPUT"
           echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
           echo "QA LMS deployed at $URL (revision commit $GITHUB_SHA)"

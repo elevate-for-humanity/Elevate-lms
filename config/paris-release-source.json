@@ -28,7 +28,7 @@
     {
       "source": "app/tax-software/bank-products/page.tsx",
       "target": "apps/marketing/app/tax-software/bank-products/page.tsx",
-      "sha256": "3430355b20876b570cb9cc18c530613c9fe254141e0f24c030dcb4c3d81fd7bf",
+      "sha256": "b1372b705ded0c7e1e25c68f6328e8794dc6b7ce598e604ed9f0aab7a0403e1d",
       "sourceSha256": "8cb4a19353836e13a8fe17c0e8e23814fa7ea3f15ed1a0a32e86f1efa17b2d68",
       "localRevisionReason": "Reviewed 2026-11-02: prepare researched EPS product content behind the existing verified-approval status, preserving provider publication requirements, current availability disclosure and immutable upstream identity.",
       "changeReason": "Reviewed Dec 23, 2026 presentation fix: the already-approved EPS PDFs are visibly embedded as previews (still unmodified and linked in full), rather than listed only as bare PDF links."
@@ -36,7 +36,7 @@
     {
       "source": "app/tax-software/contact/page.tsx",
       "target": "apps/marketing/app/tax-software/contact/page.tsx",
-      "sha256": "99fd5a6969b0edc4f3867faa5228421b499940e772cd16957a480afc9b3dd8ef",
+      "sha256": "aa5c8ec6ef41cc1fd742abf195c1a836ae32e013d0290cd2849f0172e93d416a",
       "proposedRevisionReason": "Candidate PR #3399 for independent review: owner-requested qualifying simple-return offers from #3368; immutable upstream source unchanged.",
       "sourceSha256": "492ed08bd44af2c2b36ddc120974f5fe6c0aa1f4eeaf1ea784355f5eeb684ea5",
       "localRevisionReason": "Reviewed same-page professional-help inquiry, durable tax request storage and owner inbox; remove workforce-contact redirects.",
@@ -80,7 +80,7 @@
     {
       "source": "app/tax-software/pricing/page.tsx",
       "target": "apps/marketing/app/tax-software/pricing/page.tsx",
-      "sha256": "260c1c313f2f3422667d1b8b0e3bd0c8785ce1f0f2c589f9fcf9a995d3fbd7a8",
+      "sha256": "06a594ed1f7c1a10cda2585b693d9518957a4c6df3d326d237b9eca65c46f047",
       "proposedRevisionReason": "Candidate PR #3399 for independent review: owner-requested qualifying simple-return offers from #3368 and remove public internal pricing placeholders; immutable upstream source unchanged.",
       "sourceSha256": "1f9631ccd4b5e39ded65942f769608a1a2922c10341b484d20749127464e52a0",
       "localRevisionReason": "Polish Supersonic visitor journeys, navigation, public pages and sign-in return paths",

@@ -32,6 +32,26 @@ const { middleware } = compile('apps/marketing/middleware.ts', {
     './internal-origin': internalOrigin,
     '@/lib/rbac/role-matrix': compile('lib/rbac/role-matrix.ts'),
   }),
+  '@/lib/routing/existence-gate': {
+    // The address-correction gate reads the database; this harness
+    // exercises public routing without one, so the gate answers with
+    // its own fail-safe verdict ('unknown' passes the request through
+    // untouched) and never proposes a correction. dynamicProgramSlug
+    // is the gate's one pure helper and is mirrored exactly, coded
+    // segments included.
+    checkTenantPage: async () => 'unknown',
+    checkProgramPage: async () => 'unknown',
+    resolveTenantCorrection: async () => null,
+    resolveProgramCorrection: async () => null,
+    resolveCustomHostCorrection: async () => null,
+    dynamicProgramSlug: (pathname) => {
+      const segments = pathname.split('/').filter(Boolean);
+      if (segments.length !== 2 || segments[0] !== 'programs') return null;
+      const slug = segments[1].toLowerCase();
+      const coded = new Set(['barber-apprenticeship', 'bookkeeping', 'business', 'catalog', 'cdl-training', 'cna', 'cosmetology-apprenticeship', 'cpr-first-aid', 'electrical', 'enchanted-hearts-cna-fast-track', 'enchanted-hearts-cna-qma-remediation', 'enchanted-hearts-cpr-certification', 'enchanted-hearts-cpr-instructor', 'enchanted-hearts-qma-insulin', 'enchanted-hearts-skills-lab', 'enchanted-hearts-tb-validation', 'esthetician', 'esthetician-apprenticeship', 'financial-literacy', 'forklift', 'healthcare', 'healthcare-training', 'home-health-aide', 'hvac-technician', 'medical-assistant', 'nail-technician-apprenticeship', 'peer-recovery-specialist', 'personal-services', 'plumbing', 'qma', 'selfish-inc', 'skilled-trades', 'technology']);
+      return coded.has(slug) ? null : slug;
+    },
+  },
   '@/lib/supabase/middleware': {
     hasSupabaseAuthCookie: () => { throw new Error('Public routing must not inspect authentication cookies'); },
     createMiddlewareSupabaseClient: () => { throw new Error('Probe must not use authentication'); },

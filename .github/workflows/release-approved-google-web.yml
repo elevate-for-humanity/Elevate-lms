@@ -411,6 +411,7 @@ jobs:
       - name: Independently verify Marketing reader before other services
         env:
           GH_TOKEN: ${{ github.token }}
+          ACCEPTANCE_SHA: ${{ inputs.requested_sha }}
         run: |
           node --input-type=module -e '
                         import { waitForMarketingReader } from "./scripts/gcp/require-marketing-reader.mjs";

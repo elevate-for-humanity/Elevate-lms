@@ -138,7 +138,7 @@ test('Admin proves the reviewed schema receipt for the exact commit before cloud
   assert.match(admission, /Requested Admin release differs from the checked-out commit/);
   assert.doesNotMatch(admission, /requireExactLmsCI/);
   assert.ok(admission.indexOf('const schema = await waitForReviewedSchemaRelease') >= 0);
-  assert.match(admission, /const sha = process\.env\.REQUESTED_SHA \|\| process\.env\.GITHUB_SHA/);
+  assert.match(admission, /const sha = process\.env\.REQUESTED_SHA \|\| process\.env\.RELEASE_PINNED_SHA/);
   assert.doesNotMatch(admission, /google-runtime-us-central1|google-github-actions\/auth|gcloud run/);
   assert.match(build, /needs: release-admission/);
   assert.match(deploy, /needs: build-admin/);

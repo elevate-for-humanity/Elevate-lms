@@ -25,7 +25,7 @@ const gateJobs = [{ name: 'CI Required Gate', status: 'completed', conclusion: '
 // `older` everywhere, no claim exists and no controller is active.
 function directorSetup({
   live = {}, commits = [tip, green, older], ciBySha = null, jobsByRun = {},
-  claim = null, runsById = {}, controllerRuns = [], compare = {},
+  claim = null, runsById = {}, controllerRuns = [], compare = {}, rerunStatus = 201,
 } = {}) {
   const liveMap = { marketing: older, admin: older, lms: older, store: older, ...live };
   const ciMap = ciBySha ?? {
@@ -36,6 +36,7 @@ function directorSetup({
   const jobsMap = { 501: gateJobs, 499: gateJobs, ...jobsByRun };
   const calls = [];
   const cancelled = [];
+  const refired = [];
   const request = async (url, init = {}) => {
     const parsed = new URL(url);
     calls.push({ url, method: init.method ?? 'GET', body: init.body && JSON.parse(init.body) });
@@ -73,10 +74,15 @@ function directorSetup({
       cancelled.push(Number(cancel[1]));
       return new Response(null, { status: 202 });
     }
+    const rerun = path.match(/\/actions\/runs\/(\d+)\/rerun$/);
+    if (rerun && init.method === 'POST') {
+      if (rerunStatus === 201) refired.push(Number(rerun[1]));
+      return new Response(null, { status: rerunStatus });
+    }
     if (path.endsWith('/dispatches')) return new Response(null, { status: 204 });
     throw Error(`Unexpected director request: ${url}`);
   };
-  return { calls, cancelled, request };
+  return { calls, cancelled, refired, request };
 }
 const dispatchPosts = calls => calls.filter(c => c.method === 'POST' && c.url.endsWith('/dispatches'));
 
@@ -374,4 +380,84 @@ test('the pending-controller heal also fires when the pending run owns the candi
   assert.equal(result.cancelledRunId, 701);
   assert.deepEqual(s.cancelled, [701]);
   assert.equal(dispatchPosts(s.calls).length, 0);
+});
+
+test('a cancelled tip CI is re-fired in place, ahead of any older green candidate', async () => {
+  // Owner ruling (Dec 27, restated Dec 28): anything cancelled is
+  // automatically rerun. The tip's only CI was cancelled in queue, so
+  // no verdict exists for the newest code; the heal re-fires that exact
+  // run (preserving the SHA) instead of treating the cancellation as a
+  // state, even though an older green candidate could be dispatched.
+  const s = directorSetup({
+    ciBySha: {
+      [tip]: [ciRun(500, tip, 'cancelled')],
+      [green]: [ciRun(501, green, 'success')],
+      [older]: [ciRun(499, older, 'success')],
+    },
+  });
+  const result = await directRelease({ env, request: s.request, now });
+  assert.equal(result.status, 'cancelled_ci_refired');
+  assert.equal(result.commit, tip);
+  assert.equal(result.cancelledCiRunId, 500);
+  assert.deepEqual(s.refired, [500]);
+  assert.equal(dispatchPosts(s.calls).length, 0);
+});
+
+test('a cancelled tip CI is re-fired even when no green candidate exists anywhere', async () => {
+  // The Dec 28 replenish strand: every recent tip's CI cancelled in
+  // queue, production parked on an old build. The heal must not wait
+  // for a candidate that cannot come into existence without it.
+  const s = directorSetup({
+    ciBySha: {
+      [tip]: [ciRun(500, tip, 'cancelled')],
+      [green]: [ciRun(501, green, 'cancelled')],
+      [older]: [],
+    },
+  });
+  const result = await directRelease({ env, request: s.request, now });
+  assert.equal(result.status, 'cancelled_ci_refired');
+  assert.equal(result.cancelledCiRunId, 500);
+  assert.deepEqual(s.refired, [500]);
+  assert.equal(dispatchPosts(s.calls).length, 0);
+});
+
+test('a tip CI with an attempt already in flight is never re-fired', async () => {
+  // The pruner retired the first attempt unstarted; the re-run is
+  // already queued. inspectExactMainCI reports the in-flight attempt,
+  // so the heal stands down and the older green candidate dispatches.
+  const s = directorSetup({
+    ciBySha: {
+      [tip]: [ciRun(500, tip, 'cancelled'), ciRun(502, tip, null, { status: 'queued', conclusion: null, run_attempt: 2 })],
+      [green]: [ciRun(501, green, 'success')],
+      [older]: [ciRun(499, older, 'success')],
+    },
+  });
+  const result = await directRelease({ env, request: s.request, now });
+  assert.equal(result.status, 'dispatched');
+  assert.equal(result.commit, green);
+  assert.deepEqual(s.refired, []);
+});
+
+test('a failed tip CI is a verdict and is never re-fired', async () => {
+  const s = directorSetup();
+  const result = await directRelease({ env, request: s.request, now });
+  assert.equal(result.status, 'dispatched');
+  assert.equal(result.commit, green);
+  assert.deepEqual(s.refired, []);
+});
+
+test('a refused CI re-run falls through to candidate selection unchanged', async () => {
+  const s = directorSetup({
+    rerunStatus: 422,
+    ciBySha: {
+      [tip]: [ciRun(500, tip, 'cancelled')],
+      [green]: [ciRun(501, green, 'success')],
+      [older]: [ciRun(499, older, 'success')],
+    },
+  });
+  const result = await directRelease({ env, request: s.request, now });
+  assert.equal(result.status, 'dispatched');
+  assert.equal(result.commit, green);
+  assert.deepEqual(s.refired, []);
+  assert.equal(dispatchPosts(s.calls).length, 1);
 });

@@ -41,7 +41,7 @@ export function buildSceneAssignments(scenes: any[], assets: any[], configured: 
       overlap: evidence,
       reason: evidence.length
         ? `Licensed lesson match shares instructional terms: ${evidence.join(', ')}`
-        : '',
+        : `No instructional terms overlap between scene requirement (${requirement}) and asset metadata (${assetText}).`,
     };
   };
 

@@ -112,7 +112,7 @@ export function InvictaChat({
   onOpenStudio,
   onOpenUsage,
 }: {
-  onOpenStudio: () => void;
+  onOpenStudio: (runId: string) => void;
   onOpenUsage: () => void;
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -594,11 +594,21 @@ export function InvictaChat({
                     </span>
                     <button
                       type="button"
-                      onClick={onOpenStudio}
+                      onClick={() => onOpenStudio(job.id)}
                       className="font-semibold text-neutral-900 underline decoration-amber-500 decoration-2 underline-offset-2"
                     >
                       Open in Studio
                     </button>
+                    {job.preview_url && (
+                      <a
+                        href={job.preview_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-semibold text-neutral-900 underline decoration-amber-500 decoration-2 underline-offset-2"
+                      >
+                        Open your page
+                      </a>
+                    )}
                   </div>
                 )}
               </div>

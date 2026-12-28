@@ -1,0 +1,70 @@
+name: Student-view audit (isolated QA)
+
+# Full-catalog student-view audit — CI-only, isolated QA target only.
+#
+# Design (Elizabeth Greene, December 27, 2026):
+# - QA secrets are bound to the protected GitHub environment
+#   `student-view-audit-qa` and passed ONLY to the audit job below.
+# - The production SUPABASE_SERVICE_ROLE_KEY secret is never referenced
+#   by this workflow and must never be added to it.
+# - The runner's hard pre-flight (scripts/qa/run-student-view-audit-ci.mjs)
+#   verifies CI, both QA variables, and that the Supabase project is the
+#   approved non-production QA project (elevate-lms-qa,
+#   isdgjcdabhxxozarmxta) BEFORE any learner is created.
+# - Manual dispatch only. No push/schedule triggers: an audit run is a
+#   deliberate act, and its evidence is reviewed before repairs are filed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      program:
+        description: 'Program to walk (bookkeeping first, per the audit order)'
+        required: true
+        default: 'bookkeeping'
+        type: choice
+        options:
+          - bookkeeping
+          - business
+          - hvac
+          - cosmetology
+          - esthetician
+          - nails
+          - barbering
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Student-view audit — ${{ inputs.program }} (isolated QA)
+    runs-on: ubuntu-24.04
+    # Protected environment: holds ONLY the isolated QA secrets
+    # (QA_SUPABASE_URL, QA_SUPABASE_SERVICE_ROLE_KEY). Required-reviewer
+    # protection is configured on the environment in GitHub settings.
+    environment: student-view-audit-qa
+    timeout-minutes: 60
+    env:
+      # Variable NAMES only in the repository — values come from the
+      # protected environment at run time and are masked in logs.
+      QA_SUPABASE_URL: ${{ secrets.QA_SUPABASE_URL }}
+      QA_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.QA_SUPABASE_SERVICE_ROLE_KEY }}
+      AUDIT_PROGRAM: ${{ inputs.program }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Hard pre-flight — CI, QA variables, approved QA project only
+        run: node scripts/qa/run-student-view-audit-ci.mjs
+      # The walk stages (provision the disposable QA learner against the
+      # QA project, run the per-lesson student-view checks for
+      # $AUDIT_PROGRAM, verify cleanup of the exact disposable learner)
+      # are added here once the QA target serves the audit build. Until
+      # then the pre-flight above is the whole run, and the audit result
+      # for every lesson remains NOT RUN — never inferred, never faked.
+      - name: Audit result
+        run: |
+          echo "Student-view audit for program: $AUDIT_PROGRAM"
+          echo "Result: NOT RUN — pre-flight only until the isolated QA target serves the audit build."

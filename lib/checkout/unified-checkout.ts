@@ -83,11 +83,6 @@ export const CheckoutFlowSchema = z.discriminatedUnion('flow', [
     paymentChoice: z.enum(['deposit', 'full']).default('deposit'),
   }),
   z.object({
-    flow: z.literal('host_shop_subscription'),
-    tier: z.string().trim().min(1).max(80),
-    partnerId: z.string().uuid().optional(),
-  }),
-  z.object({
     flow: z.literal('tenant_offer'),
     offerId: z.string().uuid(),
     email: z.string().email(),
@@ -140,8 +135,6 @@ export function resolveCheckoutTarget(input: UnifiedCheckoutInput): CheckoutTarg
       return { endpoint: '/api/store/platform-checkout', payload };
     case 'implementation_package':
       return { endpoint: '/api/store/implementation-checkout', payload };
-    case 'host_shop_subscription':
-      return { endpoint: '/api/host-shop/subscription/checkout', payload };
     case 'tenant_offer': {
       const { offerId: _offerId, ...body } = payload;
       return {

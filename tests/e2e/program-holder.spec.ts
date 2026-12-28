@@ -339,7 +339,8 @@ test.describe('Program Holder Portal', () => {
         .getByRole('link', { name: 'Students', exact: true })
         .click();
 
-      await expect(page).toHaveURL(/.*students/);
+      await expect(page).toHaveURL(/\/program-holder\/students(?:[?#].*)?$/, { timeout: 30_000 });
+      await expect(page.getByRole('heading', { level: 1, name: /Students/i })).toBeVisible();
     });
 
     test('should navigate to reports page', async ({ page }) => {

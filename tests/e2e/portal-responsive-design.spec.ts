@@ -571,15 +571,12 @@ async function certify(
   for (const path of paths) {
     await test.step(`${testInfo.project.name}: ${path}`, async () => {
       await assertResponsivePage(page, path);
-      // Studio and Phone own distinct installable apps. Verify each
-      // destination's manifest, including Admin before navigating into
-      // the Studio workspace or the standalone Elevate Phone app.
+      // On the Admin origin /phone is settings. Only the standalone
+      // phone gateway supplies the installable Phone manifest.
       const destination = new URL(path, BASE);
       const expectedManifest = destination.origin === ADMIN_BASE && destination.pathname === '/studio'
         ? '/manifest-dev-studio.json'
-        : destination.origin === ADMIN_BASE && destination.pathname === '/phone'
-          ? '/manifest-phone.json'
-          : manifestPath;
+        : manifestPath;
       await expect(
         page.locator('link[rel="manifest"]'),
         `${role} loaded the wrong PWA manifest at ${destination.pathname}`,

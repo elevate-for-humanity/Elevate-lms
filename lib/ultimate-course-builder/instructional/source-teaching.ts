@@ -221,22 +221,22 @@ export function sourceTeaching(sources: Source[], title: string) {
     const key = sentence.toLowerCase().replace(/\s+/g, ' ');
     if (!poolKeys.has(key)) { poolKeys.add(key); pool.push(sentence); }
   }
-  const walkSentences = pool.slice(0, 3);
-  const lowerFirst = (sentence: string) =>
-    `${sentence.charAt(0).toLowerCase()}${sentence.slice(1)}`;
-  const supposedCase = walkSentences.length
-    ? `For example, suppose a workplace task requires ${title}. Work it with the taught procedure. ` +
-      walkSentences
-        .map((sentence, index) => `${['First', 'Next', 'Then'][index]}, ${lowerFirst(sentence)}`)
-        .join(' ') +
-      ` Compare your total result with the authorized lesson.`
-    : '';
-  const stepByStep = walkSentences.length
-    ? `For example, watch the taught procedure worked step by step. ` +
-      walkSentences
-        .map((sentence, index) => `${['Step one', 'Step two', 'Step three'][index]}: ${lowerFirst(sentence)}`)
-        .join(' ') +
-      ` Check each step against the authorized lesson.`
+  // Keep the authored case and demonstrate the whole procedure. A source
+  // with only one instruction can still be worked by checking an omission
+  // against that instruction, without adding a made-up value or trade rule.
+  const context = clean(examples) ? stageText.instructor_example : '';
+  const criterion = pool.find(sentence => /[a-z]/i.test(sentence));
+  const supposedCase = criterion ? [
+    context,
+    `For example, suppose a trainee marked ${title} complete. First, check the work against this requirement: “${criterion}”`,
+    'The trainee skipped that check. Next, ask the trainee to demonstrate the missing action and verify the result before signing off.',
+  ].filter(Boolean).join(' ') : '';
+  const actions = steps ? sentencesOf(stageText.demonstration) : pool.slice(0, 3);
+  if (actions.length === 1 && criterion)
+    actions.push('Check the result against that instruction and correct any mismatch.');
+  const stepByStep = actions.length && criterion
+    ? 'For example, work through the task step by step. ' +
+      actions.map((sentence, index) => `Step ${index + 1}: ${sentence}`).join(' ')
     : '';
   for (const stage of ['instructor_example', 'demonstration']) {
     if (narrationWorksExample(stageText[stage])) continue;

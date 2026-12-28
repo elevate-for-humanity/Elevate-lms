@@ -26,6 +26,7 @@ import {
   invictaDeliveryBranchUrl,
   invictaDeliveryCommitUrl,
   parseInvictaDelivery,
+  parseInvictaPlatformDelivery,
 } from '@/lib/invicta/delivery';
 
 /**
@@ -1655,6 +1656,51 @@ export function InvictaStudioApp({
                                 <p className="mt-2 text-xs text-neutral-500">
                                   {openItems.join('. ')}. Review the changes, then direct a follow-up job or
                                   merge when you are ready.
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })()}
+                        {(() => {
+                          const platformDelivery = parseInvictaPlatformDelivery(detail.run.result);
+                          if (!platformDelivery) return null;
+                          const openItems = [
+                            !platformDelivery.testsVerified && 'Tests are not verified by this delivery',
+                            !platformDelivery.deploymentVerified && 'Deployment is not verified',
+                          ].filter(Boolean) as string[];
+                          return (
+                            <div>
+                              <h3 className="text-sm font-semibold text-neutral-900">Delivery</h3>
+                              <p className="mt-1 text-sm text-neutral-700">
+                                Built in your Invicta workspace and verified by readback — every file
+                                below was re-read from the workspace before this delivery was recorded.
+                                It opens as a live preview; it is not deployed anywhere.
+                              </p>
+                              <ul className="mt-2 space-y-1 text-sm text-neutral-800">
+                                {platformDelivery.files.map((file) => (
+                                  <li key={file.path} className="flex items-baseline justify-between gap-3">
+                                    <span>{file.path}</span>
+                                    <span className="shrink-0 text-xs text-neutral-500">
+                                      {file.contentDigest.slice(0, 10)}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                              {detail.run.preview_url && (
+                                <p className="mt-2 text-sm">
+                                  <a
+                                    href={detail.run.preview_url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="font-semibold text-neutral-900 underline decoration-amber-500 decoration-2 underline-offset-2"
+                                  >
+                                    Open your page
+                                  </a>
+                                </p>
+                              )}
+                              {openItems.length > 0 && (
+                                <p className="mt-2 text-xs text-neutral-500">
+                                  {openItems.join('. ')}. Direct a follow-up job when you want more.
                                 </p>
                               )}
                             </div>

@@ -20,6 +20,11 @@ unset LLM_WORKER_SECRET
 # disconnects, so without supervision an orphaned task can hold a slot long
 # past the 300s Cloud Run request timeout and wedge the instance while it
 # still answers as healthy.
+# Seats (owner ruling 2026-12-27 21:06 ET): the crew is concurrent by
+# design — every lane working at once gets a seat instead of queueing
+# behind two slots and fighting over them. Four parallel slots share the
+# 32768-token window, so the per-slot context contract stays 8192 tokens;
+# the eight threads serve all four slots.
 # Prompt processing runs in ubatches: the old 256/128 batch geometry capped
 # prefill at the calibrated ~27.5 tokens/s (production profile 2026-12-23:
 # ai.chat p50 51.1s is prefill + decode at that rate). 2048/512 is the
@@ -27,7 +32,7 @@ unset LLM_WORKER_SECRET
 # stays inside the 16384-token window; decode geometry is unchanged.
 /opt/llama/llama-server --model /models/elevate/model-q4_k_m.gguf \
   --alias elevate-admin-runtime --host 0.0.0.0 --port "${PORT:-8080}" \
-  --api-key-file /tmp/model-api-key --ctx-size 16384 --parallel 2 \
+  --api-key-file /tmp/model-api-key --ctx-size 32768 --parallel 4 \
   --threads 8 --threads-batch 8 --batch-size 2048 --ubatch-size 512 \
   --n-gpu-layers 0 --jinja --no-webui &
 server_pid=$!

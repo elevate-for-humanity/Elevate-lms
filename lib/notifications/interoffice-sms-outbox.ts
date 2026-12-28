@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { HOLDER_SIGN_IN_SMS } from './holder-sign-in-alerts';
 import { sendSMS } from './sms';
 
 /**
@@ -29,7 +30,7 @@ export async function processInterofficeSmsOutbox(limit = 20) {
   const db = await requireAdminClient();
   const { data: rows, error } = await db
     .from('interoffice_sms_outbox')
-    .select('id,phone,message')
+    .select('id,phone,message,recipient_profile_id')
     .eq('status', 'pending')
     .order('created_at')
     .limit(limit);
@@ -45,6 +46,21 @@ export async function processInterofficeSmsOutbox(limit = 20) {
       .eq('status', 'pending')
       .select('id');
     if (claimed.error || !claimed.data?.length) continue;
+    if (row.message === HOLDER_SIGN_IN_SMS) {
+      const prefs = await db.from('notification_preferences').select('sms_student_sign_in,sms_phone')
+        .eq('user_id', row.recipient_profile_id).maybeSingle();
+      const profile = await db.from('profiles').select('is_active,suspended').eq('id', row.recipient_profile_id).maybeSingle();
+      if (prefs.error || profile.error || !prefs.data?.sms_student_sign_in ||
+          prefs.data.sms_phone !== row.phone || !profile.data?.is_active || profile.data?.suspended) {
+        const held = await db.from('interoffice_sms_outbox').update({
+          status: 'review_required', error_message: 'Suppressed: consent or recipient not confirmed',
+          updated_at: new Date().toISOString(),
+        }).eq('id', row.id).eq('status', 'processing');
+        if (held.error) throw new Error('Sign-in text suppression could not be saved');
+        reviewRequired++;
+        continue;
+      }
+    }
     const result = await sendSMS(row.phone, row.message);
     const now = new Date().toISOString();
     if (result.success) {

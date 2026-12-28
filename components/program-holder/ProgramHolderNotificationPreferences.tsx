@@ -50,8 +50,11 @@ export function ProgramHolderNotificationPreferences({ initial, phone }: { initi
       <form action={submit} className="rounded-2xl border border-blue-200 bg-blue-50 p-4 shadow-sm sm:p-6">
         <p className="text-xs font-black uppercase tracking-[0.16em] text-blue-700">Alerts</p>
         <h2 className="mt-1 text-xl font-black text-slate-950">How should we notify you?</h2>
-        <p className="mt-1 text-sm text-slate-700">Choose email, text, both, or neither for enrollments and Paris delivery updates.</p>
+        <p className="mt-1 text-sm text-slate-700">Choose email, text, both, or neither for student sign-ins, enrollments, and Paris delivery updates.</p>
+        <input type="hidden" name="student_sign_in_choice_present" value="true" />
         <div className="mt-4 grid gap-2">
+          <label className="flex min-h-11 items-center gap-3 rounded-xl border border-blue-200 bg-white p-3 text-sm font-bold"><input name="email_student_sign_in" value="true" type="checkbox" defaultChecked={Boolean(initial?.email_student_sign_in)} className="h-8 w-8 shrink-0 accent-blue-700" /> Email me when my assigned students sign in</label>
+          <label className="flex min-h-11 items-center gap-3 rounded-xl border border-blue-200 bg-white p-3 text-sm font-bold"><input name="sms_student_sign_in" value="true" type="checkbox" defaultChecked={Boolean(initial?.sms_student_sign_in)} className="h-8 w-8 shrink-0 accent-blue-700" /> Text me when my assigned students sign in</label>
           <label className="flex min-h-11 items-center gap-3 rounded-xl border border-blue-200 bg-white p-3 text-sm font-bold"><input name="email_alerts" value="true" type="checkbox" defaultChecked={Boolean(initial?.email_course_updates)} className="h-8 w-8 shrink-0 accent-blue-700" /> Email me about new enrollments</label>
           <label className="flex min-h-11 items-center gap-3 rounded-xl border border-blue-200 bg-white p-3 text-sm font-bold"><input name="sms_alerts" value="true" type="checkbox" defaultChecked={Boolean(initial?.sms_urgent)} className="h-8 w-8 shrink-0 accent-blue-700" /> Text me about new enrollments</label>
           <label className="flex min-h-11 items-center gap-3 rounded-xl border border-blue-200 bg-white p-3 text-sm font-bold"><input name="email_delivery_updates" value="true" type="checkbox" defaultChecked={initial?.email_delivery_updates !== false} className="h-8 w-8 shrink-0 accent-blue-700" /> Email me when Paris messages are delivered, bounced, or fail</label>

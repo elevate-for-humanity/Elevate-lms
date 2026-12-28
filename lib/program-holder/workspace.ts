@@ -627,7 +627,7 @@ async function buildProgramHolderWorkspace(
       ? db
           .from('notification_preferences')
           .select(
-            'email_course_updates,sms_urgent,sms_phone,email_delivery_updates,sms_delivery_updates,paris_orientation_completed_at',
+            'email_course_updates,sms_urgent,sms_phone,email_delivery_updates,sms_delivery_updates,paris_orientation_completed_at,email_student_sign_in,sms_student_sign_in',
           )
           .eq('user_id', profile.id)
           .maybeSingle()

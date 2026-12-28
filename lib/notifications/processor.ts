@@ -1,4 +1,5 @@
 import {processPwaAlerts} from './pwa-alert-delivery';
+import { enqueueHolderStudentSignInAlerts } from './holder-sign-in-alerts';
 import { randomUUID } from 'node:crypto';
 /**
  * Notification Queue Processor
@@ -49,6 +50,8 @@ export async function processNotificationQueue(): Promise<ProcessResult> {
   if (!supabase) throw new Error('Notification database unavailable');
   try { result.pwa=await processPwaAlerts(); if(result.pwa.review)result.errors.push({id:'pwa',error:'Some push deliveries require review'}); }
   catch { result.errors.push({id:'pwa',error:'PWA alert processing unavailable'}); }
+  try { await enqueueHolderStudentSignInAlerts(supabase); }
+  catch { result.errors.push({ id: 'holder-student-sign-in', error: 'Student sign-in alert enqueue unavailable' }); }
   const claimToken = randomUUID();
   const { data: claimed, error: claimError } = await supabase.rpc('claim_notification_outbox', {
     p_claim_token: claimToken,
@@ -71,6 +74,21 @@ export async function processNotificationQueue(): Promise<ProcessResult> {
 
   for (const notification of claimed as QueuedNotification[]) {
     try {
+      if (notification.template_key === 'holder_student_sign_in') {
+        const recipient = notification.template_data?.recipient_id;
+        const prefs = await supabase.from('notification_preferences').select('email_student_sign_in')
+          .eq('user_id', recipient).maybeSingle();
+        const profile = await supabase.from('profiles').select('email,is_active,suspended')
+          .eq('id', recipient).maybeSingle();
+        if (prefs.error || profile.error) throw new Error('Sign-in alert consent could not be checked');
+        if (!prefs.data?.email_student_sign_in || !profile.data?.is_active || profile.data?.suspended ||
+            profile.data.email !== notification.to_email) {
+          await persist(notification.id, { status: 'failed', claim_token: null,
+            last_error: 'Suppressed: recipient or consent changed', dead_letter: true });
+          result.failed++;
+          continue;
+        }
+      }
       const template = resolveTemplate(notification);
       // Confirm durable ownership immediately before any network side effect.
       await persist(notification.id, {

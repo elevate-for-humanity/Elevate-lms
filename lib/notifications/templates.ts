@@ -37,7 +37,8 @@ export type TemplateKey =
   | 'program_approved'
   | 'program_rejected'
   | 'portal_completion_reminder'
-  | 'holder_weekly_digest';
+  | 'holder_weekly_digest'
+  | 'holder_student_sign_in';
 
 const BRAND_COLOR = '#7c3aed';
 const SUPPORT_EMAIL = PLATFORM_DEFAULTS.supportEmail;
@@ -73,6 +74,14 @@ function button(text: string, url: string): string {
 
 export function getTemplate(key: TemplateKey, data: Record<string, any>): EmailTemplate {
   switch (key) {
+    case 'holder_student_sign_in': {
+      const url = 'https://app.elevateforhumanity.org/program-holder/students';
+      return {
+        subject: 'An assigned student signed in',
+        html: baseTemplate(`<p>An assigned student signed in. Sign in to your portal to view their activity.</p>${button('View student activity', url)}`),
+        text: `An assigned student signed in. View activity securely: ${url}`,
+      };
+    }
     case 'holder_weekly_digest': {
       // Body is rendered by lib/program-holder/weekly-digest.ts (pure,
       // HTML-escaped there) and carried in template_data so the outbox

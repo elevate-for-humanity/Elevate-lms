@@ -25,7 +25,7 @@ on:
 permissions:
   contents: read
   actions: write
-id-token: write
+  id-token: write
 jobs:
   request-dispatch:
     if: github.event_name == 'schedule'

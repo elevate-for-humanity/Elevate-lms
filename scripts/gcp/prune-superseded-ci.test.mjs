@@ -64,10 +64,10 @@ test('incomplete inventories and invalid main identity fail closed', async () =>
     /INVALID_MAIN/,
   );
 });
-test('main CI has independent run groups while PR updates share their ref group', () => {
+test('push CI coalesces pending runs by ref, exact dispatch stays independent, and only PR updates cancel active runs', () => {
   const workflow = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
   const policy = workflow.split('concurrency:')[1].split('jobs:')[0];
-  assert.ok(policy.includes("group: ${{ github.event_name == 'pull_request' && format('ci-{0}-{1}', github.workflow, github.ref) || format('ci-{0}-{1}', github.workflow, github.run_id) }}"));
+  assert.ok(policy.includes("group: ${{ github.event_name == 'pull_request' && format('ci-{0}-{1}', github.workflow, github.ref) || github.event_name == 'push' && format('ci-{0}-push-{1}', github.workflow, github.ref) || format('ci-{0}-{1}', github.workflow, github.run_id) }}"));
   assert.doesNotMatch(policy, /github.sha/);
   assert.ok(policy.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' }}"));
   assert.match(workflow, /Run required Vitest suite/);

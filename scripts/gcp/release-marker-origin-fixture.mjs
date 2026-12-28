@@ -33,7 +33,11 @@ export function markerWitnessFixture({sha,tagObjectSha,runId=123,creationAttempt
    return Response.json({total_count:artifacts.length,artifacts});
   }
   if(path.endsWith('/actions/artifacts/'+artifact.id))return Response.json({...artifact,...overrides.detail});
-  if(path.includes('/compare/'))return Response.json({status:overrides.compareStatus??'diverged'});
+  // Only the witness's own compare (pin ... run head) is this fixture's to
+  // answer. Any other compare belongs to the caller's own stub: a catch-all
+  // here pre-empts e.g. the repair-completion tests' ancestry stub and
+  // reports their release SHA as diverged from every newer main.
+  if(path.endsWith('/compare/'+sha+'...'+(headSha??sha)))return Response.json({status:overrides.compareStatus??'diverged'});
   return null;
  }};
 }

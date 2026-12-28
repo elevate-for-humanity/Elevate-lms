@@ -413,19 +413,22 @@ export default async function InvictaPage() {
         </div>
       </section>
 
-      {/* Try it out for free — the interactive 3D simulation (owner
-          directive, Dec 26, 2026): the visitor works a simulated job
-          with the crew — approving the plan, picking the look,
-          answering ELLIE — and their job text carries into the trial.
-          The recorded-run demo below stays as the proof section. */}
+      {/* Try it out for free — the hands-on split-screen replay
+          (owner acceptance test, Dec 27, 2026): the visitor picks a
+          sample task and drives the replay — left, the repo and the
+          code changing in the editor; right, the plan, the agents,
+          the terminal, and the tests, finishing in a reviewable
+          result. The chosen task carries into the trial via
+          trial_job. The recorded-run demo below stays as proof. */}
       <section className="border-b border-amber-500/20 bg-black px-4 py-14">
         <InvictaReveal>
         <div className="mx-auto max-w-6xl">
-          <p className="text-sm font-black uppercase tracking-widest text-amber-400">The simulation</p>
+          <p className="text-sm font-black uppercase tracking-widest text-amber-400">The hands-on replay</p>
           <h2 className="mt-2 text-3xl font-black text-white">Try it out for free</h2>
           <p className="mt-3 max-w-3xl leading-7 text-slate-300">
-            A simulation of a real Invicta job — pick a job, watch the crew work it, then
-            start your own in the free trial.
+            Don’t just read about it — drive it. Pick a sample task and play the replay:
+            the repo opens, code changes in the editor, the terminal runs, and the tests
+            finish, all in front of you. Then start your own job in the free trial.
           </p>
           <div className="mt-8">
             <InvictaSimDemo />

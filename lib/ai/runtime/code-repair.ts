@@ -2063,7 +2063,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
      await claimRepairDeployment(createSupabaseRepairEventStore(db),{repairId:repair.id,actor:'PARIS',releaseSha:sha});
     }catch(claimError){
      const code=claimError instanceof RepairGovernanceError?claimError.code:'REPAIR_DEPLOY_CLAIM_FAILED';
-     if(code!=='REPAIR_EVENT_LOG_UNAVAILABLE')throw Error(code);
+     if(code!=='REPAIR_EVENT_LOG_UNAVAILABLE')throw Error(code,{cause:claimError});
     }
     await update(repair,{status:'deploying',release_sha:sha,verification:{...repair.verification,protectedReviewAcceptance:protectedEvidence,requestedDeployments:[]}});
    }catch(error){await update(repair,{status:'blocked',error_code:String(error instanceof Error?error.message:error).slice(0,500)});}

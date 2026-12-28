@@ -85,6 +85,26 @@ export async function directRelease({ env, request = fetch, now = Date.now() }) 
   if (liveApps.every(([, sha]) => sha === tip)) {
     return { status: 'current', commit: tip, live, deploymentVerified: true };
   }
+  // The dispatch list is read before candidate selection: the pending-
+  // controller heal below is train mechanics, not candidate admission —
+  // the pending run was lawfully admitted when it was dispatched, and
+  // unblocking it must not wait for a fresh green candidate to exist
+  // (during a landing burst the admitted pin can fall outside the
+  // candidate walk window while its controller is still parked).
+  // Filtered server-side: this workflow's run list is mostly
+  // CI-completion callback runs, and an unfiltered page could crowd
+  // the one active dispatch out of the window exactly during the
+  // landing bursts the director exists for.
+  const controllerRuns = await api(`actions/workflows/${releaseWorkflow}/runs?event=workflow_dispatch&per_page=30`);
+  const dispatches = (controllerRuns.workflow_runs ?? []).filter(r => r.event === 'workflow_dispatch');
+  const pendingRun = dispatches.find(r => r.status === 'pending');
+  if (pendingRun) {
+    const heal = await healPendingController(pendingRun);
+    if (heal?.action === 'cancelled_predecessor') {
+      return { status: 'controller_unblocked', commit: pendingRun.head_sha, tip, live, controllerRunId: heal.pendingRunId,
+        cancelledRunId: heal.cancelledRunId, cancelledSha: heal.cancelledSha, deploymentVerified: false };
+    }
+  }
   // This controller's run-level updated_at freezes while its jobs execute
   // (the jobs endpoint is the ground truth for this workflow), so a stall
   // judgement must consult job activity before it is believed. The extra
@@ -147,16 +167,6 @@ export async function directRelease({ env, request = fetch, now = Date.now() }) 
         app, liveSha: sha, deploymentVerified: false };
     }
   }
-  // The dispatch list is read before the claim branch: the pending-
-  // controller heal needs the predecessor holding the controller slot,
-  // and it applies whether the pending run owns the candidate's claim
-  // or is simply the newest dispatch in the serialized train. Filtered
-  // server-side: this workflow's run list is mostly CI-completion
-  // callback runs, and an unfiltered page could crowd the one active
-  // dispatch out of the window exactly during the landing bursts the
-  // director exists for.
-  const controllerRuns = await api(`actions/workflows/${releaseWorkflow}/runs?event=workflow_dispatch&per_page=30`);
-  const dispatches = (controllerRuns.workflow_runs ?? []).filter(r => r.event === 'workflow_dispatch');
   // Pending-controller heal. A `pending` controller has zero jobs: the
   // single-slot controller concurrency group is held by the previous
   // controller, and GitHub promotes the pending run only when that

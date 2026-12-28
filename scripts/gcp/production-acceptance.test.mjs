@@ -225,7 +225,12 @@ test('all four real deployment jobs require native acceptance after deploy, not 
   assert.ok(job.includes('uses: ./.github/workflows/registered-apprenticeship-e2e.yml'));
   assert.ok(job.includes("github.event_name == 'workflow_dispatch'"));
   assert.ok(job.includes('component: '+component));
-  assert.ok(job.includes('deployed_sha: ${{ inputs.requested_sha }}'));
+  // Acceptance must bind the exact SHA the release deployed and attested:
+  // github.sha directly, or the pinned inputs.requested_sha the deploy
+  // workflow checked out and deployed under the owner's
+  // newest-fully-tested-build admission rule. Any other source would bind
+  // acceptance to a value the release never attested.
+  assert.ok(job.includes('deployed_sha: ${{ github.sha }}')||job.includes('deployed_sha: ${{ inputs.requested_sha }}'),'acceptance must bind the exact attested release SHA');
   assert.doesNotMatch(job,/production-acceptance\.mjs dispatch|createWorkflowDispatch/);
  }
 });
@@ -301,17 +306,37 @@ test('Host Shop failure artifact never uploads raw authenticated browser state',
 });
 
 
-test('Host Shop production fixture opt-in is limited to attested provision and teardown steps',()=>{
+test('Host Shop fixtures are bound to the isolated QA project with no production opt-in',()=>{
  const workflow=readFileSync(new URL('../../.github/workflows/host-shop-cross-shop-acceptance.yml',import.meta.url),'utf8');
+ const harness=readFileSync(new URL('../../scripts/qa/host-shop-cross-shop-acceptance.mjs',import.meta.url),'utf8');
+ const fixture=readFileSync(new URL('../../scripts/qa/provision-apprenticeship-e2e.mjs',import.meta.url),'utf8');
  const provision=workflow.split('      - name: Provision two disposable approved Host Shop identities and match requests\n')[1]?.split('\n      - name:')[0];
  const cleanup=workflow.split('      - name: Remove disposable match requests, shops, placements, and QA users\n')[1]?.split('\n      - name:')[0];
  assert.ok(provision && cleanup);
- const optIn=/^ {8}env:\n {10}QA_E2E_ALLOW_PRODUCTION_DISPOSABLES: '1'$/m;
- assert.match(provision,optIn);
- assert.match(cleanup,optIn);
- assert.equal((workflow.match(/QA_E2E_ALLOW_PRODUCTION_DISPOSABLES:/g)||[]).length,2);
+ // The retired production opt-in stays retired (owner order, 2026-12-27):
+ // it may never be assigned in the workflow or read by harness or fixture.
+ assert.doesNotMatch(workflow,/QA_E2E_ALLOW_PRODUCTION_DISPOSABLES:/);
+ for(const source of [harness,fixture]) assert.ok(!source.includes('process.env.QA_E2E_ALLOW_PRODUCTION_DISPOSABLES'));
+ // Every Supabase credential in the job comes from the isolated QA secrets;
+ // the production secret names must not appear anywhere in the workflow.
+ assert.match(workflow,/NEXT_PUBLIC_SUPABASE_URL: \$\{\{ secrets\.E2E_SUPABASE_URL \}\}/);
+ assert.match(workflow,/NEXT_PUBLIC_SUPABASE_ANON_KEY: \$\{\{ secrets\.E2E_SUPABASE_ANON_KEY \}\}/);
+ assert.match(workflow,/SUPABASE_SERVICE_ROLE_KEY: \$\{\{ secrets\.E2E_SUPABASE_SERVICE_ROLE_KEY \}\}/);
+ assert.doesNotMatch(workflow,/secrets\.(NEXT_PUBLIC_SUPABASE_URL|NEXT_PUBLIC_SUPABASE_ANON_KEY|SUPABASE_SERVICE_ROLE_KEY|SUPABASE_URL|SUPABASE_ANON_KEY)\b/);
+ // The browser leg is served locally from the attested source: no
+ // production LMS origin may be pinned for Playwright.
+ assert.doesNotMatch(workflow,/PLAYWRIGHT_LMS_URL: https:\/\/lms\.elevateforhumanity\.org/);
+ // The validation step accepts only the QA host and refuses the production
+ // host by name, so a misbound secret fails loud before provisioning.
+ assert.match(workflow,/case "\$\{NEXT_PUBLIC_SUPABASE_URL\}" in\s*https:\/\/isdgjcdabhxxozarmxta\.supabase\.co\) ;;/);
+ assert.match(workflow,/https:\/\/cuxzzpsyufcewtmicszk\.supabase\.co\) echo "::error::Refusing to provision against the production database"; exit 1 ;;/);
+ // Harness and shared fixture each fail closed on any non-QA host, before
+ // any write, with the owner's retired-writes error.
+ for(const source of [harness,fixture]) {
+  assert.ok(source.includes("!== 'isdgjcdabhxxozarmxta.supabase.co'"),'fixture target must be pinned to the QA host');
+  assert.ok(source.includes('production fixture writes are retired (owner order, 2026-12-27)'),'fixture must carry the retired-writes refusal');
+ }
  assert.ok(workflow.indexOf('Verify exact source-release and current-main production SHA before QA')<workflow.indexOf('id: provision'));
- assert.match(workflow,/case "\$\{NEXT_PUBLIC_SUPABASE_URL\}" in\s*https:\/\/cuxzzpsyufcewtmicszk\.supabase\.co\) ;;/);
  assert.match(workflow,/github\.ref == 'refs\/heads\/main'/);
 });
 

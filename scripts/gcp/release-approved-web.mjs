@@ -2,6 +2,7 @@ import {readApprovedReleaseClaim} from './claim-approved-release.mjs';
 import { pathToFileURL } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { inspectExactMainCI } from './require-exact-lms-ci.mjs';
+import { findNewerGreenCandidate } from './release-candidate.mjs';
 import {completedServiceReleaseVerified, readOriginalJobInventory} from './verified-service-release.mjs';
 const repository = 'elevate-for-humanity/Elevate-lms';
 const workflows = ['deploy-google-marketing-trigger.yml', 'deploy-admin.yml', 'deploy-google-lms-trigger.yml', 'deploy-google-store-runtime.yml'];
@@ -47,8 +48,13 @@ export function inspectOriginalPredeployCancellation({owner,claim,inventory}) {
 
 // CI completion closes path-filter gaps without becoming a second deployer.
 // Never consume a PR artifact or clear a release hold from workflow_run.
-// Owner order (Dec 23, 2026): the handoff no longer requires CI success;
-// the trust checks below (repo, ref, workflow, branch, head repo, SHA) remain.
+// Admission (owner ruling, Dec 27, 2026, reaffirmed 20:03 ET): the commit is
+// handed off when its OWN exact-SHA CI is verified fully green (Required
+// Gate included) and no NEWER main commit already holds a verified green CI.
+// Main advancing past it no longer supersedes it — the former exact-tip
+// checks here (and the Dec 23, 2026 "CI is informational only" order they
+// replaced) starved every release whose CI completed after the next landing.
+// The trust checks below (repo, ref, workflow, branch, head repo, SHA) remain.
 export async function dispatchCompletedMainCI({ env, event, request = fetch }) {
   const run = event?.workflow_run;
   if (env.GITHUB_REPOSITORY !== repository || env.GITHUB_REF !== 'refs/heads/main' ||
@@ -69,8 +75,10 @@ export async function dispatchCompletedMainCI({ env, event, request = fetch }) {
     if (!response.ok) throw Error(`RELEASE_GITHUB_HTTP_${response.status}`);
     return response.status === 204 ? null : response.json();
   }
-  const head = await api('git/ref/heads/main');
-  if (head.object?.sha !== run.head_sha) return { status: 'superseded', deploymentVerified: false };
+  // The live tip is read for observability only; it no longer gates the
+  // handoff (see the admission note above). The claim block below must stay
+  // first: a claimed candidate's recovery disposition outranks admission.
+  await api('git/ref/heads/main');
   const claim=await readApprovedReleaseClaim({sha:run.head_sha,token:env.GH_TOKEN,request});
   if(claim){
     const owner=await api('actions/runs/'+claim.runId);
@@ -130,8 +138,22 @@ export async function dispatchCompletedMainCI({ env, event, request = fetch }) {
       return { status: 'already_requested', commit: run.head_sha, deploymentVerified: false };
     }
   }
-  const current = await api('git/ref/heads/main');
-  if (current.object?.sha !== run.head_sha) return { status: 'superseded', deploymentVerified: false };
+  // Admission gate (owner ruling, Dec 27, 2026): this commit is handed off
+  // only when its own exact-SHA CI is verified fully green and no newer
+  // main commit already holds a verified green CI. A newer green
+  // candidate's own handoff (or the release director) owns that release;
+  // standing down here keeps an older build from ever deploying over a
+  // newer tested one (forward-only), while a merely newer UNTESTED tip
+  // no longer blocks this commit's release.
+  let own = null;
+  try { own = await inspectExactMainCI({ sha: run.head_sha, token: env.GH_TOKEN, request }); } catch { own = null; }
+  if (own?.status !== 'verified') {
+    return { status: 'ci_not_green', commit: run.head_sha, deploymentVerified: false };
+  }
+  const newer = await findNewerGreenCandidate({ token: env.GH_TOKEN, request, sha: run.head_sha });
+  if (newer) {
+    return { status: 'not_newest_green_candidate', commit: run.head_sha, candidate: newer.sha, deploymentVerified: false };
+  }
   // Environment lock (automatic path): never dispatch a second controller
   // while ANY controller dispatch is active, whatever candidate it pins.
   // The per-candidate checks above cannot see a competing release for a

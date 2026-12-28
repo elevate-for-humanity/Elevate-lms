@@ -41,7 +41,7 @@ export async function pinHolderRollback(service, sha, run, request = fetch) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   for (const service of ['lms','marketing']) {
-    const url = await pinHolderRollback(service, process.env.GITHUB_SHA,
+    const url = await pinHolderRollback(service, process.env.RELEASE_PINNED_SHA??process.env.GITHUB_SHA,
       args => execFileSync('gcloud', args, {encoding:'utf8'}));
     appendFileSync(process.env.GITHUB_OUTPUT, service + '=' + url + '\n');
   }

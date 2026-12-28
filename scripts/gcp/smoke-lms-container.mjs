@@ -70,7 +70,7 @@ export async function smokeLmsContainer({sha,image=`elevate-lms:${sha}`,name=`lm
  }
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
- smokeLmsContainer({sha:process.env.IMAGE_SHA||process.env.GITHUB_SHA,image:process.env.SMOKE_IMAGE,
+ smokeLmsContainer({sha:process.env.IMAGE_SHA||process.env.RELEASE_PINNED_SHA||process.env.GITHUB_SHA,image:process.env.SMOKE_IMAGE,
   name:`lms-bounded-${process.env.GITHUB_RUN_ID||'local'}-${process.pid}`})
   .then(value=>console.log(JSON.stringify(value))).catch(error=>{console.error(/^LMS_SMOKE_[A-Z_]+$/.test(error.message)?error.message:'LMS_SMOKE_FAILED');process.exitCode=1;});
 }

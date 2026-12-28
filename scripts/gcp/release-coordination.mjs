@@ -235,7 +235,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     if (command === 'claim-lock' || command === 'release-lock') {
       if (env.GITHUB_REPOSITORY !== RELEASE_REPOSITORY || env.GITHUB_REF !== 'refs/heads/main' ||
-          env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || env.GITHUB_SHA !== env.REQUESTED_SHA) {
+          env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || (env.RELEASE_PINNED_SHA ?? env.GITHUB_SHA) !== env.REQUESTED_SHA) {
         throw Error('RELEASE_LOCK_IDENTITY_REQUIRED');
       }
       console.log(JSON.stringify(await (command === 'claim-lock' ? claimEnvironmentReleaseLock(identity) : releaseEnvironmentReleaseLock(identity))));

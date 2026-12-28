@@ -1,20 +1,20 @@
 import { pathToFileURL } from 'node:url';
+import { selectNewestGreenCandidate, isAncestorOrEqual } from './release-candidate.mjs';
 
 const repository = 'elevate-for-humanity/Elevate-lms';
 const releaseWorkflow = 'release-approved-google-web.yml';
-const ciWorkflow = 'ci.yml';
 const marketingVersionUrl = 'https://www.elevateforhumanity.org/api/version';
 const adminVersionUrl = 'https://admin.elevateforhumanity.org/api/version';
+const lmsVersionUrl = 'https://app.elevateforhumanity.org/api/version';
+const storeHealthUrl = 'https://store.elevateforhumanity.org/api/health';
+const claimTagPrefix = 'efh-approved-release-claim-';
+const claimMessagePattern = /^elevate-approved-release:v(?:1:([1-9]\d{0,14})|2:([1-9]\d{0,14}):([1-9]\d{0,14}))/;
 const activeStates = ['queued', 'in_progress', 'waiting', 'requested', 'pending'];
 // A completed controller attempt settles before its outcome is judged final:
 // deploys flip /api/version as revisions take traffic, and a transient
 // failure (runner loss, a superseded schema job) must not be re-fired in a
 // hot loop. After this window the director re-fires once per pass.
 const SETTLE_WINDOW_MS = 30 * 60 * 1000;
-// Three completed failed/cancelled attempts at the same tip is a defect for
-// the repair loop (PARIS files failed releases), not a state the director
-// retries forever. It stops and names the state loudly instead.
-const MAX_FAILED_ATTEMPTS = 3;
 // A release legitimately runs about an hour (builds plus the acceptance
 // tail). A controller that has not updated in twice that is not busy, it is
 // wedged; the director names it as a defect instead of deferring forever.
@@ -23,49 +23,59 @@ const STALL_WINDOW_MS = 2 * 60 * 60 * 1000;
 // The automatic release director (owner regime, Dec 24-26, 2026).
 //
 // The CI-completion handoff (release-approved-web.mjs) fires the release
-// controller for a commit exactly once, at the moment its CI completes. It
-// has no memory: a lost handoff, a controller whose deploy phase fails, or
-// a tip whose CI is starved behind other work leaves production behind the
-// tip until some lane notices and drives a release by hand. This director
-// is the standing backstop that closes that gap. On every pass it reads the
-// only ground truth that counts — the live /api/version of Marketing and
-// Admin against the current main tip — and, when production is behind with
-// no controller already carrying the tip, dispatches the SAME release
-// controller the handoff and the lanes use. Every gate stays where it
-// lives: the hold variable still stops everything, and schema-admission
-// (exact-main revision, coalescing, the durable release lock) still
-// authorizes each dispatch. The director decides *that* a release is owed;
-// the controller still decides *whether* it may run.
+// controller for a commit at the moment its CI completes. It has no
+// memory: a lost handoff, a controller whose deploy phase fails, or a
+// tip whose CI is starved behind other work leaves production behind
+// until some lane notices and drives a release by hand. This director
+// is the standing backstop that closes that gap. On every pass it reads
+// the only ground truth that counts — the live version of every web
+// service — and, when production is behind the release candidate, with
+// no controller already carrying it, dispatches the SAME release
+// controller the handoff uses. Every gate stays where it lives: the
+// hold variable still stops everything, and schema-admission (pinned
+// revision, coalescing, the durable release lock) still authorizes each
+// dispatch. The director decides *that* a release is owed; the
+// controller still decides *whether* it may run.
 //
-// Exact-commit CI is not a shipment gate (owner order, Dec 23, 2026), so the
-// director does not wait for CI; it records the tip's CI state for
-// visibility only.
+// The candidate is NOT the live main tip (owner ruling, Dec 27, 2026,
+// reaffirmed 20:03 ET): a release pins the NEWEST commit on main with a
+// COMPLETED, fully green Required CI, even when main has since advanced
+// past it. The exact-tip rule starved six consecutive tips in one
+// evening — PARIS lands repair bursts every few minutes and each
+// landing re-pinned the target mid-cycle — while the store sat a full
+// release behind. The pinned SHA is an ancestor of main by construction
+// (selected from main's own commit list), and forward-only admission
+// (below) guarantees it is never deployed over a newer live revision.
 export async function directRelease({ env, request = fetch, now = Date.now() }) {
   if (env.GOOGLE_RELEASE_HOLD !== 'false') return { status: 'held', deploymentVerified: false };
   if (!env.GH_TOKEN?.trim()) throw Error('RELEASE_WORKFLOW_TOKEN_REQUIRED');
+  const headers = { Authorization: `Bearer ${env.GH_TOKEN}`, Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' };
   async function api(path, method = 'GET', body) {
     const response = await request(`https://api.github.com/repos/${repository}/${path}`, {
-      method, headers: { Authorization: `Bearer ${env.GH_TOKEN}`, Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' },
-      ...(body ? { body: JSON.stringify(body) } : {}), redirect: 'error', signal: AbortSignal.timeout(15000),
+      method, headers, ...(body ? { body: JSON.stringify(body) } : {}), redirect: 'error', signal: AbortSignal.timeout(15000),
     });
     if (!response.ok) throw Error(`RELEASE_GITHUB_HTTP_${response.status}`);
     return response.status === 204 ? null : response.json();
   }
-  async function liveVersion(url) {
+  async function liveVersion(url, field = 'commitSha') {
     try {
       const response = await request(url, { redirect: 'error', signal: AbortSignal.timeout(15000) });
       if (!response.ok) return null;
       const payload = await response.json();
-      return /^[a-f0-9]{40}$/.test(payload?.commitSha || '') ? payload.commitSha : null;
+      return /^[a-f0-9]{40}$/.test(payload?.[field] || '') ? payload[field] : null;
     } catch { return null; }
   }
   const head = await api('git/ref/heads/main');
   const tip = head.object?.sha;
   if (!/^[a-f0-9]{40}$/.test(tip || '')) throw Error('RELEASE_MAIN_TIP_UNVERIFIED');
-  const [marketing, admin] = await Promise.all([liveVersion(marketingVersionUrl), liveVersion(adminVersionUrl)]);
-  const live = { marketing, admin };
-  if (marketing === tip && admin === tip) {
+  const [marketing, admin, lms, store] = await Promise.all([
+    liveVersion(marketingVersionUrl), liveVersion(adminVersionUrl),
+    liveVersion(lmsVersionUrl), liveVersion(storeHealthUrl, 'commit'),
+  ]);
+  const live = { marketing, admin, lms, store };
+  const liveApps = Object.entries(live);
+  if (liveApps.every(([, sha]) => sha === tip)) {
     return { status: 'current', commit: tip, live, deploymentVerified: true };
   }
   // This controller's run-level updated_at freezes while its jobs execute
@@ -84,58 +94,119 @@ export async function directRelease({ env, request = fetch, now = Date.now() }) 
     } catch { /* keep the run-level timestamp */ }
     return latest;
   }
+  // The per-candidate claim tag is the durable record of which controller
+  // run owns a candidate (written by schema-admission's claim step). The
+  // director only reads the owner identity from it; claim integrity is
+  // verified by the claim's own consumers, never by this reader.
+  async function readClaimOwner(sha) {
+    const tag = claimTagPrefix + sha;
+    const refResponse = await request(`https://api.github.com/repos/${repository}/git/ref/tags/${tag}`, {
+      headers, redirect: 'error', signal: AbortSignal.timeout(15000),
+    });
+    if (refResponse.status === 404) return null;
+    if (!refResponse.ok) throw Error(`RELEASE_GITHUB_HTTP_${refResponse.status}`);
+    const ref = await refResponse.json();
+    if (!/^[a-f0-9]{40}$/.test(ref?.object?.sha || '')) throw Error('RELEASE_CLAIM_REFERENCE_INVALID');
+    const tagResponse = await request(`https://api.github.com/repos/${repository}/git/tags/${ref.object.sha}`, {
+      headers, redirect: 'error', signal: AbortSignal.timeout(15000),
+    });
+    if (!tagResponse.ok) throw Error(`RELEASE_GITHUB_HTTP_${tagResponse.status}`);
+    const body = await tagResponse.json();
+    const match = body?.message?.match(claimMessagePattern);
+    if (!match) throw Error('RELEASE_CLAIM_TAG_INVALID');
+    return { runId: Number(match[1] ?? match[2]), creationAttempt: match[3] ? Number(match[3]) : null };
+  }
+  const candidate = await selectNewestGreenCandidate({ token: env.GH_TOKEN, request });
+  if (!candidate) {
+    // No commit in the walk window has a completed, fully green CI yet.
+    // That is a transient state while CI runs (or starves); the next
+    // pass re-reads it. Nothing untested is ever dispatched instead.
+    return { status: 'no_completed_green_candidate', commit: null, tip, live, deploymentVerified: false };
+  }
+  const pin = candidate.sha;
+  if (liveApps.every(([, sha]) => sha === pin)) {
+    return { status: 'current', commit: pin, tip, live, deploymentVerified: true };
+  }
+  // Forward-only: the candidate may land only on services whose live
+  // revision is the candidate itself or one of its ancestors. A service
+  // already serving a NEWER revision (deployed from a commit whose CI
+  // never completed green, under the former no-CI-gate era) blocks the
+  // dispatch and names itself; the next green candidate — which by
+  // construction sits at or past that revision — carries it forward.
+  for (const [app, sha] of liveApps) {
+    if (!sha || sha === pin) continue;
+    if (!await isAncestorOrEqual({ token: env.GH_TOKEN, request, ancestor: sha, descendant: pin })) {
+      return { status: 'live_ahead_of_candidate', commit: pin, tip, live,
+        app, liveSha: sha, deploymentVerified: false };
+    }
+  }
+  const claim = await readClaimOwner(pin);
+  if (claim) {
+    const owner = await api(`actions/runs/${claim.runId}`);
+    if (owner && activeStates.includes(owner.status)) {
+      if (now - await lastActivity(owner) >= STALL_WINDOW_MS) {
+        return { status: 'controller_stalled', commit: pin, tip, live, controllerRunId: owner.id,
+          deploymentVerified: false };
+      }
+      return { status: 'release_active', commit: pin, tip, live, controllerRunId: owner.id, deploymentVerified: false };
+    }
+    if (owner?.status === 'completed' && owner.conclusion === 'success') {
+      // The candidate's one owning release completed. A per-SHA claim is
+      // one-shot by design (a second dispatch is refused RELEASE_NOT_OWNER),
+      // so the director never re-fires a claimed candidate; services still
+      // behind are carried by the next green candidate, whose controller
+      // deploys every leg to its own pinned SHA.
+      const lagging = liveApps.filter(([, sha]) => sha !== pin).map(([app]) => app);
+      return { status: 'deployed_unverified', commit: pin, tip, live, controllerRunId: owner.id,
+        lagging, deploymentVerified: false };
+    }
+    if (owner?.status === 'completed') {
+      // The candidate's only owning attempt failed or was cancelled.
+      // Re-dispatching the same SHA can only be refused by its claim, so
+      // the director names the burned candidate loudly (the repair loop
+      // files it) and waits for the next green candidate to carry
+      // production forward.
+      return { status: 'candidate_failed', commit: pin, tip, live, controllerRunId: owner.id,
+        lastConclusion: owner.conclusion, deploymentVerified: false };
+    }
+  }
   // Filter to dispatch runs server-side: this workflow's run list is mostly
   // CI-completion callback runs, and an unfiltered page could crowd the one
-  // active dispatch (or a past attempt at this tip) out of the window
-  // exactly during the landing bursts the director exists for.
+  // active dispatch out of the window exactly during the landing bursts
+  // the director exists for.
   const controllerRuns = await api(`actions/workflows/${releaseWorkflow}/runs?event=workflow_dispatch&per_page=30`);
   const dispatches = (controllerRuns.workflow_runs ?? []).filter(r => r.event === 'workflow_dispatch');
   const activeAny = dispatches.find(r => activeStates.includes(r.status));
-  const mine = dispatches.filter(r => r.head_sha === tip);
-  const activeMine = mine.find(r => activeStates.includes(r.status));
-  if (activeMine) {
-    if (now - await lastActivity(activeMine) >= STALL_WINDOW_MS) {
-      return { status: 'controller_stalled', commit: tip, live, controllerRunId: activeMine.id,
-        controllerSha: activeMine.head_sha, deploymentVerified: false };
-    }
-    return { status: 'release_active', commit: tip, live, controllerRunId: activeMine.id, deploymentVerified: false };
-  }
-  const completedMine = mine.filter(r => r.status === 'completed')
-    .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
-  const failedAttempts = completedMine.filter(r => ['failure', 'cancelled'].includes(r.conclusion)).length;
-  if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
-    return { status: 'attempts_exhausted', commit: tip, live, failedAttempts,
-      controllerRunId: completedMine[0]?.id ?? null, deploymentVerified: false };
-  }
-  const lastAttempt = completedMine[0];
-  if (lastAttempt && now - new Date(lastAttempt.updated_at).getTime() < SETTLE_WINDOW_MS) {
-    return { status: lastAttempt.conclusion === 'success' ? 'deployed_unverified' : 'refire_backoff',
-      commit: tip, live, controllerRunId: lastAttempt.id,
-      lastConclusion: lastAttempt.conclusion, deploymentVerified: false };
-  }
   if (activeAny) {
     // A controller for another candidate owns the serialized train. The
     // completion of that run re-invokes this director (workflow_run), which
-    // then dispatches for the tip; dispatching now would only churn the
-    // single-slot controller queue. But a controller that has stopped
+    // then dispatches for the candidate; dispatching now would only churn
+    // the single-slot controller queue. But a controller that has stopped
     // updating is wedged, not busy — name it as a defect (the run fails)
     // rather than deferring to it forever.
     if (now - await lastActivity(activeAny) >= STALL_WINDOW_MS) {
-      return { status: 'controller_stalled', commit: tip, live, controllerRunId: activeAny.id,
+      return { status: 'controller_stalled', commit: pin, tip, live, controllerRunId: activeAny.id,
         controllerSha: activeAny.head_sha, deploymentVerified: false };
     }
-    return { status: 'controller_busy', commit: tip, live, controllerRunId: activeAny.id,
+    return { status: 'controller_busy', commit: pin, tip, live, controllerRunId: activeAny.id,
       controllerSha: activeAny.head_sha, deploymentVerified: false };
   }
-  // Informational only: the tip's CI state never gates this dispatch.
-  let ci = null;
-  try {
-    const ciRuns = await api(`actions/workflows/${ciWorkflow}/runs?head_sha=${tip}&event=push&per_page=5`);
-    const latest = (ciRuns.workflow_runs ?? []).find(r => r.head_sha === tip);
-    if (latest) ci = { runId: latest.id, status: latest.status, conclusion: latest.conclusion };
-  } catch { ci = null; }
-  await api(`actions/workflows/${releaseWorkflow}/dispatches`, 'POST', { ref: 'main', inputs: { requested_sha: tip } });
-  return { status: 'dispatched', commit: tip, live, ci, deploymentVerified: false };
+  // No claim exists for the candidate and no controller is active. A
+  // controller that completed (failed or cancelled) moments ago — for any
+  // candidate, e.g. a pre-admission identity failure by a candidate whose
+  // checkout predates the pinned-admission machinery — must not be
+  // re-fired in a hot loop; the settle window damps the retry until the
+  // state changes (a newer green candidate, a landed fix).
+  const lastCompleted = dispatches.filter(r => r.status === 'completed')
+    .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at))[0];
+  if (lastCompleted && ['failure', 'cancelled'].includes(lastCompleted.conclusion) &&
+      now - new Date(lastCompleted.updated_at).getTime() < SETTLE_WINDOW_MS) {
+    return { status: 'refire_backoff', commit: pin, tip, live, controllerRunId: lastCompleted.id,
+      lastConclusion: lastCompleted.conclusion, deploymentVerified: false };
+  }
+  await api(`actions/workflows/${releaseWorkflow}/dispatches`, 'POST', { ref: 'main', inputs: { requested_sha: pin } });
+  return { status: 'dispatched', commit: pin, tip, live,
+    ci: { runId: candidate.ciRunId, status: 'completed', conclusion: 'success' }, deploymentVerified: false };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -143,12 +214,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (!process.argv.includes('--direct')) throw Error('RELEASE_DIRECTOR_MODE_REQUIRED');
     const result = await directRelease({ env: process.env });
     console.log(JSON.stringify(result));
-    // A stuck train must be loud, not silent: production behind the tip with
-    // the automatic attempts exhausted, or a wedged controller holding the
-    // train, fails this run so the state is visible in the Actions record
-    // (and filed to the repair loop) instead of passing as a green no-op
-    // forever.
-    if (result.status === 'attempts_exhausted' || result.status === 'controller_stalled') process.exitCode = 1;
+    // A stuck train must be loud, not silent: a wedged controller holding
+    // the train, or the newest green candidate's only owning release
+    // burned, fails this run so the state is visible in the Actions
+    // record (and filed to the repair loop) instead of passing as a
+    // green no-op forever.
+    if (result.status === 'candidate_failed' || result.status === 'controller_stalled') process.exitCode = 1;
   } catch (error) {
     console.error(JSON.stringify({ error: /^RELEASE_[A-Z0-9_]+$/.test(error?.message || '') ? error.message : 'RELEASE_DIRECTOR_FAILED' }));
     process.exitCode = 1;

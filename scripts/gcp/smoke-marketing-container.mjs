@@ -8,7 +8,7 @@ import { smokeProbe } from './smoke-probe.mjs';
 // The Store smoke is intentionally dependency-free on the host runner.
 // Only Marketing needs the homepage HTML parser (Cheerio).
 
-const sha = process.env.GITHUB_SHA;
+const sha = process.env.RELEASE_PINNED_SHA??process.env.GITHUB_SHA;
 assert.match(sha ?? '', /^[a-f0-9]{40}$/);
 const component = process.env.COMPONENT || 'marketing';
 assert.ok(['marketing','store'].includes(component));

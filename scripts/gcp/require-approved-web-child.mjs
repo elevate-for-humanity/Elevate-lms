@@ -9,10 +9,11 @@ const workflows=Object.freeze({admin:'deploy-admin.yml',lms:'deploy-google-lms-t
 const noCIRequired = async () => {};
 export async function requireApprovedWebChild(env,{request=fetch,read=readApprovedReleaseClaim,
  verifyCI=noCIRequired,verifySchema=requireReviewedSchemaRelease}={}){
- const {GITHUB_SHA:sha,GH_TOKEN:token,REQUESTED_CONTROLLER_ID:parentId,GITHUB_RUN_ID:runId,RELEASE_COMPONENT:component}=env;
+ const {REQUESTED_SHA:sha,GH_TOKEN:token,REQUESTED_CONTROLLER_ID:parentId,GITHUB_RUN_ID:runId,RELEASE_COMPONENT:component}=env;
  if(env.GITHUB_REPOSITORY!==repository||env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_EVENT_NAME!=='workflow_dispatch'||
   !Object.hasOwn(workflows,component)||env.GITHUB_WORKFLOW_REF!==`${repository}/.github/workflows/release-approved-google-web.yml@refs/heads/main`||
-  env.GOOGLE_RELEASE_HOLD!=='false'||!(/^[a-f0-9]{40}$/.test(sha||''))||env.REQUESTED_SHA!==sha||
+  env.GOOGLE_RELEASE_HOLD!=='false'||!(/^[a-f0-9]{40}$/.test(sha||''))||
+  (env.RELEASE_PINNED_SHA!==undefined&&env.RELEASE_PINNED_SHA!==sha)||
   !(/^[1-9]\d{0,14}$/.test(parentId||''))||!(/^[1-9]\d{0,14}$/.test(runId||''))||parentId!==runId||!token?.trim())throw Error('WEB_CHILD_IDENTITY_REQUIRED');
  const options={sha,token,request};
  const root=await read(options);

@@ -35,6 +35,11 @@ test('only an authorized exact-main trusted workflow can proceed', () => {
   }
 });
 
+test('a pinned LMS release validates against its requested SHA, not the run head', () => {
+  assert.equal(validateLmsReleaseIdentity({ ...env, GITHUB_SHA: otherSha, REQUESTED_SHA: sha, RELEASE_PINNED_SHA: sha }), sha);
+  assert.throws(() => validateLmsReleaseIdentity({ ...env, GITHUB_SHA: otherSha, REQUESTED_SHA: sha, RELEASE_PINNED_SHA: otherSha }), /IDENTITY_REQUIRED/);
+});
+
 test('passes only after same exact SHA push workflow and successful required gate readback', async () => {
   const { request, calls } = fixture();
   const result = await inspectExactMainCI({ sha, token, request });

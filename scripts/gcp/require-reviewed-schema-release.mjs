@@ -89,6 +89,6 @@ export async function waitForReviewedSchemaRelease(options, {attempts=40,interva
   }
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  waitForReviewedSchemaRelease({sha:process.env.IMAGE_SHA||process.env.GITHUB_SHA,token:process.env.GH_TOKEN})
+  waitForReviewedSchemaRelease({sha:process.env.IMAGE_SHA||process.env.RELEASE_PINNED_SHA||process.env.GITHUB_SHA,token:process.env.GH_TOKEN})
     .then(result=>console.log(JSON.stringify(result))).catch(error=>{console.error(error.message);process.exitCode=1;});
 }

@@ -25,21 +25,35 @@ function releaseJobFixture({acceptance=true, deploy=true}={}) {
     {name:'acceptance',status:'completed',conclusion:acceptance?'success':'skipped'},
   ];
 }
-function completionSetup({ current = sha, prior = [], serviceRuns = {}, deny = false } = {}) {
+function completionSetup({ current = sha, prior = [], serviceRuns = {}, deny = false, commits = null, ciBySha = null } = {}) {
   const calls = [];
+  const ciBase = { event: 'push', name: 'CI', path: '.github/workflows/ci.yml', head_branch: 'main',
+    head_repository: { full_name: ciEnv.GITHUB_REPOSITORY }, status: 'completed', conclusion: 'success', run_attempt: 1 };
+  const ciMap = ciBySha ?? { [sha]: [{ ...ciBase, id: 907, head_sha: sha }] };
   const request = async (url, init) => {
-    const path = new URL(url).pathname;
+    const parsed = new URL(url);
+    const path = parsed.pathname;
     calls.push({ path, method: init.method, body: init.body && JSON.parse(init.body) });
     assert.equal(init.headers.Authorization, 'Bearer scoped-ci-token');
     if (deny) return new Response('{}', { status: 403 });
     if(path.includes('/git/ref/tags/efh-approved-release-claim-'))return new Response('{}',{status:404});
     if (path.endsWith('git/ref/heads/main')) return Response.json({ object: { sha: current } });
+    if (path.endsWith('/commits')) return Response.json((commits ?? [current]).map(s => ({ sha: s })));
+    if (path.includes('/actions/workflows/ci.yml/runs')) {
+      return Response.json({ workflow_runs: ciMap[parsed.searchParams.get('head_sha')] ?? [] });
+    }
     if (path.endsWith('/runs')) {
       const workflow = path.split('/').at(-2);
       const service = (serviceRuns[workflow] ?? []).map((r, index) => ({id: r.id ?? 100 + index, ...r}));
       return Response.json({ workflow_runs: workflow === 'release-approved-google-web.yml' ? prior : service });
     }
-    if (path.endsWith('/jobs')) return Response.json({jobs: releaseJobFixture(),total_count:releaseJobFixture().length});
+    if (path.endsWith('/jobs')) {
+      const runId = Number(path.split('/').at(-2));
+      if (runId === 907 || runId === 908) {
+        return Response.json({ jobs: [{ name: 'CI Required Gate', status: 'completed', conclusion: 'success' }], total_count: 1 });
+      }
+      return Response.json({jobs: releaseJobFixture(),total_count:releaseJobFixture().length});
+    }
     if (path.endsWith('/dispatches')) return new Response(null, { status: 204 });
     throw Error('Unexpected completion request');
   };
@@ -70,12 +84,14 @@ test('PR, fork, wrong-workflow and non-main completions cannot make API calls', 
     assert.equal(s.calls.length, 0);
   }
 });
-test('failed or skipped current-main CI completions still hand off to the release controller', async () => {
+test('failed or skipped current-main CI completions never hand off an untested commit', async () => {
+  const base = { id: 907, head_sha: sha, event: 'push', name: 'CI', path: '.github/workflows/ci.yml',
+    head_branch: 'main', head_repository: { full_name: ciEnv.GITHUB_REPOSITORY }, status: 'completed', run_attempt: 1 };
   for (const conclusion of ['failure', 'skipped']) {
-    const s = completionSetup();
+    const s = completionSetup({ ciBySha: { [sha]: [{ ...base, conclusion }] } });
     const result = await dispatchCompletedMainCI({ env: ciEnv, event: { workflow_run: { ...completedCI, conclusion } }, request: s.request });
-    assert.equal(result.status, 'requested');
-    assert.equal(s.calls.filter(c => c.method === 'POST').length, 1);
+    assert.equal(result.status, 'ci_not_green');
+    assert.equal(s.calls.filter(c => c.method === 'POST').length, 0);
   }
 });
 test('a set or missing release hold prevents completion dispatch without editing it', async () => {
@@ -85,10 +101,24 @@ test('a set or missing release hold prevents completion dispatch without editing
     assert.equal(s.calls.length, 0);
   }
 });
-test('a superseded CI completion does not dispatch a newer untested main', async () => {
-  const s = completionSetup({ current: 'b'.repeat(40) });
-  assert.equal((await dispatchCompletedMainCI({ env: ciEnv, event: { workflow_run: completedCI }, request: s.request })).status, 'superseded');
-  assert.equal(s.calls.length, 1);
+test('a green CI completion behind an untested newer main dispatches its own tested commit', async () => {
+  const s = completionSetup({ current: 'b'.repeat(40), commits: ['b'.repeat(40), sha] });
+  const result = await dispatchCompletedMainCI({ env: ciEnv, event: { workflow_run: completedCI }, request: s.request });
+  assert.equal(result.status, 'requested');
+  assert.deepEqual(s.calls.filter(c => c.method === 'POST').map(c => c.body), [{ ref: 'main', inputs: { requested_sha: sha } }]);
+});
+test('a green CI completion stands down when a newer main commit is already green', async () => {
+  const newer = 'c'.repeat(40);
+  const base = { event: 'push', name: 'CI', path: '.github/workflows/ci.yml', head_branch: 'main',
+    head_repository: { full_name: ciEnv.GITHUB_REPOSITORY }, status: 'completed', conclusion: 'success', run_attempt: 1 };
+  const s = completionSetup({
+    current: newer, commits: [newer, sha],
+    ciBySha: { [sha]: [{ ...base, id: 907, head_sha: sha }], [newer]: [{ ...base, id: 908, head_sha: newer }] },
+  });
+  const result = await dispatchCompletedMainCI({ env: ciEnv, event: { workflow_run: completedCI }, request: s.request });
+  assert.equal(result.status, 'not_newest_green_candidate');
+  assert.equal(result.candidate, newer);
+  assert.equal(s.calls.filter(c => c.method === 'POST').length, 0);
 });
 test('only an admitted or active controller can deduplicate without examining downstream releases', async () => {
   for (const prior of [{ head_sha: sha, status: 'pending' }, { head_sha: sha, status: 'in_progress' }]) {
@@ -155,16 +185,20 @@ test('full CI workflow_dispatch completion uses the existing trusted main releas
   assert.equal(s.calls.filter(c => c.method === 'POST').length, 1);
 });
 
-// The workflow itself must admit a dispatched exact-main release, not only
-// the JS handler: workflow-token merges need a real workflow_dispatch
-// completion path. Owner order (Dec 23, 2026): no exact-commit CI gate.
-test('web release workflow admits trusted dispatched releases without an exact-commit CI gate', () => {
+// The workflow itself must admit a dispatched release, not only the JS
+// handler: workflow-token merges need a real workflow_dispatch completion
+// path. Admission (owner ruling, Dec 27, 2026): the pinned commit must be an
+// ancestor of main and the checkout must match it; CI-green is enforced by
+// the handoff/director before dispatch, never by comparing the pin to the
+// live tip (the former exact-tip comparison starved every release).
+test('web release workflow admits trusted dispatched releases pinned behind the tip', () => {
   const workflow = readFileSync(new URL('../../.github/workflows/release-approved-google-web.yml', import.meta.url), 'utf8');
   assert.match(workflow, /github\.event\.workflow_run\.event == 'push' \|\| github\.event\.workflow_run\.event == 'workflow_dispatch'/);
   assert.doesNotMatch(workflow, /requireExactLmsCI/);
   assert.doesNotMatch(workflow, /steps\.ci\.outputs\.ready/);
   assert.doesNotMatch(workflow, /event=push&per_page/);
   assert.match(workflow, /RELEASE_REVISION_MISMATCH/);
+  assert.doesNotMatch(workflow, /requested_sha == github\.sha/);
 });
 
 test('LMS release deduplication requires the named reusable rollout and acceptance handoff jobs', async () => {
@@ -188,7 +222,8 @@ test('regional worker writes belong to the worker release, not a second push or 
  assert.match(worker,/run: node scripts\/gcp\/sync-course-worker-regions.mjs/);
  assert.doesNotMatch(recovery,/\n  (?:workflow_run|push):|run: node scripts\/gcp\/sync-course-worker-regions.mjs/);
  assert.match(recovery,/node scripts\/gcp\/require-reviewed-schema-release.mjs/);
- assert.match(recovery,/REQUESTED_SHA.*GITHUB_SHA/);
+ assert.match(recovery,/"\$\(git rev-parse HEAD\)" == "\$REQUESTED_SHA"/);
+ assert.doesNotMatch(recovery,/"\$REQUESTED_SHA" == "\$GITHUB_SHA"/);
 });
 
 
@@ -202,7 +237,7 @@ for(const [component,workflow] of Object.entries(componentWorkflows)){
   const job=root.split('  '+component+':\n')[1]?.split(/\n  [a-z][a-z-]*:/)[0];
   assert.ok(job);
   assert.ok(job.includes('uses: ./.github/workflows/'+workflow));
-  assert.match(job,/requested_sha: .*github\.sha/);
+  assert.match(job,/requested_sha: .*inputs\.requested_sha/);
   assert.match(job,/controller_run_id: .*github\.run_id/);
   assert.match(child,/\n  workflow_call:/);
   assert.doesNotMatch(child,/\n  workflow_dispatch:/);
@@ -220,16 +255,19 @@ test('the Marketing reader must verify before native writer jobs can run',()=>{
  // live revision against this release's PINNED sha only. The former
  // assertCurrentMain recheck failed already-deployed releases whenever a
  // merge landed mid-release; supersession now applies to the NEXT release.
- assert.match(root,/waitForMarketingReader\(\{sha:process.env.GITHUB_SHA\}\)/);
+ assert.match(root,/waitForMarketingReader\(\{sha:process.env.ACCEPTANCE_SHA\}\)/);
  assert.doesNotMatch(root,/assertCurrentMain/);
  assert.match(root,/release-coordination\.mjs claim-lock/);
  assert.match(root,/release-coordination\.mjs release-lock/);
 });
 test('stale dispatches fail admission before claiming a lock and cannot run lock cleanup',()=>{
  const admission=root.split('  schema-admission:\n')[1].split(/\n  [a-z][a-z-]*:/)[0];
- assert.match(admission,/REQUESTED_SHA.*GITHUB_SHA[\s\S]*RELEASE_REVISION_MISMATCH[\s\S]*exit 1[\s\S]*claim-approved-release\.mjs/);
+ assert.match(admission,/RELEASE_REVISION_MISMATCH[\s\S]*exit 1[\s\S]*claim-approved-release\.mjs/);
+ assert.match(admission,/compare\/\$REQUESTED_SHA\.\.\./);
+ assert.match(admission,/rev-parse HEAD/);
  const cleanup=root.split('  release-lock-release:\n')[1];
- assert.match(cleanup,/if: .*always\(\).*github\.event_name == 'workflow_dispatch'.*github\.ref == 'refs\/heads\/main'.*inputs\.requested_sha == github\.sha/);
+ assert.match(cleanup,/if: .*always\(\).*github\.event_name == 'workflow_dispatch'.*github\.ref == 'refs\/heads\/main'/);
+ assert.doesNotMatch(cleanup,/inputs\.requested_sha == github\.sha/);
  assert.match(cleanup,/release-coordination\.mjs release-lock/);
 });
 test('service submission is native even when resuming the original job after interruption',()=>{
@@ -254,7 +292,7 @@ test('independent cutover runs once after all web tests and cannot race Studio r
   assert.ok(root.includes('holder_mou_'+service+'_rollback_url: ${{ needs.holder-writer-rollback.outputs.'+service+' }}'));
  }
  assert.match(stage,/expected_component: all/);
- assert.match(stage,/expected_commit: .*github\.sha/);
+ assert.match(stage,/expected_commit: .*inputs\.requested_sha/);
 });
 
 test('a claimed original run gets an explicit recovery disposition and no replacement dispatch',async()=>{

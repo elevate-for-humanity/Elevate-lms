@@ -44,6 +44,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     throw new Error('Refusing storage maintenance outside the dedicated Marketing runner');
   }
   const docker = args => execFileSync('docker', args, {encoding:'utf8', stdio:['ignore','pipe','inherit']});
-  const removed = recoverPublishedMarketingImages(process.env.GITHUB_SHA || '', docker);
+  const removed = recoverPublishedMarketingImages(process.env.RELEASE_PINNED_SHA??process.env.GITHUB_SHA ?? '', docker);
   console.log(JSON.stringify({removedLocalMarketingTags: removed}));
 }

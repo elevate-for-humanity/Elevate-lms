@@ -225,7 +225,7 @@ test('all four real deployment jobs require native acceptance after deploy, not 
   assert.ok(job.includes('uses: ./.github/workflows/registered-apprenticeship-e2e.yml'));
   assert.ok(job.includes("github.event_name == 'workflow_dispatch'"));
   assert.ok(job.includes('component: '+component));
-  assert.ok(job.includes('deployed_sha: ${{ github.sha }}'));
+  assert.ok(job.includes('deployed_sha: ${{ inputs.requested_sha }}'));
   assert.doesNotMatch(job,/production-acceptance\.mjs dispatch|createWorkflowDispatch/);
  }
 });

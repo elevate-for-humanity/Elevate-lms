@@ -256,14 +256,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         repository,
         workflow: process.env.RELEASE_WORKFLOW,
         runId: process.env.GITHUB_RUN_ID,
-        commitSha: process.env.GITHUB_SHA,
+        commitSha: process.env.REQUESTED_SHA || process.env.GITHUB_SHA,
       })
     : process.argv.includes('--assert-tested-admin-rollout')
       ? await assertTestedAdminRollout({
           api,
           repository,
           runId: process.env.GITHUB_RUN_ID,
-          commitSha: process.env.GITHUB_SHA,
+          commitSha: process.env.REQUESTED_SHA || process.env.GITHUB_SHA,
         })
       : process.argv.includes('--assert-latest')
         ? await assertLatestWebReleaseRequest({

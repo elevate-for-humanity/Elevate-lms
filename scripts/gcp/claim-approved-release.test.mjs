@@ -52,6 +52,14 @@ test('a concurrent or pre-claimed tag cannot gain authority before a genuine pro
  assert.equal((await claimApprovedRelease({...env,GITHUB_RUN_ID:selected.runId===120?'121':'120'},p.deps)).owner,false);
  assert.equal(p.observe().refWrites,before);
 });
+test('a release pinned behind the tip claims under its pinned identity',async()=>{
+ const tip='b'.repeat(40);
+ const p=provider();
+ const claimed=await claimApprovedRelease({...env,GITHUB_SHA:tip,RELEASE_PINNED_SHA:sha},p.deps);
+ assert.equal(claimed.createdThisCall,true);
+ await assert.rejects(claimApprovedRelease({...env,GITHUB_SHA:tip,RELEASE_PINNED_SHA:tip},provider().deps),/RELEASE_CLAIM_IDENTITY_REQUIRED/);
+ await assert.rejects(claimApprovedRelease({...env,GITHUB_SHA:tip},provider().deps),/RELEASE_CLAIM_IDENTITY_REQUIRED/);
+});
 test('lost provider response cannot authorize or generate a witness after interruption',async()=>{
  const p=provider({lose:true});
  await assert.rejects(claimApprovedRelease(env,p.deps),/WITNESS_PROVIDER_READ_FAILED/);

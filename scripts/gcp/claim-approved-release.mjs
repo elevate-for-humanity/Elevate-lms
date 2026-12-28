@@ -52,7 +52,7 @@ export async function claimApprovedRelease(env,{request=fetch,verifyCI=noCIRequi
  const sha=env.REQUESTED_SHA, token=env.GH_TOKEN, runId=env.GITHUB_RUN_ID,runAttempt=env.GITHUB_RUN_ATTEMPT;
  if(env.GITHUB_REPOSITORY!==repo||env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_EVENT_NAME!=='workflow_dispatch'||
     env.GITHUB_WORKFLOW_REF!==`${repo}/.github/workflows/${workflow}@refs/heads/main`||env.GOOGLE_RELEASE_HOLD!=='false'||
-    !isSha(sha)||env.GITHUB_SHA!==sha||!validId(runId)||!validId(runAttempt)||!token?.trim())throw Error('RELEASE_CLAIM_IDENTITY_REQUIRED');
+    !isSha(sha)||(env.RELEASE_PINNED_SHA??env.GITHUB_SHA)!==sha||!validId(runId)||!validId(runAttempt)||!token?.trim())throw Error('RELEASE_CLAIM_IDENTITY_REQUIRED');
  // No marker can be created by a stale or wrong-input run.
  await verifyCI(env,{request,attempts:1});
  await verifyRules({token,request});

@@ -102,7 +102,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
      process.env.GITHUB_EVENT_NAME!=='workflow_dispatch')throw Error('STUDIO_PROTECTED_SOURCE_EVIDENCE_REQUIRED');
   return verifyProtectedStudioOrigin({
    runId:Number(process.env.GITHUB_RUN_ID),runAttempt:Number(process.env.GITHUB_RUN_ATTEMPT),
-   sha:process.env.GITHUB_SHA,imageDigest:process.env.TESTED_IMAGE_DIGEST,token:process.env.GH_TOKEN,
+   sha:process.env.RELEASE_PINNED_SHA??process.env.GITHUB_SHA,imageDigest:process.env.TESTED_IMAGE_DIGEST,token:process.env.GH_TOKEN,
   });
  };
  source().then(origin=>verifyStudioConnectedRuntime({origin}))

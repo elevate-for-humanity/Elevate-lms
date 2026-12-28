@@ -6,12 +6,18 @@ const requiredGate = 'CI Required Gate';
 const workflowFile = '.github/workflows/ci.yml';
 
 export function validateLmsReleaseIdentity(env) {
+  // The release's pinned commit: REQUESTED_SHA names it (a release may pin
+  // a tested commit behind the live tip); RELEASE_PINNED_SHA, when the
+  // workflow publishes it, must agree. Legacy tip-pinned runs fall back to
+  // GITHUB_SHA.
+  const sha = env.REQUESTED_SHA || env.GITHUB_SHA;
   if (env.GITHUB_REPOSITORY !== repository || env.GITHUB_REF !== 'refs/heads/main' ||
-      env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || !shaPattern.test(env.GITHUB_SHA || '') ||
+      env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || !shaPattern.test(sha || '') ||
+      (env.RELEASE_PINNED_SHA !== undefined && env.RELEASE_PINNED_SHA !== sha) ||
       !env.GH_TOKEN?.trim()) {
     throw new Error('LMS_RELEASE_CI_IDENTITY_REQUIRED');
   }
-  return env.GITHUB_SHA;
+  return sha;
 }
 
 export async function inspectExactMainCI({ sha, token, request = fetch }) {

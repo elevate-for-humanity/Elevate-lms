@@ -83,12 +83,14 @@ test('edge-only scheduling requires an admitted source-compatible main release a
  assert.doesNotMatch(expression,/always\(\)/,'failed schema/release prerequisites retain GitHub success gating');
 });
 
-test('the native route child independently retains exact-main and explicit release-hold admission',()=>{
+test('the native route child independently retains main-ref and explicit release-hold admission',()=>{
  const expression=condition(edge);
  assert.equal(evaluate(expression,context()),true);
+ // A requested_sha different from the run head is no longer a rejection:
+ // the child serves the controller's pinned commit (owner ruling,
+ // Dec 27, 2026), and pin integrity is enforced by require-approved-
+ // studio-release against the pinned checkout, not by tip equality.
  for(const change of [
-  value=>{value.inputs.requested_sha='b'.repeat(40);},
-  value=>{delete value.inputs.requested_sha;},
   value=>{value.github.event_name='workflow_run';},
   value=>{value.github.event_name='pull_request';},
   value=>{value.github.ref='refs/heads/repair';},
@@ -208,7 +210,7 @@ test('the new Studio path cannot weaken any existing web, schema or holder cutov
  const branch=context();branch.github.ref='refs/heads/repair';assert.equal(evaluate(expression,branch),false);
  assert.match(job(root,'schema'),/needs\.schema-admission\.result == 'success'/);
  assert.match(job(root,'schema'),/needs\.schema-admission\.outputs\.owner == 'true'/);
- assert.match(cutover,/expected_component: all/);assert.match(cutover,/expected_commit: .*github\.sha/);
+ assert.match(cutover,/expected_component: all/);assert.match(cutover,/expected_commit: .*inputs\.requested_sha/);
 });
 
 test('release lock cleanup waits for public route work and independent verification without changing ownership rules',()=>{
@@ -216,7 +218,7 @@ test('release lock cleanup waits for public route work and independent verificat
   'admin','marketing','lms','store','marketing-acceptance','marketing-reader','holder-writer-rollback','holder-receipt-protections','independent-cutover']){
   assert.ok(needs(cleanup).includes(name),'cleanup must await '+name);
  }
- assert.match(cleanup,/if: \$\{\{ always\(\) && github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main' && inputs\.requested_sha == github\.sha \}\}/);
+ assert.match(cleanup,/if: \$\{\{ always\(\) && github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main' \}\}/);
  assert.match(cleanup,/REQUESTED_SHA: .*inputs\.requested_sha/);
  assert.match(cleanup,/node scripts\/gcp\/release-coordination\.mjs release-lock/);
 });

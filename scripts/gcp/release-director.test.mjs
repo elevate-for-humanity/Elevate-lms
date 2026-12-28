@@ -332,6 +332,32 @@ test('an orphaned pending controller with no predecessor is re-materialized by a
   assert.equal(dispatchPosts(s.calls).length, 1);
 });
 
+test('the heal fires even when no green candidate exists in the walk window', async () => {
+  // The parked controller was lawfully admitted when dispatched; a
+  // landing burst has since pushed its pin outside the candidate walk
+  // and no newer commit has a completed green CI. Unblocking the train
+  // is mechanics, not admission, so the heal must not wait for a
+  // candidate to exist.
+  const s = directorSetup({
+    ciBySha: {
+      [tip]: [ciRun(500, tip, 'failure')],
+      [green]: [ciRun(501, green, 'cancelled')],
+      [older]: [],
+    },
+    controllerRuns: [pendingController(702, green, 95), queuedPredecessor(701, older, 200)],
+    jobsByRun: {
+      702: [],
+      701: [{ name: 'acceptance tail', status: 'queued', conclusion: null }],
+    },
+  });
+  const result = await directRelease({ env, request: s.request, now });
+  assert.equal(result.status, 'controller_unblocked');
+  assert.equal(result.commit, green);
+  assert.equal(result.cancelledRunId, 701);
+  assert.deepEqual(s.cancelled, [701]);
+  assert.equal(dispatchPosts(s.calls).length, 0);
+});
+
 test('the pending-controller heal also fires when the pending run owns the candidate claim', async () => {
   const s = directorSetup({
     claim: 'elevate-approved-release:v2:702:1',

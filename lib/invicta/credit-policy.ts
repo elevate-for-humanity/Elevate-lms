@@ -69,10 +69,11 @@ export const INVICTA_CREDIT_COSTS = {
  * stops; the regular purse and the chatbot are never touched by an
  * empty work purse. The destination is the pack surface — the Invicta
  * store page where credit packs are sold (the same URL shape as
- * appSubscriptionUpgradeUrl(INVICTA_APP_SLUG, 'work-credits')). Work-
- * credit packs are added to that surface as their own products when
- * their pricing is set (the owner's open decision); the prompt points
- * there now so it completes the moment they land.
+ * appSubscriptionUpgradeUrl(INVICTA_APP_SLUG, 'work-credits')). The
+ * work-credit packs themselves landed the same day (owner rulings,
+ * Dec 28, 2026, 10:07–10:09 ET): three store products at her premium
+ * prices with the autopay deal, fulfilled to the work purse —
+ * lib/invicta/work-packs.ts.
  */
 export const INVICTA_WORK_CREDITS_BUY_CTA = {
   /** Machine code the surfaces key the buy prompt's action on. */

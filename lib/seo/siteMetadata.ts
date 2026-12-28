@@ -5,7 +5,7 @@ export const SITE = {
   name: PLATFORM_DEFAULTS.orgName,
   domain: PLATFORM_DEFAULTS.canonicalDomain,
   url: PLATFORM_DEFAULTS.siteUrl,
-  ogImage: '/images/og-default.jpg',
+  ogImage: '/images/Elevate_for_Humanity_logo_81bf0fab.jpg',
 };
 
 type SiteMetadataInput = {
